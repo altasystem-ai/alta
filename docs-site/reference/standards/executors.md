@@ -48,8 +48,9 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token, its app-level token and the person who talks with the agents), or the channel's own login (WhatsApp: a QR code). | plan card | macos, linux | yes |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | plan card | macos, linux | yes |
 | [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group and adds the bot (a bot cannot create one); the run waits for it, no id to copy, and lets the person paired on the bot write there. Undone by putting the routes and senders before back. | plan card | macos, linux | yes |
-| [`channel.topics`](#channel-topics) | Gives each agent its own topic in the owner's group, on the bot already connected: a message in an agent's topic goes to that agent, General to the main agent. The card's `todo` says what the owner does in the service first (create the group, add the bot, turn Topics on, let it manage them), each seen done by itself. Run again, it makes the topics missing. Undone by putting the group's routes before back; the topics stay. | plan card | macos, linux | yes |
+| [`channel.topics`](#channel-topics) | Gives each agent its own topic in the owner's group, on the bot already connected: a message in an agent's topic goes to that agent, General to the main agent. The card's `todo` says what the owner does in the service first (create the group, add the bot, turn Topics on, let it manage them), each seen done by itself. On WhatsApp the place is a group of a community, which the runtime makes itself; `agents` names the agents that get one (all of them when absent). Run again, it makes the topics missing. Undone by putting the group's routes before back; the topics stay. | plan card | macos, linux | yes |
 | [`channel.rooms`](#channel-rooms) | Makes a private channel for each agent on the owner's own Discord server or in the owner's Slack workspace, by the bot already connected: open to the person known there alone, each agent answering in its own. On Discord, the card gives the page where the bot is added to a server until it is on one. A second run makes only what is missing. Undone by putting the routes back; the channels made stay. | plan card | macos, linux | yes |
+| [`channel.read`](#channel-read) | Gives the main agent access to the owner's own messages on a channel, kept on this machine as they arrive (`state: on`), or takes it back and deletes what was kept (`state: off`). It only reads: nobody gets an answer. `except` leaves discussions aside, by the marks the plan gives them. On before the phone is linked, the recent past comes too. | plan card | macos, linux | yes |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | plan card | macos, linux | yes |
 | [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | plan card | macos, linux | no |
 | [`browser.signin`](#browser-signin) | Opens a window of the agent's own browser on a site of a browser need: the owner signs in there and quits the window; the password goes to the site only. The session the browser keeps is read afterwards (RFC 0038). | plan card | macos | no |
@@ -98,7 +99,7 @@ Installs a workflow of the module index (`alta-step modules apply --with <id>`).
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library` | yes |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library`, `email` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted · **Progress** yes
 
@@ -112,7 +113,7 @@ Takes a module off the machine when its chart is removed: the commands it linked
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library` | yes |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library`, `email` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 
@@ -467,7 +468,7 @@ Signs the owner in with a tool's own command line (claude, codex, gh…), from t
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | yes |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | yes |
 | `flow` | choice | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | no |
 | `hosts` | text | at most 2000 characters, `^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$` | no |
 | `token` | secret |  | no |
@@ -490,6 +491,7 @@ A closed list, added in the engine's code. The first flow is the default. `hosts
 | `openai` | `alta-memory-key` | `secret` | – | `alta-memory-key status openai` |
 | `voyage` | `alta-memory-key` | `secret` | – | `alta-memory-key status voyage` |
 | `gemini` | `alta-mind-key` | `secret` | – | `alta-mind-key status gemini` |
+| `elevenlabs` | `alta-voice-key` | `secret` | – | `alta-voice-key status elevenlabs` |
 | `antigravity` | `agy` | `link-code`, `tool-browser` | `accounts.google.com` | `agy login --status` |
 | `postgres` | `alta-database` | `secret` | – | `alta-database status` |
 | `wacli` | `wacli` | `tool-browser` | – | `wacli --read-only --json auth status` |
@@ -654,11 +656,12 @@ Routes a space's chat group to one agent, on the bot already connected: the whol
 
 ## `channel.topics` {#channel-topics}
 
-Gives each agent its own topic in the owner's group, on the bot already connected: a message in an agent's topic goes to that agent, General to the main agent. The card's `todo` says what the owner does in the service first (create the group, add the bot, turn Topics on, let it manage them), each seen done by itself. Run again, it makes the topics missing. Undone by putting the group's routes before back; the topics stay.
+Gives each agent its own topic in the owner's group, on the bot already connected: a message in an agent's topic goes to that agent, General to the main agent. The card's `todo` says what the owner does in the service first (create the group, add the bot, turn Topics on, let it manage them), each seen done by itself. On WhatsApp the place is a group of a community, which the runtime makes itself; `agents` names the agents that get one (all of them when absent). Run again, it makes the topics missing. Undone by putting the group's routes before back; the topics stay.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `channel` | choice | `telegram` | yes |
+| `channel` | choice | `telegram`, `whatsapp` | yes |
+| `agents` | text | at most 2000 characters, `^[a-z][a-z0-9-]{0,63}(,[a-z][a-z0-9-]{0,63})*$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 
@@ -680,6 +683,22 @@ Makes a private channel for each agent on the owner's own Discord server or in t
 
 ```json
 "run":  { "do": "channel.rooms", "args": { "channel": "discord" }}
+```
+
+## `channel.read` {#channel-read}
+
+Gives the main agent access to the owner's own messages on a channel, kept on this machine as they arrive (`state: on`), or takes it back and deletes what was kept (`state: off`). It only reads: nobody gets an answer. `except` leaves discussions aside, by the marks the plan gives them. On before the phone is linked, the recent past comes too.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `channel` | choice | `whatsapp` | yes |
+| `state` | choice | `on`, `off` | yes |
+| `except` | text | at most 3400 characters, `^(none\|[0-9a-f]{16}(,[0-9a-f]{16}){0,199})$` | no |
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "channel.read", "args": { "channel": "whatsapp", "state": "on" }}
 ```
 
 ## `alert.connect` {#alert-connect}
@@ -733,7 +752,7 @@ Connects a Google account: Google's page opens in the browser, the token goes to
 |---|---|---|---|
 | `id` | choice | `google` | yes |
 | `email` | email |  | no |
-| `services` | text | `search-console`, `search-console-analytics` | no |
+| `services` | text | `search-console`, `search-console-analytics`, `send` | no |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos · **Needs** gui, keychain · **Secret** tool · **Installs what is missing** google
 
@@ -1088,7 +1107,7 @@ Renews a tool's session with its own refresh command: same account, nothing type
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | yes |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 

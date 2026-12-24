@@ -84,6 +84,7 @@ export class AltaError extends Error {
     if (reason) this.reason = reason;
     if (run) this.run = run;
     if (usedBy) this.usedBy = usedBy;
+    if (holder) this.holder = holder;
   }
 }
 
@@ -135,8 +136,11 @@ export interface AltaClient {
    * for a screen that says more than "not yet". Undefined when the step has no check the server read.
    */
   proofOf?(t: Target): Promise<{ status: "pass" | "fail" | "unverifiable"; fix?: { en: string; fr: string } } | undefined>;
-  /** The owner's consent to a chart (RFC 0003 §2): writes its release (capability install). */
-  chartConsent(id: string): Promise<ChartAnswered>;
+  /**
+   * The owner's consent to a chart (RFC 0003 §2): writes its release (capability install). `adding`: its questions are
+   * asked and the owner has not confirmed yet; the answers are kept, nothing is installed (alta-chart §14).
+   */
+  chartConsent(id: string, o?: { adding?: boolean }): Promise<ChartAnswered>;
   /**
    * The page that drives an install the owner agreed to goes away before its end: the server runs its steps left that
    * ask nothing (POST /api/charts/drive, capability install), so the install does not stop halfway.
@@ -152,6 +156,8 @@ export interface AltaClient {
   chartChangePlan(a: { id: string; need: string; provider: string }): Promise<ChartChangePlan>;
   /** The owner agrees to that plan (capability install): the new revision is written; `revision` is the plan's `from.revision`. */
   chartChange(a: { id: string; need: string; provider: string; revision: number }): Promise<ChartAnswered>;
+  /** Read only: the names of this machine a value's `ideas` propose (GET /api/charts/ideas). */
+  chartIdeas?(a: { id: string; value: string }): Promise<{ ideas: string[] }>;
   /** Read only: a chart's revisions (GET /api/charts/history), oldest first. */
   chartHistory?(id: string): Promise<{ chart: string; current: number | null; releases: ReleaseRecord[] }>;
   /** The owner asks to remove a chart (capability install): its remove quest (`quest`) undoes what it made, step by step. */
@@ -306,11 +312,12 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     save: () => call("GET", "/api/save"),
     storeSave: save => call("POST", "/api/save", save),
     world: () => call("GET", "/api/world"),
-    chartConsent: id => call<ChartAnswered>("POST", "/api/charts/consent", { id }),
+    chartConsent: (id, o) => call<ChartAnswered>("POST", "/api/charts/consent", { id, ...(o?.adding ? { adding: true } : {}) }),
     chartDrive: id => call("POST", "/api/charts/drive", { id }),
     chartAnswer: a => call<ChartAnswered>("POST", "/api/charts/answer", a),
     chartChangePlan: a => call<ChartChangePlan>("POST", "/api/charts/change/plan", a),
     chartChange: a => call<ChartAnswered>("POST", "/api/charts/change", a),
+    chartIdeas: a => call("GET", `/api/charts/ideas?id=${enc(a.id)}&value=${enc(a.value)}`),
     chartHistory: id => call("GET", `/api/charts/history?id=${enc(id)}`),
     chartRemove: id => call("POST", "/api/charts/remove", { id }),
     chartForget: id => call("POST", "/api/charts/forget", { id }),

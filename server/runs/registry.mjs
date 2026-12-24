@@ -24,7 +24,7 @@ const RUNTIME_IDS = MANIFESTS.map(m => m.id);
 const setup = (id, hosted = false, os = ["macos"]) => ({ id, file: `${id.replace(".", "-")}.mjs`, cap: "setup", os, hosted, writes: true, lot: "D2" });
 
 const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"];
-const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library"];
+const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library", "email"];
 /** The name of the runtime's main agent (core/runs/executors.ts MAIN_NAME_PATTERN). */
 const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
 const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"];
@@ -35,7 +35,7 @@ const ACCOUNT_PROVIDERS = ["claude", "codex", "gemini"];
 const ACCOUNT_PATTERN = "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}$";
 const ACCOUNT_ORDER_PATTERN = "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}(,[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}){0,7}$";
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
-const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "gemini", "antigravity", "postgres", "wacli", "rmapi", "practice"];
+const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "gemini", "elevenlabs", "antigravity", "postgres", "wacli", "rmapi", "practice"];
 const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "secret", "tool-browser"];
 // The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind; and with `primary`,
 // every channel whose person is paired (RFC 0041).
@@ -150,10 +150,12 @@ export const EXECUTORS = [
       chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^(new|[1-9][0-9]{0,9})$", required: false },
       name: { kind: "text", max: 64, required: false } } },
   { id: "channel.topics", file: "channel-topics.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "RT", undo: "auto",
-    args: { channel: ["telegram"] } },
+    args: { channel: ["telegram", "whatsapp"], agents: { kind: "text", max: 2000, pattern: "^[a-z][a-z0-9-]{0,63}(,[a-z][a-z0-9-]{0,63})*$", required: false } } },
   // One channel per agent on the owner's own server (core/runs/executors.ts).
   { id: "channel.rooms", file: "channel-rooms.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", lock: "runtime",
     args: { channel: ["discord", "slack"], server: { kind: "text", max: 22, pattern: "^[0-9]{15,22}$", required: false }, lang: { kind: "choice", values: ["en", "fr"], required: false } } },
+  { id: "channel.read", file: "channel-read.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "RT", undo: "none",
+    args: { channel: ["whatsapp"], state: ["on", "off"], except: { kind: "text", max: 3400, pattern: "^(none|[0-9a-f]{16}(,[0-9a-f]{16}){0,199})$", required: false } } },
   // The owner's alert channel, from the provider a need is bound to: any provider id; the executor's own table says
   // which have an alert form (the others: its card is unsupported, never a failure).
   { id: "alert.connect", file: "alert-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", args: { provider: { kind: "text", max: 32, pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
@@ -163,7 +165,7 @@ export const EXECUTORS = [
   { id: "browser.signin", file: "browser-signin.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "RT", needs: ["gui"], undo: "none", secret: { via: ["tool"] },
     args: { site: { kind: "text", max: 253, pattern: "^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$" }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   { id: "connector.connect", file: "connector-connect.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "google" }, lot: "E", needs: ["gui", "keychain"], undo: "command",
-    secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email", required: false }, services: { kind: "text", values: ["search-console", "search-console-analytics"], required: false } } },
+    secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email", required: false }, services: { kind: "text", values: ["search-console", "search-console-analytics", "send"], required: false } } },
   { id: "automation.run", file: "automation-run.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "key" }, lot: "A", undo: "none", args: { key: { kind: "text", pattern: KEY } } },
   { id: "prefs.set", file: "prefs-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "prefs" }, lot: "E", undo: "auto",
     args: { tool: ["briefing", "profile"], key: { kind: "text", pattern: "^[a-z][a-z0-9_-]{0,47}$" }, value: { kind: "text", max: 2000 } } },

@@ -25,6 +25,7 @@ Backends today:
 |---|---|---|---|
 | `remarkable` | `rm-deliver` (package remarkable-tools) (wraps `rm-send.py`, `rm-pull-annotations.py`) | yes | yes |
 | `ipad` | `ipad-deliver` (workflow ipad) (iCloud Drive) | yes | yes |
+| `email` | `email-deliver` (module email) (Gmail, through alta-google) | yes | always `NONE` |
 
 The kindle tool (own repo) is a natural `put`-only backend; it does not declare the contract yet.
 
@@ -38,7 +39,7 @@ The kindle tool (own repo) is a natural `put`-only backend; it does not declare 
 `put` delivers `<pdf>` as the document `<title>` in `<folder>`.
 - Never overwrites: an existing document of that name is a failure (it may carry handwriting).
 - Prints one line: the delivered path (backend's own form: `/Alta/<title>` on the reMarkable cloud, the iCloud Drive
-  file path on the iPad), or `UPLOADFAIL <reason>`.
+  file path on the iPad, `email/<title>` for a mail), or `UPLOADFAIL <reason>`.
 - Common reasons: `exists`, `bad-title`, `bad-folder`, `no-file`, `not-a-pdf`, `no-backend`; a backend may add its
   own (`no-icloud`, `byte-check`, `copy-failed`; the reMarkable passes rm-send.py's FAIL text).
 

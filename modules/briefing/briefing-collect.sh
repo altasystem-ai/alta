@@ -24,9 +24,11 @@ D=$(tzdate +%Y-%m-%d); O=~/.local/share/morning-briefing/$D
 mkdir -p $O; F=$O/inputs.md
 {
 echo "# Inputs $D"
-LOC=$(python3 -I -c "import json,os;d=json.load(open(os.path.expanduser('~/.local/share/bedtime-briefing/location.json')));print('%s,%s'%(d['lat'],d['lon']))" 2>/dev/null)
 on sunrise && { echo "\n## Sunrise today"; if [ -e ~/.local/bin/sunrise.py ]; then python3 -I ~/.local/bin/sunrise.py; else echo SUNRISE_UNKNOWN; skiplog sunrise "sunrise.py not installed"; fi; }
-on weather && { echo "\n## Weather (current location)"; net curl -s -m 15 "https://wttr.in/$LOC?format=%C+%t+(ressenti+%f),+humidité+%h,+pluie+%p&lang=$(param weather_lang)" || echo unavailable; }
+# The weather of a known place, named; with none, no weather (wttr.in would answer for the network address).
+if on weather && PLACE=$(python3 -I "${0:A:h}/sunrise.py" --place 2>/dev/null) && [ -n "$PLACE" ]; then
+echo "\n## Weather (${PLACE#*$'\t'})"; net curl -sf -m 15 "https://wttr.in/${PLACE%%$'\t'*}?format=%C+%t+(ressenti+%f),+humidité+%h,+pluie+%p&lang=$(param weather_lang)" || echo unavailable
+fi
 on ai-news && { echo "\n\n## AI news (last 30h)"; net python3 -I "${0:A:h}/ai-news.py" 30 | head -40; }
 # All calendars, not only the primary one: events on secondary calendars were missed (idea from alta-brain-setup PR #11).
 AG=${commands[alta-google]:-$HOME/.local/bin/alta-google}

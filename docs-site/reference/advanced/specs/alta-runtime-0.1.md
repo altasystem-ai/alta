@@ -827,6 +827,20 @@ by which an agent gives work: `sessions_send`, `sessions_spawn`, `sessions_creat
 conversations and opens no connection. Its folder is `<OpenClaw's home>/alta/` (files of mode 600): `events.jsonl` (1 MB,
 one older file kept), `limits.json`, and `link.json`, which says the version loaded and the process that loaded it.
 
+For `channel.topics` on WhatsApp it makes the community and its groups (`plugin/community.mjs`, the Gateway method
+`alta-link.whatsapp.groups`) on the connection OpenClaw's WhatsApp plugin keeps open (`runtime.channel.runtimeContexts`,
+capability `connection-controller`): WhatsApp takes one connection per linked device, so a second one is never opened. A
+plugin put in or replaced while the Gateway runs does not see that connection (each load has its own `runtimeContexts`), so
+the adapter restarts the Gateway: before the QR code when access to the messages is given, when it replaces the plugin while
+the messages are read or the groups exist, and when the plugin says it sees no connection though a phone is linked.
+
+For `channel.read` it listens to that same connection (`plugin/messages.mjs`): the recent past the phone sends once, when it
+is linked, then each message. It keeps them in `<OpenClaw's home>/alta/whatsapp/messages.db` (mode 600) while
+`alta/whatsapp-read.json` says `on`, a year at most, and gives them to the agent `main` alone, by the tool
+`whatsapp_messages`, whose result OpenClaw marks as coming from the network. Never kept: a view-once message, a status, a
+channel, the owner's own chat, the agents' groups, a discussion left aside. A message deleted in WhatsApp, or that disappears
+there, is deleted.
+
 It also holds a WhatsApp message to anyone but the owner (`plugin/outbound.mjs`): the number is the owner's, and OpenClaw
 lets an agent start a message to any group, found by a part of its name. A message leaves only to a number of
 `channels.whatsapp.allowFrom` (the linked number, which OpenClaw adds) or to a group named in `channels.whatsapp.groups` under
@@ -931,8 +945,9 @@ written in the dispatcher).
 | `runtime.bind { kind, provider, primary? }` | `bind { kind, provider, primary }` (a mind: the runtime then can think with it; with `primary`, its default model. A channel, with `primary`: the runtime's destination for automatic messages, the server adding `args.to`, RFC 0041) |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
 | `channel.group { channel, group, agent, chat?, topic?, name? }` | `bind { kind: "channel", provider, args: { group, agent, chat?, topic?, name? } }`: a space's group (its runtime name `<space>--<talk id>`) routed to one agent: the whole group, one topic, or a topic the bot makes once, named `name` (`topic: "new"`). The owner creates the group and adds the bot (a bot cannot create a group); without `chat` and none kept, the adapter finds the group in what the runtime's own log says of the groups the bot was added to, never by reading the bot's messages in its place, and keeps its address in its own map. The owner (`owner`, the account that paired) may write in the group. The run says the fix when the bot cannot read the group or make topics there |
-| `channel.topics { channel }` | `bind { kind: "channel", provider, args: { topics: true, names, owner?, kept? } }`: the owner's own group, one topic per agent and General for the main agent. `names`: the agents' display names by runtime name; `owner`: the account that paired; `kept: true` only adds the topics missing in a group in place (an agent created later). The plan answers `todo` ([runs-routes-checks](runs-routes-checks#todo)) while the group is not ready; the apply answers the group's id (`chat`), which the server keeps for the owner's alerts and never shows. Applied again, it makes nothing twice |
+| `channel.topics { channel, agents? }` | `bind { kind: "channel", provider, args: { topics: true, names, owner?, kept? } }`: the owner's own group, one topic per agent and General for the main agent. `names`: the agents' display names by runtime name; `owner`: the account that paired; `kept: true` only adds the topics missing in a group in place (an agent created later). The plan answers `todo` ([runs-routes-checks](runs-routes-checks#todo)) while the group is not ready; the apply answers the group's id (`chat`), which the server keeps for the owner's alerts and never shows. Applied again, it makes nothing twice. On `whatsapp`, a place is a group of a community, which the runtime makes itself on the link it holds (no `todo`, no `chat`); `agents`, runtime names separated by commas, says which agents get one, and each item of the plan has its `id` |
 | `channel.rooms { channel, server?, lang? }` | `bind { kind: "channel", provider, args: { rooms: true, who, server?, lang?, kept? } }`: a channel of its own for each agent on the owner's server, by the bot already connected; `who` is the person paired, added by the server; `kept: true` only adds the channels missing on a server already set up (an agent created later). A runtime that cannot answers a validation problem |
+| `channel.read { channel, state, except? }` | `bind { kind: "channel", provider, args: { read: true, state, except? } }`: the owner's own messages on the channel kept on this machine for the main agent (`on`), or no more and the copies deleted (`off`). Who may write to the agents, and to whom they may write, do not change. The plan's `items` are the discussions read and its `kept` those left aside, each with an `id` that is no address; `except` holds such ids, or `none` |
 | `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the program and the model are (`program`, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` with the McpInput of the chart's server (`state: "off"` for the removal) |

@@ -16,6 +16,8 @@
 //                                     uses (its needs and the connectors it requires, each connected here or not) and,
 //                                     for a connector, connects (RFC 0031 §1, §7; a connector is never `listed`)
 //   GET  /api/charts/file?id=<id>&file=<path>  the chart's icon or one of its previews (png, webp, opus, mp3), read only
+//   GET  /api/charts/ideas?id=<id>&value=<value>&space=<id>  { ideas: [name] }: the names of this machine a value
+//                                     proposes (`values.<id>.ideas`: the folders of a tablet), read only
 //   GET  /api/charts/history?id=<id>&space=<id>  { chart, space, current, releases: [ReleaseRecord] }   read only
 //   POST /api/charts/template         { id, values?, partial? } → { chart, from, replaceable, digest, installable, plan, release?, refused?,
 //                                     edited?, rewrite? }  read only: what installing or upgrading does (`plan`: the
@@ -28,7 +30,7 @@
 //                                     (none by default); refused (409) when pinned, lower, or its agent files edited,
 //                                     and when this server would not serve its plan (PlanNotServed: nothing recorded;
 //                                     the same for a rollback and a removal)
-//   POST /api/charts/consent          { id } → { ok, chart, version, revision, written }   capability install: the
+//   POST /api/charts/consent          { id, adding? } → { ok, chart, version, revision, written }   capability install: the
 //                                     `consent` step of the install plan writes revision 1 of the release (values
 //                                     filled by `from`, needs answered with no question); nothing when installed
 //   POST /api/charts/drive            { id, space? } → 202 { ok, chart, space, driving }   capability install: the
@@ -74,8 +76,9 @@ import { ROOT } from "../lib/paths.mjs";
 const FILE_TYPES = { ".png": "image/png", ".webp": "image/webp", ".opus": "audio/ogg", ".mp3": "audio/mpeg" };
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release, releaseScope } from "../lib/charts.mjs";
-import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin, updateDueCharts } from "../lib/releases.mjs";
+import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin, updateDueCharts, valuesNow } from "../lib/releases.mjs";
 import { freshen, servesPlan } from "../game.mjs";
+import { valueIdeas } from "../charts/value-ideas.mjs";
 import { driveAgreed } from "../charts/auto-drive.mjs";
 import { count } from "../lib/telemetry.mjs";
 import { refreshRelease, refreshSoon, refreshSystem } from "../system/refresh.mjs";
@@ -174,6 +177,10 @@ export default [
       return send(res, 200, catalogFile(q.get("id") ?? "", file), type);
     } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: "server error" }); }
   } },
+  { method: "GET", path: "/api/charts/ideas", cap: "install", handler: (req, res) => reply(res, async () => {
+    const q = new URL(req.url, "http://x").searchParams, now = valuesNow(q.get("id") ?? "", querySpace(req));
+    return { ideas: now ? await valueIdeas(now.declared, q.get("value") ?? "", now.answers) : [] };
+  }) },
   { method: "GET", path: "/api/charts/history", handler: (req, res) => reply(res, () => {
     const id = new URL(req.url, "http://x").searchParams.get("id") ?? "", space = querySpace(req);
     return { chart: id, space: releaseScope(id, space) ?? space ?? null, current: release(id, space)?.revision ?? null, releases: history(id, space) };
@@ -196,11 +203,12 @@ export default [
       return send(res, 202, { ok: true, chart: id, space, driving: true });
     } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
   } },
-  { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await consent({ id: idOf(b), space: spaceOf(b), without: b.without }, describeHost()); driveMembers(r); if (r.written) { revised(idOf(b), spaceOf(b)); count("chart.installed", { locality: installedChart(r.chart, r.space)?.chart?.locality }); } return r; }) },
+  { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await consent({ id: idOf(b), space: spaceOf(b), without: b.without, adding: b.adding === true }, describeHost()); if (r.adding) freshen(true, { reads: false }); driveMembers(r); if (r.written) { revised(idOf(b), spaceOf(b)); count("chart.installed", { locality: installedChart(r.chart, r.space)?.chart?.locality }); } return r; }) },
   { method: "POST", path: "/api/charts/answer", cap: "install", handler: (req, res) => reply(res, async () => {
     const b = await readBody(req);
     const r = await answer({ id: idOf(b), space: spaceOf(b), ...(b.value !== undefined ? { value: b.value, answer: b.answer } : {}), ...(b.need !== undefined ? { need: b.need, ...(b.talk !== undefined ? { talk: b.talk } : { provider: b.provider }) } : {}) }, describeHost());
-    if (r.written !== false) revised(idOf(b), spaceOf(b));
+    if ("adding" in r && r.adding) freshen(true, { reads: false });
+    else if (r.written !== false) revised(idOf(b), spaceOf(b));
     return r;
   }) },
   { method: "POST", path: "/api/charts/change/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return changePlan({ id: idOf(b), need: b.need, provider: b.provider, space: spaceOf(b) }, describeHost()); }) },

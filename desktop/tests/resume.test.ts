@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { bind, needsOf, providerConnection, PROVIDERS } from "@alta/core/charts/needs";
 import { expandChart, withMainPart } from "@alta/core/charts/bindings";
+import { withDefaults } from "@alta/core/charts/values";
 import { chartToQuests } from "@alta/core/quests/from-chart";
 import { hasStep, proofStep } from "@alta/core/system/todo";
 import { todoConnection, providerConnectionId } from "@alta/core/system/connections";
@@ -37,7 +38,7 @@ function todoSteps(chart: any, bindings: Record<string, any>): string[] {
   const steps = [
     ...withMainPart(expanded).map(p => `part-${p.id}`),
     ...Object.keys(needsOf(chart)).map(n => `need-${n}`),
-    ...Object.keys(chart.values ?? {}).map(v => `value-${v}`),
+    ...Object.keys(withDefaults(chart.values, {})).map(v => `value-${v}`),
     // A need's provider proof that fails: its first sign-in, or the need's step.
     ...Object.values(bindings).flatMap((b: any) => (b.provider ? [proofStep({ chart: expanded, record }, `need-${b.provider}`)] : [])),
     ...(expanded.proofs?.alive ?? []).map(a => proofStep({ chart: expanded, record }, a.id)),

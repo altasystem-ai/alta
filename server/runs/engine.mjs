@@ -172,7 +172,7 @@ function missingOf(info, args) {
   const i = info.installs;
   if (!i) return { text: { en: "A program this needs is not installed on this machine.", fr: "Un programme dont ça a besoin n'est pas installé sur cette machine." } };
   if (i.workflow) return { workflow: i.workflow, executor: "workflow.install", args: { id: i.workflow },
-    text: { en: `The ${i.workflow} workflow is not installed yet: it needs installing first.`, fr: `Le module ${i.workflow} n'est pas encore installé : il faut d'abord l'installer.` } };
+    text: { en: `The module ${i.workflow} is not installed yet: it needs installing first.`, fr: `Le module ${i.workflow} n'est pas encore installé : il faut d'abord l'installer.` } };
   const pkg = i.pkg ?? args?.[i.pkgArg];
   // An argument value that no package of pkg.install installs (a sign-in tool such as gh): said in words only.
   const known = executorInfo("pkg.install")?.args?.pkg ?? [];

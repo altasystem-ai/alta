@@ -135,7 +135,7 @@ export function demoClient(o: { slow?: boolean; memory?: number } = {}): AltaCli
     save: async () => structuredClone(save),
     storeSave: async (next: unknown) => { save = structuredClone(next) as SaveAnswer; return { ok: true }; },
     // The release of alta-os: the consent, the mind picked, the name; the steps are rendered again with it.
-    chartConsent: async id => { passCheck({ type: "chart", id } as Check); return { ok: true, chart: id, revision: 1, written: true }; },
+    chartConsent: async (id, o) => { if (o?.adding) return { ok: true, chart: id, written: false }; passCheck({ type: "chart", id } as Check); return { ok: true, chart: id, revision: 1, written: true }; },
     chartInstall: async ({ id }) => { asked.add(id); return { ok: true, chart: id, version: "0.0.0", revision: 2, quest: `core.${id}.install` }; },
     chartUpdates: async ({ id, on }) => ({ ok: true, chart: id, version: "0.0.0", pinned: !on }),
     chartAnswer: async a => {

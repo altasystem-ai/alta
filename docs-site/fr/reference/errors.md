@@ -757,6 +757,12 @@ A value's default looks like a secret.
 
 **Réparer :** Use `computer.first_name`, `computer.full_name`, `answers.<key>` or `owner.<key>` on a text value without `default`; to answer with no question, use `from`.
 
+### `chart.value-ideas` {#chart-value-ideas}
+
+`ideas` names something this machine cannot list, or is on a value that is not a text.
+
+**Réparer :** Write `"ideas": { "folders": "remarkable" }` (or `ipad`), or `"$<id>"`, a choice value of the chart whose choices name a tablet.
+
 ### `chart.need-kind` {#chart-need-kind}
 
 A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
@@ -837,7 +843,7 @@ The value's kind does not fit the argument it feeds.
 
 ### `chart.when` {#chart-when}
 
-`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`).
+`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or a value asked for the answer of one that has a `when` itself, or sits on a pinned skill (its part `skill.install` carries the `when`).
 
 **Réparer :** Write `"when": { "value": "<id>", "is": [ "<choice id>" ] }` on a choice or boolean value, or `"when": { "need": "mind", "is": [ "local" ] }`.
 
@@ -1134,6 +1140,18 @@ An `inputs` entry of a part's `part` proof names a need that no argument of the 
 `undo` promises more than the executor can undo.
 
 **Réparer :** Use the executor's own undo, or none.
+
+### `chart.groups` {#chart-groups}
+
+The `groups` of a chart are malformed: an id used twice or by a value, no title, a value that is not one of the chart or is in two groups, `ask` with `advanced`.
+
+**Réparer :** Write `{ "id": "content", "title": { "en": …, "fr": … }, "values": [ … ], "ask": true }`, each value in one group, the switch before what it turns on.
+
+### `chart.part-downloads` {#chart-part-downloads}
+
+A part's `downloads` that is not a list of files under `~/`.
+
+**Réparer :** Write the files that are there once the download is whole, such as `["~/.local/share/alta/models/x/config.json"]`, or leave it out.
 
 ### `chart.part-repair` {#chart-part-repair}
 

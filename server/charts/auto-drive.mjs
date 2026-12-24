@@ -60,11 +60,13 @@ export async function driveAgreed(id, { space, timeoutMs = 20 * 60 * 1000, run =
   } finally { driving.delete(key); }
 }
 
-/** Plans and starts a step once no other run is going (the page's last run may still be going): its run, or null. */
+/** Plans and starts a step once no other run is going (the page's last run may still be going): its run, or null. The
+ *  step itself still going (the page's run, or the download it left going) is followed, never started a second time. */
 async function startWhenFree(run, step, q, timeoutMs) {
   for (const end = Date.now() + timeoutMs; Date.now() < end; await pause(1000)) {
     const answers = (await readSave()).answers ?? {};
-    const { planId } = await run.planStep(step, {}, answers, { tag: partTag(q, step) });
+    const { planId, card } = await run.planStep(step, {}, answers, { tag: partTag(q, step) });
+    if (card?.following) return { id: card.following };
     try { return await run.run(planId, { agree: true }); }
     catch (e) { if (e?.status !== 409 || !/already going/.test(String(e.message))) throw e; }
   }

@@ -21,7 +21,7 @@ export interface Check { type: string; [k: string]: unknown }
 // 0.3 types: bin {name}, permission {name}, channel {id, state?, live?}, account {service, scope?, live?}, backup {maxAgeHours?,
 // restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (the fresh start's marker:
 // a previous install was set aside, or the install's clean-start note; engine/STEPS.md §7).
-// Agent Charts: agent {id}, chart {id, version? | value? | need? | undone?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
+// Agent Charts: agent {id}, chart {id, version? | value? | need? | undone?, adding?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
 // Runtimes (alta-runtime §4): runtime {id, state?: installed | alive}.
 // Voice (alta-runtime §4): transcription {local: true} (the bound runtime transcribes voice notes on this machine).
 // Telling (alta-chart §13, RFC 0004 §5h): alert {provider} (the owner's alert channel file names that provider).
@@ -31,7 +31,7 @@ export interface Check { type: string; [k: string]: unknown }
 /** Permissions of the runtime's app on this Mac a `permission` check reads. */
 export const PERMISSIONS = ["microphone", "speech", "accessibility", "screen", "notifications", "camera", "location"] as const;
 /** Accounts an `account` check reads, and the scopes it can ask for. */
-export const ACCOUNT_SCOPES: Readonly<Record<string, readonly string[]>> = { google: ["gmail", "calendar", "search_console", "analytics"] };
+export const ACCOUNT_SCOPES: Readonly<Record<string, readonly string[]>> = { google: ["gmail", "calendar", "search_console", "analytics", "gmail_send"] };
 /**
  * What a `channel` check reads (RFC 0041): `configured` (an account), `paired` (no pairing request waits), `default` (the
  * runtime sends the messages no conversation asked for, automations and alerts, to the person paired on that channel).
@@ -162,6 +162,8 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "agent": return fx(`The ${name} agent is not in the assistant yet. Run the step that creates it again,`, `L'agent ${name} n'est pas encore dans l'assistant. Relancer l'étape qui le crée,`);
     case "account": {
       const scope = c.scope === "gmail" ? { en: "Gmail", fr: "Gmail" } : c.scope === "calendar" ? { en: "Calendar", fr: "l'agenda" } : null;
+      if (c.scope === "gmail_send" && /connected/.test(r.detail) && !/no .*account/.test(r.detail))
+        return fx("The account is connected, but sending mail is not allowed yet. Do the step that allows it again,", "Le compte est branché, mais l'envoi de mails n'est pas encore autorisé. Refaire l'étape qui l'autorise,");
       if (scope && /connected/.test(r.detail) && !/no .*account/.test(r.detail))
         return fx(`The account is connected, but ${scope.en} did not answer. Do the account's connection step again and allow ${scope.en},`, `Le compte est branché, mais ${scope.fr} n'a pas répondu. Refaire l'étape de connexion du compte en autorisant ${scope.fr},`);
       return fx("No account is connected yet. Do the account's connection step above again,", "Aucun compte n'est encore branché. Refaire l'étape de connexion du compte au-dessus,");
@@ -356,6 +358,8 @@ export function checkProblems(at: string, c: Check): string[] {
     || ((c.value !== undefined || c.need !== undefined) && c.version !== undefined))) p.push(`${at}: chart check takes value or need (an id of the chart), one of them, and no version with it`);
   // chart { id, undone }: a step of the chart's removal ran and ended well; the release being removed keeps it (alta-chart §15).
   if (c.type === "chart" && c.undone !== undefined && (!UNDO_STEP.test(String(c.undone)) || c.value !== undefined || c.need !== undefined || c.version !== undefined)) p.push(`${at}: chart check takes undone (the id of a step of the chart's removal, undo-…) alone, with no value, need or version`);
+  // chart { …, adding }: set by the engine on the steps of a chart being added (alta-chart §14, "Before the agreement").
+  if (c.type === "chart" && c.adding !== undefined && (c.adding !== true || c.undone !== undefined)) p.push(`${at}: chart check takes adding: true, never with undone`);
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive" && c.state !== "linked"))) p.push(`${at}: runtime check needs a runtime id, and a state installed, alive or linked when given`);
   if (c.type === "embeddings" && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: embeddings check needs provider ${EMBEDDINGS_PROVIDERS.join(", ")}`);

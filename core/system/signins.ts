@@ -138,6 +138,7 @@ export function signinState({ reading, done, expires, now }: { reading?: SigninR
 const SERVICES: Readonly<Record<string, Text>> = {
   "search-console": t("Search Console", "Search Console"),
   "search-console-analytics": t("Search Console and Analytics", "Search Console et Analytics"),
+  send: t("sending mail", "envoi de mails"),
 };
 const label = (p: Provider) => p.label as Text;
 /** The words of a chart's own sign-in under its connection: the services a connector's sign-in adds, else the connection's title. */

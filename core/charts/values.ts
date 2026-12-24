@@ -9,7 +9,7 @@ import { inputProblems, looksSecret, safePattern, type InputKind, type PlainInpu
 import { paramKind, paramValues, type ParamSpec } from "../runs/executors";
 import { needRefOf, provider, providerWord, type NeedOf } from "./needs";
 
-export const VALUE_KINDS = ["text", "choice", "email", "path", "number", "boolean"] as const;
+export const VALUE_KINDS = ["text", "choice", "email", "path", "time", "number", "boolean"] as const;
 export type ValueKind = (typeof VALUE_KINDS)[number];
 export const VALUE_ID = /^[a-z][a-z0-9-]{0,31}$/;
 /** Keys of the engine's answers file a value may be prefilled from (`from: "answers.<key>"`). */
@@ -30,8 +30,60 @@ export interface Value {
   from?: string | string[];
   /** What the field starts with, the first that has an answer: `computer.<key>`, `answers.<key>` or `owner.<key>`. Still asked. */
   suggest?: string | string[];
+  /** Names of this machine proposed under the field (RFC 0060): the folders of a tablet, named or the answer of a choice ("$target"). */
+  ideas?: { folders: string };
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];
+  /** Asked and kept only while another value has one of these answers (RFC 0058): the voice, once an audio is wanted.
+   *  Else the chart runs as if it did not declare this value. */
+  when?: { value: string; is: (string | boolean)[] };
+}
+
+/**
+ * Values shown together (RFC 0055): one screen when the chart is added (`ask`), one block of the chart's page, changed
+ * in one go; `advanced`: a block kept apart, closed.
+ */
+export interface ValueGroup { id: string; title: Text; lead?: Text; values: string[]; ask?: true; advanced?: true }
+export const MAX_GROUPS = 12;
+/** The tablets whose folders `ideas.folders` proposes. */
+export const TABLETS = ["remarkable", "ipad"] as const;
+
+/** Problems of a value's `ideas`, against the chart's values. */
+export function ideasProblems(v: Value, values: Record<string, Value>): string[] {
+  const x = v.ideas as { folders?: unknown } | undefined, tablets: readonly string[] = TABLETS;
+  if (!x || typeof x !== "object" || typeof x.folders !== "string" || Object.keys(x).some(k => k !== "folders")) return [`ideas is { "folders": "${tablets.join('" or "')}" }, or the choice value that names one ("$<id>")`];
+  if (v.kind !== "text") return ["only a text value has ideas"];
+  const on = refOf(x.folders);
+  if (on === undefined) return tablets.includes(x.folders) ? [] : [`no folders are read on ${x.folders}: ${tablets.join(", ")}`];
+  return values[on]?.kind === "choice" && (values[on].choices ?? []).some(c => tablets.includes(c.id)) ? [] : [`$${on} is not a choice of this chart that names a tablet (${tablets.join(", ")})`];
+}
+
+/** Problems of a chart's `groups`, against its values. */
+export function groupProblems(groups: unknown, values: Record<string, Value>): { field: string; msg: string }[] {
+  const out: { field: string; msg: string }[] = [];
+  if (!Array.isArray(groups) || !groups.length || groups.length > MAX_GROUPS) return [{ field: "groups", msg: `a list of 1 to ${MAX_GROUPS} groups` }];
+  const ids = new Set<string>(), inOne = new Set<string>();
+  groups.forEach((g: Partial<ValueGroup> | null, i) => {
+    const at = `groups[${i}]`, say = (msg: string, f = "") => out.push({ field: `${at}${f}`, msg });
+    if (!g || typeof g !== "object") { say("a group is { id, title, values }"); return; }
+    if (typeof g.id !== "string" || !VALUE_ID.test(g.id) || ids.has(g.id) || Object.hasOwn(values, g.id)) say("an id of lower-case letters, digits and dashes, used by no other group nor by a value", ".id");
+    ids.add(String(g.id));
+    for (const k of ["title", "lead"] as const) if ((k === "title" || g.lead !== undefined) && !(g[k] && typeof g[k] === "object" && g[k]!.en && g[k]!.fr)) say("a text in English and French", `.${k}`);
+    for (const k of ["ask", "advanced"] as const) if (g[k] !== undefined && g[k] !== true) say("true, or leave it out", `.${k}`);
+    if (g.ask && g.advanced) say("a group kept apart is not asked: ask or advanced, not both", ".advanced");
+    if (!Array.isArray(g.values) || !g.values.length) { say("at least one value of this chart", ".values"); return; }
+    g.values.forEach((v, j) => {
+      const x = `.values[${j}]`;
+      if (typeof v !== "string" || !Object.hasOwn(values, v)) say(`${String(v)} is not a value of this chart`, x);
+      else if (inOne.has(v)) say(`${v} is in a group already`, x);
+      else {
+        inOne.add(v);
+        const on = values[v].when?.value;
+        if (g.ask && on !== undefined && g.values!.includes(on) && g.values!.indexOf(on) > j) say(`${on}, which asks for it, comes first`, x);
+      }
+    });
+  });
+  return out;
 }
 
 /**
@@ -133,7 +185,7 @@ export function valueFits(v: Value, spec: ParamSpec): boolean {
   const pk: InputKind = paramKind(spec), vs = paramValues(spec);
   if (pk === "secret") return false;
   if (vs) return v.kind === "choice" && !!v.choices?.length && v.choices.every(c => vs.includes(c.id));
-  return pk === v.kind || (pk === "text" && (v.kind === "choice" || v.kind === "email" || v.kind === "path"));
+  return pk === v.kind || (pk === "text" && (v.kind === "choice" || v.kind === "email" || v.kind === "path" || v.kind === "time"));
 }
 
 /** Problems of a `when` against the chart's values. */
@@ -161,13 +213,21 @@ export function whenProblems(at: string, w: unknown, values: Record<string, Valu
 
 /** Does a condition hold for the chosen values? Absent: always. */
 export function holds(w: When | undefined, chosen: Record<string, unknown>): boolean {
-  if (!w) return true;
+  // A malformed one is the lint's to say (whenProblems): it hides nothing.
+  if (!w || typeof w !== "object") return true;
   const v = "need" in w ? chosen[needKey(w.need)] : chosen[w.value];
   if (!w.is) return provider(v) !== undefined;
   return w.is.some(x => x === v || String(x) === String(v));
 }
 
-/** The chosen values with each value's default where nothing was chosen. */
+/** Is this value one the chart uses with these answers (its `when`)? `chosen`: the answers, defaults filled. */
+export const valueUsed = (v: Value | undefined, chosen: Record<string, unknown>): boolean => !v?.when || holds(v.when, chosen);
+/** The answers without those of the values another answer leaves out (`when`). `filled`: the same with the defaults. */
+function used(values: Record<string, Value> | undefined, answers: Record<string, unknown>, filled: Record<string, unknown> = withDefaults(values, answers)): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(answers).filter(([id]) => valueUsed(values?.[id], filled)));
+}
+
+/** The chosen values with each value's default where nothing was chosen; a value another answer leaves out (`when`) has none. */
 export function withDefaults(values: Record<string, Value> | undefined, chosen: Record<string, unknown> = {}): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   // The providers the needs are bound to ("need:<id>") go along.
@@ -177,6 +237,8 @@ export function withDefaults(values: Record<string, Value> | undefined, chosen: 
     else if (v.default !== undefined) out[id] = v.default;
     else if (v.kind === "choice") out[id] = (v.choices ?? []).find(c => c.recommended)?.id;
   }
+  // The value a `when` names has none itself (chart.when), so one pass is enough.
+  for (const [id, v] of Object.entries(values ?? {})) if (v.when && !holds(v.when, out)) delete out[id];
   return out;
 }
 
@@ -186,7 +248,7 @@ export function withDefaults(values: Record<string, Value> | undefined, chosen: 
  */
 export function revisedValues(values: Record<string, Value> | undefined, chosen: Record<string, unknown> = {}): Record<string, unknown> {
   const out = withDefaults(values, chosen);
-  for (const [id, v] of Object.entries(values ?? {})) if (v.required === false && out[id] === undefined) out[id] = "";
+  for (const [id, v] of Object.entries(values ?? {})) if (v.required === false && out[id] === undefined && valueUsed(v, out)) out[id] = "";
   return out;
 }
 
@@ -231,12 +293,13 @@ export function prefilled(values: Record<string, Value> | undefined, src: ValueS
   }
   // Made from another value, once that one is answered (here or by the owner).
   for (const [id, v, other] of later) { const x = fitted(id, v, given[other] ?? out[other]); if (x !== undefined) out[id] = x; }
-  return out;
+  return used(values, out, withDefaults(values, { ...out, ...given }));
 }
 
 /**
  * The chart's values after one answer: the values made from it (`from: "values.<id>"`) are made with it, or again when
- * they still are what the answer before had made. One the owner answered on its own stays.
+ * they still are what the answer before had made. One the owner answered on its own stays; one this answer leaves out
+ * (`when`) goes.
  */
 export function afterAnswer(values: Record<string, Value> | undefined, before: Record<string, unknown>, id: string, answer: unknown): Record<string, unknown> {
   const out = { ...before, [id]: answer };
@@ -247,7 +310,7 @@ export function afterAnswer(values: Record<string, Value> | undefined, before: R
     const x = fitted(k, v, answer);
     if (x !== undefined) out[k] = x;
   }
-  return out;
+  return used(values, out);
 }
 
 /** Problems of one answer to one value of a chart (a value step, the check `chart { id, value }`); never echoes it. */
@@ -269,6 +332,7 @@ export function chosenProblems(values: Record<string, Value> | undefined, chosen
   for (const k of Object.keys(chosen ?? {})) if (!Object.hasOwn(defs, k) && !k.startsWith("need:")) p.push(`${k}: not a value of this chart`);
   const all = withDefaults(defs, chosen);
   for (const [id, v] of Object.entries(defs)) {
+    if (!valueUsed(v, all)) continue;
     if (all[id] === undefined || all[id] === "") { if (v.required !== false && v.kind !== "boolean") p.push(`${id}: a value is needed`); continue; }
     for (const x of inputProblems(valueInput(id, v) as never, all[id])) p.push(`${id}: ${x}`);
   }

@@ -1343,9 +1343,10 @@ def r7_provider(m):
     # Claude CLI route was "indeterminate", so no setup ran and the inference check reopened the OpenClaw setup.
     if not P.user_services_ready():
         o.warn("the user service folder is writable by others: OpenClaw will not install its Gateway there")
+    # Whether the model answers or not: Alta OS connects Claude before this step, and R9 then starts the Gateway for the
+    # first time without `openclaw onboard` (fresh VM, 2026-12-24).
+    oc_lan_discovery_off(m)
     answers = oc_answers(m)
-    if not answers:
-        oc_lan_discovery_off(m)   # before `openclaw onboard --install-daemon` starts the Gateway for the first time
     current = oc_default_model() if answers else ""
     if answers and oc_other_mind(m, current):
         oc_follow_choice(m, current)

@@ -20,7 +20,7 @@ This value has a `default`, so the install answers it without a question: its st
 | Field | Rule |
 |---|---|
 | its id (the key) | a lowercase letter, then lowercase letters, digits or `-`: 32 characters at most |
-| `kind` | `text`, `choice`, `email`, `path`, `number` or `boolean` |
+| `kind` | `text`, `choice`, `time`, `email`, `path`, `number` or `boolean`. A `time` is an hour picked, never typed: `"07:30"` |
 | `label`, `hint` | what the owner reads, in English and French |
 | `required` | `true` unless the chart says `false` |
 | `default` | the answer when the owner changes nothing |
@@ -38,12 +38,26 @@ A chart refers to a value by name: the whole string is `"$hour"`. It is never pa
 
 `when` shows or uses something only for some answers: `"when": { "value": "voice", "is": [true] }`, or for a need, `"when": { "need": "mind", "is": ["local"] }`. It takes one value and one list: no `and`, no `or`, no `not`.
 
+On a value, `when` asks the question only after that answer of another one: the hour of an evening message, once an evening message is wanted. With another answer, the chart runs as if it did not declare the value.
+
+## Questions on one screen
+
+`groups` puts values asked together on one screen, under one title. An app shows the group where its first value stands; `ask` asks its values even when they have a default.
+
+```json
+"groups": [
+  { "id": "when", "ask": true, "title": { "en": "At what time?", "fr": "À quelle heure ?" }, "values": ["morning-time", "evening", "evening-time"] }
+]
+```
+
 ## Filling an answer from the computer
 
-Two fields save the owner some typing:
+Three fields save the owner some typing:
 
 - `suggest` fills the field, and the question is still asked: the owner keeps the suggestion or types something else. Only a `text` value without `default` may have one.
 - `from` answers without asking, with what the machine already knows. The answer is shown with "change".
+
+- `ideas` proposes names of the machine under a `text`: `{ "folders": "remarkable" }` lists the folders of the tablet. Another name can still be typed.
 
 This value of the chart of Alta OS itself uses both:
 

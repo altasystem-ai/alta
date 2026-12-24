@@ -35,7 +35,7 @@ export function textOf(x: Text, lang: string): string {
 }
 
 /** alta.chart/0.1 §4: a value the owner chooses at install. */
-export type ValueKind = "text" | "choice" | "email" | "path" | "number" | "boolean";
+export type ValueKind = "text" | "choice" | "email" | "path" | "time" | "number" | "boolean";
 export interface ValueSpec {
   kind: ValueKind;
   label: Text;

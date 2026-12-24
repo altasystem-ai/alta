@@ -13,6 +13,8 @@ export type CardText = string | { en: string; fr?: string; [lang: string]: strin
 
 /** One thing the run installs or changes, in the owner's words: "Postgres" / "where the memory lives". */
 export interface CardItem {
+  /** What the run knows it by, when a page lets the owner choose among the items (`channel.topics`: an agent). */
+  id?: string;
   /** What it is: a program, a setting, a folder (one to four words). */
   name: CardText;
   /** Why, in two to five words. */
@@ -127,6 +129,8 @@ export interface PlanCard {
   /** It is already done: the run only checks. */
   already?: CardText | boolean;
   undo?: { how: "auto" | "command" | "archive" | "none"; command?: string; text?: CardText };
+  /** The optional arguments this machine needs typed (a first account's address): a page shows those fields only. */
+  fill?: string[];
   missing?: { pkg?: string; workflow?: string; executor?: string; args?: Record<string, string>; text?: CardText };
   capture?: { kind: "audio"; required?: boolean; maxSeconds?: number };
   read?: string | null;

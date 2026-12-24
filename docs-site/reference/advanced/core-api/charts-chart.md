@@ -286,6 +286,14 @@ type Package =
   | { type: "data" };
 ```
 
+### `MAX_DOWNLOADS` <Badge type="info" text="const" />
+
+At most this many files in a part's `downloads`.
+
+```ts
+const MAX_DOWNLOADS = 16
+```
+
 ### `ChartPart` <Badge type="info" text="interface" />
 
 ```ts
@@ -297,6 +305,8 @@ interface ChartPart {
   /** Where this part exists (core/platform/platform.ts `HostCond`): absent, everywhere. Elsewhere it counts as done for `requires`. */
   host?: HostCond;
   resources?: Resources;
+  /** What it downloads: files under `~/`, there once the download is whole. All of them there, the add says nothing is left to download. */
+  downloads?: string[];
   undo?: "auto" | "command" | "archive" | "none";
   /** More careful than the machine's repair policy, never less: what this part installed is asked, unless the owner gave a standing grant. Absent: the machine's policy. */
   repair?: "ask";
@@ -412,9 +422,11 @@ type ChartStatus = (typeof CHART_STATUSES)[number];
 
 One preview of a chart (RFC 0019): a picture or a short sound of what it makes, a file of the chart folder that is
 shown or played, never run. `when` follows the choice being made (a value, or the provider a need is bound to).
+ 
+ `file` is one path, or one per language (`{ en, fr }`) when what it shows is written in words.
 
 ```ts
-interface ChartPreview { file: string; caption: Text; when?: When }
+interface ChartPreview { file: Text; caption: Text; when?: When }
 ```
 
 ### `PREVIEW_KEYS` <Badge type="info" text="const" />
@@ -495,6 +507,8 @@ interface Chart {
   /** What it needs, by kind (a mind, a channel), bound by the owner to a provider (section "Needs"). */
   needs?: Record<string, NeedDecl>;
   values?: Record<string, Value>;
+  /** Values shown together: one screen of the add, one block of the chart's page (RFC 0055). */
+  groups?: ValueGroup[];
   signins?: Record<string, Signin>;
   agents?: ChartAgent[];
   /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). `when`: a skill of its

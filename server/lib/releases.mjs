@@ -28,10 +28,10 @@
 // Values are never secrets (a chart cannot declare one); a release never holds one. Nothing here runs a program.
 
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
-import { answersPath, archiveSlot, carriesFor, CHART_ID, chartsDir, installedChart, instances, MACHINE, mainHolderOf, release, releaseBindings, releaseArchiveSub, releasePath, releaseScope, sources, ownerSetup, STATE } from "./charts.mjs";
+import { adding, addingPath, answersPath, archiveSlot, carriesFor, CHART_ID, chartsDir, installedChart, instances, MACHINE, mainHolderOf, release, releaseBindings, releaseArchiveSub, releasePath, releaseScope, sources, ownerSetup, STATE } from "./charts.mjs";
 import { DEFAULT_SPACE, isProjectScope, listSpaces, projectScope, scopeFields, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
 import { projectOf, readSpaces, setSpaceBinding } from "../spaces/store.mjs";
 import { core } from "./core.mjs";
@@ -40,6 +40,7 @@ import { catalogFolders, catalogFrom, replaceable } from "./catalog.mjs";
 import { digest, tree } from "./chart-tree.mjs";
 import { noteRevision } from "./module-files.mjs";
 import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
+import { pathProblems, resolvePath } from "../exec/args.mjs";
 import { renderValues } from "./render-values.mjs";
 import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
 import { blockConflictOf, knowledgePlanOptions } from "../knowledge/install.mjs";
@@ -315,11 +316,18 @@ export function catalog(host, space, demo) {
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, setup, host) } : {}), agents: catalogAgents(c, r?.values),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
       ...L.listingOf(c, host, setup, { charts, installed: everywhere }),
+      ...(!demo && downloaded(c) ? { downloaded: true } : {}),
       // The tabs of the page of an instance (`extensions["alta.os"]`, alta-os-extension-0.1), once checked: those of the
       // installed release's kept chart.json when there is one, else the catalog's.
       ...viewsOf(c, r, folder),
     };
   });
+}
+
+/** What its parts download is on this machine already (`parts[].downloads`, RFC 0060): only looked for, never read. */
+function downloaded(c) {
+  const files = (Array.isArray(c?.parts) ? c.parts : []).flatMap(p => (Array.isArray(p?.downloads) ? p.downloads : []));
+  return files.length > 0 && files.every(f => !pathProblems(f).length && existsSync(resolvePath(f)));
 }
 
 /** A role a chart would take that another holder of its space has (RoleTaken, RFC 0032 §2): greyed in the catalog, with why. */
@@ -745,6 +753,7 @@ function record(id, scope, before, fields) {
   writePrivate(file, { chart: id, revision: rec.revision, version: rec.version, digest: rec.digest, valuesDigest: rec.valuesDigest, values: rec.values,
     ...(rec.bindings ? { bindings: rec.bindings } : {}), date: now, reason: rec.reason, ...(rec.auto ? { auto: true } : {}), ...(rec.from ? { from: rec.from } : {}), kept: rec.kept });
   writePrivate(releasePath(id, scope), rec);
+  rmSync(addingPath(id, scope), { force: true });   // added now: its answers are the release's
   noteRevision(rec, before);
   return rec;
 }
@@ -1042,10 +1051,13 @@ export async function updateDueCharts(host, { drivable } = {}) {
  * its release is written now, before any part runs, with the values `from` fills (each passing its rules) and the
  * bindings answered with no question (rules 0, 3, 4 of `bind`); a value or a need still to be asked waits for its
  * step. A chart already installed is left as it is (its install dialog was the consent).
- * @param {{ id: string, space?: string, without?: string[] }} req
+ * `adding`: an add drawer opened its questions, the owner has not confirmed yet. Nothing is installed: only the answers
+ * are kept (`adding.json`, alta-chart §14 "Before the agreement"), and the consent without it, given when the owner
+ * confirms, writes the release with them. Never for a chart of kind `system`, whose setup is agreed to as it opens.
+ * @param {{ id: string, space?: string, without?: string[], adding?: boolean }} req
  * @param {any} host
  */
-export async function consent({ id, space, without }, host) {
+export async function consent({ id, space, without, adding: before = false }, host) {
   const probe = vet({ id, values: {}, partial: true, space }, host);
   const scope = scopeFor(probe.c, spaceArg(space), { strict: true });
   const leftOut = withoutOf(probe.c, without);
@@ -1054,8 +1066,9 @@ export async function consent({ id, space, without }, host) {
   const have = release(id, scope);
   if (!have) refuseBundle(probe.c, scope, host, leftOut);
   if (have) return { ok: true, chart: id, space: scope, version: have.version, revision: have.revision ?? 1, written: false };
-  const values = V.prefilled(probe.c.values, sources());
-  const { c, folder, bindings } = vet({ id, values, partial: true, space }, host);
+  const said = addingAnswers(probe.c, scope, host);
+  const values = { ...V.prefilled(probe.c.values, sources()), ...said?.values };
+  const { c, folder, bindings } = vet({ id, values, bindings: said?.bindings, partial: true, space }, host);
   for (const s of c.services ?? []) {
     const held = readJson(serviceFile(s.id));
     if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
@@ -1063,10 +1076,16 @@ export async function consent({ id, space, without }, host) {
   refuseOwned(c, scope);
   refuseInSpace(c, scope);
   refuseBlockConflict(c, scope);
+  const answered = { ...B.bindingIds(Object.fromEntries(Object.entries(bindings).filter(([, b]) => P.answeredBinding(b)))), ...said?.bindings };
+  if (before && c.kind !== "system") {
+    writePrivate(addingPath(id, scope), { chart: id, ...scopeFields(scope), at: new Date().toISOString(), version: c.version, folder, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), ...(said?.talk ? { talk: said.talk } : {}) });
+    return { ok: true, chart: id, space: scope, version: c.version, written: false, adding: true };
+  }
+  // The lead's instance answers for its space (RFC 0020 §9): the providers picked while it was being added become its defaults.
+  if (scope !== MACHINE && Object.hasOwn(SP.chartRoles(c), SP.LEAD_ROLE)) for (const [n, p] of Object.entries(said?.bindings ?? {})) if (p !== N.NO_PROVIDER && bindings[n]) setSpaceBinding(scope, bindings[n].kind, p);
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
-  const answered = B.bindingIds(Object.fromEntries(Object.entries(bindings).filter(([, b]) => P.answeredBinding(b))));
-  const talk = talkOf(c, scope, bindings);
+  const talk = { ...talkOf(c, scope, bindings), ...said?.talk };
   const main = onMainFor(c, scope);
   const rec = record(id, scope, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), ...(Object.keys(talk).length ? { talk } : {}), ...(main.length ? { main } : {}), folder, kept, reason: "install", ...(runtime ? { runtime } : {}) });
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: rec.installedAt });
@@ -1076,14 +1095,28 @@ export async function consent({ id, space, without }, host) {
 }
 
 /**
+ * What the owner answered while this chart was being added, as the chart offered now takes it (it may have been
+ * updated since): an answer its rules refuse, or a provider this machine no longer offers, is asked again. Null: none.
+ */
+function addingAnswers(c, scope, host) {
+  const a = adding(c.id, scope);
+  if (!a) return null;
+  const values = Object.fromEntries(Object.entries(a.values ?? {}).filter(([k, x]) => Object.hasOwn(c.values ?? {}, k) && !V.answerProblems(c.values, k, x).length));
+  const now = N.bind(c, ownerSetup({ space: scope }), host);
+  const bindings = Object.fromEntries(Object.entries(a.bindings ?? {}).filter(([n, p]) => now[n] && N.canPick(now[n], p)));
+  return { values, bindings, ...(a.talk ? { talk: a.talk } : {}) };
+}
+
+/**
  * Is the release Ready: every value of the chart is answered (else its condition is NeedsInput, the worst of its
  * steps, RFC 0003 §7) and every ready proof of the chart (its needs bound) passes here, read only.
  */
 async function isReady(id, scope) {
   const ic = installedChart(id, scope);
   if (!ic) return false;
-  const given = ic.release.values ?? {};
+  const given = ic.release.values ?? {}, all = V.withDefaults(ic.raw.values, given);
   for (const v of Object.keys(ic.raw.values ?? {})) {
+    if (!V.valueUsed(ic.raw.values[v], all)) continue;
     if (!Object.hasOwn(given, v) || given[v] === "" || given[v] === null || V.answerProblems(ic.raw.values, v, given[v]).length) return false;
   }
   const chosen = B.withBindings(V.withDefaults(ic.raw.values, ic.release.values ?? {}), releaseBindings(ic.raw, ic.release));
@@ -1158,6 +1191,28 @@ function unmoved(id, scope, was) {
   return now;
 }
 
+/** The chart file the catalog offers under this id, or null. */
+function catalogChart(id) {
+  const folder = catalogFolders().get(id), c = folder && readJson(join(folder, "chart.json"));
+  return c && c.id === id ? c : null;
+}
+/** The scope a chart being added would be installed in, or null (not in the catalog, or a space not here). */
+function addingScope(id, space) {
+  const c = catalogChart(id);
+  try { return c ? scopeFor(c, spaceArg(space)) : null; } catch { return null; }
+}
+/** The values a chart declares and the answers it has there: its release's, else those kept while it is being added. */
+export function valuesNow(id, space) {
+  const scope = releaseScope(id, spaceArg(space)) ?? addingScope(id, space), r = scope ? release(id, scope) ?? adding(id, scope) : null;
+  const c = r?.revision !== undefined ? releaseChart(r) : catalogChart(id);
+  return c ? { declared: c.values ?? {}, answers: r?.values ?? {} } : null;
+}
+/** Is this chart being added there: its questions answered, no release yet. */
+export function isAdding(id, space) {
+  const scope = addingScope(id, space);
+  return !!scope && !release(id, scope) && !!adding(id, scope);
+}
+
 /**
  * The answer of a value step or a need step of a chart's install (RFC 0003 §7), or its "change": written into the
  * current revision of the release, in place, until the release is Ready. After, 409 `Ready`: a value changes with an
@@ -1168,21 +1223,23 @@ function unmoved(id, scope, was) {
  * @param {any} host
  */
 export async function answer({ id, value, answer: x, need, provider, talk, space }, host) {
-  const scope = releaseScope(id, spaceArg(space));
+  const scope = releaseScope(id, spaceArg(space)) ?? addingScope(id, space);
   let r = scope ? release(id, scope) : null;
-  if (!r) throw err(409, `agree to what ${id} asks for first`, { reason: "NotInstalled" });
+  // Being added: the answers so far, no release yet.
+  const open = r || !scope ? null : adding(id, scope);
+  if (!r && !open) throw err(409, `agree to what ${id} asks for first`, { reason: "NotInstalled" });
   if ((value === undefined) === (need === undefined)) throw err(400, "value or need: one of them");
   if (talk !== undefined && (need === undefined || provider !== undefined)) throw err(400, "talk goes with need alone: the group a channel need goes to");
-  const c = releaseChart(r);
+  const c = open ? catalogChart(id) : releaseChart(r);
   if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
   // Installed and working: the answer it already has changes nothing (a setup that says it again goes on), another one is refused.
-  if (await isReady(id, scope)) {
+  if (r && await isReady(id, scope)) {
     if (value !== undefined && Object.hasOwn(r.values ?? {}, String(value)) && String(r.values[String(value)]) === String(x)) return { ok: true, chart: id, revision: r.revision ?? 1, value: String(value), written: false };
     if (need !== undefined && provider !== undefined && r.bindings?.[String(need)] === String(provider)) return { ok: true, chart: id, revision: r.revision ?? 1, need: String(need), provider: String(provider), written: false };
     throw err(409, `${id} is installed and works: a value now changes with an upgrade, a provider with a new revision (POST /api/charts/change/plan)`, { reason: "Ready" });
   }
   // The proofs took a while: what was written meanwhile (another answer, a part's condition) is kept.
-  r = unmoved(id, scope, r);
+  r = open ?? unmoved(id, scope, r);
   const fields = {};
   if (value !== undefined) {
     const v = String(value);
@@ -1208,10 +1265,14 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
     if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
     if (c.kind === "system" && p !== N.NO_PROVIDER) { const o = N.ownerAnswer(b.kind, p); if (o) writeOwner(o); }
     // The lead's instance answers for its space: the provider becomes the space's default of the kind (RFC 0020 §9).
-    if (scope !== MACHINE && p !== N.NO_PROVIDER && Object.hasOwn(SP.chartRoles(c), SP.LEAD_ROLE)) setSpaceBinding(scope, b.kind, p);
+    if (!open && scope !== MACHINE && p !== N.NO_PROVIDER && Object.hasOwn(SP.chartRoles(c), SP.LEAD_ROLE)) setSpaceBinding(scope, b.kind, p);
     fields.bindings = { ...(r.bindings ?? {}), [n]: p };
     // A channel need's group of its space follows the provider answered (RFC 0020 §8), as after Ready (change).
     if (b.kind === "channel" && scope !== MACHINE && !isProjectScope(scope)) fields.talk = changedTalk(c, scope, r.talk, n, p);
+  }
+  if (open) {
+    writePrivate(addingPath(id, scope), { ...open, ...fields });
+    return { ok: true, chart: id, adding: true, ...(value !== undefined ? { value: String(value) } : talk !== undefined ? { need: String(need), talk: String(talk) } : { need: String(need), provider: String(provider) }) };
   }
   const rec = { ...r, ...fields, ...(fields.values ? { valuesDigest: valuesDigest(fields.values) } : {}) };
   // The same revision, rewritten: its history record follows (it is never rewritten once the release is Ready).
@@ -1514,19 +1575,21 @@ function ownRuntime(c, have) {
 /**
  * A chart of the catalog that has no release yet, and how to render its install plan here (alta-onboarding-0.3, "A
  * chart's install"): its consent first, which writes revision 1 (POST /api/charts/consent), then its steps, bound for
- * this host. Null for a chart the catalog does not have, or one already installed (installedCharts serves it then).
+ * this host, with the answers kept while it is being added. Null for a chart the catalog does not have, or one already installed (installedCharts serves it then).
  */
 export function catalogInstall(id, host, space) {
-  const folder = catalogFolders().get(id);
-  const c = folder && readJson(join(folder, "chart.json"));
-  if (!c || c.id !== id) return null;
+  const c = catalogChart(id);
+  if (!c) return null;
   // The scope it would be installed in: the space named (a chart of the machine scope ignores it), else `default`. A
   // space not on this machine serves nothing.
   let scope;
   try { scope = scopeFor(c, space); } catch { return null; }
   const have = installed(scope === MACHINE ? DEFAULT_SPACE : scope);
   if (releaseScope(id, scope) === scope) return null;   // installed there: installedCharts serves it
-  return { chart: c, options: { change: "control", installed: ownRuntime(c, have), setup: ownerSetup({ space: scope }), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy, ...spacePlanOptions(c, scope, N.bind(c, ownerSetup({ space: scope }), host)) } };
+  // Being added: its questions show the answers kept so far.
+  const open = addingAnswers(c, scope, host);
+  const bindings = open ? releaseBindings(c, { ...scopeFields(scope), bindings: open.bindings }, host) : N.bind(c, ownerSetup({ space: scope }), host);
+  return { chart: c, options: { change: "control", installed: ownRuntime(c, have), setup: ownerSetup({ space: scope }), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy, asking: true, ...(open ? { adding: true, values: open.values, bindings } : {}), ...spacePlanOptions(c, scope, bindings) } };
 }
 
 /**

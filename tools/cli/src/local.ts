@@ -87,7 +87,7 @@ export async function copyLocal(arg: string, s: Server, io: LocalIO): Promise<{ 
 
   // Who holds this id now? Asked before anything is written.
   let t: { status: number; body: Json };
-  try { t = await s.post("/api/charts/template", { id: f.id }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  try { t = await s.post("/api/charts/template", { id: f.id, partial: true }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   const from = typeof t.body.from === "string" ? t.body.from : undefined;
   if (from && t.body.replaceable === false) { io.err(`${kept(f.id, from)}. Nothing was copied.`); return 1; }
 

@@ -642,22 +642,6 @@
    }
   },
   {
-   "id": "morning-podcast",
-   "layer": "catalogue",
-   "source": "owner",
-   "kind": "feature",
-   "promote_to": "altasystem-ai/alta-module-briefing",
-   "playbook": "modules/morning-podcast.md",
-   "requires": {},
-   "bins": [
-    "podcast-episode.py"
-   ],
-   "src": {
-    "file": "catalogue",
-    "key": "modules.morning-podcast"
-   }
-  },
-  {
    "id": "people-digest",
    "layer": "catalogue",
    "source": "owner",

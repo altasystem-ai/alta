@@ -58,6 +58,15 @@
   /* A short text to type. */
   :where([data-aui="setup"]) :where([data-part="field"]) { display: flex; flex-direction: column; gap: 10px; margin-bottom: var(--aui-space-5); }
   :where([data-aui="setup"]) :where([data-part="field-label"]) { font-size: 20px; }
+  /* The title over it says the same words: kept for a screen reader. */
+  :where([data-aui="setup"]) :where([data-part="field-label"][data-said]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* A yes or no among them, which may bring the one under it. */
+  :where([data-aui="setup"]) :where([data-part="field-switch"]) { display: flex; align-items: center; justify-content: space-between; gap: var(--aui-space-5); margin-bottom: var(--aui-space-3); padding-top: var(--aui-space-5); border-top: var(--aui-border) solid var(--aui-color-line); }
+  :where([data-aui="setup"]) :where([data-part="field-switch"]:first-child) { padding-top: 0; border-top: 0; }
+  :where([data-aui="setup"]) :where([data-part="field-switch"]) :where([data-part="field-label"]) { font-size: 16px; }
+  :where([data-aui="setup"]) :where([data-part="field-words"]) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.4; }
+  :where([data-aui="setup"]) :where([data-part="field-switch"]) :where([data-part="field-hint"]) { margin: 0; font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft); }
+  :where([data-aui="setup"]) :where([data-part="time-hour"], [data-part="time-minutes"]) { height: 60px; font-size: 22px; border-radius: var(--aui-choice-radius); }
   :where([data-aui="setup"]) :where([data-part="field-input"]) {
     box-sizing: border-box; width: 100%; height: 60px; padding: 0 20px; border: var(--aui-border) solid var(--aui-color-line-strong); border-radius: var(--aui-choice-radius);
     background: var(--aui-color-canvas); color: inherit; font: inherit; font-size: 22px;
