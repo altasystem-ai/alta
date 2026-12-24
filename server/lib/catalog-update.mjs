@@ -16,7 +16,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runProgram } from "../exec/proc.mjs";
 import { core } from "./core.mjs";
-import { pulledRoot, repositories } from "./market.mjs";
+import { altaIds } from "./catalog.mjs";
+import { pulledRoot, repositories, takesAltaId } from "./market.mjs";
 
 const IX = await core("charts/index-format.ts");
 const RP = await core("charts/repos.ts");
@@ -33,12 +34,12 @@ const pulledVersion = (repo, id) => readJson(join(pulledRoot(), repo, id, "chart
 
 /** What a repository's cached index offers that this machine has not pulled yet: `{ repo, id, version }` each. */
 export function toPull() {
-  const out = [];
+  const out = [], ids = altaIds();
   for (const r of repositories()) {
     if (!r.index || RP.repoNameProblem(r.name) !== undefined) continue;
     for (const [id, c] of Object.entries(r.index.charts ?? {})) {
       const v = IX.newestInstallable(c);
-      if (!v?.archive || !CHART_ID.test(id) || !VERSION.test(v.version)) continue;
+      if (!v?.archive || !CHART_ID.test(id) || !VERSION.test(v.version) || takesAltaId(r, id, ids)) continue;
       if (pulledVersion(r.name, id) !== v.version) out.push({ repo: r.name, id, version: v.version });
     }
   }
