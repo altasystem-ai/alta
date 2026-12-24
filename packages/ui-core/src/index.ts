@@ -100,12 +100,12 @@ export type { AutomationDraft, AutomationGiven, AutomationOne, AutomationRow, Au
 // The sessions of a space: the owner's sessions with the machine's agents, their live stream, what they ask.
 export {
   SESSION_TEXT_MAX, agentKey, agentsOf, fetchStream, recentSessions, sentLeft, sessionCatchUp, sessionEventDecoder, sessionGroups, sessionLive, sessionParts, sessionReduce,
-  sessionsSource, sessionsSourceOver, spaceAgents, stepsStatus, streamRetryMs, waitingSessions,
+  sessionsSource, sessionsSourceOver, spaceAgents, stepsStatus, streamRetryMs, turnWait, waitingSessions,
   SIDE_MAX, homeSessions, openTiles, parsePatch, sessionTail, tilesOf, tilesWith, tilesWithout, writtenPaths,
 } from "./flows/sessions";
 export type {
   SessionAgent, SessionAsk, SessionAskKind, SessionChanges, SessionEvent, SessionGroups, SessionItem, SessionLive, SessionModes, SessionPart, SessionPlanEntry, SessionRow,
-  SessionState, SessionStepStatus, SessionStreamHandlers, SessionTool, SessionView, SessionsPage, SessionsQuery, SessionsSource, StreamTransport,
+  SessionState, SessionStepStatus, SessionStreamHandlers, SessionTool, SessionView, SessionsPage, SessionsQuery, SessionsSource, StreamTransport, TurnWait,
   HomeSessions, PatchHunk, PatchLine,
 } from "./flows/sessions";
 export { activitySource, activitySourceOver, agentTitle, capShare, dayShift, eventTitle } from "./flows/activity";

@@ -142,10 +142,10 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
   await expect(name).toBeVisible({ timeout: 20_000 });
   await answer(page, "value-name", "Nova", "guide-4-name-card");
   await doIt(page, "part-main");
-  // The narrator is its name from now on. The name went to OpenClaw's config (not IDENTITY.md, which the fakes do not
-  // make), and the identity check sees it there.
+  // The narrator is its name from now on. The name went to OpenClaw's config and to IDENTITY.md, made by the
+  // run before OpenClaw's first turn, and the identity check sees it there.
   await expect(page.locator("#gWho")).toHaveText("Nova");
-  expect(existsSync(join(HOME, ".openclaw/workspace/IDENTITY.md"))).toBe(false);
+  expect(readFileSync(join(HOME, ".openclaw/workspace/IDENTITY.md"), "utf8")).toContain("- **Name:** Nova");
   await shot(page, "guide-5-named");
   await next(page);
 
