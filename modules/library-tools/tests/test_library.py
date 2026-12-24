@@ -221,7 +221,7 @@ class Formats(unittest.TestCase):
 
     def test_an_introduction_to_a_part_is_kept(self):
         from alta_library.extract import split_by_headings
-        text = "INTRODUCTION TO BOOK I\nwhy\nBOOK I\na\nBOOK II\nb\nBOOK III\nc"
+        text = "INTRODUCTION TO BOOK I\nwhy\nBOOK I\nintroduction to the method, he said\nBOOK II\nb\nBOOK III\nc"
         self.assertEqual([c["title"] for c in split_by_headings(text)], ["INTRODUCTION TO BOOK I", "BOOK I", "BOOK II", "BOOK III"])
 
     def test_a_proofread_text_comes_before_a_raw_scan(self):

@@ -46,7 +46,7 @@ STRONG_HEADING = re.compile(
     rf"^\s*(?=[A-Z])(?i:(?:chapter|chapitre|part|partie|book|livre)\s+(?:the\s+)?(?:\d+|[ivxlcdm]+|{_CARDINAL}|{_ORDINAL}|un|deux|trois|premier|premi\u00e8re)\b"
     rf"|the\s+(?:{_ORDINAL})\s+(?:book|part|chapter)\s*[.:]?\s*$)")
 # What stands before or after the numbered chapters and is read too.
-UNNUMBERED = re.compile(r"^\s*(introduction(\s+to\s+(the\s+)?\S.{0,60})?|preface|pr\u00e9face|foreword|avant-propos|prologue|epilogue|\u00e9pilogue|conclusion|afterword|appendix)\s*[.:]?\s*$", re.I)
+UNNUMBERED = re.compile(r"^\s*(?-i:(?=[A-Z\u00c9]))(introduction(\s+to\s+(the\s+)?\S.{0,60})?|preface|pr\u00e9face|foreword|avant-propos|prologue|epilogue|\u00e9pilogue|conclusion|afterword|appendix)\s*[.:]?\s*$", re.I)
 
 
 CJK = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
