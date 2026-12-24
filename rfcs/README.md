@@ -97,4 +97,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0058](0058-a-question-for-one-answer.md) | A question asked for one answer of another only (`values.<id>.when`, `screens.questions[].when`) | `alta.chart/0.1`, `alta.onboarding/0.3` | accepted |
 | [0059](0059-a-time-of-day.md) | An hour of the day as a kind of value (`time`), and a question of a screen shown for one answer (`asks[].when`) | `alta.chart/0.1`, `alta.onboarding/0.3` | accepted |
 | [0060](0060-what-the-machine-has.md) | What the machine has already, said in the question: folders (`ideas`), downloads, a preview per language | `alta.chart/0.1`, `alta.onboarding/0.3` | accepted |
-| [0058](0058-partial-joins.md) | A join goes on without the items whose steps failed (`steps[].partial`) | `alta.flow/0.1` | accepted |
+| [0061](0061-partial-joins.md) | A join goes on without the items whose steps failed (`steps[].partial`) | `alta.flow/0.1` | accepted |
