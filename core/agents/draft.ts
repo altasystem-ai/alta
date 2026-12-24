@@ -51,6 +51,17 @@ const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 export const isWritten = (s: DraftSkill): s is WrittenSkill => isObj(s) && !("from" in s);
 export const isMade = (s: DraftSkill): s is MadeSkill => isObj(s) && "from" in s;
 
+const blank = (v: unknown): boolean => v === null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && !v.length);
+const filled = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => !blank(v)));
+/** A draft as its writer meant it: a field left blank is one left out, and `deliver` says nothing without tasks. */
+export function tidied(d: unknown): unknown {
+  if (!isObj(d)) return d;
+  const out = filled(d);
+  for (const k of ["tasks", "skills"]) if (Array.isArray(out[k])) out[k] = out[k].map((x: unknown) => (isObj(x) ? filled(x) : x));
+  if (!out.tasks) delete out.deliver;
+  return out;
+}
+
 /** What the draft may name: the ids Alta really has, or read for this conversation. */
 export interface Known { agents: ReadonlySet<string>; skills: ReadonlySet<string> }
 
@@ -80,7 +91,6 @@ export function draftProblems(d: unknown, known: Known): string[] {
   if (d.from !== undefined && !known.agents.has(String(d.from))) out.push(`from: ${JSON.stringify(d.from)} is not an agent of the list; leave it out to make a new one`);
   if (d.search !== undefined) text(d.search, "search", LIMITS.title);
   if (d.deliver !== undefined && !(DELIVER as readonly unknown[]).includes(d.deliver)) out.push(`deliver: ${DELIVER.join(" or ")}`);
-  else if (d.deliver !== undefined && !(Array.isArray(d.tasks) && d.tasks.length)) out.push("deliver: only with tasks; leave it out");
   for (const c of list(d.can, "can", 8)) if (typeof c !== "string" || !Object.hasOwn(CAN, c)) out.push(`can: ${JSON.stringify(c)} is not one of ${Object.keys(CAN).join(", ")}`);
   list(d.tasks, "tasks", LIMITS.tasks).forEach((t, i) => {
     const at = `tasks[${i}]`;

@@ -75,7 +75,7 @@ export function OwnerWords({ lang, text }: { lang: Lang; text: string }) {
   );
 }
 
-/** `made`: a page that opens the conversation for a purpose gives its way back, and what stands beside it (`aside`). */
+/** `made`: a page that opens the conversation for a purpose gives its way back, and what stands beside it (`aside`); the steps of the agent are left out: what they make is beside. */
 export function SessionView({ lang, source, id, made: within }: { lang: Lang; source: SessionsSource; id: string; made?: { back: ReactNode; title: string; aside: ReactNode } }) {
   const { live, missing, error, lost, sent, turns, busy, refused, send: sendText, answer, stop, setMode } = useSession(source, id, lang);
   const [text, setText] = useState("");
@@ -149,7 +149,7 @@ export function SessionView({ lang, source, id, made: within }: { lang: Lang; so
         <div className="session-talk" ref={talk} role="log" aria-label={t(lang, "one.talk")} aria-live="polite"
           onScroll={e => { const el = e.currentTarget; atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}>
           <div className="session-column">
-            {turnsOf(sessionParts(live.items)).map(turn => turn.by === "owner" ? (
+            {turnsOf(sessionParts(within ? live.items.filter(i => i.kind !== "step") : live.items)).map(turn => turn.by === "owner" ? (
               <div key={turn.part.item.id} className="session-owner" data-item={turn.part.item.id}>
                 <OwnerWords lang={lang} text={turn.part.item.text} />
                 <time dateTime={turn.part.item.at} title={fullDate(turn.part.item.at, lang)}>{timeWords(new Date(turn.part.item.at), lang)}</time>

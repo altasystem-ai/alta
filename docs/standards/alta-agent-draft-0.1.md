@@ -39,7 +39,7 @@ Skill =
 ```
 
 Another field, a text with a `{{ }}` mark, an hour that is missing, two skills of one name: the draft is refused, with one
-line per problem. `can` is a closed list, and no value of it runs a program.
+line per problem. A field left blank is one left out, and `deliver` is dropped without tasks. `can` is a closed list, and no value of it runs a program.
 
 ## 2. Only what exists
 
@@ -61,7 +61,8 @@ to learn, the agents and the skills that exist, and the file its draft goes in:
 
 The agent runs no command. After each of its answers, Alta looks for that file, checks the draft, keeps it or not, and
 gives the agent the outcome in a turn the page does not show as the owner's words: all that is kept, and what the search
-found, or what to correct. After four drafts with no word of the owner between them, it stops. What the agent says it did
+found, or what to correct. An answer that leaves the owner with no
+draft, or that only announces one, is given back once. After four drafts with no word of the owner between them, it stops. What the agent says it did
 is never taken for what is kept.
 
 The agent never makes the agent: the owner does, with the button beside the conversation.

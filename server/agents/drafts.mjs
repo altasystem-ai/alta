@@ -71,6 +71,8 @@ function readyAgents() {
       ? [{ id, folder, version: c.version, title: c.title, summary: c.summary, emoji: c.agents[0].emoji, by: c.author, installed: here.has(id) }] : [];
   });
 }
+/** The same, as the conversation is told them. */
+const toldAgents = lang => readyAgents().map(a => ({ id: a.id, title: inLanguage(a.title, lang), summary: inLanguage(a.summary, lang) }));
 /** The skills of this machine: those its charts ship (`<chart>/<slug>`) and those made here (their slug). */
 function ownSkills() {
   const out = [];
@@ -103,12 +105,12 @@ export async function start({ space = SP.DEFAULT_SPACE ?? "default" } = {}) {
   if (S.support() !== "full") throw refuse(409, "the runtime holds no conversation", "NoSessions");
   const id = [...randomBytes(8)].map(b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
   const lang = language(space), fr = /^fr/i.test(lang ?? "");
-  const at = new Date().toISOString(), all = readyAgents();
-  keep({ id, space, at, state: "talking", draft: null, looked: [{ at, what: "agents", n: all.length }], read: {} });
+  const at = new Date().toISOString(), all = readyAgents().length;
+  keep({ id, space, at, state: "talking", draft: null, looked: [{ at, what: "agents", n: all }], read: {} });
   mkdirSync(FILES, { recursive: true, mode: 0o700 }); // the agent writes its file there
   try {
     const { session } = await S.begin({ name: SP.MAIN_AGENT, chart: systemChart() ?? "alta-os", scope: SP.MACHINE_SCOPE, title: fr ? "Créer un agent" : "Create an agent",
-      context: W.openingContext({ language: lang, file: fileOf(id), agents: all.map(a => ({ id: a.id, title: inLanguage(a.title, lang), summary: inLanguage(a.summary, lang) })), skills: ownSkills().map(s => ({ id: s.id, summary: s.summary.slice(0, 120) })) }), done: ok => { if (!ok) try { change(id, () => ({ silent: true })); } catch { /* put away meanwhile */ } } });
+      context: W.openingContext({ language: lang, file: fileOf(id), agents: toldAgents(lang), skills: ownSkills().map(s => ({ id: s.id, summary: s.summary.slice(0, 120) })) }), done: ok => { if (!ok) try { change(id, () => ({ silent: true })); } catch { /* put away meanwhile */ } } });
     change(id, () => ({ session: session.id }));
   } catch (e) { rmSync(join(STATE, `${id}.json`), { force: true }); throw e; }
   return view(id);
@@ -125,18 +127,24 @@ function madeBy(session) {
 export function reminder(session) {
   const r = madeBy(session);
   if (!r) return undefined;
-  given.delete(session);
+  given.set(session, 0);
   if (r.state === "created" || r.state === "creating") return `The agent of this conversation is created: ${r.draft.name}. It is changed on its own page or by talking to it, no longer here.`;
-  return G.goalReminder({ draft: fileOf(r.id), now: W.keptText(r.draft) });
+  return W.draftReminder({ file: fileOf(r.id), draft: r.draft, agents: toldAgents(language(r.space)) });
 }
 
 /** How many drafts in a row are checked before the owner's next words: an agent that keeps writing ends there. */
 const CHECKS_MAX = 4;
 const given = new Map();
 /** The draft its agent just wrote, checked and kept or not: what the agent is told of it. Undefined: it wrote none. */
-export async function checked(session) {
+export async function checked(session, answer = "") {
   const r = madeBy(session), file = r && fileOf(r.id);
-  if (!r || !existsSync(file) || r.state === "created" || r.state === "creating") return undefined;
+  if (!r || r.state === "created" || r.state === "creating") return undefined;
+  if (!existsSync(file)) {
+    // Once, and only after words of the owner: the opening question comes before any draft.
+    if (given.get(session) !== 0) return undefined;
+    given.set(session, 1);
+    return W.missingDraft({ file, draft: r.draft, answer });
+  }
   const { ok, text } = await save(r.id, readText(file)), n = (given.get(session) ?? 0) + 1;
   given.set(session, n);
   if (ok || n >= CHECKS_MAX) rmSync(file, { force: true });
@@ -212,7 +220,7 @@ function brokenAt(text, message) {
 async function save(id, text) {
   const r = open(id);
   let d;
-  try { d = JSON.parse(text); } catch (e) { return { ok: false, text: `The file is not JSON: ${e.message}. It stops here:\n${brokenAt(text, e.message)}` }; }
+  try { d = D.tidied(JSON.parse(text)); } catch (e) { return { ok: false, text: `The file is not JSON: ${e.message}. It stops here:\n${brokenAt(text, e.message)}` }; }
   const known = { agents: new Set(readyAgents().map(a => a.id)), skills: new Set([...ownSkills().map(s => s.id), ...(r.found ?? [])]) };
   const problems = D.draftProblems(d, known);
   if (!problems.length) try { problems.push(...lint(id, d)); } catch (e) { problems.push(e.message); }

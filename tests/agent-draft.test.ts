@@ -8,8 +8,8 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
-import { chartFiles, chartIdOf, draftProblems, scheduleOf, skillsWith, slugOf, sourcesProblems, type AgentDraft } from "../core/agents/draft";
-import { openingContext } from "../core/agents/conversation";
+import { chartFiles, chartIdOf, draftProblems, scheduleOf, skillsWith, slugOf, sourcesProblems, tidied, type AgentDraft } from "../core/agents/draft";
+import { missingDraft, openingContext } from "../core/agents/conversation";
 import { checkChart } from "../core/charts/chart";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -36,6 +36,12 @@ describe("the draft", () => {
     expect(at({ title: "Matin", at: "7h", days: ["lundi"], do: "Propose." })).toHaveLength(2);
     expect(scheduleOf({ title: "", do: "", at: "07:00" })).toEqual({ daily: "07:00" });
     expect(scheduleOf({ title: "", do: "", at: "18:05", days: ["sun", "wed"] })).toEqual({ cron: "5 18 * * 0,3", tz: "owner" });
+  });
+  it("a field left blank is one left out", () => {
+    expect(tidied({ ...DRAFT(), from: "", search: " ", tasks: [], can: [], deliver: "channel", skills: ["a", { from: "sources", subject: "x", person: "", purpose: "y" }] }))
+      .toEqual({ ...DRAFT(), skills: ["a", { from: "sources", subject: "x", purpose: "y" }] });
+    expect(tidied({ ...DRAFT(), name: "" })).not.toHaveProperty("name");
+    expect(tidied("x")).toBe("x");
   });
   it("what is added goes with the skills of the agent it starts from, but those left out", () => {
     const base = ["spirit-guide/yoga", "spirit-guide/meditation"], made = { from: "sources" as const, subject: "Meditation", purpose: "guider" };
@@ -79,6 +85,13 @@ describe("the chart it makes", () => {
 it("the agent is told what exists, to ask one thing at a time, and never to propose an hour", () => {
   const c = openingContext({ language: "French", file: "/h/abcd1234.json", agents: [{ id: "spirit-guide", title: "Guide", summary: "Une pratique." }], skills: [{ id: "spirit-guide/yoga", summary: "Yoga." }] });
   for (const s of ["- spirit-guide: Guide. Une pratique.", "- spirit-guide/yoga: Yoga.", "to /h/abcd1234.json", "one short question at a time", "Never propose an hour", "in French"]) expect(c).toContain(s);
+});
+
+it("an answer that leaves the owner with no draft is given back, one that asks is not", () => {
+  const file = "/h/a.json";
+  expect(missingDraft({ file, draft: null, answer: "Voici ce que je propose, en quelques mots, pour ce guide." })).toContain("/h/a.json was not written");
+  expect(missingDraft({ file, draft: DRAFT(), answer: "Un instant" })).toContain("was not written");
+  expect(missingDraft({ file, draft: DRAFT(), answer: "Faut-il qu'il fasse quelque chose de lui-même, régulièrement ?" })).toBeUndefined();
 });
 
 describe("on the fake runtime", () => {

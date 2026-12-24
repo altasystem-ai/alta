@@ -41,7 +41,7 @@ const FORM = [ "The draft is one JSON object, the whole of it each time:", JSON.
 What follows a draft that is kept.
 
 ```ts
-const THEN = "In one or two sentences, without repeating the draft, which the owner sees beside the conversation: ask the next thing …
+const THEN = "In one or two sentences, without repeating the draft, which the owner sees beside the conversation: when the draft …
 ```
 
 ### `openingContext` <Badge type="info" text="const" />
@@ -58,4 +58,21 @@ What is kept, in words the agent compares with what the owner asked for.
 
 ```ts
 const keptText = (d: AgentDraft | null): string => …
+```
+
+### `draftReminder` <Badge type="info" text="const" />
+
+What the agent is given with each later text of the owner: what is kept, and what to do before it answers. A small model
+forgets by then what opened the conversation, so what matters is said again, with the agents until the first draft.
+
+```ts
+const draftReminder = (a: { file: string; draft: AgentDraft | null; agents: Listed["agents"] }): string => …
+```
+
+### `missingDraft` <Badge type="info" text="const" />
+
+What the agent is given when it wrote no draft and the owner is left with nothing: no draft yet, or an answer that only announces one.
+
+```ts
+const missingDraft = (a: { file: string; draft: AgentDraft | null; answer: string }): string | undefined => …
 ```

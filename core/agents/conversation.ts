@@ -44,7 +44,7 @@ export const FORM = [
 ].join("\n\n");
 
 /** What follows a draft that is kept. */
-export const THEN = "In one or two sentences, without repeating the draft, which the owner sees beside the conversation: ask the next thing that is not known, or, once nothing is missing, say that everything is there and that the button beside the conversation creates the agent. You never create it yourself, and you name no agent, skill, book or person that the owner or Alta did not name.";
+export const THEN = "In one or two sentences, without repeating the draft, which the owner sees beside the conversation: when the draft starts from an agent that is ready to use and the owner has not agreed to it yet, name it and ask; else ask the next thing that is not known; or, once nothing is missing, say that everything is there and that the button beside the conversation creates the agent. You never create it yourself, and you name no agent, skill, book or person that the owner or Alta did not name.";
 
 /** What opens the conversation: the purpose, what to learn, the draft. */
 export const openingContext = (a: { file: string; language?: string } & Listed): string => goalContext({
@@ -59,3 +59,20 @@ export const openingContext = (a: { file: string; language?: string } & Listed):
 
 /** What is kept, in words the agent compares with what the owner asked for. */
 export const keptText = (d: AgentDraft | null): string => (d ? `Kept now, all of it: ${JSON.stringify(d)}` : "Nothing is kept yet.");
+
+/**
+ * What the agent is given with each later text of the owner: what is kept, and what to do before it answers. A small model
+ * forgets by then what opened the conversation, so what matters is said again, with the agents until the first draft.
+ */
+export const draftReminder = (a: { file: string; draft: AgentDraft | null; agents: Listed["agents"] }): string => [
+  keptText(a.draft),
+  `Before you write to the owner: when these words say anything about the agent they want, write the whole draft with your file tool (\`write\` or its like) to ${a.file}, with what is known so far. Never show the draft in your answer: the owner sees it beside the conversation. Only once the file is written, end with two or three words in their language: Alta checks it at once.`,
+  ...(a.draft ? [] : [`First compare what they want with the agents ready to use. When the main job of one of them is that, put its id in \`from\`:\n${a.agents.map(x => `- ${x.id}: ${x.title}. ${x.summary}`).join("\n")}`]),
+].join("\n\n");
+
+/** An answer this short announces a draft and asks nothing. */
+const ANNOUNCES = 40;
+/** What the agent is given when it wrote no draft and the owner is left with nothing: no draft yet, or an answer that only announces one. */
+export const missingDraft = (a: { file: string; draft: AgentDraft | null; answer: string }): string | undefined =>
+  (a.draft && a.answer.trim().length > ANNOUNCES ? undefined
+    : `There is no draft: the file ${a.file} was not written, so nothing changed. Call your file tool (\`write\` or its like) now and write the whole draft in it, as one JSON object, from what the owner said. If they said nothing about the agent they want, ask your question again instead.`);

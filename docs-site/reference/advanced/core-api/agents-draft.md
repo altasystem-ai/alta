@@ -128,6 +128,14 @@ const isWritten = (s: DraftSkill): s is WrittenSkill => …
 const isMade = (s: DraftSkill): s is MadeSkill => …
 ```
 
+### `tidied` <Badge type="info" text="function" />
+
+A draft as its writer meant it: a field left blank is one left out, and `deliver` says nothing without tasks.
+
+```ts
+function tidied(d: unknown): unknown
+```
+
 ### `Known` <Badge type="info" text="interface" />
 
 What the draft may name: the ids Alta really has, or read for this conversation.
