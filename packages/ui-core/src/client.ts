@@ -3,12 +3,12 @@
 // global. The library adds no route: anything it shows is something the server already answers.
 //
 // Secrets: `agree()` and `sendInput()` take secret *fields* (handles), never strings. The value is taken from the
-// field and the field cleared in the same tick, put in the JSON body of that one request, and nowhere else. A secret
+// field and the field cleared in the same tick (`checkSecrets()`, asked before an agreement, leaves it typed), put in the JSON body of that one request, and nowhere else. A secret
 // is never sent to another origin, nor over plain HTTP off loopback (error `secret-origin`, nothing sent). Errors are
 // built from the status and the server's `error` word only, never from the request.
 import type { ReleaseRecord } from "../../../core/charts/catalog";
 import type { PlanCard, RunProgress, SigninLive } from "../../../core/runs/card";
-import { isSecretHandle, safeSecretTarget, takeSecret } from "./secret";
+import { copySecret, isSecretHandle, safeSecretTarget, takeSecret } from "./secret";
 import type { Text } from "./model";
 
 /** What is in the way of an action agreed to: the run going, and the title of its card when it has one. */
@@ -24,6 +24,18 @@ export type Transport = (path: string, init: { method: Method; body?: string; he
 
 /** A plan as POST /api/runs/plan answers it. */
 export interface Plan { planId: string; executor: string; card: PlanCard; secretIds?: string[]; saves?: Record<string, string> }
+
+/**
+ * What POST /api/runs/secrets/check says of one secret: accepted by its service, refused (`why`: `shape`, not the form
+ * of what is asked, `looks` naming what it is instead; `scope`, a right is missing), the service not reached, or not
+ * checked. An accepted one may say where it belongs (a Slack app, its workspace, its bot): never the value.
+ */
+export interface SecretChecked {
+  answer: "accepted" | "refused" | "unreachable" | "unchecked";
+  why?: string; looks?: string; app?: string; team?: { id: string; name: string }; bot?: string;
+  /** The persons to choose from, for a service that does not say who owns the app (Slack); `more`: not all of them. */
+  people?: { id: string; name: string }[]; more?: boolean;
+}
 
 export type RunState = "running" | "ok" | "failed" | "cancelled";
 /** A run as GET /api/runs/:id answers it (server/runs/engine.mjs). */
@@ -100,6 +112,8 @@ export interface AltaClient {
    * typed wait in memory in this one call, never in a state.
    */
   agree(planId: string, o: { executor: string; way?: string; secretsFrom?: Record<string, object>; onBusy?: (h: Holder) => void; signal?: AbortSignal }): Promise<RunView>;
+  /** Asks whether secrets still typed in their fields are good, before the agreement (read only; the fields keep them). */
+  checkSecrets(t: { executor: string; args?: Record<string, unknown> }, secretsFrom: Record<string, object>): Promise<Record<string, SecretChecked>>;
   direct(t: Target): Promise<RunView>;
   run(id: string): Promise<RunView>;
   sendInput(id: string, o: { codeFrom: object }): Promise<{ accepted?: boolean }>;
@@ -271,6 +285,13 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
           if (a.signal?.aborted) throw new AltaError(0, "stopped");
         }
       }
+    },
+    async checkSecrets(t, from) {
+      guard("/api/runs/secrets/check");
+      const secrets: Record<string, string> = {};
+      for (const [name, h] of Object.entries(from)) { const v = isSecretHandle(h) ? copySecret(h) : undefined; if (v !== undefined) secrets[name] = v; }
+      if (!Object.keys(secrets).length) throw new AltaError(0, "secret-missing");
+      return (await call<{ answers: Record<string, SecretChecked> }>("POST", "/api/runs/secrets/check", { executor: t.executor, args: t.args ?? {}, secrets })).answers;
     },
     direct: t => call<RunView>("POST", "/api/runs/direct", t),
     run: id => call<RunView>("GET", `/api/runs/${enc(id)}`),

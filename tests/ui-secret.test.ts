@@ -50,6 +50,24 @@ describe("secrets: part 1, nothing of the flow holds one", () => {
   }
 });
 
+describe("secrets: a check before the agreement", () => {
+  const kept = () => { let v = SECRET; const h = {}; bindSecret(h, keep => { const o = v; if (!keep) v = ""; return o; }); return h; };
+  it("goes in the body of its own route, and leaves the field to the agreement", async () => {
+    const client = createFakeClient("ok", { page: "http://127.0.0.1:8799/" });
+    const h = kept();
+    await client.checkSecrets({ executor: "channel.connect", args: { channel: "slack" } }, { token: h }).catch(() => {});
+    expect(client.requests.at(-1)).toMatchObject({ method: "POST", path: "/api/runs/secrets/check", body: { secrets: { token: SECRET } } });
+    await client.agree("p", { executor: "channel.connect", secretsFrom: { token: h } });
+    expect(client.requests.at(-1)).toMatchObject({ path: "/api/runs/run", body: { secrets: { token: SECRET } } });
+    await expect(client.checkSecrets({ executor: "channel.connect" }, { token: h })).rejects.toMatchObject({ code: "secret-missing" });
+  });
+  it("never leaves for another origin", async () => {
+    const client = createFakeClient("ok", { page: "http://192.168.1.20/" });
+    await expect(client.checkSecrets({ executor: "channel.connect" }, { token: kept() })).rejects.toMatchObject({ code: "secret-origin" });
+    expect(JSON.stringify(client.requests)).not.toContain(SECRET);
+  });
+});
+
 describe("secrets: part 2, one file may create a password input", () => {
   const files = (d: string): string[] => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : /\.(ts|js|html)$/.test(f) ? [p] : []; });
   it("only packages/ui/src/elements/secret-field.ts", () => {

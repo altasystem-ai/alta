@@ -214,7 +214,7 @@ for", with a list to read and an explicit approval.
 **States.** `idle | ready | invalid | agreeing | queued | agreed | declined | refused | disabled`. `queued`: another action
 holds what this one changes; it is named, this one starts by itself after it with the same agreement, and can be taken out
 of the queue. `invalid`: a required
-field or secret is missing (the button says what: "Fill in the field first"); with a `form`, also before any plan
+field or secret is missing (the button keeps the name of its action, and says what is missing to a screen reader: "Fill in the field first"); with a `form`, also before any plan
 and while the plan follows the fields, and pressed it shows the form's problems and focuses the first. `refused`: the server said no (409 busy, capability off).
 While its plan is still being read (`disabled`, the run flow `planning`), a `note` (`role="status"`) says so and the
 action is `aria-busy`: never a silent greyed button.

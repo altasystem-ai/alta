@@ -95,7 +95,7 @@ test("e-mail, key and Terminal kinds each end on the proof", async ({ page }) =>
   }
   await open(page, "c=signin-live&scenario=signin-secret");
   const action = page.locator('alta-signin alta-agreement [data-part="action"]');
-  await expect(action).toHaveText("Fill in your key first");
+  await expect(action).toHaveAttribute("aria-description", "Fill in your key first");
   await page.locator('alta-signin [data-part="code-field"]').click();
   await page.keyboard.type("sk-not-a-real-key-123");
   await action.click();

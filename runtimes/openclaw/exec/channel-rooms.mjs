@@ -43,13 +43,13 @@ function keep(map) {
 }
 
 /** A config value: { set, value }, or null when OpenClaw did not answer. */
-async function get(path, signal) {
+export async function get(path, signal) {
   const r = await ocJson(["config", "get", path, "--json"], { signal, timeout: 20000 });
   if (r.ok && r.json !== null && r.json?.ok !== false) return { set: true, value: r.json };
   return r.json?.ok === false || (r.code === 1 && !r.out.trim()) ? { set: false, value: undefined } : null;
 }
 /** Every agent of OpenClaw, the default one first: [{ id, name }], or null. */
-async function agents(signal) {
+export async function agents(signal) {
   const r = await ocJson(["agents", "list", "--json"], { signal, timeout: 30000 });
   if (!r.ok || !Array.isArray(r.json)) return null;
   return r.json.filter(a => typeof a?.id === "string").sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault))
