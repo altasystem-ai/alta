@@ -39,6 +39,10 @@ the `probe` and `task` checks of the generated quests are added to `checks`),
   values are in [hosted-mode](hosted-mode.md), "Modes"; it is also `/api/game.host`.
 - `GET /api/game?fresh=1` runs every check again at once (at most every 2 s): the game's "Check again". When a run
   ends well, the page reads the step's proof this way (`proving` of the run flow), as the engine's page says.
+- `GET /api/game?quest=<uid>,…` (at most 32; with or without `fresh=1`) names the quests the page plays: the answer
+  waits for the checks of those quests alone. Any other check dropped since is served as it was last read (up to 10
+  minutes) and runs again behind (`checking: true`), once those have answered. A step is so proven at the pace of its
+  own quest, however many charts the machine has. The `journey` names the quests of its guide and the step it proves.
 - Each check's result is kept 20 s. An older one (up to 10 minutes, with no write of this server since) is served at
   once while the check runs again behind, and the answer then carries `checking: true`: the page reads the game again
   a moment later (the `journey` of `@altasystem/ui-core` does). A check never read is waited for. A run that wrote,

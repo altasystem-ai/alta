@@ -121,8 +121,9 @@ export interface AltaClient {
   undo(id: string): Promise<RunView>;
   waiting(): Promise<{ waiting: unknown; app?: boolean }>;
   showWaiting(): Promise<{ shown: boolean }>;
-  /** GET /api/game; `install`: charts of the catalog whose install quest (`core.<chart>.install`) a guide plays. */
-  game(fresh?: boolean, install?: readonly string[]): Promise<unknown>;
+  /** GET /api/game; `install`: charts of the catalog whose install quest (`core.<chart>.install`) a guide plays;
+   *  `quests`: those the page plays, whose checks alone are waited for (the others are served as last read, `checking`). */
+  game(fresh?: boolean, install?: readonly string[], quests?: readonly string[]): Promise<unknown>;
   save(): Promise<unknown>;
   storeSave(save: unknown): Promise<unknown>;
   world(): Promise<unknown>;
@@ -348,8 +349,8 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     undo: id => call<RunView>("POST", "/api/runs/undo", { id }),
     waiting: () => call("GET", "/api/runs/waiting"),
     showWaiting: () => call("POST", "/api/runs/waiting/show", {}),
-    game: (fresh = false, install = []) => {
-      const q = [...(fresh ? ["fresh=1"] : []), ...(install.length ? [`install=${install.map(encodeURIComponent).join(",")}`] : [])];
+    game: (fresh = false, install = [], quests = []) => {
+      const q = [...(fresh ? ["fresh=1"] : []), ...(install.length ? [`install=${install.map(encodeURIComponent).join(",")}`] : []), ...(quests.length ? [`quest=${quests.map(encodeURIComponent).join(",")}`] : [])];
       return call("GET", q.length ? `/api/game?${q.join("&")}` : "/api/game");
     },
     save: () => call("GET", "/api/save"),
