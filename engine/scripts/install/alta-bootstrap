@@ -4487,7 +4487,7 @@ def rerank_choice(opts, prog, now):
 
 
 def s3_rerank(opts, ctx):
-    """S3 rerank (RFC 0064; the need rerank of the chart alta-os): who ranks what the brain's search finds. voyage:
+    """S3 rerank (RFC 0066; the need rerank of the chart alta-os): who ranks what the brain's search finds. voyage:
     Voyage AI, its key set first (alta-memory-key set voyage; never read or written here). none: the brain's own order.
     Always written, on or off: gbrain's own default is on whatever indexes the brain, and a switch of embeddings never
     turns it on. Nothing is indexed again; the shared serve is restarted, since it reads gbrain's config once."""
@@ -6849,7 +6849,7 @@ def selftest(section=None):
         t("embeddings: a re-run on openai is OK, nothing migrated again",
           re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with openai:", out, re.M)
           and len([c for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]) == 1, out[-400:])
-        # S3 rerank (RFC 0064): who ranks what the search finds, set on or off whatever gbrain's own default is
+        # S3 rerank (RFC 0066): who ranks what the search finds, set on or off whatever gbrain's own default is
         def restarts(s):
             return len([c for c in launchd(s)["calls"] if c[:2] == ["kickstart", "-k"] and c[-1].endswith("/" + GBRAIN_MCP)])
         t("rerank: not chosen with OpenAI: turned off, whatever gbrain's default is",

@@ -60,7 +60,7 @@ export type Mind = (typeof MINDS)[number];
  *  tested equal). `EMBEDDINGS_MODELS`: the model of the local one, the model the memory part pulls and indexes with
  *  (engine/scripts/install/alta-bootstrap `OLLAMA_EMBED`, tested equal); a cloud provider's model is the memory's own. */
 export const EMBEDDINGS_PROVIDERS = ["ollama", "openai", "voyage"] as const;
-/** The providers a `rerank` check names: the providers of the need kind `rerank` (RFC 0064, tested equal). */
+/** The providers a `rerank` check names: the providers of the need kind `rerank` (RFC 0066, tested equal). */
 export const RERANK_PROVIDERS = ["memory-order", "voyage-rerank"] as const;
 /** The providers a `database` check names: the providers of the need kind `database` (core/charts/needs.ts, tested
  *  equal). `DATABASE_FEATURES`: what it may ask the database to offer (the need's features). */
@@ -99,7 +99,7 @@ export const CHECK_TYPE_IDS = [
   "all",
   // The embeddings model the memory indexes with is on this machine (server/checks/embeddings.mjs).
   "embeddings",
-  // Who ranks what the memory's search finds (server/checks/rerank.mjs, RFC 0064).
+  // Who ranks what the memory's search finds (server/checks/rerank.mjs, RFC 0066).
   "rerank",
   // The database a need is bound to answers and lets Alta in (server/checks/database.mjs, RFC 0015).
   "database",

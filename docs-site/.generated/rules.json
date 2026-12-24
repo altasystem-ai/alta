@@ -655,6 +655,11 @@
   "summary": "No provider has everything the need asks (an error); or none fits a reference machine the chart supports (a warning)."
  },
  {
+  "id": "chart.need-from",
+  "space": "protocol",
+  "summary": "A need asked by a value (`from`) names no choice value of the chart, has an answer that is neither `none` nor a provider of its kind with its `features`, is a mind, a browser or a database, or also says how to pick a provider (`accept`, `prefer`, `default`, `reuse`, `optional`)."
+ },
+ {
   "id": "chart.need-instead",
   "space": "protocol",
   "summary": "(warning) A choice value picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand."

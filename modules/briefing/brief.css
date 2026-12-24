@@ -59,6 +59,8 @@ html[lang^="fr"] :is(.b-callout, [data-section="averages"], [data-section="sourc
   h2 { font-size: 10pt; font-variant: small-caps; letter-spacing: 0.4pt; border-color: #171916; }
   .b-callout { margin-top: 1mm; }
   :is(.b-callout, [data-section="sources"]) h2 { font-variant: normal; letter-spacing: 0; font-size: inherit; }
+  /* A short list stays whole in its column; only the mails and the news run on in the next. */
+  section:not([data-section="mails"], [data-section="news"]) { break-inside: avoid; }
   [data-section="mails"] .body, [data-section="news"] .body, [data-section="people"] .body { font-weight: bold; }
   .note { font-weight: normal; font-size: 1em; }
   [data-section="mails"] .note { color: inherit; }

@@ -175,7 +175,7 @@ const t2 = (en, fr) => ({ en, fr });
 
 /**
  * What the card of the part memory adds about its embeddings (RFC 0005, "Compatibility"): another provider indexes the
- * whole memory again, and a cloud one is paid by the account of its key; and about its ranking (RFC 0064), which sends
+ * whole memory again, and a cloud one is paid by the account of its key; and about its ranking (RFC 0066), which sends
  * each search and never indexes anything again. Null for another part.
  */
 export function embeddingsWords(a) {

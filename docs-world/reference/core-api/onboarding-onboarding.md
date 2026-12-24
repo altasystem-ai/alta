@@ -109,7 +109,7 @@ interface ScreenAsk { step: StepRef; /** A line over the question, when the scre
   /** Asked, on its screen, only when an earlier answer is one of these: the hour of what a switch turns on (RFC 0059). */
   when?: { step: StepRef; is: string[] };
   /**
-   * Drawn as a switch under the question before it, not as cards (RFC 0064): the choice given when it is on, and the one
+   * Drawn as a switch under the question before it, not as cards (RFC 0066): the choice given when it is on, and the one
    * when it is off, which is what is proposed. The words are the step's. Asked with `when`, whatever the step offers
    * before the answer it waits for is given.
    */

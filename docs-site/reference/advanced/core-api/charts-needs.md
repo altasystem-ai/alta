@@ -43,7 +43,7 @@ const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/
 ### `NEED_KEYS` <Badge type="info" text="const" />
 
 ```ts
-const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "tier", "features", "prefer", "default", "reuse", "optional", "sites"] as const
+const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "tier", "features", "prefer", "default", "reuse", "optional", "sites", "from"] as const
 ```
 
 ### `MIND_TIERS` <Badge type="info" text="const" />
@@ -152,6 +152,8 @@ interface Need {
   optional?: boolean;
   /** A browser only: the sites where the agent must be signed in (host names, one sign-in step each). */
   sites?: string[];
+  /** "$<value>": a choice value of the chart asks it, each answer naming a provider (RFC 0064, asked.ts). */
+  from?: string;
 }
 ```
 
@@ -227,7 +229,7 @@ interface Provider {
   /** The repairs of that proof, from the closed list of repair kinds. */
   repairs: readonly { id: string; kind: string; args: Record<string, string> }[];
   /**
-   * It works only beside some providers of another kind (RFC 0064): offered, and bound, only when the chart's need of
+   * It works only beside some providers of another kind (RFC 0066): offered, and bound, only when the chart's need of
    * `kind` (else the owner's default of it) goes with one of `providers`. A need of such a kind follows the other one.
    */
   beside?: { kind: NeedKind; providers: readonly string[] };
@@ -407,9 +409,18 @@ The kind its id alone says, or undefined.
 function inferredKind(id: string): NeedKind | undefined
 ```
 
+### `choiceProvider` <Badge type="info" text="const" />
+
+The provider of a kind an answer of the chart names: its id, or the engine's word for it (`local`, `openai`).
+
+```ts
+const choiceProvider = (kind: NeedKind, id: unknown): Provider | undefined => …
+```
+
 ### `needsOf` <Badge type="info" text="function" />
 
-The needs of a chart, kinds known and defaults filled (a need of unknown kind is left out: lint reports it).
+The needs of a chart the engine binds, kinds known and defaults filled (a need of unknown kind is left out: lint
+reports it; so is one a value of the chart asks, `from`: its answer binds it, asked.ts).
 
 ```ts
 function needsOf(c: { needs?: unknown }): Record<string, NeedOf>
@@ -545,7 +556,7 @@ interface Binding {
 The engine's answers file (~/.config/alta/onboarding.json) → the owner's default per kind (the owner profile):
 `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
 `channel` (telegram or none), `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1), `rerank`
-(none or voyage, RFC 0064) and
+(none or voyage, RFC 0066) and
 `database` (own or existing, RFC 0015).
 
 ```ts

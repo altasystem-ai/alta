@@ -1,4 +1,4 @@
-// The ranking of the memory's search beside OpenAI (RFC 0064), in the setup of Alta OS on a small Mac: a switch under the
+// The ranking of the memory's search beside OpenAI (RFC 0066), in the setup of Alta OS on a small Mac: a switch under the
 // choice, off at the start; on, its key is asked right after OpenAI's; a refused key never blocks the way. Then the same
 // choice in System › Machine, once installed. Its own server and home, the fakes: nothing is sent to anyone.
 import { expect, test, type Page } from "@playwright/test";

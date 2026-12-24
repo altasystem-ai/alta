@@ -823,11 +823,17 @@ No provider has everything the need asks (an error); or none fits a reference ma
 
 **Réparer :** Ask for less (fewer features, a wider accept), or support a bigger machine.
 
+### `chart.need-from` {#chart-need-from}
+
+A need asked by a value (`from`) names no choice value of the chart, has an answer that is neither `none` nor a provider of its kind with its `features`, is a mind, a browser or a database, or also says how to pick a provider (`accept`, `prefer`, `default`, `reuse`, `optional`).
+
+**Réparer :** Write `"channel": { "from": "$audio-channel" }`, where each choice of `audio-channel` is `none` or a provider (`telegram`, `slack`), and leave the other keys out: the choices are the list.
+
 ### `chart.need-instead` {#chart-need-instead}
 
 (warning) A choice value picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand.
 
-**Réparer :** Declare `"needs": { "mind": {} }` and write `"need:mind"` where the value was used.
+**Réparer :** Declare `"needs": { "mind": {} }` and write `"need:mind"` where the value was used; to ask in the words of the chart, keep the value and name it in the need: `"channel": { "from": "$<value>" }`.
 
 ### `chart.need-default` {#chart-need-default}
 

@@ -8,6 +8,7 @@ import type { Text } from "../steps/text";
 import { supports, type Host, type Support } from "../platform/platform";
 import { missing, shortText, type Resources } from "../platform/resources";
 import { CHART_STATUSES, previewKind, type ChartStatus } from "./chart";
+import { withAsked } from "./asked";
 import { bind, provider, siteService, type NeedKind, type Setup } from "./needs";
 import { connectsOf, type Connects } from "./connects";
 import { groupProblems, type Value, type ValueGroup, type When } from "./values";
@@ -126,7 +127,7 @@ export function usesOf(c: unknown, { host, setup = {}, charts = {}, installed = 
  * `installed` say which charts it requires are connectors and which are installed (`usesOf`).
  */
 export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { charts?: Readonly<Record<string, unknown>>; installed?: readonly string[] } = {}): ChartListing {
-  const o = isObj(c) ? c : {};
+  const o = isObj(c) ? withAsked(c) : {};
   const connects = connectsOf(o);
   const status = (CHART_STATUSES as readonly unknown[]).includes(o.status) ? (o.status as ChartStatus) : "ready";
   const categories = Array.isArray(o.categories) ? o.categories.filter((x): x is string => typeof x === "string") : [];

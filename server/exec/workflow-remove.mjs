@@ -1,7 +1,8 @@
 // Executor workflow.remove { id }: the inverse of workflow.install in a chart's removal (alta-chart §15). What a
 // module's installer put on the machine goes to the archive (~/.local/share/archive/<date>/<id>/), never deleted:
-//   - each entry of ~/.local/bin that is a link into a copy of the module (`…/modules/<id>/…`) or into the owner's
-//     fillers of its hooks (`…/overlays/<id>/hooks/…`), dangling links included;
+//   - each entry of ~/.local/bin that is a link into a copy of the module (`…/modules/<id>/…`), dangling links included;
+//   - the links its installer made to the owner's fillers of its hooks: into `…/overlays/<id>/hooks/…`, and named by a
+//     hook of the owner's overlays/<id>/hooks.json. Any other command of the owner there is not the module's: it stays;
 //   - each skill the module's chart lists (`skills[].slug`) in the main agent's workshop skills (the machine runtime's
 //     helper `workshopSkills`, $ALTA_WORKSHOP_SKILLS when set), as its installer copied them.
 //   - its entry in the owner's MANIFEST.yaml (`modules.<id>`, the one its install wrote with the source
@@ -46,9 +47,11 @@ const servicesLeft = id => (chartOf(id)?.services ?? []).map(s => serviceHere(s)
 const chartOf = moduleChart;
 
 const WORKFLOWS_REPO = "alta-system/workflows";
+/** The owner's OS repo, or undefined. */
+const ownerRepo = () => process.env.ALTA_OS_REPO || /** @type {any} */ (renderValues()).os_repo;
 /** The owner's MANIFEST.yaml, or null (no OS repo on this machine). */
 function manifestFile() {
-  const repo = process.env.ALTA_OS_REPO || /** @type {any} */ (renderValues()).os_repo;
+  const repo = ownerRepo();
   const f = repo ? join(repo, "MANIFEST.yaml") : null;
   return f && existsSync(f) ? f : null;
 }
@@ -61,9 +64,18 @@ function manifestEntry(text, id) {
 }
 const run = (cmd, argv, opts = {}) => new Promise(res => execFile(cmd, argv, { timeout: 180_000, env: childEnv(), ...opts }, (e, out, err) => res({ code: e ? (e.code ?? 1) : 0, out: String(out ?? ""), err: String(err ?? "") })));
 
+/** The names of the owner's fillers its install links: the command of each hook of overlays/<id>/hooks.json. */
+function fillersOf(id) {
+  const repo = ownerRepo();
+  try {
+    const hooks = JSON.parse(readFileSync(join(repo ?? "", "overlays", id, "hooks.json"), "utf8")).hooks ?? {};
+    return new Set(Object.values(hooks).map(h => Array.isArray(h?.command) ? h.command[0] : undefined).filter(n => typeof n === "string"));
+  } catch { return new Set(); /* no OS repo, no registry or an unreadable one: its install linked none */ }
+}
+
 /** What the module left on the machine: `{ links: [name], skills: [slug], manifest: boolean, services: [label] }`, read only. */
 export function leftBy(id) {
-  const mine = [`${sep}modules${sep}${id}${sep}`, `${sep}overlays${sep}${id}${sep}hooks${sep}`];
+  const module = `${sep}modules${sep}${id}${sep}`, hooks = `${sep}overlays${sep}${id}${sep}hooks${sep}`, fillers = fillersOf(id);
   const links = [];
   let names = [];
   try { names = readdirSync(binDir()).sort(); } catch { /* no ~/.local/bin */ }
@@ -72,7 +84,7 @@ export function leftBy(id) {
     try {
       if (!lstatSync(p).isSymbolicLink()) continue;
       const to = resolve(binDir(), readlinkSync(p));
-      if (mine.some(m => to.includes(m))) links.push(n);
+      if (to.includes(module) || (to.includes(hooks) && fillers.has(n))) links.push(n);
     } catch { /* gone meanwhile */ }
   }
   const slugs = (chartOf(id)?.skills ?? []).map(s => s?.slug).filter(s => typeof s === "string" && SLUG.test(s));

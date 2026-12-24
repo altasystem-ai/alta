@@ -112,7 +112,7 @@ const EMBEDDINGS_PROVIDERS = ["ollama", "openai", "voyage"] as const
 
 ### `RERANK_PROVIDERS` <Badge type="info" text="const" />
 
-The providers a `rerank` check names: the providers of the need kind `rerank` (RFC 0064, tested equal).
+The providers a `rerank` check names: the providers of the need kind `rerank` (RFC 0066, tested equal).
 
 ```ts
 const RERANK_PROVIDERS = ["memory-order", "voyage-rerank"] as const

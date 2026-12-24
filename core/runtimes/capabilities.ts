@@ -1,6 +1,7 @@
 // What a chart asks of a runtime, computed from what it names (alta-runtime §5.2), and what an install does when the
 // bound runtime lacks some of it (§5.3). Never declared by the author: read like the locality floor. Pure.
 
+import { withAsked } from "../charts/asked";
 import { mindOfModel, needsOf, provider } from "../charts/needs";
 import { LOCAL_PROVIDERS, providerOf } from "../charts/external";
 import { mcpOf } from "../charts/mcp";
@@ -33,7 +34,7 @@ function rawNeedKind(id: string, d: unknown): string | undefined {
  * `bindings`: need id → provider id (the real case after binding); absent, a mind need is not known to be local.
  */
 export function requiredCapabilities(chart: unknown, bindings: Record<string, string | undefined> = {}): RequiredCap[] {
-  const c = (isObj(chart) ? chart : {}) as Loose;
+  const c = (isObj(chart) ? withAsked(chart) : {}) as Loose;
   const out = new Map<RuntimeCapability, CapSource[]>();
   const need = (cap: RuntimeCapability, at: string, optional = false) => {
     const xs = out.get(cap) ?? [];

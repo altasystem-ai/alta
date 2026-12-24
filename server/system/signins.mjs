@@ -19,6 +19,7 @@ import { HOME } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
 
 const N = await core("charts/needs.ts");
+const A = await core("charts/asked.ts");
 const V = await core("charts/values.ts");
 const SI = await core("system/signins.ts");
 const S = await core("system/document.ts");
@@ -37,7 +38,7 @@ function whereOf({ record, raw, chart }) {
 /** The releases of the machine as `withSignins` reads them (core/system/signins.ts SigninRelease). */
 export function signinReleases(releases) {
   return releases.filter(r => r.record && (r.raw ?? r.chart)).map(r => {
-    const c = r.raw ?? r.chart;
+    const c = A.withAsked(r.raw ?? r.chart);
     const chosen = r.chosen ?? {};
     const bindings = Object.fromEntries(Object.entries(r.record.bindings ?? {}).filter(([, v]) => typeof v === "string" && N.provider(v)));
     const signins = Object.entries(c.signins ?? {}).filter(([, s]) => s && typeof s.use === "string" && V.holds(s.when, chosen))

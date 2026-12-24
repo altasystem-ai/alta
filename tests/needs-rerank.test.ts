@@ -1,4 +1,4 @@
-// The need kind `rerank` (RFC 0064, docs/standards/alta-chart-0.1.md §4a, "The ranking of a search"): who ranks what the
+// The need kind `rerank` (RFC 0066, docs/standards/alta-chart-0.1.md §4a, "The ranking of a search"): who ranks what the
 // memory's search finds. Its providers work beside those of the embeddings: what `bind` offers beside each, how the
 // ranking follows a change of embeddings, its row in the machine's defaults and connections, its check, the switch of
 // the guide Alta OS ships, and the routes on a sandboxed server with the fakes in a temporary home.

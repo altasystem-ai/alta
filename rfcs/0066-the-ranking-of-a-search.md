@@ -1,4 +1,4 @@
-# RFC 0064: Who ranks what the memory finds
+# RFC 0066: Who ranks what the memory finds
 
 | | |
 |---|---|

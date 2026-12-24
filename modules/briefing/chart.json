@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "kind": "module",
   "title": {
     "en": "Briefs",
@@ -147,118 +147,6 @@
         ]
       },
       {
-        "id": "telegram",
-        "name": "Telegram",
-        "purpose": {
-          "en": "Receives the audio brief.",
-          "fr": "Reçoit le brief audio."
-        },
-        "homepage": "https://telegram.org",
-        "hosts": [
-          "api.telegram.org"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "messages",
-          "audio"
-        ],
-        "required": false,
-        "when": {
-          "value": "audio-channel",
-          "is": [
-            "telegram"
-          ]
-        }
-      },
-      {
-        "id": "whatsapp",
-        "name": "WhatsApp",
-        "purpose": {
-          "en": "Receives the audio brief.",
-          "fr": "Reçoit le brief audio."
-        },
-        "homepage": "https://www.whatsapp.com",
-        "hosts": [
-          "web.whatsapp.com",
-          "*.whatsapp.net"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "messages",
-          "audio"
-        ],
-        "required": false,
-        "when": {
-          "value": "audio-channel",
-          "is": [
-            "whatsapp"
-          ]
-        }
-      },
-      {
-        "id": "slack",
-        "name": "Slack",
-        "purpose": {
-          "en": "Receives the audio brief.",
-          "fr": "Reçoit le brief audio."
-        },
-        "homepage": "https://slack.com",
-        "hosts": [
-          "slack.com",
-          "*.slack.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "messages",
-          "audio"
-        ],
-        "required": false,
-        "when": {
-          "value": "audio-channel",
-          "is": [
-            "slack"
-          ]
-        }
-      },
-      {
-        "id": "discord",
-        "name": "Discord",
-        "purpose": {
-          "en": "Receives the audio brief.",
-          "fr": "Reçoit le brief audio."
-        },
-        "homepage": "https://discord.com",
-        "hosts": [
-          "discord.com",
-          "gateway.discord.gg",
-          "cdn.discordapp.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "messages",
-          "audio"
-        ],
-        "required": false,
-        "when": {
-          "value": "audio-channel",
-          "is": [
-            "discord"
-          ]
-        }
-      },
-      {
         "id": "channel-plugin",
         "name": "ClawHub",
         "purpose": {
@@ -284,58 +172,6 @@
             "whatsapp",
             "slack",
             "discord"
-          ]
-        }
-      },
-      {
-        "id": "openai",
-        "name": "OpenAI API",
-        "purpose": {
-          "en": "Reads the text of the audio brief aloud.",
-          "fr": "Lit à voix haute le texte du brief audio."
-        },
-        "homepage": "https://platform.openai.com",
-        "hosts": [
-          "api.openai.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "paid",
-        "data": [
-          "prompts"
-        ],
-        "required": false,
-        "when": {
-          "value": "audio",
-          "is": [
-            "openai"
-          ]
-        }
-      },
-      {
-        "id": "elevenlabs",
-        "name": "ElevenLabs",
-        "purpose": {
-          "en": "Reads the text of the audio brief aloud.",
-          "fr": "Lit à voix haute le texte du brief audio."
-        },
-        "homepage": "https://elevenlabs.io",
-        "hosts": [
-          "api.elevenlabs.io"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "paid",
-        "data": [
-          "prompts"
-        ],
-        "required": false,
-        "when": {
-          "value": "audio",
-          "is": [
-            "elevenlabs"
           ]
         }
       }
@@ -409,6 +245,22 @@
     "install",
     "setup"
   ],
+  "needs": {
+    "channel": {
+      "from": "$audio-channel",
+      "why": {
+        "en": "The audio brief arrives there.",
+        "fr": "Le brief audio y arrive."
+      }
+    },
+    "speech": {
+      "from": "$audio",
+      "why": {
+        "en": "It reads the audio brief aloud.",
+        "fr": "Il lit le brief audio à voix haute."
+      }
+    }
+  },
   "signins": {
     "remarkable": {
       "use": "signin.cli",
@@ -429,200 +281,6 @@
         "value": "delivery-target",
         "is": [
           "remarkable"
-        ]
-      }
-    },
-    "telegram": {
-      "use": "channel.connect",
-      "args": {
-        "channel": "telegram"
-      },
-      "proof": {
-        "type": "channel",
-        "id": "telegram"
-      },
-      "why": {
-        "en": "The audio brief arrives on Telegram, from the bot of this machine.",
-        "fr": "Le brief audio arrive sur Telegram, par le bot de cette machine."
-      },
-      "when": {
-        "value": "audio-channel",
-        "is": [
-          "telegram"
-        ]
-      }
-    },
-    "telegram-pair": {
-      "use": "channel.pair-approve",
-      "args": {
-        "channel": "telegram"
-      },
-      "proof": {
-        "type": "channel",
-        "id": "telegram",
-        "state": "paired"
-      },
-      "why": {
-        "en": "The bot answers with a code. Typed here, it tells the bot which phone to send the audio brief to.",
-        "fr": "Le bot répond par un code. Saisi ici, il indique au bot à quel téléphone envoyer le brief audio."
-      },
-      "requires": [
-        "signin:telegram"
-      ],
-      "when": {
-        "value": "audio-channel",
-        "is": [
-          "telegram"
-        ]
-      }
-    },
-    "whatsapp": {
-      "use": "channel.connect",
-      "args": {
-        "channel": "whatsapp"
-      },
-      "proof": {
-        "type": "channel",
-        "id": "whatsapp"
-      },
-      "why": {
-        "en": "The audio brief arrives on WhatsApp: scan the QR code with the phone.",
-        "fr": "Le brief audio arrive sur WhatsApp : scanner le QR code avec le téléphone."
-      },
-      "when": {
-        "value": "audio-channel",
-        "is": [
-          "whatsapp"
-        ]
-      }
-    },
-    "slack": {
-      "use": "channel.connect",
-      "args": {
-        "channel": "slack"
-      },
-      "proof": {
-        "type": "channel",
-        "id": "slack"
-      },
-      "why": {
-        "en": "The audio brief arrives on Slack: connect its app, with its bot token and its app-level token.",
-        "fr": "Le brief audio arrive sur Slack : connecter son app, avec son jeton de bot et son jeton d'app."
-      },
-      "when": {
-        "value": "audio-channel",
-        "is": [
-          "slack"
-        ]
-      }
-    },
-    "slack-pair": {
-      "use": "channel.pair-approve",
-      "args": {
-        "channel": "slack"
-      },
-      "proof": {
-        "type": "channel",
-        "id": "slack",
-        "state": "paired"
-      },
-      "why": {
-        "en": "Enter the code the app sent in Slack, so that the brief reaches its owner only.",
-        "fr": "Saisir le code envoyé par l'app dans Slack, pour que le brief n'arrive qu'à son propriétaire."
-      },
-      "requires": [
-        "signin:slack"
-      ],
-      "when": {
-        "value": "audio-channel",
-        "is": [
-          "slack"
-        ]
-      }
-    },
-    "discord": {
-      "use": "channel.connect",
-      "args": {
-        "channel": "discord"
-      },
-      "proof": {
-        "type": "channel",
-        "id": "discord"
-      },
-      "why": {
-        "en": "The audio brief arrives on Discord, from the bot of this machine.",
-        "fr": "Le brief audio arrive sur Discord, par le bot de cette machine."
-      },
-      "when": {
-        "value": "audio-channel",
-        "is": [
-          "discord"
-        ]
-      }
-    },
-    "discord-pair": {
-      "use": "channel.pair-approve",
-      "args": {
-        "channel": "discord"
-      },
-      "proof": {
-        "type": "channel",
-        "id": "discord",
-        "state": "paired"
-      },
-      "why": {
-        "en": "Enter the code the bot sent in Discord, so that the brief reaches its owner only.",
-        "fr": "Saisir le code envoyé par le bot dans Discord, pour que le brief n'arrive qu'à son propriétaire."
-      },
-      "requires": [
-        "signin:discord"
-      ],
-      "when": {
-        "value": "audio-channel",
-        "is": [
-          "discord"
-        ]
-      }
-    },
-    "openai": {
-      "use": "signin.cli",
-      "args": {
-        "tool": "openai",
-        "flow": "secret"
-      },
-      "proof": {
-        "type": "signin",
-        "tool": "openai"
-      },
-      "why": {
-        "en": "The audio brief is read by an OpenAI voice: a paid key of its API.",
-        "fr": "Le brief audio est lu par une voix OpenAI : une clé payante de son API."
-      },
-      "when": {
-        "value": "audio",
-        "is": [
-          "openai"
-        ]
-      }
-    },
-    "elevenlabs": {
-      "use": "signin.cli",
-      "args": {
-        "tool": "elevenlabs",
-        "flow": "secret"
-      },
-      "proof": {
-        "type": "signin",
-        "tool": "elevenlabs"
-      },
-      "why": {
-        "en": "The audio brief is read by an ElevenLabs voice: a key of its API.",
-        "fr": "Le brief audio est lu par une voix ElevenLabs : une clé de son API."
-      },
-      "when": {
-        "value": "audio",
-        "is": [
-          "elevenlabs"
         ]
       }
     }

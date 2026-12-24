@@ -29,7 +29,7 @@ Name the book a point comes from. Beyond what the books say, say "not in the boo
 ## Cautions
 ## Where the books differ
 ## Claimed and established
-Only when this run names a person: a table, the claim and what the sources by others say of it.
+Only when this run names a person, else no such section, not even its title: a table, the claim and what the sources by others say of it.
 ## Find more
 A table: the part of the subject, the reference file to open, the best book.
 ```

@@ -238,6 +238,7 @@
       "postgres-existing",
       "qwen3-tts",
       "openai-speech",
+      "elevenlabs-speech",
       "whisper",
       "openai-transcription"
      ]
@@ -299,7 +300,7 @@
      "depth": 0,
      "type": "enum[]",
      "required": false,
-     "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, memory-order, voyage-rerank, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription.",
+     "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, memory-order, voyage-rerank, postgres-own, postgres-existing, qwen3-tts, openai-speech, elevenlabs-speech, whisper, openai-transcription.",
      "values": [
       "claude",
       "codex",
@@ -323,6 +324,7 @@
       "postgres-existing",
       "qwen3-tts",
       "openai-speech",
+      "elevenlabs-speech",
       "whisper",
       "openai-transcription"
      ],
@@ -403,6 +405,7 @@
       "postgres-existing",
       "qwen3-tts",
       "openai-speech",
+      "elevenlabs-speech",
       "whisper",
       "openai-transcription"
      ],
@@ -438,6 +441,7 @@
       "postgres-existing",
       "qwen3-tts",
       "openai-speech",
+      "elevenlabs-speech",
       "whisper",
       "openai-transcription"
      ]
@@ -461,6 +465,15 @@
      "type": "boolean",
      "required": false,
      "description": "True: the chart works without it."
+    },
+    {
+     "name": "from",
+     "anchor": "need-from",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A choice value of the chart asks this need, written `$<value>`: each of its answers is a provider of the kind, or `none` (RFC 0064). A channel, a voice, a transcription or embeddings only; no other key but `why` and `features`.",
+     "bounds": "matches `^\\$[a-z][a-z0-9-]*$`"
     },
     {
      "name": "sites",

@@ -200,7 +200,7 @@ Screens {
                asks: { step: StepRef, heading?: Text, ideas?: string[],
                        machineIdeas?: true,                   the names its chart value proposes (RFC 0060)
                        when?: { step: StepRef, is: string[] },  asked on this screen only for these answers (RFC 0059)
-                       switch?: { on, off },                  drawn as a switch under the question before it (RFC 0064)
+                       switch?: { on, off },                  drawn as a switch under the question before it (RFC 0066)
                        downloads?: { choice, mb, here?: true }[],  what a choice downloads (RFC 0060)
                        off?: { choice, when: { step, is }, why: Text }[] }[] }[]  what an earlier answer rules out (RFC 0065)
   install:   { id, icon?: string, title: Text, why?: Text, steps: StepRef[],
