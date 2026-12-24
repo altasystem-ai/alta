@@ -1,5 +1,58 @@
 # @altasystem/ui-core
 
+## 0.6.0
+
+### Minor Changes
+
+- 22170fe: An account already connected on the machine is shown before a chart uses it, then kept or changed: in the drawer that adds a chart and in its list of steps, for every kind of account (a tool, Google, a chat channel, a site). `heldAccount()` names it; `trySignin()` now takes the sign-in's proof in place of a tool's id; a sign-in an answer brings comes right after its question.
+- c8b1529: Sign-ins of a machine (RFC 0038): the check `browser { site }` and the executor `browser.signin { site, space? }` sign the owner in to a site in the agent's own browser and read until when its session is kept; `alta.system/1` connections list their `signins` (state `ok`, `expiring`, `expired`, `missing` or `unknown`, dates, the step that renews them); a space's site keeps `expires`. `<alta-connection-list>` shows each sign-in with a Renew button, and `SystemSource.checkSignins()` asks the server to read them again.
+- 47666a8: Accounts list only what asks a sign-in: a local model, database, browser or service is a part of the machine (connection kind `machine`). A sign-in's `renew` is its own action (`{ use, args }`), played alone from the page: Connect on an available account, Renew on a sign-in, with no chart involved.
+- bc3cdab: A new format, `alta.dashboard/0.1`: the manifest of a dashboard an agent writes beside its page
+  (`dashboards/<name>.html` and `<name>.json`). `alta lint` checks it (`dashboard.schema`, `dashboard.field`), and the
+  client lists the dashboards of a space (`dashboardsSource`).
+- ec724f1: A guide says from which step the agent answers (`screens.ready`, RFC 0051): `<alta-setup>` then tells how far the rest of the install is (`rest`, the event `alta-setup-rest`), so a page opens the agent at once and lets the install go on behind. An install agreed to goes on by itself when the screen is opened again within a day. `readyOf()` reads it. An executor that writes nothing may hold no target (`lock: "none"`): `app.open` starts during an install.
+- 4faa741: The automations of a workspace: what its agents do on their own and when. `automationsSource()` reads the routes `/api/automations` (the list, the times of a week, one automation with its runs) and makes, changes, runs, pauses and removes one, in a workspace or in one of its projects; `automationsDemo()` plays the same in memory. `shapeOf()` and `whenOfShape()` say a schedule as a form asks it, `weekOf()` and `weekCells()` lay a week out in the machine's time zone.
+- e494f2d: `<alta-connection-list>` takes `pages`, the ids of the connections that have a page of their own: their row's button opens it ("Connect" until the connection is in place, "Manage" after; event `{ id, do: "page" }`). A channel chosen whose sign-in was never done reads `missing` with `SigninMissing` in the document, never "was working".
+- 1066126: An account already connected is tested before a chart uses it, for every tool that can be asked: ChatGPT, Antigravity, GitHub, the OpenAI, Voyage and Gemini keys and the chat channels, as Claude, reMarkable and Google were. A chart can declare the same test: the checks `signin` and `channel` take `live: true`.
+  
+  A chart added again after it was removed asks about its accounts too: only an account confirmed for the install in progress is not asked twice.
+- d08c1cd: `<alta-connection-list>`: a row says who uses a connection in one name or a count (`connection.usedByCount`), a button that unfolds who set it up and the list (parts `more`, `user`); the server's sentence stays on one line. `connection.usedBy` is gone.
+- 7f4edce: What an agent learns on its own is kept: a skill it writes or changes in the runtime becomes a revision in the machine's store, with the agent that learned it, and says the event `skill.learned`. `skillsSource()` reads the skills as a workspace sees them. A skill's name may be 63 characters.
+- 4cb0aaa: The setup says how far the line going is and the minutes left at the pace measured (`<alta-setup>.rest`: `doing`, `percent`, `minutes`; `runMinutesLeft` in ui-core), so a large download on a slow network no longer looks stopped.
+  
+  The install of Alta OS has an eighth part, `upkeep`, played last: the model the memory sorts its notes with (5.2 GB) and its maintenance service. `setup.alta-apply` and the check `part` take it; its apply goes on as a job, so other actions stay possible.
+- bc3cdab: A project carries a context (`projects[].context` of `alta.spaces/0.1`: instructions, context files of its folder,
+  its agents), given to the agent with the first turn of a session started in the project (`session.prompt`'s `context`).
+  The spaces client reads and writes it (`projectContext`, `setProjectContext`, `projectFolder`).
+- 1310ae6: A todo's action carries the connection it is about: `alta-connection-action` and `alta-system-action` give `connection`, `InstanceTodo` and `SystemAction` have it. `<alta-setup>`'s details keep what a step's last run printed once it stops, and say why it stopped (`setup.details.silent` when nothing was printed): a failed step never shows an empty log. `runPrinted` gives what a run printed: its command, its last lines, why it failed.
+- 63bf488: Alta listens to the runtime: the check `runtime` takes the state `linked`, and the repair kind `runtime.link` (executor of the same name) puts Alta's own plugin in it. A turn that fails, an automation that ends, a command that waits for an approval and a message between two agents become events of the machine (`agent.turn.failed`, `automation.done`, `automation.failed`, `approval.asked`, `approval.closed`, `agent.messaged`), and the daily cap of messages holds inside the runtime too.
+- bc3cdab: The sessions of a space: `sessionsSource` calls the routes of `/api/sessions` (the list, a session started, one session, send, answer, mode, stop, the changes) and follows a session's live stream, opened again when it is lost; `sessionReduce` applies the stream's events to a session read, `sessionGroups` and `recentSessions` arrange the list; `sessionsDemo` (testing) plays the example space's sessions with no server.
+- bc3cdab: Sessions: `parsePatch` reads the unified diff of a file into hunks and numbered lines, `writtenPaths` lists the files a session wrote, `tilesWith`, `tilesWithout`, `tilesOf` and `openTiles` hold the sessions shown side by side (four at most), `sessionTail` gives the end of a session for a tile, and `homeSessions` gathers the sessions that wait, those that run and the newest others. `sessionsDemo` (testing) answers the changes of its sessions on a branch, with the patch of each file.
+- 98b86db: Sessions: the client can rename a session (`rename`) and close it (`close`).
+- fba7142: An install that stops on something only a person can settle says what it is (`stopReason`), and no longer tries again by itself. Claude signed in with its account refused (a payment past due, a usage limit, an access closed) is named as such, with the page where it is settled, instead of asking for a terminal, and another account can be connected from there. An account already signed in to on the machine (Claude, ChatGPT) is no longer used silently: the setup shows it, checks that Claude answers, then asks to keep it or to connect another (`trySignin`, `POST /api/system/signins/try`).
+- 5b69096: A chart that sends to a tablet brings that tablet's source with it: Briefs installs the reMarkable's or the iPad's connector, whichever is picked, so System › Sources lists it as connected and used by Briefs, and a new machine has what the delivery needs. A chart asks for this with a `when` on an entry of `requires.charts`.
+- a6b22f9: `installClock` in ui-core: the minutes left of `<alta-setup>` count the downloads still to come at the network's speed seen so far, and move slowly instead of jumping.
+- 3e465a1: A todo of a chart installed in a space opens its step in that space: `SystemAction` carries `space`, and `alta-system-drawer` sends it in `alta-system-action`.
+- c3650b5: `<alta-run-progress>` draws a QR code a run gives to scan with a phone (`live.qr`, phase `qr`, a PNG data URL only),
+  replaced each time it is renewed. Linking WhatsApp shows its QR code in the page instead of a Terminal window.
+
+### Patch Changes
+
+- ae7c695: A list of steps reads an account already signed in once its missing program is installed, and shows it, instead of asking to sign in again. An account that could not be read is read again before a sign-in opens.
+- d0dc663: A run whose Terminal window closed before the end, with nothing proven, says so ("The Terminal window closed before the end: nothing changed.") instead of "Done. Checking it worked…".
+- e633b0f: Adding a chart: `<alta-chart-preview>` without previews is titled "What it adds", lists the chart's agents first and starts at the top of its pane; `<alta-setup>` says "Nothing will be asked" when the install asks nothing, instead of "What will be asked" over "The rest installs by itself".
+- ed2df0d: A channel is one connection in `<alta-connection-list>`: one state, one button. The steps that connect it have no line of their own; only a sign-in whose session ends keeps one. A setup that ended stays ended when a channel is picked after it.
+- b92c9b2: The page of a chart offers "Uninstall" ("Désinstaller"): a chart is installed on the machine or in a workspace, never in an agent. `<alta-chart-detail>` no longer takes an `agent` attribute, and `charts.detail.removePlain` is gone.
+- 774c4d8: The Added tab of the charts catalog lists every chart installed on the machine, listed by the store or not (the system chart, the modules it brought), each with its state. Connectors stay with the machine's connections.
+- e07cef9: A setting of a chart already added changes without asking again for the accounts it already uses (`accountsKept`, `kept` of `<alta-journey>`).
+- 08c343a: Adding a chart no longer agrees to one that another answer brings, when that chart's files are already on the machine.
+- 36fd0d9: The panel on demand opens while a step's plan is being read (`runNeed`, `signinNeed`: `planning` is `agree`): the card says the plan is read, where the agreement follows. A plan that takes seconds no longer leaves a page with nothing on it.
+- 6ebaaa7: A removal refused because other charts use it names them: `AltaError.usedBy`.
+- a0046f6: The request that asks an agreed install to go on (`/api/charts/drive`) is sent with `keepalive`, and `<alta-setup>` asks the server to carry an agreed install on when the window closes or reloads (`pagehide`), as when the element is taken away.
+- 5165419: A sign-in whose tool is not installed can change its kind again (the run store plans again from `missing`), and `<alta-signin>` takes a `prove` for a sign-in that has no step of a quest to prove.
+- 04d4232: A sign-in that changes its kind sends `hosts` only for a kind that shows a link (the page's hosts that kind's link may point at, else its own); a run store value given as undefined takes the argument away.
+- 32f209f: A sign-in left open by a setup page that was closed or loaded again no longer refuses the install that follows. The page stops it as it leaves, and the setup stops one that is still going. A refused agreement names the run going (`AltaError.run`, `RunS.holder`).
+
 ## 0.5.0
 
 ### Minor Changes
