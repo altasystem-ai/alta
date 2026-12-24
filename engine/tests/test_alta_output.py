@@ -219,7 +219,7 @@ class Command(unittest.TestCase):
         self.coin(GOOD); self.run_("save", "brief")
         self.write("morning", {"todo": {"items": [{"text": "Call"}]}, "coin": {"items": [{"label": "invented", "value": "0"}]}})
         code, out = self.run_("make", "brief", "morning", "--json")
-        self.assertIn("Price : 61".replace(" :", ":"), self.get(json.loads(out)["made"]["message"]))
+        self.assertIn("Price : 61", self.get(json.loads(out)["made"]["message"]))
         self.put(self.kept[:-3] + ".blocks/coin.py", "raise SystemExit('source down')")
         code, out = self.run_("make", "brief", "morning")
         self.assertEqual(code, 0, out); self.assertIn("REPAIR coin: exit 1: source down", out)

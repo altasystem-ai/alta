@@ -376,15 +376,15 @@ def page_html(output, edition, kept, date, theme, cut):
 
 
 def message_text(edition, kept, date):
-    lines = [f"*{edition['title']}*, {date}"]
+    lines, colon = [f"*{edition['title']}*, {date}"], " :" if edition["language"] == "fr" else ":"
     for s, d in kept:
         lines += ["", f"*{s['title']}*"]
         if s["type"] not in ITEM:
             lines.append(d["text"].strip()); continue
         for i in d["items"]:
-            more = f" ({i['note']})" if i.get("note") else ""
+            more = f" ({i['note'].strip().rstrip('.')})" if i.get("note") else ""
             lines.append({"checklist": lambda: f"☐ {i['text']}{more}", "timeline": lambda: f"{i['time']}  {i['text']}{more}",
-                          "facts": lambda: f"{i['label']}: {i['value']}{more}"}.get(s["type"], lambda: f"- {'❗ ' if i.get('flag') else ''}{i['text']}{more}")())
+                          "facts": lambda: f"{i['label']}{colon} {i['value']}{more}"}.get(s["type"], lambda: f"- {'❗ ' if i.get('flag') else ''}{i['text']}{more}")())
     return "\n".join(lines) + "\n"
 
 
