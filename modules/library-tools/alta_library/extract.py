@@ -18,9 +18,10 @@ Word counts: each CJK character counts as one word (Chinese/Japanese have no spa
 higher than `wc -w`, which counts a run of CJK characters as one word. INDEX.md gives both (Words, wc -w).
 INDEX.md also records "Cite as": the book's own chapter label taken from the heading (notes cite it, not the file
 number, because files are renumbered from 01 after front matter or --chapters).
-A PDF with no text layer prints ALERT ocr-needed and exits 2 (OCR is out of scope).
+A PDF with no text layer is a scan: on a Mac its text is recognised by macOS itself (alta_library/ocr.py), nothing is
+sent anywhere; elsewhere, or when nothing is recognised, it prints ALERT ocr-needed and exits 2.
 
-Markers: NEW <file> <words> <title> | WARN <reason> | ALERT <reason> | SKIP <reason> | OK <slug> <n> chapters | END
+Markers: NEW <file> <words> <title> | WARN <reason> | ALERT <reason> | OCR <note> | SKIP <reason> | OK <slug> <n> chapters | END
 Exit: 0 ok, 1 error, 2 no usable text. Refuses to overwrite existing chapters without --force.
 --dry-run prints the split and writes nothing. --help has no side effects.
 Book files are untrusted input: nothing from them is executed or used in a file name."""
@@ -249,7 +250,11 @@ def pdf_chapters(path):
         raise Protected("this PDF asks for a password")
     pages = pdf_pages(path)
     if sum(words(p) for p in pages) < 200:
-        return None
+        from alta_library import ocr
+        pages = ocr.pages(path)   # a scan: its words are recognised on this Mac, or nothing
+        if not pages or sum(words(p) for p in pages) < 200:
+            return None
+        print("OCR the text of this scan was recognised on this machine: names and numbers may be wrong", flush=True)
     ol = pdf_outline(path)
     if ol:
         out = []

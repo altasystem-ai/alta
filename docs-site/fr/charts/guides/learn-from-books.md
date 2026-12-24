@@ -38,7 +38,7 @@ Quatre autres entrées décident de ce qui est lu :
 
 - `books` : un titre et son auteur par ligne. Donnée, seuls ces livres sont lus. Absente, les livres de référence sont choisis : `count=n3`, `n5`, `n10` ou `n20` (20 par défaut).
 - `copies` : des fichiers déjà possédés (`.epub`, `.pdf`, `.docx`, `.txt`). Ils sont lus à la place d'une recherche.
-- `folder` : un dossier de livres sur le Mac, par son chemin complet. Les livres liés au sujet sont proposés dans la liste ; ils sont lus là où ils sont, et rien n'est déplacé ni modifié dans le dossier. Un livre dans un autre format, un scan sans texte et une copie protégée par DRM sont nommés avec la raison, jamais lus autrement.
+- `folder` : un dossier de livres sur le Mac, par son chemin complet. Les livres liés au sujet sont proposés dans la liste ; ils sont lus là où ils sont, et rien n'est déplacé ni modifié dans le dossier. Le texte d'un PDF scanné est reconnu sur le Mac. Un livre dans un autre format et une copie protégée par DRM sont nommés avec la raison, jamais lus autrement.
 - `lens` : comment les livres sont lus et pour qui, en quelques mots.
 
 ```sh [Terminal]

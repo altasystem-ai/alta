@@ -59,8 +59,8 @@
         "id": "pypi",
         "name": "PyPI",
         "purpose": {
-          "en": "Downloads three Python packages at install, when the machine's Python does not have them, and yt-dlp the first time a recording is chosen.",
-          "fr": "Télécharge trois paquets Python à l'installation, quand le Python de la machine ne les a pas, et yt-dlp la première fois qu'un enregistrement est choisi."
+          "en": "Downloads three Python packages at install, when the machine's Python does not have them, then yt-dlp the first time a recording is chosen and the text recognition the first time a book is a scan.",
+          "fr": "Télécharge trois paquets Python à l'installation, quand le Python de la machine ne les a pas, puis yt-dlp la première fois qu'un enregistrement est choisi et la reconnaissance de texte la première fois qu'un livre est un scan."
         },
         "homepage": "https://pypi.org",
         "hosts": [

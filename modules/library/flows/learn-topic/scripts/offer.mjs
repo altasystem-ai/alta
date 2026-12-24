@@ -30,6 +30,7 @@ for (const x of found.slice(0, 100)) {
   if (!copy && !known.sources.includes(form === "book" ? "books" : KIND[form]) && !(named && form === "book")) { no("a kind of source not chosen"); continue; }
   const url = form === "book" ? null : publicUrl(x.url);
   if (form !== "book" && !url) { no("no public https address"); continue; }
+  if (form === "video" && !/^(www\.|m\.)?youtube\.com$|^youtu\.be$/.test(new URL(url).hostname)) { no("a video that is not on YouTube"); continue; }
   if (sources.length === 50) { no("more than 50 sources"); continue; }
   seen.add(id);
   sources.push({ id, title, author: line(x.author, 120), ...(Number.isInteger(x.year) ? { year: x.year } : {}), form, ...(url ? { url } : {}), ...(copy ? { copy } : {}),

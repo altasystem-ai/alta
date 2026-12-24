@@ -38,7 +38,7 @@ if (!have() && recording) {
   // The owner's own file is read where it is: nothing is moved, changed or copied beside it.
   const file = ownCopy(book.copy, input.inputs.folder);
   const r = file ? library("extract", file, "--slug", book.id) : { code: 1, out: "FAIL the file is no longer there" };
-  lines = r.out.split("\n").filter(l => /^(SKIP|WARN|FAIL|ALERT|OK) /.test(l)).slice(0, 40);
+  lines = r.out.split("\n").filter(l => /^(INSTALL|OCR|SKIP|WARN|FAIL|ALERT|OK) /.test(l)).slice(0, 40);
   if (r.code === 127) fail(r.out);
   if (r.code !== 0 || !have()) {
     state = "none";
