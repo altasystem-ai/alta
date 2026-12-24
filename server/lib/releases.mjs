@@ -2,10 +2,7 @@
 // local catalog), the admission of one (the same checks as `alta lint`, the machine, the values), its release record,
 // the services registry, and the install plan of each chart (the game renders it as quests, server/game.mjs).
 //
-//   catalog    chart folders under ROOT/modules, ROOT/agents, ROOT/engine, ROOT/announced, and the folders of ALTA_CHARTS (a list
-//              separated by ":", each a chart folder or a folder of chart folders; tests and authors use it), then
-//              the copies `alta install <folder>` made (~/.local/share/alta/charts/local/<id>/), then the charts
-//              `alta pull` downloaded and verified (~/.local/share/alta/charts/<repo>/<id>/)
+//   catalog    server/lib/catalog.mjs: which folder each chart is read from
 //   release    ~/.local/state/alta/charts/<id>/release.json, mode 600: { chart, version, revision, digest, values,
 //              valuesDigest, installedAt, conditions, folder, kept, reason, replaced?, from?, pinned?, pinReason?,
 //              render, removing?, runtime?, labels? }: the current revision (`labels`: the revision whose owner label
@@ -39,7 +36,9 @@ import { DEFAULT_SPACE, isProjectScope, listSpaces, projectScope, scopeFields, s
 import { projectOf, readSpaces, setSpaceBinding } from "../spaces/store.mjs";
 import { core } from "./core.mjs";
 import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
-import { pulledRoots } from "./market.mjs";
+import { catalogFolders, catalogFrom, replaceable } from "./catalog.mjs";
+import { digest, tree } from "./chart-tree.mjs";
+import { noteRevision } from "./module-files.mjs";
 import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
 import { pathProblems, resolvePath } from "../exec/args.mjs";
 import { renderValues } from "./render-values.mjs";
@@ -73,40 +72,7 @@ const questOf = (id, scope, what = "install") => { const { space, project } = sc
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 const sha = b => createHash("sha256").update(b).digest("hex");
-// The same as the SDK's PACK_EXCLUDE (packages/sdk/src/pack.ts): one digest for `alta package`, the catalog and here.
-const EXCLUDE = [/^\.git(\/|$)/, /(^|\/)node_modules(\/|$)/, /(^|\/)\.DS_Store$/, /\.alta\.tar$/];
 const TEXT_EXT = /\.(md|json|txt|toml|ya?ml|sh|py|js|mjs|ts)$/i;
-
-/** The files of a chart folder: path → bytes (links left out), sorted. */
-function tree(dir) {
-  const out = [];
-  let top = dir;
-  try { top = realpathSync(dir); } catch { /* unresolvable: the folder as given */ }
-  const walk = d => {
-    for (const name of readdirSync(d).sort()) {
-      const p = join(d, name), rel = relative(dir, p).split(sep).join("/");
-      if (EXCLUDE.some(re => re.test(rel))) continue;
-      const st = lstatSync(p);
-      if (st.isDirectory()) walk(p);
-      else if (st.isFile()) out.push({ path: rel, bytes: readFileSync(p), mode: st.mode & 0o755 });
-      else if (st.isSymbolicLink()) {
-        // A link to a file of the same chart folder is that file (as `alta lint` reads it, and the copy holds it as a
-        // plain file); a link that leaves the folder is never followed.
-        let to = null;
-        try { to = realpathSync(p); } catch { /* a broken link: kept with no content below */ }
-        if (to && to.startsWith(top + sep) && statSync(to).isFile()) out.push({ path: rel, bytes: readFileSync(to), mode: statSync(to).mode & 0o755 });
-        else out.push({ path: rel, bytes: null });
-      }
-    }
-  };
-  walk(dir);
-  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-}
-
-/** The digest of a chart tree (alta.tree/1: the same as `alta package` and the catalog's `sha256`). */
-export function digest(dir) {
-  return sha(tree(dir).filter(f => f.bytes).map(f => `${sha(f.bytes)} ${f.bytes.length} ${f.path}\n`).join(""));
-}
 
 /** The files of a chart folder as checkChart takes them. */
 function filesOf(dir) {
@@ -115,36 +81,10 @@ function filesOf(dir) {
   return out;
 }
 
+export { digest } from "./chart-tree.mjs";
+export { catalogFolders, catalogFrom } from "./catalog.mjs";
+
 // ---------------------------------------------------------------- catalog
-
-/** The folders the catalog reads, in order, each with the name `alta repo list` gives it (the template's `from`):
- *  this repository's `modules`, `agents`, `engine`, `announced`; `ALTA_CHARTS`; then the pulled charts, `local` (the copies
- *  `alta install <folder>` makes) before the repositories pulled from. */
-const roots = () => [
-  ...K.LOCAL_REPO_FOLDERS.map(f => ({ path: join(ROOT, f), from: f })),
-  ...String(process.env.ALTA_CHARTS ?? "").split(":").filter(Boolean).map(path => ({ path, from: "ALTA_CHARTS" })),
-  ...pulledRoots().map(path => ({ path, from: basename(path) })),
-];
-
-/** Every chart the server can offer: { id → { folder, from } } (the first one found wins). */
-function catalogEntries() {
-  const out = new Map();
-  const take = (d, from) => { const c = readJson(join(d, "chart.json")); if (c?.schema === C.CHART_SCHEMA && CHART_ID.test(String(c.id)) && !out.has(c.id)) out.set(c.id, { folder: d, from }); };
-  for (const r of roots()) {
-    if (!existsSync(r.path)) continue;
-    if (existsSync(join(r.path, "chart.json"))) take(r.path, r.from);
-    for (const n of readdirSync(r.path)) { const d = join(r.path, n); try { if (statSync(d).isDirectory() && existsSync(join(d, "chart.json"))) take(d, r.from); } catch { /* unreadable entry: not a chart */ } }
-  }
-  return out;
-}
-
-/** Every chart folder the server can offer: { id → folder } (the first one found wins). */
-export function catalogFolders() {
-  return new Map([...catalogEntries()].map(([id, e]) => [id, e.folder]));
-}
-
-/** Where the catalog reads a chart from (the name of its folder in `alta repo list`), or undefined. */
-export const catalogFrom = id => catalogEntries().get(id)?.from;
 
 /**
  * The installed charts one space sees: id → version, the machine scope's and that space's instances (`default` when
@@ -816,6 +756,7 @@ function record(id, scope, before, fields) {
     ...(rec.bindings ? { bindings: rec.bindings } : {}), date: now, reason: rec.reason, ...(rec.auto ? { auto: true } : {}), ...(rec.from ? { from: rec.from } : {}), kept: rec.kept });
   writePrivate(releasePath(id, scope), rec);
   rmSync(addingPath(id, scope), { force: true });   // added now: its answers are the release's
+  noteRevision(rec, before);
   return rec;
 }
 
@@ -830,7 +771,13 @@ function refuseScopeChange(before, c) {
 
 /** What installing does, read only: the chart, its values with defaults, and its install plan. */
 export function template({ id, values = {}, bindings: picked, localOnly, space, partial = false }, host) {
-  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space, partial }, host);
+  let vetted;
+  // A chart this machine cannot take still says where it is read from: `alta install <folder>` may replace it.
+  try { vetted = vet({ id, values, bindings: picked, localOnly, space, partial }, host); } catch (e) {
+    if (e.body && CHART_ID.test(String(id ?? ""))) Object.assign(e.body, { from: catalogFrom(id) ?? null, replaceable: replaceable(id) });
+    throw e;
+  }
+  const { c, folder, bindings } = vetted;
   const all = V.withDefaults(c.values, values);
   const scope = scopeFor(c, spaceArg(space));
   const r = release(id, scope);
@@ -848,7 +795,7 @@ export function template({ id, values = {}, bindings: picked, localOnly, space, 
   const refusal = owned.length ? { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } : inSpace ?? blocks ?? (no ? { reason: no.refusal, detail: no.detail } : null);
   // A bundle whose member this machine cannot take is greyed with that member's reason (RFC 0037, RequiresMissing).
   const bundleOff = BU.isBundle(c) ? bundleBlocked(c, scope, host) : null;
-  return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: bundleOff ? { ok: false, reason: bundleOff.reason, detail: bundleOff.detail } : P.installability(c, host, ownerSetup({ picked, localOnly })),
+  return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, replaceable: replaceable(id), installable: bundleOff ? { ok: false, reason: bundleOff.reason, detail: bundleOff.detail } : P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
     ...(c.needs ? { bindings } : {}),
     ...(BU.isBundle(c) ? { members: bundleRows(c, scope, host) } : {}),

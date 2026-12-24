@@ -1,15 +1,13 @@
-// Executor workflow.install { id }: installs one module (its chart modules/<id>/chart.json) with the engine's modules
+// Executor workflow.install { id }: installs one module (the version its release records, server/lib/module-files.mjs) with the engine's modules
 // part: `alta-step modules apply --with <id> --json`. The engine installs what the module requires first (other
 // modules, its packages), then its automations. The card is the part's own plan for that module
 // (`alta-step modules plan --with <id>`, read only), with what the module brings in its chart's own words (title and
 // summary, EN and FR). Needs the agents part applied first: the card says so (blocked).
 // Proof: `module { id }` (the system map shows it running).
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import setupAlta from "./setup-alta.mjs";
 import { argsProblems } from "./args.mjs";
-import { ROOT } from "../lib/paths.mjs";
+import { moduleChart } from "../lib/module-files.mjs";
 import { helpers } from "../runtimes/index.mjs";
 
 const apply = setupAlta.byId["setup.alta-apply"];
@@ -17,8 +15,7 @@ const t = (en, fr) => ({ en, fr });
 
 /** What a module brings, from its chart (summary, else title), in English and French; null when it has none. */
 export function moduleWords(id) {
-  let c;
-  try { c = JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8")); } catch { return null; }
+  const c = moduleChart(id);
   const w = c?.summary ?? c?.title;
   if (!w) return null;
   return typeof w === "string" ? t(w, w) : t(w.en ?? w.fr, w.fr ?? w.en);
@@ -26,11 +23,8 @@ export function moduleWords(id) {
 
 /** A module's chart as far as its card needs it: its name (title) and whether it keeps services running. */
 function moduleFacts(id) {
-  try {
-    const c = JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8"));
-    const name = c?.title?.en && c?.title?.fr ? c.title : null;
-    return { name, services: Array.isArray(c?.services) && c.services.length > 0 };
-  } catch { return { name: null, services: false }; }
+  const c = moduleChart(id);
+  return { name: c?.title?.en && c?.title?.fr ? c.title : null, services: Array.isArray(c?.services) && c.services.length > 0 };
 }
 
 const args = a => ({ part: "modules", with: a.id });

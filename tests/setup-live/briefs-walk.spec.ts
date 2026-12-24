@@ -80,7 +80,7 @@ const when: Screen = { title: WHEN, has: ["The morning brief", "A brief in the e
   await expect(setup(p).getByRole("group", { name: "The morning brief" }).getByLabel("Hour")).toHaveValue("07");
   await expect(setup(p).getByRole("group", { name: "The evening brief" }).getByLabel("Hour")).toHaveValue("21");
 }, do: next };
-const FOLDER = "In which folder of the tablet?";
+const FOLDER = "In which folder should the briefs go?";
 const folder: Screen = { title: FOLDER, has: ["/Journal", "/Books"], not: ["/trash", "/Alta"], choose: async p => {
   await expect(part(p, "drawer").locator("input")).toHaveValue("/Briefs");
   await setup(p).getByRole("button", { name: "/Journal", exact: true }).click(); await expect(part(p, "drawer").locator("input")).toHaveValue("/Journal");

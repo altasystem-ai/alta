@@ -2602,13 +2602,27 @@ default?, origin?, source? } ], signature? }`. `path` is the chart folder; `sha2
 `modules/` of Alta OS is read as a local catalog. The kept copies of installed versions (§14, under
 `~/.local/share/alta/charts/.versions/`) are not a catalog: only a rollback reads them.
 
-The machine's server offers the charts of these folders, in this order, the first chart found for an id winning:
-`modules/`, `agents/` and `engine/` of Alta OS, the folders of `ALTA_CHARTS`, `~/.local/share/alta/charts/local/<id>/`
-(the copies `alta install <folder>` makes after `alta lint` passes: the files `alta package` takes, replaced at each
-install or upgrade from the folder), then the charts `alta pull` kept (`~/.local/share/alta/charts/<repo>/<id>/`).
+The machine's server reads each chart id from one folder (`pickPlace`, [`core/charts/catalog.ts`](/reference/advanced/core-api/charts-catalog)):
+
+1. the folder of who works on it: `~/.local/share/alta/charts/local/<id>/` (the copy `alta install <folder>` and
+   `alta upgrade <folder>` make after `alta lint` passes: the files `alta package` takes, replaced each time), then the
+   folders of `ALTA_CHARTS`. A chart Alta OS carries is worked on this way, with no new version of the app;
+   `alta chart drop <id>` puts the copy in the archive;
+2. else Alta's own chart: the higher version of the one Alta OS carries (`modules/`, `agents/`, `engine/`,
+   `announced/`) and the one pulled from a repository whose index is signed with Alta's key
+   ([alta-index-0.1](alta-index-0.1) §7a). At the same version, the carried one; a chart only announced gives way;
+3. else the chart another repository listed (`~/.local/share/alta/charts/<repo>/<id>/`, what `alta pull` kept). An id
+   that is Alta's (carried, or listed as Alta's own in its signed index) is never read from there.
+
+Two kinds of chart come with Alta OS and nothing replaces them: Alta OS itself (`engine/`, `agents/`); and, where the
+server runs a checkout, the modules the engine installs (a package, a part `workflow.install`), which are changed in that
+checkout. In the Mac app, the engine runs a module from its copy of Alta OS: before it installs one, the files of the
+version installed are put there, and an update of the app leaves them in place. A new revision of a module whose files
+changed runs its install step again: its check `module` fails until then.
+
 `POST /api/charts/template` says in `from` which folder it reads the chart from, by the name `alta repo list` gives it
-(`modules`, `agents`, `engine`, `ALTA_CHARTS`, `local`, or a repository's name); `alta install <folder>` refuses a
-chart whose id the server already reads from another folder than `local`.
+(`modules`, `agents`, `engine`, `ALTA_CHARTS`, `local`, or a repository's name), and in `replaceable` whether a copy
+under `local` would be read instead; `alta install <folder>` stops before copying when it would not.
 
 `alta chart inspect <id | folder>` reads a chart without installing it, from a folder, the folders this machine
 installs from, the charts `alta pull` kept, or a cached index (`alta.index/0.1`): its fields, its computed risk level

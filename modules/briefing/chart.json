@@ -689,8 +689,8 @@
     "journal-folder": {
       "kind": "text",
       "label": {
-        "en": "In which folder of the tablet?",
-        "fr": "Dans quel dossier de la tablette ?"
+        "en": "In which folder should the briefs go?",
+        "fr": "Dans quel dossier ranger les briefs ?"
       },
       "default": "/Briefs",
       "pattern": "^/[^\\n\"]{0,80}$",
@@ -1042,16 +1042,16 @@
     {
       "id": "folder",
       "title": {
-        "en": "In which folder of the tablet?",
-        "fr": "Dans quel dossier de la tablette ?"
+        "en": "In which folder should the briefs go?",
+        "fr": "Dans quel dossier ranger les briefs ?"
       },
       "values": [
         "journal-folder"
       ],
       "ask": true,
       "lead": {
-        "en": "One already there, or a new name: it is then created.",
-        "fr": "Un dossier déjà là, ou un nouveau nom : il est alors créé."
+        "en": "On the reMarkable, or in iCloud Drive for the iPad. One already there, or a new name: it is then created.",
+        "fr": "Sur la reMarkable, ou dans iCloud Drive pour l'iPad. Un dossier déjà là, ou un nouveau nom : il est alors créé."
       }
     },
     {
