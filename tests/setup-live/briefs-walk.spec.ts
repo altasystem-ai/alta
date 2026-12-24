@@ -63,7 +63,9 @@ async function walk(page: Page, name: string, screens: Screen[]) {
     await expect(drawer).not.toContainText(/Right after this choice|HH:MM/);
     for (const x of s.has ?? []) await expect(drawer).toContainText(x);
     for (const x of s.not ?? []) await expect(drawer).not.toContainText(x);
-    if (SHOTS) { mkdirSync(join(SHOTS, name), { recursive: true }); await page.waitForTimeout(400); await page.screenshot({ path: join(SHOTS, name, `${String(i + 1).padStart(2, "0")}.png`) }); }
+    if (SHOTS) { mkdirSync(join(SHOTS, name), { recursive: true }); await page.waitForTimeout(400); const n = String(i + 1).padStart(2, "0"); await page.screenshot({ path: join(SHOTS, name, `${n}.png`) });
+      // The same screen in French, then back: a language switched changes no answer.
+      await page.getByRole("button", { name: "FR", exact: true }).click(); await page.waitForTimeout(300); await page.screenshot({ path: join(SHOTS, name, `${n}-fr.png`) }); await page.getByRole("button", { name: "EN", exact: true }).click(); await expect(title(page)).toHaveText(s.title); }
     await s.do?.(page);
   }
 }
@@ -75,6 +77,11 @@ const when: Screen = { title: WHEN, has: ["The morning brief", "A brief in the e
   await expect(setup(p).getByRole("group", { name: "The morning brief" }).getByLabel("Hour")).toHaveValue("07");
   await expect(setup(p).getByRole("group", { name: "The evening brief" }).getByLabel("Hour")).toHaveValue("21");
   await next(p);
+} };
+const FOLDER = "In which folder of the tablet?";
+const folder: Screen = { title: FOLDER, has: ["/Journal", "/Books"], not: ["/trash", "/Alta"], do: async p => {
+  await expect(part(p, "drawer").locator("input")).toHaveValue("/Briefs");
+  await setup(p).getByRole("button", { name: "/Journal", exact: true }).click(); await expect(part(p, "drawer").locator("input")).toHaveValue("/Journal"); await next(p);
 } };
 const audio = (name: string): Screen => ({ title: AUDIO, do: async p => { await pick(name)(p); await next(p); } });
 const voice = (name: string, more: Partial<Screen> = {}): Screen => ({ title: VOICE, not: ["No audio brief"], has: ["A voice on this Mac", "OpenAI", "ElevenLabs"], ...more, do: async p => {
@@ -88,11 +95,11 @@ test.describe("Briefs, every way through its install", () => {
 
   test("reMarkable connected, no audio", async ({ page }) => {
     await mac({ remarkable: true }); await open(page);
-    await walk(page, "1-remarkable-no-audio", [written(/reMarkable/), when, audio("No audio brief"), { title: READY, has: ["old@example.invalid", "Connected"], not: ["voice"] }]);
+    await walk(page, "1-remarkable-no-audio", [written(/reMarkable/), folder, when, audio("No audio brief"), { title: READY, has: ["old@example.invalid", "Connected"], not: ["voice"] }]);
   });
   test("iPad, no audio, no evening brief", async ({ page }) => {
     await mac({}); await open(page);
-    await walk(page, "2-ipad-no-evening", [written(/iPad/),
+    await walk(page, "2-ipad-no-evening", [written(/iPad/), { title: FOLDER, not: ["/Journal"], do: next },
       { title: WHEN, do: async p => { await setup(p).getByRole("switch", { name: "A brief in the evening too" }).click(); await expect(part(p, "drawer")).not.toContainText("The evening brief"); await setup(p).getByRole("group", { name: "The morning brief" }).getByLabel("Hour").selectOption("06"); } },
       { title: WHEN, do: next }, audio("No audio brief"), { title: READY, has: ["iPad"], not: ["reMarkable", "voice"] }]);
   });
@@ -102,25 +109,25 @@ test.describe("Briefs, every way through its install", () => {
   });
   test("audio on Telegram connected, a voice of this Mac already downloaded", async ({ page }) => {
     await mac({ remarkable: true, telegram: true, voice: true }); await open(page);
-    await walk(page, "4-telegram-connected-voice-here", [written(/reMarkable/), when, audio("Telegram"), voice("A voice on this Mac", { has: ["Already on this Mac"], not: ["No audio brief", "GB to download"] }), { title: READY, has: ["Telegram"] }]);
+    await walk(page, "4-telegram-connected-voice-here", [written(/reMarkable/), folder, when, audio("Telegram"), voice("A voice on this Mac", { has: ["Already on this Mac"], not: ["No audio brief", "GB to download"] }), { title: READY, has: ["Telegram"] }]);
   });
   test("audio on Telegram not connected, a voice to download", async ({ page }) => {
     await mac({ remarkable: true }); await open(page);
-    await walk(page, "5-telegram-to-connect", [written(/reMarkable/), when, audio("Telegram"),
+    await walk(page, "5-telegram-to-connect", [written(/reMarkable/), folder, when, audio("Telegram"),
       { title: "Connect Telegram", has: ["/newbot", /Open t\.me\/BotFather/], do: async p => {
         file(".fake-openclaw-pairing.json", JSON.stringify({ telegram: [{ id: "4242", code: "ABCD1234" }] }));
-        await part(p, "drawer").locator("input").fill("123456789:AAfakefakefakefakefakefakefakefakefake"); await setup(p).locator('alta-agreement [data-part="action"]').click();
+        await setup(p).locator("alta-secret-field").evaluate(e => (e as HTMLElement).focus()); await p.keyboard.type("123456789:AAfakefakefakefakefakefakefakefakefake"); await setup(p).locator('alta-agreement [data-part="action"]').click();
       } },
       { title: /phone/, has: ["it answers with this code"], do: async p => { await part(p, "drawer").locator("input").fill("ABCD1234"); await setup(p).locator('alta-agreement [data-part="action"]').click(); } },
       voice("A voice on this Mac", { has: ["About 4 GB to download"] }), { title: READY, has: ["Telegram"], not: ["Connect Telegram"] }]);
   });
   for (const [n, who] of [["6", "OpenAI"], ["7", "ElevenLabs"]] as const) test(`the voice of ${who}`, async ({ page }) => {
     await mac({ remarkable: true, telegram: true }); await open(page);
-    await walk(page, `${n}-voice-${who.toLowerCase()}`, [written(/reMarkable/), when, audio("Telegram"), voice(who, { has: [/About 4 GB to download/, who] }), { title: new RegExp(`^Sign in to ${who}`) }]);
+    await walk(page, `${n}-voice-${who.toLowerCase()}`, [written(/reMarkable/), folder, when, audio("Telegram"), voice(who, { has: [/About 4 GB to download/, who] }), { title: new RegExp(`^Sign in to ${who}`) }]);
   });
   test("back, then another answer: the voice is no longer asked", async ({ page }) => {
     await mac({ remarkable: true, telegram: true }); await open(page);
-    await walk(page, "8-back-and-change", [written(/reMarkable/), when, audio("Telegram"), { title: VOICE, do: async p => { await part(p, "back").click(); } }, audio("No audio brief"),
+    await walk(page, "8-back-and-change", [written(/reMarkable/), folder, when, audio("Telegram"), { title: VOICE, do: async p => { await part(p, "back").click(); } }, audio("No audio brief"),
       { title: READY, not: ["Telegram", "voice"], do: async p => { await part(p, "back").click(); } }, { title: AUDIO }]);
   });
 });

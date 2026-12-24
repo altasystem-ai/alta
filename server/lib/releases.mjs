@@ -1254,6 +1254,12 @@ function addingScope(id, space) {
   const c = catalogChart(id);
   try { return c ? scopeFor(c, spaceArg(space)) : null; } catch { return null; }
 }
+/** The values a chart declares and the answers it has there: its release's, else those kept while it is being added. */
+export function valuesNow(id, space) {
+  const scope = releaseScope(id, spaceArg(space)) ?? addingScope(id, space), r = scope ? release(id, scope) ?? adding(id, scope) : null;
+  const c = r?.revision !== undefined ? releaseChart(r) : catalogChart(id);
+  return c ? { declared: c.values ?? {}, answers: r?.values ?? {} } : null;
+}
 /** Is this chart being added there: its questions answered, no release yet. */
 export function isAdding(id, space) {
   const scope = addingScope(id, space);

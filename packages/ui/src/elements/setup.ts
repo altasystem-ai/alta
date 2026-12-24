@@ -214,6 +214,17 @@ export class AltaSetup extends AltaElement {
   private get view() { return this._journey?.get().view; }
   private get answers() { return this.view ? answersOf(this.view, this.picks) : {}; }
   private get screens(): AskedScreen[] { return this.guide && this.view ? questionsOf(this.guide, this.view, this.hostNow, this.answers) : []; }
+  /** How many questions in all, those the proposed answers would bring counted from the first screen. */
+  private toCome(): number {
+    const answers = { ...this.answers };
+    let screens = this.screens;
+    for (let more = true; more && this.guide && this.view;) {
+      more = false;
+      for (const s of screens) for (const a of s.asks) { const ref = refOfStep(a.step), v = answers[ref] === undefined ? this.pickOf(a) : undefined; if (v !== undefined) { answers[ref] = v; more = true; } }
+      screens = questionsOf(this.guide, this.view, this.hostNow, answers);
+    }
+    return screens.length;
+  }
   private get hostNow() { return this._journey?.get().game?.host ?? this.hostOf; }
   private get rows(): RowView[] { return this.guide && this.view ? rowsOf(this.guide, this.view, this.answers, this.on) : []; }
 
@@ -312,7 +323,7 @@ export class AltaSetup extends AltaElement {
   private go(p: SetupPhase) {
     if (p === "done") { setGoing(this.ships, false); const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left);
       const seen = seenRefs(); for (const s of this.screens) for (const a of s.asks) delete seen[refOfStep(a.step)]; writeSeen(seen); }
-    this.phase = p; this.problem = undefined; this.focusTitle = p !== "start" && p !== "done" && this.lastPhase !== undefined;
+    this.phase = p; this.problem = undefined; if (p === "questions") this.machineIdeas = undefined; this.focusTitle = p !== "start" && p !== "done" && this.lastPhase !== undefined;
     // The seconds before the next try are said as they pass.
     if (p === "install" && !this.clock) this.clock = setInterval(() => { if (this.trouble?.at) this.requestRender(); }, 1000);
     if (p !== "install") { clearInterval(this.clock); this.clock = undefined; }
@@ -370,11 +381,20 @@ export class AltaSetup extends AltaElement {
   /** Asks the next of these sign-ins, or goes on to the next screen. */
   private connect() {
     const step = this.sendFailed ? undefined : this.pending();
+    // What was read may be from just before the answer: its sign-in is not there yet, so it is read again, not passed over.
+    if (!step && !this.sendFailed && this.awaited() && this.rereads++ < 3) { this.settling = true; this.reread(); return; }
+    this.rereads = 0;
     if (!step) { this.forward(); return; }
     if (this._adding && step.state === "done") { this.settling = true; this.tryQuiet(step); this.requestRender(); return; }
     this.settling = false; this.held = undefined; this.connecting = step; this.step = step;
     if (step.state === "done") this.tryHeld(step, false); else this.connectStep(step);
     this.requestRender();
+  }
+  private rereads = 0;
+  /** An answer brings a sign-in the machine does not list yet. */
+  private awaited(): boolean {
+    const listed = new Set(this.view?.steps.map(refOfStep));
+    return this.phase === "questions" && this.guide!.install.some(r => r.when && broughtBy(this.guide!, r.when, this.answers) && r.steps.some(x => /\/signin-/.test(x) && !listed.has(x)));
   }
   /** Whose account each step signs in to, as the machine names it. */
   private readonly accounts = new Map<string, string>();
@@ -441,7 +461,7 @@ export class AltaSetup extends AltaElement {
   private startPlay(step: JourneyStep) {
     const ref = refOfStep(step), [x] = journeyChainSteps({ ...this.view!, steps: [step] }, step.beat, this.langOf);
     const c = document.createElement("alta-step-chain") as HTMLElement & { client?: unknown; host?: unknown; show(q: { id: string }, steps: unknown[]): void };
-    c.dataset.part = "signin-play"; c.setAttribute("density", "brief"); c.setAttribute("no-title", ""); c.setAttribute("lang", this.langOf);
+    c.dataset.part = "signin-play"; c.setAttribute("density", "brief"); c.setAttribute("no-title", "");
     c.client = this.api; c.host = this.hostNow;
     c.addEventListener("alta-step-done", () => { if (this.play === c) this.ended(ref); });
     this.play = c; this.focusTitle = true;
@@ -778,7 +798,7 @@ export class AltaSetup extends AltaElement {
 
   private drawer(g: GuideScreens): HTMLElement {
     const d = this.node("drawer", "section", "drawer");
-    const screens = this.screens, total = screens.length + 2, at = this.phase === "questions" ? this.at : this.phase === "review" ? screens.length : total - 1;
+    const screens = this.screens, total = this.toCome() + 2, at = this.phase === "questions" ? this.at : this.phase === "review" ? total - 2 : total - 1;
     const bar = this.node("segments", "div", "segments", { "aria-hidden": "true" });
     this.forget("seg", new Set(Array.from({ length: total }, (_, i) => `seg${i}`)));
     this.kids(bar, Array.from({ length: total }, (_, i) => { const s = this.node(`seg${i}`, "span", "segment"); this.data("on", i <= at, s); return s; }));
@@ -890,6 +910,17 @@ export class AltaSetup extends AltaElement {
     const hint = step.hint ? textOf(step.hint, this.langOf) : "", title = textOf(step.title, this.langOf);
     return !hint || hint.startsWith(title) && /^\s?:/.test(hint.slice(title.length)) ? undefined : hint;
   }
+  /** The names a chart's value proposes, read on the machine each time its question comes in front. */
+  private machineIdeas?: { ref: string; names: string[] };
+  private ideasOf(step: JourneyStep): string[] {
+    const ref = refOfStep(step), r = releaseOf(step.def);
+    if (this.machineIdeas?.ref !== ref) {
+      const mine = this.machineIdeas = { ref, names: [] as string[] };
+      // The answers before it are sent first: they say which tablet it is.
+      if (r && "value" in r) void this.queue.then(() => this.api!.chartIdeas?.({ id: r.chart, value: r.value! })).then(x => { if (this.machineIdeas === mine && x?.ideas.length) { mine.names = x.ideas; this.requestRender(); } }, () => {});
+    }
+    return this.machineIdeas!.names;
+  }
   private readonly times = new Map<string, TimePicker>();
   private question(a: Asked, i: number, title = ""): HTMLElement[] {
     const ref = refOfStep(a.step), lang = this.langOf, out: HTMLElement[] = [];
@@ -954,8 +985,9 @@ export class AltaSetup extends AltaElement {
     const wrong = bad ? this.node(`w:${ref}`, "p", "field-hint", { id: `${id}-w`, role: "alert" }) : null;
     if (wrong) { this.text(wrong, bad!); this.data("bad", true, wrong); }
     this.attr(input, "aria-describedby", [hint?.id, wrong?.id].filter(Boolean).join(" ") || null); this.attr(input, "aria-invalid", bad ? "true" : null);
-    const ideas = a.ask.ideas?.length ? this.node(`i:${ref}`, "div", "ideas") : null;
-    if (ideas) this.kids(ideas, a.ask.ideas!.map(x => { const b = this.button(`i:${ref}:${x}`, "idea", () => { this.picks[ref] = x; this.problem = undefined; this.requestRender(); }); this.text(b, x); this.attr(b, "aria-pressed", String(value === x)); return b; }));
+    const names = a.ask.ideas ?? (a.ask.machineIdeas ? this.ideasOf(a.step) : undefined);
+    const ideas = names?.length ? this.node(`i:${ref}`, "div", "ideas") : null;
+    if (ideas) this.kids(ideas, names!.map(x => { const b = this.button(`i:${ref}:${x}`, "idea", () => { this.picks[ref] = x; this.problem = undefined; this.requestRender(); }); this.text(b, x); this.attr(b, "aria-pressed", String(value === x)); return b; }));
     this.kids(box, [label, input, hint, wrong, ideas]);
     return [...out, box];
   }
@@ -1031,7 +1063,7 @@ export class AltaSetup extends AltaElement {
     const size = this.sizeOf(w.mb);
     this.text(note, [size, time ? textOf(time, lang) : ""].filter(Boolean).join(", "));
     const uses = this.usesBox(accounts), ih = uses ? this.node("installs", "h3", "subhead") : null; if (ih) this.text(ih, this.t("setup.installs"));
-    return { screen: "review", title: this.t("setup.review.title"), lead: this.t(uses ? "setup.uses.lead" : "setup.review.lead"), body: [uses, ih, list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
+    return { screen: "review", title: this.t("setup.review.title"), lead: this.t(uses ? asks.length || !this._adding ? "setup.uses.lead" : "setup.uses.all" : "setup.review.lead"), body: [uses, ih, list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
   }
 
   /** What the charts use, before the agreement: each with its provider (the answer given, for a need asked), connected or connected while adding; a need asked can be changed. */

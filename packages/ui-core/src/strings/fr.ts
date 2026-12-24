@@ -277,6 +277,7 @@ export const fr: Record<StringKey, string> = {
   "setup.optional": "En option",
   "setup.installs": "Ce qui s'installe",
   "setup.uses": "Ce qu'il utilise",
+  "setup.uses.all": "Tout ce dont il a besoin est connecté.",
   "setup.uses.lead": "Il utilise ce que Système a déjà. Ce qui manque se connecte ici, une fois, et reste dans Système.",
   "setup.uses.toConnect": "Connecté pendant l'ajout",
   "setup.uses.optional": "facultatif",

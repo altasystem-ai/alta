@@ -201,7 +201,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     live: { argv: ["api", "user", "--hostname", "github.com", "--jq", ".login"], says: "^([A-Za-z0-9-]+)$" },
   },
   {
-    id: "openai", program: "alta-memory-key", label: { en: "OpenAI API", fr: "API OpenAI" }, product: "Alta", page: "https://platform.openai.com/api-keys",
+    id: "openai", program: "alta-memory-key", label: { en: "OpenAI", fr: "OpenAI" }, product: "Alta", page: "https://platform.openai.com/api-keys",
     ways: { secret: { argv: ["set", "openai"], minutes: 2 } },
     status: { argv: ["status", "openai"], read: "exit-0" },
     kept: {},

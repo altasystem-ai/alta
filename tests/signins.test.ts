@@ -66,7 +66,7 @@ describe("the connections that list them", () => {
   it("an account lists its sign-in once for the machine, its action played alone, connected or not", () => {
     expect(by["provider/claude"]).toEqual([{ id: "signin-need-claude", title: { en: "Claude", fr: "Claude" }, state: "ok", at: days(-3), readAt: NOW,
       renew: { use: "signin.cli", args: { tool: "claude", flow: "link-code", hosts: "claude.ai,claude.com,platform.claude.com" } } }]);
-    expect(by["provider/openai"]).toEqual([{ id: "signin-need-openai", title: { en: "OpenAI API", fr: "API OpenAI" }, state: "missing",
+    expect(by["provider/openai"]).toEqual([{ id: "signin-need-openai", title: { en: "OpenAI", fr: "OpenAI" }, state: "missing",
       renew: { use: "signin.cli", args: { tool: "openai", flow: "secret" } } }]);
   });
   it("a connector lists its own sign-in and the services other charts ask of it, each action played alone", () => {

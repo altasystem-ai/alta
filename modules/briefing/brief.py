@@ -99,7 +99,7 @@ class Brief:
         self.dir = HOME / ".local/share" / folder / self.date.isoformat()
         code, out, _ = run([HOOK, "run", "briefing", "title", kind, self.date.isoformat()], timeout=30)
         self.title = out.strip() if code == 0 and out.strip() else f"{self.name} {self.date.isoformat()}"
-        self.folder = param("journal_folder", "/Alta")
+        self.folder = param("journal_folder", "/Briefs")
         self.target = param("delivery_target", "remarkable")
         self.channel = param("audio_channel", "none")
         # The voice is asked with a channel only: without one there is none to read.

@@ -7,7 +7,7 @@
 # DELIVER.md of the workflow ipad) as `put <pdf> <folder> <title>`. Its failure, or no such backend, prints the reason on stderr
 # (UPLOADFAIL no-backend, ...) and the usual "UPLOADFAIL <pdf>" with exit 2; the PDF stays next to body.html.
 NOUP=0; [ "${1:-}" = "--no-upload" ] && { NOUP=1; shift; }
-B="$1"; T="$2"; F="${3:-/Alta}"; D=$(cd "$(dirname "$B")" && pwd); P="$D/$T.pdf"
+B="$1"; T="$2"; F="${3:-/Briefs}"; D=$(cd "$(dirname "$B")" && pwd); P="$D/$T.pdf"
 cat > "$D/full.html" <<HTML
 <!doctype html><html lang="fr"><meta charset="utf-8"><style>
 $(cat "${0:A:h}/brief.css")
@@ -32,5 +32,8 @@ print(d if (m.get("provides") or {}).get("deliver") == 1 and isinstance(d,str) a
   case "$R" in ""|UPLOADFAIL*) echo "${R:-UPLOADFAIL no-output} ($DT)" >&2; echo "UPLOADFAIL $P"; exit 2 ;; esac
   echo "DELIVERED $R" >&2; echo "$P"; exit 0
 fi
-"${ALTA_RMAPI:-$HOME/.local/bin/rmapi}" put "$P" "$F" >/dev/null 2>&1 || { echo "UPLOADFAIL $P"; exit 2; }
+# the folder chosen may be new: each level is made (one already there is refused, which changes nothing)
+RM="${ALTA_RMAPI:-$HOME/.local/bin/rmapi}"; L=""
+for x in ${(s:/:)F}; do L="$L/$x"; "$RM" mkdir "$L" >/dev/null 2>&1 </dev/null; done
+"$RM" put "$P" "$F" >/dev/null 2>&1 || { echo "UPLOADFAIL $P"; exit 2; }
 echo "$P"

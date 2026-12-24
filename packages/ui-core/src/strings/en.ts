@@ -289,6 +289,7 @@ export const en = {
   "setup.optional": "Optional",
   "setup.installs": "What gets installed",
   "setup.uses": "What it uses",
+  "setup.uses.all": "Everything it needs is connected.",
   "setup.uses.lead": "It uses what System already has. What is missing is connected here, once, and stays in System.",
   "setup.uses.toConnect": "Connected while adding",
   "setup.uses.optional": "optional",

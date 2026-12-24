@@ -127,6 +127,8 @@ export interface AltaClient {
   chartChangePlan(a: { id: string; need: string; provider: string }): Promise<ChartChangePlan>;
   /** The owner agrees to that plan (capability install): the new revision is written; `revision` is the plan's `from.revision`. */
   chartChange(a: { id: string; need: string; provider: string; revision: number }): Promise<ChartAnswered>;
+  /** Read only: the names of this machine a value's `ideas` propose (GET /api/charts/ideas). */
+  chartIdeas?(a: { id: string; value: string }): Promise<{ ideas: string[] }>;
   /** Read only: a chart's revisions (GET /api/charts/history), oldest first. */
   chartHistory?(id: string): Promise<{ chart: string; current: number | null; releases: ReleaseRecord[] }>;
   /** The owner asks to remove a chart (capability install): its remove quest (`quest`) undoes what it made, step by step. */
@@ -261,6 +263,7 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     chartAnswer: a => call<ChartAnswered>("POST", "/api/charts/answer", a),
     chartChangePlan: a => call<ChartChangePlan>("POST", "/api/charts/change/plan", a),
     chartChange: a => call<ChartAnswered>("POST", "/api/charts/change", a),
+    chartIdeas: a => call("GET", `/api/charts/ideas?id=${enc(a.id)}&value=${enc(a.value)}`),
     chartHistory: id => call("GET", `/api/charts/history?id=${enc(id)}`),
     chartRemove: id => call("POST", "/api/charts/remove", { id }),
     chartForget: id => call("POST", "/api/charts/forget", { id }),

@@ -139,7 +139,7 @@ test("an audio brief on Telegram: the screen that sums up says the bot and the p
   await chooseTablet(page);
   await part(page, "keep").click({ timeout: 30_000 });
   await answerRest(page, { channel: "Telegram", voice: "A voice on this Mac" });
-  for (const x of ["Local voice", "Connect Telegram", "Approve the pairing on Telegram"]) await expect(setup(page)).toContainText(x);
+  for (const x of ["Local voice", "Connect Telegram", "Link the phone to the Telegram bot"]) await expect(setup(page)).toContainText(x);
   await expect(setup(page)).not.toContainText("Connect WhatsApp");
 });
 

@@ -144,7 +144,7 @@ export function signinTitle(use: string, args: Record<string, unknown>, id: stri
       return t(`Connect the ${name(args.id)} account`, `Brancher le compte ${name(args.id)}`);
     case "tablet.pair": return args.device === "ipad" ? t("Set up the iPad", "Préparer l'iPad") : t(`Pair the ${name(args.device)}`, `Appairer la ${name(args.device)}`);
     case "channel.connect": return t(`Connect ${name(args.channel)}`, `Brancher ${name(args.channel)}`);
-    case "channel.pair-approve": return t(`Approve the pairing on ${name(args.channel)}`, `Valider l'appairage sur ${name(args.channel)}`);
+    case "channel.pair-approve": return t(`Link the phone to the ${name(args.channel)} bot`, `Relier le téléphone au bot ${name(args.channel)}`);
     case "signin.cli": {
       // The tool's own words ("reMarkable" for rmapi), the program's name otherwise.
       const label = signinToolLabel(args.tool);

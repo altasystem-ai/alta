@@ -83,7 +83,7 @@ export interface Onboarding { schema: "alta.onboarding/0.1" | "alta.onboarding/0
 /** 0.3 (RFC 0018): a step of the guide, by its beat: `<beat>/<step>`. */
 export type StepRef = string;
 /** One question of a screen: a choice or a text the chart asks, with what the guide adds to it. */
-export interface ScreenAsk { step: StepRef; /** A line over the question, when the screen has several. */ heading?: Text; /** Names proposed under a text. */ ideas?: string[];
+export interface ScreenAsk { step: StepRef; /** A line over the question, when the screen has several. */ heading?: Text; /** Names proposed under a text. */ ideas?: string[]; /** The names its chart value proposes (`values.<id>.ideas`), read on the machine when the question comes. */ machineIdeas?: true;
   /** Asked, on its screen, only when an earlier answer is one of these: the hour of what a switch turns on (RFC 0053). */
   when?: { step: StepRef; is: string[] };
   /** What a choice downloads, said on that choice: megabytes, or `here` when this machine has it already (RFC 0054). */
@@ -344,6 +344,7 @@ export function screensProblems(o: Onboarding): string[] {
       asked.add(a?.step);
       if (a?.when !== undefined && (!asked.has(a.when?.step) || a.when.step === a.step || !Array.isArray(a.when?.is) || !a.when.is.length)) p.push(`${at}: ${a.step}: when names a question asked before it, and at least one answer`);
       if (a?.downloads !== undefined && (!Array.isArray(a.downloads) || a.downloads.some(d => typeof d?.choice !== "string" || !(typeof d.mb === "number" && d.mb >= 0) || (d.here !== undefined && d.here !== true)))) p.push(`${at}: ${a.step}: downloads lists { choice, mb, here? }`);
+      if (a?.machineIdeas !== undefined && a.machineIdeas !== true) p.push(`${at}: machineIdeas is true, or left out`);
       if (a?.ideas !== undefined && (!Array.isArray(a.ideas) || !a.ideas.length || a.ideas.some(x => typeof x !== "string" || !x))) p.push(`${at}: ideas must be a list of names`);
     }
   });

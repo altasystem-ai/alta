@@ -16,7 +16,7 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/briefing-pkg-selftest.XXXXXX"); trap 'rm -rf "$T"
 mkdir -p $T/home/.local/bin $T/home/.config/alta $T/core/overlays; print -r -- fakeowner-private-word > $T/home/.config/alta/privacy-keywords.txt
 print -r -- $'schema = 1\nowner = "fakeowner"' > $T/system.toml
 v=$(HOME=$T/home ALTA_OS_REPO=$T/core ALTA_SYSTEM_TOML=$T/system.toml $ALTA_ENGINE/scripts/run/alta-hook param briefing journal_folder 2>&1)
-[[ $v == /Alta ]] && say OK "alta-hook param briefing journal_folder = /Alta (workflow default)" || say FAIL "alta-hook param briefing journal_folder: $v"
+[[ $v == /Briefs ]] && say OK "alta-hook param briefing journal_folder = /Briefs (workflow default)" || say FAIL "alta-hook param briefing journal_folder: $v"
 v=$(HOME=$T/home ALTA_OS_REPO=$T/core ALTA_SYSTEM_TOML=$T/system.toml $ALTA_ENGINE/scripts/run/alta-hook param briefing section_weather 2>&1)
 [[ $v == true ]] && say OK "a briefing section is on by default" || say FAIL "alta-hook param briefing section_weather (default): $v"
 mkdir -p $T/home/.local/state/alta/charts/briefing; print -r -- '{"values": {"section-weather": false}}' > $T/home/.local/state/alta/charts/briefing/release.json

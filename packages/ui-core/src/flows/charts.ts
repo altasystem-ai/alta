@@ -191,6 +191,23 @@ export function answeredRequires(catalog: readonly ListedChart[], chart: string)
   });
 }
 
+/**
+ * The steps with the questions on the chart's values in the order the chart declares them, one asked for an answer of
+ * another right after that one at the soonest: its author decides what is asked first. The other steps keep their place.
+ */
+function inOrder(steps: readonly ServedStep[], values: Record<string, unknown> = {}): ServedStep[] {
+  const at: string[] = [];
+  const place = (id: string, seen: string[] = []) => {
+    if (at.includes(id) || seen.includes(id) || !Object.hasOwn(values, id)) return;
+    const on = (values[id] as { when?: { value: string } }).when?.value;
+    if (on) place(on, [...seen, id]);
+    at.push(id);
+  };
+  Object.keys(values).forEach(id => place(id));
+  const rank = (s: ServedStep) => (s.id.startsWith("value-") ? at.indexOf(s.id.slice(6)) : -1), asked = steps.filter(s => rank(s) >= 0).sort((a, b) => rank(a) - rank(b));
+  return steps.map(s => (rank(s) >= 0 ? asked.shift()! : s));
+}
+
 /** What a chart puts on the disk, in megabytes; 0 when it does not say. */
 const megabytes = (c?: ListedChart): number => Math.round((c?.resources?.disk !== undefined ? parseBytes(c.resources.disk) ?? 0 : 0) / 1e6);
 
@@ -215,9 +232,9 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
   const holds = (s: { check?: unknown }) => !!s.check && results[checkKey(s.check as Check)]?.status === "pass";
   const quiet = (s: Pick<QuestStepLike, "run" | "check">) => holds(s) && !heldAccount(s);
   for (const id of ids) {
-    const steps = installQuestOf(game, id, at(id));
-    if (!steps) return undefined;
-    const c = catalog.find(x => x.id === id), questions = answered.has(id) ? brought : mine;
+    const served = installQuestOf(game, id, at(id));
+    if (!served) return undefined;
+    const c = catalog.find(x => x.id === id), steps = inOrder(served, c?.values as Record<string, unknown> | undefined), questions = answered.has(id) ? brought : mine;
     const parts: string[] = [], signins: InstallRow[] = [];
     // A need asked: each provider it offers brings its own sign-ins, said only once that provider is picked (`when`):
     // the sign-in of an answer just given is not served yet, its line comes from the guide alone.
@@ -233,8 +250,8 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
     // The groups asked (`groups[].ask`): one screen each, in the place of its first value.
     const groupOf = (value: string) => c?.groups?.find(g => g.ask && g.values.includes(value)), done = new Set<string>();
     const askOf = (value: string): ScreenAsk => {
-      const v = c?.values?.[value] as { when?: { value: string; is: unknown[] } } | undefined, d = downloads(value);
-      return { step: `${id}/value-${value}`, ...(v?.when ? { when: { step: `${id}/value-${v.when.value}`, is: v.when.is.map(String) } } : {}), ...(d ? { downloads: d } : {}) };
+      const v = c?.values?.[value] as { when?: { value: string; is: unknown[] }; ideas?: unknown } | undefined, d = downloads(value);
+      return { step: `${id}/value-${value}`, ...(v?.when ? { when: { step: `${id}/value-${v.when.value}`, is: v.when.is.map(String) } } : {}), ...(d ? { downloads: d } : {}), ...(v?.ideas ? { machineIdeas: true as const } : {}) };
     };
     const signinRow = (stepId: string, title: Text, need?: string): InstallRow => {
       const p = need !== undefined ? PROVIDERS.find(x => x.signins.some(ps => `signin-${ps.id}` === stepId)) : undefined;

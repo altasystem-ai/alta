@@ -22,7 +22,7 @@ import { CHART_ID, checkSource, type ChartSource } from "./catalog";
 import { CHART_EVENT_NAME, chartOfEvent, EVENT_KEY, MAX_CHART_EVENTS, MAX_EVENT_KEYS, type ChartEventDecl } from "../events/events";
 import { checkFlow } from "../flows/flow";
 import { isRange, isVersion } from "./semver";
-import { fromsOf, groupProblems, holds, isRef, refOf, valueFits, valueProblems, valueSource, whenProblems, type Value, type ValueGroup, type When } from "./values";
+import { fromsOf, groupProblems, ideasProblems, holds, isRef, refOf, valueFits, valueProblems, valueSource, whenProblems, type Value, type ValueGroup, type When } from "./values";
 import { REPAIR_KIND_IDS, repairKind, type Repair } from "./repairs";
 import { externalProblems, externalWidenings, hostProblems, httpsUrlProblem, type External, type Locality } from "./external";
 import { RUNTIME_IDS, RUNTIMES, runtimeById } from "../runtimes/registry";
@@ -372,7 +372,7 @@ export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$
 
 const KEYS: Record<string, readonly string[]> = {
   chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "groups", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge", "connects"],
-  value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices", "when"],
+  value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "ideas", "min", "max", "pattern", "choices", "when"],
   group: ["$comment", "id", "title", "lead", "values", "ask", "advanced"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
@@ -681,6 +681,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     else if (on === id || (Object.hasOwn(values, on) && values[on]?.when !== undefined)) say("chart.when", at, "a value asked for an answer waits for one that is always asked: not itself, nor one with a when");
     else for (const x of whenProblems(at, v.when, values)) say("chart.when", at, x.replace(/^[^:]+: /, ""));
   }
+  for (const [id, v] of Object.entries(values)) if (v?.ideas !== undefined) for (const x of ideasProblems(v, values)) say("chart.value-ideas", `values.${id}.ideas`, x);
   if (c.groups !== undefined) {
     for (const x of groupProblems(c.groups, values)) say("chart.groups", x.field, x.msg);
     (Array.isArray(c.groups) ? c.groups : []).forEach((g, i) => { if (isObj(g)) unknownKeys(g, "group", `groups[${i}]`); });

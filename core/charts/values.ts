@@ -30,6 +30,8 @@ export interface Value {
   from?: string | string[];
   /** What the field starts with, the first that has an answer: `computer.<key>`, `answers.<key>` or `owner.<key>`. Still asked. */
   suggest?: string | string[];
+  /** Names of this machine proposed under the field (RFC 0054): the folders of a tablet, named or the answer of a choice ("$target"). */
+  ideas?: { folders: string };
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];
   /** Asked and kept only while another value has one of these answers (RFC 0052): the voice, once an audio is wanted.
@@ -43,6 +45,18 @@ export interface Value {
  */
 export interface ValueGroup { id: string; title: Text; lead?: Text; values: string[]; ask?: true; advanced?: true }
 export const MAX_GROUPS = 12;
+/** The tablets whose folders `ideas.folders` proposes. */
+export const TABLETS = ["remarkable", "ipad"] as const;
+
+/** Problems of a value's `ideas`, against the chart's values. */
+export function ideasProblems(v: Value, values: Record<string, Value>): string[] {
+  const x = v.ideas as { folders?: unknown } | undefined, tablets: readonly string[] = TABLETS;
+  if (!x || typeof x !== "object" || typeof x.folders !== "string" || Object.keys(x).some(k => k !== "folders")) return [`ideas is { "folders": "${tablets.join('" or "')}" }, or the choice value that names one ("$<id>")`];
+  if (v.kind !== "text") return ["only a text value has ideas"];
+  const on = refOf(x.folders);
+  if (on === undefined) return tablets.includes(x.folders) ? [] : [`no folders are read on ${x.folders}: ${tablets.join(", ")}`];
+  return values[on]?.kind === "choice" && (values[on].choices ?? []).some(c => tablets.includes(c.id)) ? [] : [`$${on} is not a choice of this chart that names a tablet (${tablets.join(", ")})`];
+}
 
 /** Problems of a chart's `groups`, against its values. */
 export function groupProblems(groups: unknown, values: Record<string, Value>): { field: string; msg: string }[] {

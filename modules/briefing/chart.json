@@ -5,11 +5,11 @@
   "kind": "module",
   "title": {
     "en": "Briefs",
-    "fr": "Points du jour"
+    "fr": "Briefs"
   },
   "summary": {
     "en": "A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.",
-    "fr": "Un point écrit par l'agent principal, matin et soir : une page sur la tablette, et le même point lu à voix haute quand c'est demandé."
+    "fr": "Un brief écrit par l'agent principal, matin et soir : une page sur la tablette, et le même brief lu à voix haute quand c'est demandé."
   },
   "why": {
     "en": "A page in the morning and one in the evening with the day's calendar, mail to answer and notes, read on a tablet or listened to on a phone.",
@@ -28,14 +28,14 @@
       "file": "previews/morning.png",
       "caption": {
         "en": "The morning brief: the day, the mail that matters, the news and the to-dos, on one A5 page.",
-        "fr": "Le point du matin : la journée, les mails qui comptent, les nouvelles et les choses à faire, sur une page A5."
+        "fr": "Le brief du matin : la journée, les mails qui comptent, les nouvelles et les choses à faire, sur une page A5."
       }
     },
     {
       "file": "previews/evening.png",
       "caption": {
         "en": "The evening brief: the day in a few lines, questions for the night, and tomorrow.",
-        "fr": "Le point du soir : la journée en quelques lignes, des questions pour la nuit, et demain."
+        "fr": "Le brief du soir : la journée en quelques lignes, des questions pour la nuit, et demain."
       }
     }
   ],
@@ -145,7 +145,7 @@
         "name": "Telegram",
         "purpose": {
           "en": "Receives the audio brief.",
-          "fr": "Reçoit le point audio."
+          "fr": "Reçoit le brief audio."
         },
         "homepage": "https://telegram.org",
         "hosts": [
@@ -172,7 +172,7 @@
         "name": "WhatsApp",
         "purpose": {
           "en": "Receives the audio brief.",
-          "fr": "Reçoit le point audio."
+          "fr": "Reçoit le brief audio."
         },
         "homepage": "https://www.whatsapp.com",
         "hosts": [
@@ -200,7 +200,7 @@
         "name": "Slack",
         "purpose": {
           "en": "Receives the audio brief.",
-          "fr": "Reçoit le point audio."
+          "fr": "Reçoit le brief audio."
         },
         "homepage": "https://slack.com",
         "hosts": [
@@ -228,7 +228,7 @@
         "name": "Discord",
         "purpose": {
           "en": "Receives the audio brief.",
-          "fr": "Reçoit le point audio."
+          "fr": "Reçoit le brief audio."
         },
         "homepage": "https://discord.com",
         "hosts": [
@@ -286,7 +286,7 @@
         "name": "OpenAI API",
         "purpose": {
           "en": "Reads the text of the audio brief aloud.",
-          "fr": "Lit à voix haute le texte du point audio."
+          "fr": "Lit à voix haute le texte du brief audio."
         },
         "homepage": "https://platform.openai.com",
         "hosts": [
@@ -312,7 +312,7 @@
         "name": "ElevenLabs",
         "purpose": {
           "en": "Reads the text of the audio brief aloud.",
-          "fr": "Lit à voix haute le texte du point audio."
+          "fr": "Lit à voix haute le texte du brief audio."
         },
         "homepage": "https://elevenlabs.io",
         "hosts": [
@@ -407,7 +407,7 @@
       },
       "why": {
         "en": "The briefs reach the reMarkable through its cloud: the tablet is paired once with a one-time code from my.remarkable.com.",
-        "fr": "Les points arrivent sur la reMarkable par son cloud : la tablette est appairée une fois avec un code à usage unique de my.remarkable.com."
+        "fr": "Les briefs arrivent sur la reMarkable par son cloud : la tablette est appairée une fois avec un code à usage unique de my.remarkable.com."
       },
       "when": {
         "value": "delivery-target",
@@ -427,7 +427,7 @@
       },
       "why": {
         "en": "The audio brief arrives on Telegram, from the bot of this machine.",
-        "fr": "Le point audio arrive sur Telegram, par le bot de cette machine."
+        "fr": "Le brief audio arrive sur Telegram, par le bot de cette machine."
       },
       "when": {
         "value": "audio-channel",
@@ -447,8 +447,8 @@
         "state": "paired"
       },
       "why": {
-        "en": "Connect the phone to the Telegram bot, so that the brief reaches its owner only.",
-        "fr": "Relier le téléphone au bot Telegram, pour que le point n'arrive qu'à son propriétaire."
+        "en": "The brief then reaches this phone only.",
+        "fr": "Le brief n'arrive alors que sur ce téléphone."
       },
       "requires": [
         "signin:telegram"
@@ -471,7 +471,7 @@
       },
       "why": {
         "en": "The audio brief arrives on WhatsApp: scan the QR code with the phone.",
-        "fr": "Le point audio arrive sur WhatsApp : scanner le QR code avec le téléphone."
+        "fr": "Le brief audio arrive sur WhatsApp : scanner le QR code avec le téléphone."
       },
       "when": {
         "value": "audio-channel",
@@ -491,7 +491,7 @@
       },
       "why": {
         "en": "The audio brief arrives on Slack: connect its app, with its bot token and its app-level token.",
-        "fr": "Le point audio arrive sur Slack : connecter son app, avec son jeton de bot et son jeton d'app."
+        "fr": "Le brief audio arrive sur Slack : connecter son app, avec son jeton de bot et son jeton d'app."
       },
       "when": {
         "value": "audio-channel",
@@ -512,7 +512,7 @@
       },
       "why": {
         "en": "Enter the code the app sent in Slack, so that the brief reaches its owner only.",
-        "fr": "Saisir le code envoyé par l'app dans Slack, pour que le point n'arrive qu'à son propriétaire."
+        "fr": "Saisir le code envoyé par l'app dans Slack, pour que le brief n'arrive qu'à son propriétaire."
       },
       "requires": [
         "signin:slack"
@@ -535,7 +535,7 @@
       },
       "why": {
         "en": "The audio brief arrives on Discord, from the bot of this machine.",
-        "fr": "Le point audio arrive sur Discord, par le bot de cette machine."
+        "fr": "Le brief audio arrive sur Discord, par le bot de cette machine."
       },
       "when": {
         "value": "audio-channel",
@@ -556,7 +556,7 @@
       },
       "why": {
         "en": "Enter the code the bot sent in Discord, so that the brief reaches its owner only.",
-        "fr": "Saisir le code envoyé par le bot dans Discord, pour que le point n'arrive qu'à son propriétaire."
+        "fr": "Saisir le code envoyé par le bot dans Discord, pour que le brief n'arrive qu'à son propriétaire."
       },
       "requires": [
         "signin:discord"
@@ -580,7 +580,7 @@
       },
       "why": {
         "en": "The audio brief is read by an OpenAI voice: a paid key of its API.",
-        "fr": "Le point audio est lu par une voix OpenAI : une clé payante de son API."
+        "fr": "Le brief audio est lu par une voix OpenAI : une clé payante de son API."
       },
       "when": {
         "value": "audio",
@@ -601,7 +601,7 @@
       },
       "why": {
         "en": "The audio brief is read by an ElevenLabs voice: a key of its API.",
-        "fr": "Le point audio est lu par une voix ElevenLabs : une clé de son API."
+        "fr": "Le brief audio est lu par une voix ElevenLabs : une clé de son API."
       },
       "when": {
         "value": "audio",
@@ -616,7 +616,7 @@
       "kind": "choice",
       "label": {
         "en": "Where should the written brief arrive?",
-        "fr": "Où recevoir le point écrit ?"
+        "fr": "Où recevoir le brief écrit ?"
       },
       "default": "remarkable",
       "choices": [
@@ -645,11 +645,61 @@
         }
       ]
     },
+    "journal-folder": {
+      "kind": "text",
+      "label": {
+        "en": "In which folder of the tablet?",
+        "fr": "Dans quel dossier de la tablette ?"
+      },
+      "default": "/Briefs",
+      "pattern": "^/[^\\n\"]{0,80}$",
+      "ideas": {
+        "folders": "$delivery-target"
+      },
+      "when": {
+        "value": "delivery-target",
+        "is": [
+          "remarkable",
+          "ipad"
+        ]
+      }
+    },
+    "morning-time": {
+      "kind": "time",
+      "label": {
+        "en": "The morning brief",
+        "fr": "Le brief du matin"
+      },
+      "default": "07:00"
+    },
+    "evening": {
+      "kind": "boolean",
+      "label": {
+        "en": "A brief in the evening too",
+        "fr": "Un brief le soir aussi"
+      },
+      "default": true,
+      "required": false
+    },
+    "evening-time": {
+      "kind": "time",
+      "label": {
+        "en": "The evening brief",
+        "fr": "Le brief du soir"
+      },
+      "default": "21:30",
+      "when": {
+        "value": "evening",
+        "is": [
+          true
+        ]
+      }
+    },
     "audio-channel": {
       "kind": "choice",
       "label": {
         "en": "An audio brief too?",
-        "fr": "Un point audio aussi ?"
+        "fr": "Un brief audio aussi ?"
       },
       "default": "none",
       "choices": [
@@ -657,11 +707,11 @@
           "id": "none",
           "label": {
             "en": "No audio brief",
-            "fr": "Pas de point audio"
+            "fr": "Pas de brief audio"
           },
           "hint": {
             "en": "The written brief only.",
-            "fr": "Le point écrit seulement."
+            "fr": "Le brief écrit seulement."
           },
           "recommended": true
         },
@@ -763,37 +813,6 @@
         ]
       }
     },
-    "morning-time": {
-      "kind": "time",
-      "label": {
-        "en": "The morning brief",
-        "fr": "Le point du matin"
-      },
-      "default": "07:00"
-    },
-    "evening": {
-      "kind": "boolean",
-      "label": {
-        "en": "A brief in the evening too",
-        "fr": "Un point le soir aussi"
-      },
-      "default": true,
-      "required": false
-    },
-    "evening-time": {
-      "kind": "time",
-      "label": {
-        "en": "The evening brief",
-        "fr": "Le point du soir"
-      },
-      "default": "21:30",
-      "when": {
-        "value": "evening",
-        "is": [
-          true
-        ]
-      }
-    },
     "timezone": {
       "kind": "text",
       "label": {
@@ -809,20 +828,11 @@
       "kind": "text",
       "label": {
         "en": "The language of the briefs",
-        "fr": "La langue des points"
+        "fr": "La langue des briefs"
       },
       "from": "owner.language",
       "default": "English",
       "pattern": "^[A-Za-z][A-Za-z -]{1,30}$"
-    },
-    "journal-folder": {
-      "kind": "text",
-      "label": {
-        "en": "The tablet folder of the briefs",
-        "fr": "Le dossier des points sur la tablette"
-      },
-      "default": "/Alta",
-      "pattern": "^/[^\\n\"]{0,80}$"
     },
     "syncthing-folders": {
       "kind": "text",
@@ -979,10 +989,25 @@
   },
   "groups": [
     {
+      "id": "folder",
+      "title": {
+        "en": "In which folder of the tablet?",
+        "fr": "Dans quel dossier de la tablette ?"
+      },
+      "values": [
+        "journal-folder"
+      ],
+      "ask": true,
+      "lead": {
+        "en": "One already there, or a new name: it is then created.",
+        "fr": "Un dossier déjà là, ou un nouveau nom : il est alors créé."
+      }
+    },
+    {
       "id": "when",
       "title": {
         "en": "When should the briefs arrive?",
-        "fr": "À quelle heure envoyer les points ?"
+        "fr": "À quelle heure envoyer les briefs ?"
       },
       "values": [
         "morning-time",
@@ -995,7 +1020,7 @@
       "id": "content",
       "title": {
         "en": "What should the briefs contain?",
-        "fr": "Que mettre dans les points ?"
+        "fr": "Que mettre dans les briefs ?"
       },
       "lead": {
         "en": "Each one also holds what is left to do and what the agent remembers of the last days.",
@@ -1015,7 +1040,7 @@
       "id": "delivery",
       "title": {
         "en": "Where the briefs arrive",
-        "fr": "Où arrivent les points"
+        "fr": "Où arrivent les briefs"
       },
       "values": [
         "delivery-target",
@@ -1033,7 +1058,6 @@
         "language",
         "timezone",
         "weather-lang",
-        "journal-folder",
         "git-repos",
         "tts-respell",
         "syncthing-folders",
@@ -1058,7 +1082,7 @@
       "key": "morning-brief",
       "title": {
         "en": "The morning brief",
-        "fr": "Le point du matin"
+        "fr": "Le brief du matin"
       },
       "agent": "main",
       "schedule": {
@@ -1071,7 +1095,7 @@
       "key": "evening-brief",
       "title": {
         "en": "The evening brief",
-        "fr": "Le point du soir"
+        "fr": "Le brief du soir"
       },
       "agent": "main",
       "schedule": {

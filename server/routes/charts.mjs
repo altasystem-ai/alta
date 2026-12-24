@@ -16,6 +16,8 @@
 //                                     uses (its needs and the connectors it requires, each connected here or not) and,
 //                                     for a connector, connects (RFC 0031 §1, §7; a connector is never `listed`)
 //   GET  /api/charts/file?id=<id>&file=<path>  the chart's icon or one of its previews (png, webp, opus, mp3), read only
+//   GET  /api/charts/ideas?id=<id>&value=<value>&space=<id>  { ideas: [name] }: the names of this machine a value
+//                                     proposes (`values.<id>.ideas`: the folders of a tablet), read only
 //   GET  /api/charts/history?id=<id>&space=<id>  { chart, space, current, releases: [ReleaseRecord] }   read only
 //   POST /api/charts/template         { id, values?, partial? } → { chart, from, digest, installable, plan, release?, refused?,
 //                                     edited?, rewrite? }  read only: what installing or upgrading does (`plan`: the
@@ -73,8 +75,9 @@ import { ROOT } from "../lib/paths.mjs";
 const FILE_TYPES = { ".png": "image/png", ".webp": "image/webp", ".opus": "audio/ogg", ".mp3": "audio/mpeg" };
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release, releaseScope } from "../lib/charts.mjs";
-import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin, updateDueCharts } from "../lib/releases.mjs";
+import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin, updateDueCharts, valuesNow } from "../lib/releases.mjs";
 import { freshen, servesPlan } from "../game.mjs";
+import { valueIdeas } from "../charts/value-ideas.mjs";
 import { driveAgreed } from "../charts/auto-drive.mjs";
 import { count } from "../lib/telemetry.mjs";
 import { refreshRelease, refreshSoon, refreshSystem } from "../system/refresh.mjs";
@@ -173,6 +176,10 @@ export default [
       return send(res, 200, catalogFile(q.get("id") ?? "", file), type);
     } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: "server error" }); }
   } },
+  { method: "GET", path: "/api/charts/ideas", cap: "install", handler: (req, res) => reply(res, async () => {
+    const q = new URL(req.url, "http://x").searchParams, now = valuesNow(q.get("id") ?? "", querySpace(req));
+    return { ideas: now ? await valueIdeas(now.declared, q.get("value") ?? "", now.answers) : [] };
+  }) },
   { method: "GET", path: "/api/charts/history", handler: (req, res) => reply(res, () => {
     const id = new URL(req.url, "http://x").searchParams.get("id") ?? "", space = querySpace(req);
     return { chart: id, space: releaseScope(id, space) ?? space ?? null, current: release(id, space)?.revision ?? null, releases: history(id, space) };
