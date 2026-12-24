@@ -367,6 +367,7 @@ Reads what an install part would do (`alta-step <part> plan`); changes nothing.
 | `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules`, `upkeep` | oui |
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
 | `model` | choice | `local`, `claude`, `codex` | non |
+| `slow` | choice | `keep` | non |
 | `channel` | choice | `telegram`, `none` | non |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | non |
 | `rerank` | choice | `none`, `voyage` | non |
@@ -398,6 +399,7 @@ Applies an install part (`alta-step <part> apply`), with progress.
 | `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules`, `upkeep` | oui |
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
 | `model` | choice | `local`, `claude`, `codex` | non |
+| `slow` | choice | `keep` | non |
 | `channel` | choice | `telegram`, `none` | non |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | non |
 | `rerank` | choice | `none`, `voyage` | non |
@@ -430,6 +432,7 @@ Checks an install part (`alta-step <part> check`); changes nothing.
 | `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules`, `upkeep` | oui |
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
 | `model` | choice | `local`, `claude`, `codex` | non |
+| `slow` | choice | `keep` | non |
 | `channel` | choice | `telegram`, `none` | non |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | non |
 | `rerank` | choice | `none`, `voyage` | non |

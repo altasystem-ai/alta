@@ -476,6 +476,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-segment", '& [data-part="segment"]');
   addVariant("aui-part-segments", '& [data-part="segments"]');
   addVariant("aui-part-sentence", '& [data-part="sentence"]');
+  addVariant("aui-part-settle", '& [data-part="settle"]');
   addVariant("aui-part-sheet-grip", '& [data-part="sheet-grip"]');
   addVariant("aui-part-show", '& [data-part="show"]');
   addVariant("aui-part-show-window", '& [data-part="show-window"]');

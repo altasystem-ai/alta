@@ -247,7 +247,8 @@ export const ANSWER_ARGS = { slug: "slug", group: "group", company: "company", d
 
 /**
  * Engine need key → what Alta does with it. `input`: a field of the card, whose value comes back as the argument
- * `arg`; `then`: another executor of the table; `human`: words only; `signin`: the tool whose other account settles it. Keys from alta-bootstrap and lib/alta_machine.py.
+ * `arg`; `then`: another executor of the table; `human`: words only; `signin`: the tool whose other account settles it;
+ * `settle`: what a person can choose, a need of the chart answered otherwise (`need`) or the same run with more arguments (`args`). Keys from alta-bootstrap and lib/alta_machine.py.
  */
 export const NEEDS = {
   model: { arg: "model", input: { id: "model", kind: "choice", label: t("Where the assistant thinks", "Où l'assistant pense"),
@@ -271,6 +272,12 @@ export const NEEDS = {
   claude_refused: { human: "external", signin: "claude", text: t(
     "Claude is signed in, but the account is refused: a payment past due, a usage limit reached, or an access closed by the organization. To settle on claude.ai/settings/billing, then try again.",
     "Claude est connecté, mais le compte est refusé : un paiement en retard, une limite d'usage atteinte ou un accès fermé par l'organisation. À régler sur claude.ai/settings/billing, puis réessayer.") },
+  // The model of this machine answers, too slowly for an agent: another mind, or this one all the same.
+  local_slow: { human: "external",
+    text: n => { const m = Math.max(1, Math.min(999, Math.round(Number(n.minutes)) || 1)); return t(
+      `This machine is slow for this AI: about ${m} minute${m > 1 ? "s" : ""} before a first answer. An online AI, such as Claude or ChatGPT, answers much faster.`,
+      `Cette machine est lente pour cette IA : environ ${m} minute${m > 1 ? "s" : ""} avant une première réponse. Une IA en ligne, comme Claude ou ChatGPT, répond bien plus vite.`); },
+    settle: [{ need: "mind", label: t("Choose another AI", "Choisir une autre IA") }, { args: { slow: "keep" }, label: t("Keep this AI", "Garder cette IA") }] },
   // The runtime must think with the mind the owner signed in to: the bound runtime's `bind` (alta-runtime §3).
   openclaw_onboard: { then: { do: "runtime.bind", args: { kind: "mind", provider: "claude" } }, text: t("Needs its mind connected first.", "Demande d'abord son esprit branché.") },
   ollama: { then: { do: "pkg.install", args: { pkg: "ollama" } }, text: t("Needs Ollama installed first.", "Demande d'abord Ollama installé.") },
@@ -311,7 +318,8 @@ export function mapNeed(n, { model } = {}) {
   if (known.human) out.human = known.human;
   if (known.signin) out.signin = known.signin;
   if (known.retry) out.retry = true;
-  if (known.text) out.text = known.text;
+  if (known.text) out.text = typeof known.text === "function" ? known.text(n) : known.text;
+  if (known.settle) out.settle = known.settle;
   return out;
 }
 

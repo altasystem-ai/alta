@@ -549,6 +549,7 @@
 @custom-variant aui-part-segment (& [data-part="segment"]);
 @custom-variant aui-part-segments (& [data-part="segments"]);
 @custom-variant aui-part-sentence (& [data-part="sentence"]);
+@custom-variant aui-part-settle (& [data-part="settle"]);
 @custom-variant aui-part-sheet-grip (& [data-part="sheet-grip"]);
 @custom-variant aui-part-show (& [data-part="show"]);
 @custom-variant aui-part-show-window (& [data-part="show-window"]);

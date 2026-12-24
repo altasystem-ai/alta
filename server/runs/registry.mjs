@@ -102,6 +102,7 @@ export const EXECUTORS = [
       channel: { kind: "choice", values: ["telegram", "none"], required: false },
       embeddings: { kind: "choice", values: ["ollama", "openai", "voyage"], required: false },
       rerank: { kind: "choice", values: ["none", "voyage"], required: false },
+      slow: { kind: "choice", values: ["keep"], required: false },
       database: { kind: "choice", values: ["own", "existing"], required: false },
       // Tools part: Chrome and Obsidian (default yes), Tailscale (default yes); a no leaves them out.
       apps: { kind: "boolean", required: false },

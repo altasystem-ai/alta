@@ -6,7 +6,7 @@
               [--apps LIST]
                                       [--company] [--channel telegram|none] [--embeddings ollama|openai|voyage]
                                       [--rerank none|voyage]
-                                      [--database own|existing] [--model local|claude|codex]
+                                      [--database own|existing] [--model local|claude|codex] [--slow keep]
                                       [--untested-platform] [--secrets-stdin]
 
 Parts, in order: machine, mind, tools, memory, agents, map, modules, upkeep. Each one is a separate, idempotent command: plan reads
@@ -260,7 +260,7 @@ def cmd_part(pid, argv):
         return usage(f"{pid} needs a mode: plan, apply or check")
     mode, rest = argv[0], argv[1:]
     passthrough, untested, secrets_stdin, i = [], False, False, 0
-    takes_value = {"--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--rerank", "--database", "--model", "--apps"}
+    takes_value = {"--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--rerank", "--database", "--model", "--slow", "--apps"}
     while i < len(rest):
         a = rest[i]
         if a == "--untested-platform":
@@ -318,6 +318,10 @@ def cmd_part(pid, argv):
     if "--model" in passthrough:   # the machine library reads the model choice from ALTA_MODEL
         j = passthrough.index("--model")
         env["ALTA_MODEL"] = passthrough[j + 1]
+        del passthrough[j:j + 2]
+    if "--slow" in passthrough:   # a model of this computer, kept though slow (the need `local_slow`)
+        j = passthrough.index("--slow")
+        env["ALTA_LOCAL_SLOW"] = passthrough[j + 1]
         del passthrough[j:j + 2]
     if "--apps" in passthrough:   # the machine library reads the apps to install from ALTA_APPS
         j = passthrough.index("--apps")

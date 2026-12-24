@@ -51,7 +51,7 @@
 // `agree` effect and are read only by the client (packages/ui-core/src/secret.ts).
 import type { PlanCard } from "../../../../core/runs/card";
 import { cardText, failReasons, knownActivity, phaseNow, reportLine } from "../../../../core/runs/card";
-import type { AltaClient, Holder, Plan, RunView, Target } from "../client";
+import type { AltaClient, Holder, Plan, RunView, Settle, Target } from "../client";
 import { AltaError, SECRETS_COMING, TURNED_OFF } from "../client";
 import { patch, run as start, type Machine, type Perform, type Store } from "../machine";
 import type { StringKey } from "../strings/en";
@@ -433,12 +433,12 @@ export const failLines = (r: RunView | undefined) => failReasons(r as never).rea
 /**
  * Why a run stopped, in one sentence: its first FAIL line, else what it still needs (the page's words, else the
  * engine's question). `person`: only a person can settle it, so trying again by itself is no use. `signin`: the tool whose
- * other account would settle it.
+ * other account would settle it. `settle`: what the person can choose instead.
  */
-export function stopReason(r: RunView | undefined, lang: string): { why?: string; person: boolean; signin?: string } {
+export function stopReason(r: RunView | undefined, lang: string): { why?: string; person: boolean; signin?: string; settle?: Settle[] } {
   const needs = r?.result?.needs ?? [], n = needs.find(x => x.human) ?? needs[0];
   const why = failLines(r)[0] ?? (n?.text ? cardText(n.text as never, lang as never) : n?.question ?? (typeof r?.result?.error === "string" ? reportLine(r.result.error).text || undefined : undefined));
-  return { ...(why ? { why } : {}), person: !failLines(r).length && !!n?.human, ...(n?.signin ? { signin: n.signin } : {}) };
+  return { ...(why ? { why } : {}), person: !failLines(r).length && !!n?.human, ...(n?.signin ? { signin: n.signin } : {}), ...(n?.settle?.length ? { settle: n.settle } : {}) };
 }
 /**
  * What a run printed, as a step's details show it: the command of its plan, its last 12 lines, then why it failed

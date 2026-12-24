@@ -273,6 +273,8 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       part: ALTA_PARTS,
       steps: { kind: "text" as const, pattern: "^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$", required: false },
       model: { kind: "choice" as const, values: ["local", "claude", "codex"], required: false },
+      // Mind part, the model of this machine: kept though it is slow here (the need `local_slow`).
+      slow: { kind: "choice" as const, values: ["keep"], required: false },
       channel: { kind: "choice" as const, values: ["telegram", "none"], required: false },
       embeddings: { kind: "choice" as const, values: ["ollama", "openai", "voyage"], required: false },
       rerank: { kind: "choice" as const, values: ["none", "voyage"], required: false },

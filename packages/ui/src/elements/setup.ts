@@ -26,7 +26,7 @@ import {
   answersOf, broughtBy, cardOf, planOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
   providerTitle, leftOut, notAgreed, questionsOf, refOfStep, releaseOf, rowsOf, onMachine, runNow, screensOf, textOf, weightOf, installClock, networkSeen, networkText, type SetupUse,
   type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
-  type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
+  type Settle, type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { iconTile } from "../icons";
@@ -36,6 +36,7 @@ interface Trouble {
   ref: string; title: string; why?: string;
   /** Only a person can settle it (a need the run cannot answer): no try by itself. */ person?: boolean;
   /** The tool whose other account settles it. */ signin?: string;
+  /** What the person can choose instead. */ settle?: Settle[];
   /** When the next try starts by itself; absent: it waits for the person. */ at?: number;
   /** What the step's last run printed (its command, then its last lines), kept once the run is stopped. */ log?: string[];
 }
@@ -393,7 +394,7 @@ export class AltaSetup extends AltaElement {
     this.settling = false; this.connecting = undefined; this.held = undefined; this.changing = false;
     // An answer changed from the list: back to it, through the questions the new answer brings, if any.
     if (this.revising) {
-      const seen = seenRefs(), left = this.screens.findIndex(s => s.asks.some(a => a.shown && !(refOfStep(a.step) in seen)));
+      const seen = seenRefs(), left = this.screens.findIndex(s => s.asks.some(a => a.shown && (this._adding ? !(refOfStep(a.step) in seen) : a.step.state !== "done" && this.answers[refOfStep(a.step)] === undefined)));
       if (left < 0) this.revising = false;
       if (left < 0) this.go("review"); else { this.at = left; this.go("questions"); }
       return;
@@ -661,9 +662,11 @@ export class AltaSetup extends AltaElement {
     this.reread();
   }
 
-  private startRun(step: JourneyStep) {
-    const ref = refOfStep(step);
-    const store = createRunStore({ client: this.api!, target: { quest: step.quest, step: step.step }, auto: true });
+  /** `more`: the step's own run with these arguments too, chosen by the person. */
+  private startRun(step: JourneyStep, more?: Record<string, unknown>) {
+    const ref = refOfStep(step), own = step.def.run;
+    const target = more && own?.do ? { executor: own.do, args: { ...own.args, ...more } } : { quest: step.quest, step: step.step };
+    const store = createRunStore({ client: this.api!, target, auto: true });
     this.run = store;
     let agreed = 0;
     const on = (s: RunS) => {
@@ -678,7 +681,7 @@ export class AltaSetup extends AltaElement {
         case "blocked": this.fail(ref, cardText(s.plan?.card.blocked as never, this.langOf) || undefined); return;
         case "off": this.fail(ref, this.t("setup.trouble.off"), false); return;
         case "unavailable": this.fail(ref, this.t("setup.trouble.version"), false); return;
-        case "failed": case "cancelled": { const { why, person, signin } = stopReason(s.run, this.langOf); this.fail(ref, why, !person, false, person, signin); return; }
+        case "failed": case "cancelled": { const { why, person, signin, settle } = stopReason(s.run, this.langOf); this.fail(ref, why, !person, false, person, signin, settle); return; }
         case "queued":
           // Another run holds the machine, often this same step carried on by the server while the page was closed: no
           // stop, the step is read again a little later and followed.
@@ -747,7 +750,7 @@ export class AltaSetup extends AltaElement {
   }
 
   /** The step stopped: tried again by itself after a moment (`auto`), else it waits for the person. `quiet`: it is only read again. */
-  private fail(ref: string, why?: string, auto = true, quiet = false, person = false, signin?: string) {
+  private fail(ref: string, why?: string, auto = true, quiet = false, person = false, signin?: string, settle?: Settle[]) {
     // What the run printed goes with the trouble: the run is stopped here, and its details must still show why.
     const log = this.run ? runPrinted(this.run.get(), this.langOf) : this.printed?.ref === ref ? this.printed.log : [];
     this.stopStep();
@@ -757,7 +760,7 @@ export class AltaSetup extends AltaElement {
     const row = this.rowOf(ref);
     const timed = auto && wait !== undefined;
     if (quiet && n < 3) { clearTimeout(this.timer); this.timer = setTimeout(() => this.reread(), wait); return; }
-    this.trouble = { ref, title: row ? textOf(row.row.title, this.langOf) : this.step ? textOf(this.step.title, this.langOf) : "", ...(why ? { why } : {}), ...(person ? { person } : {}), ...(signin ? { signin } : {}), ...(timed ? { at: Date.now() + wait } : {}), ...(log.length ? { log } : {}) };
+    this.trouble = { ref, title: row ? textOf(row.row.title, this.langOf) : this.step ? textOf(this.step.title, this.langOf) : "", ...(why ? { why } : {}), ...(person ? { person } : {}), ...(signin ? { signin } : {}), ...(settle ? { settle } : {}), ...(timed ? { at: Date.now() + wait } : {}), ...(log.length ? { log } : {}) };
     clearTimeout(this.timer);
     if (timed) this.timer = setTimeout(() => this.again(), wait);
     else if (this.step) this.need("question", this.step);
@@ -774,6 +777,17 @@ export class AltaSetup extends AltaElement {
     this.startSignin(step); this.requestRender();
   }
   private rowOf(ref: string): RowView | undefined { return this.rows.filter(r => r.on && r.row.steps.includes(ref)).find(r => r.steps.length === 0 || r.state !== "done") ?? this.rows.find(r => r.on && r.row.steps.includes(ref)); }
+
+  /** The screen that asks a need of the charts, or -1. */
+  private asksNeed(need: string): number { return this.screens.findIndex(x => x.asks.some(a => a.shown && a.step.step === `need-${need}`)); }
+  /** The stop is settled by a choice of the person: the question asked again, or the same step run with more arguments. */
+  private choose(x: Settle) {
+    const step = this.step, at = x.need ? this.asksNeed(x.need) : -1;
+    if (this.trouble) this.tries.delete(this.trouble.ref);
+    clearTimeout(this.timer); this.trouble = undefined;
+    if (at >= 0) { this.revising = true; this.at = at; this.go("questions"); }
+    else if (x.args && step) { this.startRun(step, x.args); this.requestRender(); }
+  }
 
   // ------------------------------------------------------------------ drawing
 
@@ -1269,7 +1283,7 @@ export class AltaSetup extends AltaElement {
       return li;
     }));
 
-    let trouble: HTMLElement | null = null, now_: HTMLElement | null = null, other: HTMLElement | null = null;
+    let trouble: HTMLElement | null = null, now_: HTMLElement | null = null, other: HTMLElement | null = null, ways: HTMLElement[] = [];
     if (this.trouble) {
       const tr = this.trouble;
       trouble = this.node("trouble", "div", "trouble", { role: "status" });
@@ -1279,6 +1293,11 @@ export class AltaSetup extends AltaElement {
       this.text(p, tr.at ? this.t("setup.trouble.auto", { n: secs }) : this.t(tr.person ? "setup.trouble.person" : "setup.trouble.wait"));
       this.kids(trouble, [h, why, p]);
       const b = this.button("try", "try", this.tryNow); this.text(b, this.t("setup.trouble.now")); this.data("variant", "quiet", b); now_ = b;
+      // What the person can choose stands in place of a new try, which would end the same.
+      ways = (tr.settle ?? []).filter(x => !x.need || this.asksNeed(x.need) >= 0).map((x, i) => {
+        const w = this.button(`settle${i}`, "settle", () => this.choose(x)); this.text(w, textOf(x.label, lang)); this.data("variant", i ? "quiet" : "primary", w); return w;
+      });
+      if (ways.length) now_ = null;
       const si = this.signinOf(tr.signin);
       if (si) { const o = this.button("other", "other", () => { const x = this.signinOf(this.trouble?.signin); if (x) this.reconnect(x); }); this.text(o, this.t("setup.other")); this.data("variant", "primary", o); other = o; }
     }
@@ -1292,7 +1311,7 @@ export class AltaSetup extends AltaElement {
     const printed = going.length ? going : tr ? [...(tr.log ?? []), ...(tr.why && !(tr.log ?? []).includes(tr.why) ? [tr.why] : [])] : [];
     if (log) this.text(log, printed.join("\n") || this.t(tr ? "setup.details.silent" : "terminal.empty"));
     void g;
-    return { screen: "install", title: this.t("setup.install.title"), lead: this.t(this.trouble && !this.trouble.at ? "setup.install.stopped" : "setup.install.lead"), body: [wait, head, bar, trouble, list, log], foot: [other, now_, more] };
+    return { screen: "install", title: this.t("setup.install.title"), lead: this.t(this.trouble && !this.trouble.at ? "setup.install.stopped" : "setup.install.lead"), body: [wait, head, bar, trouble, list, log], foot: [other, ...ways, now_, more] };
   }
 }
 
