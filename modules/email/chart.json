@@ -1,0 +1,196 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "email",
+  "version": "0.1.0",
+  "kind": "module",
+  "connects": {
+    "kind": "source",
+    "directions": [
+      "send"
+    ]
+  },
+  "title": {
+    "en": "Email delivery",
+    "fr": "Envoi par email"
+  },
+  "summary": {
+    "en": "Sends PDFs to one chosen address, from the owner's own Google account.",
+    "fr": "Envoie des PDF à une adresse choisie, depuis le compte Google du propriétaire."
+  },
+  "why": {
+    "en": "Documents arrive in the inbox, readable on any phone or computer.",
+    "fr": "Les documents arrivent dans la boîte de réception, à lire sur n'importe quel téléphone ou ordinateur."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "categories": [
+    "assistant",
+    "writing"
+  ],
+  "icon": "icon.png",
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "google",
+        "name": "Google",
+        "purpose": {
+          "en": "Sends the document by email from the connected account.",
+          "fr": "Envoie le document par email depuis le compte branché."
+        },
+        "homepage": "https://myaccount.google.com/permissions",
+        "hosts": [
+          "accounts.google.com",
+          "os.altasystem.ai",
+          "oauth2.googleapis.com",
+          "*.googleapis.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "files",
+          "identifiers"
+        ]
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Coded and tried on a fake Gmail; not tried yet with a real account. The Google access is kept in the macOS Keychain.",
+        "fr": "Codé et essayé sur un faux Gmail ; pas encore essayé avec un vrai compte. L'accès Google est gardé dans le Trousseau de macOS."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      },
+      {
+        "id": "google",
+        "version": ">=0.3.5"
+      }
+    ]
+  },
+  "capabilities": [
+    "install",
+    "setup"
+  ],
+  "signins": {
+    "send": {
+      "use": "connector.connect",
+      "args": {
+        "id": "google",
+        "services": "send"
+      },
+      "proof": {
+        "type": "account",
+        "service": "google",
+        "scope": "gmail_send"
+      },
+      "why": {
+        "en": "Reading mail does not allow sending any: Google asks for this permission apart, in the browser.",
+        "fr": "Lire les mails ne permet pas d'en envoyer : Google demande cette autorisation à part, dans le navigateur."
+      }
+    }
+  },
+  "values": {
+    "address": {
+      "kind": "email",
+      "label": {
+        "en": "Which address should receive the documents?",
+        "fr": "Quelle adresse doit recevoir les documents ?"
+      },
+      "hint": {
+        "en": "They are sent to this address only.",
+        "fr": "Ils ne sont envoyés qu'à cette adresse."
+      }
+    }
+  },
+  "package": {
+    "type": "alta-module",
+    "scripts": {
+      "macos": {
+        "install": "scripts/install.sh",
+        "check": "scripts/check.sh",
+        "selftest": "tests/selftest.sh"
+      }
+    },
+    "module": {
+      "engine": ">=0.1, <0.2",
+      "workflows": {},
+      "packages": {
+        "google-tools": {
+          "version": ">=0.2.7, <0.3",
+          "used_for": "alta-google send: one mail to one address, from the connected account"
+        }
+      },
+      "files": {
+        "deliver": "email-deliver"
+      },
+      "provides": {
+        "deliver": 1
+      },
+      "requires": {
+        "bins": [
+          {
+            "name": "alta-google",
+            "how": "package google-tools (module google)"
+          }
+        ],
+        "accounts": [
+          {
+            "name": "Google, allowed to send mail",
+            "how": "alta-google connect --send"
+          }
+        ]
+      },
+      "description": "Send a PDF by email, from the connected Google account to the one address chosen by the owner."
+    }
+  },
+  "parts": [
+    {
+      "id": "install",
+      "do": "workflow.install",
+      "args": {
+        "id": "email"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "module",
+          "id": "email"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "all",
+        "of": [
+          {
+            "type": "module",
+            "id": "email"
+          },
+          {
+            "type": "account",
+            "service": "google",
+            "scope": "gmail_send"
+          }
+        ]
+      }
+    ]
+  }
+}

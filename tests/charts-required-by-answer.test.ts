@@ -95,3 +95,34 @@ describe("the drawer that adds the chart", () => {
   it("what it uses says the answer that asks for it", () =>
     expect(setupUses(catalog[0], catalog).find(u => u.key === "chart:ipad")?.when).toEqual({ step: "briefing/value-delivery-target", is: ["ipad"] }));
 });
+
+// A chart an answer brings may require another one: it comes with that answer too, never with the others.
+describe("the drawer, for an answer whose chart requires another (the briefs by email, through Google)", () => {
+  const email = chart("email"), google = chart("google");
+  const target = brief.values!["delivery-target"];
+  const mailed = { ...brief,
+    values: { ...brief.values, "delivery-target": { ...target, choices: [...target.choices!, { id: "email", label: { en: "Email", fr: "Email" } }] } },
+    requires: { ...brief.requires, charts: [...brief.requires!.charts!, { id: "email", version: ">=0.1.0", when: { value: "delivery-target", is: ["email"] } }] } } as Chart;
+  const all: Record<string, Chart> = { remarkable: tablet, ipad, google, email, briefing: mailed };
+  const catalog = Object.values(all).map(c => ({ id: c.id, title: c.title, ...listingOf(c, undefined, {}, { charts: all }), values: c.values, signins: Object.entries(c.signins ?? {}).map(([id, s]) => ({ id, use: s.use, ...(s.when ? { when: s.when } : {}) })) })) as never[];
+  const asked = answeredRequires(catalog, "briefing"), ids = [...asked.map(r => r.id).filter(id => all[id]), "briefing"];
+  const quests = ids.map(id => ({ uid: `core.${id}.install`, steps: installPlan(all[id], { installed: { "alta-os": "0.9.4" } }).install.steps }));
+  const guide = chartGuideOf({ game: { branches: [{ quests }] } }, ids, catalog) as { screens: Parameters<typeof rowsOf>[0] };
+  const view = { steps: quests.flatMap((q, i) => q.steps.map(s => ({ beat: ids[i], step: s.id, kind: s.id.startsWith("signin-") ? "signin" : "value", state: "todo", def: s }))) } as unknown as JourneyView;
+  const with_ = (t: string) => ({ "briefing/value-delivery-target": t });
+  const rows = (t: string) => rowsOf(guide.screens, view, with_(t)).flatMap(r => r.row.steps);
+  const asks = (t: string) => questionsOf(guide.screens, view, undefined, with_(t)).flatMap(q => q.asks.map(a => a.ask.step));
+
+  it("Google comes with the email, before it", () => expect(asked.filter(r => ["google", "email"].includes(r.id))).toEqual([
+    { id: "google", when: { value: "delivery-target", is: ["email"] } }, { id: "email", when: { value: "delivery-target", is: ["email"] } }]));
+  it("by email: Google, the permission to send, the module, and the address asked", () => {
+    expect(rows("email")).toEqual(expect.arrayContaining(["google/part-install", "google/signin-google", "email/part-install", "email/signin-send", "briefing/part-install"]));
+    expect(asks("email")).toContain("email/value-address");
+  });
+  it("on a tablet: neither Google nor an address", () => {
+    for (const t of ["remarkable", "ipad"]) {
+      expect(rows(t).filter(s => /^(google|email)\//.test(s))).toEqual([]);
+      expect(asks(t).filter(s => /^(google|email)\//.test(s))).toEqual([]);
+    }
+  });
+});

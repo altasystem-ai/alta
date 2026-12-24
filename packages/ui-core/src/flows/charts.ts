@@ -180,15 +180,30 @@ export function installQuestOf(game: unknown, id: string, space?: string): Serve
 }
 
 /**
- * The charts `chart` requires for one answer of a question it asks (`requires.charts[].when`) and that are not installed.
+ * The charts `chart` requires for one answer of a question it asks (`requires.charts[].when`) and that are not installed,
+ * each after the charts it requires itself: those come with the same answer (the briefs sent by email bring Google), or
+ * with every answer that asks for them. One the chart requires whatever the answer is not listed.
  * An answer given without asking (a value the chart does not require) asks for nothing here: the plan served says it.
  */
 export function answeredRequires(catalog: readonly ListedChart[], chart: string): { id: string; when: { value: string; is: string[] } }[] {
-  const c = catalog.find(x => x.id === chart);
-  return (c?.comesWith ?? []).flatMap(r => {
+  const row = (id: string) => catalog.find(x => x.id === id);
+  const c = row(chart);
+  // What a chart requires in any case, not installed yet, the deepest first.
+  const under = (id: string, seen: readonly string[] = []): string[] => (row(id)?.comesWith ?? []).flatMap(r =>
+    r.when || r.optional || seen.includes(r.id) || !row(r.id) || row(r.id)!.installed ? [] : [...under(r.id, [...seen, id]), r.id]);
+  const always = new Set(under(chart));
+  const out: { id: string; when: { value: string; is: string[] } }[] = [];
+  for (const r of c?.comesWith ?? []) {
     const v = r.when && (c?.values?.[r.when.value] as { kind?: string; required?: boolean } | undefined);
-    return r.when && !r.optional && v?.kind === "choice" && v.required !== false && !catalog.find(x => x.id === r.id)?.installed ? [{ id: r.id, when: r.when }] : [];
-  });
+    if (!r.when || r.optional || v?.kind !== "choice" || v.required === false || row(r.id)?.installed) continue;
+    for (const id of [...under(r.id), r.id]) {
+      if (always.has(id)) continue;
+      const had = out.find(x => x.id === id);
+      if (!had) out.push({ id, when: { value: r.when.value, is: [...r.when.is] } });
+      else if (had.when.value === r.when.value) had.when.is = [...new Set([...had.when.is, ...r.when.is])];
+    }
+  }
+  return out;
 }
 
 /** What a chart puts on the disk, in megabytes; 0 when it does not say. */
