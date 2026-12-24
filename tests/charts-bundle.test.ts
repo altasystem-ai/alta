@@ -63,7 +63,7 @@ describe("the members and the ready proofs", () => {
 describe("the install plan", () => {
   const consent = (asks: string, level: "low" | "medium" | "high", online: string[] = []): PlanConsent => ({
     title: T("What this asks for"), text: T(asks), asks: { en: [asks], fr: [asks] }, risk: { level, reasons: [] }, needs: [], needLines: { en: ["Thinking with Claude"], fr: ["Réfléchir avec Claude"] },
-    online: { en: online, fr: online }, repairs: { en: [], fr: [] }, mcp: { en: [], fr: [] }, knowledge: { en: [], fr: [] }, threads: { en: [], fr: [] },
+    online: { en: online, fr: online }, repairs: { en: [], fr: [] }, mcp: { en: [], fr: [] }, knowledge: { en: [], fr: [] }, threads: { en: [], fr: [] }, personalize: { en: [], fr: [] },
   });
   const members = [
     { chart: { ...OTHERS[0], title: T("Sales lead", "Responsable commercial") } as unknown as Chart, consent: consent("1 agent: Boss", "medium", ["Claude"]) },

@@ -187,6 +187,9 @@ export function spaceClient(base: AltaClient, space: string, o: { transport?: Tr
     chartForget: id => call("POST", "/api/charts/forget", { id, space }),
     chartInstall: a => call("POST", "/api/charts/install", { ...a, space }),
     chartUpdates: ({ id, on, reason }) => call("POST", on ? "/api/charts/unpin" : "/api/charts/pin", on ? { id, space } : { id, reason, space }),
+    chartPreferences: id => call("GET", `/api/charts/preferences?id=${encodeURIComponent(id)}&${where}`),
+    chartPreferencesSave: a => call("POST", "/api/charts/preferences", { ...a, space }),
+    chartPersonalize: id => call("POST", "/api/charts/personalize", { id, space }),
   };
 }
 

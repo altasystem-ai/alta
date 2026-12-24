@@ -61,6 +61,13 @@
 //   POST /api/charts/unpin            { id } → { ok, chart, version, pinned }              capability install
 //   POST /api/charts/remove           { id, space? } → { ok, chart, space, quest }; its waiting threads stop and its
 //                                     standing agreements end                              capability install
+//   GET  /api/charts/preferences?id=<id>&space=<id>  { chart, space, text, path, saved, editions?, notes? } what the
+//                                     owner wants from a chart that declares `personalize` (§9a), and what each edition
+//                                     of its `output` holds now (§9b); 404 NotPersonalized for another
+//   POST /api/charts/preferences      { id, space?, text } → the same, the words written; text null: its
+//                                     defaults again                                       capability install
+//   POST /api/charts/personalize      { id, space? } → { session: { id, space } } its conversation with the agent, opened
+//                                     when there is none (409 NoSessions: the runtime has none)    capability ask
 //   POST /api/charts/forget           { id } → { ok, chart }  after the remove quest        capability install
 //
 // Projects (RFC 0029 §3): every route that takes `space` takes `project` too (the reads `?project=<id>`): the instance
@@ -109,6 +116,7 @@ function revised(id, space) {
   changed();
   void refreshRelease(id, releaseScope(id, space));
 }
+const personal = () => import("../charts/personalize.mjs");
 const idOf = b => String(b?.id ?? "");
 const PROJECT_ID = /^[a-z][a-z0-9-]{1,31}$/;
 /** The scope a request names: its `space`, and with a `project` the word `<space>@<project>`; undefined when none. */
@@ -223,5 +231,12 @@ export default [
   { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason, spaceOf(b)); changed(); return r; }) },
   { method: "POST", path: "/api/charts/unpin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = unpin(idOf(b), spaceOf(b)); changed(); return r; }) },
   { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req), id = idOf(b); await drivable(id, spaceOf(b)); const r = markRemoving(id, spaceOf(b)); if (!isProjectScope(r.space)) { await threads.stopInstance(r.space ?? "default", id); endInstance(r.space, id); } changed(); return r; }) },
+  { method: "GET", path: "/api/charts/preferences", handler: (req, res) => reply(res, async () => {
+    const r = DEMO ? null : await (await personal()).personalized(new URL(req.url, "http://x").searchParams.get("id") ?? "", querySpace(req));
+    if (!r) throw Object.assign(new Error("not personalised"), { status: 404, body: { error: "not personalised", reason: "NotPersonalized" } });
+    return r;
+  }) },
+  { method: "POST", path: "/api/charts/preferences", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return (await personal()).writePreferences(idOf(b), spaceOf(b), b.text); }) },
+  { method: "POST", path: "/api/charts/personalize", cap: "ask", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return (await personal()).conversation(idOf(b), spaceOf(b)); }) },
   { method: "POST", path: "/api/charts/forget", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = forget(idOf(b), spaceOf(b)); changed(); return r; }) },
 ];

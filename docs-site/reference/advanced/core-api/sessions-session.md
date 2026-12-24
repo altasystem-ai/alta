@@ -241,7 +241,8 @@ const framedContext = (context: string): string => …
 
 ### `withoutContext` <Badge type="info" text="function" />
 
-An owner's text as the runtime replays it, without the framed context that came before it.
+An owner's text as the runtime replays it, without the framed contexts. One can also stand inside it: a runtime gives
+two texts with no answer between them (a turn that failed, then the next) as one.
 
 ```ts
 function withoutContext(text: string): string
