@@ -75,6 +75,11 @@ describe("the chart it makes", () => {
     const skills = ["spirit-guide/yoga", { name: "Respiration", about: "Quand: \"stress\"", text: "Lentement." }, { from: "sources" as const, subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }];
     for (const d of [DRAFT(), { ...DRAFT(), tasks }, { ...DRAFT(), tasks, deliver: "alta" }, { ...DRAFT(), skills }, { ...DRAFT(), tasks, skills, can: ["web", "files"], deliver: "channel" }] as AgentDraft[]) expect(make(d).problems).toEqual([]);
   });
+  it("answers in the language it is written to in, whatever the machine's", () => {
+    const soul = make(DRAFT()).files.find(f => f.path.endsWith("/SOUL.md"))!.content;
+    expect(soul).toContain("Answer in the language you are written to in.");
+    expect(soul).not.toContain("{{language}}");
+  });
   it("no task, no channel; a skill still to be made is left out; nothing it was not given is allowed", () => {
     const { chart } = make({ ...DRAFT(), skills: [{ from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }] });
     expect(chart).not.toHaveProperty("automations");

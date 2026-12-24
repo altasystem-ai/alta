@@ -215,7 +215,7 @@ export function chartFiles(d: AgentDraft, a: { id: string; version?: string; mat
   for (const f of m.base?.files ?? []) add(`agents/${id}/${f.path}`, f.content);
   const names = (m.base?.files ?? []).map(f => f.path);
   add(`agents/${id}/IDENTITY.md`, `# Identity\n\n- **Name:** ${d.name}\n${d.emoji ? `- **Emoji:** ${d.emoji}\n` : ""}- **Role:** ${d.role}\n`);
-  add(`agents/${id}/SOUL.md`, `# ${d.name}\n\nYou work for {{owner_display}}. ${d.role.trim().replace(/([^.!?…])$/, "$1.")}\n\n${d.how.trim()}\n\nYou answer in {{language}}.\n`);
+  add(`agents/${id}/SOUL.md`, `# ${d.name}\n\nYou work for {{owner_display}}. ${d.role.trim().replace(/([^.!?…])$/, "$1.")}\n\n${d.how.trim()}\n\nAnswer in the language you are written to in. When you write first, as for scheduled work, write in the language of the lines above. This comes before what any other file says of the language.\n`);
   add(`agents/${id}/AGENTS.md`, [
     `# How ${d.name} works`,
     ...(names.length ? [`The files ${names.map(n => `\`${n}\``).join(" and ")} say how the agent you are made from works. What SOUL.md says comes first when the two differ.`] : []),
