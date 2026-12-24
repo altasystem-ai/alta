@@ -316,11 +316,12 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     const now = engine.get(run.id);
     expect(now.error).toBeUndefined();
     const offered = JSON.parse(readFileSync(engine.file(run.id, "work/offered/sources.json"), "utf8"));
-    expect(offered.sources.map((s: any) => [s.title, s.url ?? ""])).toEqual([["Scientific Advertising", "https://example.org/hopkins.pdf"], ["Availability", "https://example.org/sharp"], ["No licence", ""], ["Not a file", ""]]);
+    expect(offered.sources.map((s: any) => [s.title, s.url ?? ""])).toEqual([["Scientific Advertising", "https://example.org/hopkins.pdf"], ["Availability", "https://example.org/sharp"], ["No licence", ""], ["Not a file", "https://example.org/b"]]);
     expect(offered.sources[1].id).toMatch(/^sharp-mental-physical-ava[a-z]*-[0-9a-f]{6}$/);
     expect(offered.left).toEqual([]);
     expect(JSON.parse(readFileSync(engine.file(run.id, "work/source@hopkins-scientific-advertising/source.json"), "utf8"))).toMatchObject({ state: "text", licence: "public domain" });
     expect(JSON.parse(readFileSync(engine.file(run.id, `work/source@${offered.sources[1].id}/source.json`), "utf8"))).toMatchObject({ state: "text", words: 4, url: "https://example.org/sharp" });
+    expect(now.steps["acquire@not-a-file"].note).toBe("no text: on sale only");
     expect(now.steps["acquire@no-licence"].note).toBe("no text: on sale only");
     expect(now.state).toBe("done");
   });

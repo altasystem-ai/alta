@@ -26,7 +26,7 @@ The order in which a person learns the subject, from the first thing to do to wh
 book to open at each step.
 
 ## Claimed and established
-Only when this run names a person: each claim about health, money, science or results, who makes it, and what the
+Only when this run names a person, else no such section, not even its title: each claim about health, money, science or results, who makes it, and what the
 sources by others say of it, or "no independent source in the list".
 
 ## What is thin
