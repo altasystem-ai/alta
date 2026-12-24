@@ -9,6 +9,8 @@ Anthropic account. No claude.ai connector, no Alta server: the Mac talks to Goog
 alta-google connect --email ADDR   # gog opens Google's consent page; read-only scopes (--write: Gmail modify + Calendar)
 alta-google connect --search-console [--analytics]   # adds Search Console (webmasters.readonly) and GA4 (analytics.readonly)
 alta-google status [--live]        # state: ok | revoked | offline | missing | no_gog (exit 3 when not connected)
+alta-google connect --send         # adds sending (gmail.send)
+alta-google send --to ADDR --subject S [--attach FILE]   # one mail to one address, its text on stdin; for scripts
 alta-google mail | events          # read-only listings for scripts (the briefing)
 alta-google searchconsole sites    # the Search Console properties the account can read
 alta-google searchconsole query --property P [--days 28] [--end DATE] [--scope web|generative-ai] [--dimensions query,page]
@@ -27,7 +29,8 @@ alta-google disconnect             # gog forgets the account (revoke at myaccoun
   JSON the onboarding app and the briefing read, and the flags every agent gets:
   `gog --readonly -a ADDR --gmail-no-send --wrap-untrusted mcp --allow-tool gmail.*,calendar.*`.
 - **Scopes**: `openid email gmail.readonly calendar.readonly` by default. `status` reports what was granted
-  (`services`: `gmail`, `gmail_drafts`, `calendar`, `calendar_write`, `search_console`, `analytics`).
+  (`services`: `gmail`, `gmail_drafts`, `calendar`, `calendar_write`, `search_console`, `analytics`,
+  `gmail_send`).
 - **Search Console and Analytics are opt-in** services of the same connection: `connect --search-console` asks
   `webmasters.readonly` (gog's own read-only scope of its service `searchconsole`), `connect --analytics` asks
   `analytics.readonly`. They stay read only with `--write` too (passed as `--extra-scopes`, never gog's full
@@ -40,7 +43,9 @@ alta-google disconnect             # gog forgets the account (revoke at myaccoun
   medium; `ai: true` for ChatGPT, Perplexity, Gemini, Claude, Copilot and the like). No sitemap submit, no URL
   inspection, nothing that writes; the MCP server stays Gmail and Calendar only. A search query is text typed by
   strangers: a reader treats it as data.
-- **Nothing leaves without a yes**: no send tool, and gog refuses any write while `--readonly`.
+- **Sending is opt-in**: without `connect --send`, no mail can be sent. It adds the scope `gmail.send`, which reads
+  nothing. Only the command `send` uses it (the module `email`); the MCP server of the agents has no send tool and runs
+  with `--gmail-no-send`. The permission is the account's: a program of this Mac that runs `gog` itself could use it too.
 
 `scripts/install.sh` installs gog (`brew install gogcli`) when missing, links the command into
 `~/.local/bin` and registers `alta-google mcp` with OpenClaw (`mcp.servers.alta-google`), Claude Code (user scope) and

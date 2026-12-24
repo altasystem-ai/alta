@@ -971,7 +971,8 @@ Rules:
   never as a value: an account already connected asks nothing. A sign-in that adds a service to the Google connection
   (`connector.connect` `services`: `search-console`, `search-console-analytics`, read only) asks it as optional:
   left empty, the account already connected is used; its proof names the service (`account` `scope:
-  "search_console"`).
+  "search_console"`). Sending mail is asked the same way (`services: "send"`, proven by the scope `gmail_send`): reading
+  mail never allows it.
 - An `optional` sign-in is an optional step of the plan (`optional: true`): offered with its card, never waited for,
   so the install ends without it; its proof says later whether it was done.
 - The step's title says what it connects (`Connect the Google account`, `Pair the reMarkable`); `why` is written under
