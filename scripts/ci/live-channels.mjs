@@ -14,9 +14,11 @@
 //   - the executor's own proof passes; the undo commands of the card bring the machine back.
 // Telegram, with a real bot (ALTA_LIVE_TELEGRAM_TOKEN, a bot kept for tests, never the owner's own):
 //   - OpenClaw's own credential check passes and the bot is connected (`channels status --probe`).
-//   Without it the token is a made-up one of the right shape, which Telegram refuses: the run must then end badly and
-//   say so in clear, its proof must not pass, and the last line says the bot's answer was not tried. A machine that
-//   cannot reach Telegram gets the same refusal from OpenClaw's check: the detail printed names which it was.
+//   Without it the token is a made-up one of the right shape. The executor asks Telegram before it stores anything, so
+//   the run must end badly, say so in clear, and leave nothing in OpenClaw. The card's own commands (COMMANDS.page) then
+//   write that token all the same: the reference, the Gateway's reload, the proof that must not pass and the undo stay
+//   played on the real program. The last line says the bot's answer was not tried. A machine that cannot reach Telegram
+//   fails here, and the detail printed says so.
 // The fake, always: the same run is played on the fake `openclaw` of tests/fakes in a sandbox of its own, and what the
 //   two programs then say is compared (accounts, the reference read back, the fields of the status Alta reads, the
 //   undo). Where they differ, the tests on the fake prove nothing: the check fails and names the difference.
@@ -27,13 +29,14 @@
 // does nothing: the token is never written to the login keychain of the machine that runs this).
 
 import { spawnSync } from "node:child_process";
+import { createServer } from "node:http";
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { oc, ocJson } from "../../runtimes/openclaw/lib/oc.mjs";
-import connect, { undoCommands } from "../../runtimes/openclaw/exec/channel-connect.mjs";
+import connect, { COMMANDS, STORE_NAME, undoCommands } from "../../runtimes/openclaw/exec/channel-connect.mjs";
 
 const out = s => process.stdout.write(`${s}\n`);
 let failed = 0;
@@ -52,6 +55,12 @@ const real = OBSERVE ? "" : (process.env.ALTA_LIVE_TELEGRAM_TOKEN ?? "").trim();
 const token = real || `${"1234567890"}:${"AAFakeTokenOfNoBotForTheLiveTests0000".slice(0, 35)}`;
 const log = (...a) => OBSERVE || out(`      ${a.map(x => (typeof x === "string" ? x : JSON.stringify(x))).join(" ")}`);
 const status = async (channel, probe) => (await ocJson(["channels", "status", "--channel", channel, ...(probe ? ["--probe"] : []), "--json"], { timeout: 60000 })).json;
+/** What OpenClaw holds of the channel: the reference in its config, the locked value in its store. */
+const held = async () => {
+  const ref = (await ocJson(["config", "get", "channels.telegram.botToken", "--json"], { timeout: 20000 })).json;
+  const list = (await ocJson(["secrets", "store", "list", "--json"], { timeout: 20000 })).json;
+  return { config: typeof ref?.source === "string", store: Array.isArray(list) ? list.some(x => x?.name === STORE_NAME) : null };
+};
 const rpc = async () => (await oc(["gateway", "status", "--require-rpc"], { timeout: 30000, quiet: true })).ok;
 
 /** What a program says at each point of the run, in the words Alta reads: compared between the real and the fake. */
@@ -83,13 +92,30 @@ async function telegram() {
   seen.before = before.accounts;
   if (!check(before.accounts === 0, "no Telegram account before", `accounts: ${before.accounts}`)) return;
 
+  // The fake's Telegram, asked before anything is stored: it refuses the token, as the real one does.
+  const refuses = OBSERVE && process.env.FAKE_OPENCLAW_TOKEN_BAD === "1"
+    ? createServer((_q, res) => { res.writeHead(401, { "content-type": "application/json" }); res.end('{"ok":false,"error_code":401,"description":"Unauthorized"}'); }) : null;
+  if (refuses) {
+    await new Promise(ok => refuses.listen(0, "127.0.0.1", () => ok(undefined)));
+    process.env.ALTA_TELEGRAM_API = `http://127.0.0.1:${/** @type {any} */ (refuses.address()).port}`;
+  }
+
   const t0 = Date.now();
   const r = await connect.run(a, { secret: () => Buffer.from(token, "utf8"), log, env: {} });
   seen.run = r.ok === true;
   const refused = r.ok === false && /does not accept this token/.test(String(r.error));
   seen.refused = refused;
   if (real || OBSERVE && process.env.FAKE_OPENCLAW_TOKEN_BAD !== "1") check(r.ok === true, "the run ends well", r.ok ? `${Math.round((Date.now() - t0) / 1000)} s` : String(r.error));
-  else check(refused, "a made-up token is refused, in clear", r.ok ? "the run ended well with a token of no bot" : String(r.error));
+  else {
+    check(refused, "a made-up token is refused, in clear", r.ok ? "the run ended well with a token of no bot" : String(r.error));
+    seen.nothing = await held();
+    check(seen.nothing.config === false && seen.nothing.store === false, "a refused token leaves nothing in OpenClaw", JSON.stringify(seen.nothing));
+    const wrote = [];
+    for (const cmd of COMMANDS.page.telegram) wrote.push((await oc(cmd, { stdin: cmd[0] === "secrets" ? token : null, timeout: 90000, quiet: true })).ok);
+    seen.write = wrote;
+    check(wrote.every(Boolean), "the card's commands write it all the same", JSON.stringify(wrote));
+  }
+  refuses?.close();
 
   const ref = (await ocJson(["config", "get", "channels.telegram.botToken", "--json"], { timeout: 20000 })).json;
   seen.ref = { source: ref?.source ?? null, provider: ref?.provider ?? null, id: ref?.id ?? null };
@@ -97,7 +123,7 @@ async function telegram() {
     seen.status = fieldsOf(await status("telegram", false));
     seen.proof = (await connect.verify(a)).ok === true;
     for (const cmd of undoCommands("telegram", true)) await oc(cmd, { timeout: 60000, quiet: true });
-    seen.undone = (await connect.probe(a, {})).accounts;
+    seen.undone = { accounts: (await connect.probe(a, {})).accounts, ...(await held()) };
     return;
   }
   check(ref?.source === "store", "the config holds a reference to the locked value", JSON.stringify(ref));
@@ -117,14 +143,14 @@ async function telegram() {
 
   if (real) {
     let s = null;
-    for (let i = 0; i < 12; i++) { s = (await status("telegram", true))?.channels?.telegram; if (s?.connected === true) break; await sleep(5000); }
+    for (let i = 0; i < 12; i++) { s = (await status("telegram", true))?.channelAccounts?.telegram?.[0]; if (s?.connected === true) break; await sleep(5000); }
     check(s?.connected === true, "the bot is connected, by OpenClaw's own credential check", JSON.stringify({ connected: s?.connected, lifecycle: s?.lifecycle, lastError: s?.lastError ?? null }));
   }
 
   for (const cmd of undoCommands("telegram", true)) await oc(cmd, { timeout: 60000, quiet: true });
   const after = await connect.probe(a, {});
-  seen.undone = after.accounts;
-  if (!check(after.accounts === 0, "the card's undo removes it", `accounts: ${after.accounts}`)) {
+  seen.undone = { accounts: after.accounts, ...(await held()) };
+  if (!check(after.accounts === 0 && !seen.undone.config && seen.undone.store === false, "the card's undo removes it", JSON.stringify(seen.undone))) {
     // Leave the profile clean for what follows, whatever the card's own commands did.
     await oc(["config", "unset", "channels.telegram"], { timeout: 60000, quiet: true });
     await sleep(3000);
