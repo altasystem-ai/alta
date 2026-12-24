@@ -43,8 +43,8 @@ const AGAIN_MS = 1500;
 /** While the machine is not read yet, how often the document is asked for again. */
 const NOT_READ_POLL_MS = 5000;
 
-/** The machine's document and the queue, read once and again on demand. */
-function useMachine(source: SpacesSource) {
+/** The machine's document and the queue, read once and again on demand; `changed`: the window reads its own again too. */
+function useMachine(source: SpacesSource, changed: () => void) {
   const [system, setSystem] = useState<SystemDocument>();
   const [queue, setQueue] = useState<Decisions | null>();
   const [error, setError] = useState<string>();
@@ -73,12 +73,12 @@ function useMachine(source: SpacesSource) {
     const t = setTimeout(() => { tries.current++; setN(x => x + 1); }, NOT_READ_POLL_MS);
     return () => clearTimeout(t);
   }, [system]);
-  const refresh = useCallback(() => { setN(x => x + 1); setTimeout(() => setN(x => x + 1), AGAIN_MS); }, []);
+  const refresh = useCallback(() => { const read = () => { setN(x => x + 1); changed(); }; read(); setTimeout(read, AGAIN_MS); }, [changed]);
   return { system, queue, error, notRead, refresh };
 }
 
-export function SpacesPage({ session, lang, route, source }: { session: Session; lang: Lang; route: SpacesRoute; source: SpacesSource }) {
-  const { system, queue, error, notRead, refresh } = useMachine(source);
+export function SpacesPage({ session, lang, route, source, changed }: { session: Session; lang: Lang; route: SpacesRoute; source: SpacesSource; changed(): void }) {
+  const { system, queue, error, notRead, refresh } = useMachine(source, changed);
   const view = useMemo(() => (system ? spacesView(system, queue) : undefined), [system, queue]);
   const example = source.mode() === "demo";
   if (error) return <Frame id="spaces"><p className="notice" role="alert">{t(lang, "list.failed", { error })}</p></Frame>;

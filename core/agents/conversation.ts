@@ -41,7 +41,7 @@ export const showText = (a: { file: string; draft: AgentDraft | null; id: string
     from: "<the id of an agent of the list it starts from; leave out for a new one>",
     how: "<how it works, how it speaks, what it never does: the text it will read>",
     tasks: [{ title: "<short>", at: "07:00", days: ["mon"], do: "<what to do and what to write>" }],
-    skills: ["<an id of the list>", { name: "<name>", about: "<when to use it>", text: "<the know-how>" }, { from: "sources", subject: "<the person or the subject>", purpose: "<what it is for>" }],
+    skills: ["<an id of the list>", { name: "<name>", about: "<when to use it>", text: "<the know-how>" }, { from: "sources", subject: "<what to learn, a few words>", person: "<whose teaching; leave out when no one is named>", purpose: "<what it is for>" }],
     can: Object.keys(CAN), deliver: "channel",
   }, null, 1),
   `name, role and how are needed (name: ${LIMITS.name} characters, how: ${LIMITS.how}); leave out every other field that has no answer yet. days: ${DAYS.join(", ")}; leave it out for every day. deliver: "channel" (the owner's messaging app) or "alta" (read in Alta). An agent that starts from another one keeps its skills unless \`skills\` is written.`,

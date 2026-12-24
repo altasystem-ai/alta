@@ -103,6 +103,7 @@ export async function start({ space = SP.DEFAULT_SPACE ?? "default" } = {}) {
   const id = [...randomBytes(8)].map(b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
   const lang = language(space), fr = /^fr/i.test(lang ?? "");
   keep({ id, space, at: new Date().toISOString(), state: "talking", draft: null, looked: [], read: {} });
+  mkdirSync(FILES, { recursive: true, mode: 0o700 }); // the agent writes its file there
   try {
     const { session } = await S.begin({ name: SP.MAIN_AGENT, chart: systemChart() ?? "alta-os", scope: SP.MACHINE_SCOPE, title: fr ? "Créer un agent" : "Create an agent",
       context: W.openingContext({ id, language: lang }), done: ok => { if (!ok) try { change(id, () => ({ silent: true })); } catch { /* put away meanwhile */ } } });
@@ -136,7 +137,7 @@ export function view(id) {
     skills: d ? (skillsOf(d, base)).map(s => (typeof s === "string"
       ? own.has(s) ? { id: s, title: own.get(s).title, summary: own.get(s).summary, origin: own.get(s).by === "machine" ? "machine" : "alta" }
         : { id: s, title: r.read[s]?.title ?? s, origin: "public", by: r.read[s]?.by, version: r.read[s]?.version, page: r.read[s]?.page, files: r.read[s]?.files, check: r.read[s]?.check }
-      : D.isMade(s) ? { title: s.subject, summary: s.purpose, origin: "sources", sources: (r.sources ?? []).find(x => x.subject === s.subject) ?? null } : { title: s.name, summary: s.about, origin: "written", text: s.text })) : [],
+      : D.isMade(s) ? { title: s.subject, person: s.person, summary: s.purpose, origin: "sources", sources: (r.sources ?? []).find(x => x.subject === s.subject) ?? null } : { title: s.name, summary: s.about, origin: "written", text: s.text })) : [],
     language: lang, canPick: canPick(),
   };
 }

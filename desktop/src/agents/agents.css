@@ -7,7 +7,7 @@
 .agent-id { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
 .agent-id b { display: block; font-weight: 500; font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
 .agent-id small, .agent-row small { color: var(--aui-color-muted); font-size: 13px; }
-.agent-emoji { width: 52px; height: 52px; flex: none; display: grid; place-items: center; font-size: 26px; background: var(--aui-color-surface-2); border-radius: 12px; }
+.agent-emoji { width: 52px; height: 52px; flex: none; display: grid; place-items: center; font-size: 26px; background: var(--aui-color-surface-2); }
 .agent-emoji[data-empty] { background: transparent; border: 1px dashed var(--aui-color-line-strong); color: var(--aui-color-muted); font-size: 20px; box-sizing: border-box; }
 .agent-rows { margin: 0; }
 .agent-row { border-top: 1px solid var(--aui-color-line); padding: 11px 0; display: grid; grid-template-columns: 96px 1fr; gap: 12px; font-size: 13.5px; line-height: 1.45; }
@@ -36,3 +36,4 @@
   .main.session:has(.agent-panel) { flex-direction: column; }
   .agent-panel { flex: 0 1 45%; border-left: 0; border-top: 1px solid var(--aui-color-line); }
 }
+.agent-panel a.spaces-button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

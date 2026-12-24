@@ -9,6 +9,8 @@ export interface AgentDraftSkill {
   /** One of the machine's charts, one made on this machine, a public one, written in the conversation, to make from books and videos. */
   origin: "alta" | "machine" | "public" | "written" | "sources";
   by?: string; version?: string; page?: string; files?: string[]; check?: { ok: boolean; words: string }; text?: string;
+  /** Whose teaching a skill to make comes from. */
+  person?: string;
   sources?: AgentSources | null;
 }
 export interface AgentDraftView {

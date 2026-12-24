@@ -57,11 +57,11 @@ describe("the chart it makes", () => {
   };
   it("passes the check of any chart, whatever the draft holds", () => {
     const tasks = [{ title: "Matin", at: "07:00", do: "Propose une méditation." }, { title: "Semaine", at: "18:00", days: ["sun" as const], do: "Fais le point." }];
-    const skills = ["spirit-guide/yoga", { name: "Respiration", about: "Quand: \"stress\"", text: "Lentement." }, { from: "sources" as const, subject: "Joe Dispenza", purpose: "guider" }];
+    const skills = ["spirit-guide/yoga", { name: "Respiration", about: "Quand: \"stress\"", text: "Lentement." }, { from: "sources" as const, subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }];
     for (const d of [DRAFT(), { ...DRAFT(), tasks }, { ...DRAFT(), tasks, deliver: "alta" }, { ...DRAFT(), skills }, { ...DRAFT(), tasks, skills, can: ["web", "files"], deliver: "channel" }] as AgentDraft[]) expect(make(d).problems).toEqual([]);
   });
   it("no task, no channel; a skill still to be made is left out; nothing it was not given is allowed", () => {
-    const { chart } = make({ ...DRAFT(), skills: [{ from: "sources", subject: "Joe Dispenza", purpose: "guider" }] });
+    const { chart } = make({ ...DRAFT(), skills: [{ from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }] });
     expect(chart).not.toHaveProperty("automations");
     expect(chart).not.toHaveProperty("skills");
     expect(chart.needs).toEqual({ mind: {} });
@@ -142,7 +142,7 @@ describe("on the fake runtime", () => {
   });
 
   it("kept, the page reads it in words; the books of a skill to make are said beside it", async () => {
-    write({ ...DRAFT(), from: "spirit-guide", skills: ["spirit-guide/yoga", "@ann/breath", { from: "sources", subject: "Joe Dispenza", purpose: "guider des méditations" }], deliver: "alta" });
+    write({ ...DRAFT(), from: "spirit-guide", skills: ["spirit-guide/yoga", "@ann/breath", { from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider des méditations" }], deliver: "alta" });
     expect(await agent("save", id)).toEqual({ code: 0, out: "SAVED\n" });
     const d = (await call("GET", `/api/agents/drafts/${id}`)).body;
     expect(d).toMatchObject({ state: "ready", draft: { name: "Guide spirituel", from: { id: "spirit-guide" } } });
@@ -150,8 +150,8 @@ describe("on the fake runtime", () => {
     expect((await call("GET", "/api/agents/drafts?space=default")).body.drafts).toMatchObject([{ id, name: "Guide spirituel" }]);
     const books = join(home, "Livres"); mkdirSync(books);
     const at = `/api/agents/drafts/${id}/sources`;
-    expect((await call("POST", at, { subject: "Joe Dispenza", folder: "~/Livres" })).body.skills[2].sources).toMatchObject({ folder: books });
-    expect((await call("POST", at, { subject: "Joe Dispenza", folder: "~/Absent" })).body.reason).toBe("NoFolder");
+    expect((await call("POST", at, { subject: "Méditation", folder: "~/Livres" })).body.skills[2].sources).toMatchObject({ folder: books });
+    expect((await call("POST", at, { subject: "Méditation", folder: "~/Absent" })).body.reason).toBe("NoFolder");
     expect((await call("POST", at, { subject: "Someone", folder: "~/Livres" })).status).toBe(400);
   });
 

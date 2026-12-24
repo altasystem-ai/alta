@@ -150,7 +150,7 @@ export function App({ session }: { session: Session }) {
           : page === "system" ? <SystemFrame session={session} lang={lang} setLang={setLang} route={systemRoute} system={system} source={systemSource} reload={reloadSystem} go={go} />
           : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} />
           : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} spaces={system.state === "ready" ? Object.fromEntries((system.doc.spaces ?? []).map(x => [x.id, x.title])) : undefined} />
-          : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} />
+          : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} changed={reloadSystem} />
           : page === "home" && (setUp || !decided) ? <HomePage lang={lang} sessions={sessionsSource} spaces={spacesSource} system={system} space={space} rows={sessionRows} queue={queue} />
           : page === "sessions" ? <SessionsPage lang={lang} source={sessionsSource} route={sessionsRoute} system={system} space={space} />
           : page === "dashboards" ? <DashboardsPage session={session} lang={lang} route={dashboardsRouteOf(hash) ?? {}} space={space} />

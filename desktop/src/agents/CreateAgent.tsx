@@ -96,9 +96,9 @@ export function DraftPanel({ lang, d, onChange, go }: { lang: Lang; d: AgentDraf
             ? t(lang, "tasks.days", { title: k.title, days: list(k.days.map(y => t(lang, `day.${y}` as "day.mon")), lang), at: hour(k.at, lang) })
             : t(lang, "tasks.daily", { title: k.title, at: hour(k.at, lang) })}</li>)}</ul> : t(lang, "tasks.none"))}</Row>
           <Row label={t(lang, "row.skills")}>{x && (d.skills.length ? <ul>
-            {alta.length > 0 && <li>{t(lang, "skills.alta", { n: alta.length })}<small>{alta.map(s => said(s.title)).join(", ")}</small></li>}
+            {alta.length > 0 && <li data-origin="alta">{alta.map(s => said(s.title)).join(", ")}<small>{t(lang, "skills.alta")}</small></li>}
             {others.map((s, i) => (
-              <li key={i} data-origin={s.origin}>{said(s.title)}
+              <li key={i} data-origin={s.origin}>{s.person ? t(lang, "books.of", { subject: said(s.title), person: s.person }) : said(s.title)}
                 <small>{s.origin === "public" ? t(lang, s.files?.length === 1 ? "skills.publicOne" : "skills.public", { by: s.by ?? "", version: s.version ?? "", n: s.files?.length ?? 0 }) : t(lang, `skills.${s.origin}` as "skills.written")}
                   {s.page && <> <a className="link" href={s.page} target="_blank" rel="noreferrer">{t(lang, "skills.read")}</a></>}
                   {s.text && <> <button type="button" className="session-head-act" aria-expanded={open === i} onClick={() => setOpen(open === i ? undefined : i)}>{t(lang, "skills.read")}</button></>}</small>

@@ -18,8 +18,8 @@ export const DELIVER = ["channel", "alta"] as const;
 export interface DraftTask { title: string; at: string; days?: Day[]; do: string }
 /** A skill written in the conversation. */
 export interface WrittenSkill { name: string; about: string; text: string }
-/** A skill to make from books, videos and articles of a person or on a subject: a flow makes it, the agent does not wait for it. */
-export interface MadeSkill { from: "sources"; subject: string; purpose: string }
+/** A skill to make from books, videos and articles on a subject, those of one person when `person` is said: a flow makes it, the agent does not wait for it. */
+export interface MadeSkill { from: "sources"; subject: string; person?: string; purpose: string }
 /** A string is an id Alta listed: `<chart>/<slug>` (a skill Alta has), `@owner/slug` (a public one), or a skill kept on this machine. */
 export type DraftSkill = string | WrittenSkill | MadeSkill;
 
@@ -84,20 +84,23 @@ export function draftProblems(d: unknown, known: Known): string[] {
     if (typeof t.at !== "string" || !AT.test(t.at)) out.push(`${at}.at: the hour, "07:00"`);
     if (t.days !== undefined && (!Array.isArray(t.days) || !t.days.length || t.days.some(x => !(DAYS as readonly unknown[]).includes(x)) || new Set(t.days).size !== t.days.length)) out.push(`${at}.days: some of ${DAYS.join(", ")}, once each; leave it out for every day`);
   });
-  const slugs = new Set<string>();
+  const slugs = new Set<string>(), subjects = new Set<unknown>();
   list(d.skills, "skills", LIMITS.skills).forEach((s, i) => {
     const at = `skills[${i}]`;
     if (typeof s === "string") {
       if (!known.skills.has(s)) { out.push(`${at}: ${JSON.stringify(s)} is not a skill Alta listed; take an id as it was printed, or leave it out`); return; }
     } else if (isObj(s) && "from" in s) {
-      keys(s, ["from", "subject", "purpose"], `${at}.`);
+      keys(s, ["from", "subject", "person", "purpose"], `${at}.`);
       if (s.from !== "sources") out.push(`${at}.from: "sources"`);
       text(s.subject, `${at}.subject`, LIMITS.subject); text(s.purpose, `${at}.purpose`, LIMITS.purpose);
+      if (s.person !== undefined) text(s.person, `${at}.person`, LIMITS.subject);
+      if (subjects.has(s.subject)) out.push(`${at}.subject: ${JSON.stringify(s.subject)} is there twice`);
+      subjects.add(s.subject);
       return;
     } else if (isObj(s)) {
       keys(s, ["name", "about", "text"], `${at}.`);
       text(s.name, `${at}.name`, LIMITS.name); text(s.about, `${at}.about`, LIMITS.about); text(s.text, `${at}.text`, LIMITS.text, true);
-    } else { out.push(`${at}: an id, { name, about, text } or { from: "sources", subject, purpose }`); return; }
+    } else { out.push(`${at}: an id, { name, about, text } or { from: "sources", subject, person?, purpose }`); return; }
     const slug = slugOfSkill(s as DraftSkill);
     if (slugs.has(slug)) out.push(`${at}: the skill ${slug} is there twice`);
     slugs.add(slug);

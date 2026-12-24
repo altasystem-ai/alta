@@ -11,6 +11,7 @@ const wordsOfError = (e: unknown) => { const x = e as { reason?: string; message
 
 export function Books({ lang, draft, skill, onChange }: { lang: Lang; draft: AgentDraftView; skill: AgentDraftSkill; onChange(d: AgentDraftView): void }) {
   const subject = String(skill.title), s = skill.sources ?? {};
+  const shown = skill.person ? t(lang, "books.of", { subject, person: skill.person }) : subject;
   const [path, setPath] = useState("");
   const [titles, setTitles] = useState(s.books ?? "");
   const [busy, setBusy] = useState<string>();
@@ -32,8 +33,8 @@ export function Books({ lang, draft, skill, onChange }: { lang: Lang; draft: Age
   const learn = async () => {
     setBusy("learn"); setRefused(undefined);
     try {
-      const run = await flows.start(LEARN_FLOW, { title: subject, inputs: {
-        topic: subject, person: subject, ...(skill.summary ? { lens: skill.summary } : {}),
+      const run = await flows.start(LEARN_FLOW, { title: shown, inputs: {
+        topic: subject, ...(skill.person ? { person: skill.person } : {}), ...(skill.summary ? { lens: skill.summary } : {}),
         ...(s.copies?.length ? { copies: s.copies } : {}), ...(s.folder ? { folder: s.folder } : {}), ...(s.books?.trim() ? { books: s.books } : {}),
       } });
       await keep({ run: run.id });
@@ -41,8 +42,8 @@ export function Books({ lang, draft, skill, onChange }: { lang: Lang; draft: Age
     setBusy(undefined);
   };
   return (
-    <section className="agent-books" aria-label={t(lang, "books.title", { subject })} data-part="books">
-      <h2>{t(lang, "books.title", { subject })}</h2>
+    <section className="agent-books" aria-label={t(lang, "books.title", { subject: shown })} data-part="books">
+      <h2>{t(lang, "books.title", { subject: shown })}</h2>
       {s.run ? (
         <p>{t(lang, "learn.going")} <a className="link link-strong" href={flowsHash({ flow: LEARN_FLOW, run: s.run, tab: "graph" })}>{t(lang, "learn.follow")}</a></p>
       ) : (
