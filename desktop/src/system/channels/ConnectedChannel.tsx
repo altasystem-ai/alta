@@ -46,7 +46,6 @@ export function ConnectedChannel({ lang, doc, provider, name, onAdd, onDefault, 
       <section className="channels-panel" data-part="connected">
         <DefaultLine lang={lang} doc={doc} provider={provider} name={name} onDefault={onDefault} />
       </section>
-      {children}
       <p className="channels-after"><button type="button" className="channels-back" data-act="add" onClick={onAdd}>{t(lang, "ch.on.again")}</button></p>
       <p><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.close")}</a></p>
     </div>
