@@ -325,10 +325,9 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     };
   };
 
-  /** One turn. `at`: when the owner's words came in, before the runtime opened their session (default: now). `quiet`: the text
-   * is the engine's, not shown as words of the owner. `done(ok)`: whether the agent answered.
-   * @param {any} h @param {string} text @param {string} [context] @param {{ at?: string, quiet?: boolean, done?: (ok: boolean) => void }} [how] */
-  async function turn(h, text, context, { at = iso(), quiet = false, done } = {}) {
+  /** `quiet`: the text is the engine's, not shown as words of the owner. `done(ok)`: whether the agent answered. `at`: when the owner's words came in, before the runtime opened their session (default: now). */
+  /** @param {any} h @param {string} text @param {string} [context] @param {{ quiet?: boolean, done?: (ok: boolean) => void, at?: string }} [how] */
+  async function turn(h, text, context, { quiet = false, done, at = iso() } = {}) {
     let ok = false;
     const before = h.shown.items.length;
     h.live = true;

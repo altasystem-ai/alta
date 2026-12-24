@@ -47,6 +47,8 @@ export interface ConnectionRowView {
   detail?: Text;
   /** The directions its kind has that it can take: `used` when this machine uses it so. */
   directions: { dir: Direction; used: boolean }[];
+  /** A channel whose bot answers and that still waits for a person. */
+  waits?: SystemConnection["waits"];
   health?: SystemConnection["health"];
   reason?: string;
   /** Who set it up: the owner, the first setup, or a chart (its title from the catalog, else its id). */
@@ -96,8 +98,8 @@ export function userOf(ref: string, doc: SystemDocument | null, titles: Readonly
 export function connectionRow(c: SystemConnection, doc: SystemDocument | null, catalog: readonly CatalogChart[] = [], pages: readonly string[] = []): ConnectionRowView {
   const titles = new Map<string, Text>(catalog.map(x => [x.id, x.title ?? x.id]));
   const todo = doc?.todo?.find(t => t.connection === c.id);
-  // Chosen but not in place yet (its health `missing`: a channel whose sign-in was never done) is not listed as connected.
-  const group: ConnectionGroup = c.status === "connected" && c.health !== "missing" ? "connected" : "available";
+  // Chosen but not in place yet (its health `missing`: a channel whose sign-in was never done; or nobody paired on it) is not listed as connected.
+  const group: ConnectionGroup = c.status === "connected" && c.health !== "missing" && !c.waits ? "connected" : "available";
   const from: ConnectionRowView["from"] = c.from === undefined ? undefined
     : c.from === "owner" || c.from === "setup" ? { by: c.from }
     : { by: "chart" as const, chart: c.from, title: titles.get(c.from) ?? c.from };
@@ -121,7 +123,7 @@ export function connectionRow(c: SystemConnection, doc: SystemDocument | null, c
   return {
     id: c.id, kind: c.kind, group, status: c.status, title: c.title, ...(c.detail ? { detail: c.detail } : {}),
     directions: SHOWN_DIRECTIONS[c.kind].filter(d => c.directions.can.includes(d)).map(d => ({ dir: d, used: c.directions.uses.includes(d) })),
-    ...(c.health ? { health: c.health } : {}), ...(c.reason ? { reason: c.reason } : {}), ...(from ? { from } : {}),
+    ...(c.waits ? { waits: c.waits } : {}), ...(c.health ? { health: c.health } : {}), ...(c.reason ? { reason: c.reason } : {}), ...(from ? { from } : {}),
     usedBy: c.usedBy.map(r => userOf(r, doc, titles)), ...(todo ? { todo } : {}), ...(action ? { action } : {}),
     ...(signins.length ? { signins } : {}),
   };

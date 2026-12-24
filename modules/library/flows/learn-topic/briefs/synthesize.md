@@ -4,6 +4,8 @@ Read `items.json` in the folder `list`, every `note.md` of the folder `notes` (o
 library already held: `known.json` and the notes of `known/notes/`. All of these notes count, the earlier ones as
 much as the new ones.
 
+Sources left out of this run, if any, are named below with why: list them under "What is thin".
+
 Write `synthesis.md` in the folder `synthesis`:
 
 ```markdown
@@ -22,6 +24,10 @@ Each disagreement: who says what, and what it changes in practice.
 ## A path
 The order in which a person learns the subject, from the first thing to do to what an expert works on, with the
 book to open at each step.
+
+## Claimed and established
+Only when this run names a person: each claim about health, money, science or results, who makes it, and what the
+sources by others say of it, or "no independent source in the list".
 
 ## What is thin
 The parts no book of the list covers well, the claims that rest on one book, and the books whose note was written

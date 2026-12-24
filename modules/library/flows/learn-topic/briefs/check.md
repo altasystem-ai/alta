@@ -11,7 +11,9 @@ Say no when one of these fails, and name each failure with what to change:
 2. **Faithful.** Take ten statements of `SKILL.md` that matter most: each is in a note or in the map, and names
    its book. A statement with no note behind it fails.
 3. **Honest.** A point that rests on a note with `basis: public` says the book was not read; the cautions of the
-   books are kept; nothing replaces a professional.
+   books are kept; nothing replaces a professional. When this run names a person: the skill never speaks as them, says
+   in its first lines that it is a synthesis and which of their books were not read, and gives none of their claims as a
+   fact without a source by others.
 4. **Usable.** An agent that reads only `SKILL.md` knows when to use it, how to answer at three levels, and which
    reference to open.
 5. **Clean.** No passage of a book longer than 25 words, no personal data, no path of a machine.

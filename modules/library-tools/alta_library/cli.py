@@ -2,13 +2,14 @@
 
   get "<title> <author>"|<isbn>|<candidate-id> --topic T [--slug S]   pick a source, fetch, split into chapters
   extract <file> --slug S [--chapters A-B] [--min-words N] [--dry-run] [--force]
+  listen <https url> --slug S                  a public video or podcast episode, transcribed on this machine
   init                                         create the library's folders (idempotent)
   root                                         print the library's folder
   doctor                                       offline checks: the fetch layer, the library's folders
   version
 Env: ALTA_LIBRARY_ROOT (default ~/alta_system/library), and the fetch layer's variables (README).
 Every command takes -h/--help, which prints help and has no side effects.
-Markers: CAND NEW SKIP CHOSEN NEEDS_PURCHASE BORROW OK WARN FAIL ALERT NEXT END."""
+Markers: CAND NEW SKIP CHOSEN NEEDS_PURCHASE BORROW INSTALL UPDATE LISTEN REASON OK WARN FAIL ALERT NEXT END."""
 import os, subprocess, sys
 
 sys.dont_write_bytecode = True
@@ -56,6 +57,9 @@ def main(argv=None):
     if cmd == "get":
         from alta_library import get
         return get.main(rest)
+    if cmd == "listen":
+        from alta_library import listen
+        return listen.main(rest)
     if cmd == "extract":
         from alta_library import extract
         return extract.main(rest)

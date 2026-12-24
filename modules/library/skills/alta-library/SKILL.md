@@ -1,6 +1,6 @@
 ---
 name: alta-library
-description: Learn a subject from its books (reading notes, then a skill), get a book, find what the library already says, add a source of books.
+description: Learn a subject, or what a person teaches, from books, articles and talks (reading notes, then a skill), get a book, find what the library already says, add a source of books.
 ---
 
 # The library: books, reading notes, skills
@@ -9,28 +9,39 @@ Use this skill when the owner asks to:
 
 - learn a subject for an agent ("learn qigong from its reference books", "make a skill on negotiation from these
   five books");
+- make a skill from a person ("a marketing skill based on this author");
 - get a book ("get me *The Art of War*");
 - find what the library already says ("what do our notes say about breathing?", "which books do we have on X?");
 - add a source of books.
 
 ## Learn a subject
 
-The flow `learn-topic` does it: it chooses the books (or takes the owner's list), looks for a copy of each, writes
-one reading note per book, has each note checked against the book, joins the notes, writes a skill and keeps
+The flow `learn-topic` does it: it lists the sources (or takes the owner's list), shows them, finds and reads each
+one kept, writes one reading note per source, has each note checked against its source, joins the notes, writes a skill and keeps
 everything in the library.
 
 ```
 alta flow start learn-topic topic="Qigong" --title "Qigong"
 alta flow start learn-topic topic="Qigong" books="The Root of Chinese Qigong, Yang Jwing-Ming" copies=/path/a.epub,/path/b.pdf
+alta flow start learn-topic topic="Education by Maria Montessori" person="Maria Montessori" sources=articles,videos count=n5
 alta flow status <run>
+alta flow answer <run> choose --pick <id>,<id>
 ```
 
+- `person`: the person to learn from. Their own works are looked for first, then what others established about them.
+- `sources`: the kinds to use, among `articles`, `books`, `podcasts`, `videos`. Ask the owner the first time; the choice
+  is kept for the next runs (articles, books and podcasts until one is made). A video or a podcast is transcribed on
+  the machine and its sound deleted; the first one installs yt-dlp. YouTube's terms do not allow downloads: say so
+  when the owner chooses videos for the first time.
+- `unasked=yes`: read everything found. Left out, the run waits after `offer` for the sources to keep.
 - `books`: one title and its author per line. Given, only those books are read. Left out, the reference books of
   the subject are chosen, `count` of them (`n3`, `n5`, `n10`, `n20`; 20 by default).
 - `copies`: files the owner has. They are read in place of a search.
+- `folder`: the full path of a folder of books the owner has. Those on the subject are proposed; they are read where
+  they are, never moved or changed.
 - `lens`: how the books are read and for whom ("daily practice, for a health agent").
 
-Before starting, tell the owner what it costs: about three model calls per book (what is public about it, the
+Before starting, tell the owner what it costs: about three model calls per source (what is public about it, the
 note, its check), plus four for the list, the map, the skill and its check. Twenty books are about sixty-five
 calls, and a book with its text is read whole.
 

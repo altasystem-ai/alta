@@ -190,6 +190,8 @@ Step {
   service?: <service id>                 by agent or script: the online service it calls
   after?: <step id>[]                    what must be done (or skipped) first
   each?: <input of kind choices> | <name a step writes>   one instance per chosen item, or per item of a list
+  partial?: true                         a join (no `each`, right after a step with `each`): it goes on without the
+                                         items whose steps failed for good
   when?: { input, is: "given" | "absent" }   on an input with required: false
   reads?: <name>[]                       inputs, or what a step before it writes
   writes?: <name>[]                      each name is written by one step only
@@ -255,10 +257,19 @@ reads names and writes names; the engine never looks inside what they write.
   sees every comment of the earlier rounds.
 - **Retry.** A failed agent or script step is tried again `retry.times` times, `retry.wait` apart, then it fails.
   A failure no retry can fix (a missing secret, a missing file of the flow) fails at once.
+- **An account at its limit.** When what an agent thinks with says that its account is at a limit until a time, nothing
+  of the work went wrong: the instance goes back to `waiting` with `until`, and begins again at that time, by itself. It is
+  not a failed try, whatever `retry` says, and `error` holds what was said. The other steps go on.
 - **A failure holds back only what waits for it.** An instance that fails for good leaves the steps after it waiting;
   everything else goes on: the other items, the other branches, and the people asked still answer. The run's `error`
   names the first failure at once; the run becomes `failed` when nothing else runs, can start or waits for a person.
   With `each: "languages"`, one language that fails never stops the others.
+- **A join that goes on without what failed (`partial`, RFC 0061).** A step after every item waits for all of them, so
+  one item that fails for good holds it back. With `"partial": true` the join starts once every item is done or lost
+  (one of its steps failed for good, so nothing more of it can be done), as long as one is done; with none left, the
+  run fails as before. The items lost are not in what the join reads, and it is told which and why (§5.1, §5.2: `left`).
+  The run then ends `done`, and the failed instances stay in its state with their errors, for people to see. `partial`
+  is `true` only, on a step with no `each` that comes directly after a step with one (`flow.partial`).
 - **Saying an event.** A step with `emits` says each of its events once it is done (never when it fails, never for a
   skipped step; a step with `each` says them once per item). A fact is a value written in the flow, or
   `{ "from": "<input>" }`: a text or choice input of the run, or the step's own item with the input or the list of its `each`;
@@ -338,6 +349,7 @@ Read:  - <name>: <absolute path>  (files: <file>, <file>, … and <n> more)
        - <name>:                      a step of each item, read by a join: one line per item
          - <item>: <absolute path>  (files: …)
 Write your results as files in these folders (create them): - <name>: <absolute path>
+Left out, because one of their steps failed (go on without them, and say so): - <item>: <why>      a `partial` join
 This step is done again. What was said about the earlier rounds: - round <n>, <instance>: <comment>
 End your answer with one line of JSON: {"verdict":"yes"} … | {"note":"…"}
 When this work cannot or must not be done, do none of it and end with this line instead: {"refused":"why"}.
@@ -364,7 +376,8 @@ model its need pins (`"need:<id>"` with `model`) or its own (`{ "id": "provider/
 agent on an `anthropic/` model runs on it, an agent left free runs on Claude Code's default. Only the step's tools
 exist in the session (`--tools`, and `--allowedTools` so that they run without a prompt); the file tools stay in the
 run's folder, and no settings file, MCP server, hook or CLAUDE.md of the machine's Claude Code is loaded
-(`--restricted`, `--strict-mcp-config`): an agent does the same on every machine. Claude Code is started
+(`--restricted`, `--strict-mcp-config`): an agent does the same on every machine. Its session is not kept
+(`--no-session-persistence`): what an agent read stays in the run's folder. Claude Code is started
 with only what reaches its model from the engine's environment: `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`,
 `LC_*`, `TERM`, `TZ`, `TMPDIR`, `XDG_*`, the proxy and certificate variables, every `ANTHROPIC_*`, the `CLAUDE_*` that set
 Claude Code's login, provider and limits (`CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK`,
@@ -387,13 +400,14 @@ runs Claude models only). A flow with no chart next to it sends the message alon
 ```
 { "schema": "alta.flow-step/0.1", "run", "flow": { id, version }, "space"?, "step", "item"?, "round",
   "inputs": { <choice and text inputs> }, "reads": { <name>: path | paths | { <item>: path } },
-  "writes": { <name>: folder }, "comments": [ { round, from, text, at } ], "dir" }
+  "writes": { <name>: folder }, "comments": [ { round, from, text, at } ], "left"?: { <item>: why }, "dir" }
 ```
 
 What a name of `reads` gives: a name another step writes is the **folder** that step wrote (`work/<name>[@<item>]/`;
 a join gets one folder per item); an input is its value: a `file` input the **file's own path**
 (`inputs/<name>/<file>`), a `files` input a list of paths, a `text` its text, a choice its id. A name left out (a
-skipped writer, an input not given) is absent.
+skipped writer, an input not given) is absent. `left` holds the items a `partial` join goes on without (§4), each with
+the error of the step that failed.
 
 `space` is the run's space (§6), absent for the machine scope.
 
@@ -458,6 +472,7 @@ StepRun {
   step, item?, state: "waiting" | "running" | "asking" | "done" | "skipped" | "failed"
   round, tries, attempt                  attempt: how many times it began; an engine names each attempt by it
   comments: { round, from, text, at }[], verdict?, note?, error?, startedAt?, endedAt?
+  until?: string                         waiting for the limit of the agents' account to end (§4)
   refused?: true                         the step said it will not do the work (§5.3); `error` holds why
   by?: "owner" | "cli" | "agreement"     a human step: who answered it, set by the server from where the answer
                                          came (the page, the command line, a standing agreement); absent in a run
