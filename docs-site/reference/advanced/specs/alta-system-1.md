@@ -40,7 +40,8 @@ record changes, it writes it at once with the last observation kept, then again 
 a request never waits for a runtime. Every fresh observation, the guard's or the server's, is kept in
 `~/.local/state/alta/observed.json` (mode 600, the names the runtime answered, nothing else), so that a server that has
 just started writes what the guard last saw, not objects that were never observed. The server writes one document at a time; a write never replaces one that started
-after it.
+after it. The guard is another process, and reading the sign-ins may take it a minute: just before it writes, each
+goes by the newest observation that either of them kept, and by the releases as they are then.
 Each time it is built, the server asks each runtime the releases are bound to (and the machine's runtime) what it holds,
 with the read-only verb `observe` (or takes its last answer, as above), and compares the answer with what each release wants (section 2, "Sync";
 [`core/system/sync.ts`](/reference/advanced/core-api/system-sync)). Where the runtime answers `"unknown"`, agents, automations and skills are `sync: unknown`

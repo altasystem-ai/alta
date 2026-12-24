@@ -97,6 +97,8 @@ html[lang^="fr"] .sheet:has([data-section="agenda"], [data-section="mails"], [da
 /* Yes or no, then a line to say more. */
 [data-section="night"] { counter-reset: night; }
 [data-section="night"] .asked { counter-increment: night; position: relative; padding-left: 6mm; margin-bottom: 3mm; }
+/* The last question never goes alone to the next page. */
+[data-section="night"] .asked:nth-last-child(2) { break-after: avoid; }
 [data-section="night"] .asked::before { content: counter(night) "."; position: absolute; left: 0; }
 [data-section="night"] .rule { height: auto; border: 0; margin-top: 1.5mm; }
 [data-section="night"] .rule::before { content: "☐ yes   ☐ no   → ________________"; white-space: pre; }

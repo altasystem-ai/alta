@@ -15,7 +15,7 @@ A candidate with a `price` is a paid candidate: `get` refuses it; only `library-
 price cap, monthly cap, spend log) may call purchase(). The core forces requires_purchase=True when price is set.
 Downloaded files are untrusted data: never executed, never unpacked here.
 """
-import json, os, re, shutil, ssl, urllib.parse, urllib.request
+import json, os, re, shutil, ssl, time, unicodedata, urllib.error, urllib.parse, urllib.request
 
 UA = "alta-library-fetch/1.0"  # generic client name: never personal data
 MAX_BYTES = 300 * 1024 * 1024
@@ -60,11 +60,66 @@ def score(query, *fields):
     return len(q & hay) / len(q)
 
 
+SMALL_WORDS = frozenset("a an and by for from in of on or the to with your le la les un une de du des et en".split())
+
+
+def words(s):
+    """The words that identify a title or a name: no accents, no case, any alphabet, one by one in Chinese and Japanese,
+    without the small words (unless there is nothing else)."""
+    s = "".join(c for c in unicodedata.normalize("NFD", s or "") if not unicodedata.combining(c)).lower()
+    found = set(re.findall(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]|[^\W_\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]+", s.replace("'", "").replace("\u2019", "")))
+    return found - SMALL_WORDS or found
+
+
+def main_title(s):
+    """The title without its subtitle: what comes before a colon, a dash between spaces, or a bracket."""
+    return re.split(r"\s*[:;(\[\uff1a]\s*|\s+[-\u2013\u2014]\s+", (s or "").strip(), maxsplit=1)[0] or (s or "")
+
+
+def mended(text, known):
+    """The text with the letters its record lost ("Pata?jali") given back, when a word asked for fits."""
+    def mend(m):
+        shape = re.compile("".join("." if ch in "?\ufffd" else re.escape(ch) for ch in m.group(0).lower()))
+        return next((w for w in known if shape.fullmatch(w)), m.group(0))
+    return re.sub(r"\w+(?:[?\ufffd]+\w+)+", mend, text or "")
+
+
+def same_book(c, title, author=""):
+    """Whether the candidate is the book asked for, and not only a text that shares words with it.
+    The author must be the same, and the titles must say the same thing, with or without their subtitles. A candidate that
+    records no author, and a file of the owner, may also be known by its title alone, when it is exactly that title."""
+    want, short, by = words(title), words(main_title(title)), {w for w in words(author) if len(w) > 2 or not w.isascii()}
+    if not want:
+        return False
+    c = {**c, **{k: mended(c.get(k), sorted(want | by)) for k in ("title", "author")}}
+    local = os.path.splitext(os.path.basename(c.get("url") or ""))[0] if os.path.isabs(c.get("url") or "") else ""
+    names = [n for n in (re.sub(r"\.(epub|pdf|docx|txt)$", "", c.get("title") or "", flags=re.I), local) if n]
+    who = words(c.get("author"))
+    if local or not who:
+        who = who.union(*(words(n) for n in names))
+    for name in names:
+        full, head = words(name), words(main_title(name))
+        if full in (want, short) or head in (want, short):
+            if not by or by & who or local or not words(c.get("author")):
+                return True
+        if by & who and ((local and len(want) > 1 and want <= full) or (short <= full and head <= want | words(author))):
+            return True
+    return False
+
+
 def http_get(url, timeout=30, params=None, headers=None):
     if params:
         url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
-    return urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context())
+    ask = lambda: urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context())
+    try:
+        return ask()
+    except urllib.error.HTTPError as e:
+        if e.code != 429:
+            raise
+        wait = e.headers.get("Retry-After") or ""
+        time.sleep(min(int(wait), 10) if wait.isdigit() else 3)   # too many requests: asked once more, a little later
+        return ask()
 
 
 def get_json(url, timeout=30, params=None):

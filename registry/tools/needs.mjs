@@ -258,8 +258,8 @@ var PROVIDERS = [
 		models: ["anthropic"],
 		tiers: {
 			light: "anthropic/claude-haiku-5-5",
-			mid: "anthropic/claude-sonnet-5-5",
-			strong: "anthropic/claude-opus-5-5",
+			mid: "anthropic/claude-sonnet-5-6",
+			strong: "anthropic/claude-opus-5-6",
 			strongest: "anthropic/claude-fable-5-2"
 		},
 		service: {
@@ -1077,7 +1077,8 @@ var providerConnection = (id) => {
 /**
 * The model an agent whose need is bound to `providerId` is given (RFC 0028 §5): the need's pinned `model`, else the
 * provider's model of the need's tier (`strong` by default). Undefined for a provider with no tiers (a model on this
-* machine: the runtime resolves it) or that is not a mind.
+* machine: the runtime resolves it) or that is not a mind. For the `strong` tier the machine's own setting comes first
+* (`machineModelFirst`).
 */
 function tierModel(providerId, need = {}) {
 	if (typeof need.model === "string" && need.model) return need.model;
@@ -1086,6 +1087,17 @@ function tierModel(providerId, need = {}) {
 	const tier = MIND_TIERS.includes(need.tier) ? need.tier : DEFAULT_TIER;
 	return p.tiers[tier];
 }
+/**
+* Does the model the machine is set on win over `tierModel`: the need pins none and asks for the default tier, `strong`,
+* which is the one a runtime is set on. The runtime's default model is then the agent's when it is one of the same
+* provider (`RenderInput.modelDefault`, alta-runtime §3).
+*/
+var machineModelFirst = (need = {}) => !(typeof need.model === "string" && need.model) && (!MIND_TIERS.includes(need.tier) || need.tier === "strong");
+/** Are two model references (`provider/model`) of the same mind provider. */
+var sameMind = (a, b) => {
+	const p = mindOfModel(a)?.id;
+	return p !== void 0 && p === mindOfModel(b)?.id;
+};
 var isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 /** The kind of a need: its `kind`, else its id (`mind`), else the prefix of its id (`mind-deep`). */
 function needKindOf(id, decl) {
@@ -1612,4 +1624,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, besideReason, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, followingBindings, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg, worksBeside };
+export { ALERT_PROVIDERS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, besideReason, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, followingBindings, hostCarries, inferredKind, isNeedRef, machineModelFirst, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerWord, providersOf, resolveCheckNeeds, sameMind, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg, worksBeside };

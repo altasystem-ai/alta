@@ -446,6 +446,8 @@ function ChartUpdate({ session, lang, source, chart, space }: P & { chart: strin
     try {
       const r = await client.chartUpdate?.({ id: chart, version: plan.to.version, revision: plan.from.revision });
       if (!r) throw new Error("no update");
+      // The server runs the steps from the agreement on, except when a chart is to be installed first.
+      if (r.driving) { goTo(after); return; }
       const end = async () => { await client.chartDrive?.(chart, r.rewrite); goTo(after); };
       // A chart the new version requires, and that is not here yet, is installed first.
       const first = await requiresFirst(client, chart).catch((): string[] => []);

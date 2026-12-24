@@ -1,6 +1,6 @@
 """wikisource: public-domain texts on Wikisource (any language edition), exported as EPUB by WS Export
 (https://ws-export.wmcloud.org, the Wikimedia tool that bundles a work and its subpages).
-search: MediaWiki search on the configured editions (wikisource: {langs: [en, zh]}).
+search: MediaWiki search on the configured editions (wikisource: {langs: [en, fr, zh]}).
 get without a prior search: library-fetch get "wikisource:<lang>:<Page title>" --topic T --slug S
 Licence: Wikisource only hosts public-domain or freely licensed texts; the page's own licence template
 (PD-old, CC BY-SA for translations) is the reference and is recorded as such.
@@ -20,7 +20,7 @@ class Channel(BaseChannel):
     legal_note = "Public-domain / freely licensed texts only (Wikisource policy). Translations may be CC BY-SA: keep attribution."
 
     def langs(self):
-        return self.cfg.get("langs") or ["en", "zh"]
+        return self.cfg.get("langs") or ["en", "fr", "zh"]
 
     def health(self):
         try:

@@ -395,7 +395,7 @@ describe("bind", () => {
       expect(await call("bind", verbInput, "apply")).toEqual({ ok: true });
       expect(cfg(HH).model.provider).toBe(provider);
       // The model as Hermes' provider writes it: with the maker in front, Hermes puts a warning in each answer.
-      expect(cfg(HH).model.default).toBe(mind === "claude" ? "claude-opus-5-5" : "gpt-6.1-sol");
+      expect(cfg(HH).model.default).toBe(mind === "claude" ? "claude-opus-5-6" : "gpt-6.1-sol");
       expect(await call("bind", verbInput, "check")).toEqual({ ok: true });
       // Its proof is answered by Hermes (never unverifiable), read only.
       expect(await call("check", step.check, "check")).toMatchObject({ status: "pass" });
@@ -413,6 +413,20 @@ describe("bind", () => {
     expect(await call("agent.render", i, "apply")).toEqual({ ok: true });
     expect(cfg().model.default).toBe("claude-sonnet-5-5");
     expect(await call("agent.render", i, "check")).toEqual({ ok: true });
+  });
+  it("the model Hermes is set on wins over the default tier's, of the same maker only, and its change reaches the agent at the next render", async () => {
+    installed();
+    const set = (provider: string, model: string) => writeFileSync(join(HH, "config.yaml"), JSON.stringify({ model: { provider, default: model } }));
+    const i = input({ model: "anthropic/claude-opus-5-6", modelDefault: true });
+    for (const model of ["claude-opus-5-5", "claude-sonnet-5-6"]) {
+      set("anthropic", model);
+      expect(await call("agent.render", i, "apply")).toEqual({ ok: true });
+      expect(cfg().model.default).toBe(model);
+      expect(await call("agent.render", i, "check")).toEqual({ ok: true });
+    }
+    set("openai-codex", "gpt-6-astra");
+    expect(await call("agent.render", i, "apply")).toEqual({ ok: true });
+    expect(cfg().model.default).toBe("claude-opus-5-6");
   });
   it("an agent made before Claude is bound keeps its chart's model; another maker's mind gets the model Alta names", async () => {
     installed();

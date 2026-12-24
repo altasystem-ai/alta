@@ -69,11 +69,9 @@ test("from the card of the team to an agent that can be tried", async ({ page })
   await folder.locator("input").fill("~/Livres");
   await folder.getByRole("button", { name: "Relier" }).click();
   await expect(folder).toContainText(join(home, "Livres"));
-  await books.locator('[data-way="library"] textarea').fill("Rompre avec soi-même, Joe Dispenza");
-  await books.getByRole("button", { name: "Garder" }).click();
-  await expect(books.getByRole("button", { name: "Gardé" })).toBeDisabled();
-  await books.locator('[data-part="learn"]').click();
-  await expect(books).toContainText("n'est pas installée");
+  // The chart that makes the skill is not there: said at once, and nothing that needs it is offered.
+  await expect(books.locator('[data-part="missing"]')).toContainText("n'est pas installée");
+  await expect(books.locator('[data-way="library"], [data-part="learn"]')).toHaveCount(0);
   await books.scrollIntoViewIfNeeded();
   await shot("4-livres");
 
