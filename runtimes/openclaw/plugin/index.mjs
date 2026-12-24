@@ -1,10 +1,11 @@
-// Alta link: the plugin the adapter `openclaw` puts in OpenClaw (alta-runtime-0.1 §3.7, RFC 0048). It does five things:
+// Alta link: the plugin the adapter `openclaw` puts in OpenClaw (alta-runtime-0.1 §3.7, RFC 0048). It does six things:
 //   - it writes down facts of what happens in the Gateway (a turn that failed, a run that waits for a yes, an automation
 //     that ended, a skill an agent learned, a message an agent gave another), which the adapter's verb `events` gives to Alta;
 //   - it holds a message between agents back once the owner's cap of the day is reached;
 //   - it holds back a WhatsApp message to anyone but the owner's own chat and the groups the agents are in (outbound.mjs);
 //   - it makes those groups when the owner asks Alta for them (community.mjs);
-//   - it keeps the owner's WhatsApp messages on this machine for their main agent, once they gave access (messages.mjs).
+//   - it keeps the owner's WhatsApp messages on this machine for their main agent, once they gave access (messages.mjs);
+//   - it gives an agent whose chart allows `memory.use` a memory of its own (memory.mjs).
 // It asks for no access to the agents' conversations. Of a message about to leave, it reads the channel and the address; it
 // keeps none of its words. It opens no network connection.
 
@@ -12,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { heldBack, MESSAGE_TOOLS, recipient } from "./cap.mjs";
 import { community } from "./community.mjs";
 import { approvalFact, automationFact, skillFact, turnFact } from "./facts.mjs";
+import { MEMORY_GUIDANCE, MEMORY_TOOL, memoryTool } from "./memory.mjs";
 import { answer, GUIDANCE, messages as inbox, TOOL } from "./messages.mjs";
 import { commandHeld, mayLeave, toolHeld } from "./outbound.mjs";
 import { spool } from "./spool.mjs";
@@ -21,9 +23,11 @@ const { version } = JSON.parse(readFileSync(new URL("./package.json", import.met
 export default {
   id: "alta-link",
   name: "Alta link",
-  description: "Tells Alta OS what happens in OpenClaw and holds Alta's daily cap between agents and WhatsApp messages to other people.",
+  description: "Tells Alta OS what happens in OpenClaw and holds Alta's daily cap between agents and WhatsApp messages to other people, and keeps the notes of the agents that may remember.",
   register(api) {
     if (api.registrationMode !== "full") return;
+    // Optional: OpenClaw gives it only to an agent whose own list names it.
+    api.registerTool(memoryTool, { name: MEMORY_TOOL, optional: true, workspaceAccess: "execute", promptGuidance: MEMORY_GUIDANCE });
     const out = spool(api.runtime.state.resolveStateDir(process.env));
     /** The messages between agents of the last two days, from the facts kept. */
     let seen = null;

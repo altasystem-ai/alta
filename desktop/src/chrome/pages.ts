@@ -13,7 +13,7 @@
 //
 // Spaces: `#spaces` the list; `#spaces/<space>` one space on its tab Team, `…/projects`, `…/knowledge`, `…/decisions`,
 // `…/skills`, `…/threads` its other tabs; `…/knowledge/<document>` a document, `…/threads/<thread>` a thread, `…/decisions/<decision>`
-// a decision open (its id URI-encoded); `…/agents/<chart>` the page of one instance, `…/agents/<chart>/<view>` that page
+// a decision open (its id URI-encoded); `…/create[/<draft>]` making an agent by talking; `…/agents/<chart>` the page of one instance, `…/agents/<chart>/<view>` that page
 // on one of the tabs its chart declares (alta-os-extension-0.1); `…/projects/<project>` the page of one project; `…/add`
 // and `…/add/<chart>` adding a chart to the space, `…/projects/<project>/add[/<chart>]` to a project. `#decisions` every decision that waits, all spaces, and `#decisions/<decision>` one open.
 //
@@ -157,14 +157,19 @@ export type SpacesRoute =
   | { view: "space"; space: string; tab: SpaceTab; doc?: string; thread?: string; decision?: string; /** The tab Activity: the owner's day shown (YYYY-MM-DD); absent: today. */ day?: string }
   | { view: "instance"; space: string; chart: string; tab?: string }
   | { view: "project"; space: string; project: string; /** `…/projects/<project>/sessions`, `…/automations`, `…/context`; absent: its overview. */ tab?: ProjectTab }
-  | { view: "add"; space: string; chart?: string; project?: string };
+  | { view: "add"; space: string; chart?: string; project?: string }
+  /** Making an agent by talking (alta-agent-draft-0.1); a draft already begun names it. */
+  | { view: "create"; space: string; draft?: string };
 const SPACE_SEG = "([a-z][a-z0-9-]{1,31})";
 const CHART_SEG = "([a-z0-9][a-z0-9-]{0,63})";
 /** The id of a view a chart declares (alta-os-extension-0.1: OS_VIEW_ID). */
 const VIEW_SEG = "([a-z][a-z0-9-]{0,31})";
 const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions|activity)(?:/${SEG})?|projects(?:/${SPACE_SEG}(?:/(add|sessions|automations|context)(?:/${CHART_SEG})?)?)?|agents/${CHART_SEG}(?:/${VIEW_SEG})?|(add)(?:/${CHART_SEG})?|team|skills))?)?/?$`);
+const CREATE = new RegExp(`^#spaces/${SPACE_SEG}/create(?:/([a-z0-9]{8}))?/?$`);
 /** The spaces route of a hash; undefined when the hash is not a spaces one. A spaces hash this page does not know: the list. */
 export function spacesRouteOf(hash: string): SpacesRoute | undefined {
+  const made = CREATE.exec(hash);
+  if (made) return { view: "create", space: made[1], ...(made[2] ? { draft: made[2] } : {}) };
   const m = SPACES.exec(hash);
   if (!m) return pageOf(hash) === "spaces" ? { view: "list" } : undefined;
   const [, space, tab, item, project, projectAdd, projectChart, chart, view, add, addChart] = m;
@@ -188,6 +193,7 @@ export function spacesHash(r: SpacesRoute): string {
   const e = encodeURIComponent;
   if (r.view === "list") return "#spaces";
   const base = `#spaces/${r.space}`;
+  if (r.view === "create") return `${base}/create${r.draft ? `/${r.draft}` : ""}`;
   if (r.view === "instance") return `${base}/agents/${r.chart}${r.tab ? `/${r.tab}` : ""}`;
   if (r.view === "project") return `${base}/projects/${r.project}${r.tab ? `/${r.tab}` : ""}`;
   if (r.view === "add") return `${r.project ? `${base}/projects/${r.project}` : base}/add${r.chart ? `/${r.chart}` : ""}`;
@@ -213,17 +219,17 @@ export const decisionsHash = (r: DecisionsRoute = {}) => (r.decision !== undefin
 /** What `#sessions…` opens: the list, a new session, one session, or sessions side by side. `space`: the workspace it names. */
 export type SessionsRoute =
   | { view: "list"; space?: string }
-  | { view: "new"; space?: string; project?: string }
+  | { view: "new"; space?: string; project?: string; /** The chart whose agent it starts with. */ agent?: string }
   | { view: "session"; id: string; space?: string }
   | { view: "side"; ids: string[]; space?: string };
-const SESSIONS = new RegExp(`^#sessions(?:/(?:(new)|(side)|id/([^/?]{1,400})))?/?(?:\\?(?:space=${SPACE_SEG})?(?:&project=${SPACE_SEG})?(?:&?ids=([^&]{0,2500}))?)?$`);
+const SESSIONS = new RegExp(`^#sessions(?:/(?:(new)|(side)|id/([^/?]{1,400})))?/?(?:\\?(?:space=${SPACE_SEG})?(?:&project=${SPACE_SEG})?(?:&agent=${CHART_SEG})?(?:&?ids=([^&]{0,2500}))?)?$`);
 /** The sessions route of a hash; undefined when the hash is not a sessions one. A sessions hash this page does not know: the list. */
 export function sessionsRouteOf(hash: string): SessionsRoute | undefined {
   const m = SESSIONS.exec(hash);
   if (!m) return pageOf(hash) === "sessions" ? { view: "list" } : undefined;
-  const [, fresh, side, one, space, project, ids] = m;
+  const [, fresh, side, one, space, project, agent, ids] = m;
   const at = space ? { space } : {};
-  if (fresh) return { view: "new", ...at, ...(space && project ? { project } : {}) };
+  if (fresh) return { view: "new", ...at, ...(space && project ? { project } : {}), ...(space && agent ? { agent } : {}) };
   if (side) return { view: "side", ids: (ids ?? "").split(",").map(x => dec(x) ?? "").filter(Boolean), ...at };
   const id = dec(one);
   return id !== undefined ? { view: "session", id, ...at } : { view: "list", ...at };
@@ -231,6 +237,7 @@ export function sessionsRouteOf(hash: string): SessionsRoute | undefined {
 /** The hash of a sessions route (the inverse of sessionsRouteOf). */
 export function sessionsHash(r: SessionsRoute = { view: "list" }): string {
   const q = [...(r.space ? [`space=${r.space}`] : []), ...(r.view === "new" && r.space && r.project ? [`project=${r.project}`] : []),
+    ...(r.view === "new" && r.space && r.agent ? [`agent=${r.agent}`] : []),
     ...(r.view === "side" && r.ids.length ? [`ids=${r.ids.map(encodeURIComponent).join(",")}`] : [])].join("&");
   return `#sessions${r.view === "new" ? "/new" : r.view === "side" ? "/side" : r.view === "session" ? `/id/${encodeURIComponent(r.id)}` : ""}${q ? `?${q}` : ""}`;
 }

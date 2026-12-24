@@ -30,6 +30,7 @@
 //   events            { after? }                                 lib/link.mjs (what the plugin wrote down, read only)
 //   limits.set        { limits }                                 lib/link.mjs (the caps the plugin holds)
 //   skill.learned     { agent, skill } | {}                      lib/skills.mjs (§3.8: read only)
+//   skill.find, skill.read   { words }, { ref }                  lib/hub.mjs (§3.10: read only)
 //   send              agent.message                              exec/agent-message.mjs
 //   config.set        runtime.config-set (a `settings` path)     exec/config-set.mjs
 //   mcp.set           mcp.add | mcp.remove (an MCP server)       exec/mcp-set.mjs
@@ -112,6 +113,7 @@ import { labelsFile, observe, ownerOf, label, unlabel } from "./lib/owners.mjs";
 import * as phones from "./lib/phones.mjs";
 import * as sessions from "./lib/sessions.mjs";
 import { learned } from "./lib/skills.mjs";
+import * as hub from "./lib/hub.mjs";
 import { keep } from "./lib/restore-point.mjs";
 import { events, linkState, setLimits } from "./lib/link.mjs";
 import * as automations from "./lib/automations.mjs";
@@ -352,6 +354,9 @@ const verbs = {
   events,
   "limits.set": setLimits,
   "skill.learned": learned,
+  // The public skills an agent could be given (§3.10): read only, nothing is installed.
+  "skill.find": hub.find,
+  "skill.read": hub.read,
   locate: (i, ctx) => locate(i, ctx),
   check,
   // What OpenClaw holds, each object with its owner label (alta-runtime §3.2): read only, no model call.

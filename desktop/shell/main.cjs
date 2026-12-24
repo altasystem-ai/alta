@@ -88,6 +88,7 @@ function startServer() {
       if (m && m.type === 'server-ready') { clearTimeout(t); try { resolve(checkUrl(m.url)); } catch (e) { reject(e); } }
       else if (m && m.type === 'system-dialog') systemDialog(!!m.waiting);
       else if (m && m.type === 'system-dialog-show') showSystemDialog();
+      else if (m && m.type === 'pick-folder') pickFolder(m.ask);
       else if (m && m.type === 'server-error' && m.text && typeof m.text.en === 'string' && typeof m.text.fr === 'string') serverWords = `${m.text.en}\n\n${m.text.fr}`.slice(0, 2000);
       else if (m && m.type === 'setup-going') setupGoing = !!m.on;
       else if (m && m.type === 'update-quit') { leave = true; writeLog(`${new Date().toISOString()} quits for the update\n`); app.quit(); }
@@ -100,6 +101,13 @@ function startServer() {
       if (!quitting) failed(serverWords || `Alta OS's server stopped (code ${code}).`);
     });
   });
+}
+
+/** The system's own window to pick a folder, asked by a page (server/lib/pick-folder.mjs): the path only, nothing is opened. */
+async function pickFolder(ask) {
+  let picked = null;
+  try { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] }); picked = r.canceled ? null : r.filePaths[0] ?? null; } catch { /* no window: nothing picked */ }
+  try { server?.send({ type: 'folder-picked', ask, path: picked }); } catch { /* the server is gone */ }
 }
 
 /** Stops the server and its process group; resolves once it is gone (SIGKILL after 4 s). */

@@ -8,6 +8,9 @@
 //   skills workshop changes --agent <id> --json
 //                          the skills the agent learned: the names FAKE_OPENCLAW_WORKSHOP ({ <agent>: [name] }) gives
 //   skills install <ref>   a ClawHub skill (@owner/slug): its slug is kept in $ALTA_USER_HOME/.fake-openclaw-skills.json
+//   skills search <words> --json, skills verify <ref> --json
+//                          ClawHub, as FAKE_OPENCLAW_HUB says it ({ <slug>: { files, decision, status } }, all by @ann,
+//                          all about breath): the shapes of OpenClaw 2026.12.19
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -38,6 +41,13 @@ export default async ({ argv, env }) => {
     const names = [...new Set([...String(env.FAKE_OPENCLAW_SKILLS ?? "").split(",").filter(Boolean), ...installed(env), ...own])];
     return { stdout: JSON.stringify({ skills: names.map(name => ({ name, enabled: true })) }) + "\n" };
   }
+  const hub = JSON.parse(env.FAKE_OPENCLAW_HUB ?? "{}");
+  if (argv[0] === "search") return { stdout: JSON.stringify({ results: Object.keys(hub).filter(slug => `${slug} breath`.includes(argv[1])).map(slug => ({ native: { ownerHandle: "ann", skill: { slug, displayName: slug, summary: "About breath." } } })) }) + "\n" };
+  if (argv[0] === "verify") {
+    const slug = String(argv[1]).split("/")[1], h = hub[slug];
+    return h && argv.includes("--agent") ? { stdout: JSON.stringify({ schema: "clawhub.skill.verify.v1", decision: h.decision, slug, publisherDisplayName: "Ann", version: "1.0.0", artifact: { files: h.files }, security: { status: h.status, summary: "Read by the check." } }) + "\n" }
+      : { code: 1, stdout: JSON.stringify({ ok: false, error: { type: "cli_error", message: "not found" } }) + "\n" };
+  }
   if (argv[0] === "install") {
     const m = /^@[a-z0-9][a-z0-9-]*\/([a-z0-9][a-z0-9-]*)$/.exec(argv[1] ?? "");
     if (!m) return { code: 1, stderr: "fake openclaw: only ClawHub refs (@owner/slug) are faked\n" };
@@ -45,5 +55,5 @@ export default async ({ argv, env }) => {
     if (f) writeFileSync(f, JSON.stringify([...new Set([...installed(env), m[1]])]));
     return { stdout: `Installed ${m[1]}\n` };
   }
-  return { code: 2, stderr: "only `skills list|install` is faked\n" };
+  return { code: 2, stderr: "only `skills list|install|search|verify` is faked\n" };
 };

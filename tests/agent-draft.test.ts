@@ -1,0 +1,203 @@
+// An agent made by talking (RFC 0062, alta-agent-draft-0.1): the draft's rules and the chart it makes; then, on the fake
+// OpenClaw through the server's own code and a stand-in for its public skills, the conversation that opens, what the
+// agent may name, what is refused, and the chart created and installed. In a temporary home with ALTA_SANDBOX=1.
+import { execFile } from "node:child_process";
+import { createServer, type Server } from "node:http";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
+import { chartFiles, chartIdOf, draftProblems, scheduleOf, skillsWith, slugOf, sourcesProblems, tidied, type AgentDraft } from "../core/agents/draft";
+import { missingDraft, openingContext } from "../core/agents/conversation";
+import { checkChart } from "../core/charts/chart";
+
+const ROOT = join(import.meta.dirname, "..");
+const DRAFT = (): any => ({ name: "Guide spirituel", emoji: "🌙", role: "Accompagner une pratique de méditation", how: "Calme et chaleureux." });
+const none = { agents: new Set<string>(), skills: new Set<string>() };
+const known = { agents: new Set(["spirit-guide"]), skills: new Set(["spirit-guide/yoga", "@a/yoga"]) };
+
+describe("the draft", () => {
+  it("asks for a name, a role and how; the rest may be missing", () => {
+    expect(draftProblems(DRAFT(), none)).toEqual([]);
+    expect(draftProblems({}, none).map(p => p.split(":")[0])).toEqual(["name", "role", "how"]);
+    expect(draftProblems([], none)).toHaveLength(1);
+  });
+  it("names only what Alta listed", () => {
+    expect(draftProblems({ ...DRAFT(), from: "zen-master" }, known)[0]).toMatch(/^from: "zen-master" is not an agent of the list/);
+    expect(draftProblems({ ...DRAFT(), skills: ["spirit-guide/yoga", "spirit-guide/zen"] }, known)).toHaveLength(1);
+    expect(draftProblems({ ...DRAFT(), can: ["shell"], model: "x" }, known).map(p => p.split(":")[0])).toEqual(["model", "can"]);
+    expect(draftProblems({ ...DRAFT(), skills: ["spirit-guide/yoga", "@a/yoga"] }, known)[0]).toMatch(/there twice/);
+  });
+  it("a task says what and when; no hour is made up", () => {
+    const at = (t: any) => draftProblems({ ...DRAFT(), tasks: [t] }, none);
+    expect(at({ title: "Matin", at: "07:00", do: "Propose." })).toEqual([]);
+    expect(at({ title: "Matin", do: "Propose." })[0]).toMatch(/^tasks\[0\]\.at/);
+    expect(at({ title: "Matin", at: "7h", days: ["lundi"], do: "Propose." })).toHaveLength(2);
+    expect(scheduleOf({ title: "", do: "", at: "07:00" })).toEqual({ daily: "07:00" });
+    expect(scheduleOf({ title: "", do: "", at: "18:05", days: ["sunday", "wednesday"] })).toEqual({ cron: "5 18 * * 0,3", tz: "owner" });
+  });
+  it("a field left blank is one left out", () => {
+    expect(tidied({ ...DRAFT(), from: "", search: " ", tasks: [], can: [], deliver: "channel", skills: ["a", { from: "sources", subject: "x", person: "", purpose: "y" }] }))
+      .toEqual({ ...DRAFT(), skills: ["a", { from: "sources", subject: "x", purpose: "y" }] });
+    expect(tidied({ ...DRAFT(), name: "" })).not.toHaveProperty("name");
+    expect(tidied("x")).toBe("x");
+  });
+  it("what is added goes with the skills of the agent it starts from, but those left out", () => {
+    const base = ["spirit-guide/yoga", "spirit-guide/meditation"], made = { from: "sources" as const, subject: "Meditation", purpose: "guider" };
+    expect(skillsWith({ ...DRAFT(), skills: [made, "@a/yoga"] }, base)).toEqual(["spirit-guide/meditation", made, "@a/yoga"]);
+    expect(skillsWith({ ...DRAFT(), without: ["spirit-guide/yoga"] }, base)).toEqual(["spirit-guide/meditation"]);
+    expect(draftProblems({ ...DRAFT(), from: "spirit-guide", without: ["spirit-guide/yoga"] }, known)).toEqual([]);
+    expect(draftProblems({ ...DRAFT(), without: ["spirit-guide/yoga"] }, known)[0]).toMatch(/^without/);
+  });
+  it("ids come from the name, and none is taken twice", () => {
+    expect(slugOf("Écouté & Relu !")).toBe("ecoute-relu");
+    expect(chartIdOf("Guide spirituel", id => id === "guide-spirituel")).toBe("guide-spirituel-2");
+    expect(chartIdOf("瑜伽", () => false)).toBe("agent-1");
+  });
+  it("where the books are: files sent, a folder, titles", () => {
+    expect(sourcesProblems({ copies: ["/x/a.pdf"], folder: "~/Livres", books: "Titre, auteur" })).toEqual([]);
+    expect(sourcesProblems({ folder: "Livres" })).toHaveLength(1);
+    expect(sourcesProblems({ copies: ["a.pdf"], links: [] })).toHaveLength(2);
+  });
+});
+
+describe("the chart it makes", () => {
+  const make = (d: AgentDraft) => {
+    const files = chartFiles(d, { id: "guide-spirituel", material: { skills: { "spirit-guide/yoga": { files: [{ path: "SKILL.md", content: "---\nname: yoga\ndescription: Short yoga sequences.\n---\n\n# Yoga\n" }] } } } });
+    const chart = JSON.parse(files.find(f => f.path === "chart.json")!.content);
+    return { files, chart, problems: checkChart(chart, { files: Object.fromEntries(files.map(f => [f.path, { size: f.content.length, text: f.content }])), folder: "guide-spirituel" } as never) };
+  };
+  it("passes the check of any chart, whatever the draft holds", () => {
+    const tasks = [{ title: "Matin", at: "07:00", do: "Propose une méditation." }, { title: "Semaine", at: "18:00", days: ["sunday" as const], do: "Fais le point." }];
+    const skills = ["spirit-guide/yoga", { name: "Respiration", about: "Quand: \"stress\"", text: "Lentement." }, { from: "sources" as const, subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }];
+    for (const d of [DRAFT(), { ...DRAFT(), tasks }, { ...DRAFT(), tasks, deliver: "alta" }, { ...DRAFT(), skills }, { ...DRAFT(), tasks, skills, can: ["web", "files"], deliver: "channel" }] as AgentDraft[]) expect(make(d).problems).toEqual([]);
+  });
+  it("no task, no channel; a skill still to be made is left out; nothing it was not given is allowed", () => {
+    const { chart } = make({ ...DRAFT(), skills: [{ from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }] });
+    expect(chart).not.toHaveProperty("automations");
+    expect(chart).not.toHaveProperty("skills");
+    expect(chart.needs).toEqual({ mind: {} });
+    expect(chart.agents[0].permissions.tools).toEqual({ allow: ["fs.read", "memory.use", "skills.read"], deny: ["fs.write", "fs.edit", "shell.run", "web.browse"] });
+  });
+});
+
+it("the agent is told what exists, to ask one thing at a time, and never to propose an hour", () => {
+  const c = openingContext({ language: "French", file: "/h/abcd1234.json", agents: [{ id: "spirit-guide", title: "Guide", summary: "Une pratique." }], skills: [{ id: "spirit-guide/yoga", summary: "Yoga." }] });
+  for (const s of ["- spirit-guide: Guide. Une pratique.", "- spirit-guide/yoga: Yoga.", "to /h/abcd1234.json", "one short question at a time", "Never propose an hour", "in French"]) expect(c).toContain(s);
+});
+
+it("an answer that leaves the owner with no draft is given back, one that asks is not", () => {
+  const file = "/h/a.json";
+  expect(missingDraft({ file, draft: null, answer: "Voici ce que je propose, en quelques mots, pour ce guide." })).toContain("/h/a.json was not written");
+  expect(missingDraft({ file, draft: DRAFT(), answer: "Un instant" })).toContain("was not written");
+  expect(missingDraft({ file, draft: DRAFT(), answer: "Faut-il qu'il fasse quelque chose de lui-même, régulièrement ?" })).toBeUndefined();
+});
+
+describe("on the fake runtime", () => {
+  let hub: Server, srv: Running, home: string, env: Record<string, string>, id: string, session: string;
+  const skill = (name: string) => `---\nname: ${name}\ndescription: What ${name} is.\n---\n\n# ${name}\n`;
+  const call = async (method: string, path: string, body?: unknown) => {
+    const r = await fetch(srv.base + path, { method, headers: { "X-Alta-Token": "test-token", ...(body ? { Origin: srv.base, "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    return { status: r.status, body: await r.json() as any };
+  };
+  /** The agent writes its draft; what it is told once Alta has checked it (`checked`, on the same home as the server). */
+  const wrote = (d: unknown) => {
+    const dir = join(home, ".local/share/alta/agent-drafts");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `${id}.json`), typeof d === "string" ? d : JSON.stringify(d));
+    return new Promise<string>((done, fail) => {
+      const code = `const { checked } = await import(${JSON.stringify(join(ROOT, "server/agents/drafts.mjs"))}); console.log(await checked(${JSON.stringify(session)}) ?? "nothing"); process.exit(0)`;
+      execFile(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, ...env } }, (e, out, err) => (e ? fail(new Error(err)) : done(out)));
+    });
+  };
+
+  beforeAll(async () => {
+    hub = createServer((q, r) => {
+      const u = new URL(q.url!, "http://x"), slug = u.pathname.split("/")[4];
+      if (u.searchParams.get("owner") !== "ann") { r.statusCode = 404; return r.end(); }
+      r.end(skill(slug === "swapped" ? "other" : slug));
+    });
+    await new Promise<void>(ok => hub.listen(0, "127.0.0.1", ok));
+    const files = (slug: string, more: any[] = []) => [{ path: "SKILL.md", sha256: createHash("sha256").update(skill(slug)).digest("hex") }, ...more];
+    env = sandboxEnv(undefined, { ALTA_CLAWHUB: `http://127.0.0.1:${(hub.address() as any).port}`, FAKE_OPENCLAW_HUB: JSON.stringify({
+      breath: { files: files("breath"), decision: "pass", status: "clean" }, scripted: { files: files("scripted", [{ path: "run.sh", sha256: "0" }]), decision: "pass", status: "clean" },
+      doubtful: { files: files("doubtful"), decision: "fail", status: "suspicious" }, swapped: { files: files("swapped"), decision: "pass", status: "clean" } }) });
+    home = realpathSync(env.ALTA_USER_HOME);
+    mkdirSync(join(home, ".config/alta"), { recursive: true });
+    writeFileSync(join(home, ".config/alta/system.toml"), `target = "m-test01"\nlanguage = "French"\n`);
+    srv = await launchServer(["--allow-ask", "--allow-install", "--allow-setup"], { env, home });
+    const r = await call("POST", "/api/agents/drafts", { space: "default" });
+    expect(r.status).toBe(201);
+    ({ id, session } = r.body);
+    // Once the agent has asked its first question: the server looks for a draft at the end of each of its turns.
+    for (const end = Date.now() + 30000; (await call("GET", `/api/sessions/${encodeURIComponent(session)}`)).body.session.state;) {
+      if (Date.now() > end) throw new Error("the opening turn did not end");
+      await new Promise(x => setTimeout(x, 50));
+    }
+  }, 60000);
+  afterAll(async () => { await srv?.stop(); hub?.close(); });
+
+  it("opens a conversation in which the agent speaks first", async () => {
+    const d = (await call("GET", `/api/agents/drafts/${id}`)).body;
+    expect(d).toMatchObject({ id, space: "default", state: "talking", draft: null, skills: [] });
+    const s = await call("GET", `/api/sessions/${encodeURIComponent(d.session)}`);
+    expect(s.body.session.title).toBe("Créer un agent");
+    expect(s.body.items.map((i: any) => i.kind)).not.toContain("owner");
+  });
+
+  it("refuses a name that does not exist, and shows where a file stops being JSON", async () => {
+    expect((await call("GET", `/api/agents/drafts/${id}`)).body.looked).toMatchObject([{ what: "agents" }]);
+    expect(await wrote({ ...DRAFT(), from: "zen-master" })).toMatch(/^Your draft is NOT kept[^]*from: "zen-master" is not an agent of the list/);
+    expect(await wrote('{\n "name": "Guide"\n "role": "x"\n}')).toMatch(/NOT kept[^]*not JSON[^]*It stops here:\n "name": "Guide"\n/);
+    expect(await wrote({ ...DRAFT(), skills: ["@ann/breath"] })).toContain("is not a skill Alta listed");
+    expect((await call("GET", `/api/agents/drafts/${id}`)).body.draft).toBeNull();
+  });
+
+  it("words to search: only the public skills that are text, found clean, and the very file that was checked", async () => {
+    const f = await wrote({ ...DRAFT(), search: "breath" });
+    expect(f).toMatch(/^Your draft is kept[^]*1 can be added[^]*- @ann\/breath, version/);
+    const none = await wrote({ ...DRAFT(), search: "scripted" });
+    expect(none).toContain("nothing that can be added. 1 more set aside");
+    for (const s of ["doubtful", "swapped", "nothing-here"]) expect(await wrote({ ...DRAFT(), search: s })).toContain("nothing that can be added");
+    expect(await wrote({ ...DRAFT(), skills: ["@ann/scripted"] })).toContain("is not a skill Alta listed");
+    expect((await call("GET", `/api/agents/drafts/${id}`)).body.draft).not.toHaveProperty("search");
+  });
+
+  it("kept after the agent's answer, the page reads it in words; the books of a skill to make are said beside it", async () => {
+    const file = join(home, ".local/share/alta/agent-drafts", `${id}.json`);
+    writeFileSync(file, JSON.stringify({ ...DRAFT(), from: "spirit-guide", skills: ["spirit-guide/yoga", "@ann/breath", { from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider des méditations" }] }));
+    expect((await call("POST", `/api/sessions/${encodeURIComponent(session)}/send`, { text: "Oui." })).status).toBe(202);
+    for (const end = Date.now() + 15000; existsSync(file) && Date.now() < end;) await new Promise(x => setTimeout(x, 100));
+    const d = (await call("GET", `/api/agents/drafts/${id}`)).body;
+    expect(d).toMatchObject({ state: "ready", draft: { name: "Guide spirituel", from: { id: "spirit-guide" } } });
+    expect(d.skills.slice(-3).map((s: any) => s.origin)).toEqual(["alta", "public", "sources"]);
+    expect((await call("GET", "/api/agents/drafts?space=default")).body.drafts).toMatchObject([{ id, name: "Guide spirituel" }]);
+    const books = join(home, "Livres"); mkdirSync(books);
+    const at = `/api/agents/drafts/${id}/sources`;
+    expect((await call("POST", at, { subject: "Méditation", folder: "~/Livres" })).body.skills.at(-1).sources).toMatchObject({ folder: books });
+    expect((await call("POST", at, { subject: "Méditation", folder: "~/Absent" })).body.reason).toBe("NoFolder");
+    expect((await call("POST", at, { subject: "Someone", folder: "~/Livres" })).status).toBe(400);
+  });
+
+  it("the button makes a chart of the owner's own and installs it", async () => {
+    const r = await call("POST", `/api/agents/drafts/${id}/create`, {});
+    expect(r.body).toMatchObject({ chart: "guide-spirituel", state: "creating" });
+    let d: any;
+    for (const end = Date.now() + 40000; Date.now() < end; await new Promise(x => setTimeout(x, 300))) { d = (await call("GET", `/api/agents/drafts/${id}`)).body; if (d.state !== "creating") break; }
+    const own = join(home, ".local/share/alta/charts/local/guide-spirituel");
+    expect(existsSync(join(own, "skills/breath/SKILL.md"))).toBe(true);
+    expect(readFileSync(join(own, "agents/guide-spirituel/BASE-SOUL.md"), "utf8")).toContain("spirit guide");
+    expect(d).toMatchObject({ chart: "guide-spirituel", state: "created" });
+    expect(calls(home).some(c => c.bin === "openclaw" && c.argv.join(" ").includes("guide-spirituel"))).toBe(true);
+    expect(await wrote(DRAFT())).toBe("nothing\n");
+  }, 60000);
+
+  it("without the right to talk or to install, nothing starts", async () => {
+    const e = sandboxEnv(), s = await launchServer([], { env: e });
+    try {
+      const r = await fetch(`${s.base}/api/agents/drafts`, { method: "POST", headers: { "X-Alta-Token": "test-token", Origin: s.base, "Content-Type": "application/json" }, body: "{}" });
+      expect(r.status).toBe(403);
+    } finally { await s.stop(); }
+  });
+});

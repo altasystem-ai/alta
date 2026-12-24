@@ -10,7 +10,7 @@ outline: [2,3]
 
 A conversation the engine opens with an agent, for a purpose: the agent speaks first, learns what it is told to learn, and writes a draft in the file it is given. After each of its answers the engine looks for that draft, checks it itself, keeps it or not, and gives the agent the outcome in a turn of its own: what an agent says it saved is no proof, and it needs nothing but its file tools. Two things use it: the personalisation of an installed chart (its result is the chart's preferences, core/charts/personalize.ts), and whatever else is settled by talking instead of by a form. The server opens it (`begin`, server/sessions/store.mjs) with the context written here. Pure: the words only.
 
-**Standards that cite this file**: No standard page cites this file yet.
+**Standards that cite this file**: [alta.agent-draft/0.1: an agent made by talking](/reference/advanced/specs/alta-agent-draft-0.1)
 
 ## Exports
 
@@ -24,6 +24,8 @@ interface Goal {
   about: string;
   /** What the first message says before it asks. */
   first: string;
+  /** How it asks after that; absent: two or three short questions at most. */
+  asks?: string;
   /** What happens without an answer. */
   unanswered: string;
   /** The file the draft is written to. */
