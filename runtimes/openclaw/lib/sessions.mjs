@@ -72,12 +72,22 @@ export function replayed(u, key) {
   return u;
 }
 
+// What the bridge puts before the reason of a turn that failed, in an agent's text of its own (src/acp/translator.ts,
+// `emitInterruption`), also when it replays one: the turn itself ends with `end_turn`.
+const INTERRUPTION = "[OpenClaw interruption] ";
+/** The reason of a turn that failed, when this update says one (pure). */
+export function interruption(u) {
+  const text = u?.sessionUpdate === "agent_message_chunk" ? u.content?.text : undefined;
+  return typeof text === "string" && text.startsWith(INTERRUPTION) ? text.slice(INTERRUPTION.length).trim() : undefined;
+}
+
 const S = acpSessions({
   client: { name: "alta", version: String(manifest.adapter ?? "0.0.0") },
   // The program is the fake one under the sandbox (lib/oc.mjs `program`).
   start: () => ({ program: program(), args: [...ACP_ARGS], cwd: HOME, env: childEnv({ NO_COLOR: "1", OPENCLAW_HIDE_BANNER: "1", OPENCLAW_SUPPRESS_NOTES: "1" }) }),
   fresh: agent => { const id = newKey(agent); return { params: { _meta: { sessionKey: id } }, id }; },
   stored: key => ({ agent: agentOfKey(key), acp: key }),
+  stopped: interruption,
   update: (u, { id, replay }) => untitled(replay ? replayed(u, id) : u, id),
 });
 export const { create, load, prompt, mode, cancel, close, heldCount, closeAll } = S;

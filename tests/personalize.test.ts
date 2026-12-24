@@ -184,6 +184,14 @@ describe("one installed on the fake runtime", () => {
     await PZ.openWaiting();
     await until(() => mark().ok === true);
     expect(mark()).toMatchObject({ session, tries: 2 });
+    // The account was at its limit: nothing before it ends, then asked again, and that try does not count.
+    writeFileSync(file, JSON.stringify({ [key]: { ...all[key], ok: false, tries: 5, at: "2026-12-20T08:00:00Z", until: new Date(Date.now() + 60_000).toISOString() } }));
+    await PZ.openWaiting();
+    expect(mark().ok).toBe(false);
+    writeFileSync(file, JSON.stringify({ [key]: { ...all[key], ok: false, tries: 5, at: "2026-12-20T08:00:00Z", until: "2026-12-20T09:00:00Z" } }));
+    await PZ.openWaiting();
+    await until(() => mark().ok === true);
+    expect(mark()).toMatchObject({ session, tries: 5 });
     writeFileSync(file, JSON.stringify({ [key]: { ...all[key], ok: false, tries: 5, at: "2026-12-20T08:00:00Z" } }));
     await PZ.openWaiting();
     expect(mark().ok).toBe(false);   // enough: the page's button still opens it

@@ -216,7 +216,11 @@ describe("the adapter openclaw speaks ACP with `openclaw acp` (runtimes/openclaw
   });
 
   it("a program that ends mid-turn ends the turn with its own words", async () => {
-    await rt.call("openclaw", "session.load", { session: "agent:main:main", cwd: HOME }, "apply", {});
+    const ups: any[] = [];
+    await rt.call("openclaw", "session.load", { session: "agent:main:main", cwd: HOME }, "apply", { update: (u: any) => ups.push(u) });
+    // The account at its limit: the bridge says it as the agent's words; here it is an error, with when it ends, and no text.
+    expect(await rt.call("openclaw", "session.prompt", { session: "agent:main:main", text: "usage-limit" }, "apply")).toMatchObject({ code: "LimitReached", error: expect.stringContaining("5-hour limit"), until: expect.stringMatching(/T20:11:/) });
+    expect(JSON.stringify(ups)).not.toContain("interruption");
     expect(await rt.call("openclaw", "session.prompt", { session: "agent:main:main", text: "crash now" }, "apply")).toMatchObject({ code: "SessionClosed", error: expect.stringContaining("gateway closed") });
     expect(OC.heldCount()).toBe(0);
   });

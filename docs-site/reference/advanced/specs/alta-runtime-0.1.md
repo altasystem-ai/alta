@@ -675,7 +675,10 @@ Rules every adapter follows:
   owner's next text and sends it when the turn ends.
 - **Errors** are `{ error, code }`, `error` one line in the runtime's own words: `BadInput`; `SessionClosed` (the
   session is not held, or its program ended: the server opens it again with `session.load` before the next turn);
-  `TurnRuns`; `RuntimeRefused` (the runtime answered an error); `RuntimeSilent` (it did not answer in time).
+  `TurnRuns`; `RuntimeRefused` (the runtime answered an error); `RuntimeSilent` (it did not answer in time);
+  `LimitReached` with `until` (ISO: the account the agent thinks with is at its limit, and when that ends). A runtime that
+  says a failed turn as words of the agent (OpenClaw: `[OpenClaw interruption] <why>`, then `end_turn`) is read as this
+  error: those words are never handed on, live or replayed.
 - **Nothing of a text is logged** by an adapter, and no session id, title or text goes in an argv.
 
 What the server makes of ACP for a page ([`core/sessions/session.ts`](/reference/advanced/core-api/sessions-session), `reduceUpdate`, `askOf`, `modesOf`):

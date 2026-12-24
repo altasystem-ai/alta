@@ -1655,7 +1655,7 @@ alta-output back <chart> [--space <id>]            what was kept before the last
 - opens the conversation when the release is Ready for the first time, by itself and once, through the session verbs
   of the runtime ([alta-runtime-0.1](alta-runtime-0.1.md) §3.5). It gives the agent the `about` text, the draft's
   file, what it may hold, what is kept and the owner's language; the agent writes first. When that first turn fails, it is tried again in the
-  same conversation, a few times;
+  same conversation, a few times (an account at its limit: once that ends, and that try does not count);
 - gives the agent, with each later text of the owner in that conversation, what is kept at that moment, read on the disk;
 - never waits for it: no step of the install plan, no proof and no condition depends on the conversation or on an answer;
 - puts before the message of **each automation of the chart** the instruction to follow the preferences. An automation

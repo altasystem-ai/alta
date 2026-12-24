@@ -49,7 +49,9 @@ export interface SessionModes { current: string; available: { id: string; title:
 /** `GET /api/sessions`: one page of rows, the cursor of the next when there is one. */
 export interface SessionsPage { sessions: SessionRow[]; next?: string; support: "full" | "none" }
 /** `GET /api/sessions/<id>`. */
-export interface SessionView { session: SessionRow; items: SessionItem[]; plan?: SessionPlanEntry[]; ask?: SessionAsk; modes?: SessionModes }
+export interface SessionView { session: SessionRow; items: SessionItem[]; plan?: SessionPlanEntry[]; ask?: SessionAsk; modes?: SessionModes; failed?: SessionFailed }
+/** Why the last turn failed, in the runtime's own words; `until`: the account is at its limit, and when that ends (ISO). */
+export interface SessionFailed { error: string; until?: string }
 /** One event of the live stream, with its name. */
 export type SessionEvent =
   | { event: "item"; item: SessionItem }
@@ -58,7 +60,7 @@ export type SessionEvent =
   | { event: "ask"; ask: SessionAsk | null }
   | { event: "modes"; modes: SessionModes }
   | { event: "state"; state: SessionState | null; title?: string }
-  | { event: "error"; error: string };
+  | ({ event: "error" } & SessionFailed);
 /** `GET /api/sessions/<id>/changes`: `branch` null when the folder is not a git repository. */
 export interface SessionChanges { branch: string | null; files: { path: string; added: number; removed: number }[]; patch?: string }
 
@@ -225,11 +227,11 @@ export function sessionsSourceOver(transport: Transport, o: { token?: () => stri
 /** One session as the page shows it: what was read, with the stream's events applied. */
 export interface SessionLive {
   session: SessionRow; items: SessionItem[]; plan?: SessionPlanEntry[]; ask?: SessionAsk; modes?: SessionModes;
-  /** The runtime's own words when a turn failed (the stream's `error`), until the next turn. */
-  error?: string;
+  /** Why the last turn failed, until the next one. */
+  failed?: SessionFailed;
 }
 export const sessionLive = (v: SessionView): SessionLive => ({
-  session: v.session, items: v.items, ...(v.plan ? { plan: v.plan } : {}), ...(v.ask ? { ask: v.ask } : {}), ...(v.modes ? { modes: v.modes } : {}),
+  session: v.session, items: v.items, ...(v.plan ? { plan: v.plan } : {}), ...(v.ask ? { ask: v.ask } : {}), ...(v.modes ? { modes: v.modes } : {}), ...(v.failed ? { failed: v.failed } : {}),
 });
 
 const without = <T extends object, K extends keyof T>(o: T, k: K): T => { const c = { ...o }; delete c[k]; return c; };
@@ -252,10 +254,10 @@ export function sessionReduce(s: SessionLive, e: SessionEvent): SessionLive {
     case "modes": return { ...s, modes: e.modes };
     case "state": {
       const session = { ...(e.state ? { ...s.session, state: e.state } : without(s.session, "state")), ...(e.title ? { title: e.title } : {}) };
-      // A turn that starts leaves the last turn's error behind.
-      return e.state === "running" ? { ...without(s, "error"), session } : { ...s, session };
+      // A turn that starts leaves the last turn's failure behind.
+      return e.state === "running" ? { ...without(s, "failed"), session } : { ...s, session };
     }
-    case "error": return { ...s, error: e.error };
+    case "error": return { ...s, failed: { error: e.error, ...(e.until ? { until: e.until } : {}) } };
     default: return s;
   }
 }
