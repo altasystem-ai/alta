@@ -2,13 +2,14 @@
 
 alta-library page <https url> --slug S [--title T] [--author A] [--min-words N] [--force] [--dry-run]
 1. Opens the page once, as anyone would: no account, no cookie. A page behind a subscription is said (REASON), never
-   opened another way; so is a page with almost no text of its own (under --min-words, default 200).
+   opened another way. A page with almost no text of its own (under --min-words, default 200) that is the contents of
+   a guide leads to its parts: the pages it links to under its own address, ten at most, in its order.
 2. Keeps the article: its headings, paragraphs, lists, tables and code, without the menus around it. A picture is
    only known by its description.
 3. Writes it in books/<slug>/chapters/, cut at its own headings when it is long, and _sources/<slug>/source.json.
 Exit 0 ok, 1 error, 2 the page cannot be read (REASON says why)."""
 import datetime, ipaddress, json, os, re, socket, ssl, sys, urllib.error, urllib.request
-from urllib.parse import urljoin
+from urllib.parse import urldefrag, urljoin
 
 from library_fetch.channels.base import UA
 
@@ -17,6 +18,7 @@ from alta_library.paths import LIBRARY
 
 MAX_BYTES = 10 * 1024 * 1024
 PART_WORDS = 1200
+MAX_PARTS = 10
 BLOCKS = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "pre", "blockquote", "tr", "dt", "dd", "figcaption", "img"]
 AROUND = ["script", "style", "noscript", "template", "nav", "footer", "aside", "form", "button", "svg", "iframe", "dialog"]
 
@@ -101,6 +103,20 @@ def article(body):
     return [(h, "\n\n".join(t)) for h, t in parts if t]
 
 
+def parts_under(url, body):
+    """The pages a contents page links to under its own address, in its order."""
+    from bs4 import BeautifulSoup
+    base = url.split("?")[0].split("#")[0]
+    base, out = base[: base.rindex("/") + 1], []
+    if base.count("/") < 4:
+        return []   # the front page of a site is not a guide
+    for a in BeautifulSoup(body, "html.parser").find_all("a", href=True):
+        to = urldefrag(urljoin(url, a["href"]))[0]
+        if to.startswith(base) and to not in (url, base, *out) and public_url(to):
+            out.append(to)
+    return out if len(out) <= MAX_PARTS else []   # more than that is a site, not a guide
+
+
 def grouped(sections):
     """Sections joined until each part is worth a file; a part is named after its first heading."""
     out = []
@@ -132,7 +148,15 @@ def main(argv):
         print(f"OK dry run: would keep {url} in books/{slug}/"); print("END"); return 0
     try:
         final, body = opened(url)
-        parts = grouped(article(body))
+        sections, more = article(body), []
+        if sum(len(t.split()) for _, t in sections) < int(opts.get("min-words") or 200):
+            for to in parts_under(final, body):
+                try:
+                    sections += article(opened(to)[1])
+                    more.append(to)
+                except Unread as e:
+                    print(f"WARN {to}: {e}")
+        parts = grouped(sections)
         total = sum(len(t.split()) for _, t in parts)
         if total < int(opts.get("min-words") or 200):
             raise Unread(f"almost no text on the page ({total} words)")
@@ -155,7 +179,7 @@ def main(argv):
                 "| # | Title | Cite as | File | Words | wc -w |\n|---|---|---|---|---|---|\n" + "\n".join(rows) + "\n")
     os.makedirs(source, exist_ok=True)
     with open(os.path.join(source, "source.json"), "w", encoding="utf-8") as f:
-        json.dump({"slug": slug, "channel": "page", "origin": final, "title": title, "author": opts.get("author") or "",
+        json.dump({"slug": slug, "channel": "page", "origin": final, **({"parts": more} if more else {}), "title": title, "author": opts.get("author") or "",
                    "date": datetime.date.today().isoformat(), "licence": "public page, kept for this machine's notes only",
                    "format": "page"}, f, ensure_ascii=False, indent=2)
     print(f"OK {slug} | {len(parts)} parts | {total} words | books/{slug}/chapters/INDEX.md")
