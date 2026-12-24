@@ -14,6 +14,8 @@ import { ocJson } from "./oc.mjs";
 const HUB = process.env.ALTA_SANDBOX === "1" && process.env.ALTA_CLAWHUB || "https://clawhub.ai";
 const MAX_FOUND = 8, MAX_FILES = 40, MAX_BYTES = 512 * 1024;
 const TEXT = /\.(md|txt|json|ya?ml|csv)$/i;
+/** A file inside the skill's own folder: its path is written on this machine later on. */
+const INSIDE = p => /^[^/\\\0]+(\/[^/\\\0]+)*$/.test(p) && !p.split("/").some(s => s === "." || s === "..") && !/^[a-z]:/i.test(p);
 const line = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
 export async function find(i) {
@@ -36,6 +38,7 @@ export async function read(i) {
   // The command answers what it found also when its own decision is "fail": only an answer with no version is none.
   if (typeof v?.version !== "string") return { error: `ClawHub did not say what ${ref} is`, code: "Unreachable" };
   const listed = (Array.isArray(v.artifact?.files) ? v.artifact.files : []).filter(f => typeof f?.path === "string");
+  if (!listed.every(f => INSIDE(f.path))) return { error: `${ref} names a file outside its own folder`, code: "Refused" };
   const out = { ref, version: v.version, by: line(v.publisherDisplayName ?? ref.slice(1).split("/")[0], 80), page: `${HUB}/${ref.slice(1)}`,
     check: { ok: v.decision === "pass" && v.security?.status === "clean", words: line(v.security?.summary, 400) },
     files: listed.map(f => f.path).slice(0, 200) };
@@ -48,6 +51,7 @@ export async function read(i) {
     try {
       const a = await fetch(`${HUB}/api/v1/skills/${slug}/file?${new URLSearchParams({ path: f.path, owner, version: v.version })}`, { signal: AbortSignal.timeout(20000) });
       if (!a.ok) throw new Error(String(a.status));
+      if (Number(a.headers.get("content-length")) > MAX_BYTES) return out;
       body = Buffer.from(await a.arrayBuffer());
     } catch { return { error: `ClawHub did not give ${f.path} of ${ref}`, code: "Unreachable" }; }
     if ((bytes += body.length) > MAX_BYTES) return out;

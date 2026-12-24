@@ -3,6 +3,7 @@
 // into an Agent Chart of the owner's own, which is then checked and installed like any chart. The agent never writes a
 // chart, and never names an agent or a skill Alta did not list to it. Pure: the format, its rules, the chart it makes.
 
+import { safePath } from "../charts/chart";
 import { SKILL_FILE, skillFront } from "../skills/store";
 
 export const DRAFT_SCHEMA = "alta.agent-draft/0.1";
@@ -193,7 +194,7 @@ const q = (s: string) => JSON.stringify(s);
 /** The files of the owner's own chart, made from a draft that has no problem. */
 export function chartFiles(d: AgentDraft, a: { id: string; version?: string; material: Material }): ChartFile[] {
   const { id, material: m } = a, channel = !!d.tasks?.length && d.deliver !== "alta";
-  const files: ChartFile[] = [], add = (path: string, content: string) => files.push({ path, content });
+  const files: ChartFile[] = [], add = (path: string, content: string) => { if (!safePath(path)) throw new Error(`${path}: a file outside the chart`); files.push({ path, content }); };
   const given = (d.skills ?? []).filter((s): s is string | WrittenSkill => !isMade(s));
   const skills = given.map(s => {
     const slug = slugOfSkill(s);
