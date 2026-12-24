@@ -39,7 +39,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   it("nothing done: the chart's consent is current, the film is not there; the generated steps carry the guide's words", () => {
     const v = journey(GUIDE, answer(), {});
     expect(v.steps.map(s => `${s.beat}/${s.step}`)).toEqual([
-      "wake/consent", "wake/part-base", "wake/value-agent", "wake/part-machine", "wake/need-mind", "wake/signin-need-claude", "wake/part-bind-need-mind",
+      "wake/consent", "wake/value-agent", "wake/part-base", "wake/part-machine", "wake/need-mind", "wake/signin-need-claude", "wake/part-bind-need-mind",
       "wake/part-mind", "wake/value-name", "wake/part-main", ...SETTLE.map(x => `settle/${x}`),
       "voice/consent", "voice/part-model", "voice/part-connect",
     ]);
@@ -56,7 +56,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   it("a need picked brings its provider's steps (the server renders them), checks that pass are done, the current step moves on", () => {
     const checks = { ...CONSENT, ...pass({ type: "bin", name: "python3.13" }), ...pass({ type: "part", id: "machine" }), ...pass({ type: "chart", id: OS, value: "agent" }), ...pass({ type: "chart", id: OS, need: "mind" }) };
     const v = journey(GUIDE, answer(checks, local, { picked: { mind: "codex" } }), {});
-    expect(ids(v, "done")).toEqual(["consent", "part-base", "value-agent", "part-machine", "need-mind"]);
+    expect(ids(v, "done")).toEqual(["consent", "value-agent", "part-base", "part-machine", "need-mind"]);
     expect(v.current?.step).toBe("signin-need-codex");
     expect(v.current?.kind).toBe("signin");
     expect(v.steps.map(s => s.step)).not.toContain("signin-need-claude");
@@ -150,7 +150,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
     const checks = { ...CONSENT, ...pass({ type: "chart", id: OS, need: "mind" }) };
     const v = journey(GUIDE, answer(checks, local, { picked: { mind: "claude" } }), {});
     const steps = journeyChainSteps(v, "wake", "fr");
-    expect(steps.map(s => s.id)).toEqual(["consent", "part-base", "value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"]);
+    expect(steps.map(s => s.id)).toEqual(["consent", "value-agent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main"]);
     expect(steps.find(s => s.id === "consent")).toMatchObject({ kind: "consent", done: true, proof: "machine", release: { chart: OS, consent: true } });
     expect(steps.find(s => s.id === "need-mind")).toMatchObject({ kind: "value", done: true, value: "Un abonnement Claude", answer: "claude", proof: "machine", release: { chart: OS, need: "mind" }, change: true });
     expect(steps.find(s => s.id === "value-name")).toMatchObject({ kind: "value", release: { chart: OS, value: "name" }, title: { en: "Name your assistant" } });
@@ -298,7 +298,7 @@ describe("the journey store", () => {
     const shipped = [OS, "local-transcription"];
     const v = journey(GUIDE, answer(), {}, { shipped });
     expect(v.steps.map(x => x.step)).not.toContain("consent");
-    expect([v.current?.step, v.total, v.agree]).toEqual(["part-base", 16, []]);
+    expect([v.current?.step, v.total, v.agree]).toEqual(["value-agent", 16, []]);
     expect(v.steps.find(x => x.step === "part-memory")?.after).toEqual([expect.objectContaining({ en: expect.not.stringContaining("asks for") })]);
     // Another chart's consent stays: only those named in code are left out.
     expect(journey(GUIDE, answer(), {}, { shipped: ["other"] }).current?.step).toBe("consent");

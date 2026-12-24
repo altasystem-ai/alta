@@ -78,11 +78,14 @@ another instance. `project.*` and `phone.*` are not mapped. A space's group (`bi
 `channel.group`) is refused.
 
 `provides`: mind `claude` (Hermes reads Claude Code's own sign-in; a key from the run's secrets goes to the profile's
-.env), `codex` (Hermes' sign-in or Codex CLI's), `local`; channel `telegram`; browser `agent-chrome` (headed, its own
+.env), `codex` (Hermes' sign-in or Codex CLI's); channel `telegram`; browser `agent-chrome` (headed, its own
 persistent profile) and `vm-chromium` (headless). `owner-chrome` is not offered: Hermes' `use_real_profile` drives a
 copy of the owner's profile, not the owner's Chrome. `repairs`: `service.restart`, `runtime.recover` (both `hermes gateway
 restart` of a dead gateway only: its state file is there and names no live process; with no state file, or a live
 process in any state, they refuse and change nothing; never `--yes`), `automation.rerun`, `runtime.link` (Alta's plugin put back).
+
+`bind mind local` is answered too, for a server and a model the owner names, but `local` is not in `provides`: the models
+Alta proposes for a machine have a window under Hermes' 64K floor.
 
 ## Verbs
 

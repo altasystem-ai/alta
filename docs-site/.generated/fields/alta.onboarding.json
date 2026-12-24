@@ -588,6 +588,58 @@
      "description": "True: this machine has it already, nothing is downloaded."
     },
     {
+     "name": "questions.asks.off",
+     "anchor": "screens-questions-asks-off",
+     "depth": 2,
+     "type": "object[]",
+     "required": false,
+     "description": "Choices an earlier answer rules out: shown greyed, with the reason.",
+     "bounds": "at least 1 items",
+     "when": "when `machineIdeas` is `true`"
+    },
+    {
+     "name": "questions.asks.off.choice",
+     "anchor": "screens-questions-asks-off-choice",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The choice ruled out, by its id."
+    },
+    {
+     "name": "questions.asks.off.when",
+     "anchor": "screens-questions-asks-off-when",
+     "depth": 3,
+     "type": "object",
+     "required": true,
+     "description": "The earlier answer that rules it out."
+    },
+    {
+     "name": "questions.asks.off.when.step",
+     "anchor": "screens-questions-asks-off-when-step",
+     "depth": 4,
+     "type": "string",
+     "required": true,
+     "description": "The earlier question whose answer is read, `<beat>/<step>`.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "questions.asks.off.when.is",
+     "anchor": "screens-questions-asks-off-when-is",
+     "depth": 4,
+     "type": "string[]",
+     "required": true,
+     "description": "The answers that rule the choice out.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "questions.asks.off.why",
+     "anchor": "screens-questions-asks-off-why",
+     "depth": 3,
+     "type": "text",
+     "required": true,
+     "description": "Why it cannot be picked, in one sentence."
+    },
+    {
      "name": "install",
      "anchor": "screens-install",
      "depth": 0,

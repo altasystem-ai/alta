@@ -6,6 +6,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
+import { holds, withDefaults } from "../core/charts/values";
 import { sandboxEnv } from "./helpers/server";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -43,8 +44,10 @@ describe("a proof that cannot be read for 24 hours", () => {
     installAltaOs();
     mkdirSync(join(HOME, ".config/alta"), { recursive: true });
     writeFileSync(join(HOME, ".config/alta/system.toml"), `target = "${TARGET}"\n`);
-    // The chart's own alive proofs this release reads: a proof whose `when` does not hold for its bindings is left out.
-    const read = new Set((await import("../server/lib/charts.mjs" as any)).installedChart("alta-os").chart.proofs.alive.map((p: { id: string }) => p.id));
+    // The chart's own alive proofs this release reads: one whose `when` holds neither for its bindings nor for its
+    // answers (the chart's defaults here: another agent's proofs) is left out.
+    const chosen = withDefaults(JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")).values);
+    const read = new Set((await import("../server/lib/charts.mjs" as any)).installedChart("alta-os").chart.proofs.alive.filter((p: { when?: { value?: string } }) => !p.when?.value || holds(p.when as never, chosen)).map((p: { id: string }) => p.id));
     proofs = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")).proofs.alive.map((p: { id: string }) => p.id).filter((id: string) => read.has(id));
     expect(proofs).toContain("ollama-up");
     guard = await import("../server/charts/guard.mjs" as any);

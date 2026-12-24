@@ -79,7 +79,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`model.pull`](#model-pull) | Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run. | plan card | macos, linux | yes |
 | [`signin.refresh`](#signin-refresh) | Renews a tool's session with its own refresh command: same account, nothing typed. Only tools that have one. A repair a grant may run. | plan card | macos, linux | yes |
 | [`channel.reconnect`](#channel-reconnect) | Reconnects a chat channel with what it already holds. In the list, not in this version yet. | plan card | macos, linux | yes |
-| [`runtime.recover`](#runtime-recover) | Recovers the runtime when it is stuck (its adapter's own safety checks, else it changes nothing). A repair a grant may run; a runtime chart only. | plan card | macos, linux | yes |
+| [`runtime.recover`](#runtime-recover) | Recovers the runtime when it is stuck (its adapter's own safety checks, else it changes nothing). A repair a grant may run; a runtime chart or the system chart only. | plan card | macos, linux | yes |
 | [`instructions.restore`](#instructions-restore) | Puts the engine's rules back in the main agent's instructions file: a missing or differing block of the engine's templates, the file from the runtime's own template when absent; the previous text is copied first; a hand-written section or broken markers are left to a person. A repair a grant may run; the system chart only. | plan card | macos, linux | yes |
 | [`runtime.link`](#runtime-link) | Puts the engine's own plugin in the runtime, or its current version (its adapter does it, the runtime keeps running): the runtime then tells the engine what happens in it and holds the cap of messages between agents. A repair a grant may run; the system chart only. | plan card | macos, linux | yes |
 | [`runtime.rollback`](#runtime-rollback) | Puts the runtime back to the last version that worked, when it stopped answering after a new version (its adapter does it; data that version cannot read is replaced by the copy made while it worked, and kept aside). A repair a grant may run; the system chart or a runtime chart only. | plan card | macos, linux | yes |
@@ -1134,7 +1134,7 @@ Reconnects a chat channel with what it already holds. In the list, not in this v
 
 ## `runtime.recover` {#runtime-recover}
 
-Recovers the runtime when it is stuck (its adapter's own safety checks, else it changes nothing). A repair a grant may run; a runtime chart only.
+Recovers the runtime when it is stuck (its adapter's own safety checks, else it changes nothing). A repair a grant may run; a runtime chart or the system chart only.
 
 No argument: write `"args": {}`.
 

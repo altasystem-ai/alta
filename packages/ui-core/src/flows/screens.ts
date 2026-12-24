@@ -27,7 +27,7 @@ const find = (v: JourneyView, ref: string) => v.steps.find(s => refOfStep(s) ===
 const choicesOf = (s: JourneyStep) => (s.def.choices ?? []) as Choice[];
 export const fieldOf = (s: JourneyStep): FieldSpec | undefined => (choicesOf(s).length ? undefined : ((s.def.inputs ?? []) as FieldSpec[])[0]);
 
-export interface Asked { ask: ScreenAsk; step: JourneyStep; /** Drawn: a real choice, or a text. Else its one answer is given by itself. */ shown: boolean; only?: string }
+export interface Asked { ask: ScreenAsk; step: JourneyStep; /** Drawn: a real choice, or a text. Else its one answer is given by itself. */ shown: boolean; only?: string; /** The choices an earlier answer rules out, with the reason (`off`, RFC 0065). */ off?: Record<string, Text> }
 export interface AskedScreen { screen: QuestionScreen; asks: Asked[] }
 
 /** Is this question asked with these answers: no `when`, or the answer it waits for, itself asked (RFC 0058)? */
@@ -61,7 +61,7 @@ export function questionsOf(g: GuideScreens, v: JourneyView, host?: Host, answer
     const asks = screen.asks.flatMap((ask): Asked[] => {
       if (!broughtBy(g, ask.when, { ...seen, ...answers })) return [];
       const step = find(v, ask.step);
-      const asked = step && askedOf(ask, step, host), says = asked && proposed(asked, host);
+      const asked = step && askedOf(g, ask, step, { ...seen, ...answers }, host), says = asked && proposed(asked, host);
       if (says !== undefined) seen[ask.step] = says;
       return asked ? [asked] : [];
     });
@@ -69,14 +69,15 @@ export function questionsOf(g: GuideScreens, v: JourneyView, host?: Host, answer
   }).filter(x => x.asks.some(a => a.shown));
 }
 /** One question as this machine asks it, or undefined when its step has nothing to answer. */
-function askedOf(ask: ScreenAsk, step: JourneyStep, host?: Host): Asked | undefined {
+function askedOf(g: GuideScreens, ask: ScreenAsk, step: JourneyStep, answers: Readonly<Record<string, string>>, host?: Host): Asked | undefined {
   if (step.state === "skipped") return undefined;
   // A switch is drawn from the guide alone: its step may offer one choice until the answer that brings it is sent.
   if (ask.switch) return { ask, step, shown: true };
   const rows = choiceRows(choicesOf(step), host, undefined);
   if (!rows.length) return fieldOf(step) ? { ask, step, shown: true } : undefined;
-  const can = rows.filter(r => !r.off);
-  return { ask, step, shown: rows.length > 1, ...(can.length === 1 ? { only: can[0].choice.id } : {}) };
+  const no = (ask.off ?? []).filter(x => broughtBy(g, x.when, answers));
+  const can = rows.filter(r => !r.off && !no.some(x => x.choice === r.choice.id));
+  return { ask, step, shown: rows.length > 1, ...(no.length ? { off: Object.fromEntries(no.map(x => [x.choice, x.why])) } : {}), ...(can.length === 1 ? { only: can[0].choice.id } : {}) };
 }
 
 /**
@@ -91,11 +92,11 @@ const switchAnswer = (sw: NonNullable<ScreenAsk["switch"]>, s: JourneyStep): str
 /** What a question proposes before anyone answers: the kept answer, the recommended choice, the field's own default, the first idea. */
 export function proposed(a: Asked, host?: Host): string | undefined {
   if (a.ask.switch) return switchAnswer(a.ask.switch, a.step);
-  if (a.step.answer !== undefined) return a.step.answer;
+  if (a.step.answer !== undefined && !a.off?.[a.step.answer]) return a.step.answer;
   if (a.only) return a.only;
   const f = fieldOf(a.step);
   if (f) return f.default !== undefined && f.default !== "" ? String(f.default) : a.ask.ideas?.[0];
-  const can = choiceRows(choicesOf(a.step), host, undefined).filter(r => !r.off);
+  const can = choiceRows(choicesOf(a.step), host, undefined).filter(r => !r.off && !a.off?.[r.choice.id]);
   return (can.find(r => r.choice.recommended) ?? can[0])?.choice.id;
 }
 

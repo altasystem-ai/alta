@@ -24,7 +24,7 @@ const HAVE_RUNTIME = { "runtime-openclaw": "0.1.0" };
 
 // The order of RFC 0003 §3 for alta-os, as the RFC writes it: the main agent's name right after the part mind
 // (`value-name`, `part-main`); the owner's name before `part-agents`, then the short name made from it (RFC 0018).
-const RFC_ORDER = ["consent", "part-base", "value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main",
+const RFC_ORDER = ["consent", "value-agent", "part-base", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main",
   "value-apps", "value-remote", "part-tools", "need-embeddings", "need-rerank", "need-database", "value-memory", "part-memory", "need-channel", "value-display-name", "value-slug", "part-agents", "part-map", "part-modules", "need-alert", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
 const expected = (c: Chart, drop: string[] = []) => {
   return RFC_ORDER.filter(id => !drop.includes(id) && (id.startsWith("value-") ? Object.hasOwn(c.values ?? {}, id.slice(6)) : id === "part-main" ? !!(c as any).main : true));
@@ -38,7 +38,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
     expect(c.support.platforms.map(p => p.os)).toEqual(["macos", "linux"]);
     expect(c.support.hosted).toBe("ok");
     expect(c.parts.find(p => p.id === "base")!.host).toBe("local");
-    expect(c.parts.find(p => p.id === "mind")!.requires).toEqual(["machine", "need:mind"]);
+    expect(c.parts.find(p => p.id === "mind")!.requires).toEqual(["machine", "hermes", "need:mind"]);
     expect(c.proofs.ready[0]).toEqual({ type: "part", id: "mind" });
     expect((c.needs as any).channel).toEqual({ accept: ["inbox", "telegram", "whatsapp", "slack", "discord"], prefer: ["inbox"] });
   });
@@ -49,16 +49,27 @@ describe("alta-os: the generated install of RFC 0003", () => {
 
   it("the main agent's name: value-name right before part-main, right after part-mind, on the Mac and on the hosted host", () => {
     const tail = ["value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
-    const mid = ["value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "value-apps", "value-remote", "part-tools", "need-embeddings", "need-rerank", "need-database", "value-memory", "part-memory",
+    const mid = ["part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "value-apps", "value-remote", "part-tools", "need-embeddings", "need-rerank", "need-database", "value-memory", "part-memory",
       "need-channel", "value-display-name", "value-slug", "part-agents", "part-map", "part-modules", "need-alert", ...tail];
-    expect(ids(os(), { host: REF_HOSTS.local, installed: HAVE_RUNTIME })).toEqual(["consent", "part-base", ...mid]);
-    for (const h of ["hosted-free", "hosted-paid"] as const) expect(ids(os(), { host: REF_HOSTS[h], installed: HAVE_RUNTIME }), h).toEqual(["consent", ...mid]);
+    expect(ids(os(), { host: REF_HOSTS.local, installed: HAVE_RUNTIME })).toEqual(["consent", "value-agent", "part-base", ...mid]);
+    for (const h of ["hosted-free", "hosted-paid"] as const) expect(ids(os(), { host: REF_HOSTS[h], installed: HAVE_RUNTIME }), h).toEqual(["consent", "value-agent", ...mid]);
   });
 
-  it("a fresh Mac: the runtime chart is required right after the consent (known limit: the part machine writes its release)", () => {
+  it("a fresh Mac: the runtime chart of the agent chosen is required first (known limit: the part machine writes its release)", () => {
     const got = ids(os(), { host: REF_HOSTS.local });
-    expect(got.slice(0, 3)).toEqual(["consent", "requires-runtime-openclaw", "part-base"]);
+    expect(got.slice(0, 4)).toEqual(["consent", "value-agent", "requires-runtime-openclaw", "part-base"]);
     expect(got.filter(id => id !== "requires-runtime-openclaw")).toEqual(expected(os()));
+  });
+
+  it("Hermes chosen: its own chart is required, its install comes before the mind, no team and no OpenClaw step", () => {
+    const o = { host: REF_HOSTS.local, installed: { "runtime-hermes": "0.1.0" }, values: { agent: "hermes" } };
+    const got = ids(os(), o);
+    expect(ids(os(), { host: REF_HOSTS.local, values: { agent: "hermes" } })).toContain("requires-runtime-hermes");
+    expect(got).toEqual(RFC_ORDER.flatMap(id => id === "part-machine" ? [id, "part-hermes"] : id === "part-agents" ? ["part-rules"] : ["part-modules", "need-channel"].includes(id) ? [] : id === "part-map" ? [id, "need-channel"] : [id]));
+    expect(step(os(), "part-hermes", o).run).toEqual({ do: "runtime.install", args: { runtime: "hermes" } });
+    const x = expandChart(os(), bind(os(), {}, REF_HOSTS.local));
+    expect(x.proofs.alive!.filter(a => (a.when as any)?.is?.includes("hermes")).map(a => [a.id, a.repair])).toEqual([
+      ["hermes-up", ["restart-hermes"]], ["hermes-instructions", ["restore-instructions"]], ["hermes-link", ["link-hermes"]]]);
   });
 
   for (const h of ["hosted-free", "hosted-paid"] as const) it(`${h}: everything but base (its image has the base programs)`, () => {
@@ -110,8 +121,8 @@ describe("alta-os: the generated install of RFC 0003", () => {
   it("the bind into the runtime waits for the part that installs the runtime, then its sign-in", () => {
     const c = os();
     const x = expandChart(c, bind(c, {}, REF_HOSTS.local));
-    expect(x.parts.find(p => p.id === "bind-need-mind")!.requires).toEqual(["signin:need-claude", "machine"]);
-    expect(x.parts.find(p => p.id === "mind")!.requires).toEqual(["machine", "bind-need-mind"]);
+    expect(x.parts.find(p => p.id === "bind-need-mind")!.requires).toEqual(["signin:need-claude", "machine", "hermes"]);
+    expect(x.parts.find(p => p.id === "mind")!.requires).toEqual(["machine", "hermes", "bind-need-mind"]);
   });
 
   it("with the values the engine detects (from) and the slug the part agents reads: value steps in their place, answered ones say change", () => {

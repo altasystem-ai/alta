@@ -44,7 +44,7 @@ Runtime {
   hosts: { platforms: Platform[], hosted: "ok" | "no" }    where it runs: the `Support` of platform.md
   local: boolean                        true: it runs on the machine and needs no online service of its own
   capabilities: { <capability>: "native" | "assisted" | "none" }   every capability of the closed list, none left out
-  provides: { mind: string[], channel: string[], browser: string[] }   providers of alta-chart §4a it can use
+  provides: { mind: string[], channel: string[], browser: string[] }   providers of alta-chart §4a Alta proposes with it
   repairs: RepairKind[]                 the repair kinds it carries out (alta-chart §13)
   tools: {                              how it gives the Alta tools (section 6)
     map: { <Alta tool>: Unit | Unit[] } the runtime's own units that give each tool; a tool left out: the runtime has none
@@ -97,6 +97,10 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 
 Levels: `native`, the runtime does it itself; `assisted`, the adapter does it for the runtime (a job of the guard loop
 that fires an automation, a file the adapter keeps in step); `none`, it cannot.
+
+A need is only ever bound to a provider the machine's runtime `provides` (alta-chart §4a, rule 1): a channel or a browser it
+does not is not proposed, a mind it does not is greyed. A provider that never goes through the runtime (the local inbox, a
+database, the search of the memory) is always proposed.
 
 ### 2.2 The adapter `openclaw` (today)
 
@@ -1027,7 +1031,8 @@ brief will run on OpenClaw" / « Point du matin tournera sur OpenClaw ».
    `requires.runtime.<id>` (alta-chart §7), and that `degrade` does not block (section 5.3).
 2. **None**: `Blocked`, reason `RuntimeLacks` (a runtime exists but lacks a capability; the sentence names it) or
    `RuntimeMissing` (no runtime fits at all).
-3. **The machine's runtime** (the one already installed, `owner.runtime`) is a candidate: bound, no question. When the
+3. **The machine's runtime** (the one already installed, `owner.runtime`; before that, the runtime whose chart the installed
+   system chart requires for the values chosen, `requires.charts` with `when`) is a candidate: bound, no question. When the
    machine has a runtime that is not a candidate, the chart is `Blocked` with that runtime's reason (`RuntimeLacks` when
    it lacks a capability, else `RuntimeMissing`): one runtime per target, a chart never brings a second one there.
 4. **Otherwise** the first by `prefer`, then by the registry's order; its runtime chart is installed first, as a
@@ -1224,7 +1229,8 @@ An adapter is delivered as a chart: `runtime-<id>`, kind `runtime`, origin `alta
 
 The release record (alta-chart §14) keeps `runtime: { id, version, adapter, target }`: the runtime bound, the version
 `detect` read at install, the adapter's version, and the target it is installed on (`local`). A release on several
-targets will keep one such record per target; its conditions are per target too. An upgrade, a rollback and the guard read it back. An adapter's new version
+targets will keep one such record per target; its conditions are per target too. The system chart whose value chooses the
+runtime (`requires.charts` with a `when`) is bound to it at that answer, before anything is installed. An upgrade, a rollback and the guard read it back. An adapter's new version
 that changes a capability from `native` to `none` makes the release `Blocked` (`RuntimeLacks`) or degraded at its next
 check, never silently.
 

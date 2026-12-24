@@ -6,10 +6,12 @@ three always agree on the file, the templates and the owner's values:
 
   workspace()                 the main workspace folder: ALTA_MAIN_WORKSPACE, else <runtime home>/workspace
   agents_file()               <workspace>/AGENTS.md
-  templates(engine)           [(module, path)] of every templates/main-workspace/*.md, sorted
+  templates(engine)           [(module, path)] of every templates/main-workspace/*.md, sorted; for a runtime with rules of
+                              its own (templates/main-workspace/<runtime>/), those instead
   owner_values(cfg, slug)     {"owner_name", "OWNER_NAME"}: system.toml display_name, else the owner slug capitalized
   runtime_template(name)      the runtime's own starter file (OpenClaw: docs/reference/templates/<name> of the installed
-                              openclaw package), without its YAML header; None when not found
+                              openclaw package), without its YAML header; None when not found. A runtime that ships none
+                              (Hermes) starts from a title
   check(engine, path)         {"file", "state", "blocks": [{module, state, detail}]} read only: the file's state is the
                               worst of its blocks (ok < drift < missing < unmarked < malformed), "absent" without file
   write(path, new, old, by)   writes new atomically; a file that existed keeps its mode and its previous text is copied
@@ -43,8 +45,10 @@ def agents_file():
 
 
 def templates(engine):
+    folder = os.path.join(engine, "templates", "main-workspace")
+    own = os.path.join(folder, RT.current())
     return [(os.path.splitext(os.path.basename(p))[0], p)
-            for p in sorted(glob.glob(os.path.join(engine, "templates", "main-workspace", "*.md")))]
+            for p in sorted(glob.glob(os.path.join(own if os.path.isdir(own) else folder, "*.md")))]
 
 
 def owner_values(cfg, slug=None):
@@ -61,6 +65,8 @@ def runtime_template(name):
     """OpenClaw's own starter file `name` (docs/reference/templates/<name> of the installed openclaw package, the file it
     seeds a new workspace with), without its YAML header; None when it is not found. ALTA_OPENCLAW_TEMPLATES names
     the templates folder instead (tests). The command is looked for on PATH, then in the runtime's own bin folders."""
+    if RT.current() != RT.DEFAULT:
+        return f"# {name}\n"
     folder = os.environ.get("ALTA_OPENCLAW_TEMPLATES")
     if not folder:
         b = runtime_bin()

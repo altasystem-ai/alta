@@ -115,7 +115,9 @@ interface ScreenAsk { step: StepRef; /** A line over the question, when the scre
    */
   switch?: { on: string; off: string };
   /** What a choice downloads, said on that choice: megabytes, or `here` when this machine has it already (RFC 0060). */
-  downloads?: { choice: string; mb: number; here?: true }[] }
+  downloads?: { choice: string; mb: number; here?: true }[];
+  /** A choice an earlier answer rules out: greyed, with the reason (RFC 0065). */
+  off?: { choice: string; when: { step: StepRef; is: string[] }; why: Text }[] }
 ```
 
 ### `QuestionScreen` <Badge type="info" text="interface" />

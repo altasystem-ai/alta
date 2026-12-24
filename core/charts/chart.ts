@@ -1381,7 +1381,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         break;
       }
       case "model.pull": if (a.model !== undefined && !models.includes(String(a.model))) target(`${a.model} is not in this chart's models`); break;
-      case "runtime.recover": if (c.kind !== "runtime") target("a runtime is recovered by its own runtime chart only"); break;
+      case "runtime.recover": if (c.kind !== "system" && c.kind !== "runtime") target("a runtime is recovered by the system chart or its own runtime chart only"); break;
       case "instructions.restore": if (c.kind !== "system") target("the engine's rules are put back by the system chart only"); break;
       case "runtime.link": if (c.kind !== "system") target("the engine's plugin is put back in the runtime by the system chart only"); break;
       case "runtime.rollback": if (c.kind !== "system" && c.kind !== "runtime") target("a runtime goes back to an earlier version by the system chart or its own runtime chart only"); break;

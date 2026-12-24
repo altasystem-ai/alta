@@ -12,7 +12,7 @@ export const CHOICE_GROUP_STATES = ["idle", "picking", "picked", "locked"] as co
 export type ChoiceGroupState = (typeof CHOICE_GROUP_STATES)[number];
 export const CHOICE_STATES = ["available", "recommended", "picked", "dimmed", "off"] as const;
 export type ChoiceState = (typeof CHOICE_STATES)[number];
-export const OFF_REASONS = ["resources", "host", "os", "hosted", "soon"] as const;
+export const OFF_REASONS = ["resources", "host", "os", "hosted", "soon", "answer"] as const;
 export type OffReason = (typeof OFF_REASONS)[number];
 export const GATE_STATES = ["ok", "short", "unmeasured"] as const;
 export type GateState = (typeof GATE_STATES)[number];
@@ -36,14 +36,18 @@ export function gate(r: Resources | undefined, host: Host | undefined): { state:
   return short.length ? { state: "short", short, why: shortText(short) } : { state: "ok", short: [], why: null };
 }
 
+/** A choice as a question offers it: `ruled`, why an earlier answer rules it out (`off` of a guide, RFC 0065). */
+export type OfferedChoice = Choice & { ruled?: Text };
+
 /** The cards of a choice, in order, each with its state on this host and the current answer. */
-export function choiceRows(choices: Choice[], host: Host | undefined, value: string | undefined, locked = false): ChoiceRow[] {
+export function choiceRows(choices: OfferedChoice[], host: Host | undefined, value: string | undefined, locked = false): ChoiceRow[] {
   const rows: ChoiceRow[] = [];
   for (const c of choices) {
     if (!onHost(c.host, host)) continue;
     let off: OffReason | undefined, why: Text | undefined, short: string[] | undefined;
     if (c.soon) { off = "soon"; why = SOON; }
-    else if (c.off && onHost(c.off.host, host)) { off = c.off.host.startsWith("hosted") ? "hosted" : "host"; why = c.off.why; }
+    else if (c.ruled) { off = "answer"; why = c.ruled; }
+    else if (c.off && onHost(c.off.host, host)) { off = !c.off.host ? "answer" : c.off.host.startsWith("hosted") ? "hosted" : "host"; why = c.off.why; }
     else {
       const g = gate(c.resources, host);
       if (g.state === "short") { off = "resources"; why = g.why; short = g.short.map(s => s.key); }

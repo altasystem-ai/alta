@@ -3,6 +3,7 @@
 // to run without being asked each time under `ask` (a standing grant). Pure.
 
 import { isSpaceId } from "../spaces/space-id";
+import { holds, type When } from "./values";
 
 export type RepairKind =
   | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
@@ -143,7 +144,7 @@ interface ChartLike {
   parts?: { id: string; repair?: "ask" }[];
   proofs?: { alive?: AliveLike[] };
 }
-export interface AliveLike { id: string; grace?: number; repair?: string[]; part?: string }
+export interface AliveLike { id: string; grace?: number; repair?: string[]; part?: string; when?: When }
 
 const canonical = (v: unknown): string => {
   if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
@@ -365,13 +366,23 @@ export function repairWords(r: Repair): { en: string; fr: string } {
 }
 
 /**
+ * Is this repair one the chart can run with these answers? Not when every proof that names it is read only for another
+ * answer (its `when` on a value), such as the repairs of the runtime that was not chosen. One no proof names is kept.
+ */
+export function repairUsed(chart: ChartLike, id: string, chosen?: Record<string, unknown>): boolean {
+  const proofs = (chart.proofs?.alive ?? []).filter(a => (a.repair ?? []).includes(id));
+  return !chosen || !proofs.length || proofs.some(a => !a.when || "need" in a.when || holds(a.when, chosen));
+}
+
+/**
  * Each repair of a (bound) chart under the machine's policy: whether it runs by itself, and why not. The rule of
  * `decideRepair`: under `auto`, a `safe` repair of a proof whose policy is `auto` (`proofPolicy`) runs by itself; the
- * rest is asked. A repair named by several proofs runs by itself when one of them allows it.
+ * rest is asked. A repair named by several proofs runs by itself when one of them allows it. `chosen`: the answers; a
+ * repair they leave out (`repairUsed`) is not listed.
  */
-export function repairPlan(chart: ChartLike, policy: RepairPolicy): RepairPlanLine[] {
+export function repairPlan(chart: ChartLike, policy: RepairPolicy, chosen?: Record<string, unknown>): RepairPlanLine[] {
   const alive = chart.proofs?.alive ?? [];
-  return (chart.repairs ?? []).filter(r => repairKind(r?.kind)).map(r => {
+  return (chart.repairs ?? []).filter(r => repairKind(r?.kind) && repairUsed(chart, r.id, chosen)).map(r => {
     const cls = repairClass(r.kind)!;
     const proofs = alive.filter(a => (a.repair ?? []).includes(r.id));
     let asked: AskedWhy | undefined;

@@ -48,6 +48,35 @@ describe("the questions of the setup Alta OS ships", () => {
   });
 });
 
+describe("the setup with Hermes", () => {
+  const HERMES = { "assistant/value-agent": "hermes" };
+  const v = view(mac(64), { values: { agent: "hermes" } });
+  it("installs Hermes and the guard: no OpenClaw, no team, no voice", () => {
+    const a = { ...answers(mac(64), v), ...HERMES }, rows = rowsOf(G, v, a).map(r => r.row.id);
+    expect(rows).toEqual(expect.arrayContaining(["hermes", "claude", "memory", "guard"]));
+    for (const id of ["openclaw", "team", "voice"]) expect(rows, id).not.toContain(id);
+    const open = rowsOf(G, view(mac(64)), answers(mac(64), view(mac(64)))).map(r => r.row.id);
+    expect(open).toEqual(expect.arrayContaining(["openclaw", "team", "voice"]));
+    for (const id of ["hermes", "guard"]) expect(open, id).not.toContain(id);
+    // Every step it plays has a line that is on, and its end is reached with nothing of the team left to do.
+    const all = { ...v, steps: v.steps.map(s => (["agents", "voice"].includes(s.beat) ? s : { ...s, state: "done" as const })) };
+    expect(nextOf(G, all, rowsOf(G, all, a), a)).toBeNull();
+  });
+  it("a model of this machine is greyed with its reason, not proposed, and an answer given before no longer counts (RFC 0065)", () => {
+    const mind = (picks: Record<string, string>) => questionsOf(G, v, mac(64), picks).flatMap(q => q.asks).find(x => x.ask.step === "assistant/need-mind")!;
+    expect(mind(HERMES).off?.local).toMatchObject({ en: expect.stringMatching(/Hermes/), fr: expect.stringMatching(/Hermes/) });
+    expect(mind({ "assistant/value-agent": "openclaw" }).off).toBeUndefined();
+    const kept = mind(HERMES);
+    expect(proposed({ ...kept, step: { ...kept.step, answer: "local" } }, mac(64))).toBe("claude");
+  });
+  it("`off` names a question asked before, a choice and a reason", () => {
+    const problems = (off: unknown) => { const g = structuredClone(GUIDE); g.screens.questions[1].asks[0].off = off; return checkOnboarding(g, new Set(g.beats.map((b: any) => b.quest))).join("\n"); };
+    expect(problems([{ choice: "local", when: { step: "team/value-memory", is: ["gbrain"] }, why: { en: "x", fr: "x" } }])).toMatch(/asked before it/);
+    expect(problems([{ choice: "local", when: { step: "assistant/value-agent", is: ["hermes"] } }])).toMatch(/why must be a text/);
+    expect(problems([{ choice: "local" }])).toMatch(/off lists/);
+  });
+});
+
 describe("the setup leaves no part out", () => {
   const PLACES = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8")).branches.flatMap((b: any) => b.quests);
   const charts: Record<string, any> = Object.fromEntries(["engine", "modules/flows-inngest", "modules/local-transcription", "modules/memory-upkeep"].map(f => [json(`${f}/chart.json`).id, json(`${f}/chart.json`)]));
@@ -179,7 +208,7 @@ describe("screens: the rules", () => {
     expect(problems(s => { s.install.at(-1).background = "yes"; })).toContainEqual(expect.stringMatching(/background is true or false/));
     const v = view(mac(64)), at = v.steps.findIndex(x => x.beat === "upkeep");
     const upTo = (n: number) => ({ ...v, steps: v.steps.map((x, i) => ({ ...x, state: i < n ? "done" as const : x.state })) });
-    const ready = (n: number) => { const w = upTo(n), a = { ...answersOf(G, w), "team/need-embeddings": "ollama" }; return readyOf(G, w, rowsOf(G, w, a), a); };
+    const ready = (n: number) => { const w = upTo(n), a = { ...answersOf(G, w), "assistant/value-agent": "openclaw", "team/need-embeddings": "ollama" }; return readyOf(G, w, rowsOf(G, w, a), a); };
     expect(at).toBe(v.steps.length - 1);
     expect(ready(at - 1)).toBe(false);
     expect(ready(at)).toBe(true);
@@ -232,7 +261,8 @@ describe("a value made from another one, an option announced", () => {
   });
   it("an option that is `soon` is no answer", () => {
     expect(answerProblems(values, "agent", "openclaw")).toEqual([]);
-    expect(answerProblems(values, "agent", "hermes").length).toBeGreaterThan(0);
+    expect(answerProblems(values, "agent", "hermes")).toEqual([]);
+    expect(answerProblems(values, "agent", "nanoclaw").length).toBeGreaterThan(0);
   });
 });
 
