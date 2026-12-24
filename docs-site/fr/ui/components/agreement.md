@@ -19,6 +19,7 @@ La liste fermée que prend `data-state` sur l'élément.
 - <span id="state-ready"></span>`ready`
 - <span id="state-invalid"></span>`invalid`
 - <span id="state-agreeing"></span>`agreeing`
+- <span id="state-queued"></span>`queued`
 - <span id="state-agreed"></span>`agreed`
 - <span id="state-declined"></span>`declined`
 - <span id="state-refused"></span>`refused`

@@ -8,8 +8,7 @@ import { describe, expect, it } from "vitest";
 import { checkChart } from "../core/charts/chart";
 import { connectsOf, connectsProblems, isConnector } from "../core/charts/connects";
 import { listingOf, usesOf } from "../core/charts/listing";
-import { KIND_DIRECTIONS, NEED_CONNECTION, NEED_KINDS, PROVIDERS, providerConnection, providerDirections } from "../core/charts/needs";
-import { channelsProblems, checkSpaces, defaultSpaces, spacesProblems } from "../core/spaces/spaces";
+import { KIND_DIRECTIONS, NEED_CONNECTION, NEED_KINDS, PROVIDERS, providerConnection } from "../core/charts/needs";
 import { connectionRows, setupState, todoConnection, type ConnRelease } from "../core/system/connections";
 import { checkSystem, systemProblems } from "../core/system/document";
 import { ruleInfo } from "../packages/sdk/src/rules";
@@ -39,15 +38,15 @@ describe("a connector chart (connects)", () => {
 
   it("chart.connects: each case", () => {
     const m = (connects: unknown, more = {}) => ({ kind: "module", connects, ...more });
-    expect(rules(m({ kind: "channel", directions: ["talk"] }))).toEqual([]);
+    expect(rules(m({ kind: "channel" }))).toEqual([]);
     expect(rules(m({ kind: "account" }))).toEqual([]);
     expect(rules(m("source"))).toEqual(["chart.connects connects"]);
     expect(rules(m({ kind: "drive", directions: ["read"] }))).toEqual(["chart.connects connects.kind"]);
     expect(rules(m({ kind: "source" }))).toEqual(["chart.connects connects.directions"]);
     expect(rules(m({ kind: "source", directions: [] }))).toEqual(["chart.connects connects.directions"]);
     expect(rules(m({ kind: "source", directions: ["talk"] }))).toEqual(["chart.connects connects.directions[0]"]);
-    expect(rules(m({ kind: "channel", directions: ["send"] }))).toEqual(["chart.connects connects.directions[0]"]);
-    expect(rules(m({ kind: "channel", directions: ["fly"] }))).toEqual(["chart.connects connects.directions[0]"]);
+    expect(rules(m({ kind: "channel", directions: ["read"] }))).toEqual(["chart.connects connects.directions"]);
+    expect(rules(m({ kind: "source", directions: ["fly"] }))).toEqual(["chart.connects connects.directions[0]"]);
     expect(rules(m({ kind: "source", directions: ["read", "read"] }))).toEqual(["chart.connects connects.directions"]);
     expect(rules(m({ kind: "account", directions: ["read"] }))).toEqual(["chart.connects connects.directions"]);
     expect(rules(m({ kind: "account", more: 1 }))).toEqual(["chart.connects connects.more"]);
@@ -77,40 +76,8 @@ describe("the section of a provider of the table (RFC 0031 §2)", () => {
     expect(providerConnection("openai")).toBe("account");
     expect(providerConnection("nope")).toBeUndefined();
   });
-  it("what a channel can be used for: Telegram talks and reads, the local inbox only talks; an account nothing", () => {
-    expect(providerDirections("telegram")).toEqual(["talk", "read"]);
-    expect(providerDirections("inbox")).toEqual(["talk"]);
-    expect(providerDirections("claude")).toEqual([]);
-    for (const p of PROVIDERS) for (const d of providerDirections(p.id)) expect(KIND_DIRECTIONS.channel).toContain(d);
-    expect(PROVIDERS.find(p => p.id === "telegram")!.layouts).toEqual(["per-person", "per-agent"]);
-  });
-});
-
-describe("how a space uses a channel (channels, spaces.channels)", () => {
-  const T = "2026-12-15T10:00:00Z";
-  const withChannels = (channels: unknown) => { const d = defaultSpaces(T) as any; d.spaces[0].channels = channels; return d; };
-  const sp = (channels: unknown) => spacesProblems(withChannels(channels)).map(p => `${p.rule} ${p.field}`);
-  it("Telegram to talk, one group per person; the inbox to talk", () => {
-    expect(checkSpaces(withChannels([{ provider: "telegram", uses: ["talk", "read"], layout: "per-person" }, { provider: "inbox", uses: ["talk"] }]))).toEqual([]);
-    expect(checkSpaces(withChannels([{ provider: "telegram", uses: ["read"] }]))).toEqual([]);
-  });
-  it("each case", () => {
-    expect(sp([])).toEqual(["spaces.channels spaces[0].channels"]);
-    expect(sp("telegram")).toEqual(["spaces.channels spaces[0].channels"]);
-    expect(sp([{ provider: "claude", uses: ["talk"] }])).toEqual(["spaces.channels spaces[0].channels[0].provider"]);
-    expect(sp([{ provider: "telegram", uses: ["talk"] }, { provider: "telegram", uses: ["read"] }])).toEqual(["spaces.channels spaces[0].channels[1].provider"]);
-    expect(sp([{ provider: "telegram", uses: [] }])).toEqual(["spaces.channels spaces[0].channels[0].uses"]);
-    expect(sp([{ provider: "telegram", uses: ["send"] }])).toEqual(["spaces.channels spaces[0].channels[0].uses[0]"]);
-    expect(sp([{ provider: "inbox", uses: ["read"] }])).toEqual(["spaces.channels spaces[0].channels[0].uses[0]"]);
-    expect(sp([{ provider: "telegram", uses: ["talk", "talk"] }])).toEqual(["spaces.channels spaces[0].channels[0].uses"]);
-    expect(sp([{ provider: "telegram", uses: ["talk"], layout: "per-room" }])).toEqual(["spaces.channels spaces[0].channels[0].layout"]);
-    expect(sp([{ provider: "inbox", uses: ["talk"], layout: "per-person" }])).toEqual(["spaces.channels spaces[0].channels[0].layout"]);
-    expect(sp([{ provider: "telegram", uses: ["talk"], group: "x" }])).toEqual(["spaces.channels spaces[0].channels[0].group"]);
-    expect(channelsProblems([{ provider: "telegram", uses: ["talk"] }])).toEqual([]);
-    expect(ruleInfo("spaces.channels")?.standard).toBe("spaces");
-  });
-  it("the schema of the spaces file takes it", () => {
-    expect(validate(withChannels([{ provider: "telegram", uses: ["talk"], layout: "per-agent" }])).problems).toEqual([]);
+  it("only a source has directions", () => {
+    expect(KIND_DIRECTIONS).toEqual({ channel: [], source: ["read", "send"], account: [], machine: [] });
   });
 });
 
@@ -156,12 +123,12 @@ describe("the document's connections (RFC 0031 §4)", () => {
   });
   const row = (id: string) => rows.find(r => r.id === id)!;
   it("a provider bound by the setup: connected, from setup, used by every instance bound to it, its health the worst of theirs", () => {
-    expect(row("provider/telegram")).toMatchObject({ kind: "channel", status: "connected", from: "setup", directions: { can: ["talk", "read"], uses: ["read", "talk"] },
+    expect(row("provider/telegram")).toMatchObject({ kind: "channel", status: "connected", from: "setup", directions: { can: [], uses: [] },
       usedBy: ["machine/alta-os", "machine/briefing"], health: "degraded", reason: "SigninMissing" });
     expect(row("provider/claude")).toMatchObject({ kind: "account", from: "setup", usedBy: ["bakery/people-digest", "machine/alta-os", "machine/briefing"], directions: { can: [], uses: [] } });
   });
   it("set by hand when a space names it, else the chart that brought it", () => {
-    expect(row("provider/inbox")).toMatchObject({ status: "connected", from: "owner", usedBy: ["default/core-agents"], directions: { uses: ["talk"] } });
+    expect(row("provider/inbox")).toMatchObject({ status: "connected", from: "owner", usedBy: ["default/core-agents"], directions: { uses: [] } });
     expect(row("provider/gemini")).toMatchObject({ status: "connected", from: "core-agents" });
   });
   it("what nothing binds is available when this machine can take it; never an opt-in one", () => {
@@ -178,7 +145,7 @@ describe("the document's connections (RFC 0031 §4)", () => {
     expect(row("chart/local-voice")).toMatchObject({ kind: "machine", status: "available", usedBy: [] });
     expect(row("chart/notion")).toMatchObject({ status: "soon", kind: "source" });
     // WhatsApp, Slack and Discord are channels of the table the runtime carries: available until one is connected.
-    for (const id of ["whatsapp", "slack", "discord"]) expect(row(`provider/${id}`)).toMatchObject({ kind: "channel", status: "available", directions: { can: ["talk", "read"], uses: [] } });
+    for (const id of ["whatsapp", "slack", "discord"]) expect(row(`provider/${id}`)).toMatchObject({ kind: "channel", status: "available", directions: { can: [], uses: [] } });
   });
   it("a space's sites: a source that reads", () => {
     expect(row("sites/bakery")).toMatchObject({ kind: "source", space: "bakery", status: "connected", from: "owner", usedBy: ["bakery/people-digest"], detail: { en: "3 sites.", fr: "3 sites." } });
@@ -259,9 +226,5 @@ describe("checkSystem: connections and setup", () => {
     expect(r(edit(d => { d.setup = { done: false, at: d.setup.at, steps: 8, left: 2 }; }))).toEqual(["system.setup"]);
     expect(r(edit(d => { d.setup.more = 1; }))).toEqual(["system.key"]);
     expect(ruleInfo("system.setup")?.fix).toMatch(/\.$/);
-  });
-  it("a space's channels in the document, as the spaces file says them", () => {
-    expect(r(edit(d => { d.spaces[0].channels = [{ provider: "telegram", uses: ["talk"], layout: "per-person" }]; }))).toEqual([]);
-    expect(r(edit(d => { d.spaces[0].channels = [{ provider: "inbox", uses: ["read"] }]; }))).toEqual(["system.space"]);
   });
 });

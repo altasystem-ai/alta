@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { addressWords } from "@alta/core/charts/chart";
 import { t } from "../src/system/channels/strings";
-import { ChannelPage, CHANNEL_PAGES, channelHash, channelOf } from "../src/system/channels/ChannelPage";
+import { ChannelPage, channelHash, channelOf } from "../src/system/channels/ChannelPage";
+import { CHANNEL_PAGES } from "../src/system/channels/channels";
 import { defaultChannelIn, holdsIn } from "../src/system/channels/ConnectedChannel";
 import { connectionPageOf } from "../src/system/connection-pages";
 import { systemRouteOf } from "../src/chrome/pages";
@@ -26,9 +27,7 @@ describe("the words of System › Channels", () => {
     expect(t("en", "tg.how.s3.more")).toContain("never in a chat");
     expect(t("fr", "tg.how.s3.more")).toContain("jamais dans une discussion");
   });
-  it("say that the channels add up, and never that an agent leaves one", () => {
-    expect(t("en", "ch.addsUp", { name: "Slack" })).toContain("takes no agent off another channel");
-    expect(t("fr", "ch.addsUp", { name: "Slack" })).toContain("ne retire aucun agent");
+  it("never say that an agent leaves a channel for another", () => {
     const all = [...Object.values(t.tables.en as Record<string, string>), ...Object.values(t.tables.fr as Record<string, string>)].join("\n");
     expect(all).not.toMatch(/talks on one channel|leaves the channel|parle sur un seul canal|quitte le canal/);
   });

@@ -162,8 +162,8 @@ interface ConnInput {
   releases: readonly ConnRelease[];
   /** The catalog's connector charts (installed or not). */
   catalog: readonly { id: string; title: Text; summary?: Text; connects: Connects; soon?: boolean }[];
-  /** The spaces file's spaces: their default providers, how they use each channel, how many sites their browser keeps. */
-  spaces: readonly { id: string; bindings?: Partial<Record<NeedKind, string>>; channels?: readonly SpaceChannel[]; sites?: number }[];
+  /** The spaces file's spaces: their default providers, how many sites their browser keeps. */
+  spaces: readonly { id: string; bindings?: Partial<Record<NeedKind, string>>; sites?: number }[];
   /** Can this machine take this provider (`hostCarries`, not opt-in unless turned on)? Absent: every provider. */
   carries?: (p: Provider) => boolean;
   /** Is this account's sign-in in place on the machine, or this channel's account held by it (its proof as last read, RFC 0038 §5)? Absent: none is. */
@@ -178,12 +178,12 @@ interface ConnInput {
 The document's `connections` (RFC 0031 §4), one row per known connection, channels then sources then accounts then
 the parts of the machine, the
 connected first, then the available, then those to come; providers in the table's order, charts by id:
-- a provider of the table bound by a release, or that a space says it uses (`channels`): `connected`, used by the
+- a provider of the table bound by a release: `connected`, used by the
   instances bound to it, set up by `setup` when the system chart binds it, else by the `owner` when a space's
-  `bindings` or `channels` names it, else by the first chart bound to it; its health the worst of the connection
-  objects bound to it; a channel's `uses` those its spaces say, `talk` when none says;
+  `bindings` name it, else by the first chart bound to it; its health the worst of the connection
+  objects bound to it;
 - an account bound by none whose sign-in is in place (`signedIn`), or a channel bound by none whose account the
-  machine holds: `connected`, set up by the `owner`, used by none (a channel's `uses` empty);
+  machine holds: `connected`, set up by the `owner`, used by none;
 - a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
   connect, a part of the machine to use (System › Machine);
 - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;

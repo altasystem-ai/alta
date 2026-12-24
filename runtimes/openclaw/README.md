@@ -80,7 +80,12 @@ Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
 - **A space's Telegram group** (`exec/channel-group.mjs`, `bind { kind: "channel", args: { group, agent, chat?, topic? } }`):
   the group allowed (`channels.telegram.groups.<chat id>`), routed by a peer binding in `bindings` or a topic's
   `agentId`; the adapter's map `<OpenClaw home>/alta-groups.json` (0600) keeps `<space>--<talk id>` → chat id. The owner
-  creates the group and adds the bot; until its chat id is given, the card waits.
+  creates the group and adds the bot; the adapter finds it in what `openclaw logs --json` says of the groups the bot met,
+  never by reading the bot in OpenClaw's place, and the card lists what is left to do in Telegram (`todo`).
+- **The owner's own group, one topic per agent** (`exec/channel-topics.mjs`, `bind { kind: "channel", args: { topics: true,
+  names, owner?, kept? } }`): a topic made once per agent of `agents list` (`createForumTopic`), each routed by
+  `channels.telegram.groups.<chat id>.topics.<id>.agentId`, General (topic `1`) to `main`; the map keeps it under `*`. Played
+  on a real OpenClaw by `scripts/ci/live-telegram-group.mjs`.
 
 Tests: `tests/openclaw-spaces.test.ts`, on the fake OpenClaw (which rewrites ids as the real one does).
 

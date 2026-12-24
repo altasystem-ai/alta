@@ -37,6 +37,31 @@ interface CardItem {
 }
 ```
 
+### `CardTodo` <Badge type="info" text="interface" />
+
+One thing a person does in the service itself before the run can go (create a group, add the bot): something no program
+may do for them. The executor's plan reads whether it is done; planning again reads it again.
+
+```ts
+interface CardTodo {
+  /** A word of the executor's own (`a-z`, `0-9`, `-`), unique in the list. */
+  id: string;
+  /** Seen done by the executor's own reading of the service, never declared by the person. */
+  done: boolean;
+  /** What to do, as an instruction addressed to nobody ("Create a group in Telegram"). */
+  title: CardText;
+  /** Where to tap, in one or two short sentences. */
+  text?: CardText;
+  /**
+   * The service says nothing of this one alone: it is seen done with the next one (a group is known once the bot is in
+   * it). The page lets the person go on to the next one by themselves.
+   */
+  unseen?: boolean;
+  /** The service opened at the right place: an `https:` address, or a chat app's own `tg:` one. */
+  link?: { url: string; label: CardText };
+}
+```
+
 ### `CardPhase` <Badge type="info" text="interface" />
 
 One milestone of a run, in order (the card's `phases`, from the executor table: core/runs/executors.ts). `weight`
@@ -77,6 +102,11 @@ interface PlanCard {
   items?: CardItem[];
   /** What the run leaves as it is, the same way as `items`, under a "kept" heading (at most 12 shown). */
   kept?: CardItem[];
+  /**
+   * What a person does in the service first, in order. While one is not done the card is `blocked` with it, so that no
+   * run waits for a person; a page shows the first one not done, and plans again to see it done.
+   */
+  todo?: CardTodo[];
   /**
    * The run's milestones, in order (set by the server from the executor table, never by an executor's plan): the
    * run's progress names one of them, and the page shows them as the run's parts.

@@ -41,18 +41,18 @@ export const TIER_WORDS: Readonly<Record<MindTier, Text>> = {
   strongest: { en: "the strongest model", fr: "le modèle le plus fort" },
 };
 /**
- * The connections of a machine (RFC 0031): each one is a channel (where the agents talk with the owner, or messages
- * they read), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
+ * The connections of a machine (RFC 0031): each one is a channel (where the owner writes to the agents
+ * and they answer), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
  * (an online service the owner signs in to: what they think, speak, transcribe or index with) or a part of the machine
  * (what runs on it: a local model, a database, a local browser or service). Closed lists.
  */
 export const CONNECTION_KINDS = ["channel", "source", "account", "machine"] as const;
 export type ConnectionKind = (typeof CONNECTION_KINDS)[number];
-/** What a connection is used for: `read` (the agents read from it), `talk` (they talk with the owner there), `send` (they put files there). */
-export const DIRECTIONS = ["read", "talk", "send"] as const;
+/** What a source is used for: `read` (the agents read from it), `send` (they put files there). */
+export const DIRECTIONS = ["read", "send"] as const;
 export type Direction = (typeof DIRECTIONS)[number];
-/** The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account or a part of the machine none. */
-export const KIND_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>> = { channel: ["read", "talk"], source: ["read", "send"], account: [], machine: [] };
+/** The directions a connection of each kind may have: a source reads or receives. A channel, an account and a part of the machine have none: on a channel the agents read the messages sent to them and answer them, always. */
+export const KIND_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>> = { channel: [], source: ["read", "send"], account: [], machine: [] };
 /**
  * The section of the machine's settings where a need kind's defaults are chosen (RFC 0031 §2): a channel's on its own
  * page; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) with the accounts. Where
@@ -61,9 +61,6 @@ export const KIND_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction
 export const NEED_CONNECTION: Readonly<Record<NeedKind, ConnectionKind>> = {
   mind: "account", channel: "channel", browser: "account", embeddings: "account", database: "account", speech: "account", transcription: "account",
 };
-/** How a channel provider's agents are laid out (RFC 0031 §3): one group per person, a topic per agent; or a private chat per agent, one bot each. */
-export const CHANNEL_LAYOUTS = ["per-person", "per-agent"] as const;
-export type ChannelLayout = (typeof CHANNEL_LAYOUTS)[number];
 /** A browser need lists at most this many sites (one sign-in step each). */
 export const MAX_SITES = 8;
 
@@ -163,13 +160,6 @@ export interface Provider {
    * alert file (`~/.config/alta/alert.json`, read by the engine's sender `pulse.py tell`). Absent: not an alert channel.
    */
   alert?: string;
-  /**
-   * A channel: what a connection of it can be used for (RFC 0031 §3), within `KIND_DIRECTIONS.channel`. Absent: `talk`
-   * only. Any other kind has none (an account).
-   */
-  directions?: readonly Direction[];
-  /** A channel whose agents can be laid out more than one way (RFC 0031 §3): the layouts it offers, the first the default. */
-  layouts?: readonly ChannelLayout[];
 }
 
 type T2 = { en: string; fr: string };
@@ -257,9 +247,6 @@ export const PROVIDERS: readonly Provider[] = [
       { id: "need-telegram-pair", kind: "channel.pair", args: { channel: "telegram" } },
     ],
     phrase: t("on Telegram", "sur Telegram"), alert: "telegram-bot",
-    // RFC 0031 §3: the agents talk with the owner there, and may read the groups the bot is in; one group per person
-    // with a topic per agent, or a private chat per agent (one bot each).
-    directions: ["talk", "read"], layouts: ["per-person", "per-agent"],
   },
   // WhatsApp, Slack and Discord go through the bound runtime's own channels (its plugins), connected for the
   // machine: the main agent answers there. The engine has no channel of its own for them (its word `none`), so they
@@ -276,7 +263,6 @@ export const PROVIDERS: readonly Provider[] = [
     proof: { type: "channel", id: "whatsapp" } as Check,
     repairs: [{ id: "need-whatsapp-reconnect", kind: "channel.reconnect", args: { channel: "whatsapp" } }],
     phrase: t("on WhatsApp", "sur WhatsApp"),
-    directions: ["talk", "read"],
   },
   {
     id: "slack", kind: "channel", label: t("Slack", "Slack"), features: ["push", "reply", "files", "buttons"], local: false, word: "none",
@@ -290,7 +276,6 @@ export const PROVIDERS: readonly Provider[] = [
     proof: { type: "channel", id: "slack", state: "paired" } as Check,
     repairs: [{ id: "need-slack-pair", kind: "channel.pair", args: { channel: "slack" } }],
     phrase: t("on Slack", "sur Slack"),
-    directions: ["talk", "read"],
   },
   {
     id: "discord", kind: "channel", label: t("Discord", "Discord"), features: ["push", "reply", "files", "buttons"], local: false, word: "none",
@@ -304,7 +289,6 @@ export const PROVIDERS: readonly Provider[] = [
     proof: { type: "channel", id: "discord", state: "paired" } as Check,
     repairs: [{ id: "need-discord-pair", kind: "channel.pair", args: { channel: "discord" } }],
     phrase: t("on Discord", "sur Discord"),
-    directions: ["talk", "read"],
   },
   {
     // The local inbox: the messages a renderer on the machine shows. Nothing to connect, no account, none of it leaves
@@ -449,8 +433,6 @@ export const providerConnection = (id: unknown): ConnectionKind | undefined => {
   const p = provider(id);
   return !p ? undefined : p.kind === "channel" ? "channel" : p.local ? "machine" : "account";
 };
-/** What a connection of this provider can be used for (RFC 0031 §3): a channel's `directions` (`talk` when it says none); none for an account. */
-export const providerDirections = (id: unknown): readonly Direction[] => { const p = provider(id); return !p || p.kind !== "channel" ? [] : p.directions ?? ["talk"]; };
 /**
  * The model an agent whose need is bound to `providerId` is given (RFC 0028 §5): the need's pinned `model`, else the
  * provider's model of the need's tier (`strong` by default). Undefined for a provider with no tiers (a model on this

@@ -28,7 +28,7 @@ export const SECTIONS: Section[] = [
     name: "plan-card", tag: "alta-plan-card",
     lead: ["What a run would do, before anything is written: the list, the cost, the action.", "Ce qu'une action ferait, avant que rien ne soit écrit : la liste, le coût, l'action."],
     cells: p => [
-      ...["planned", "planning", "already", "blocked", "missing", "stale", "plan-error", "unavailable", "off"].map(s => ({ label: s === "plan-error" ? "error" : s, make: () => drawn("alta-plan-card", s, p) })),
+      ...["planned", "planning", "already", "blocked", "todo", "missing", "stale", "plan-error", "unavailable", "off"].map(s => ({ label: s === "plan-error" ? "error" : s, make: () => drawn("alta-plan-card", s, p) })),
       { label: "details open", make: () => drawn("alta-plan-card", "planned", p, { details: "open" }) },
     ],
   },
@@ -39,6 +39,7 @@ export const SECTIONS: Section[] = [
       { label: "ready", make: () => drawn("alta-agreement", "planned", p, { decline: "" }) },
       { label: "invalid", make: () => drawn("alta-agreement", "planned", p, { invalid: "" }) },
       { label: "agreeing", make: () => drawn("alta-agreement", "agreeing", p) },
+      { label: "queued", make: () => drawn("alta-agreement", "queued", p) },
       { label: "refused", make: () => drawn("alta-agreement", "refused", p) },
       { label: "declined", make: () => drawn("alta-agreement", "declined", p) },
       {

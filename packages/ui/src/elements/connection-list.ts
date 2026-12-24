@@ -101,7 +101,7 @@ export class AltaConnectionList extends AltaElement {
         this.data("dir", d, term);
         this.text(term, this.t(`connection.dir.${d}` as StringKey));
         const note = this.node(`legend-note:${d}`, "dd", "legend-note");
-        this.text(note, this.t((d === "read" ? `connection.dirNote.read.${kind === "source" ? "source" : "channel"}` : `connection.dirNote.${d}`) as StringKey));
+        this.text(note, this.t(`connection.dirNote.${d}` as StringKey));
         return [term, note];
       });
       this.kids(legend, items);

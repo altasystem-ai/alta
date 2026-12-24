@@ -11,6 +11,13 @@ import type { PlanCard, RunProgress, SigninLive } from "../../../core/runs/card"
 import { isSecretHandle, safeSecretTarget, takeSecret } from "./secret";
 import type { Text } from "./model";
 
+/** What is in the way of an action agreed to: the run going, and the title of its card when it has one. */
+export interface Holder { run?: string; executor?: string; title?: Text }
+/** The server's `error` word when a run going holds what another needs (docs/standards/runs-routes-checks.md "Locks"). */
+export const RUN_GOING = "a run is already going";
+/** How often an action agreed to asks for its turn again. */
+export const TURN_MS = 2000;
+
 export type Method = "GET" | "POST";
 /** One request and its answer, as the library needs it. A test gives its own. */
 export type Transport = (path: string, init: { method: Method; body?: string; headers: Record<string, string> }) => Promise<{ status: number; json: unknown }>;
@@ -55,7 +62,9 @@ export class AltaError extends Error {
   readonly run?: string;
   /** The instances that still use what was asked to be removed (`reason: "InUse"`): `<space or machine>/<chart>[@<project>]`. */
   readonly usedBy?: string[];
-  constructor(status: number, code: string, problems?: string[], reason?: string, run?: string, usedBy?: string[]) {
+  /** What holds the place of an action refused with RUN_GOING. */
+  readonly holder?: Holder;
+  constructor(status: number, code: string, problems?: string[], reason?: string, run?: string, usedBy?: string[], holder?: Holder) {
     super(`${status ? status + " " : ""}${code}`);
     this.name = "AltaError";
     this.status = status; this.code = code;
@@ -84,7 +93,12 @@ export interface ClientOptions {
 export interface AltaClient {
   executors(): Promise<ExecutorRow[]>;
   plan(t: Target): Promise<Plan>;
-  agree(planId: string, o: { executor: string; way?: string; secretsFrom?: Record<string, object> }): Promise<RunView>;
+  /**
+   * Agrees to a plan. With `onBusy`, a run going in the way is not a refusal: it is told what goes on, then the same
+   * agreement is sent again until its turn comes, or until `signal` stops the wait (rejected, `stopped`). The secrets
+   * typed wait in memory in this one call, never in a state.
+   */
+  agree(planId: string, o: { executor: string; way?: string; secretsFrom?: Record<string, object>; onBusy?: (h: Holder) => void; signal?: AbortSignal }): Promise<RunView>;
   direct(t: Target): Promise<RunView>;
   run(id: string): Promise<RunView>;
   sendInput(id: string, o: { codeFrom: object }): Promise<{ accepted?: boolean }>;
@@ -214,14 +228,18 @@ export function callerOver(transport: Transport, o: { token?: () => string } = {
   };
   return async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {
     const r = await transport(path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: headers() });
-    const j = (r.json ?? {}) as { error?: unknown; problems?: unknown; reason?: unknown; run?: unknown; usedBy?: unknown };
+    const j = (r.json ?? {}) as { error?: unknown; problems?: unknown; reason?: unknown; run?: unknown; usedBy?: unknown; executor?: unknown; title?: unknown };
     if (r.status < 200 || r.status >= 300) {
       const code = typeof j.error === "string" ? j.error.slice(0, 120) : "error";
       const problems = Array.isArray(j.problems) ? j.problems.filter((p): p is string => typeof p === "string").slice(0, 20) : undefined;
       const reason = typeof j.reason === "string" && /^[A-Za-z]{1,40}$/.test(j.reason) ? j.reason : undefined;
       const run = typeof j.run === "string" && /^[\w-]{1,64}$/.test(j.run) ? j.run : undefined;
       const usedBy = Array.isArray(j.usedBy) ? j.usedBy.filter((x): x is string => typeof x === "string").slice(0, 50) : undefined;
-      throw new AltaError(r.status, code, problems, reason, run, usedBy);
+      const holder: Holder | undefined = code !== RUN_GOING ? undefined : {
+        ...(run ? { run } : {}), ...(typeof j.executor === "string" ? { executor: j.executor.slice(0, 64) } : {}),
+        ...(typeof j.title === "string" || (j.title && typeof j.title === "object") ? { title: j.title as Text } : {}),
+      };
+      throw new AltaError(r.status, code, problems, reason, run, usedBy, holder);
     }
     return r.json as T;
   };
@@ -231,8 +249,9 @@ export function callerOver(transport: Transport, o: { token?: () => string } = {
 export interface SigninTried { signedIn: boolean; account?: string; answers?: boolean; why?: string }
 
 /** The client over any transport (the fake client uses it too, so both build the same requests). */
-export function clientOver(transport: Transport, o: { token?: () => string; page?: () => string | undefined; base?: string } = {}): AltaClient {
+export function clientOver(transport: Transport, o: { token?: () => string; page?: () => string | undefined; base?: string; pause?: () => Promise<unknown> } = {}): AltaClient {
   const call = callerOver(transport, o);
+  const pause = o.pause ?? (() => new Promise(ok => setTimeout(ok, TURN_MS)));
   /** Refuses before anything is taken from a field: another origin, or an unsafe transport. */
   function guard(path: string) {
     if (!safeSecretTarget((o.base ?? "") + path, o.page?.())) throw new AltaError(0, "secret-origin");
@@ -255,7 +274,20 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
       }
       const body = { planId, agree: true, executor: a.executor, ...(secrets ? { secrets } : {}), ...(a.way ? { way: a.way } : {}) };
       secrets = undefined;
-      return call<RunView>("POST", "/api/runs/run", body);
+      for (;;) {
+        try {
+          const run = await call<RunView>("POST", "/api/runs/run", body);
+          // Its turn came as the wait was being stopped: nobody asks for it any more.
+          if (a.signal?.aborted) { await call("POST", "/api/runs/cancel", { id: run.id }).catch(() => {}); throw new AltaError(0, "stopped"); }
+          return run;
+        } catch (e) {
+          if (a.signal?.aborted) throw new AltaError(0, "stopped");
+          if (!a.onBusy || !(e instanceof AltaError) || e.code !== RUN_GOING) throw e;
+          a.onBusy(e.holder ?? {});
+          await pause();
+          if (a.signal?.aborted) throw new AltaError(0, "stopped");
+        }
+      }
     },
     direct: t => call<RunView>("POST", "/api/runs/direct", t),
     run: id => call<RunView>("GET", `/api/runs/${enc(id)}`),
