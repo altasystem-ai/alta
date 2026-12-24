@@ -8,7 +8,7 @@ description: "Laisser un agent demander ce qui est attendu d'un chart, dans une 
 
 À la fin de cette page, le chart ouvre une conversation une fois installé : un agent demande au propriétaire ce qu'il en attend, garde la réponse, et chaque automatisation du chart la suit.
 
-Un chart se règle en deux temps. **Avant l'installation**, un formulaire demande le peu qui doit être fixé : quoi connecter (`needs`), à quelle heure (`values`). **Après**, un agent pose les questions sur le travail lui-même : de quoi parle un brief, ce qu'il laisse de côté, son ton. Il est plus facile d'y répondre dans une conversation, quand il y a quelque chose à essayer.
+Un chart se règle en deux temps. **Avant l'installation**, un formulaire demande le peu qui doit être fixé : quoi connecter (`needs`), à quelle heure (`values`). **Après**, un agent pose les questions sur le travail lui-même : de quoi parle un brief, ce qu'il laisse de côté, sa manière d'écrire. Il est plus facile d'y répondre dans une conversation, quand il y a quelque chose à essayer.
 
 <Prereqs time="10 minutes">
 
@@ -63,4 +63,4 @@ Un chart qui fait une page, un message ou un texte à dire déclare aussi ses ru
 - La page du chart montre ce qu'il fait et ce qui lui est demandé, à changer à la main ou en en reparlant, et de quoi revenir aux réglages par défaut.
 - Sur un runtime sans conversations, aucune ne s'ouvre. Les réglages par défaut, le fichier et la page marchent pareil.
 
-Toutes les règles : [Personalisation](/reference/advanced/specs/alta-chart-0.1#9a-personalisation) dans le standard.
+Toutes les règles : [Personalisation](/reference/advanced/specs/alta-chart-0.1#_9a-personalisation) dans le standard.

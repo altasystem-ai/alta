@@ -114,22 +114,26 @@ function settledBy(session) {
 export async function reminder(session) {
   const f = settledBy(session);
   if (!f) return undefined;
+  given.delete(session);
   let when = null;
   try { when = statSync(f.path).mtime; } catch { /* nothing kept */ }
   return G.goalReminder({ draft: draftOf(f), now: when ? `What is kept for ${titleOf(f.c)} was last saved at ${when.toISOString()}; it is now ${new Date().toISOString()}.` : `Nothing is kept yet for ${titleOf(f.c)}: its defaults apply.` });
 }
 
-/** How many times in a row a draft that is refused is given back to its agent. */
-const REFUSED_MAX = 4;
-const refused = new Map();
+/** How many drafts in a row are checked before the owner's next words: an agent that keeps writing ends there. */
+const CHECKS_MAX = 4;
+const given = new Map();
 export async function checked(session) {
   const f = settledBy(session), draft = f && draftOf(f);
   if (!f || !existsSync(draft)) return undefined;
   const r = await altaOutput(f, "save"), ok = r.code === 0;
-  const n = ok ? 0 : (refused.get(session) ?? 0) + 1;
-  refused.set(session, n);
-  if (n >= REFUSED_MAX) { refused.delete(session); rmSync(draft, { force: true }); console.error(`chart ${f.id}: its agent wrote ${n} drafts that do not hold; what was kept stays`); return undefined; }
-  return G.goalChecked({ ok, answer: r.stdout || r.stderrTail.join("\n"), draft, then: PZ.THEN });
+  const n = (given.get(session) ?? 0) + 1;
+  given.set(session, n);
+  if (!ok && n >= CHECKS_MAX) {
+    for (const x of [draft, draft.replace(/\.md$/, ".blocks")]) rmSync(x, { recursive: true, force: true });
+    console.error(`chart ${f.id}: its agent wrote ${n} drafts in a row and the last does not hold; what was kept stays`);
+  }
+  return n > CHECKS_MAX ? undefined : G.goalChecked({ ok, answer: r.stdout || r.stderrTail.join("\n"), draft, then: PZ.THEN, last: n === CHECKS_MAX });
 }
 
 const store = async () => (await import("../sessions/index.mjs")).sessions;

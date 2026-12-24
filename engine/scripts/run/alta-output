@@ -169,14 +169,14 @@ def show(c, as_json, by_alta):
         example = {"editions": {first: {"sections": some + ([{"id": "quote", "title": "Quote", "custom": {"type": "text", "ask": "One short quote about patience, with its author."}}] if rule["max"] and "text" in rule["types"] else [])}}}
         print(f"\nTo change it, write the whole draft to {c.draft}. It has two parts, each optional:"
               "\n1. between two lines `---`, a JSON object: what is chosen. Only the editions and the keys that change:"
-              f"\n     language (en, fr, ...), renderings ({', '.join(o['renderings'])})"
+              f"\n     title (its name, {O.NAME_MAX} characters at most), language (en, fr, ...), renderings ({', '.join(o['renderings'])})"
               + (f", maxPages (1 to {page.get('maxPages', 1)}), density ({', '.join(page.get('density') or O.DENSITIES[:1])})" if "page" in o["renderings"] else "") + ","
               "\n     sections: the whole list, in order: the id of a section, or {\"id\", \"title\"?, \"max\"?} to rename or shorten it"
               "\n2. below it, plain words: the tone, the subjects, what to leave out. Whoever writes it reads them each time.")
         if rule["max"]:
             print(f"A section the chart does not have ({rule['max']} at most): {{\"id\", \"title\", \"custom\": {{\"type\", \"ask\"}}}}, type one of {', '.join(rule['types'])}, ask = what it says, in words."
                   "\nWhen it needs exact data (a price, a count), give \"script\": \"<name>\" instead of ask, and write the Python program "
-                  f"{os.path.join(os.path.dirname(c.draft), c.id + '.blocks')}/<name>.py (standard library only, {O.BLOCK_SECONDS} seconds, no password in it). It prints the JSON of its type:")
+                  f"{os.path.join(os.path.dirname(c.draft), c.id + '.blocks')}/<name>.py (standard library only, {O.BLOCK_SECONDS} seconds, no password in it). Its last line is print(json.dumps(...)), with the JSON of its type:")
             for t in rule["types"]:
                 print(f"     {t}: {O.SHAPES[t]}")
         print("Example of a draft:\n" + O.join(example, "Short sentences. No sport."))
@@ -238,7 +238,8 @@ def save(c, draft):
         shutil.rmtree(drafts, ignore_errors=True)
     print("SAVED. From the next time on:")
     for k, e in editions.items():
-        print(f"  {k}: {listed(e)}" + ("" if e["yours"] else " (the chart's defaults)"))
+        more = [r for r in c.output["renderings"] if r not in e["renderings"]]
+        print(f"  {k} ({e['title']}): {listed(e)}; in {e['language']}, as {' + '.join(e['renderings'])}" + (f" (not as {', '.join(more)})" if more else "") + ("" if e["yours"] else " (the chart's defaults)"))
     for name, (_, printed) in wanted.items():
         print(f"  tried {name}: {printed}")
     print(f"  words kept: {text}" if text else "  no words kept")
@@ -288,7 +289,8 @@ def make(c, name, as_is, as_json):
     try:
         doc = json.loads(read(path))
     except ValueError as x:
-        return refuse([f"it is not JSON: {x}"])
+        end = O.missing_end(read(path))
+        return refuse([f"it is not JSON: {end} is missing at the very end" if end else f"it is not JSON: {x}"])
     kept, problems, said = O.fill(e, doc, c.blocks, as_is)
     notes = notes + said
     if problems:

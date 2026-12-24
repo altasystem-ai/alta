@@ -39,7 +39,7 @@ MAX_PREFERENCES = 8000
 MAX_ITEMS, MAX_CHARS = 8, 1200              # of a section that gives none
 CUSTOM = {"max": 3, "maxItems": 8}          # of a chart that says nothing of the owner's own sections
 BLOCK_SECONDS, BLOCK_BYTES = 10, 32 * 1024  # of the program of a section
-TITLE_MAX, ASK_MIN, ASK_MAX = 40, 10, 400
+TITLE_MAX, NAME_MAX, ASK_MIN, ASK_MAX = 40, 60, 10, 400
 MAX_LAYOUTS = 60                            # pages laid out at most while it is cut to fit
 
 # The block types (closed: core/charts/output.ts BLOCK_TYPES says the same, tests/output.test.ts compares them). A field: (kind, required).
@@ -129,11 +129,14 @@ def resolve(output, head, language="en"):
         if not isinstance(mine, dict):
             say("an edition is an object"); mine = {}
         for k in mine:
-            if k not in ("language", "maxPages", "density", "renderings", "sections"):
-                say(f"`{k}` is not known: an edition holds language, maxPages, density, renderings, sections", None, k)
+            if k not in ("title", "language", "maxPages", "density", "renderings", "sections"):
+                say(f"`{k}` is not known: an edition holds title, language, maxPages, density, renderings, sections", None, k)
         lang = mine.get("language", language)
         if not isinstance(lang, str) or not LANGUAGE.match(lang):
             say(f"language: {lang!r} is not a language code such as en or fr", None, "language"); lang = language
+        name_ = mine.get("title")
+        if name_ is not None and not (isinstance(name_, str) and 1 <= len(name_.strip()) <= NAME_MAX and "\n" not in name_):
+            say(f"title: 1 to {NAME_MAX} characters, on one line", None, "title"); name_ = None
         most = page.get("maxPages", 1)
         pages = mine.get("maxPages", most)
         if not whole(pages, 1, most):
@@ -199,7 +202,7 @@ def resolve(output, head, language="en"):
         missing = [r for r in base.get("required", []) if r not in seen]
         for r in missing:
             say(f"{r} cannot be left out of this edition", None, "sections")
-        out[name] = {"title": words(base["title"], lang), "language": lang, "maxPages": pages, "density": density,
+        out[name] = {"title": name_.strip() if name_ else words(base["title"], lang), "language": lang, "maxPages": pages, "density": density,
                      "renderings": list(renderings), "sections": sections, "required": list(base.get("required", [])),
                      "yours": bool(mine)}
     return out, problems
@@ -290,7 +293,9 @@ def run_block(folder, section):
     try:
         d = json.loads(raw.decode("utf-8"))
     except ValueError:
-        return None, f"it did not print JSON; it prints {SHAPES[section['type']]}"
+        printed = " ".join(raw.decode("utf-8", "replace").split())[:200]
+        return None, (f"its program {section['script']}.py did not print JSON. It printed: {printed or 'nothing'}. "
+                      f"Print it with print(json.dumps(...)), after import json, in this shape: {SHAPES[section['type']]}")
     bad = block_problem(section["type"], d)
     if not bad and section["type"] in ITEM and not d["items"]:
         bad = "it printed no item"
@@ -373,16 +378,38 @@ def page_html(output, edition, kept, date, theme, cut):
             f'<h1>{esc(edition["title"])}</h1><div class="date">{esc(date)}</div>' + "".join(block_html(s, d) for s, d in kept) + foot + "</body></html>")
 
 
+def missing_end(text):
+    """The brackets that would make this JSON whole when nothing else is wrong with it, or "": models forget the last ones."""
+    left, quoted, skip = [], False, False
+    for ch in text:
+        if skip:
+            skip = False
+        elif quoted:
+            skip, quoted = ch == "\\", ch != '"'
+        elif ch == '"':
+            quoted = True
+        elif ch in "{[":
+            left.append("}" if ch == "{" else "]")
+        elif ch in "}]" and left:
+            left.pop()
+    end = "".join(reversed(left))
+    try:
+        json.loads(text + end)
+    except ValueError:
+        return ""
+    return end
+
+
 def message_text(edition, kept, date):
-    lines = [f"*{edition['title']}*, {date}"]
+    lines, colon = [f"*{edition['title']}*, {date}"], " :" if edition["language"] == "fr" else ":"
     for s, d in kept:
         lines += ["", f"*{s['title']}*"]
         if s["type"] not in ITEM:
             lines.append(d["text"].strip()); continue
         for i in d["items"]:
-            more = f" ({i['note']})" if i.get("note") else ""
+            more = f" ({i['note'].strip().rstrip('.')})" if i.get("note") else ""
             lines.append({"checklist": lambda: f"☐ {i['text']}{more}", "timeline": lambda: f"{i['time']}  {i['text']}{more}",
-                          "facts": lambda: f"{i['label']}: {i['value']}{more}"}.get(s["type"], lambda: f"- {'❗ ' if i.get('flag') else ''}{i['text']}{more}")())
+                          "facts": lambda: f"{i['label']}{colon} {i['value']}{more}"}.get(s["type"], lambda: f"- {'❗ ' if i.get('flag') else ''}{i['text']}{more}")())
     return "\n".join(lines) + "\n"
 
 

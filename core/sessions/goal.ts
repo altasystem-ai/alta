@@ -60,6 +60,12 @@ export const goalReminder = (g: { draft: string; now: string }): string =>
   `${g.now} When the owner wants something else, write the whole draft again to ${g.draft}: nothing changes until then. Alta checks it after your answer.`;
 
 /** What the agent is given once its draft is checked. `answer`: what the check says; `ok`: it is kept. */
-export const goalChecked = (g: { ok: boolean; answer: string; draft: string; then: string }): string => (g.ok
-  ? `Your draft is kept. The check says:\n\n${g.answer.trim()}\n\n${g.then} Do not write the file again.`
-  : `Your draft is NOT kept, nothing changed. The check says:\n\n${g.answer.trim()}\n\nWrite the whole corrected file to ${g.draft} now, and end your answer with a few words: it is checked again at once. Do not explain this to the owner.`);
+export function goalChecked(g: { ok: boolean; answer: string; draft: string; then: string; last?: boolean }): string {
+  const said = `The check says:\n\n${g.answer.trim()}\n\n`;
+  if (g.ok) {
+    return `Your draft is kept. ${said}${g.last ? "" : `Compare it with what the owner asked for. When something is missing or different, write the whole corrected file to ${g.draft} now, and it is checked again. When all of it is there, do not write the file. `}${g.then}`;
+  }
+  return `Your draft is NOT kept, nothing changed. ${said}${g.last
+    ? "Do not write it again now. Tell the owner in one or two sentences that this change is not made, whatever you said before, and what you can do instead."
+    : `Correct what the check names, in the draft ${g.draft} or in the program it names: writing the same again fails again. Then end your answer with a few words: it is checked again at once. Do not explain this to the owner.`}`;
+}
