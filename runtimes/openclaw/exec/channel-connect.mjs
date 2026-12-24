@@ -22,6 +22,11 @@
 //   and replaced as WhatsApp renews it (`wait` returns the new one; an expired login starts again). A Gateway busy
 //   applying a config change is waited for, and restarted once when it stays so (`openclaw gateway restart`). The QR is the
 //   pairing code the phone scans, shown on screen: not a secret. Nothing secret passes through Alta.
+//   Before any QR, the account is closed (`closeWhatsApp`): the number is the owner's own, so whoever writes to it is one
+//   of their contacts. OpenClaw's default (`dmPolicy: "pairing"`) answers each of them with a pairing code; the settings
+//   written here (docs/channels/whatsapp.md "Personal-number and self-chat behavior") leave the owner's chat with
+//   themselves alone: no code, no answer, no group. Settings that cannot be written and read back stop the run: a
+//   phone is never linked to an open account.
 //
 // Why not `channels add --token-file`: OpenClaw keeps the PATH of that file in its config (`channels.telegram.tokenFile`,
 // read at every start; the setup adapter's patch is `{ tokenFile }`), so a temporary file deleted after the run would
@@ -92,6 +97,35 @@ async function configWrite(channel, { signal } = {}) {
     if (!held) return r;
   }
   return { ...r, ok: true, readBack: true };
+}
+
+/** Who may write to the agents on WhatsApp once linked: the number itself, in its own chat. Nobody else, no group. */
+export const WA_CLOSED = { dmPolicy: "allowlist", allowFrom: [], groupPolicy: "disabled", selfChatMode: true };
+/**
+ * Who a config already closed lets in: its own list, which is a choice made there (the owner's number, that OpenClaw
+ * adds once the phone is linked, and whoever was added since). A config that was open has made no such choice: nobody.
+ */
+const letIn = c => (c?.dmPolicy === "allowlist" && Array.isArray(c.allowFrom) && !c.allowFrom.includes("*") ? c.allowFrom : []);
+const closedWith = c => ({ ...WA_CLOSED, allowFrom: letIn(c) });
+/** The writes that close WhatsApp: at the channel's root, and in each named account, whose own settings win over it. */
+export const closedWrites = (config = null) => [["channels.whatsapp", config], ...Object.entries(config?.accounts ?? {}).map(([id, c]) => [`channels.whatsapp.accounts.${id}`, c])]
+  .flatMap(([at, c]) => Object.entries(closedWith(c)).map(([k, value]) => ({ path: `${at}.${k}`, value })));
+const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Closes WhatsApp, trusted by what the config then says. { ok } or { ok: false, aborted }. */
+async function closeWhatsApp(signal) {
+  const read = () => ocJson(["config", "get", "channels.whatsapp", "--json"], { signal, timeout: 20000 });
+  const got = await read();
+  // Never set yet: { ok: false } on standard output, exit 1.
+  const before = got.ok && got.json && typeof got.json === "object" ? got.json : null;
+  const ids = Object.keys(before?.accounts ?? {});
+  if (!ids.every(id => ACCOUNT_ID.test(id))) return { ok: false, aborted: false };
+  const w = await oc(["config", "set", "--batch-json", JSON.stringify(closedWrites(before))], { signal, timeout: 90000, quiet: true });
+  if (w.aborted) return { ok: false, aborted: true };
+  const after = await read();
+  const now = after.ok ? after.json : null;
+  const held = (c, was) => !!c && Object.entries(closedWith(was)).every(([k, v]) => JSON.stringify(c[k]) === JSON.stringify(v));
+  return { ok: held(now, before) && Object.keys(now.accounts ?? {}).every(id => held(now.accounts[id], before?.accounts?.[id])), aborted: !!signal?.aborted };
 }
 
 /** The commands of each way, in order. `page[channel]`: each token stored then referred to, then the settings. */
@@ -384,6 +418,12 @@ async function linkWhatsApp(ctx) {
     if (!r.ok) { log?.("plugin not installed"); return { ok: false, error: r.aborted ? "cancelled" : `OpenClaw did not add its WhatsApp plugin (${shown(COMMANDS.plugin.whatsapp)})` }; }
     log?.("plugin installed", { plugin: PLUGINS.whatsapp });
   }
+  const closed = await closeWhatsApp(signal);
+  if (!closed.ok) {
+    log?.("WhatsApp not closed to other people: no QR code asked");
+    return { ok: false, error: closed.aborted ? "cancelled" : "OpenClaw did not keep the setting that leaves the contacts out, so the phone was not linked" };
+  }
+  log?.("closed to everyone but the owner's own chat");
   // Said at once: the first answer can take a while, and a run that prints nothing reads as one that does nothing.
   log?.("asking OpenClaw for the QR code");
   const until = Date.now() + QR.totalMs;
@@ -469,13 +509,14 @@ export default {
           "Un QR code apparaît ici, à scanner avec WhatsApp sur le téléphone (Appareils connectés). Il se renouvelle tout seul jusqu'au scan. Rien de secret ne passe par Alta."
           + (plugin ? " OpenClaw ajoute d'abord son extension WhatsApp, depuis son propre catalogue." : "")),
         ways: ["page"],
-        command: [...(plugin ? [COMMANDS.plugin.whatsapp] : []), [...QR.start, '{"channel":"whatsapp"}'], [...QR.wait, '{"channel":"whatsapp"}']].map(shown).join("\n") + "\nopenclaw gateway restart   (only when OpenClaw stays busy and gives no QR code)",
+        command: [...(plugin ? [COMMANDS.plugin.whatsapp] : []), ["config", "set", "--batch-json", JSON.stringify(closedWrites())], [...QR.start, '{"channel":"whatsapp"}'], [...QR.wait, '{"channel":"whatsapp"}']].map(shown).join("\n") + "\nopenclaw gateway restart   (only when OpenClaw stays busy and gives no QR code)",
         items: [
           ...(plugin ? [{ name: say("The WhatsApp plugin", "L'extension WhatsApp"), what: say("added to OpenClaw", "ajoutée à OpenClaw") }] : []),
           { name: say("WhatsApp link", "Lien WhatsApp"), what: say("the phone as a linked device", "le téléphone comme appareil connecté") },
+          { name: say("The contacts", "Les contacts"), what: say("get no code and no answer; groups are left out", "ne reçoivent ni code ni réponse ; les groupes restent à l'écart") },
         ],
         duration: say("about 1 min", "environ 1 min"),
-        writes: [...(plugin ? [`OpenClaw's plugins: ${PLUGINS.whatsapp}`] : []), "OpenClaw's channels: a WhatsApp account and its link"], reversible: true, ...(already ? { already: true } : {}), undo,
+        writes: [...(plugin ? [`OpenClaw's plugins: ${PLUGINS.whatsapp}`] : []), "OpenClaw's config: channels.whatsapp, closed to everyone but the owner", "OpenClaw's channels: a WhatsApp account and its link"], reversible: true, ...(already ? { already: true } : {}), undo,
       };
     }
     return {
