@@ -20,6 +20,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { oc, ocJson } from "../../runtimes/openclaw/lib/oc.mjs";
+import channelDefault from "../../runtimes/openclaw/exec/channel-default.mjs";
 import connect from "../../runtimes/openclaw/exec/channel-connect.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url)), ROOT = join(HERE, "..", "..");
@@ -178,6 +179,18 @@ await arrives({ from: ME, fromMe: true, text: "Hello" });
 const answered = await until(() => sent().some(x => x.to.startsWith(ME) && String(x.text).includes(ANSWER)), 60000);
 check(answered, "the owner who writes to themselves gets the agent's answer", answered ? "" : JSON.stringify(sent()).slice(0, 300));
 check(sent().every(x => x.to.startsWith(ME)), "nothing went to anyone else");
+
+out("== The automatic messages, with no destination of their own");
+const toWa = { provider: "whatsapp", primary: true }, had = sent().length;
+const bound = await channelDefault.run(toWa, {});
+check(bound.ok === true && (await channelDefault.verify(toWa)).ok === true, "WhatsApp is the default channel", bound.error ?? "");
+const job = (await ocJson(["automations", "add", "--name", "live", "--at", "24h", "--session", "isolated", "--message", "The reminder", "--announce", "--keep-after-run", "--json"], { timeout: 60000 }));
+const id = job.json?.id ?? job.json?.job?.id;
+const ran = id ? await oc(["automations", "run", id, "--wait", "--wait-timeout", "90s"], { timeout: 120000 }) : job;
+check(ran.ok, "the automation ran and its message was delivered", ran.ok ? "" : `${ran.out} ${ran.err}`.trim().slice(-400));
+await sleep(8000);
+const extra = sent().slice(had);
+check(extra.length === 1 && extra[0].to.startsWith(ME), "the reminder arrives once in the owner's chat with themselves, and nowhere else", extra.map(x => `${x.to}: ${String(x.text).slice(0, 60)}`).join(" | "));
 
 out("== The control: OpenClaw's own default");
 await oc(["config", "set", "channels.whatsapp.dmPolicy", '"pairing"', "--strict-json"], { timeout: 60000, quiet: true });

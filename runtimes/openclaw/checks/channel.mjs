@@ -16,7 +16,7 @@
 
 import { ask } from "../lib/oc.mjs";
 import { groupMap, routedInMap } from "../exec/channel-group.mjs";
-import { STATUS, linkedOf, liveOf, whyNot } from "../lib/linked.mjs";
+import { STATUS, linkedOf, liveOf, selfOf, whyNot } from "../lib/linked.mjs";
 import { openTo } from "../lib/whatsapp.mjs";
 
 const ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -44,6 +44,14 @@ export default async function channel(k, env, via = "") {
     if ((!r.ok && !r.out?.trim()) || d?.ok === false) return { status: "fail", detail: `OpenClaw has no default destination yet: automatic messages do not go to ${id}${via}` };
     if (!d || typeof d !== "object") return { status: "unverifiable", detail: `openclaw config get cron.delivery did not answer${via}` };
     if (d.channel !== id || typeof d.to !== "string" || !d.to) return { status: "fail", detail: `OpenClaw sends its automatic messages ${typeof d.channel === "string" ? `to ${d.channel}` : "nowhere set"}, not to ${id}${via}` };
+    // WhatsApp's own destination is the number linked now, never another one (exec/channel-default.mjs).
+    if (id === "whatsapp") {
+      const st = await ask(env.openclaw, ["channels", "status", "--channel", id, "--json"], 30000);
+      let own = null;
+      try { own = selfOf(JSON.parse(st.out)); } catch { /* not JSON: not read */ }
+      if (!own) return { status: "unverifiable", detail: `openclaw channels status did not say which number WhatsApp is linked to${via}` };
+      if (own !== d.to) return { status: "fail", detail: `OpenClaw sends its automatic messages to another number than the one linked${via}` };
+    }
     return { status: "pass", detail: `OpenClaw sends its automatic messages to ${id}${via}` };
   }
   const j = await inventory(env.openclaw);

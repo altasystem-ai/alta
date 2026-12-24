@@ -279,8 +279,6 @@ test.describe("on a server of its own", () => {
     await expect.poll(() => img.getAttribute("src"), { timeout: 15_000 }).not.toBe(first);
     await expect(page.locator('[data-part="done"]')).toContainText("nobody else can write to it", { timeout: 30_000 });
     await expect(page.locator('[data-part="wa-next"]')).toContainText("The main agent answers in that chat");
-    // Nobody is paired on WhatsApp: the automatic messages cannot go there, so the page does not offer it.
-    await expect(page.locator('[data-act="make-default"]')).toHaveCount(0);
     const argv = readFileSync(join(home, "calls.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)).filter(c => c.bin === "openclaw").map(c => c.argv);
     expect(argv.some((a: string[]) => a[0] === "channels" && a[1] === "login")).toBe(false);
     // Closed to the contacts and the groups before the first QR code was asked.

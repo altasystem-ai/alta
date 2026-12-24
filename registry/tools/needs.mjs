@@ -561,6 +561,7 @@ var PROVIDERS = [
 			args: { channel: "whatsapp" }
 		}],
 		phrase: t("on WhatsApp", "sur WhatsApp"),
+		ownNumber: true,
 		directions: ["talk", "read"]
 	},
 	{
@@ -1006,17 +1007,17 @@ var PROVIDERS = [
 	}
 ];
 var PROVIDER_IDS = PROVIDERS.map((p) => p.id);
-/** A channel whose person is paired by a code (`channel.pair-approve`): the runtime knows who to write to first. */
-var pairs = (p) => p.signins.some((s) => s.use === "channel.pair-approve");
+/** A channel whose owner is known: paired by a code (`channel.pair-approve`), or the linked number itself (`ownNumber`). */
+var reaches = (p) => p.ownNumber === true || p.signins.some((s) => s.use === "channel.pair-approve");
 /**
 * Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
 * think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
 * machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps; with
-* `primary` (a system chart's channel need, RFC 0041), a channel whose person is paired is bound too: the runtime then
-* sends the messages no conversation asked for (automations, alerts) to that person there.
+* `primary` (a system chart's channel need, RFC 0041), a channel whose owner is known is bound too: the runtime then
+* sends the messages no conversation asked for (automations, alerts) to them there.
 */
-var bindsRuntime = (p, primary = false) => !!p && (p.kind === "mind" || primary && p.kind === "channel" && pairs(p));
-/** The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose person is paired. */
+var bindsRuntime = (p, primary = false) => !!p && (p.kind === "mind" || primary && p.kind === "channel" && reaches(p));
+/** The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose owner is known. */
 var RUNTIME_BOUND_MINDS = PROVIDERS.filter((p) => bindsRuntime(p)).map((p) => p.id);
 var RUNTIME_BOUND_CHANNELS = PROVIDERS.filter((p) => p.kind === "channel" && bindsRuntime(p, true)).map((p) => p.id);
 var provider = (id) => PROVIDERS.find((p) => p.id === id);

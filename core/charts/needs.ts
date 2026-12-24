@@ -163,6 +163,8 @@ export interface Provider {
    * alert file (`~/.config/alta/alert.json`, read by the engine's sender `pulse.py tell`). Absent: not an alert channel.
    */
   alert?: string;
+  /** A channel linked to the owner's own number (RFC 0041): the runtime knows the address, nobody is paired. */
+  ownNumber?: true;
   /**
    * A channel: what a connection of it can be used for (RFC 0031 §3), within `KIND_DIRECTIONS.channel`. Absent: `talk`
    * only. Any other kind has none (an account).
@@ -268,14 +270,15 @@ export const PROVIDERS: readonly Provider[] = [
     id: "whatsapp", kind: "channel", label: t("WhatsApp", "WhatsApp"), features: ["push", "reply", "files", "voice"], local: false, word: "none",
     service: { name: "WhatsApp", hosts: ["web.whatsapp.com", "*.whatsapp.net"], account: "free", homepage: "https://www.whatsapp.com" },
     // A linked device of the owner's own number: the owner writes in their own chat ("Message yourself"), which the
-    // runtime admits; anyone else is held for a pairing code. No token: the QR code shows in the page, to scan.
+    // runtime admits; the contacts and the groups get no answer and no code. No token: the QR code shows in the page, to
+    // scan. Automatic messages go to that same chat.
     signins: [
       { id: "need-whatsapp", use: "channel.connect", args: { channel: "whatsapp" }, proof: { type: "channel", id: "whatsapp" } as Check,
         why: t("Link WhatsApp: scan the QR code with the phone.", "Relier WhatsApp : scanner le QR code avec le téléphone.") },
     ],
     proof: { type: "channel", id: "whatsapp" } as Check,
     repairs: [{ id: "need-whatsapp-reconnect", kind: "channel.reconnect", args: { channel: "whatsapp" } }],
-    phrase: t("on WhatsApp", "sur WhatsApp"),
+    phrase: t("on WhatsApp", "sur WhatsApp"), ownNumber: true,
     directions: ["talk", "read"],
   },
   {
@@ -421,17 +424,17 @@ export const PROVIDERS: readonly Provider[] = [
   },
 ];
 export const PROVIDER_IDS: readonly string[] = PROVIDERS.map(p => p.id);
-/** A channel whose person is paired by a code (`channel.pair-approve`): the runtime knows who to write to first. */
-const pairs = (p: Provider): boolean => p.signins.some(s => s.use === "channel.pair-approve");
+/** A channel whose owner is known: paired by a code (`channel.pair-approve`), or the linked number itself (`ownNumber`). */
+const reaches = (p: Provider): boolean => p.ownNumber === true || p.signins.some(s => s.use === "channel.pair-approve");
 /**
  * Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
  * think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
  * machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps; with
- * `primary` (a system chart's channel need, RFC 0041), a channel whose person is paired is bound too: the runtime then
- * sends the messages no conversation asked for (automations, alerts) to that person there.
+ * `primary` (a system chart's channel need, RFC 0041), a channel whose owner is known is bound too: the runtime then
+ * sends the messages no conversation asked for (automations, alerts) to them there.
  */
-export const bindsRuntime = (p: Provider | undefined, primary = false): boolean => !!p && (p.kind === "mind" || (primary && p.kind === "channel" && pairs(p)));
-/** The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose person is paired. */
+export const bindsRuntime = (p: Provider | undefined, primary = false): boolean => !!p && (p.kind === "mind" || (primary && p.kind === "channel" && reaches(p)));
+/** The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose owner is known. */
 export const RUNTIME_BOUND_MINDS: readonly string[] = PROVIDERS.filter(p => bindsRuntime(p)).map(p => p.id);
 export const RUNTIME_BOUND_CHANNELS: readonly string[] = PROVIDERS.filter(p => p.kind === "channel" && bindsRuntime(p, true)).map(p => p.id);
 export const provider = (id: unknown) => PROVIDERS.find(p => p.id === id);

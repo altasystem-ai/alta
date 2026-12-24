@@ -33,9 +33,7 @@ export function DefaultLine({ lang, doc, provider, name, onDefault }: { lang: La
 }
 
 export function ConnectedChannel({ lang, doc, provider, name, lead, onAdd, onDefault, children }: {
-  lang: Lang; doc: ConnectionPageProps["doc"]; provider: string; name: string; lead: string; onAdd(): void;
-  /** Absent: a channel with nobody paired cannot receive the automatic messages (RFC 0041), so it is not offered. */
-  onDefault?: () => void;
+  lang: Lang; doc: ConnectionPageProps["doc"]; provider: string; name: string; lead: string; onAdd(): void; onDefault(): void;
   /** What the channel offers next (./own-steps OWN_AFTER). */
   children?: ReactNode;
 }) {
@@ -44,11 +42,9 @@ export function ConnectedChannel({ lang, doc, provider, name, lead, onAdd, onDef
       <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.eyebrow")}</a></p>
       <h1>{name}</h1>
       <p className="lead">{lead}</p>
-      {onDefault && (
-        <section className="channels-panel" data-part="connected">
-          <DefaultLine lang={lang} doc={doc} provider={provider} name={name} onDefault={onDefault} />
-        </section>
-      )}
+      <section className="channels-panel" data-part="connected">
+        <DefaultLine lang={lang} doc={doc} provider={provider} name={name} onDefault={onDefault} />
+      </section>
       {children}
       <p className="channels-after"><button type="button" className="channels-back" data-act="add" onClick={onAdd}>{t(lang, "ch.on.again")}</button></p>
       <p><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.close")}</a></p>

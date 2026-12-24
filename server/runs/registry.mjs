@@ -40,7 +40,7 @@ const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "se
 // The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind; and with `primary`,
 // every channel whose person is paired (RFC 0041).
 const RUNTIME_BOUND_MINDS = ["claude", "codex", "gemini", "antigravity", "local"];
-const RUNTIME_BOUND_CHANNELS = ["telegram", "slack", "discord"];
+const RUNTIME_BOUND_CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 
 /**
  * A row of the table.

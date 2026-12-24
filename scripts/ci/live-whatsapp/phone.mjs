@@ -36,7 +36,10 @@ export default function makeWASocket(config) {
   const send = async (to, content) => {
     const key = { remoteJid: to, fromMe: true, id: `OUT${process.pid}${++ids}` };
     appendFileSync(join(DIR, "sent.jsonl"), `${JSON.stringify({ to, text: content?.text ?? content?.caption ?? null, kind: Object.keys(content ?? {})[0] ?? null })}\n`);
-    return { key, message: { conversation: content?.text ?? "" }, messageTimestamp: Math.floor(Date.now() / 1000) };
+    const message = { key, message: { conversation: content?.text ?? "" }, messageTimestamp: Math.floor(Date.now() / 1000) };
+    // As baileys does (emitOwnEvents): what this device sends comes back as an event.
+    process.nextTick(() => ev.emit("messages.upsert", { type: "append", messages: [message] }));
+    return message;
   };
 
   if (!creds.me) {

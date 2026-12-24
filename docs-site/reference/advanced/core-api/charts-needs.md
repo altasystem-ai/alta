@@ -268,6 +268,8 @@ interface Provider {
    * alert file (`~/.config/alta/alert.json`, read by the engine's sender `pulse.py tell`). Absent: not an alert channel.
    */
   alert?: string;
+  /** A channel linked to the owner's own number (RFC 0041): the runtime knows the address, nobody is paired. */
+  ownNumber?: true;
   /**
    * A channel: what a connection of it can be used for (RFC 0031 §3), within `KIND_DIRECTIONS.channel`. Absent: `talk`
    * only. Any other kind has none (an account).
@@ -304,8 +306,8 @@ const PROVIDER_IDS: readonly string[]
 Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
 think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
 machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps; with
-`primary` (a system chart's channel need, RFC 0041), a channel whose person is paired is bound too: the runtime then
-sends the messages no conversation asked for (automations, alerts) to that person there.
+`primary` (a system chart's channel need, RFC 0041), a channel whose owner is known is bound too: the runtime then
+sends the messages no conversation asked for (automations, alerts) to them there.
 
 ```ts
 const bindsRuntime = (p: Provider | undefined, primary = false): boolean => …
@@ -313,7 +315,7 @@ const bindsRuntime = (p: Provider | undefined, primary = false): boolean => …
 
 ### `RUNTIME_BOUND_MINDS` <Badge type="info" text="const" />
 
-The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose person is paired.
+The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose owner is known.
 
 ```ts
 const RUNTIME_BOUND_MINDS: readonly string[]
