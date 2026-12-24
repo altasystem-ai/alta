@@ -78,10 +78,10 @@ What the agent is given with each later text of the owner: what is kept is read 
 const goalReminder = (g: { draft: string; now: string }): string => …
 ```
 
-### `goalChecked` <Badge type="info" text="const" />
+### `goalChecked` <Badge type="info" text="function" />
 
 What the agent is given once its draft is checked. `answer`: what the check says; `ok`: it is kept.
 
 ```ts
-const goalChecked = (g: { ok: boolean; answer: string; draft: string; then: string }): string => …
+function goalChecked(g: { ok: boolean; answer: string; draft: string; then: string; last?: boolean }): string
 ```
