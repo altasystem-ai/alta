@@ -48,7 +48,7 @@ interface ChartListing {
   /** What it connects, by sign-in: its executor and, for a sign-in tool, the tool. */
   /** Each sign-in, with the name of the service it opens (`service`) when the chart lists it. */
   /** `when`: the answer that brings it, as the chart writes it (a value of the chart). */
-  signins: { id: string; use: string; tool?: string; flow?: string; service?: string; when?: { value: string; is: string[] } }[];
+  signins: { id: string; use: string; title?: Text; tool?: string; flow?: string; service?: string; when?: { value: string; is: string[] } }[];
   /** The online services it talks to, and what leaves the machine. */
   services: { id: string; name: string; account?: string; data?: string[]; required?: boolean }[];
   /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */

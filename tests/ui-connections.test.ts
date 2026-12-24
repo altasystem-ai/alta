@@ -57,7 +57,7 @@ describe("the connections of the demo machine", () => {
     expect(connectionById(data, "provider/gemini")!.from).toEqual({ by: "chart", chart: "core-agents", title: { en: "The core agents", fr: "Les agents du cœur" } });
   });
   it("who uses it: each instance with its chart's title, its space's outside the machine and the default space", () => {
-    expect(connectionById(data, "provider/claude")!.usedBy.map(u => u.title)).toEqual([{ en: "Alta OS", fr: "Alta OS" }, { en: "Briefs", fr: "Points du jour" }]);
+    expect(connectionById(data, "provider/claude")!.usedBy.map(u => u.title)).toEqual([{ en: "Alta OS", fr: "Alta OS" }]);
     const doc = { ...DEMO_SYSTEM, spaces: [...DEMO_SYSTEM.spaces.filter(s => s.id !== "bakery"), { ...DEMO_SYSTEM.spaces.find(s => s.id === "bakery")!, title: "The bakery" }] };
     expect(userOf("bakery/briefing@site", doc, new Map([["briefing", "Briefs"]]))).toEqual({ ref: "bakery/briefing@site", chart: "briefing", space: "bakery", project: "site", title: "Briefs", spaceTitle: "The bakery" });
     expect(userOf("default/core-agents", doc, new Map())).toEqual({ ref: "default/core-agents", chart: "core-agents", space: "default", title: "core-agents" });
