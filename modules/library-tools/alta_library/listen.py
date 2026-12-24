@@ -9,7 +9,7 @@ alta-library listen <https url> --slug S [--title T] [--author A] [--max-minutes
 yt-dlp is installed the first time in a folder of its own (~/.local/share/alta-library/yt-dlp), from PyPI, and brought
 up to date when that copy is over two weeks old: an old one stops working when a site changes.
 Exit 0 ok, 1 error, 2 the recording cannot be read (REASON says why)."""
-import datetime, glob, ipaddress, json, os, re, shutil, subprocess, sys, tempfile, time
+import datetime, fcntl, glob, ipaddress, json, os, re, shutil, subprocess, sys, tempfile, time
 from urllib.parse import urlsplit
 
 from alta_library.paths import LIBRARY
@@ -168,7 +168,11 @@ def main(argv):
         print(f"OK dry run: would transcribe {url} into books/{slug}/"); print("END"); return 0
     try:
         exe, model = hearing()   # before any download
-        with tempfile.TemporaryDirectory(prefix="alta-listen-") as tmp:   # the sound goes with this folder
+        # One recording at a time on the machine, behind what the owner is doing.
+        os.makedirs(LIBRARY, exist_ok=True)
+        with open(os.path.join(LIBRARY, ".listen.lock"), "w", encoding="utf-8") as turn, tempfile.TemporaryDirectory(prefix="alta-listen-") as tmp:   # the sound goes with this folder
+            fcntl.flock(turn, fcntl.LOCK_EX)
+            os.nice(10)
             audio, info = sound(url, tmp, int(opts.get("max-minutes") or 240))
             print("LISTEN transcribing on this machine", flush=True)
             parts = parts_of(transcribe(to_wav(audio, tmp), exe, model))
