@@ -10,6 +10,7 @@ import { core } from "../lib/core.mjs";
 import { holdBack } from "../activity/activity.mjs";
 import { onEnded, stopChild } from "../lib/child.mjs";
 import { limitEnd } from "../lib/limit.mjs";
+import { unreachedUntil } from "../lib/unreached.mjs";
 
 const { engineSecret } = await core("flows/flow.ts");
 const MAX_OUT = 1024 * 1024;
@@ -243,7 +244,8 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
         ...(who.model ? ["--model", who.model] : []), ...(tools.length ? ["--allowedTools", tools.join(",")] : [])];
       log = logFile(input.dir, input, "agent");
       const c = await runChild(argv, { cwd: input.dir, env: claudeEnv(), stdin: who.preamble + text, timeoutMs, log, signal });
-      r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || tail(c.out) || "claude did not answer", until: limitEnd(`${c.err}\n${c.out}`) ?? undefined };
+      const said = `${c.err}\n${c.out}`;
+      r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || tail(c.out) || "claude did not answer", until: limitEnd(said) ?? unreachedUntil(said) ?? undefined };
     } else if (via === "runtime") {
       const rt = await import("../runtimes/index.mjs");
       // A run of a space other than default speaks to the agent of its instance, `<space>--<agent>` (RFC 0020 §5, §7).
