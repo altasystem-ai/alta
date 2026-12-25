@@ -14,6 +14,9 @@
 //        INNGEST_DEV=1, or INNGEST_BASE_URL + INNGEST_SIGNING_KEY + INNGEST_EVENT_KEY for `inngest start`. Where the
 //        module flows-inngest is installed, the three come from <flows home>/inngest.env when the environment has none.
 //
+// An update of Alta refreshes the code this worker runs from: it ends between two steps and its service starts it again
+// (update.mjs).
+//
 // GET /health answers { worker: "alta-flows", flows: [ids], versions: { id: version } }: the flows Inngest was told of (a check reads it, and a
 // start waits for its flow there, server/flows/inngest.mjs `notServed`).
 // A flow of the machine that is not valid, or whose scripts are not approved as they are now, is not served (a line
@@ -29,6 +32,7 @@ import { flush } from "../../server/events/emit.mjs";
 import { healRuns } from "../../server/flows/heal.mjs";
 import { flowFunctions } from "./function.mjs";
 import { registry, servable } from "./serving.mjs";
+import { followUpdate } from "./update.mjs";
 
 // The SDK reads its settings from the environment: give it the module's when the environment has none.
 if (!process.env.INNGEST_DEV) for (const k of INNGEST_ENV_KEYS) if (!process.env[k] && inngestEnvFile()[k]) process.env[k] = inngestEnvFile()[k];
@@ -42,6 +46,8 @@ let middleware = [];
 if (process.env.ALTA_FLOW_SCORES !== "0") try { middleware = [(await import("inngest/experimental")).scoreMiddleware()]; } catch { middleware = []; }
 const inngest = new Inngest({ id: "alta-flows", middleware });
 const say = s => console.log(`${new Date().toISOString()} ${s}`);
+// An update of Alta changed the code this worker loaded: it ends between two steps, its service starts it again.
+const update = folders.length ? null : followUpdate({ leave: () => { say("Alta was updated: starting again on its new code"); process.exit(0); } });
 
 let handler = null;
 let mark = null;
@@ -105,6 +111,8 @@ if (folders.length) {
   setInterval(() => follow(false).then(() => (registered.pending() ? sync() : undefined)).catch(e => say(`follow failed: ${e.message}`)), watchMs).unref?.();
 }
 
+if (update) setInterval(update.look, watchMs).unref?.();
+
 // The events Inngest has not taken yet (it was down, or a command ended before its send): given at each look.
 setInterval(() => { flush().catch(() => {}); }, watchMs).unref?.();
 
@@ -128,6 +136,7 @@ http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/health") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ worker: "alta-flows", flows: registered.ids(), versions: Object.fromEntries(registered.ids().map(id => [id, versions[id]])) })); }
   if (!req.url?.startsWith("/api/inngest")) { res.writeHead(404); return res.end(); }
   if (!handler) { res.writeHead(503, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: "no flow to serve yet" })); }
+  if (update) res.once("close", update.began());
   return handler(req, res);
 }).listen(port, "127.0.0.1", async () => {
   say(`alta flows worker on http://127.0.0.1:${port}/api/inngest`);
