@@ -10,7 +10,7 @@ import type { Lang } from "../../i18n/strings";
 
 /**
  * Whether the document says the connection holds: connected, with nothing left to sign in to. A channel that stopped, or
- * whose proof could not be read (an outage of the network), is still signed in: it is not connected again by hand (RFC 0075).
+ * whose proof could not be read (an outage of the network), is still signed in: it is not connected again by hand (RFC 0076).
  */
 export const holdsIn = (doc: ConnectionPageProps["doc"], connection: string): boolean => {
   const c = doc.connections.find(x => x.id === connection);

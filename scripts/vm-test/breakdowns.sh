@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Seven breakdowns Alta OS has to repair alone (RFC 0074, RFC 0075), in a VM where it is installed and its agent answers
+# Seven breakdowns Alta OS has to repair alone (RFC 0074, RFC 0076), in a VM where it is installed and its agent answers
 # (run.sh … --keep). Each is caused, then nothing is touched: the guard, which runs every five minutes, has to see it
 # twice, repair it, and find the proof good again. Every change is logged with its time, in
 # ~/.alta-vm-test/runs/<vm>/breakdowns.log.

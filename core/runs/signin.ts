@@ -158,6 +158,13 @@ const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console
  *           ~/.config/rmapi/rmapi.conf. Without a pairing and without input it ends with an error (exit 2).
  *           `rmapi account` asks the reMarkable cloud and prints "User: <e-mail>, SyncVersion: <n>". Its file is the one
  *           $RMAPI_CONFIG names, when set.
+ *   plaud   Plaud's own command line 0.3.21 (the npm package `@plaud-ai/cli`, RFC 0075): `plaud login` opens a page of
+ *           Plaud in the browser of the machine, where the owner allows the program (its own browser flow only: no
+ *           link or code to hand over); `plaud logout` ends the session, which the program keeps itself in ~/.plaud.
+ *           No command of it is known to read that session without the network: the status is
+ *           `plaud recordings list --limit 1 --json`, which asks Plaud's servers for one recording and exits 0 only when
+ *           signed in (its output is not read). So the status needs the network, and the live question is the same
+ *           call, held when it prints JSON.
  *   practice  `alta-signin-practice`: every flow, for authors and tests; only in the test sandbox.
  */
 export const SIGNIN_TOOLS: readonly SigninTool[] = [
@@ -261,6 +268,12 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     },
     status: { argv: [], read: "file", files: ["~/Library/Application Support/rmapi/rmapi.conf", "~/.config/rmapi/rmapi.conf"] },
     kept: {}, live: { argv: ["account"], says: "^User: ([^\\s,]+)" }, replace: { config: "RMAPI_CONFIG" },
+  },
+  {
+    id: "plaud", program: "plaud", label: { en: "Plaud", fr: "Plaud" }, product: "Plaud CLI", pkg: "plaud",
+    ways: { "tool-browser": { argv: ["login"], minutes: 15 } },
+    status: { argv: ["recordings", "list", "--limit", "1", "--json"], read: "exit-0" },
+    kept: {}, live: { argv: ["recordings", "list", "--limit", "1", "--json"], says: "^\\s*[{[]" }, replace: { leave: ["logout"] },
   },
   {
     id: "practice", program: "alta-signin-practice", label: { en: "Alta Practice", fr: "Alta Practice" }, product: "Alta Practice", practice: true,

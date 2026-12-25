@@ -1,4 +1,4 @@
-// A channel that gave up after an outage of the network (RFC 0075): the check says it does not run, the repair starts it
+// A channel that gave up after an outage of the network (RFC 0076): the check says it does not run, the repair starts it
 // again once its service can be reached, and a proof that could not be read is read again at the next round. In a
 // temporary home with the fakes; the statuses are those OpenClaw 2026.12.20 gives.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

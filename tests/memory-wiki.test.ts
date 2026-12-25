@@ -12,6 +12,9 @@ import { dirname, join } from "node:path";
 import { Script } from "node:vm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chartProblems, type Chart } from "../core/charts/chart";
+import { signinTool } from "../core/runs/signin";
+import { chartToQuests } from "../core/quests/from-chart";
+import { REF_HOSTS } from "../core/platform/platform";
 import "../core/os/extension";
 import { checkFlow, type Flow } from "../core/flows/flow";
 import { readChartFolder } from "../packages/sdk/src/node";
@@ -52,12 +55,29 @@ describe("the chart passes alta lint --strict", () => {
   it("each flow carries the same copy of the shared scripts (a flow is copied alone onto the machine)", () => {
     for (const f of FLOWS) expect(script(f, "lib.mjs"), f).toBe(script("import-sources", "lib.mjs"));
     for (const n of ["answers.mjs", "publish.mjs", "index.mjs", "dashboard.mjs", "memory-view.html"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
+    for (const n of ["dashboard.mjs", "memory-view.html"]) expect(script("follow-sources", n), n).toBe(script("import-sources", n));
     for (const n of ["archive.mjs", "exports.mjs", "transcribe.mjs"]) expect(script("transcribe-elevenlabs", n), n).toBe(script("import-sources", n));
     // The flow that follows the sources and the flow that imports them say and hear the same event.
     expect(script("follow-sources", "follow.mjs")).toContain('emit("chart.memory-wiki.sources.arrived"');
     expect(flowOf("import-sources").on).toEqual([{ event: "chart.memory-wiki.sources.arrived", quiet: "60s" }]);
     expect(flowOf("follow-sources").on).toEqual([{ schedule: "7 * * * *" }]);
     expect(readFileSync(join(MODULE, "flows/answer-questions/briefs/synthesize.md"), "utf8")).toBe(readFileSync(join(MODULE, "flows/import-sources/briefs/synthesize.md"), "utf8"));
+  });
+});
+
+describe("the day a Plaud recording was made", () => {
+  it("a whole date in the name, a month and a day with the year it reached the account or the one before, else unsure", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { madeOn } = await import("../modules/memory-wiki/flows/follow-sources/scripts/plaud-day.mjs");
+    expect(madeOn("2025-03-04 10:22:33", "2026-04-12")).toEqual({ day: "2025-03-04", sure: true });
+    expect(madeOn("20250304 talk", "2026-04-12")).toEqual({ day: "2025-03-04", sure: true });
+    expect(madeOn("03-04 Meeting about the garden", "2026-04-12")).toEqual({ day: "2026-03-04", sure: true });
+    expect(madeOn("11-20 Walk", "2026-04-12")).toEqual({ day: "2025-11-20", sure: true });
+    expect(madeOn("A walk", "2026-04-12")).toEqual({ day: "2026-04-12", sure: false });
+    // A date later than the day it reached the account, or one that does not exist, is not the day it was made.
+    expect(madeOn("2027-01-01 plan", "2026-04-12")).toEqual({ day: "2026-04-12", sure: false });
+    expect(madeOn("02-30 nothing", "2026-04-12")).toEqual({ day: "2026-04-12", sure: false });
+    expect(madeOn("Room 12-30", "2026-04-12")).toEqual({ day: "2025-12-30", sure: true });
   });
 });
 
@@ -85,6 +105,34 @@ describe("the guard rails", () => {
     for (const id of ["import-sources", "answer-questions"]) expect((flowOf(id).services ?? []).filter(s => s.secret), id).toEqual([]);
     expect(flowOf("import-sources").steps.map(s => s.id)).not.toContain("transcribe-cloud");
     expect(script("import-sources", "lib.mjs")).toMatch(/"-vn"[^\n]*small\]/);
+  });
+  it("Plaud is optional: no part waits for it, its sign-in is offered and never waited for, and the proofs of the memory do not name it", () => {
+    // Nothing of the install names Plaud: the memory is added and proven ready without it.
+    expect(JSON.stringify([c.parts, c.proofs, c.requires, c.values ?? {}])).not.toMatch(/plaud/i);
+    // The sign-in is the standard's: the tool plaud of the closed table, its own browser flow, proven by its status.
+    expect(c.signins.plaud).toMatchObject({ use: "signin.cli", args: { tool: "plaud", flow: "tool-browser" }, proof: { type: "signin", tool: "plaud" }, optional: true });
+    expect(signinTool("plaud")).toMatchObject({ program: "plaud", pkg: "plaud" });
+    expect(existsSync(join(ROOT, "tests/fakes/bin/plaud"))).toBe(true);
+    // In the plan it is an optional step: offered with its card, never waited for.
+    const step = (chartToQuests(c as Chart, { host: REF_HOSTS.local }).quests[0].steps as any[]).find(s => s.id === "signin-plaud");
+    expect(step).toMatchObject({ optional: true, run: { do: "signin.cli", args: { tool: "plaud", flow: "tool-browser" } }, check: { type: "signin", tool: "plaud" } });
+    expect(step.hint).toEqual(c.signins.plaud.why);
+  });
+  it("what connecting Plaud means is said in both languages: the program, Plaud's warning, what is allowed, where the session is, how it ends", () => {
+    const { en, fr } = c.signins.plaud.why;
+    for (const t of [en, fr]) for (const w of ["Unverified application", "plaud logout"]) expect(t, w).toContain(w);
+    expect(en).toMatch(/^Optional: the memory works without it\. Plaud's own program reads the transcripts Plaud already made/);
+    expect(fr).toMatch(/^Facultatif : la mémoire fonctionne sans\. Le programme de Plaud lit les transcriptions que Plaud a déjà faites/);
+    expect(en).toMatch(/reading every recording and every transcript of the account/);
+    expect(fr).toMatch(/lire tous les enregistrements et toutes les transcriptions du compte/);
+    expect(en).toMatch(/The memory sends nothing to Plaud/);
+    expect(fr).toMatch(/La mémoire n'envoie rien à Plaud/);
+    expect(en).toMatch(/kept by Plaud's program on this machine/);
+    expect(fr).toMatch(/gardée par le programme de Plaud sur cette machine/);
+    // The same structure in both: six sentences.
+    expect(en.split(". ").length).toBe(fr.split(". ").length);
+    // The service row says the same of what leaves the machine: nothing, and names the sign-in that reaches it.
+    expect(c.external.services.find((s: any) => s.id === "plaud")).toMatchObject({ data: [], phase: ["run"], signin: "plaud" });
   });
   it("one lot that fails does not stop the others (partial joins)", () => {
     const steps = flowOf("import-sources").steps;
@@ -638,6 +686,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // Started by the hour before anyone chose: only the inbox is followed, nothing is read elsewhere.
     put(join(home, ".plaud-fake.json"), { recordings: [
       { file_id: "f_walk", name: "Walk: with/Claire", duration_ms: 125000, created_at_ms: Date.parse("2024-06-01T10:00:00"), file_task_status: 1, items: [{ start_time: 0, end_time: 900, content: "Bonjour Claire.", speaker: "Speaker 1" }, { start_time: 1000, end_time: 1500, content: "Bonjour.", speaker: "Speaker 2" }] },
+      { file_id: "f_old", name: "2023-11-20 09:15:00 No state", duration_ms: 61000, created_at_ms: Date.parse("2024-05-01T10:00:00"), items: [{ start_time: 0, end_time: 900, content: "Un mot.", speaker: "Speaker 1" }] },
       { file_id: "f_busy", name: "Not ready", duration_ms: 60000, created_at_ms: Date.parse("2024-06-02T10:00:00"), file_task_status: 0 },
       { file_id: "f_mute", name: "Silence", duration_ms: 60000, created_at_ms: Date.parse("2024-06-03T10:00:00"), file_task_status: 1, items: [] }] });
     const at = (day: string, hour: string) => `${day}T${hour}:00.000`;
@@ -662,27 +711,33 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // A person chooses both: the ready recording and the finished day with enough typed become notes.
     const chosen = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env, inputs: { sources: ["plaud", "claude-code"] } });
     expect(chosen.code, chosen.last + chosen.err).toBe(0);
-    expect(chosen.note).toMatch(/^1 recordings of Plaud, 1 days of Claude Code sessions, the inbox changed; the import was not asked for: /);
-    expect(inbox("plaud")).toEqual([expect.stringMatching(/^2024-06-01 Walk with Claire [0-9a-f]{6}\.md$/)]);
-    const walk = readFileSync(join(memory, "inbox/plaud", inbox("plaud")[0]), "utf8");
-    expect(walk).toContain("# Walk: with/Claire\n\nA recording of 2024-06-01, 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: Bonjour Claire.\n[00:01] Speaker 2: Bonjour.");
+    expect(chosen.note).toMatch(/^2 recordings of Plaud, 1 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: /);
+    expect(json(join(memory, "state/follow.json")).owed).toBe(true);
+    // A recording Plaud gives no state to has its transcript: it is taken, at the day its name says it was made; one with another state waits.
+    expect(inbox("plaud")).toEqual([expect.stringMatching(/^2023-11-20 2023-11-20 09 15 00 No state [0-9a-f]{6}\.md$/), expect.stringMatching(/^Walk with Claire [0-9a-f]{6}\.md$/)]);
+    const walk = readFileSync(join(memory, "inbox/plaud", inbox("plaud")[1]), "utf8");
+    // No day in its name: the day it reached the account, kept as unsure (the date of the file, no day in its name).
+    expect(statSync(join(memory, "inbox/plaud", inbox("plaud")[1])).mtime.toISOString().slice(0, 10)).toBe("2024-06-01");
+    expect(walk).toContain("# Walk: with/Claire\n\nA recording whose day is not known (it reached the Plaud account on 2024-06-01), 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: Bonjour Claire.\n[00:01] Speaker 2: Bonjour.");
     expect(inbox("claude-code")).toEqual(["2025-02-03 garden 0a1b2c3d.md"]);
     const session = readFileSync(join(memory, "inbox/claude-code/2025-02-03 garden 0a1b2c3d.md"), "utf8");
     expect(session).toContain("**Me:** I want the plan of the garden");
     expect(session).toContain("**Claude:** Here is the plan.");
     expect(session).toContain("Use the key [secret] and token=[secret] for the weather.");
     for (const never of ["hidden", "TOOL OUTPUT", "command-name", "a side talk", "sk-abc", "abcdefgh12345678", "Still going today"]) expect(session, never).not.toContain(never);
-    expect(state().plaud).toMatchObject({ on: true, kept: 1, waiting: 1 });
+    expect(state().plaud).toMatchObject({ on: true, kept: 2, waiting: 1 });
     expect(state()["claude-code"]).toMatchObject({ on: true, waiting: 0 });
     // The next hour, with nothing chosen again: the choice is kept, nothing is written twice, nothing is announced.
     const again = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env });
-    expect(again.note).toBe("0 recordings of Plaud, 0 days of Claude Code sessions");
-    expect([inbox("plaud").length, inbox("claude-code").length]).toEqual([1, 1]);
+    // The event could not be said (no server here): the arrival stays owed, and this look asks again.
+    expect(again.note).toMatch(/^0 recordings of Plaud, 0 days of Claude Code sessions; the import was not asked for, it will be at the next look: /);
+    expect(json(join(memory, "state/follow.json")).owed).toBe(true);
+    expect([inbox("plaud").length, inbox("claude-code").length]).toEqual([2, 1]);
     // A file dropped in the inbox is an arrival; Plaud signed out is said, and the rest goes on.
     put(join(memory, "inbox/a note of the day.md"), "A thought.");
     spawnSync("rm", ["-f", join(home, ".plaud-fake.json")]);
     const dropped = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env });
-    expect(dropped.note).toMatch(/^0 recordings of Plaud, 0 days of Claude Code sessions, the inbox changed; the import was not asked for: .*; plaud: Plaud is not connected \(plaud login\)$/);
+    expect(dropped.note).toMatch(/^0 recordings of Plaud, 0 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: .*; plaud: Plaud is not connected \(plaud login\)$/);
     // The page of the memory shows them.
     expect(play("import-sources", "publish.mjs", "publish", { writes: ["published"], reads: {} }).code).toBe(0);
     const page = readFileSync(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/dashboards/memory.html"), "utf8");

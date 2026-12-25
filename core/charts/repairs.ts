@@ -49,7 +49,7 @@ export interface RepairKindInfo {
  * be granted; instructions.restore joined them (RFC 0046: it puts back only the engine's own blocks, the previous text
  * copied first), then runtime.link (RFC 0048: it puts back only the engine's own plugin),
  * and runtime.rollback (RFC 0050: a version that worked, nothing of the owner's deleted), then runtime.settings and
- * disk.clean (RFC 0074: settings that worked, the broken ones kept; files that programs make again). channel.reconnect joined them (RFC 0075: a channel that gave up is started with the account it holds; one somebody
+ * disk.clean (RFC 0074: settings that worked, the broken ones kept; files that programs make again). channel.reconnect joined them (RFC 0076: a channel that gave up is started with the account it holds; one somebody
  * stopped or signed out is left as it is). signin.refresh stays "not-yet" until a real command of each tool was verified;
  * automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
  * is `person` until verified on a machine, as today; part.reapply is `person` here, its class

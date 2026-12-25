@@ -3,7 +3,7 @@
 // document answer. And the two filters of GET …/documents these pages read (`by`, `thread`), in the core's search.
 import { describe, expect, it } from "vitest";
 import {
-  AltaError, documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kindWord, resultDocument, sideOf, spaceInstances, spacesThreadsSourceOver,
+  AltaError, documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kindTitle, resultDocument, sideOf, spaceInstances, spacesThreadsSourceOver,
   threadGestures, threadLine, threadsInOrder, threadsOfChart, type DocumentRow, type FlowSummary, type Thread, type Transport,
 } from "../packages/ui-core/src/index";
 import { DEMO_DECISIONS, DEMO_KNOWLEDGE, DEMO_THREADS, spacesDemo, spacesThreadsDemo } from "../packages/ui-core/src/testing/fake-client";
@@ -137,8 +137,10 @@ describe("one instance", () => {
     const row = (id: string, kind: string, at: string) => ({ id, kind, at, title: id, by: "c", confirmed: false, bytes: 1, excerpt: "", status: "current" }) as DocumentRow;
     const groups = documentsByKind([row("d1", "c.report", "2026-12-01T00:00:00Z"), row("d2", "c.note", "2026-12-05T00:00:00Z"), row("d3", "c.report", "2026-12-07T00:00:00Z")]);
     expect(groups.map(g => [g.kind, g.rows.map(r => r.id)])).toEqual([["c.report", ["d3", "d1"]], ["c.note", ["d2"]]]);
-    expect(kindWord("c.report", "c")).toBe("report");
-    expect(kindWord("owner.said", "c")).toBe("owner.said");
+    const titles = { kinds: { "c.report": { en: "Report", fr: "Rapport" } }, charts: {}, agents: {}, blocks: {} };
+    expect(kindTitle("c.report", titles, "fr")).toBe("Rapport");
+    // The kind of a chart that left the space: its own word.
+    expect(kindTitle("gone.week-note", titles, "fr")).toBe("week-note");
   });
 });
 

@@ -23,7 +23,7 @@ const MANIFESTS = (existsSync(RUNTIMES_DIR) ? readdirSync(RUNTIMES_DIR).sort() :
 const RUNTIME_IDS = MANIFESTS.map(m => m.id);
 const setup = (id, hosted = false, os = ["macos"]) => ({ id, file: `${id.replace(".", "-")}.mjs`, cap: "setup", os, hosted, writes: true, lot: "D2" });
 
-const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"];
+const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli", "plaud"];
 const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library", "email"];
 /** The name of the runtime's main agent (core/runs/executors.ts MAIN_NAME_PATTERN). */
 const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
@@ -35,7 +35,7 @@ const ACCOUNT_PROVIDERS = ["claude", "codex", "gemini"];
 const ACCOUNT_PATTERN = "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}$";
 const ACCOUNT_ORDER_PATTERN = "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}(,[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}){0,7}$";
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
-const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "gemini", "elevenlabs", "antigravity", "postgres", "wacli", "rmapi", "practice"];
+const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "gemini", "elevenlabs", "antigravity", "postgres", "wacli", "rmapi", "plaud", "practice"];
 const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "secret", "tool-browser"];
 // The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind; and with `primary`,
 // every channel whose person is paired (RFC 0041).

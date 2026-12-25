@@ -142,7 +142,7 @@ export function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Bindin
 const CHANNEL_EVERY = "15m";
 
 /**
- * The system chart with the channels the machine holds and no chart is bound to (RFC 0075): a WhatsApp linked for the
+ * The system chart with the channels the machine holds and no chart is bound to (RFC 0076): a WhatsApp linked for the
  * main agent alone answers people as any other, so its proof is read and it is started again when it gave up. Its proof
  * is the sign-in's own (somebody may still have to pair: no breakdown), its repair the one that needs nobody.
  */

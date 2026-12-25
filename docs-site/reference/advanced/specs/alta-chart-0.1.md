@@ -1030,7 +1030,7 @@ With `signin.cli`, the arguments are those of the sign-in standard ([`core/runs/
 
 | Argument | Values |
 |---|---|
-| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `rmapi`, `practice`) |
+| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `rmapi`, `plaud`, `practice`) |
 | `flow` | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser`; default: the tool's first link flow |
 | `hosts` | required for the four link flows: a comma list of hosts, each one a host of the tool's own row |
 
@@ -1859,7 +1859,7 @@ that writes its own part `mcp-<server>` or its own proof of that id keeps its ow
 `install`, which `capabilities` must list (`chart.capabilities`).
 
 **What the runtime registers** (`mcpSpec`, [`core/charts/mcp.ts`](/reference/advanced/core-api/charts-mcp); the server's [`server/runtimes/mcp-input.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/runtimes/mcp-input.mjs)): npm,
-`npx -y <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written. Each `"$<value>"` is the release's
+`npx -y --prefer-offline <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written. Each `"$<value>"` is the release's
 value, as in a part's arguments; the value steps it names come right before the server's step.
 
 **What `env` never sets** (`envDenied`, `chart.mcp`): what changes how the program is found, downloaded, loaded or
@@ -1952,6 +1952,7 @@ plugins?: {                                     1 to 16, by name ^[a-z][a-z0-9-]
     from?:     { git: "https://…", commit: "<40>", path?: "<folder>", sha256: "<alta.tree/1>" }   where it was taken
     versions?: { "npm:<package>" | "pypi:<project>": "<x.y.z>" }   the packages the plugin leaves open
     asks?:     { <VARIABLE>: { label?, hint?, secret?, optional?, server? } }   what to ask for its variables, in words
+    names?:    { skills?: { <skill>: <name> }, servers?: { <server>: <name> } }   another name here
     when?:     When
   }
 }
@@ -1980,7 +1981,7 @@ of (`withPlugins`), and everything after reads that:
 `deny` stays denied.
 
 **Names.** A skill and a server keep the name they have in the plugin. When the chart already has one of that name, the
-second is `<plugin>-<name>`: two plugins with the same names work together. The copy of a skill given under another
+second is `<plugin>-<name>`: two plugins with the same names work together. `names` chooses another one. The copy of a skill given under another
 name says that name in its `SKILL.md`.
 
 **A chart with no agent** gives its plugins to the main agent: its skills through a generated part `main-agent`
@@ -2167,7 +2168,7 @@ come from the provider's row (section 4a) and are carried once per machine by th
 | `runtime.settings` | the runtime can no longer read its own settings (a file cut by a full disk or a power loss, an edit that broke it): the last ones it started with take their place, the broken file is kept aside, and it starts again (RFC 0074, alta-runtime-0.1 §3.9). Nothing is done while the settings are read, or when no earlier ones it accepts are known: the guard then passes over it | `runtime.settings`, through the adapter | `safe` | yes; the system chart or a runtime chart only |
 | `disk.clean` | the disk is almost full: the engine's nightly cleanup runs now (RFC 0074). It removes only what programs make again (temporary files, package caches, build products, logs older than 30 days), under the engine's own veto; what is uncertain stays a proposal. The guard passes over it when the cleanup is not installed | `disk.clean` | `safe` | yes; the system chart only |
 | `automation.rerun` | runs once an automation of this chart that missed its time | `automation.run { key }` | `money` | **never**: always asked |
-| `channel.reconnect` | starts a channel again when it gave up after an outage of the network, with the account already there; no new device, no new sender (RFC 0075, alta-runtime-0.1 §3.9). Nothing is done while the channel runs or its service cannot be reached, nor for one that somebody stopped, that is signed out or whose place another session took: the guard then passes over it | `channel.reconnect { channel }`, through the adapter | `safe` | yes |
+| `channel.reconnect` | starts a channel again when it gave up after an outage of the network, with the account already there; no new device, no new sender (RFC 0076, alta-runtime-0.1 §3.9). Nothing is done while the channel runs or its service cannot be reached, nor for one that somebody stopped, that is signed out or whose place another session took: the guard then passes over it | `channel.reconnect { channel }`, through the adapter | `safe` | yes |
 | `part.reapply` | applies one part again: when its check says drift, or as the guard's sync repair of an object it creates | the part's executor | `person`; `safe` only as the sync repair of a missing object (below) | **never**: always a plan card |
 | `signin.again` | signs in again (a code or a key must be typed) | the sign-in's executor | `person` | **never** |
 | `channel.pair` | pairs a new device or approves a new sender | `channel.pair-approve` | `person` | **never** |
@@ -2326,9 +2327,9 @@ with the reason `Unreadable` and since when, and still nothing is journaled, sen
 
 **What could not be read is read again soon.** A proof read `unverifiable` is due at every round, whatever its `every`, for
 24 hours; then at its own period again. An outage of the network leaves the proofs of the channels and the accounts unread:
-they are read within a round of its end (RFC 0075).
+they are read within a round of its end (RFC 0076).
 
-**The channels no chart is bound to** (RFC 0075). A channel the machine holds, by its sign-in as last read, and that no
+**The channels no chart is bound to** (RFC 0076). A channel the machine holds, by its sign-in as last read, and that no
 installed chart is bound to (a WhatsApp linked for the main agent alone) has its proof in the system chart as installed:
 `need-<id>`, the check of its first sign-in, every 15 minutes, with its repair `channel.reconnect`. Signed out, it is held
 no more and its proof goes.

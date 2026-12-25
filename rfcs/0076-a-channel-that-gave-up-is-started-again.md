@@ -1,4 +1,4 @@
-# RFC 0075: A channel that gave up is started again
+# RFC 0076: A channel that gave up is started again
 
 | | |
 |---|---|

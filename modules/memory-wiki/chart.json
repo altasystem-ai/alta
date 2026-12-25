@@ -2,7 +2,7 @@
   "$comment": "The owner's memory as a wiki: every conversation, recording, video, photo and note is kept as it came (raw/), read, and written into one page per idea, project, person, experience and book, with its path moment by moment and its sources. Three flows: import-sources (the import), answer-questions (the names the owner settles, asked once), compare-transcripts (which speech to text suits the owner's recordings). The folder ~/Alta Memory is the owner's: plain Markdown, readable without Alta.",
   "schema": "alta.chart/0.1",
   "id": "memory-wiki",
-  "version": "0.5.0",
+  "version": "0.5.3",
   "kind": "agent",
   "title": { "en": "Memory wiki", "fr": "Wiki de la mémoire" },
   "summary": {
@@ -26,7 +26,7 @@
       { "id": "elevenlabs", "name": "ElevenLabs", "purpose": { "en": "Transcribes the sound of the recordings and videos and tells the voices apart, only when it is chosen at the start of an import or of a comparison.", "fr": "Transcrit le son des enregistrements et des vidéos et sépare les voix, seulement quand il est choisi au départ d'un import ou d'une comparaison." },
         "homepage": "https://elevenlabs.io", "hosts": ["api.elevenlabs.io"], "phase": ["run"], "account": "paid", "signin": "elevenlabs", "data": ["audio"] },
       { "id": "plaud", "name": "Plaud", "purpose": { "en": "Reads the transcripts Plaud already made of the owner's recordings, with Plaud's own program, when the owner connected it. Nothing is sent to Plaud.", "fr": "Lit les transcriptions que Plaud a déjà faites des enregistrements du propriétaire, avec le programme de Plaud, quand le propriétaire l'a connecté. Rien n'est envoyé à Plaud." },
-        "homepage": "https://www.plaud.ai", "hosts": ["api.plaud.ai"], "phase": ["run"], "account": "paid", "data": [] }
+        "homepage": "https://www.plaud.ai", "hosts": ["api.plaud.ai"], "phase": ["run"], "account": "paid", "signin": "plaud", "data": [] }
     ]
   },
   "support": {
@@ -41,7 +41,13 @@
   "needs": { "mind": { "features": ["tools"] } },
   "signins": {
     "elevenlabs": { "use": "flow.secret", "args": { "name": "ELEVENLABS_API_KEY", "label": "ElevenLabs" }, "proof": { "type": "flow-secret", "name": "ELEVENLABS_API_KEY" }, "optional": true,
-      "why": { "en": "An ElevenLabs key, paid by use: the recordings sent there are transcribed and the voices told apart. Without it nothing is sent there.", "fr": "Une clé ElevenLabs, payée à l'usage : les enregistrements qui y sont envoyés sont transcrits et les voix séparées. Sans elle, rien n'y est envoyé." } }
+      "why": { "en": "An ElevenLabs key, paid by use: the recordings sent there are transcribed and the voices told apart. Without it nothing is sent there.", "fr": "Une clé ElevenLabs, payée à l'usage : les enregistrements qui y sont envoyés sont transcrits et les voix séparées. Sans elle, rien n'y est envoyé." } },
+    "plaud": { "$comment": "Optional: Plaud's own program (the tool plaud of the sign-in table; pkg.install plaud installs it first, from the card). The flows read the account whenever the program is connected.",
+      "use": "signin.cli", "args": { "tool": "plaud", "flow": "tool-browser" }, "proof": { "type": "signin", "tool": "plaud" }, "optional": true,
+      "why": {
+        "en": "Optional: the memory works without it. Plaud's own program reads the transcripts Plaud already made of the account's recordings. Plaud's page shows \"Unverified application\" for its own program too. What is allowed: reading every recording and every transcript of the account. The memory sends nothing to Plaud. The session is kept by Plaud's program on this machine; plaud logout ends it.",
+        "fr": "Facultatif : la mémoire fonctionne sans. Le programme de Plaud lit les transcriptions que Plaud a déjà faites des enregistrements du compte. La page de Plaud affiche « Unverified application » (application non vérifiée), même pour son propre programme. Ce qui est autorisé : lire tous les enregistrements et toutes les transcriptions du compte. La mémoire n'envoie rien à Plaud. La session est gardée par le programme de Plaud sur cette machine ; plaud logout y met fin."
+      } }
   },
   "agents": [
     { "id": "archivist", "name": { "en": "Archivist", "fr": "Archiviste" },

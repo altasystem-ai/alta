@@ -325,7 +325,7 @@ McpInput {
                                                 (alta-spaces-0.1 §5: its id, or `<space>--<id>` in a space other than
                                                 `default`, 30 characters at most); an instance's Alta server: `alta-<10 hex>`
   stdio?: { command, args: string[], env: { <NAME>: string | { secret: "<arg>" } } }
-                                                a server the runtime starts: npm `npx -y <package>@<version>`, PyPI
+                                                a server the runtime starts: npm `npx -y --prefer-offline <package>@<version>`, PyPI
                                                 `uvx <package>==<version>`; the absolute path found on the machine,
                                                 else the program's name
   http?:  { url, transport, headers: { <Name>: string | { secret: "<arg>", prefix?: "Bearer " } } }
@@ -979,7 +979,7 @@ then, with `OPENCLAW_CONFIG_PATH`, on `openclaw.json.last-good` (kept by its Gat
 Played on a real OpenClaw 2026.12.20 on Linux: the file cut in the middle, the Gateway out, the copy put back, the Gateway
 answering again after about 25 seconds, started by a script in place of the system's service. Not played: a Mac.
 
-**A channel that gave up** (RFC 0075). A channel is set up, signed in, and may still not run. The check `channel` says so
+**A channel that gave up** (RFC 0076). A channel is set up, signed in, and may still not run. The check `channel` says so
 with `fail` and the reason `stopped`; it is `unverifiable` while the channel's service cannot be reached from the machine,
 or while the channel tries again by itself. The repair `channel.reconnect { channel }`, called with the verb `repair`:
 

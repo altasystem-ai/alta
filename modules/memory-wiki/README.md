@@ -57,7 +57,11 @@ the end of each path; the wiki holds everything.
 - **A conversation of ChatGPT or of Claude (the app)** has no way to be followed: their export is dropped in the inbox
   from time to time, and only what is new in it is read.
 - The page of the memory lists them under Sources: followed or not, the last look, the last arrival, what waits.
-- Coded and tried on the fakes; not yet played on a real machine.
+- When the event could not be said (the server of the machine closed at that hour), the arrival stays owed and the
+  next look says it. Each look writes the page of the memory again, so its Sources tab shows the last look.
+- Played to the end on a real machine in a sandbox (its own home, engine, worker and brain, invented data): the
+  sessions of Claude Code and a dropped note were seen, the event started the import by itself, the hourly look ran.
+  Not played: the Plaud account by this flow, the installed app, the owner's real brain.
 
 ## Recordings
 
@@ -65,16 +69,40 @@ the end of each path; the wiki holds everything.
   it is: this is the way for an app that transcribes but has no interface for programs.
 - From the Plaud account, when Plaud's own program is connected: a recording Plaud already transcribed (made with a
   Plaud device, or dropped in the import page of Plaud's site) is found in the account by its name and its length, and
-  its transcript is taken with its voices and times. Nothing is sent to Plaud by the flow. To connect it, once:
-  `npm install -g @plaud-ai/cli`, then `plaud login`: a page of Plaud opens in the browser and asks to allow the
-  program (Plaud shows "Unverified application" for its own program too). What is allowed is reading every recording
-  of the account; `plaud logout` takes it back. Two recordings of the account with the same name and length are not
-  told apart: neither is taken.
+  its transcript is taken with its voices and times. Nothing is sent to Plaud by the flow. Two recordings of the
+  account with the same name and length are not told apart: neither is taken. See [Connecting Plaud](#connecting-plaud).
 - On the machine: `whisper-cli` and the model of the chart `local-transcription`. Nothing leaves the machine; voices
   are not told apart.
 - ElevenLabs, with the flow `transcribe-elevenlabs`: only the sound is sent (a small file made with ffmpeg; a
   video's picture stays on the machine), the voices are told apart, and the key is the flow's secret
   `ELEVENLABS_API_KEY`, read by the engine and never written anywhere.
+
+## Connecting Plaud
+
+Optional: the memory is added and works without it. The chart offers it as an optional sign-in, "Plaud", with the same
+words on its step, in English and in French.
+
+1. **What it is.** `plaud` is Plaud's own program for a terminal (the npm package `@plaud-ai/cli`, published by
+   Plaud). The memory runs three of its commands, all of which only read: `recordings list`, `recordings get` and
+   `recordings content`.
+2. **Install it.** When the program is not there, the sign-in's card offers "Install it first": after the agreement,
+   `npm install -g --ignore-scripts --no-audit --no-fund @plaud-ai/cli@0.3.21` runs (Node.js with npm is needed; the
+   card says so when it is missing). To remove it later: `npm uninstall -g @plaud-ai/cli`.
+3. **Connect it**, once: the sign-in opens a Terminal window that runs `plaud login`. A page of Plaud opens in the
+   browser and asks to allow the program. Plaud shows "Unverified application" on that page, for its own program too.
+4. **What is allowed**: reading every recording and every transcript of the account. The memory sends nothing to
+   Plaud: no sound, no text, no page.
+5. **Where the session is kept**: by Plaud's program, in `~/.plaud`. The memory keeps no key and no session of Plaud.
+6. **End it**: `plaud logout`. The next import then says "Plaud is not connected (plaud login)" and goes on with the
+   other ways above.
+7. **How the machine knows it is connected**: the proof of the sign-in runs `plaud recordings list --limit 1 --json`
+   and reads only whether it ended well. Plaud's program has no command that answers without the network, so this
+   proof asks Plaud's servers for one recording, and a machine that is offline reads as not connected. The transcripts
+   are read whenever the program is connected, whether the sign-in was made from its step or typed in a terminal.
+
+The install and the sign-in are in the standard's closed tables (the package `plaud` of `pkg.install`, the tool
+`plaud` of `signin.cli`). Coded and tried on the fake programs of the tests; not tried with the real npm and the real
+`plaud` yet.
 
 ## Limits of this version
 

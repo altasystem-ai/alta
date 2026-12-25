@@ -80,7 +80,14 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   The fake `gbrain` answers `config get <key>` from the same file (exit 1 when unset; a `_api_key` printed redacted).
 - `plaud` (`tests/fakes/bin/plaud`, Plaud's own program): the account of `$HOME/.plaud-fake.json`; without that file it is
   not signed in. `recordings list`, `recordings get <id>` and `recordings content <id> --content-id <id>`, in pages; every
-  other command is refused with `[UNSUPPORTED]`, as the real one does with the owner's sign-in.
+  other command is refused with `[UNSUPPORTED]`, as the real one does with the owner's sign-in. The sign-in (the tool
+  `plaud`): `login` writes an account with no recording only with `FAKE_PLAUD_LOGIN=1` (a test asked for it), and fails
+  otherwise, as the real one where no browser opens; `logout` removes the account. The home is `$ALTA_USER_HOME` when
+  set, else `$HOME`.
+- `npm` (`tests/fakes/npm/npm`, a folder a test adds to `ALTA_BIN_PATH`): `install -g … @plaud-ai/cli@<version>`
+  downloads nothing: it prints npm's last line and links the fake `plaud` in `$ALTA_USER_HOME/.fake-npm/bin`;
+  `uninstall -g @plaud-ai/cli` removes the link; `FAKE_NPM_FAIL=install` fails as an unreachable registry. `install …
+  openclaw@<version>` sets the fake OpenClaw's version.
 - `alta-knowledge-meaning` (a space's search by meaning, alta-knowledge-0.1 §4): `on <space> <provider>`, `off`,
   `status`, `index` (stdin `{ put, forget }`), `search [--n N]` (stdin the query), its state in
   `$ALTA_USER_HOME/.fake-knowledge-meaning.json`. Meaning is played with a few words that mean the same (pastry and
