@@ -162,7 +162,8 @@ export async function readSignins(releases, { force = false, only, now = Date.no
       })());
     }
     const res = await shared.get(same);
-    const status = ["pass", "fail", "unverifiable"].includes(res?.status) ? res.status : "unverifiable";
+    // A channel that stopped is still signed in: it is started again (channel.reconnect), never signed in to again.
+    const status = res?.status === "fail" && res.reason === "stopped" ? "pass" : ["pass", "fail", "unverifiable"].includes(res?.status) ? res.status : "unverifiable";
     // An unverifiable reading keeps what was known: a sign-in is not said lost because a program did not answer.
     // Read before a run that changed it (a runtime that restarts does not answer yet): it is read again at the next document.
     if (status === "unverifiable" && old) { next[tg.key] = { ...old, readAt: changed && old.readAt <= changed ? old.readAt : at }; continue; }

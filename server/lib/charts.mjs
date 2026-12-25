@@ -23,10 +23,12 @@ import { core } from "./core.mjs";
 import { DEFAULT_SPACE, isProjectScope, projectScope, projectState, scopeParts, spaceOfScope, spaceState } from "../spaces/paths.mjs";
 import { spaceBindings } from "../spaces/store.mjs";
 import { releaseChart, releaseFolder } from "./release-folder.mjs";
+import { storedReadings } from "../system/signins.mjs";
 
 const N = await core("charts/needs.ts");
 const B = await core("charts/bindings.ts");
 const SP = await core("spaces/spaces.ts");
+const SI = await core("system/signins.ts");
 
 export const STATE = () => join(HOME, ".local/state/alta");
 export const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
@@ -278,7 +280,17 @@ export function installedChart(id, space) {
   const folder = releaseFolder(r);
   const raw = releaseChart(r);
   if (!folder || raw?.id !== id) return null;
-  return { chart: B.expandChart(raw, releaseBindings(raw, r), { carries: carriesFor(raw) }), raw, folder, release: r };
+  const chart = B.expandChart(raw, releaseBindings(raw, r), { carries: carriesFor(raw) });
+  return { chart: raw.kind === "system" ? B.withHeldChannels(chart, heldChannels()) : chart, raw, folder, release: r };
+}
+
+/** The channels the machine holds (their sign-in, as last read) that no installed chart is bound to. */
+function heldChannels() {
+  const readings = storedReadings();
+  const held = N.PROVIDERS.filter(p => SI.channelHeld(p.id, readings)).map(p => p.id);
+  if (!held.length) return held;
+  const bound = new Set(instances().flatMap(({ id, scope }) => Object.values(release(id, scope)?.bindings ?? {})));
+  return held.filter(id => !bound.has(id));
 }
 
 /**

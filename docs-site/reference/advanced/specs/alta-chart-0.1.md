@@ -768,8 +768,8 @@ from a chart.
 | `local` | mind | yes | tools, json | none; needs 16 GB of memory and 10 GB of disk | none; bound into the runtime | `model { mind: local }` | none |
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `whatsapp` | channel | no | push, reply, files, voice | WhatsApp (`web.whatsapp.com`, `*.whatsapp.net`), free, messages | `channel.connect` (a QR code shown in the page and scanned with the phone: a linked device of the owner's number) | `channel { id: whatsapp }` | `channel.reconnect` |
-| `slack` | channel | no | push, reply, files, buttons | Slack (`slack.com`, `*.slack.com`, Socket Mode), free, messages | `channel.connect` (the app's bot token and app-level token typed in the card), then `channel.pair-approve` | `channel { id: slack, state: paired }` | `channel.pair` |
-| `discord` | channel | no | push, reply, files, buttons | Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`), free, messages | `channel.connect` (the bot's token typed in the card; the owner of the application is the person paired), then `channel.pair-approve` when a team owns it | `channel { id: discord, state: paired }` | `channel.pair` |
+| `slack` | channel | no | push, reply, files, buttons | Slack (`slack.com`, `*.slack.com`, Socket Mode), free, messages | `channel.connect` (the app's bot token and app-level token typed in the card), then `channel.pair-approve` | `channel { id: slack, state: paired }` | `channel.reconnect`, `channel.pair` |
+| `discord` | channel | no | push, reply, files, buttons | Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`), free, messages | `channel.connect` (the bot's token typed in the card; the owner of the application is the person paired), then `channel.pair-approve` when a team owns it | `channel { id: discord, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `inbox` | channel | yes | reply, files, buttons | none: the local inbox, the messages a renderer on the machine shows; none of it leaves the machine | none | none (always met) | none |
 | `agent-chrome` | browser | yes (macOS, a screen; not hosted) | downloads, uploads, headful | none: its sites are (above) | one step per site | the owner's word (above) | none |
 | `vm-chromium` | browser | yes (hosted only: the server's own Chromium) | downloads, uploads | none: its sites are | one step per site, in a live view of that browser | the owner's word | none |
@@ -923,7 +923,8 @@ before the install plan is drawn. The chart on disk never holds it.
 - **Agents**: `"need:<id>"` becomes the engine's model or channel of the bound provider.
 - **Alive proofs and repairs** of providers are carried **once per machine** by the chart `alta-os` (it needs a mind and
   a channel): `need-<provider>`, every hour, with the provider's repairs; every 5 minutes for a provider that
-  runs as a service here (its repairs hold a `service.restart`: Ollama, Alta's own Postgres), read on the machine. Another chart does not repeat them.
+  runs as a service here (its repairs hold a `service.restart`: Ollama, Alta's own Postgres), read on the machine; every 15
+  minutes for a channel. Another chart does not repeat them.
 
 The release record keeps the bindings (`bindings: { <need id>: <provider id> }`, §14); an upgrade, a rollback and the
 guard read them back.
@@ -1173,7 +1174,7 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.exec` | high | an agent's `permissions.exec.mode` is `allowlist` (origin `alta` only) |
 | `risk.tools-floor` | high | an agent allows a tool of the floor (the Alta tools of the column Floor; origin `alta` only) |
 | `risk.setup` | high | a part whose executor needs the capability `setup` (it changes the machine's settings); or `setup` that no sign-in and no repair explains |
-| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`, `instructions.restore`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `disk.clean`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
+| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`, `instructions.restore`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `disk.clean`, `channel.reconnect`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
 | `risk.cloud-model` | high | an automation that `spends: "model"`, a `cloud` locality (declared, or the worst of `localityRange`), and a run-time service whose `data` goes beyond `prompts` |
 | `risk.owner-browser` | high | a browser need that may be bound to `owner-chrome` (the extension that drives the owner's own Chrome): bound to it, or, in the catalogue, naming it in `accept` |
 | `risk.install` | medium | the capability `install` |
@@ -2103,7 +2104,7 @@ come from the provider's row (section 4a) and are carried once per machine by th
 | `runtime.settings` | the runtime can no longer read its own settings (a file cut by a full disk or a power loss, an edit that broke it): the last ones it started with take their place, the broken file is kept aside, and it starts again (RFC 0074, alta-runtime-0.1 §3.9). Nothing is done while the settings are read, or when no earlier ones it accepts are known: the guard then passes over it | `runtime.settings`, through the adapter | `safe` | yes; the system chart or a runtime chart only |
 | `disk.clean` | the disk is almost full: the engine's nightly cleanup runs now (RFC 0074). It removes only what programs make again (temporary files, package caches, build products, logs older than 30 days), under the engine's own veto; what is uncertain stays a proposal. The guard passes over it when the cleanup is not installed | `disk.clean` | `safe` | yes; the system chart only |
 | `automation.rerun` | runs once an automation of this chart that missed its time | `automation.run { key }` | `money` | **never**: always asked |
-| `channel.reconnect` | reconnects a channel with the account already there; no new device, no new sender | `channel.reconnect { channel }` | `person` (until verified on a machine) | not yet: always asked |
+| `channel.reconnect` | starts a channel again when it gave up after an outage of the network, with the account already there; no new device, no new sender (RFC 0075, alta-runtime-0.1 §3.9). Nothing is done while the channel runs or its service cannot be reached, nor for one that somebody stopped, that is signed out or whose place another session took: the guard then passes over it | `channel.reconnect { channel }`, through the adapter | `safe` | yes |
 | `part.reapply` | applies one part again: when its check says drift, or as the guard's sync repair of an object it creates | the part's executor | `person`; `safe` only as the sync repair of a missing object (below) | **never**: always a plan card |
 | `signin.again` | signs in again (a code or a key must be typed) | the sign-in's executor | `person` | **never** |
 | `channel.pair` | pairs a new device or approves a new sender | `channel.pair-approve` | `person` | **never** |
@@ -2259,6 +2260,15 @@ same for a local mind) is the proof that fails and runs `restart-ollama`; a runt
 its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. Alta's own Postgres that does not answer fails (`database { provider: postgres-own }`) and is restarted; the owner's own, which Alta does not run, stays `unverifiable`. After 24 hours of `unverifiable` readings in a row (the guard keeps
 when the series began, `unreadableSince` in its state; a `pass` or a `fail` ends it), the proof's object stays `unknown`
 with the reason `Unreadable` and since when, and still nothing is journaled, sent or repaired.
+
+**What could not be read is read again soon.** A proof read `unverifiable` is due at every round, whatever its `every`, for
+24 hours; then at its own period again. An outage of the network leaves the proofs of the channels and the accounts unread:
+they are read within a round of its end (RFC 0075).
+
+**The channels no chart is bound to** (RFC 0075). A channel the machine holds, by its sign-in as last read, and that no
+installed chart is bound to (a WhatsApp linked for the main agent alone) has its proof in the system chart as installed:
+`need-<id>`, the check of its first sign-in, every 15 minutes, with its repair `channel.reconnect`. Signed out, it is held
+no more and its proof goes.
 
 **An update due is no breakdown.** A check that fails with `reason: "outdated"` says that what is there works and waits for
 the version Alta ships (`runtime { state: "linked" }` after a new version of Alta). Its incident opens at the first

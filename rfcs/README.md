@@ -111,3 +111,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0070](0070-the-sign-ins-of-a-chart-are-read.md) | A chart's own sign-ins read in the machine's document (`connection/signin-<id>`) | `alta.system/1` | accepted |
 | [0071](0071-the-secrets-of-a-flow.md) | A password or key a flow needs is asked by the chart's install (`flow.secret`, `flow-secret`) | `alta.chart/0.1` | accepted |
 | [0074](0074-more-breakdowns-repaired-alone.md) | More breakdowns repaired alone: settings that cannot be read (`runtime.settings`), a full disk (`disk`, `disk.clean`), a service the system dropped | `alta.chart/0.1`, `alta.runtime/0.1` | accepted |
+| [0075](0075-a-channel-that-gave-up-is-started-again.md) | A channel that gave up after an outage is started again (`channel.reconnect`), a channel says whether it runs, a proof that could not be read is read again at the next round | `alta.chart/0.1`, `alta.runtime/0.1`, `alta.system/1` | accepted |

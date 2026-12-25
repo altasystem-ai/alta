@@ -109,6 +109,16 @@ keeps those that apply (none: undefined; one: that check).
 function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Binding>, k: Check): Check | undefined
 ```
 
+### `withHeldChannels` <Badge type="info" text="function" />
+
+The system chart with the channels the machine holds and no chart is bound to (RFC 0075): a WhatsApp linked for the
+main agent alone answers people as any other, so its proof is read and it is started again when it gave up. Its proof
+is the sign-in's own (somebody may still have to pair: no breakdown), its repair the one that needs nobody.
+
+```ts
+function withHeldChannels(c: Chart, held: readonly string[]): Chart
+```
+
 ### `expandChart` <Badge type="info" text="function" />
 
 The chart as installed with these bindings: each `need` proof becomes its provider's proof, `need:<id>` in a part's
