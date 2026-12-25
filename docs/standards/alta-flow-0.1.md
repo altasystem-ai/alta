@@ -260,6 +260,9 @@ reads names and writes names; the engine never looks inside what they write.
 - **An account at its limit.** When what an agent thinks with says that its account is at a limit until a time, nothing
   of the work went wrong: the instance goes back to `waiting` with `until`, and begins again at that time, by itself. It is
   not a failed try, whatever `retry` says, and `error` holds what was said. The other steps go on.
+- **A service out of reach.** When what an agent thinks with says that its service cannot be reached (the Internet is cut),
+  the same holds: the instance goes back to `waiting`, with `until` five minutes later, as many times as it takes. It is
+  said in `error`, and the run is stopped like any other.
 - **A failure holds back only what waits for it.** An instance that fails for good leaves the steps after it waiting;
   everything else goes on: the other items, the other branches, and the people asked still answer. The run's `error`
   names the first failure at once; the run becomes `failed` when nothing else runs, can start or waits for a person.
@@ -472,7 +475,7 @@ StepRun {
   step, item?, state: "waiting" | "running" | "asking" | "done" | "skipped" | "failed"
   round, tries, attempt                  attempt: how many times it began; an engine names each attempt by it
   comments: { round, from, text, at }[], verdict?, note?, error?, startedAt?, endedAt?
-  until?: string                         waiting for the limit of the agents' account to end (§4)
+  until?: string                         waiting for the agents' account or service (§4)
   refused?: true                         the step said it will not do the work (§5.3); `error` holds why
   by?: "owner" | "cli" | "agreement"     a human step: who answered it, set by the server from where the answer
                                          came (the page, the command line, a standing agreement); absent in a run

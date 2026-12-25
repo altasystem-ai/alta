@@ -35,7 +35,7 @@ export interface StepRun {
   /** A short word from the step (its last line), shown to people. */
   note?: string;
   error?: string;
-  /** Waiting for the limit of the agents' account to end (ISO): the step begins again then. `error` holds what was said. */
+  /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then. `error` holds what was said. */
   until?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
@@ -83,7 +83,8 @@ export interface RunCause { event: string; id: string; depth: number; /** How ma
 /** What doing a step gave. A step with a verdict says yes or no; a no carries the comment sent back. A failure that
  *  trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry. A step that says it will
  *  not do the work is `refused`: no retry either, and the run says so. `until`: the account the step thinks with is at its
- *  limit until then (ISO). Nothing of the work went wrong, so it is not a failed try: the step begins again at that time. */
+ *  limit, or its service cannot be reached: when to begin again (ISO). Nothing of the work went wrong, so it is not a
+ *  failed try: the step begins again at that time. */
 export type Outcome =
   | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string;
       /** The lists the step wrote, by name (the `items.json` of each folder), read by the engine once the step ended. */
