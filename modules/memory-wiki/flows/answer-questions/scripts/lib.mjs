@@ -493,39 +493,6 @@ export function measureOf(home) {
   return m;
 }
 
-// ---- The owner's word on a claim, and the measure it gives (memory-wiki.measure/1) ----
-// Only the owner makes a claim `confirmed` or `refuted`. Each word is also one measured point: of the claims the owner
-// looked at, how many were right, counted for the whole and for what matters most (what is kept as the owner's own
-// decision, commitment or preference), and by what the second reading had said of them.
-
-/** A claim kept as the owner's own decision, commitment or preference. */
-export const ownerDecision = c => c.speaker === "owner" && ["decision", "commitment", "preference"].includes(c.kind);
-
-/** Every claims file of the memory: `[{ id, file, claims }]`. */
-export function claimFiles(home) {
-  const dir = join(home, "state/claims");
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir).filter(f => f.endsWith(".json")).sort().map(f => ({ id: f.slice(0, -5), file: readJsonOr(join(dir, f), undefined) }))
-    .filter(x => x.file?.schema === "memory-wiki.claims/1" && Array.isArray(x.file.claims)).map(x => ({ ...x, claims: x.file.claims }));
-}
-
-/**
- * The measure of the memory, from the claims the owner settled: `{ all, owner, agreed, disputed, unreviewed, said,
- * interpreted }`, each `{ asked, right }`. `owner`: the claims kept as the owner's decisions; `agreed`, `disputed`,
- * `unreviewed`: by what the second reading had said before the owner's word.
- */
-export function measureOf(home) {
-  const groups = ["all", "owner", "agreed", "disputed", "unreviewed", "said", "interpreted"];
-  const m = Object.fromEntries(groups.map(g => [g, { asked: 0, right: 0 }]));
-  for (const f of claimFiles(home)) for (const c of f.claims) {
-    if (c.review !== "confirmed" && c.review !== "refuted") continue;
-    const before = (c.reviews ?? []).filter(r => r.by !== "owner").at(-1)?.verdict;
-    const into = ["all", ...(ownerDecision(c) ? ["owner"] : []), before === "agreed" ? "agreed" : before === "disputed" ? "disputed" : "unreviewed", c.basis === "stated" ? "said" : "interpreted"];
-    for (const g of into) { m[g].asked++; if (c.review === "confirmed") m[g].right++; }
-  }
-  return m;
-}
-
 /** The claims kept of one source (state/claims/<id>.json), or none. */
 export function claims(home, id) {
   const j = readJsonOr(join(home, "state/claims", `${id}.json`), undefined);
