@@ -1905,6 +1905,36 @@
               "background": {
                 "type": "boolean",
                 "description": "Nothing waits for this line: an interface opens the app once every other line is done, and this one goes on behind. Such lines come last (RFC 0051)."
+              },
+              "ahead": {
+                "type": "object",
+                "properties": {
+                  "after": {
+                    "type": "string",
+                    "pattern": "^[^/]+/[^/]+$",
+                    "description": "The step of a line before it, once done, that lets the download start."
+                  },
+                  "do": {
+                    "enum": [
+                      "module.download",
+                      "model.pull"
+                    ],
+                    "description": "An executor that only downloads."
+                  },
+                  "args": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Its arguments."
+                  }
+                },
+                "required": [
+                  "after",
+                  "do",
+                  "args"
+                ],
+                "description": "What this line downloads before its turn, beside the line being installed (RFC 0071). Its own steps then find the files there."
               }
             },
             "required": [

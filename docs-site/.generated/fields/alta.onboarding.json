@@ -891,6 +891,43 @@
      "description": "Nothing waits for this line: an interface opens the app once every other line is done, and this one goes on behind. Such lines come last (RFC 0051)."
     },
     {
+     "name": "install.ahead",
+     "anchor": "screens-install-ahead",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "What this line downloads before its turn, beside the line being installed (RFC 0071). Its own steps then find the files there."
+    },
+    {
+     "name": "install.ahead.after",
+     "anchor": "screens-install-ahead-after",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The step of a line before it, once done, that lets the download start.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "install.ahead.do",
+     "anchor": "screens-install-ahead-do",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "An executor that only downloads.",
+     "values": [
+      "module.download",
+      "model.pull"
+     ]
+    },
+    {
+     "name": "install.ahead.args",
+     "anchor": "screens-install-ahead-args",
+     "depth": 2,
+     "type": "map of string",
+     "required": true,
+     "description": "Its arguments."
+    },
+    {
      "name": "card",
      "anchor": "screens-card",
      "depth": 0,

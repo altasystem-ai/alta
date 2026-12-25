@@ -125,6 +125,8 @@ interface ExecutorInfo {
   os: OS[];
   hosted: boolean;
   needs?: Need[];
+  /** It only brings files on the machine: a line of a guide's install may start it before its turn (`ahead`, RFC 0071). */
+  ahead?: true;
   /** Writes to the runtime or Alta (false: only the engine's own folder, or nothing). */
   writes: boolean;
   /**

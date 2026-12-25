@@ -3146,6 +3146,7 @@
           "enum": [
             "agent.message",
             "workflow.install",
+            "module.download",
             "workflow.remove",
             "automation.enable",
             "automation.disable",

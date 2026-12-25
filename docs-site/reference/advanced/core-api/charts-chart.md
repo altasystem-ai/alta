@@ -283,7 +283,7 @@ interface Hook { kind: (typeof HOOK_KINDS)[number]; contract: 1; doc: string; ar
 ```ts
 type Package =
   | { type: "chart" }
-  | { type: "alta-module"; scripts: PerOS<{ install: string; check: string; checkArgs?: string[]; selftest?: string }>; module?: Record<string, unknown> }
+  | { type: "alta-module"; scripts: PerOS<{ install: string; check: string; checkArgs?: string[]; selftest?: string; download?: string }>; module?: Record<string, unknown> }
   | { type: "skill"; ref: string; version: string; sha256: string }
   | { type: "data" };
 ```

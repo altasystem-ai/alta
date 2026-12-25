@@ -1797,7 +1797,7 @@ Where the chart's files come from when they are not in the chart folder.
 ```
 package:
   | { type: "chart" }                                                  everything is in the folder (default)
-  | { type: "alta-module", scripts: PerOS<{ install, check, checkArgs?, selftest? }> }
+  | { type: "alta-module", scripts: PerOS<{ install, check, checkArgs?, selftest?, download? }> }
   | { type: "skill", ref: "@owner/name", version, sha256 }             a skill from the runtime's skill registry
   | { type: "data" }
 ```
@@ -1808,6 +1808,9 @@ package:
   archives instead of deleting; check is read only and offline.
   An install script may download for as long as it takes: it is stopped, with every program it started, only after 30
   minutes without a line. A long download prints `downloading <what>: N%` as it moves, which is the progress the run shows.
+  `download` (optional, RFC 0071) is a script that only brings the files the module needs and checks them: no program and
+  no setting changes. `module.download` runs it beside an install, before the module's turn; `install` then finds the files, and
+  waits for a download still going instead of starting a second one.
 - A community chart never ships a script that is run. It composes executors over its data (agent files, skills,
   automations). This is stricter than the store format it replaces, on purpose.
 - `skill` is pinned (`ref`, `version`, `sha256`); the bound runtime installs it (capability `skills`).

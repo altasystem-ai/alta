@@ -86,6 +86,14 @@ const WHATSAPP_PHASES: readonly TablePhase[]
 const MODEL_PULL_PHASES: readonly TablePhase[]
 ```
 
+### `MODULE_DOWNLOAD_PHASES` <Badge type="info" text="const" />
+
+The `download` script of a module: its "downloading &lt;what&gt;: N%" lines.
+
+```ts
+const MODULE_DOWNLOAD_PHASES: readonly TablePhase[]
+```
+
 ### `RUNTIME_PHASES` <Badge type="info" text="const" />
 
 The runtime through its adapter (alta-runtime §3): its program installed or brought into range, then its service

@@ -46,7 +46,7 @@ const RUNTIME_BOUND_CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
  * A row of the table.
  * @typedef {{
  *   id: string, file: string, cap: string | null, os: string[], hosted: boolean, writes: boolean, lot: string,
- *   undo?: string, progress?: boolean, args?: Record<string, any>, repair?: string, spends?: string, lock?: string | { only: string },
+ *   undo?: string, progress?: boolean, args?: Record<string, any>, repair?: string, spends?: string, ahead?: true, lock?: string | { only: string },
  *   needs?: string[], secret?: { via: string[] }, resources?: Record<string, string>, asks?: string,
  *   installs?: { pkg?: string, pkgArg?: string, workflow?: string }, card?: string, capture?: string, job?: boolean,
  * }} ExecutorInfo
@@ -56,6 +56,7 @@ const RUNTIME_BOUND_CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 export const EXECUTORS = [
   { id: "agent.message", file: "agent-message.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "agent" }, lot: "P0" },
   { id: "workflow.install", file: "workflow-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "command", progress: true, args: { id: WORKFLOWS } },
+  { id: "module.download", file: "module-download.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, ahead: true, lock: { only: "id" }, lot: "C", undo: "none", progress: true, args: { id: WORKFLOWS } },
   { id: "workflow.remove", file: "workflow-remove.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "command", args: { id: WORKFLOWS } },
   // `chart`, `space`, `project`: the instance an automation of a project (RFC 0047) or of the main agent is made for, or
   // taken away from, filled by the install plan; absent for any other automation.
@@ -212,7 +213,7 @@ export const EXECUTORS = [
   // `alta-knowledge-meaning on <space> <provider>` | `off <space>`. A cloud provider receives the texts: its card says so.
   { id: "knowledge.meaning", file: "knowledge-meaning.mjs", cap: "install", os: MAC_LINUX, hosted: false, writes: true, lock: { only: "knowledge" }, lot: "C", undo: "none",
     args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, state: { kind: "choice", values: ["on", "off"] }, provider: { kind: "choice", values: ["ollama", "openai", "voyage"], required: false } } },
-  { id: "model.pull", file: "model-pull.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "model" }, lot: "C", undo: "none", progress: true, job: true, repair: "auto", installs: { pkg: "ollama" },
+  { id: "model.pull", file: "model-pull.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, ahead: true, lock: { only: "model" }, lot: "C", undo: "none", progress: true, job: true, repair: "auto", installs: { pkg: "ollama" },
     args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
   { id: "signin.refresh", file: "signin-refresh.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, lot: "C", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOLS } },
   // No real command verified yet: in the list, its file comes when one is.

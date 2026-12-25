@@ -204,7 +204,8 @@ Screens {
                saves?: { has: string, size: number }[],  what of `size` a machine that has it does not download
                models?: { has: string, size: number, memory?: number (GB) }[],  the AI it downloads, by memory (RFC 0067)
                there?: { title: Text, why?: Text },      its words when nothing is left to download (RFC 0067)
-               background?: boolean }[]                   nothing waits for it (RFC 0051)
+               background?: boolean,                      nothing waits for it (RFC 0051)
+               ahead?: { after: StepRef, do: string, args: object } }[]   downloaded before its turn (RFC 0071)
   card?:     { icon?: StepRef, name: StepRef, kind?: StepRef, facts: { label: Text, steps: StepRef[] }[] }
   answers?:  { step: StepRef, is?: string, as?: StepRef }[]
   time?:     Text
@@ -243,6 +244,13 @@ StepRef = "<beat id>/<step id>"
 - `background` (optional, RFC 0051) marks a line nothing waits for, such as a large model that only sorts the memory. An
   interface stays on the install until every other line is done, then opens the app; the lines in the background go on
   behind, under the same agreement, and the person is told when one needs them. They are the last lines of the guide.
+- `ahead` (optional, RFC 0071) is what a line downloads before its turn, beside the lines being installed: `do`, an
+  executor that only downloads (`model.pull`, `module.download`), and its `args`, once the step `after` of a line before
+  it is done. It starts under the agreement given for the whole install. One thing is installed at a time, always: the line's own
+  steps run in their turn and find the files there. An interface starts nothing ahead on a slow network (under 180 MB a
+  minute, as seen so far), since what comes first would wait longer. Each line shows its own progress. A download that
+  fails is tried again, then left to the line's own steps; it never stops the install. The server keeps it going when the
+  page is closed, and the page opened again follows it.
 - An install agreed to is kept in the server's save until it ends (`answers.going.<chart>`: when, then the charts it
   installs), so it goes on by itself when the app is opened again. Once only the lines in the background are left it says
   so (`behind`): the machine's document says it too (`setup.behind`, [alta-system-1](alta-system-1.md) §3c), and the
@@ -283,5 +291,5 @@ StepRef = "<beat id>/<step id>"
 9. on a beat whose `only` names a selector or a generated step, a `hint` in `steps.consent`: the chart's consent keeps
    its own, the list of what the chart asks for (`beat.consent-hint`);
 10. `screens` in a file that declares 0.1 or 0.2, with no install line, an id missing or repeated, a question asked
-   twice, a line in the background before one that is not, or naming something that is not a step of a quest beat of the guide
+   twice, a line in the background before one that is not, an `ahead` whose executor does more than download, or naming something that is not a step of a quest beat of the guide
    (`onboarding.screens`).
