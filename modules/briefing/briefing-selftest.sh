@@ -136,6 +136,8 @@ prog claude "echo 'Not logged in · Please run /login'; exit 1"; asked
 chk "E claude signed out: NOT_READ in both" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 2 ]
 not "E claude signed out: its words in none" grep -q 'login' "$M" "$B"
 chk "E claude signed out: the reason in hooks.log, twice" [ "$(grep -c 'tool:claude missing no answer (exit 1)' "$LOG")" = 2 ]; rm -rf "${M:h}" "${B:h}"
+prog claude 'case "$2" in *NO_CALENDAR*NO_MAILS*) echo NO_CALENDAR; echo NO_MAILS ;; *) echo "the connector failed to connect" ;; esac'; asked
+chk "E no connector: both collects ask for the two fixed words" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -cE '^NO_(CALENDAR|MAILS)$')" = 4 ]; rm -rf "${M:h}" "${B:h}"
 prog alta-google 'exit 0'; asked
 chk "E alta-google has nothing: none, not NOT_READ" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^none$')" -ge 4 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 0 ]; rm -rf "${M:h}" "${B:h}"
 prog alta-google '[ "$1" = status ] && exit 0; echo "error: token expired"; echo Traceback >&2; exit 2'; asked
