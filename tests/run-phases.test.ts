@@ -120,8 +120,25 @@ describe("the Alta install: the engine's sub-steps make the phases of each part"
     expect(alta.phaseOfLine("upkeep", "  downloading the local model qwen3:8b: 40%")).toBeNull();
     const local = executorPhases("setup.alta-apply", { part: "mind", model: "local", channel: "none" })!;
     const at = (n: number) => phasePercent(local, "download", n)!;
-    expect(at(90) - at(10)).toBeGreaterThan(65);
+    expect(at(90) - at(10)).toBeGreaterThan(60);
     expect(executorPhases("setup.alta-apply", { part: "mind", model: "claude" })!.map(p => p.id)).not.toContain("download");
+  });
+  it("the test question of a local model and the measure of its speed: phases of their own, which say they can be long", () => {
+    expect(alta.phaseOfLine("mind", "  asking the local model a test question")).toBe("answer");
+    expect(alta.phaseOfLine("mind", "  measuring how fast this computer reads with this model")).toBe("speed");
+    const local = executorPhases("setup.alta-apply", { part: "mind", model: "local", channel: "none" })!;
+    for (const id of ["answer", "speed"]) {
+      const { title } = local.find(p => p.id === id)!;
+      expect((title as { en: string }).en, id).toContain("several minutes"); expect((title as { fr: string }).fr, id).toContain("plusieurs minutes");
+    }
+    // Nothing near the end while they go: the slowest machine spends minutes there.
+    expect(phasePercent(local, "answer", 0)).toBeLessThan(90);
+    expect(executorPhases("setup.alta-apply", { part: "mind", model: "claude" })!.map(p => p.id)).not.toContain("answer");
+  });
+  it("the lines read are the ones the engine prints", async () => {
+    const { readFileSync } = await import("node:fs");
+    const engine = readFileSync(new URL("../engine/lib/alta_machine.py", import.meta.url), "utf8");
+    for (const l of ["asking the local model a test question", "measuring how fast this computer reads with this model"]) expect(engine).toContain(`say("${l}")`);
   });
   it("a line names its sub-step: the engine's start marker or a report line", () => {
     expect(alta.stepOfLine("== step H3")).toBe("H3");

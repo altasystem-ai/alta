@@ -42,7 +42,7 @@ export const SUBSTEPS = {
  */
 export const PART_PHASES = {
   machine: { settings: ["H1", "H2"], folders: ["H5", "H6"], runtime: ["R6"], commands: ["S4", "S1", "S2"] },
-  mind: { model: ["R2"], claude: ["R3", "R4"], provider: ["R7"], download: [], agent: ["R8", "R9"], test: ["R10"], telegram: ["R11"], onepassword: ["R13"] },
+  mind: { model: ["R2"], claude: ["R3", "R4"], provider: ["R7"], download: [], agent: ["R8", "R9"], test: ["R10"], answer: [], speed: [], telegram: ["R11"], onepassword: ["R13"] },
   tools: { packages: ["H3"], apps: ["H4"], app: ["R5"] },
   memory: { gbrain: ["R1"], postgres: ["S3"], addon: ["X"], gateway: ["G1"] },
   agents: { owner: ["O1", "O2", "O3", "O4", "O6"], workspace: ["M1"], topics: ["O7", "O8"], agents: ["1", "2", "3", "4", "5", "6", "7", "8"] },
@@ -57,9 +57,18 @@ export function phaseOfStep(part, id) {
   return null;
 }
 
-/** The phase a line that is no report names: the mind waits for its local model, or says how much of it is downloaded. */
+/**
+ * The phases of the mind a line that is no report names: the wait for its local model (or how much of it is
+ * downloaded), then the first answer of that model and the measure of its speed, both long on a slow machine.
+ */
+/** @type {[string, RegExp][]} */
+const LINE_PHASES = [
+  ["download", /^\s*(waiting for \S+ to finish downloading|downloading the local model )/],
+  ["answer", /^\s*asking the local model a test question/],
+  ["speed", /^\s*measuring how fast this computer reads/],
+];
 export function phaseOfLine(part, line) {
-  return part === "mind" && /^\s*(waiting for \S+ to finish downloading|downloading the local model )/.test(String(line ?? "")) ? "download" : null;
+  return part === "mind" ? LINE_PHASES.find(([, re]) => re.test(String(line ?? "")))?.[0] ?? null : null;
 }
 
 /**

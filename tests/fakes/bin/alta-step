@@ -285,6 +285,11 @@ async function part(pid, rest) {
         if (lineMs) await sleep(lineMs);
       }
     }
+    // Its first answer, then the measure of its speed (r10_inference, local_speed): plain lines too.
+    if (pid === "mind" && where === "R10 inference" && (o.model ?? st.model) === "local") for (const l of ["asking the local model a test question", "measuring how fast this computer reads with this model"]) {
+      process.stderr.write(`  ${l}\n`);
+      if (lineMs) await sleep(lineMs);
+    }
     // The memory's model, the largest download: its percentage, as engine/lib/alta_ollama.py says it.
     if (pid === "upkeep" && where === "S6 memory model") for (const p of [12, 47, 88]) {
       process.stderr.write(`  downloading the local model qwen3:8b: ${p}%\n`);

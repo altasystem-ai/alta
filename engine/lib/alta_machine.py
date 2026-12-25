@@ -1511,6 +1511,7 @@ def r10_inference(m):
         return
     if m.model == "local":
         oc_local_profile(m)
+        o.say("asking the local model a test question")
     for attempt in (1, 2):
         if oc_answers(m):
             o.ok("the model answers")

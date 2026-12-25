@@ -59,12 +59,27 @@ test("the download of the agent's AI: on its own line, with how far it is, and n
   const before = await percent(page);
   await expect(doing).toHaveText(/^Downloading the AI · [4-7]\d\s%$/, { timeout: 15_000 });
   await page.screenshot({ path: test.info().outputPath("downloading.png"), animations: "disabled" });
-  await expect(doing).toHaveText(/^Downloading the AI · [89]\d\s%$/, { timeout: 15_000 });
+  await expect(doing).toHaveText(/^Downloading the AI · [78]\d\s%$/, { timeout: 15_000 });
   // The bar of the whole install moves with it.
   expect(await percent(page)).toBeGreaterThan(before + 8);
   await expect(row(page, "upkeep")).not.toContainText("qwen3");
   await expect(row(page, "local")).toHaveAttribute("data-state", "done", { timeout: 60_000 });
   await expect(row(page, "openclaw")).toHaveAttribute("data-state", "done", { timeout: 60_000 });
+});
+
+test("the test question of the agent's AI: said to be long, and the percentage does not go back when the page is opened again", async ({ page }) => {
+  test.setTimeout(180_000);
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ slow: "mind", lineMs: 3000 }));
+  await toReady(page);
+  await part(page, "install").click();
+  const doing = row(page, "local").locator('[data-part="row-why"]');
+  await expect(doing).toContainText("A test question, sometimes several minutes", { timeout: 90_000 });
+  await page.screenshot({ path: test.info().outputPath("test-question.png"), animations: "disabled" });
+  const shown = await percent(page);
+  await page.reload();
+  await expect(part(page, "percent")).toBeVisible({ timeout: 15_000 });
+  expect(await percent(page)).toBeGreaterThanOrEqual(shown);
+  await expect(row(page, "local")).toHaveAttribute("data-state", "done", { timeout: 90_000 });
 });
 
 test("a Mac too slow for its AI: the install says how long a first answer takes, and goes on with this AI once it is kept", async ({ page }) => {
@@ -76,6 +91,16 @@ test("a Mac too slow for its AI: the install says how long a first answer takes,
   await expect(part(page, "settle")).toHaveText(["Choose another AI", "Keep this AI"]);
   await expect(part(page, "try")).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("slow.png"), animations: "disabled" });
+  // The page closed and opened again: asked at once, from what was measured, and nothing of the step is done again.
+  const shown = await percent(page);
+  writeFileSync(join(home, ".fake-local-slow"), "99");
+  const runs: string[] = [];
+  page.on("request", r => { if (/\/api\/runs\/(plan|run)$/.test(r.url())) runs.push(r.url()); });
+  await page.reload();
+  await expect(part(page, "trouble-why")).toContainText("about 12 minutes before a first answer", { timeout: 15_000 });
+  await expect(part(page, "settle")).toHaveText(["Choose another AI", "Keep this AI"]);
+  expect(await percent(page)).toBeGreaterThanOrEqual(shown);
+  expect(runs).toEqual([]);
   await part(page, "settle").nth(1).click();
   await expect(row(page, "local")).toHaveAttribute("data-state", "done", { timeout: 60_000 });
   await expect(row(page, "openclaw")).toHaveAttribute("data-state", "done", { timeout: 60_000 });
