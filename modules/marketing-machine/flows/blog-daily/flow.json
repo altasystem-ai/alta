@@ -2,7 +2,7 @@
   "$comment": "Two starts in one flow: each working day at 07:30 a draft is written from the queue of subjects; each working day at 09:00 (the choice review) the drafts not yet reviewed are gathered, one item per article with every language it was written in, the owner keeps some, and only those are written to the articles folder of the site's git folder, on a new branch; when the block site names the branch a site builder syncs with (Lovable), the commit is pushed to it, never by force, else nothing is pushed.",
   "schema": "alta.flow/0.1",
   "id": "blog-daily",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "title": { "en": "Blog: a draft a day, kept or left each day", "fr": "Blog : un brouillon par jour, gardé ou laissé chaque jour" },
   "summary": {
     "en": "Writes a blog draft with a search aim each working day, in every language of the site; the same morning the owner keeps it or leaves it, and those kept go to the site's git folder.",
@@ -37,8 +37,10 @@
       "brief": "briefs/choose.md", "to": { "en": "the owner", "fr": "le propriétaire" }, "after": ["gather"],
       "when": { "input": "review", "is": "given" }, "writes": ["kept"] },
     { "id": "publish", "title": { "en": "Write the kept articles to the site's folder", "fr": "Écrire les articles gardés dans le dossier du site" }, "by": "script", "run": "scripts/publish.mjs",
-      "after": ["choose"], "when": { "input": "review", "is": "given" }, "reads": ["drafts", "kept", "target"], "writes": ["published"], "spends": "none", "timeout": "5m",
-      "emits": [{ "event": "chart.marketing-machine.article.published" }] }
+      "after": ["choose"], "when": { "input": "review", "is": "given" }, "reads": ["drafts", "kept", "target"], "writes": ["published"], "spends": "none", "timeout": "5m" },
+    { "id": "announce", "title": { "en": "Say the articles are written", "fr": "Dire que les articles sont écrits" }, "by": "script", "run": "scripts/announce.mjs",
+      "after": ["publish"], "each": "published", "reads": ["published"], "spends": "none", "timeout": "1m",
+      "emits": [{ "event": "chart.marketing-machine.article.published", "data": { "to": { "from": "published" } } }] }
   ],
   "outputs": ["article", "published"]
 }
