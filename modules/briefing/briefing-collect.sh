@@ -38,12 +38,12 @@ AG=${commands[alta-google]:-$HOME/.local/bin/alta-google}
 if ! on agenda mails; then :
 elif [ -x $AG ] && $AG status >/dev/null 2>&1; then   # package google: direct to Google, any model
 echo "\n## Gmail + Calendar (alta-google, direct)"
-echo "### Calendar today (every shown calendar)"; answered google 40 timeout 60 $AG events --days 1
-echo "### Unread mail (last 2 days)"; answered google 20 timeout 60 $AG mail --query "is:unread newer_than:2d" --max 8
+echo "### Calendar today (every shown calendar)"; answered google 40 60 $AG events --days 1
+echo "### Unread mail (last 2 days)"; answered google 20 60 $AG mail --query "is:unread newer_than:2d" --max 8
 else
 # A mail is someone else's text: only the connectors' reading tools are allowed, never one that sends or changes.
 echo "\n## Gmail + Calendar (via Claude Code connectors)"
-cd /tmp && answered claude 60 timeout 240 claude -p "Using only the Gmail connector and, if available, a Google Calendar connector: (1) list today's calendar events in ${TZV:-local} time, across every calendar the account can read, not only the primary one; (2) list the up to 8 most important unread emails from the last 36 hours: sender, subject, one line on why it matters and whether action is needed. Classify from sender/subject/snippet; if a connector is missing or does not answer, write in place of its list the single word NO_CALENDAR (the calendar) or NO_MAILS (the mails) and nothing about why; do not send, archive or modify anything. Plain text, no preamble." --allowedTools "mcp__claude_ai_Gmail__get_*" "mcp__claude_ai_Gmail__list_*" "mcp__claude_ai_Gmail__search_*" "mcp__claude_ai_Google_Calendar__get_*" "mcp__claude_ai_Google_Calendar__list_*" "mcp__claude_ai_Google_Calendar__search_*"
+cd /tmp && answered claude 60 240 claude -p "Using only the Gmail connector and, if available, a Google Calendar connector: (1) list today's calendar events in ${TZV:-local} time, across every calendar the account can read, not only the primary one; (2) list the up to 8 most important unread emails from the last 36 hours: sender, subject, one line on why it matters and whether action is needed. Classify from sender/subject/snippet; if a connector is missing or does not answer, write in place of its list the single word NO_CALENDAR (the calendar) or NO_MAILS (the mails) and nothing about why; do not send, archive or modify anything. Plain text, no preamble." --allowedTools "mcp__claude_ai_Gmail__get_*" "mcp__claude_ai_Gmail__list_*" "mcp__claude_ai_Gmail__search_*" "mcp__claude_ai_Google_Calendar__get_*" "mcp__claude_ai_Google_Calendar__list_*" "mcp__claude_ai_Google_Calendar__search_*"
 fi
 SYNC=$(param syncthing_folders)
 echo "\n## Data collection status"
