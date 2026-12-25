@@ -76,7 +76,10 @@ function vm(m, script, { timeout = 60_000 } = {}) {
 const release = chart => `$HOME/.local/state/alta/charts/${chart}/release.json`;
 const installed = (m, chart) => vm(m, `test -f "${release(chart)}" && echo yes || echo no`) === "yes";
 /** Installed to the end: a chart whose add was left on the way has a release too, and nothing of it runs. */
-const ready = (m, chart) => { try { return JSON.parse(vm(m, `cat "${release(chart)}" 2>/dev/null || echo '{}'`)).conditions?.["part-install"]?.state === "Ready"; } catch { return false; } };
+const ready = (m, chart, parts = ["install"]) => { const c = record(m, chart).conditions ?? {}; return parts.every(p => c[`part-${p}`]?.state === "Ready"); };
+const record = (m, chart) => { try { return JSON.parse(vm(m, `cat "${release(chart)}" 2>/dev/null || echo '{}'`)); } catch { return {}; } };
+/** Briefs whole: its programs, and its two automations. */
+const BRIEFS = ["install", "morning", "evening"];
 const words = s => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
 /** The words of a sentence that a transcription must hold, and how many it does. */
 export const heard = (said, text) => { const got = new Set(words(text)); return words(said).filter(w => got.has(w)).length / words(said).length; };
@@ -119,6 +122,9 @@ async function ask(m, question, ms) {
   }, ms, "the agent did not finish its answer", 1500);
 }
 
+/** An add is over: its page says so, or, for a chart that is personalised, the conversation where its agent settles it opens. */
+const added = async m => !!await seen(m, "main .charts-done h1", { hasText: /is added/i }).count() || m.page.evaluate(() => location.hash.startsWith("#sessions"));
+
 /** The questions of an add (`answers`: a choice's words), up to the list of what is installed: "install", or "added" when it is there already. */
 async function answerAdd(m, chart, answers = []) {
   await open(m, `#charts/${chart}/add`);
@@ -130,7 +136,7 @@ async function answerAdd(m, chart, answers = []) {
     const at = await until(async () => {
       if (await part("install").count()) return "install";
       // Its install ended while no page was open: nothing is asked.
-      if (/is added/i.test(await text(m))) return "added";
+      if (await added(m)) return "added";
       if (await seen(m, "alta-setup alta-signin, alta-setup alta-step-chain").count()) {
         // It may still find the account by itself: it asks its provider, for 90 s at most (server/lib/signin-live.mjs).
         if (Date.now() - (asked ||= Date.now()) > 120_000) throw new Error(`${chart}: "${await title()}" asks for an account that was put on this VM (accounts.mjs --vm)`);
@@ -148,7 +154,7 @@ async function answerAdd(m, chart, answers = []) {
 }
 
 /** Adds a chart from the Charts page: its questions (`answers`), its one agreement, its install. */
-async function add(m, chart, answers = [], still = 25 * 60_000) {
+export async function add(m, chart, answers = [], still = 25 * 60_000) {
   if (await answerAdd(m, chart, answers) === "added") return;
   const part = p => seen(m, `alta-setup [data-part="${p}"]:not([aria-disabled="true"])`);
   await part("install").first().click();
@@ -158,7 +164,7 @@ async function add(m, chart, answers = [], still = 25 * 60_000) {
     const t = await text(m);
     if (t !== shown) { shown = t; moved = Date.now(); }
     if (Date.now() - moved > still) throw new Error(`${chart} is not added: its page has not moved for ${Math.round(still / 60_000)} min`);
-    if (/is added/i.test(t)) return true;
+    if (await added(m)) return true;
     // An account found on the machine once its program is there: kept.
     if (await part("keep").count()) await part("keep").first().click();
     if (/Several tries did not work|once this is settled/i.test(t)) throw new Error(`${chart}: the install stopped: ${t.replace(/\s+/g, " ").slice(-250)}`);
@@ -174,7 +180,7 @@ async function agree(m) {
 }
 
 /** Changes one value of a chart on its own page. */
-async function change(m, chart, value, to) {
+export async function change(m, chart, value, to) {
   await open(m, `#charts/${chart}/change/${value}`);
   const field = seen(m, ".charts-value-field");
   await field.waitFor({ timeout: 30_000 });
@@ -274,13 +280,13 @@ async function resume(m) {
   const row = seen(m, '.system-todo-row[data-chart="briefing"]');
   let since;
   const stays = async () => {
-    if (ready(m, "briefing")) return true;
+    if (ready(m, "briefing", BRIEFS)) return true;
     await open(m, "#charts/briefing"); await sleep(2000);
     since = await row.count() ? since ?? Date.now() : undefined;
     return !!since && Date.now() - since > 5 * 60_000;
   };
   await until(stays, 40 * 60_000, "its install left on the way does not end, and the page of Briefs shows nothing to resume");
-  if (ready(m, "briefing")) {
+  if (ready(m, "briefing", BRIEFS)) {
     if (!ready(m, chosen)) throw new Error(`Briefs is installed without the ${tablet()}`);
     return "left after its first answer, it goes on from there; left while it installs, it ends with no page open";
   }
@@ -288,7 +294,7 @@ async function resume(m) {
   await row.first().locator("a").click();
   // Local voice, when Briefs speaks with it, is one of them: a model of 4 GB.
   await until(async () => {
-    if (ready(m, "briefing")) return true;
+    if (ready(m, "briefing", BRIEFS)) return true;
     // The charts it needs first, in the same list: an account found on the machine is kept, each part agreed to.
     const held = seen(m, 'main [data-part="held-keep"]');
     if (await held.count()) { await held.first().click({ timeout: 5000 }).catch(() => {}); return false; }
@@ -455,17 +461,19 @@ async function telegram(m) {
 const LEFT = { briefing: 'ls "$HOME/.local/bin" | grep -E "^(briefing-|bedtime-)"; true', "local-voice": "launchctl list | grep ai.altasystem.local-voice; true" };
 
 async function uninstall(m) {
-  // Briefs first: it speaks with Local voice, which stays while something uses it.
+  // Briefs first: what it uses stays while it is there.
   const charts = Object.keys(LEFT).filter(c => installed(m, c));
   if (!charts.length) throw new Skip("no chart added on this VM to remove", "--only briefs,uninstall");
   const wrong = [];
-  if (charts.length > 1) {
-    await open(m, "#charts/local-voice/remove");
+  if (charts.includes("briefing")) {
+    // What Briefs uses stays while it is there: Local voice when it reads the brief aloud, else where the brief arrives.
+    const { values = {} } = record(m, "briefing"), used = values["audio-channel"] !== "none" && values.audio === "local" ? "local-voice" : values["delivery-target"];
+    await open(m, `#charts/${used}/remove`);
     await seen(m, "main button", { hasText: /^\s*Uninstall\s*$/ }).first().click({ timeout: 30_000 });
     const refused = seen(m, 'main .notice[role="alert"]');
     await refused.first().waitFor({ timeout: 30_000 });
     const why = (await refused.first().innerText()).trim();
-    if (!/used by Briefs/.test(why)) wrong.push(`Local voice, used by Briefs, is refused without its name: "${why}"`);
+    if (!/used by Briefs/.test(why)) wrong.push(`${used}, used by Briefs, is refused without its name: "${why}"`);
   }
   for (const chart of charts) {
     await open(m, `#charts/${chart}/remove`);

@@ -220,20 +220,37 @@ test("an install left on the account already connected: Resume shows it again, a
   expect(readFileSync(conf(), "utf8")).toContain("old@example.invalid");
 });
 
-test("the step of the VM test that leaves an add, then its install, plays these pages to the end", async ({ page }) => {
-  test.setTimeout(240_000);
-  parts();
-  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
-  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json"), lineMs: 2500 }));
-  // Each part takes a few seconds, as a real one: the page is left before the end. The VM is this home: its shell in place of ssh, no account kept for the tests.
-  const shell = join(home, "vm-shell");
-  writeFileSync(shell, `#!/bin/sh\nHOME='${home}' exec sh -s\n`, { mode: 0o755 });
+test.describe("the steps of the VM test, on these pages", () => {
   const had = { VM_SSH: process.env.VM_SSH, HOME: process.env.HOME };
-  Object.assign(process.env, { VM_SSH: shell, HOME: home });
-  try {
-    const { STEPS } = await import("../../scripts/vm-test/play-app.mjs");
-    expect(await STEPS.find((s: { id: string }) => s.id === "resume")!.run({ vm: "x", page, url: base, token } as never)).toMatch(/goes on from there; left while it installs, it ends with no page open$/);
-  } finally { for (const [k, v] of Object.entries(had)) if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  test.afterEach(() => { for (const [k, v] of Object.entries(had)) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
+  /** The VM is this home: its shell in place of ssh, no account kept for the tests. */
+  async function vmTest(lineMs: number) {
+    parts();
+    writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+    writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json"), lineMs }));
+    const shell = join(home, "vm-shell");
+    writeFileSync(shell, `#!/bin/sh\nHOME='${home}' exec sh -s\n`, { mode: 0o755 });
+    Object.assign(process.env, { VM_SSH: shell, HOME: home });
+    // Read again for each home: the module keeps the shell it started with.
+    const { STEPS, add, change } = await import(`../../scripts/vm-test/play-app.mjs?${home}`);
+    return { add, change, step: (id: string, m: unknown) => STEPS.find((s: { id: string }) => s.id === id).run(m) as Promise<string> };
+  }
+
+  test("an add left after its first answer, then while it installs", async ({ page }) => {
+    test.setTimeout(240_000);
+    // Each part takes a few seconds, as a real one: the page is left before the end.
+    const { step } = await vmTest(2500);
+    expect(await step("resume", { vm: "x", page, url: base, token })).toMatch(/goes on from there; left while it installs, it ends with no page open$/);
+  });
+
+  test("Briefs is added up to its conversation, changed, then removed, and what it uses is refused before it", async ({ page }) => {
+    test.setTimeout(180_000);
+    const { add, change, step } = await vmTest(0), m = { vm: "x", page, url: base, token };
+    await add(m, "briefing", ["iPad"]);
+    await change(m, "briefing", "journal-folder", "/Alta-test");
+    expect(JSON.parse(readFileSync(join(home, ".local/state/alta/charts/briefing/release.json"), "utf8")).values["journal-folder"]).toBe("/Alta-test");
+    expect(await step("uninstall", m)).toBe("briefing removed, nothing of it runs");
+  });
 });
 
 test("a chart agreed to and never installed, then one that needs it is added: both are installed", async ({ page }) => {
