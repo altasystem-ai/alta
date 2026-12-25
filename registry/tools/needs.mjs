@@ -1370,6 +1370,19 @@ function fitting(n, host, localOnly = false, enabled = [], going = {}) {
 	return candidates(n, enabled).filter((p) => !p.optIn || enabled.includes(p.id)).filter((p) => !(localOnly && (!p.local || sitesOf(n).length > 0))).filter((p) => worksBeside(p, going)).filter((p) => !host || hostCarries(p, host)).sort((a, b) => order(a) - order(b));
 }
 /**
+* The host as something already answered sees it: what its providers were found with counts as found. The Postgres an
+* installed chart keeps its data in may be stopped or too busy to answer when the machine is read; it stays the answer,
+* and its own proof says what is wrong. Never another provider in its place without a question.
+*/
+function hostHolding(host, answered) {
+	const held = Object.values(answered ?? {}).flatMap((p) => typeof p === "string" ? provider(p)?.found ?? [] : []);
+	if (!host || !held.length) return host;
+	return {
+		...host,
+		found: [.../* @__PURE__ */ new Set([...host.found ?? [], ...held])]
+	};
+}
+/**
 * The providers this machine is only too small for: they fit but for their `resources`. A need step keeps them in view,
 * greyed with what is missing (RFC 0018); nothing ever binds them.
 */
@@ -1703,4 +1716,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, besideReason, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, choiceProvider, factsWords, fitting, followingBindings, hostCarries, inferredKind, isNeedRef, machineModelFirst, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerWord, providersOf, resolveCheckNeeds, runtimeCarries, sameMind, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg, worksBeside };
+export { ALERT_PROVIDERS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, besideReason, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, choiceProvider, factsWords, fitting, followingBindings, hostCarries, hostHolding, inferredKind, isNeedRef, machineModelFirst, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerWord, providersOf, resolveCheckNeeds, runtimeCarries, sameMind, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg, worksBeside };
