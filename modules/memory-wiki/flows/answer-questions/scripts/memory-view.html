@@ -211,7 +211,7 @@
   }
   let idle = false;
   // The time of the last writing, in the hour of this machine.
-  function when(at) { const d = new Date(at); return isNaN(d) ? String(at) : d.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" }); }
+  function stamp(at) { const d = new Date(at); return isNaN(d) ? String(at) : d.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" }); }
   const wake = () => { if (idle) { idle = false; requestAnimationFrame(draw); } };
   function at(x, y) { let best = null, d = 1e9; for (const n of nodes) { if (!n.on || !n.s) continue; const q = Math.hypot(n.sx - x, n.sy - y); if (q < n.hit + 8 && q < d) { best = n; d = q; } } return best; }
   canvas.addEventListener("pointerdown", e => { dragging = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); canvas.classList.add("drag"); wake(); });
@@ -304,7 +304,7 @@
       const c = D.counts || {};
       box.append(el("div", { class: "stat" }, ...[[c.sources, W.sources], [c.read, W.read], [c.pages, W.pages], [c.questions, W.waiting]].map(([n, t]) => el("div", {}, el("b", { text: String(n ?? 0) }), t))));
       box.append(el("div", { class: "stat" }, ...Object.entries(c.kinds || {}).map(([k, n]) => el("div", {}, el("b", { text: String(n) }), W.source[k] || k))));
-      if (D.at) box.append(el("p", { class: "meta", text: `${W.updated} ${when(D.at)}` }));
+      if (D.at) box.append(el("p", { class: "meta", text: `${W.updated} ${stamp(D.at)}` }));
     }
   }
   function show(tab) {
