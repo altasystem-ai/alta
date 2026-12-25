@@ -1934,7 +1934,7 @@
                   "do",
                   "args"
                 ],
-                "description": "What this line downloads before its turn, beside the line being installed (RFC 0071). Its own steps then find the files there."
+                "description": "What this line downloads before its turn, beside the line being installed (RFC 0072). Its own steps then find the files there."
               }
             },
             "required": [

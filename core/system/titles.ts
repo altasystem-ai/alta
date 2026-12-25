@@ -29,6 +29,7 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   service: ["", "id"], task: [""], signin: [""], model: [""], bin: [""], permission: [""], channel: ["", "paired"],
   account: ["", "scope"], backup: ["", "age", "restored", "age.restored"], part: [""], fresh: [""], probe: [""],
   script: [""], agent: [""], flow: [""], mcp: [""], chart: ["", "version"], need: [""], runtime: ["", "alive", "linked"], transcription: [""], browser: [""], alert: ["", "provider"], all: [""],
+  "flow-secret": [""],
   embeddings: [""],
   rerank: [""],
   database: ["", "feature"],

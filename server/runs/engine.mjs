@@ -59,6 +59,7 @@ import { appendFile, mkdir } from "node:fs/promises";
 import * as nodeModule from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { EXECUTORS, executorInfo, unsupported } from "./registry.mjs";
 import { discard } from "../lib/audio.mjs";
 import { SecretHolder, takeSecrets } from "../lib/secrets.mjs";
@@ -335,9 +336,9 @@ export function createEngine(env) {
    * @param {string} id
    * @param {any} [args]
    * @param {object} [extra] fields added to the answer
-   * @param {{ secretInputs?: any, tag?: any }} [opts]
+   * @param {{ secretInputs?: any, tag?: any, since?: number | null }} [opts]
    */
-  async function plan(id, args = {}, extra = {}, { secretInputs = null, tag = null } = {}) {
+  async function plan(id, args = {}, extra = {}, { secretInputs = null, tag = null, since = null } = {}) {
     sweep();
     const { info, ex } = await admit(id, args);
     checkArgs(info, ex, args);
@@ -349,7 +350,10 @@ export function createEngine(env) {
     const targets = targetsOf(info, whereOf(ex, args), args).join(" ");
     const same = [...runs.values()].reverse().find(r => r.executor === id && !r.undoOf && r.targets.join(" ") === targets && sameSubject(info, r.args, args) &&
       (r.state === "running" || (r.state === "ok" && r.result?.job && jobState(r.result.job)?.running)));
-    if (same) card.following = same.id;
+    // `since` (ms): the caller read the machine then, so a run of this very action that ended well after it is not in what
+    // the caller read. It is followed too, never played a second time.
+    const ended = since === null ? null : [...runs.values()].reverse().find(r => r.executor === id && !r.undoOf && r.state === "ok" && Date.parse(r.endedAt ?? "") >= since && isDeepStrictEqual(r.args, args));
+    if (same ?? ended) card.following = (same ?? ended)?.id;
     card.undo = undoOf(info, card);
     // The milestones of the run come from the table, never from the executor's own card.
     delete card.phases;
@@ -375,9 +379,9 @@ export function createEngine(env) {
    * @param {any} step
    * @param {any} [values]
    * @param {any} [answers]
-   * @param {{ tag?: any }} [opts]
+   * @param {{ tag?: any, since?: number | null }} [opts]
    */
-  async function planStep(step, values = {}, answers = {}, { tag = null } = {}) {
+  async function planStep(step, values = {}, answers = {}, { tag = null, since = null } = {}) {
     if (!plain(values)) throw err(400, "bad inputs", { problems: ["values must be an object"] });
     const spec = pick(step?.run ?? null, env.host.os);
     if (!spec?.do) throw err(409, "unsupported", { reason: "os", detail: `this step has nothing to run on ${env.host.os}` });
@@ -387,7 +391,7 @@ export function createEngine(env) {
     await admit(spec.do); // capability and support first, as for any plan
     const r = resolveArgs(step, env.host.os, values, answers);
     if (r.problems.length) throw err(400, "bad inputs", { problems: r.problems });
-    return plan(spec.do, r.args, { secretIds: r.secretIds, saves: r.saves }, { secretInputs: r.secretParams ?? {}, tag });
+    return plan(spec.do, r.args, { secretIds: r.secretIds, saves: r.saves }, { secretInputs: r.secretParams ?? {}, tag, since });
   }
 
   /** Undone, or being undone (an undo that failed or was cancelled may be tried again). */

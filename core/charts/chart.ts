@@ -73,7 +73,7 @@ export const RESERVED_PREFIXES = ["alta-", "core-", "openclaw-", "claude-", "off
 export const reservedPrefix = (id: string): string | undefined => RESERVED_PREFIXES.find(p => id.startsWith(p));
 
 /** The connection executors a sign-in may use: they declare `secret` and connect an account or a device. */
-export const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair"] as const;
+export const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair", "flow.secret"] as const;
 /** A flow a chart ships: the folder `flows/<flow id>` of the chart. */
 export const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/;
 export const MAX_CHART_FLOWS = 8;
@@ -99,7 +99,7 @@ export const NOT_A_PROOF = ["answer"];
  * Check types that cost nothing (an `alive` proof may only use these): no model call, no network beyond 127.0.0.1 and
  * the tools' own status commands.
  */
-export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "mcp", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "part", "host", "agent", "chart", "need", "runtime", "alert", "embeddings", "database", "project", "instructions"];
+export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "mcp", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "part", "host", "agent", "chart", "need", "runtime", "alert", "embeddings", "database", "project", "instructions", "flow-secret"];
 
 export type Duration = string;
 const DURATION = /^(\d{1,4})(s|m|h|d)$/;
@@ -925,6 +925,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const offOs = platforms.filter(p => !exInfo(s.use)!.os.includes(p));
     if (offOs.length && offOs.length === platforms.length) for (const p of offOs) say("chart.part-os", `${at}.use`, `${s.use} does not run on ${p}`);
     else if (s.optional !== true) for (const p of offOs) warn("chart.part-os", `${at}.use`, `${s.use} does not run on ${p}: the sign-in is left out there`);
+    if (s.use === "flow.secret" && (s.proof?.type !== "flow-secret" || (s.proof as { name?: unknown }).name !== s.args?.name)) say("chart.flow-secret", `${at}.proof`, `a secret of a flow is proven by { "type": "flow-secret", "name": "${String(s.args?.name)}" }`);
     if (s.use === "signin.cli") {
       const lit = Object.fromEntries(Object.entries(s.args ?? {}).filter(([, v]) => !isRef(v)));
       if (typeof lit.tool === "string" && SIGNIN_TOOL_IDS.includes(lit.tool)) {
@@ -1164,6 +1165,11 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (flow?.chart !== undefined && flow.chart !== c.id) say("chart.flows", at, `the flow names the chart ${String(flow.chart)}: a flow a chart ships names that chart, or none`);
     const inside = Object.keys(env.files).filter(k => k.startsWith(`${f}/`)).map(k => k.slice(f.length + 1));
     for (const problem of checkFlow(flow, { files: inside, agents: (Array.isArray(c.agents) ? c.agents : []).map(a => String((a as { id?: unknown })?.id)), blocks: isObj(c.knowledge) ? requirableBlocks({ id: String(c.id), knowledge: c.knowledge }) : [] }).slice(0, 5)) say("chart.flows", at, `${f}/flow.json: ${problem}`);
+    // A secret of the flow is asked by the install: a sign-in of the chart gives it, never a file the owner writes.
+    for (const sv of Array.isArray(flow?.services) ? flow.services as Record<string, unknown>[] : []) {
+      if (typeof sv?.secret !== "string" || !(Array.isArray(flow.steps) ? flow.steps as Record<string, unknown>[] : []).some(x => x?.by === "script" && x.service === sv.id)) continue;
+      if (!Object.values(signins).some(x => x?.use === "flow.secret" && x.args?.name === sv.secret)) say("chart.flow-secret", at, `${f}/flow.json: the service ${String(sv.id)} needs the secret ${sv.secret}, which no sign-in of the chart asks: add one with "use": "flow.secret"`);
+    }
     // An event of this chart the flow says or starts on is one the chart declares.
     const named = [...(Array.isArray(flow?.on) ? flow.on : []).map(o => (o as { event?: unknown })?.event), ...(Array.isArray(flow?.steps) ? flow.steps : []).flatMap(s => (Array.isArray((s as { emits?: unknown })?.emits) ? (s as { emits: { event?: unknown }[] }).emits.map(e => e?.event) : []))];
     for (const n of new Set(named)) if (chartOfEvent(n) === c.id && !eventNames.has(String(n).slice(`chart.${c.id}.`.length))) say("chart.flows", at, `the flow names the event ${String(n)}, which this chart does not declare in events`);

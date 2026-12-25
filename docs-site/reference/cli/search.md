@@ -145,38 +145,38 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "memory-wiki",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "kind": "agent",
       "summary": "Years of conversations, recordings, videos, photos and notes become a wiki: one page per idea, project, person, experience and book, with how it changed over time and the source of every moment.",
       "title": "Memory wiki",
       "locality": "cloud",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.4.0"
+      "installableVersion": "0.4.1"
     },
     {
       "repo": "modules",
       "chart": "sales",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "kind": "agent",
       "summary": "A sales member of a workspace: finds companies that fit the offer, reads their public site for a reason to write and the right person, writes short personal emails and their follow-ups, sends them from the company's own mailbox, and sorts the replies into what needs the owner.",
       "title": "Sales",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.3"
+      "installableVersion": "0.1.4"
     },
     {
       "repo": "modules",
       "chart": "social-media",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "kind": "agent",
       "summary": "A social media member of a workspace: publishes the videos the owner keeps on the company's accounts, from the Android phones that hold them, reads their figures and their hooks, watches the niche each morning and asks the video editor for the ideas the owner keeps.",
       "title": "Social media",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.1"
+      "installableVersion": "0.1.2"
     },
     {
       "repo": "modules",

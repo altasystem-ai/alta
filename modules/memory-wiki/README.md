@@ -72,5 +72,12 @@ the end of each path; the wiki holds everything.
 - The flows start on an event and run many steps, which needs Inngest (module `flows-inngest`).
 - In the brain, the memory is a source of its own: `alta-memory` (searched with the rest of the brain) for the first
   space, `alta-memory-<space>` (searched only by name) for another. `gbrain sources remove <id>` takes it away whole.
-- Played once on a real machine with an invented sample, up to the wiki and the questions; the index in the brain,
-  the answers and ElevenLabs were not yet played there.
+  A space whose name is too long for a source id keeps its first letters and a mark of its whole name; the step's
+  note gives the id.
+- gbrain sends a search that names no source to the only source that has a folder when no default is chosen. So,
+  before the memory's source is added, the step sets the brain's own source as its default
+  (`gbrain sources default default`) when nothing is chosen, and says so in its note; a default already chosen is
+  kept. To undo it after the memory's source is removed: `gbrain config unset sources.default`.
+- Played on a real machine with an invented sample: the import, the answers to the questions, a second import and a
+  transcript of the Plaud account, up to the pages. The index in the brain was played by hand in a temporary brain,
+  not yet by the flow; ElevenLabs and the comparison were not played there.

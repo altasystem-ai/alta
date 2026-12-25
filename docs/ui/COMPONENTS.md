@@ -840,7 +840,7 @@ the steps, their states and their proofs come from the server, never from the el
 **States.** Host: `loading | start | questions | review | install | done | error`. In `start` and `done` it draws
 nothing: the page shows its own welcome and its own end. `drawer`: `data-screen="question | review | install |
 signin"`; `row`: `data-state="done | now | ahead | todo | bad"` (`ahead`: it
-downloads before its turn, RFC 0071). A line with a percentage has its own bar (`row-bar`).
+downloads before its turn, RFC 0072). A line with a percentage has its own bar (`row-bar`).
 
 **Events.** `alta-setup-change` `{ phase }`; `alta-setup-rest` `{ rest }` during the install, once only lines in the
 background are left (`background`): `{ now?, doing?, percent?, minutes?, stopped?, waits }`, the one going, how far it is,

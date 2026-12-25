@@ -1,4 +1,4 @@
-// Executor module.download { id } (RFC 0071): runs the `download` script of a module (`package.scripts.<os>.download` of its
+// Executor module.download { id } (RFC 0072): runs the `download` script of a module (`package.scripts.<os>.download` of its
 // chart, docs/standards/alta-chart-0.1.md §10), which brings the files the module needs and changes nothing else. It holds
 // only that module, so it goes on beside an install; the module's own install step then finds the files there.
 //

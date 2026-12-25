@@ -998,7 +998,7 @@ repository).
 signins: { <id>: Signin }
 Signin {
   use: "signin.cli" | "setup.other-signin" | "channel.connect" | "channel.pair-approve"
-     | "connector.connect" | "tablet.pair"
+     | "connector.connect" | "tablet.pair" | "flow.secret"
   args: { … }                    the executor's non-secret arguments
   proof: Check                   read-only
   why: Text                      one sentence the consent screen shows
@@ -1010,6 +1010,10 @@ Signin {
 
 `use` is the closed list of connection executors (`SIGNIN_EXECUTORS` in `core/charts/chart.ts`: the executors of
 `core/runs/executors.ts` that declare `secret` and connect an account or a device).
+
+`flow.secret` asks a password or key a script step of the chart's flow needs (`alta-flow-0.1` §7, a service's `secret`):
+`args: { name, label }`, the secret's name and what it opens; its proof is `{ "type": "flow-secret", "name": … }`. A chart
+whose flow needs a secret no sign-in asks is refused (`chart.flow-secret`).
 
 With `signin.cli`, the arguments are those of the sign-in standard (`core/runs/signin.ts`):
 
@@ -1801,7 +1805,7 @@ package:
   archives instead of deleting; check is read only and offline.
   An install script may download for as long as it takes: it is stopped, with every program it started, only after 30
   minutes without a line. A long download prints `downloading <what>: N%` as it moves, which is the progress the run shows.
-  `download` (optional, RFC 0071) is a script that only brings the files the module needs and checks them: no program and
+  `download` (optional, RFC 0072) is a script that only brings the files the module needs and checks them: no program and
   no setting changes. `module.download` runs it beside an install, before the module's turn; `install` then finds the files, and
   waits for a download still going instead of starting a second one.
 - A community chart never ships a script that is run. It composes executors over its data (agent files, skills,
@@ -2808,6 +2812,7 @@ object accepts.
 | `chart.no-template` | `{{`, `${` or `<%` in `chart.json` |
 | `chart.render-name` | a `{{name}}` in an agent file that is not a render name |
 | `chart.render-engine` | (warning) an agent file of a community chart holds an engine mark, which only a machine the engine set up fills (section 9, "Render marks") |
+| `chart.flow-secret` | a flow of the chart needs a secret no sign-in asks, or the sign-in's proof is not `flow-secret` with the same name (section 5) |
 | `chart.render-skill` | (warning) a skill file of the chart (`skills/`) holds a render mark: a skill is copied as it is, so the mark would reach the agent as written (section 9, "Render marks") |
 | `chart.need-kind` | a need that is not an object or `true`, an id whose kind is not known and no `kind`, a `kind` that contradicts the id (a warning when it repeats it), a `"need:<id>"` of the wrong kind |
 | `chart.need-accept` | `accept` or `prefer` names a provider that is not of the need's kind |

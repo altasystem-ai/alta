@@ -283,6 +283,7 @@
                     "need",
                     "runtime",
                     "flow",
+                    "flow-secret",
                     "mcp",
                     "transcription",
                     "browser",
@@ -733,6 +734,30 @@
                           "voyage"
                         ],
                         "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "flow-secret"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…)."
                       }
                     }
                   }
@@ -1271,6 +1296,7 @@
                         "agent.create",
                         "agent.archive",
                         "flow.add",
+                        "flow.secret",
                         "flow.remove",
                         "mcp.add",
                         "mcp.remove",
@@ -1374,6 +1400,7 @@
                                 "agent.create",
                                 "agent.archive",
                                 "flow.add",
+                                "flow.secret",
                                 "flow.remove",
                                 "mcp.add",
                                 "mcp.remove",
@@ -1475,6 +1502,7 @@
                                 "agent.create",
                                 "agent.archive",
                                 "flow.add",
+                                "flow.secret",
                                 "flow.remove",
                                 "mcp.add",
                                 "mcp.remove",
@@ -1576,6 +1604,7 @@
                                 "agent.create",
                                 "agent.archive",
                                 "flow.add",
+                                "flow.secret",
                                 "flow.remove",
                                 "mcp.add",
                                 "mcp.remove",

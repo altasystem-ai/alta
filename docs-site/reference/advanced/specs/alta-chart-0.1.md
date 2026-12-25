@@ -1005,7 +1005,7 @@ repository).
 signins: { <id>: Signin }
 Signin {
   use: "signin.cli" | "setup.other-signin" | "channel.connect" | "channel.pair-approve"
-     | "connector.connect" | "tablet.pair"
+     | "connector.connect" | "tablet.pair" | "flow.secret"
   args: { … }                    the executor's non-secret arguments
   proof: Check                   read-only
   why: Text                      one sentence the consent screen shows
@@ -1017,6 +1017,10 @@ Signin {
 
 `use` is the closed list of connection executors (`SIGNIN_EXECUTORS` in [`core/charts/chart.ts`](/reference/advanced/core-api/charts-chart): the executors of
 [`core/runs/executors.ts`](/reference/advanced/core-api/runs-executors) that declare `secret` and connect an account or a device).
+
+`flow.secret` asks a password or key a script step of the chart's flow needs (`alta-flow-0.1` §7, a service's `secret`):
+`args: { name, label }`, the secret's name and what it opens; its proof is `{ "type": "flow-secret", "name": … }`. A chart
+whose flow needs a secret no sign-in asks is refused (`chart.flow-secret`).
 
 With `signin.cli`, the arguments are those of the sign-in standard ([`core/runs/signin.ts`](/reference/advanced/core-api/runs-signin)):
 
@@ -2815,6 +2819,7 @@ object accepts.
 | `chart.no-template` | <code v-pre>{{</code>, `${` or `<%` in `chart.json` |
 | `chart.render-name` | a <code v-pre>{{name}}</code> in an agent file that is not a render name |
 | `chart.render-engine` | (warning) an agent file of a community chart holds an engine mark, which only a machine the engine set up fills (section 9, "Render marks") |
+| `chart.flow-secret` | a flow of the chart needs a secret no sign-in asks, or the sign-in's proof is not `flow-secret` with the same name (section 5) |
 | `chart.render-skill` | (warning) a skill file of the chart (`skills/`) holds a render mark: a skill is copied as it is, so the mark would reach the agent as written (section 9, "Render marks") |
 | `chart.need-kind` | a need that is not an object or `true`, an id whose kind is not known and no `kind`, a `kind` that contradicts the id (a warning when it repeats it), a `"need:<id>"` of the wrong kind |
 | `chart.need-accept` | `accept` or `prefer` names a provider that is not of the need's kind |

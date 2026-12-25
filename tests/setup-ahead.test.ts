@@ -1,4 +1,4 @@
-// What a line of the install downloads before its turn (`ahead`, RFC 0071): when it starts, how it is followed, the
+// What a line of the install downloads before its turn (`ahead`, RFC 0072): when it starts, how it is followed, the
 // executor that runs a module's `download` script beside an install, and what the standard refuses.
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -157,6 +157,7 @@ export function signinTitle(use: string, args: Record<string, unknown>, id: stri
       if (args.services === "send") return t("Connect the Google account that sends the mail", "Brancher le compte Google qui envoie les mails");
       return t(`Connect the ${name(args.id)} account`, `Brancher le compte ${name(args.id)}`);
     case "tablet.pair": return args.device === "ipad" ? t("Set up the iPad", "Préparer l'iPad") : t(`Pair the ${name(args.device)}`, `Appairer la ${name(args.device)}`);
+    case "flow.secret": return t(`Give the password or key: ${String(args.label ?? id)}`, `Donner le mot de passe ou la clé : ${String(args.label ?? id)}`);
     case "channel.connect": return t(`Connect ${name(args.channel)}`, `Brancher ${name(args.channel)}`);
     case "channel.pair-approve": return t(`Link the phone to the ${name(args.channel)} bot`, `Relier le téléphone au bot ${name(args.channel)}`);
     case "signin.cli": {
@@ -205,6 +206,7 @@ export function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: str
 function secretLabel(exId: string, k: string, given: Record<string, unknown>): T2 {
   if (exId === "channel.connect" && given.channel === "slack") return k === "app_token" ? t("The app-level token (xapp-…)", "Le jeton d'app (xapp-…)") : t("The bot token (xoxb-…)", "Le jeton du bot (xoxb-…)");
   if (exId === "channel.connect" && (given.channel === "discord" || given.channel === "telegram")) return t("The bot token", "Le jeton du bot");
+  if (exId === "flow.secret") return t("The password or key", "Le mot de passe ou la clé");
   return t("Paste it here", "À coller ici");
 }
 
@@ -590,7 +592,9 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   // A sign-in whose executor does not run on this host's system is left out there, as a part is (alta-chart §5).
   const runsHere = (use: string) => !o.host || (EXECUTORS.find(e => e.id === use)?.os ?? []).includes(o.host.os);
   // An optional sign-in is counted apart: it is offered, never asked.
-  const held = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen) && runsHere(s.use));
+  // The same secret for two missions of the chart (one sign-in each, with its own `when`) is asked once.
+  const held = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen) && runsHere(s.use))
+    .filter(([, s], i, all) => s.use !== "flow.secret" || all.findIndex(([, x]) => x.use === s.use && x.args?.name === s.args?.name) === i);
   const signins = held.filter(([, s]) => s.optional !== true), optSignins = held.length - signins.length;
   const sites = Object.values(bindings).flatMap(siteSignins);
   if (signins.length + sites.length) asks.push(count(signins.length + sites.length, "sign-in", "sign-ins"));

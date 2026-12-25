@@ -1,4 +1,4 @@
-// What the lines of an install download before their turn (`ahead`, RFC 0071), beside the line being installed: which ones
+// What the lines of an install download before their turn (`ahead`, RFC 0072), beside the line being installed: which ones
 // may start now, and one followed to its end. A line whose download fails loses nothing: its own steps download it again.
 import type { AltaClient, RunView } from "../client";
 import { planOf, refOfStep, type RowView } from "./screens";

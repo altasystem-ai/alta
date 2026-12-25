@@ -42,6 +42,7 @@ export async function driveAgreed(id, { space, rewrite = [], timeoutMs = 20 * 60
   try {
     const ran = [], tried = new Set();
     for (let n = 0; n < 60; n++) {
+      const since = Date.now();
       freshen(true);
       const g = await game({ install: [key] });
       const q = (g.game?.branches ?? []).flatMap(b => b.quests ?? []).find(x => x.uid === uid);
@@ -51,7 +52,7 @@ export async function driveAgreed(id, { space, rewrite = [], timeoutMs = 20 * 60
       const step = (q.steps ?? []).find(s => s.run && !tried.has(s.id) && !String(s.id).startsWith("signin-") && (rewrite.includes(s.id) || !passes(s.check)) && !(s.inputs ?? []).some(i => i.required !== false));
       if (!step) return { ran };
       tried.add(step.id);
-      const r = await startWhenFree(run, step, q, timeoutMs);
+      const r = await startWhenFree(run, step, q, timeoutMs, since);
       if (!r) return { ran, stopped: { step: step.id, state: "busy" } };
       let state = "running";
       for (const end = Date.now() + timeoutMs; Date.now() < end; await pause(500)) {
@@ -66,11 +67,11 @@ export async function driveAgreed(id, { space, rewrite = [], timeoutMs = 20 * 60
 }
 
 /** Plans and starts a step once no other run is going (the page's last run may still be going): its run, or null. The
- *  step itself still going (the page's run, or the download it left going) is followed, never started a second time. */
-async function startWhenFree(run, step, q, timeoutMs) {
+ *  step itself still going (the page's run, or the download it left going), or ended well after the machine was read (`since`), is followed, never started a second time. */
+async function startWhenFree(run, step, q, timeoutMs, since) {
   for (const end = Date.now() + timeoutMs; Date.now() < end; await pause(1000)) {
     const answers = (await readSave()).answers ?? {};
-    const { planId, card } = await run.planStep(step, {}, answers, { tag: partTag(q, step) });
+    const { planId, card } = await run.planStep(step, {}, answers, { tag: partTag(q, step), since });
     if (card?.following) return { id: card.following };
     try { return await run.run(planId, { agree: true }); }
     catch (e) { if (e?.status !== 409 || !/already going/.test(String(e.message))) throw e; }

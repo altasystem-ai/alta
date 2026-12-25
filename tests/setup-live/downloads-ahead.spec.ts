@@ -1,4 +1,4 @@
-// The install downloads before its turn (`ahead`, RFC 0071): once the agent answers, the voice model comes down beside the
+// The install downloads before its turn (`ahead`, RFC 0072): once the agent answers, the voice model comes down beside the
 // line being installed, each with its own bar; the page closed and opened again follows it; its own line then finds it.
 // Its own server and home, the fakes: nothing is downloaded.
 import { expect, test, type Page } from "@playwright/test";

@@ -2,7 +2,7 @@
   "$comment": "The marketing of a space: one member who works with the lead, one recipe per mission (a skill, a flow, a source, an event, a switch), and an analyst who reads the Meta ads and answers no other agent. Every write to the site and every spend is a script step after a step the owner answers; the member who answers the lead has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "kind": "team",
   "title": {
     "en": "Marketing",
@@ -89,7 +89,8 @@
           "is": [
             true
           ]
-        }
+        },
+        "signin": "openai"
       },
       {
         "id": "anthropic",
@@ -114,7 +115,8 @@
           "is": [
             true
           ]
-        }
+        },
+        "signin": "anthropic"
       },
       {
         "id": "perplexity",
@@ -139,7 +141,8 @@
           "is": [
             true
           ]
-        }
+        },
+        "signin": "perplexity"
       },
       {
         "id": "meta-ads",
@@ -165,7 +168,8 @@
           "is": [
             true
           ]
-        }
+        },
+        "signin": "meta-ads"
       },
       {
         "id": "meta-ads-create",
@@ -192,7 +196,8 @@
           "is": [
             true
           ]
-        }
+        },
+        "signin": "meta-ads-create"
       },
       {
         "id": "lovable",
@@ -217,7 +222,8 @@
           "is": [
             true
           ]
-        }
+        },
+        "signin": "lovable"
       },
       {
         "id": "meta-ads-mcp",
@@ -307,6 +313,138 @@
       },
       "when": {
         "value": "seo-audit",
+        "is": [
+          true
+        ]
+      }
+    },
+    "openai": {
+      "use": "flow.secret",
+      "args": {
+        "name": "OPENAI_API_KEY",
+        "label": "OpenAI"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "OPENAI_API_KEY"
+      },
+      "optional": true,
+      "why": {
+        "en": "An OpenAI key, paid by use: what ChatGPT answers about the company.",
+        "fr": "Une clé OpenAI, payée à l'usage : ce que ChatGPT répond sur l'entreprise."
+      },
+      "when": {
+        "value": "ai-visibility",
+        "is": [
+          true
+        ]
+      }
+    },
+    "anthropic": {
+      "use": "flow.secret",
+      "args": {
+        "name": "ANTHROPIC_API_KEY",
+        "label": "Anthropic"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "ANTHROPIC_API_KEY"
+      },
+      "optional": true,
+      "why": {
+        "en": "An Anthropic key, paid by use: what Claude answers about the company.",
+        "fr": "Une clé Anthropic, payée à l'usage : ce que Claude répond sur l'entreprise."
+      },
+      "when": {
+        "value": "ai-visibility",
+        "is": [
+          true
+        ]
+      }
+    },
+    "perplexity": {
+      "use": "flow.secret",
+      "args": {
+        "name": "PERPLEXITY_API_KEY",
+        "label": "Perplexity"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "PERPLEXITY_API_KEY"
+      },
+      "optional": true,
+      "why": {
+        "en": "A Perplexity key, paid by use: what Perplexity answers about the company, with its sources.",
+        "fr": "Une clé Perplexity, payée à l'usage : ce que Perplexity répond sur l'entreprise, avec ses sources."
+      },
+      "when": {
+        "value": "ai-visibility",
+        "is": [
+          true
+        ]
+      }
+    },
+    "meta-ads": {
+      "use": "flow.secret",
+      "args": {
+        "name": "META_ADS_TOKEN",
+        "label": "Meta ads"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "META_ADS_TOKEN"
+      },
+      "optional": true,
+      "why": {
+        "en": "An access token of the Meta ad account, read only: the figures of the ads.",
+        "fr": "Un jeton d'accès du compte publicitaire Meta, en lecture : les chiffres des publicités."
+      },
+      "when": {
+        "value": "ads-review",
+        "is": [
+          true
+        ]
+      }
+    },
+    "meta-ads-create": {
+      "use": "flow.secret",
+      "args": {
+        "name": "META_ADS_TOKEN",
+        "label": "Meta ads"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "META_ADS_TOKEN"
+      },
+      "optional": true,
+      "why": {
+        "en": "An access token of the Meta ad account: the drafts of ads are made there, paused.",
+        "fr": "Un jeton d'accès du compte publicitaire Meta : les brouillons de publicités y sont créés, en pause."
+      },
+      "when": {
+        "value": "ads-create",
+        "is": [
+          true
+        ]
+      }
+    },
+    "lovable": {
+      "use": "flow.secret",
+      "args": {
+        "name": "LOVABLE_API_KEY",
+        "label": "Lovable"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "LOVABLE_API_KEY"
+      },
+      "optional": true,
+      "why": {
+        "en": "A key of the Lovable workspace the site is made in: the pages kept are published there.",
+        "fr": "Une clé de l'espace Lovable où le site est fait : les pages gardées y sont publiées."
+      },
+      "when": {
+        "value": "lovable",
         "is": [
           true
         ]

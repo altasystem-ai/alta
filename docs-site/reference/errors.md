@@ -279,6 +279,12 @@ An `embeddings` check must name the provider of the memory's embeddings: `ollama
 
 **Fix:** Write `"check": { "type": "embeddings", "provider": "ollama" }`.
 
+### `check.flow-secret` {#check-flow-secret}
+
+A `flow-secret` check must name the secret, as the flow's service names it.
+
+**Fix:** Write `"check": { "type": "flow-secret", "name": "SMTP_PASSWORD" }`.
+
 ### `check.rerank` {#check-rerank}
 
 A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or `memory-order`.
@@ -909,7 +915,7 @@ An exec allowlist outside Alta's own charts, or a program outside the agent's fo
 
 A sign-in does not use a connection executor.
 
-**Fix:** Use signin.cli, setup.other-signin, channel.connect, channel.pair-approve, connector.connect or tablet.pair.
+**Fix:** Use signin.cli, setup.other-signin, channel.connect, channel.pair-approve, connector.connect, tablet.pair or flow.secret.
 
 ### `chart.signin-secret` {#chart-signin-secret}
 
@@ -982,6 +988,12 @@ An agent names `mcp.<server>.<tool>` with a server this chart does not declare (
 A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, it names an event of the chart that `events` does not declare, or an agent step needs a tool its agent's `permissions.tools` refuses.
 
 **Fix:** List the folder in `flows`, keep a valid `flow.json` in it, add a part `{ "do": "flow.add", "args": { "flow": "<flow id>" } }`, and give each agent the tools its steps need.
+
+### `chart.flow-secret` {#chart-flow-secret}
+
+A flow the chart ships needs a secret no sign-in of the chart asks, or that sign-in is not proven by the check `flow-secret`: the owner would find it out at the flow's first run.
+
+**Fix:** Add to `signins`: `"mailbox": { "use": "flow.secret", "args": { "name": "SMTP_PASSWORD", "label": "Email (SMTP)" }, "proof": { "type": "flow-secret", "name": "SMTP_PASSWORD" }, "why": { "en": "…", "fr": "…" } }`.
 
 ### `chart.owner-channel` {#chart-owner-channel}
 

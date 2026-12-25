@@ -50,6 +50,10 @@ Which books:
   - a book the library already holds a note for is not chosen again.
 - The choice `lens`, when given, says how the books will be read and for whom: prefer the books that serve it, and
   give each thing it asks for at least one source that can be read in full.
+- **A subject that acts on the body or the mind** (a breath, a posture, a diet, a plant, a meditation, a treatment), a
+  person's method included: at least one source by others, that can be read in full, says for whom it is dangerous and
+  when to stop: a health authority, a hospital, a study of its harms. It comes before any other choice, even when the
+  library already holds notes, if none of them says it.
 
 Apart from that, do not judge whether a copy of a book can be found: a later step looks for one.
 

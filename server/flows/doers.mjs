@@ -30,13 +30,16 @@ export function interpreter(path) {
   return null;
 }
 
+/** The flows' secrets, NAME=value lines, mode 600. */
+export const secretsFile = () => join(flowsHome(), "secrets.env");
+
 /** The value of a secret a service names: the runner's environment, else `<flows home>/secrets.env` (NAME=value lines, 0600). */
 export function secretValue(name) {
   // The engine's own variables (ALTA_*, INNGEST_*: the page's token, the host's key) never go to a step, whatever the
   // flow says (core/flows/flow.ts `engineSecret`; the check refuses such a flow before it runs).
   if (!name || /^(ALTA_|INNGEST_)/.test(name)) return undefined;
   if (process.env[name]) return process.env[name];
-  const file = join(flowsHome(), "secrets.env");
+  const file = secretsFile();
   if (!existsSync(file)) return undefined;
   for (const line of readFileSync(file, "utf8").split("\n")) {
     const m = /^\s*([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
@@ -45,9 +48,12 @@ export function secretValue(name) {
   return undefined;
 }
 
+/** Where a secret is set: "environment" (the engine's, which comes first), "file", or false. Never the value. */
+export const secretSet = name => (secretValue(name) ? (process.env[name] ? "environment" : "file") : false);
+
 /** Where a secret goes when it is not in the engine's environment (shown to the owner: the default path with `~`). */
 export const secretsPlace = () => {
-  const file = join(flowsHome(), "secrets.env");
+  const file = secretsFile();
   const home = process.env.HOME;
   return home && file.startsWith(home + "/") ? `~${file.slice(home.length)}` : file;
 };

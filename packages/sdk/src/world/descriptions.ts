@@ -173,7 +173,7 @@ export const WORLD_FIELD_DESCRIPTIONS: Record<string, string> = {
   "screens.install.there.title": "Its name then.",
   "screens.install.there.why": "What it is for, then.",
   "screens.install.background": "Nothing waits for this line: an interface opens the app once every other line is done, and this one goes on behind. Such lines come last (RFC 0051).",
-  "screens.install.ahead": "What this line downloads before its turn, beside the line being installed (RFC 0071). Its own steps then find the files there.",
+  "screens.install.ahead": "What this line downloads before its turn, beside the line being installed (RFC 0072). Its own steps then find the files there.",
   "screens.install.ahead.after": "The step of a line before it, once done, that lets the download start.",
   "screens.install.ahead.do": "An executor that only downloads.",
   "screens.install.ahead.args": "Its arguments.",

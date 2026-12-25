@@ -2,7 +2,7 @@
   "$comment": "The owner's memory as a wiki: every conversation, recording, video, photo and note is kept as it came (raw/), read, and written into one page per idea, project, person, experience and book, with its path moment by moment and its sources. Three flows: import-sources (the import), answer-questions (the names the owner settles, asked once), compare-transcripts (which speech to text suits the owner's recordings). The folder ~/Alta Memory is the owner's: plain Markdown, readable without Alta.",
   "schema": "alta.chart/0.1",
   "id": "memory-wiki",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "kind": "agent",
   "title": { "en": "Memory wiki", "fr": "Wiki de la mémoire" },
   "summary": {
@@ -24,7 +24,7 @@
   "external": {
     "services": [
       { "id": "elevenlabs", "name": "ElevenLabs", "purpose": { "en": "Transcribes the sound of the recordings and videos and tells the voices apart, only when it is chosen at the start of an import or of a comparison.", "fr": "Transcrit le son des enregistrements et des vidéos et sépare les voix, seulement quand il est choisi au départ d'un import ou d'une comparaison." },
-        "homepage": "https://elevenlabs.io", "hosts": ["api.elevenlabs.io"], "phase": ["run"], "account": "paid", "data": ["audio"] },
+        "homepage": "https://elevenlabs.io", "hosts": ["api.elevenlabs.io"], "phase": ["run"], "account": "paid", "signin": "elevenlabs", "data": ["audio"] },
       { "id": "plaud", "name": "Plaud", "purpose": { "en": "Reads the transcripts Plaud already made of the owner's recordings, with Plaud's own program, when the owner connected it. Nothing is sent to Plaud.", "fr": "Lit les transcriptions que Plaud a déjà faites des enregistrements du propriétaire, avec le programme de Plaud, quand le propriétaire l'a connecté. Rien n'est envoyé à Plaud." },
         "homepage": "https://www.plaud.ai", "hosts": ["api.plaud.ai"], "phase": ["run"], "account": "paid", "data": [] }
     ]
@@ -37,8 +37,12 @@
     }
   },
   "requires": { "charts": [{ "id": "alta-os", "version": ">=0.5.0" }, { "id": "flows-inngest", "version": "^0.5.0" }] },
-  "capabilities": ["install"],
+  "capabilities": ["install", "setup"],
   "needs": { "mind": { "features": ["tools"] } },
+  "signins": {
+    "elevenlabs": { "use": "flow.secret", "args": { "name": "ELEVENLABS_API_KEY", "label": "ElevenLabs" }, "proof": { "type": "flow-secret", "name": "ELEVENLABS_API_KEY" }, "optional": true,
+      "why": { "en": "An ElevenLabs key, paid by use: the recordings sent there are transcribed and the voices told apart. Without it nothing is sent there.", "fr": "Une clé ElevenLabs, payée à l'usage : les enregistrements qui y sont envoyés sont transcrits et les voix séparées. Sans elle, rien n'y est envoyé." } }
+  },
   "agents": [
     { "id": "archivist", "name": { "en": "Archivist", "fr": "Archiviste" },
       "summary": { "en": "Reads the owner's sources, says what each one speaks of, groups the names that are one thing, and writes the synthesis of each page.", "fr": "Lit les sources du propriétaire, dit de quoi chacune parle, regroupe les noms qui désignent une même chose, et écrit la synthèse de chaque page." },
