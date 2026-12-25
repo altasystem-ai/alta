@@ -18,10 +18,10 @@ element of the library makes a password field, and a test of the repository chec
 |---|---|
 | A password field, not remembered | The element makes the input itself: `type="password"`, `autocomplete="off"`, no `name`, ignored by password managers' autofill; never in a `<form>` with an action |
 | The page cannot read it | A closed shadow root; the element has no `value`; its events say only `{ filled, lengthOk }` |
-| It goes only to the owner's server | The client takes the field, not a string: `agree(planId, { secretsFrom: { key: field } })`. The value is read and the field cleared in the same tick, then put in the JSON body of that one request |
+| It goes only to the owner's server | The client takes the field, not a string: `agree(planId, { secretsFrom: { key: field } })`. The value is read and the field cleared in the same tick, then put in the JSON body of that one request. `checkSecrets(target, { key: field })` asks the server, before the agreement, whether the value is good: it is sent the same way, and the field stays filled for `agree` |
 | Same origin, safe transport | The client refuses to send it to another origin, or over plain HTTP off `localhost`: error `secret-origin`, nothing sent |
 | Never in a URL, a log, a save | Not in a header, not in the plan request; the flows' states and errors have no place that can hold it |
-| Cleared | After it is sent, on cancel, when the element leaves the page, and after 10 minutes untouched |
+| Cleared | Once agreed to, when the element or the person leaves the page, and after 10 minutes untouched |
 
 On the server, the value goes to the program on its standard input, or to the program's own secret store, never in its
 arguments. It is never written to the run's journal, never echoed back to the page.

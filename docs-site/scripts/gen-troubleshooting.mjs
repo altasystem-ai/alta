@@ -56,7 +56,7 @@ const GLOBAL = {
     out: "Output", rule: "Rule", file: "chart.json",
     symptoms: `### \`alta: command not found\` {#command-not-found}
 
-\`alta\` is not on your path. Run the last line of [Install the CLI](/start/install) again, or run every command through npm from the repository folder: \`npm run alta -- lint my-agent\`.
+\`alta\` is not on your path. Install it again, \`npm install --global @altasystem/cli\` ([Install the CLI](/start/install)), or run every command through npm from the repository folder: \`npm run alta -- lint my-agent\`.
 
 ### My file is not checked {#skipped}
 
@@ -67,7 +67,7 @@ no content file found (a content file is a .json with a \`schema\` field, or a f
 0 checked, 0 errors, 0 warnings, 1 skipped (no schema)
 \`\`\`
 
-Write the schema as \`alta chart new\` does, for example \`"schema": "alta.chart/0.1"\`. The [standards](/reference/standards/) list every schema name.
+Write the schema as \`alta chart new\` does, for example \`"schema": "alta.chart/0.1"\`. The [standards](/reference/standards/) list the schema name of each file.
 
 ### \`alta template\` says the chart is not installable {#not-installable}
 
@@ -96,7 +96,7 @@ Put the folder in a git repository with an https remote, commit, push, and run i
     out: "Sortie", rule: "Règle", file: "chart.json",
     symptoms: `### \`alta: command not found\` {#command-not-found}
 
-\`alta\` n'est pas dans le chemin du terminal. Relancer la dernière ligne de [Installer la CLI](/fr/start/install), ou lancer chaque commande par npm depuis le dossier du dépôt : \`npm run alta -- lint my-agent\`.
+\`alta\` n'est pas dans le chemin du terminal. L'installer à nouveau, \`npm install --global @altasystem/cli\` ([Installer la CLI](/fr/start/install)), ou lancer chaque commande par npm depuis le dossier du dépôt : \`npm run alta -- lint my-agent\`.
 
 ### Mon fichier n'est pas vérifié {#skipped}
 
@@ -107,7 +107,7 @@ no content file found (a content file is a .json with a \`schema\` field, or a f
 0 checked, 0 errors, 0 warnings, 1 skipped (no schema)
 \`\`\`
 
-Écrire le schéma comme \`alta chart new\`, par exemple \`"schema": "alta.chart/0.1"\`. Les [standards](/fr/reference/standards/) donnent chaque nom de schéma.
+Écrire le schéma comme \`alta chart new\`, par exemple \`"schema": "alta.chart/0.1"\`. Les [standards](/fr/reference/standards/) donnent le nom de schéma de chaque fichier.
 
 ### \`alta template\` dit que le chart n'est pas installable {#not-installable}
 

@@ -6,7 +6,7 @@ description: "Lancer ce site sur sa machine, changer une page en anglais et en f
 
 # Améliorer la doc
 
-À la fin de cette page, une page de ce site est changée dans les deux langues, vue en direct sur la machine, et passe les vérifications de la CI. La règle derrière chaque page : ce que la doc dit de lancer, quelqu'un l'a lancé, et ce qu'elle montre comme sortie est ce que la commande a affiché.
+À la fin de cette page, une page de ce site est changée dans les deux langues, sa version anglaise vue en direct sur la machine, et passe les vérifications de la CI. La règle derrière chaque page : ce que la doc dit de lancer, quelqu'un l'a lancé, et ce qu'elle montre comme sortie est ce que la commande a affiché.
 
 <Prereqs time="10 minutes">
 
@@ -24,7 +24,10 @@ Le site est construit avec VitePress, depuis le dossier `docs-site`. Le démarre
 npm run docs:dev
 ```
 
-Chaque page a un lien « Modifier cette page » en bas, qui ouvre son fichier sur GitHub.
+Le site montre les pages anglaises. Leurs jumelles françaises sont tenues à jour dans le dépôt et ne sont pas encore
+publiées : ni `docs:dev` ni `docs:build` ne les sert.
+
+Chaque page a un lien « Edit this page » en bas, qui ouvre son fichier sur GitHub.
 
 </Step>
 
@@ -33,7 +36,7 @@ Chaque page a un lien « Modifier cette page » en bas, qui ouvre son fichier su
 L'adresse d'une page est son chemin : `/start/quickstart` est `docs-site/start/quickstart.md`, et sa version française est `docs-site/fr/start/quickstart.md`. Deux sortes de pages vivent là :
 
 - **Écrites à la main** : leur en-tête dit `type: guide` (ou tutorial, concept, reference, index), sans guillemets. Ce sont elles qui se modifient.
-- **Générées** : la référence de la CLI, du SDK, du MCP auteur, les erreurs, les champs de chaque standard et la page de dépannage. Leur en-tête dit `type: "reference"`, avec guillemets. Ne pas les modifier : changer leur source (le standard, le code, ou le générateur dans `docs-site/scripts/`), puis régénérer.
+- **Générées** : la référence de la CLI, du SDK, du MCP auteur, les composants UI, les erreurs, les champs de chaque standard et la page de dépannage. Leur en-tête dit `type: "reference"`, avec guillemets. Ne pas les modifier : changer leur source (le standard, le code, ou le générateur dans `docs-site/scripts/`), puis régénérer.
 
 ```sh [Terminal]
 npm run docs:gen

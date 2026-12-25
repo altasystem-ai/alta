@@ -38,10 +38,10 @@ npx alta template my-chart
 npx alta package my-chart
 ```
 
-What `alta` 0.11.0 prints, with some lines left out:
+What it prints, with some lines left out (the first line is the installed version):
 
 ```text
-0.11.0
+0.13.0
 created my-chart/chart.json, my-chart/README.md, my-chart/agents/my-chart/SOUL.md, my-chart/agents/my-chart/AGENTS.md (chart, id my-chart)
 ok   my-chart (chart)
      warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
@@ -68,21 +68,25 @@ A problem found by `lint` prints a `fix:` line and a `docs:` link to its rule, a
 
 | Needs | Commands | What they do |
 |---|---|---|
-| Node only | `chart new`, `lint`, `template`, `package` | create a chart (kinds: agent, team, module, skill, content), check it, read its install plan, write its archive |
+| Node only | `chart new`, `chart inspect`, `lint`, `template` (or `chart plan`), `package` | create a chart (kinds: agent, team, module, skill, content), read one, check it, read its install plan, write its archive |
 | Node only | `attest`, `verify` | sign a statement about a chart's digest, and check one offline |
-| The network, when you ask | `repo`, `search`, `pull`, `publish` | add a charts repository and fetch its index, search the cached indexes offline, download one chart and check its digest; `publish` is a dry run that prints the `source` block and sends nothing |
-| Alta OS running on the machine | `install`, `upgrade`, `rollback`, `uninstall`, `status`, `repairs` | print the plan of a change, run it with `--yes`, read the state of every release, set what is repaired without asking |
+| Node only | `runtime list`, `runtime new`, `schemas --out <dir>` | list the runtimes and what each can do, start an adapter from a skeleton, write the JSON Schemas for an editor |
+| Node and git | `publish` | a dry run that checks the folder is committed and pushed, prints the `source` block and sends nothing |
+| The network, when you ask | `repo`, `search`, `pull` | add a charts repository and fetch its index, search the cached indexes offline, download one chart and check its digest |
+| Alta OS running on the machine | `install`, `upgrade`, `rollback`, `uninstall`, `chart pin`, `status`, `repairs` | print the plan of a change, run it with `--yes`, keep a release at its version, read the state of every release, set what is repaired without asking |
+| Alta OS running on the machine | `space`, `project`, `system`, `flow`, `knowledge`, `decisions`, `agreements` | the spaces and their projects, the default providers, the flows and their runs, what a space knows, what waits for a person, the standing agreements |
 
 `alta help` lists every command; `alta help <command>` (or `alta <command> --help`) shows its arguments, options and examples. Exit codes: 0 ok, 1 problems, 2 usage, 3 not in this version.
 
 The public store, [registry.altasystem.ai](https://registry.altasystem.ai), is a repository `alta` knows by default
 under the name `alta`. Nothing is fetched from it before `alta repo update` or `alta pull`.
 
-Without Alta OS, the commands of the last row answer `no server of this machine is running`: open the Alta OS app
-first ([Install Alta OS](https://docs.altasystem.ai/start/alta-os)).
+Without Alta OS, the commands of the last two rows answer `no server of this machine is running`: open the Alta OS app
+first ([Install Alta OS](https://docs.altasystem.ai/start/alta-os)). `alta status --history <chart>` alone reads the machine's records,
+without the server.
 
 A few commands run only from the Alta OS repository and say so elsewhere: `alta lint --repo`, `alta mcp --author`,
-`alta schemas` without `--out`, and the commands of an app (`alta world`).
+`alta schemas` without `--out`, `alta runtime test`, and `alta world dev`.
 
 Usage counts are anonymous and off until you answer the question `alta` asks once at a terminal. `alta telemetry
 [on|off|status]` changes or shows the answer, and `DO_NOT_TRACK=1` wins.

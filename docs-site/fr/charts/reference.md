@@ -34,7 +34,7 @@ Les commandes de dépôt lisent et récupèrent les index des dépôts ajoutés 
 | Commande | Ce qu'elle fait |
 |---|---|
 | [`alta repo`](/fr/reference/cli/repo) | les dépôts depuis lesquels une machine installe : lister, ajouter, retirer, mettre à jour |
-| [`alta search`](/fr/reference/cli/search) | liste les charts de ces dépôts, depuis leurs index en cache |
+| [`alta search`](/fr/reference/cli/search) | liste les charts des dossiers de la machine et de ces dépôts, depuis leurs index en cache |
 | [`alta pull`](/fr/reference/cli/pull) | télécharge un chart, vérifie son sha256 et l'empreinte de son arbre contre l'index, le passe à lint |
 
 Les commandes de machine passent par le serveur d'une machine où Alta OS tourne.
