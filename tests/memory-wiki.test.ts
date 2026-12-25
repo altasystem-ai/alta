@@ -106,6 +106,11 @@ describe("the origin of a fact: what a reading claims is checked against the sou
     expect(keptClaims("note-1", turnsOf(rec, { ownerVoice: [undefined, "Speaker 1"] }), said, reader).map((x: any) => [x.speaker, x.basis])).toEqual([["owner", "stated"], ["person", "stated"]]);
     // The turn decides: a reader that names the owner's voice as another person is corrected.
     expect(keptClaims("note-1", turnsOf(rec, { ownerVoice: "Speaker 2" }), said, reader).map((x: any) => [x.speaker, x.basis])).toEqual([["unknown", "stated"], ["owner", "stated"]]);
+    // Words before a colon are a voice only when they are a label: made up, named by hand in the note, or seen twice.
+    const one = turnsOf("# A memo\n\n[00:00] Three things today: the bank, the car.\n[00:09] Then the bank: on Monday.");
+    expect(one.map((t: any) => t.voice)).toEqual([""]);
+    expect(one[0].words).toContain("three things today the bank");
+    expect(turnsOf("# A talk\n\nVoices named in Plaud: Claire D (Speaker 2), Marc (Speaker 3).\n\n[00:00] Claire D: Hello.\n[00:03] Speaker 1: Hi.\n[00:05] Marc: Yes.").map((t: any) => t.voice)).toEqual(["Claire D", "Speaker 1", "Marc"]);
     // A note is the owner's turn only when the memory was told the owner wrote it: an AI may have written a text.
     expect(keptClaims("note-2", turnsOf("I stop coffee in March."), [{ text: "No more coffee from March.", kind: "decision", speaker: "owner", basis: "stated", quote: "I stop coffee in March" }], reader)[0]).toMatchObject({ speaker: "unknown", basis: "stated" });
     expect(keptClaims("note-2", turnsOf("I stop coffee in March.", { author: "owner" }), [{ text: "No more coffee from March.", kind: "decision", speaker: "owner", basis: "stated", quote: "I stop coffee in March" }], reader)[0]).toMatchObject({ speaker: "owner", basis: "stated", kind: "decision" });

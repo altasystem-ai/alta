@@ -289,10 +289,20 @@ export function turnsOf(text, { ownerVoice, author } = {}) {
   }
   const timed = lines.filter(l => /^\[\d{2,}:\d{2}(?::\d{2})?\] /.test(l));
   if (timed.length >= 1 && timed.length >= lines.filter(l => l.trim()).length / 2) {
-    const turns = [];
+    const turns = [], LINE = /^\[(\d{2,}:\d{2}(?::\d{2})?)\] (?:([^:\n]{1,40}): )?(.*)$/;
+    // A few words before a colon are a voice only when they are a label: a made-up one ("Speaker 2"), one the note
+    // says was named by hand, or one that comes back on another line. Else they are words that were said.
+    const seen = new Map();
+    for (const l of lines) { const v = LINE.exec(l)?.[2]?.trim(); if (v) seen.set(v, (seen.get(v) ?? 0) + 1); }
+    const namedLine = /^Voices named in Plaud: (.*)\.$/m.exec(body)?.[1] ?? "";
+    const named = new Set(namedLine.split(/\), /).map(x => x.replace(/ \([^()]*\)?$/, "").trim()).filter(Boolean));
+    const isVoice = v => /^(speaker|voice|voix|intervenant|locuteur)\s*\d+$/i.test(v) || named.has(v) || seen.get(v) >= 2 || owners.includes(v);
     for (const l of lines) {
-      const m = /^\[(\d{2,}:\d{2}(?::\d{2})?)\] (?:([^:\n]{1,40}): )?(.*)$/.exec(l);
-      if (m) { const voice = (m[2] ?? "").trim(); turns.push({ speaker: owners.includes(voice) ? "owner" : "unknown", voice, at: m[1], raw: [m[3]] }); }
+      const m = LINE.exec(l);
+      if (m) {
+        const label = (m[2] ?? "").trim(), voice = label && isVoice(label) ? label : "";
+        turns.push({ speaker: owners.includes(voice) ? "owner" : "unknown", voice, at: m[1], raw: [label && !voice ? `${m[2]}: ${m[3]}` : m[3]] });
+      }
       else if (turns.length) turns.at(-1).raw.push(l);
     }
     // Words said across two lines of the same voice are one passage: a quote may run over them.

@@ -2,7 +2,7 @@
   "$comment": "The questions an import could not settle (one name for several things, several names for one thing) are asked once, as statements the owner keeps or leaves. A script lists them, the owner answers, a script applies the answers and keeps them as rules, an agent writes the synthesis of the pages they made, and the wiki is written and indexed again. Started by the event the import says when it has new questions, or by hand.",
   "schema": "alta.flow/0.1",
   "id": "answer-questions",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "title": { "en": "Settle the names of the memory", "fr": "Trancher les noms de la mémoire" },
   "summary": {
     "en": "Asks the questions the import kept: whether two names are one thing, whether one name is several. The answers are applied to the pages and kept, so each question is asked once.",
