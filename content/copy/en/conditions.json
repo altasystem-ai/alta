@@ -33,6 +33,7 @@
  "condition.reason.EngineSilent": "The install engine did not answer.",
  "condition.reason.Draft": "A draft: not offered yet.",
  "condition.reason.Soon": "Announced: not ready yet.",
+ "condition.reason.NotAlone": "A tool of other charts: installed with them, never alone.",
  "condition.reason.NeedUnmet": "No usable mind or channel fits what it asks.",
  "condition.reason.RuntimeMissing": "No runtime that can run it is installed or available here.",
  "condition.reason.RuntimeLacks": "The runtime of this machine cannot do something it needs.",

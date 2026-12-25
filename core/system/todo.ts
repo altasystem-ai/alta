@@ -213,7 +213,7 @@ export function releaseTodos(r: TodoRelease): Todo[] {
     add(step, stop ?? (step?.startsWith("signin-") ? "SigninMissing" : o.reason), stop ? "person" : askedNeeds(chart, proofId), o.id);
   }
 
-  // A sign-in of the chart's own that is not done (RFC 0069).
+  // A sign-in of the chart's own that is not done (RFC 0070).
   for (const { o, at } of objects)
     if (at!.kind === "connection" && o.reason === "SigninMissing") add(at!.local, "SigninMissing", "person", o.id);
 

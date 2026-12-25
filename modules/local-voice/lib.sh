@@ -17,6 +17,7 @@ LV_MODEL_LIST=(
   "custom|mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit|049ef77fe8816b536193c0c25f9a214d17921282|2.0 GB|preset voices"
   "design|mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-8bit|f90d617701d9f7f4ca499291e0b57f2b3c2fd2ee|3.1 GB|a voice from a description (downloaded on demand)"
 )
+LV_SHARED=speech_tokenizer/model.safetensors           # the same file in each model of the list
 LV_PRESETS=(ryan aiden eric dylan serena vivian uncle_fu ono_anna sohee)
 
 # overridable commands (tests)

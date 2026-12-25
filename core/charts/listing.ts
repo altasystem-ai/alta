@@ -12,7 +12,7 @@ import { withAsked } from "./asked";
 import { bind, provider, siteService, type NeedKind, type Setup } from "./needs";
 import { connectsOf, type Connects } from "./connects";
 import { groupProblems, type Value, type ValueGroup, type When } from "./values";
-import { signinTitle } from "./plan";
+import { NOT_ALONE, notAlone, signinTitle } from "./plan";
 
 export interface ListedPreview { file: Text; kind: "image" | "audio"; caption: Text; when?: When }
 export interface ChartListing {
@@ -168,9 +168,9 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
   const byMain = (Array.isArray(o.automations) ? o.automations : []).filter(isObj).filter(a => a.agent === "main");
   const groups = isObj(o.values) && Array.isArray(o.groups) && !groupProblems(o.groups, o.values as Record<string, Value>).length ? (o.groups as ValueGroup[]) : undefined;
   const resources = isObj(o.resources) ? (o.resources as Resources) : undefined;
-  let off: Text | undefined;
+  let off: Text | undefined = notAlone(o) ? NOT_ALONE : undefined;
   if (host) {
-    off = supportWords(supports(o.support as Support | undefined, host), host);
+    if (!off) off = supportWords(supports(o.support as Support | undefined, host), host);
     if (!off) off = shortText(missing(resources, host)) ?? undefined;
     if (!off && isObj(o.needs)) off = Object.values(bind(o as never, setup, host)).find(b => b.status === "unmet")?.reason ?? undefined;
   }

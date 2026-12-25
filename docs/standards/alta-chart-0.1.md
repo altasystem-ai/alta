@@ -187,6 +187,9 @@ value or need is refused (`chart.when`). A chart without previews is shown with 
 | `content` | data for one app or several, and nothing else | one extension at least (section 3a) | anything that acts on the machine (below) |
 | `bundle` | several published charts, each as its own instance, after one consent (RFC 0037) | `requires.charts` with 2 to 12 entries | anything of its own (below) |
 
+A **package** chart of type `alta-module` with no `parts` is installed by the engine with the modules that name it
+(`package.module.packages`). Asked for alone, it is refused with the reason `NotAlone`: nothing would be installed.
+
 A **content chart** is data for an app: everything it carries is in its `extensions`. It has no `parts` (`"parts": []`),
 no `agents`, `automations`, `services`, `signins`, `skills`, `needs`, `hooks`, `repairs`, `models`, `uses`, `runtime`
 or `main`, its `capabilities` are `[]`, and its `package` is absent or `{ "type": "data" }` (`chart.data-only`). It writes
@@ -2192,7 +2195,7 @@ Rules of the grant:
 - **Logged.** Every use and every refusal is one line of the Guardian's ledger
   (`~/.local/share/lifecycle/guardian/actions.jsonl`): `{ ts, ts_s, verb: "repair", marker, at, chart, repair, kind,
   proof, attempt, result, ms, grant?, object, class, policy, target }`, `result` one of `ran`, `failed`, `fixed`,
-  `asked` (with a `reason`), `gave-up`, `paused`, `told` (below, "Telling"). A `repair` value in `system.toml` that is neither `auto` nor `ask`,
+  `asked` (with a `reason`), `gave-up`, `paused`, `again` (below, "Trying again"), `told` (below, "Telling"). A `repair` value in `system.toml` that is neither `auto` nor `ask`,
   or a file that cannot be read, is read as `ask` and written once, again only when the problem changes:
   `{ marker: "WARN", result: "asked", reason: "policy", problem, policy: "ask", target? }`, with no chart. `grant` is on a run a grant allowed (under `ask`) only; `object` is
   the proof's object id in the machine's document ([alta-system-1](alta-system-1.md)) and `target` the machine's name,
@@ -2243,6 +2246,14 @@ its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. After 2
 when the series began, `unreadableSince` in its state; a `pass` or a `fail` ends it), the proof's object stays `unknown`
 with the reason `Unreadable` and since when, and still nothing is journaled, sent or repaired.
 
+**An update due is no breakdown.** A check that fails with `reason: "outdated"` says that what is there works and waits for
+the version Alta ships (`runtime { state: "linked" }` after a new version of Alta). Its incident opens at the first
+reading, with no grace, is marked `outdated`, and is not counted as an incident of the proof: it neither feeds the
+flapping nor is stopped by it. The switch, the pause, the policy, the circuit breaker, the daily cap, the settle time and
+the three attempts hold as for any repair. The proof's object stays `healthy` until the guard stops on the update or asks
+for it. Its lines of the journal (`ran`, `failed`, `fixed`) carry `reason: "outdated"`, and are told as an update. An update due that becomes a breakdown,
+or the reverse, is a new incident.
+
 ```
 decideRepair(incident, chart, grants, history, state, now) →
   | { do: "run", repair, class, grant? }   an allowed repair, due now (grant: under ask, the grant that allows it)
@@ -2263,13 +2274,22 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 | Backoff | the three attempts of a repair: at once, 1 minute later, 5 minutes after that |
 | Attempts | 3 per repair and per incident, then the next repair, then `give-up` |
 | Daily cap | 6 runs per repair id and per instance (its space and chart, RFC 0020) per 24 h; `automation.rerun`: 1 |
-| Flapping | 3 incidents of the same proof of one instance in 24 h: automatic repair of that proof stops until the owner looks |
+| Flapping | 3 incidents of the same proof of one instance in 24 h: automatic repair of that proof stops until the owner looks; an update due (above) is not counted |
 | Circuit breaker | 10 automatic runs on the machine in 24 h: `paused` is set, the owner is told |
-| Grace | an incident opens after 2 failures in a row |
+| Grace | an incident opens after 2 failures in a row; an update due (above), at the first |
 | Never while | an apply holds the engine's lock (`~/.local/state/alta/bootstrap/lock`), a job runs (`~/.local/state/alta/jobs`), or `paused`: wait 60 s. A run the owner has open in an app is not seen by the separate guard process |
 | Success | only the proof passing again; the run's own exit code proves nothing |
 | Give up | `gave-up` in the ledger, reason `RepairGaveUp`; the owner is asked; no further automatic attempt in that incident. The release's condition is not written yet: the ledger is the record |
 | A stop | giving up, flapping, the circuit breaker or the pause: the proof's object in the machine's document is `degraded` with the reason `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` (the guard's state keeps it on the incident as `stop`) until the proof passes or a repair runs again |
+
+**Trying again.** The owner asks for a repair the guard stopped (given up, flapping, its daily cap) with
+`alta repairs again <chart> <repair>`, or on the pages of System, which show every proof whose repair stopped. It is
+`POST /api/repairs/again { chart, repair, space? }`: one line of the journal, `{ marker: "DONE", result: "again", chart,
+repair, space? }`. From the next round, for the proofs that name this repair, the incidents and the runs before that line
+count no more, and the open incident starts its attempts over. The switch, the pause and the policy still hold.
+
+A repair that ended well through a runtime or a channel makes every connection's reading old: the document of the same
+round shows them as they are after it (alta-system-1 §3b).
 
 ### Who does what
 
@@ -2364,7 +2384,8 @@ Condition { state, reason?: Reason, since: ISO date, detail?: string }
 Reasons (closed, each with English and French words in `content/copy`, rule `condition.reason`): `OsNotListed`,
 `ArchNotListed`, `HostedNo`, `NeedsMissing`, `ResourcesShort`, `RequiresMissing`, `PartFirst`, `SigninFirst`,
 `CapabilityOff`, `ServiceOwned`, `ValueMissing`, `SigninMissing`, `AnswerMissing`, `Busy`, `JobLost`, `ProofFails`,
-`RepairGaveUp`, `RepairFlapping`, `RepairsPaused`, `ApplyFailed`, `JobFailed`, `EngineSilent`, `Draft`, `NeedUnmet`
+`RepairGaveUp`, `RepairFlapping`, `RepairsPaused`, `ApplyFailed`, `JobFailed`, `EngineSilent`, `Draft`, `NotAlone`
+(a `package` chart with no part of its own: it is installed with the modules that name it), `NeedUnmet`
 (`Blocked`: no provider fits a need of the chart on this machine or with the owner's preset; the reason sentence of
 `bind` says which), `RuntimeMissing` (`Blocked`: no runtime of the registry fits, or the bound one is not installed),
 `RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),

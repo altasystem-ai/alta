@@ -1,0 +1,57 @@
+{
+  "$comment": "From a folder of exports, recordings, videos, photos and notes to a wiki of the owner's memory. Scripts keep each source as it came (raw/), turn the recordings into text and pack what is new into lots; an agent reads each lot and says what each source speaks of; a script keeps the readings; an agent groups the names that are one thing and writes the questions it cannot settle; a script places the names and lists the pages; an agent writes the synthesis of each page; scripts write the wiki and index it in the brain. The questions never hold the run: the flow answer-questions asks them, started by the event this flow says.",
+  "schema": "alta.flow/0.1",
+  "id": "import-sources",
+  "version": "0.2.0",
+  "title": { "en": "Import into the memory", "fr": "Importer dans la mémoire" },
+  "summary": {
+    "en": "Keeps every conversation, recording, video, photo and note of a folder as it came, reads them, and writes one page per idea, project, person, experience and book, with its path moment by moment and its sources.",
+    "fr": "Garde chaque conversation, enregistrement, vidéo, photo et note d'un dossier tels qu'ils sont arrivés, les lit, et écrit une page par idée, projet, personne, expérience et livre, avec son cheminement moment par moment et ses sources."
+  },
+  "chart": "memory-wiki",
+  "inputs": {
+    "folder": { "kind": "text", "required": false, "label": { "en": "The folder to import", "fr": "Le dossier à importer" },
+      "hint": { "en": "Its full path. Left empty, the folder inbox of the memory (~/Alta Memory/inbox). Exports of ChatGPT or Claude stay zipped. Nothing in the folder is moved or changed.", "fr": "Son chemin complet. Vide, le dossier inbox de la mémoire (~/Alta Memory/inbox). Les exports ChatGPT ou Claude restent zippés. Rien n'est déplacé ni modifié dans le dossier." } },
+    "cloud": { "kind": "choice", "required": false, "label": { "en": "Transcribe the recordings with ElevenLabs", "fr": "Transcrire les enregistrements avec ElevenLabs" },
+      "hint": { "en": "Tells the voices apart. The sound of the recordings and videos goes to ElevenLabs, billed by the hour. Left empty, they are transcribed on this machine.", "fr": "Sépare les voix. Le son des enregistrements et des vidéos part chez ElevenLabs, facturé à l'heure. Si rien n'est choisi, ils sont transcrits sur cette machine." },
+      "choices": [ { "id": "elevenlabs", "label": { "en": "Yes", "fr": "Oui" } } ] },
+    "language": { "kind": "choice", "required": false, "label": { "en": "The language of the pages", "fr": "La langue des pages" },
+      "hint": { "en": "The headings of the wiki. Kept for the next time; French when never chosen.", "fr": "Les titres du wiki. Gardé pour la fois suivante ; français si jamais choisi." },
+      "choices": [ { "id": "fr", "label": { "en": "French", "fr": "Français" } }, { "id": "en", "label": { "en": "English", "fr": "Anglais" } } ] }
+  },
+  "services": [
+    { "id": "elevenlabs", "title": { "en": "ElevenLabs (speech to text)", "fr": "ElevenLabs (transcription)" }, "hosts": ["api.elevenlabs.io"], "data": ["media"],
+      "secret": "ELEVENLABS_API_KEY", "spends": "service", "limit": { "atOnce": 1 } },
+    { "$comment": "What the agents think with: four lots or pages are read at the same time, over every run of this flow.",
+      "id": "agents-model", "title": { "en": "The agents' model", "fr": "Le modèle des agents" }, "hosts": ["api.anthropic.com"], "data": ["prompts", "files"],
+      "spends": "model", "limit": { "atOnce": 4 } }
+  ],
+  "steps": [
+    { "id": "archive", "title": { "en": "Keep each source as it came", "fr": "Garder chaque source telle quelle" }, "by": "script", "run": "scripts/archive.mjs",
+      "writes": ["archive"], "spends": "none", "timeout": "4h" },
+    { "id": "transcribe-cloud", "title": { "en": "Transcribe with ElevenLabs", "fr": "Transcrire avec ElevenLabs" }, "by": "script", "run": "scripts/transcribe.mjs", "service": "elevenlabs",
+      "after": ["archive"], "when": { "input": "cloud", "is": "given" }, "writes": ["heard"], "spends": "service", "timeout": "12h", "retry": { "times": 1, "wait": "5m" } },
+    { "id": "transcribe", "title": { "en": "Transcribe on this machine", "fr": "Transcrire sur cette machine" }, "by": "script", "run": "scripts/transcribe.mjs",
+      "after": ["archive", "transcribe-cloud"], "writes": ["transcribed"], "spends": "none", "timeout": "12h" },
+    { "id": "lots", "title": { "en": "Pack what is new into lots", "fr": "Ranger le nouveau en lots" }, "by": "script", "run": "scripts/lots.mjs",
+      "after": ["transcribe"], "writes": ["lots"], "spends": "none", "timeout": "30m" },
+    { "id": "extract", "title": { "en": "Read the sources of the lot", "fr": "Lire les sources du lot" }, "by": "agent", "agent": "archivist", "brief": "briefs/extract.md", "service": "agents-model",
+      "after": ["lots"], "each": "lots", "reads": ["lots"], "writes": ["extracted"], "tools": ["fs.read", "fs.write"], "spends": "model",
+      "timeout": "1h", "retry": { "times": 2, "wait": "2m" } },
+    { "id": "gather", "title": { "en": "Keep what was read", "fr": "Garder ce qui a été lu" }, "by": "script", "run": "scripts/gather.mjs",
+      "after": ["extract"], "partial": true, "reads": ["lots", "extracted"], "writes": ["mentions"], "spends": "none", "timeout": "30m" },
+    { "id": "resolve", "title": { "en": "Group the names, write the questions", "fr": "Regrouper les noms, écrire les questions" }, "by": "agent", "agent": "archivist", "brief": "briefs/resolve.md", "service": "agents-model",
+      "after": ["gather"], "reads": ["mentions"], "writes": ["resolved"], "tools": ["fs.read", "fs.write"], "spends": "model",
+      "timeout": "1h", "retry": { "times": 1, "wait": "2m" } },
+    { "id": "check", "title": { "en": "Place the names, list the pages", "fr": "Placer les noms, lister les pages" }, "by": "script", "run": "scripts/check.mjs",
+      "after": ["resolve"], "reads": ["mentions", "resolved"], "writes": ["pages"], "spends": "none", "timeout": "30m" },
+    { "id": "synthesize", "title": { "en": "Write the synthesis of the page", "fr": "Écrire la synthèse de la page" }, "by": "agent", "agent": "archivist", "brief": "briefs/synthesize.md", "service": "agents-model",
+      "after": ["check"], "each": "pages", "reads": ["pages"], "writes": ["synthesis"], "tools": ["fs.read", "fs.write"], "spends": "model",
+      "timeout": "30m", "retry": { "times": 1, "wait": "2m" } },
+    { "id": "publish", "title": { "en": "Write the wiki", "fr": "Écrire le wiki" }, "by": "script", "run": "scripts/publish.mjs",
+      "after": ["synthesize"], "partial": true, "reads": ["pages", "synthesis"], "writes": ["published"], "spends": "none", "timeout": "1h" },
+    { "id": "index", "title": { "en": "Index it in the memory of the machine", "fr": "Indexer dans la mémoire de la machine" }, "by": "script", "run": "scripts/index.mjs",
+      "after": ["publish"], "writes": ["indexed"], "spends": "none", "timeout": "5h", "retry": { "times": 1, "wait": "5m" } }
+  ],
+  "outputs": ["published", "indexed"]
+}

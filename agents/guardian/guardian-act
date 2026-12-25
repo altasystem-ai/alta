@@ -447,7 +447,7 @@ def cmd_restore_report(args, as_json):
 def repair_report(grants, entries, now, window_s=86400):
     """Pure: the guard loop's last day, from the grants file and the ledger's verb "repair" lines. Per (chart, repair):
     counts of ran / fixed / failed / asked / gave-up, and the flapping proofs (3 or more incidents opened in the
-    window, an incident being a first "asked" or "ran" after a "fixed" or at the start). Grants and paused as read."""
+    window, an incident being a first "asked" or "ran" after a "fixed" or at the start; an update is none). Grants and paused as read."""
     rows, proofs = {}, {}
     for e in entries:
         if not isinstance(e, dict) or e.get("verb") != "repair" or not isinstance(e.get("ts_s"), int):
@@ -461,6 +461,8 @@ def repair_report(grants, entries, now, window_s=86400):
         if res in r:
             r[res] += 1
         r["last"] = {"at": e.get("ts"), "result": res, "proof": e.get("proof")}
+        if e.get("reason") == "outdated":   # an update brought by a new version of Alta, not a breakdown (alta-chart §13)
+            continue
         p = proofs.setdefault(f"{e.get('chart')}/{e.get('proof')}", {"open": False, "incidents": 0})
         if res == "fixed":
             p["open"] = False
@@ -1218,6 +1220,9 @@ def selftest():
         expect("repairs window 24 h", [r["asked"] for r in rep["repairs"]], [2])
         expect("repairs counts", (rep["repairs"][0]["ran"], rep["repairs"][0]["fixed"], rep["repairs"][0]["gave-up"]), (3, 3, 1))
         expect("repairs flapping (3 incidents)", rep["flapping"], ["alta-os/gw"])
+        ups = [{**rl(900 - i * 100, res, "runtime-link", "link-runtime"), "reason": "outdated"} for i, res in enumerate(["ran", "fixed"] * 4)]
+        rep_up = repair_report(None, ups, t0)
+        expect("repairs: four updates are not flapping", (rep_up["flapping"], rep_up["repairs"][0]["fixed"]), ([], 4))
         expect("repairs grants and paused", (len(rep["grants"]), rep["paused"], rep["broken"]), (1, True, False))
         expect("repairs grants: no digest out", "digest" in rep["grants"][0], False)
         expect("repairs no file", repair_report(None, [], t0)["broken"], False)

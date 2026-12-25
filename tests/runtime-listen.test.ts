@@ -174,7 +174,9 @@ describe("the verbs events and limits.set of the adapter openclaw", () => {
 
 describe("the link, kept by itself", () => {
   it("absent, the repair puts it in; older, it is replaced; OpenClaw stopped or not here, nothing is claimed", async () => {
-    expect(await linked()).toMatchObject({ status: "fail" });
+    const none = await linked();
+    expect(none).toMatchObject({ status: "fail" });
+    expect(none.reason).toBeUndefined();
     expect(link.validate({ x: 1 })).not.toEqual([]);
     expect(await link.run({}, {})).toEqual({ ok: true, changed: true });
     expect(calls(home).filter(c => c.argv[0] === "plugins").at(-1)!.argv).toEqual(["plugins", "install", join(ROOT, "runtimes/openclaw/plugin"), "--force", "--accept-capabilities"]);
@@ -182,7 +184,7 @@ describe("the link, kept by itself", () => {
     expect(await link.run({}, {})).toEqual({ ok: true, changed: false });
     const pkg = join(state, "extensions/alta-link/package.json");
     writeFileSync(pkg, JSON.stringify({ name: "alta-link", version: "0.0.1" }));
-    expect(await linked()).toMatchObject({ status: "fail" });
+    expect(await linked()).toMatchObject({ status: "fail", reason: "outdated" });
     expect(await link.run({}, {})).toEqual({ ok: true, changed: true });
     writeFileSync(alta("link.json"), JSON.stringify({ version: JSON.parse(readFileSync(pkg, "utf8")).version, pid: 2 ** 30 }));
     expect(await linked()).toMatchObject({ status: "unverifiable" });
@@ -204,6 +206,36 @@ describe("the link, kept by itself", () => {
     expect(await row(0)).toMatchObject({ status: "fail", decision: "wait" });
     expect(await row(6)).toMatchObject({ status: "fail", decision: "run", result: "ran" });
     expect(await row(12)).toMatchObject({ status: "pass" });
+
+    // Five new versions of Alta in one day (more than the three incidents that stop a repair): each time the plugin is
+    // replaced at the first reading, nothing is counted, and the machine's document never says it is broken.
+    const pkg = join(state, "extensions/alta-link/package.json"), read = (p: string) => JSON.parse(readFileSync(join(home, p), "utf8"));
+    const health = () => read(".local/state/alta/system.json").releases.flatMap((r: any) => r.objects).find((o: any) => o.id.endsWith("alive/runtime-link")).health;
+    const counted = () => read(".local/state/alta/guard/state.json").incidents.filter((i: any) => i.proof === "runtime-link").length;
+    const one = counted();
+    for (let i = 1; i <= 5; i++) {
+      writeFileSync(pkg, JSON.stringify({ name: "alta-link", version: `0.0.${i}` }));
+      expect(await row(i * 60)).toMatchObject({ status: "fail", decision: "run", result: "ran" });
+      expect(health()).toBe("progressing");
+      expect(await row(i * 60 + 6)).toMatchObject({ status: "pass" });
+      expect(health()).toBe("healthy");
+    }
+    expect(counted()).toBe(one);
+    const said = guard.ledgerLines(50).filter((l: any) => l.proof === "runtime-link" && l.reason === "outdated");
+    expect(said.map((l: any) => l.result)).toEqual(Array.from({ length: 5 }, () => ["ran", "fixed"]).flat());
+    const { lineText } = await import("../server/charts/tell.mjs" as any);
+    expect(lineText(said[1]).fr).toMatch(/à jour depuis/);
+
+    // The next day, an update that fails is not a breakdown either: what is there works. After three attempts, a person must look.
+    writeFileSync(pkg, JSON.stringify({ name: "alta-link", version: "0.0.9" }));
+    process.env.FAKE_OPENCLAW_PLUGIN_FAIL = "1";
+    try {
+      expect(await row(2000)).toMatchObject({ decision: "run", result: "failed" });
+      expect(health()).toBe("healthy");
+      for (const m of [2006, 2012]) await row(m);
+      expect(await row(2018)).toMatchObject({ decision: "give-up" });
+      expect(health()).toBe("degraded");
+    } finally { delete process.env.FAKE_OPENCLAW_PLUGIN_FAIL; }
   });
 });
 

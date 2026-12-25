@@ -69,11 +69,22 @@ export const readyTitle = (title: { en: string; fr: string }, n: number, of: num
 /** What a machine already has: the installed charts and their versions. */
 export type Installed = Record<string, string>;
 
+/**
+ * Is this chart a tool the engine installs with the modules that name it (`package.module.packages`), with no part of
+ * its own? Added alone it would install nothing (alta-chart-0.1 §1), so it is refused, with these words.
+ */
+export const notAlone = (c: unknown): boolean => {
+  const o = c as Partial<Chart> | null;
+  return o?.kind === "package" && (o.package as { type?: unknown } | undefined)?.type === "alta-module" && !(o.parts ?? []).length;
+};
+export const NOT_ALONE = t("A tool of other charts: it is installed with the charts that use it, never alone.", "Un outil d'autres charts : il s'installe avec les charts qui l'utilisent, jamais seul.");
+
 /** Can this chart be installed here, and if not, why (a condition reason and one line). `setup`: the owner's setup on this machine (a need no provider fits greys it). */
 export function installability(c: Chart, host: Host, setup?: Setup): { ok: true } | { ok: false; reason: ConditionReason; detail: string } {
   // A draft is listed and checked, an announced chart is listed: neither is installed (RFC 0019).
   if (c.status === "draft") return { ok: false, reason: "Draft", detail: "a draft" };
   if (c.status === "soon") return { ok: false, reason: "Soon", detail: "announced, not ready yet" };
+  if (notAlone(c)) return { ok: false, reason: "NotAlone", detail: NOT_ALONE.en };
   const s = supports(c.support as never, host);
   if (!s.ok) {
     const reason: ConditionReason = s.reason === "os" ? "OsNotListed" : s.reason === "arch" ? "ArchNotListed" : s.reason === "hosted" ? "HostedNo" : "NeedsMissing";
@@ -222,7 +233,8 @@ const TOKEN_SOURCE: Record<string, NonNullable<Input["get"]>> = {
 /** How the pairing code is got, under its field. */
 const pairHint = (channel: unknown): T2 => { const n = (provider(String(channel))?.label as T2 | undefined)?.en ?? String(channel); return t(`Send any message to the bot in ${n}: it answers with this code.`, `Envoyer un message au bot dans ${n} : il répond avec ce code.`); };
 
-function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> } {
+/** The fields an executor asks the owner for, the arguments given left out: a generated step's, or its card's `asks`. */
+export function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> } {
   const spec = EXECUTORS.find(e => e.id === exId)?.args ?? {};
   const inputs: Input[] = [], args: Record<string, unknown> = {};
   for (const [k, s] of Object.entries(spec) as [string, ParamSpec][]) {

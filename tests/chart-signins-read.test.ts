@@ -1,4 +1,4 @@
-// The sign-ins a chart declares, read in the machine's document (RFC 0069): with no account connected, a chart is never
+// The sign-ins a chart declares, read in the machine's document (RFC 0070): with no account connected, a chart is never
 // said to work, and the document gives the step that connects it.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

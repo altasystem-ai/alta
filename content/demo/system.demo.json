@@ -250,7 +250,7 @@
     {
       "chart": "core-agents",
       "space": "default",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "revision": 2,
       "target": "maya-mac",
       "objects": [

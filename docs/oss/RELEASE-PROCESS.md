@@ -58,7 +58,8 @@ the worlds on `*.altaworlds.com`. DNS is the owner's.
 - **Mac app** (`electron-builder.yml`, `publish`: GitHub Releases of `altasystem-ai/alta`, as a draft): a local
   `npm run dist` never publishes (`--publish never`). To publish a release, on the owner's Mac with the Developer ID
   identity: first `bash scripts/ci/app-release-gate.sh <version>`, which plays the conformance charts and the app's
-  channel connections, and the Telegram group with one topic per agent (`scripts/ci/live-telegram-group.mjs`), on a real
+  channel connections, the Telegram group with one topic per agent (`scripts/ci/live-telegram-group.mjs`) and Telegram
+  paired after an install without a channel (`scripts/ci/live-telegram-install.mjs`), on a real
   OpenClaw in a throwaway home (`scripts/ci/live-openclaw.sh`) and writes its proof,
   `dist-app/Alta-OS-<version>.live.txt`, only when they pass: no proof, no release, and the proof is joined to the
   draft below. With a bot kept for tests (its token in `~/.alta-live/telegram-token`, mode 600) the Telegram

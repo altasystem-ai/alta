@@ -1,0 +1,65 @@
+# memory-wiki: years of conversations, notes and recordings, kept as a wiki
+
+An agent chart (`kind: "agent"`, installed once per space): one agent, `archivist`, and three flows that turn what a
+person kept over the years (ChatGPT and Claude exports, notes, photos of handwritten pages, voice recordings, videos)
+into a memory with two parts: `raw/`, where every source is kept once, as it came, with its day; and `wiki/`, one page
+per idea, project, person, experience and book, that tells how it changed over time, each moment with its date and a
+link to the source. The agent only reads sources and writes JSON answers; fixed scripts of the chart check each answer
+and write every page.
+
+```sh
+alta lint --strict modules/memory-wiki
+alta install modules/memory-wiki --space <space>   # the plan first; --yes runs it
+```
+
+## The memory folder
+
+`~/Alta Memory/` (`~/Alta Memory/<space>/` in a space other than the first):
+
+| | |
+|---|---|
+| `inbox/` | where the exports and files are dropped when the flow is given no folder; it is only read |
+| `raw/<kind>/<year>/<id>.*` | each source once (`chatgpt`, `claude`, `note`, `photo`, `audio`, `video`): the file as it came, its text as Markdown (a conversation, a transcript), and a record `<id>.json` (`memory-wiki.source/1`: where it came from, its day and whether the day comes from the source or from the file, when it was archived, read and indexed) |
+| `wiki/<kind>s/<id>.md` | a page: what it is today, how it changed (one dated moment per source, oldest first, with what changed and a link to the source), the pages it is linked to |
+| `wiki/index.md`, `wiki/timeline.md`, `wiki/log.md` | every page with its first and last day; every moment month by month; what each run did |
+| `state/` | what the scripts keep between runs: the entities and their names, the readings of the sources, the questions that wait, the answers already given (`rules.json`), the graph a page can draw (`graph.json`, `memory-wiki.graph/1`) |
+
+## What the chart ships
+
+| | |
+|---|---|
+| `agents/archivist/` | the agent (`SOUL.md`, `AGENTS.md`): reads and writes files of the run, nothing else (no command, no web, no message) |
+| `flows/import-sources/` | started by a person, with a folder (optional), a language and whether recordings may be sent to ElevenLabs. Archives what is new, puts the recordings into words, packs the sources in lots, has the agent read each lot (who, what, when, with a quote), places the names, has the agent write the synthesis of each page that changed, writes the wiki, and gives `raw/` and `wiki/` to gbrain. A run takes 100 lots at most; the rest waits for the next run. One lot that fails does not stop the others |
+| `flows/answer-questions/` | starts on the event `chart.memory-wiki.questions.asked`. A name the agent is not sure of (two names that may be one person, one name used for several things over the years) is held out of the pages and shown to the owner as a statement to keep or to leave. Each answer is kept as a rule and applied at every later import: a question is asked once. An import never waits for an answer |
+| `flows/compare-transcripts/` | started by a person with a few recordings (and, when there are some, transcripts made elsewhere): each engine writes its text, and the agent marks them (words, names, voices told apart, times) and says which one to use for one voice and for several |
+
+## The page of the memory
+
+Each publication writes a dashboard (`alta-dashboard-0.1`, RFC 0069) in the folder of the chart's instance,
+`~/.local/share/alta/spaces/<space>/charts/memory-wiki/dashboards/memory.html`, shown in the Dashboards of the space:
+the graph of the pages in three dimensions (turned, zoomed, filtered by kind, searched, replayed over the years), the
+card of a page with what it is today, how it changed and its path moment by moment with the source of each, every
+moment month by month, the questions that wait, and the state of the import. The page is one file that asks nothing of
+the network. A memory too large for one page (512 KB) is shown by its pages with the most moments and the start and
+the end of each path; the wiki holds everything.
+
+## Recordings
+
+- A transcript left beside a recording (the same name with `.txt`, `.srt`, `.vtt`, `.md` or `.plaud.txt`) is taken as
+  it is: this is the way for an app that transcribes but has no interface for programs.
+- On the machine: `whisper-cli` and the model of the chart `local-transcription`. Nothing leaves the machine; voices
+  are not told apart.
+- ElevenLabs, when the person who starts the flow chooses it: only the sound is sent (a small file made with ffmpeg; a
+  video's picture stays on the machine), the voices are told apart, and the key is the flow's secret
+  `ELEVENLABS_API_KEY`, read by the engine and never written anywhere.
+
+## Limits of this version
+
+- The texts of the sources and the photos of notes are read by the agent's model: they leave the machine when the
+  model is not a local one.
+- `unzip` reads an export left as a `.zip`; `ffmpeg` and `ffprobe` are needed for recordings and videos; `sips`
+  (macOS) turns HEIC photos into JPEG.
+- A page is written for a project, a person, an experience or a book as soon as it is named, and for an idea once two
+  sources speak of it.
+- The flows start on an event and run many steps, which needs Inngest (module `flows-inngest`).
+- Coded and tried on the fake programs of the tests; not yet played on a real machine with real exports.

@@ -1,0 +1,57 @@
+{
+  "$comment": "The owner's memory as a wiki: every conversation, recording, video, photo and note is kept as it came (raw/), read, and written into one page per idea, project, person, experience and book, with its path moment by moment and its sources. Three flows: import-sources (the import), answer-questions (the names the owner settles, asked once), compare-transcripts (which speech to text suits the owner's recordings). The folder ~/Alta Memory is the owner's: plain Markdown, readable without Alta.",
+  "schema": "alta.chart/0.1",
+  "id": "memory-wiki",
+  "version": "0.2.0",
+  "kind": "agent",
+  "title": { "en": "Memory wiki", "fr": "Wiki de la mémoire" },
+  "summary": {
+    "en": "Years of conversations, recordings, videos, photos and notes become a wiki: one page per idea, project, person, experience and book, with how it changed over time and the source of every moment.",
+    "fr": "Des années de conversations, d'enregistrements, de vidéos, de photos et de notes deviennent un wiki : une page par idée, projet, personne, expérience et livre, avec son évolution dans le temps et la source de chaque moment."
+  },
+  "why": {
+    "en": "What was said years ago is found again, with its day and its words: when an idea first came, how it changed, where it stands now. The agents of the machine find it too.",
+    "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "privacy": "personal",
+  "keywords": ["memory", "wiki", "second-brain", "chatgpt", "claude", "transcription", "notes"],
+  "categories": ["research"],
+  "locality": "cloud",
+  "external": {
+    "services": [
+      { "id": "elevenlabs", "name": "ElevenLabs", "purpose": { "en": "Transcribes the sound of the recordings and videos and tells the voices apart, only when it is chosen at the start of an import or of a comparison.", "fr": "Transcrit le son des enregistrements et des vidéos et sépare les voix, seulement quand il est choisi au départ d'un import ou d'une comparaison." },
+        "homepage": "https://elevenlabs.io", "hosts": ["api.elevenlabs.io"], "phase": ["run"], "account": "paid", "data": ["audio"] }
+    ]
+  },
+  "support": {
+    "platforms": [{ "os": "macos" }, { "os": "linux" }],
+    "notes": {
+      "macos": { "en": "Recordings and videos need ffmpeg (Homebrew: brew install ffmpeg) and the chart local-transcription, unless ElevenLabs is chosen or a transcript is left beside each recording. The pages are indexed by gbrain, which the memory part of Alta OS installs.", "fr": "Les enregistrements et les vidéos demandent ffmpeg (Homebrew : brew install ffmpeg) et le chart local-transcription, sauf si ElevenLabs est choisi ou qu'une transcription est posée à côté de chaque enregistrement. Les pages sont indexées par gbrain, que la partie mémoire d'Alta OS installe." },
+      "linux": { "en": "Recordings and videos need ffmpeg and whisper-cli with its model, unless ElevenLabs is chosen. HEIC photos are read only where a converter is installed.", "fr": "Les enregistrements et les vidéos demandent ffmpeg et whisper-cli avec son modèle, sauf si ElevenLabs est choisi. Les photos HEIC ne sont lues que si un convertisseur est installé." }
+    }
+  },
+  "requires": { "charts": [{ "id": "alta-os", "version": ">=0.5.0" }, { "id": "flows-inngest", "version": "^0.5.0" }] },
+  "capabilities": ["install"],
+  "needs": { "mind": { "features": ["tools"] } },
+  "agents": [
+    { "id": "archivist", "name": { "en": "Archivist", "fr": "Archiviste" },
+      "summary": { "en": "Reads the owner's sources, says what each one speaks of, groups the names that are one thing, and writes the synthesis of each page.", "fr": "Lit les sources du propriétaire, dit de quoi chacune parle, regroupe les noms qui désignent une même chose, et écrit la synthèse de chaque page." },
+      "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind",
+      "permissions": { "tools": { "allow": ["fs.read", "fs.write"], "deny": ["shell.run", "fs.edit", "web.browse", "web.fetch", "web.search", "channel.send", "agent.send"] } } }
+  ],
+  "events": [
+    { "name": "questions.asked", "title": { "en": "Names of the memory wait for the owner's word", "fr": "Des noms de la mémoire attendent le mot du propriétaire" }, "needs": ["count"] }
+  ],
+  "flows": ["flows/import-sources", "flows/answer-questions", "flows/compare-transcripts"],
+  "parts": [
+    { "id": "agent", "do": "agent.create", "args": { "agent": "archivist" }, "requires": ["need:mind"], "undo": "archive", "proof": [{ "type": "agent", "id": "archivist" }] },
+    { "id": "flow-import-sources", "do": "flow.add", "args": { "flow": "import-sources" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "import-sources" }] },
+    { "id": "flow-answer-questions", "do": "flow.add", "args": { "flow": "answer-questions" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "answer-questions" }] },
+    { "id": "flow-compare-transcripts", "do": "flow.add", "args": { "flow": "compare-transcripts" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "compare-transcripts" }] }
+  ],
+  "proofs": { "installed": [{ "type": "agent", "id": "archivist" }], "ready": [{ "type": "agent", "id": "archivist" }, { "type": "flow", "id": "import-sources" }] }
+}

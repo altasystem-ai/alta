@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { chartProblems, partOrder, widenings, type Chart } from "../core/charts/chart";
 import { compare, highest, isRange, parseVersion, satisfies } from "../core/charts/semver";
 import { holds, resolveRefs, revisedValues, valueProblems, withDefaults } from "../core/charts/values";
+import { listingOf } from "../core/charts/listing";
 import { installability } from "../core/charts/plan";
 import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS } from "../core/platform/platform";
@@ -68,7 +69,7 @@ describe("Alta's own charts", () => {
     expect(errors).toEqual([]);
   });
   it("sixteen modules, one the engine installs as a part of its own, a project chart, two charts of a space, the agent charts, a chart announced, the core agents and alta-os; the packages renamed so no id is used twice", () => {
-    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-architecture", "alta-os", "briefing", "core-agents", "cto", "doctor", "email", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-transcription", "local-tts", "local-voice", "marketing-machine", "memory-upkeep", "notion", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sales", "social-media", "spirit-guide", "team-lead", "video-editor"]);
+    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-architecture", "alta-os", "briefing", "core-agents", "cto", "doctor", "email", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-transcription", "local-tts", "local-voice", "marketing-machine", "memory-upkeep", "memory-wiki", "notion", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sales", "social-media", "spirit-guide", "team-lead", "video-editor"]);
     expect(charts.filter(x => x.c.status === "soon").map(x => x.c.id).sort()).toEqual(["notion"]);
   });
   it("the workflows a step may install are the module charts that are ready with scripts of their own (a project chart is installed per project by the server, memory-upkeep is a part of the engine)", () => {
@@ -119,6 +120,15 @@ describe("alta-os: the base of the Mac is a part", () => {
     expect(cloud.slice(at - 5, at + 1)).toEqual(["need-embeddings", "signin-need-voyage", "need-rerank", "need-database", "value-memory", "part-memory"]);
     expect(chartToQuests(os, { setup: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "voyage", rerank: "voyage", database: "own" });
   });
+  it("a tool the engine installs with the modules that name it is never added alone: it would install nothing", () => {
+    for (const id of ["google-tools", "library-tools", "local-tts", "remarkable-tools"]) {
+      const c = JSON.parse(readFileSync(join(import.meta.dirname, "..", "modules", id, "chart.json"), "utf8"));
+      expect(installability(c, REF_HOSTS.local), id).toMatchObject({ ok: false, reason: "NotAlone", detail: expect.stringMatching(/installed with the charts that use it/) });
+      expect(listingOf(c, REF_HOSTS.local).off, id).toMatchObject({ fr: expect.stringMatching(/jamais seul/) });
+      expect(installability({ ...c, parts: [{ id: "install", do: "workflow.install", args: { id } }] }, REF_HOSTS.local), id).toMatchObject({ ok: true });
+    }
+  });
+
   it("hosted: alta-os is installable there; base exists on a local host only, and counts as done for machine (RFC 0003 §10a)", () => {
     expect(os.parts[0].host).toBe("local");
     for (const h of ["hosted-free", "hosted-paid"] as const) expect(installability(os, REF_HOSTS[h]), h).toEqual({ ok: true });

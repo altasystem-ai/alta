@@ -132,6 +132,7 @@ export function skillMdName(file) {
  * (`ProofFails`), or with the reason of the guard's stop when automatic repair stopped for the incident
  * (`incident.stop`: `RepairGaveUp`, `RepairFlapping`, `RepairsPaused`; RFC 0004 §5e). A proof that was not due this
  * round is in its last state: unreadable (`unreadableSince`), failing (an open incident), else it last passed.
+ * An update due (`incident.outdated`) is `healthy`, what is there works, until the guard stops on it or asks for it.
  * A proof that has read `unverifiable` at every reading for 24 hours (`unreadableSince`, alta-chart §13, "The
  * decision") is `unknown` with the reason `Unreadable` and a message that says since when. `now`: the document's
  * time, in ms.
@@ -150,7 +151,8 @@ export function proofHealth(proof, entry, row, now = Date.now()) {
     return { status: "unknown", readAt };
   }
   const grace = proof?.grace ?? R.REPAIR_RULES.grace;
-  if ((entry.incident?.failures ?? 0) < grace) return { status: "healthy", readAt };
+  const inc = entry.incident;
+  if (inc?.outdated ? !inc.stop && !inc.asked : (inc?.failures ?? 0) < grace) return { status: "healthy", readAt };
   return { status: "degraded", reason: entry.incident?.stop ?? "ProofFails", readAt };
 }
 
@@ -388,7 +390,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       add("connection", need, p.label, { status: "synced" }, healthOfProof(h), h.readAt ? { readAt: h.readAt } : {});
     }
 
-    // A connection per sign-in of the chart's own (RFC 0069): its proof as last read (./signins.mjs). Not signed in: the
+    // A connection per sign-in of the chart's own (RFC 0070): its proof as last read (./signins.mjs). Not signed in: the
     // chart does not work, whatever its parts say. An optional one is listed once it is signed in.
     const own = signinReleases([{ record, raw, chart, chosen }])[0];
     for (const s of own?.signins ?? []) {

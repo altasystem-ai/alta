@@ -153,7 +153,7 @@ shows its `message`, what the program said when it stopped, apart and as such.
 | | | `unknown` | it could not be read (the runtime answers `"unknown"`, or is down) |
 | `health` | does it work? | `healthy` | its proofs pass |
 | | | `progressing` | an install, an upgrade, a job or a repair runs, or a proof waits for its settle time |
-| | | `degraded` | a proof fails (after its `grace`), or the last apply failed |
+| | | `degraded` | a proof fails (after its `grace`; an update due, alta-chart §13, only once the guard stops on it or asks for it), or the last apply failed |
 | | | `missing` | the object the release asks for is not there |
 | | | `unknown` | a proof answered `unverifiable`, or was never read |
 
@@ -266,7 +266,7 @@ put side by side.
   older revision) counts as one more `progressing` in health: a `degraded` or `missing` object still wins. A higher
   one changes nothing in the roll-up.
 
-**The chart's own sign-ins** (RFC 0069): each entry of the chart's `signins` whose `when` holds and that has a `proof` is a
+**The chart's own sign-ins** (RFC 0070): each entry of the chart's `signins` whose `when` holds and that has a `proof` is a
 `connection` object, `signin-<id>`, read as the sign-ins of section 3b are. Its proof passes: `synced`, `healthy`. It fails:
 `out-of-sync` and `missing`, reason `SigninMissing`, with its todo, so a chart installed with no account connected is never
 said to work. Not read yet, or unreadable: `unknown`, reason `NotObserved`. An optional sign-in is listed only once done.
@@ -447,8 +447,9 @@ Which sign-ins a row lists:
 
 The server reads each sign-in's proof (a read-only check, [runs-routes-checks](runs-routes-checks)), every account's
 whether a chart uses it or not, at most once every 30 minutes, the same check of a space once for every instance, and keeps the readings in
-`~/.local/state/alta/signins.json` (mode 600). An unverifiable reading keeps what was known. Once a run that signs in or connects something ended well, every
-reading made before it is read again at the next document, whatever its age. A sign-in run that ended
+`~/.local/state/alta/signins.json` (mode 600). An unverifiable reading keeps what was known. Once a run that signs in, connects something or changes the
+runtime (`runtime.link`, `runtime.update`, …) ended well, the owner's or a repair of the guard, every
+reading made before it is read again at the next document, whatever its age; while it cannot be read, at each document. A sign-in run that ended
 well (`signin.cli`, `llm.signin`, `connector.connect`) is noted there too: the next reading of that account that passes
 dates from it (`at`), so a renewal shows its own date even when the account was already signed in. `POST
 /api/system/signins/check` reads them all again and writes the document.
@@ -604,7 +605,7 @@ project in the chart's segment: `<target>/<space>/<chart>@<project>/<kind>/<loca
 | `agent` | the agent's id | `mac-mini/machine/morning-brief/agent/brief`, `mac-mini/atelier-nord/social-posts/agent/writer` |
 | `automation` | the automation's key | `mac-mini/machine/morning-brief/automation/morning-brief` |
 | `skill` | the skill's id | `mac-mini/machine/notes/skill/summarize` |
-| `connection` | the need's id; for a sign-in of the chart's own `signins`, `signin-<id>` (RFC 0069) | `mac-mini/machine/morning-brief/connection/channel`, `mac-mini/machine/google/connection/signin-google` |
+| `connection` | the need's id; for a sign-in of the chart's own `signins`, `signin-<id>` (RFC 0070) | `mac-mini/machine/morning-brief/connection/channel`, `mac-mini/machine/google/connection/signin-google` |
 | `proof` | `<role>/<id>` (`proofLocalId`): `alive/<proof id>`, `ready/<n>`, `installed/<n>` (n from 1, in the chart's order) or `part/<part id>`, a part read by its `check` mode | `mac-mini/machine/morning-brief/proof/alive/ran`, `…/proof/ready/1`, `…/proof/part/schedule` |
 
 A segment of a local id is a letter or digit, then letters, digits, `.`, `_`, `:` or `-`, 64 characters at most; `n`
