@@ -43,7 +43,9 @@ A moderator's decision always wins over the automated status. A finding that ask
 
 `alta search` shows why a version cannot be installed, and `alta pull` refuses it with the same sentence. Under an installable version, it adds `the review left a warning` for `warn` and `a maintainer has yet to read it` for `review`.
 
-A version can also be **withdrawn** later, with a reason: it stays in the index so machines learn about it, and nobody can pull it. The store also stops serving its archive.
+A version can also be **withdrawn** later, with a reason: it stays in the index so machines learn about it, and `alta pull` refuses it before downloading anything.
+
+Alta's own charts are pointers to Alta's repository, listed by a moderator. Their status is `pass`, set by Alta, their author.
 
 ## What a review does not do
 

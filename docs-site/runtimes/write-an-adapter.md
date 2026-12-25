@@ -30,7 +30,7 @@ alta runtime new my-runtime
 (drawn from the CLI)
 ```
 
-Look at the first line: the four files written. An id already in the registry, or a folder that already exists, is refused: nothing is overwritten. The last line names a file of the registry: do not edit it by hand, the last step writes it for you.
+Look at the first line: the four files written. An id already in the registry, or a folder that already exists, is refused: nothing is overwritten. The last line names the command that adds your adapter to the registry: it is the last step of this guide.
 
 </Step>
 
@@ -123,7 +123,7 @@ Write `detect` first: read only, the runtime's version and whether it answers, n
 - `runtime.install` and `runtime.update` run as jobs. If your install takes more than a few seconds, answer `apply` with `{ ok: true, job }`.
 - `automation.set` names the agent and the automation's key: keep your own map from them to the runtime's job.
 
-With the sandbox on, `alta runtime test` also loads your code: it checks the verbs, that `describe` answers the manifest, and calls `detect` on the fake programs only. Run it with `ALTA_SANDBOX=1`, a temporary `ALTA_USER_HOME` and the fakes of the repository on `ALTA_BIN_PATH`; the skeleton's own test runs with `node --test runtimes/my-runtime/`.
+With the sandbox on, `alta runtime test` also loads your code: it checks the verbs, that `describe` answers the manifest, and calls `detect` on the fake programs only. Run it with `ALTA_SANDBOX=1`, a temporary `ALTA_USER_HOME` and the fakes of the repository on `ALTA_BIN_PATH`; the skeleton's own test runs with `node --test runtimes/my-runtime/adapter.test.mjs`.
 
 When the verbs are written, `alta runtime test my-runtime --live` drives them through the server on the runtime itself: for each conformance chart it can run, it renders each agent, checks it, locates its files, turns its automations on and off, then removes it. It also checks that two instances of one space are kept apart.
 

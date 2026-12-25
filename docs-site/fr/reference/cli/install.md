@@ -10,7 +10,7 @@ description: "alta install: installs a chart through the machine's server: print
 
 # `alta install`
 
-Installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/`<id>`/ where the server reads it. An Agent Plugin (a folder with plugin.json, or the https address of its Git repository) is installed as a chart made for it.
+Installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to `~/.local/share/alta/charts/local/<id>/` where the server reads it. An Agent Plugin (a folder with plugin.json, or the https address of its Git repository) is installed as a chart made for it.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 
@@ -22,7 +22,7 @@ Installs a chart through the machine's server: prints the plan; with --yes, runs
 <div class="alta-usage">
 
 ```text
-alta install <chart|folder|address> [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]
+alta install <chart|folder|address> [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]
 ```
 
 </div>
@@ -33,7 +33,7 @@ alta install <chart|folder|address> [--space <id>] [--project <id>] [--values <f
 
 | Nom | | Description |
 |---|---|---|
-| `chart|folder` | **requis** | The id of a chart of the machine's repos (`alta repo search`), or an Agent Plugin (its folder, or the https address of its Git repository, with #`<folder>` when the repository holds several), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to ~/.local/share/alta/charts/local/`<id>`/, replacing an earlier copy. The copy is read in place of any other chart of that id, one Alta OS carries included, until `alta chart drop <id>`. Refused for Alta OS itself, and for a module when the server runs from a checkout. |
+| `chart\|folder` | **requis** | The id of a chart of the machine's repos (`alta repo search`), or an Agent Plugin (its folder, or the https address of its Git repository, with #`<folder>` when the repository holds several), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to `~/.local/share/alta/charts/local/<id>/`, replacing an earlier copy. The copy is read in place of any other chart of that id, one Alta OS carries included, until `alta chart drop <id>`. Refused for Alta OS itself, and for a module when the server runs from a checkout. |
 
 </div>
 
@@ -82,7 +82,7 @@ alta install <chart|folder|address> [--space <id>] [--project <id>] [--values <f
 alta install morning-brief --values values.json
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 <p class="alta-api-caption">Install it</p>
 
@@ -90,7 +90,7 @@ alta install morning-brief --values values.json
 alta install morning-brief --values values.json --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 <p class="alta-api-caption">Install a chart from its folder</p>
 
@@ -98,7 +98,7 @@ alta install morning-brief --values values.json --yes
 alta install ./morning-brief --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 <p class="alta-api-caption">Install an Agent Plugin</p>
 
@@ -106,7 +106,7 @@ alta install ./morning-brief --yes
 alta install https://git.example.org/someone/people --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 <p class="alta-api-caption">Install it in one space</p>
 
@@ -114,7 +114,7 @@ alta install https://git.example.org/someone/people --yes
 alta install social-posts --space atelier-nord --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 <p class="alta-api-caption">Install it in one project of a space</p>
 
@@ -122,7 +122,7 @@ alta install social-posts --space atelier-nord --yes
 alta install alta-architecture --space atelier-nord --project site --yes
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine : affiche le plan et ne change rien sans <code>--yes</code> ; avec, les changements sont lancés et affichés.</p>
 
 </template>
 </ToolTabs>

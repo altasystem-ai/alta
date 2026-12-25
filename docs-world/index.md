@@ -26,7 +26,7 @@ description: Write quests the game can prove, then worlds around them. Quest pac
 <div class="alta-section-head"><h2 id="guides-title">Start here</h2><a class="alta-more" href="/guides/">All guides →</a></div>
 <div class="alta-guides">
 <a class="alta-guide" href="/guides/quests/create-pack"><span class="alta-guide-title">Write quests</span><span class="alta-guide-text">A pack of quests the player follows, with steps the game can prove.</span></a>
-<a class="alta-guide" href="/guides/quests/do-it-step"><span class="alta-guide-title">Make a step that does it</span><span class="alta-guide-text">Ask, run after the player's yes, then prove it with a check.</span></a>
+<a class="alta-guide" href="/guides/quests/do-it-step"><span class="alta-guide-title">Make a step that does it</span><span class="alta-guide-text">Ask for what it needs, act, then prove it with a check.</span></a>
 <a class="alta-guide" href="/guides/universes/create"><span class="alta-guide-title">Create a universe</span><span class="alta-guide-text">Rename and repaint the whole game: words, colours, art.</span></a>
 <a class="alta-guide" href="/concepts/"><span class="alta-guide-title">Concepts</span><span class="alta-guide-text">The world model, quests and proof, consent.</span></a>
 <a class="alta-guide" href="/recipes/"><span class="alta-guide-title">Recipes</span><span class="alta-guide-text">Generated, translated and daily quests, one step per system.</span></a>

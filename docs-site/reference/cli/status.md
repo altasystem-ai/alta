@@ -31,7 +31,7 @@ alta status [<chart|folder>] [--space <id>] [--todo] [--json] [--server <url>] |
 
 | Name | | Description |
 |---|---|---|
-| `chart|folder` | *optional* | One release: one line per object, with what differs. A chart folder: the release of the id its chart.json says. |
+| `chart\|folder` | *optional* | One release: one line per object, with what differs. A chart folder: the release of the id its chart.json says. |
 
 </div>
 
@@ -100,7 +100,7 @@ alta status --todo
 alta status --history morning-brief
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Reads this machine's records of the release, without the server.</p>
 
 </template>
 <template #json>

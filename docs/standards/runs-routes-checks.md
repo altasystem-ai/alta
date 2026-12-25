@@ -7,7 +7,7 @@ Status: **alpha**. This format can still change before its 1.0; a change follows
 ## Executors (closed list)
 
 `core/runs/executors.ts` (for the core: the pages and the validators) and `server/runs/registry.mjs` (for the server, with the file of each) hold
-the same list, tested equal field by field. Each executor: `id`, `cap` (ask, install, setup, pay, projects, or none), `os[]`,
+the same list, tested equal field by field. Each executor: `id`, `cap` (ask, install, setup, projects, phone-files, or none), `os[]`,
 `hosted` (allowed in hosted mode), `needs[]`, `writes`, and:
 
 | Field | Values | Meaning |
@@ -45,39 +45,41 @@ a run's milestones from the card alone. The executor only names, while it runs, 
 | `setup.base` | `preflight`, `clt` (Apple's command line tools), `brew` (Homebrew, git, Python and Node), `engine` (Alta OS) | the installer's `==> [01]`, `[02]`, `[03]` lines and Homebrew's own |
 | `setup.brew`, `setup.alta-os`, `setup.machine` | `preflight`, `packages`, `engine` | the same lines (Linux too: no Apple tools) |
 | `runtime.bind` | `pause`, `connect`, `restart` (the first and last say the bound runtime's name) | the adapter's own steps: its service stopped, the provider's sign-in, its service started again |
-| `setup.alta-apply` | per part: machine `settings`, `tools`, `apps`, `folders`, `runtime`, `commands`; mind `model`, `claude` (when `model` is `claude`), `provider`, `download` (when `model` is `local`), `agent`, `test`, `answer` and `speed` (when `model` is `local`: its first answer and the measure of its speed, minutes on a slow machine, which their titles say), `telegram` (when `channel` is `telegram`), `onepassword`, `voice`; memory `gbrain`, `postgres`, `addon`, `gateway`; agents `owner`, `workspace`, `topics` (when `channel` is `telegram`), `agents`; map `map`; modules `modules`, `boards`, `automations` | the engine's `== step <id>` line when a sub-step starts and its report lines (`PART_PHASES` of `server/exec/alta.mjs`: the sub-steps of each phase); a download's percentage inside a phase (the local model waited for in R7); the plain lines of `download`, `answer` and `speed` (`phaseOfLine`) |
+| `setup.alta-apply` | per part: machine `settings`, `folders`, `runtime`, `commands`; mind `model`, `claude` (when `model` is `claude`), `provider`, `download` (when `model` is `local`), `agent`, `test`, `answer` and `speed` (when `model` is `local`: its first answer and the measure of its speed, minutes on a slow machine, which their titles say), `telegram` (when `channel` is `telegram`), `onepassword`; tools `packages`, `apps`, `app`; memory `gbrain`, `postgres`, `addon`, `gateway`; agents `owner`, `workspace`, `topics` (when `channel` is `telegram`), `agents`; map `map`; modules `modules`, `boards`, `automations`; upkeep `model`, `autopilot` | the engine's `== step <id>` line when a sub-step starts and its report lines (`PART_PHASES` of `server/exec/alta.mjs`: the sub-steps of each phase); the plain lines of `download`, `answer` and `speed` move the run to those (`phaseOfLine`) |
 | `workflow.install` | the modules part's | as `setup.alta-apply` |
 | `setup.fresh-start` | `prepare`, `services`, `database`, `folders`, `finish` | the engine's stages F1 to F5, and `n/m` while it moves |
 | `pkg.install` | `download`, `install` | Homebrew's `==> Fetching`, then `==> Pouring`; a maker's installer downloaded, then run |
 | `module.download` | `download` | the script's `downloading <what>: N%` lines |
 | `model.pull` | `download`, `verify` | `ollama pull`'s percentages, then "verifying sha256 digest" |
 | `runtime.install`, `runtime.update` | `program`, `service` | the adapter: OpenClaw's R6, then R9; Hermes' installer, then its gateway |
+| `channel.connect` | `plugin`, `close`, `code`, `scan` (all four when `channel` is `whatsapp`; no phase for another channel) | the adapter: the channel's plugin put in, the account closed to everyone but its owner, the QR code asked, then scanned |
 | `backup.run` | `dump`, `snapshot` | `alta-backup dump`, then `backup` |
 | `voice.make` | `archive`, `make` | the current voice set aside, then `local-voice` |
 
-Active in this version: `agent.message` (`server/exec/agent-message.mjs`), `signin.cli` and its alias `llm.signin`
-(`server/exec/signin-cli.mjs`), and
-the runtime's executors, routed to the adapter of the bound runtime ([alta-runtime-0.1](alta-runtime-0.1.md) §4; today OpenClaw, see [OpenClaw executors](#openclaw-executors)): `runtime.bind`, `runtime.config-set`, `channel.connect`,
-`channel.pair-approve`, `channel.group`, `channel.rooms`, `skill.install`, `skill.give`, `automation.enable`, `automation.disable`, `automation.run`,
-`agent.render-main`, `runtime.read`, and the voice executors `voice.hear`, `voice.make`, `voice.say` (see Recordings and voices).
-Declared, file to come (an absent file is "not in this version"):
+Every executor of the table has its file in `server/exec/`, except `setup.other-signin` and `channel.reconnect`: a plan of
+one of those two answers 404 "not in this version". The runtime's executors go to the adapter of the bound runtime
+([alta-runtime-0.1](alta-runtime-0.1.md) §4; for OpenClaw, see [OpenClaw executors](#openclaw-executors)). `signin.cli`
+and its alias `llm.signin` (`mind`: claude, codex) are in [Secrets](#secrets), `project.kit`, `project.run`,
+`phone.link` and `phone.push` in [Agent Charts executors](#agent-charts-executors), `browser.signin` with the OpenClaw
+executors. The others:
 
 | Executor | Cap | OS | Hosted | Writes | Card | Undo | Arguments |
 |---|---|---|---|---|---|---|---|
+| `agent.message` | ask | macOS, Linux | yes | yes | plan | none | `agent`, `text`. `/api/ask` runs it with no card: its page shows what is sent and the click is the agreement |
 | `workflow.install` | install | macOS, Linux | yes | yes | plan | command | `id`: a module chart of `modules/` |
 | `module.download` | install | macOS, Linux | yes | yes | plan | none | `id`: a module chart of `modules/` whose `scripts` name a `download` (RFC 0072) |
 | `workflow.remove` | install | macOS, Linux | yes | yes | plan | command (adding the chart again) | `id`: a module chart of `modules/` |
 | `automation.enable`, `automation.disable` | install | macOS, Linux | yes | yes | plan | auto | `key` (text); the plan adds `chart`, `space` and `project` for the automations of a project instance, `chart` and `space` for those of the main agent: `automation.enable` then makes the automation and `automation.disable` removes it (RFC 0047). `automation.enable` is a repair (`repair: "auto"`): the guard's sync repair of a missing automation that spends nothing (alta-chart §13) |
-| `skill.install` | install | macOS, Linux | yes | yes | plan | none (OpenClaw has no uninstall command) | `ref` (`@owner/slug`), `chart` (optional: the chart whose part installs it, added by the server; the runtime labels the skill with it). A repair (`repair: "auto"`): the guard's sync repair of a missing skill (alta-chart §13) |
+| `skill.install` | install | macOS, Linux | yes | yes | plan | none (OpenClaw has no uninstall command) | `ref` (`@owner/slug`), `chart` (optional: the chart whose part installs it, added by the server; the runtime labels the skill with it), `space` (optional, added the same way). A repair (`repair: "auto"`): the guard's sync repair of a missing skill (alta-chart §13) |
 | `skill.give` | install | macOS, Linux | yes | yes | plan | none (giving an earlier revision puts it back; the folder replaced goes to the archive) | `skill`: the name of a skill made on this machine ([alta-skill-0.1](alta-skill-0.1.md)); `agent`: an agent id, or `main`; `revision` (optional: the skill's current one). The bound runtime's verb `agent.render` with `skills: [{ id, dir }]` only; the store then notes who has which revision |
 | `setup.base` | setup | macOS | no | yes | plan | none | none. Runs `engine/install-alta-os.sh` from the app's copy of Alta OS (`~/alta_system/alta-os`): Homebrew, git, Python 3.13, Node. The Mac password goes to `sudo` through macOS's own dialog (`SUDO_ASKPASS`, secret way `tool`): the page never sees it. Asked once: the script runs on a pseudo-terminal of its own (`/usr/bin/script`, no window), so every `sudo` of the install shares one timestamp, kept alive by the script. While the dialog is open, `GET /api/runs/waiting` says so (never what is typed); the Mac app steps aside so the dialog is in front, and the page shows a banner. Long (`progress`, 5 minutes to an hour): the run answers once the preflight is past and returns `{ ok: true, job, running }`; the install goes on as a job (`server/lib/jobs.mjs`, `job` a random id) and every view of the run says `running` while it goes, then `running: false` once it ended well, or reads as `failed` with the installer's FAIL line once it ended badly. The page follows it, checks the step's proof (`bin`) the moment it ends, or shows the failure card. No window opens (no `opened`): the page never offers "Open it again" for it |
 | `setup.fresh-start` | setup | macOS | no | yes | plan | command | none. A clean start on a Mac that already has an install: `alta-fresh-start apply --backup <name>` (engine/STEPS.md §7) stops its services, dumps then renames its database aside, moves its folders and LaunchAgent files to `~/Alta Backups/<name>/`, the folder its plan named; nothing deleted. Undo: `alta-fresh-start restore <backup>` |
 | `setup.brew`, `setup.machine` (macOS), `setup.alta-os` (and Linux) | setup | see left | no | yes | plan | none | `password` (secret, optional): the Mac password typed in the card, else sudo asks it in a Terminal window |
-| `runtime.bind` | setup | macOS, Linux | yes | yes | plan | command | `kind`: mind; `provider`: claude, codex. The bound runtime's verb `bind`; its own login in a Terminal window (`needs: [terminal, gui]`) |
-| `setup.other-signin` | setup | macOS, Linux | yes | yes | plan | command | `provider` (text), `key` (secret) |
+| `runtime.bind` | setup | macOS, Linux | yes | yes | plan | command | `kind`: mind, channel; `provider`: claude, codex, gemini, antigravity, local (a mind), telegram, whatsapp, slack, discord (a channel); `primary` (boolean, optional): the runtime's default mind, or the channel its automatic messages go to. The bound runtime's verb `bind`; its own login in a Terminal window (`needs: [terminal, gui]`) |
+| `setup.other-signin` | setup | macOS, Linux | yes | yes | plan | command | `provider` (text), `key` (secret, optional). Not in this version (no file) |
 | `agent.render-main` | setup | macOS, Linux | yes | yes | plan | auto | `name` (text, 40: letters, digits, spaces and `. ' _ -`, never starting with `-`). The bound runtime's `agent.render { agent: "main", name }`: the runtime's own main agent takes the name; the part `main` a system chart's `main` generates ([alta-chart-0.1](alta-chart-0.1.md) §9, "The main agent"), proven by `identity` |
-| `setup.alta-plan`, `setup.alta-apply`, `setup.alta-check` | setup | macOS, Linux | yes | apply only | plan | command (apply) | `part` (the 6 parts), `steps`, `model`, `channel`, `embeddings`, `rerank`, `with` (modules, or `supabase` for memory); the answers `slug`, `group`, `company` (boolean), `display_name`, `language`, `timezone`, `telegram` (`-100…` or `skip`), `default_model`; `embeddings` is `ollama`, `openai` or `voyage` (the memory part; a cloud key is the provider's sign-in, never an argument); `rerank` is `none` or `voyage` (the memory part); apply only: `telegram_token` (secret, way `page`) |
-| `pkg.install` | install | macOS, Linux | yes | yes | plan | command | `pkg`: claude, codex, ollama, whisper-cpp, gogcli, rmapi, ffmpeg, restic, wacli, plaud. Homebrew for all but `claude`, which comes from Anthropic's own installer (`claude.ai/install.sh`, downloaded to a private file by `curl`, then run by `/bin/bash`; no quarantine, no admin password, `~/.local/bin/claude`), and `rmapi`, which comes from its maker's GitHub release (`ddvk/rmapi`, the macOS zip for the Mac's processor, its SHA-256 pinned in the table and checked before `/usr/bin/ditto` unpacks it; `~/.local/bin/rmapi`), and `plaud`, of kind `npm`: a package of the npm registry at a version pinned in the table (`npm install -g --ignore-scripts --no-audit --no-fund @plaud-ai/cli@0.3.21`, by the `npm` of the server's search path; no script of the package or of what it depends on runs; the card is blocked on a machine without npm; undo `npm uninstall -g @plaud-ai/cli`; host `registry.npmjs.org`) |
+| `setup.alta-plan`, `setup.alta-apply`, `setup.alta-check` | setup | macOS, Linux | yes | apply only | plan | command (apply) | `part` (the 8 parts: machine, mind, tools, memory, agents, map, modules, upkeep), `steps`, `model` (local, claude, codex), `slow` (keep: this machine's own model, though slow here), `channel` (telegram, none), `embeddings`, `rerank`, `database` (own, existing), `apps` and `remote` (booleans, the tools part), `with` (modules, or `supabase` for memory); the answers `slug`, `group`, `company` (boolean), `display_name`, `language`, `timezone`, `telegram` (`-100…` or `skip`), `default_model`; `embeddings` is `ollama`, `openai` or `voyage` (the memory part; a cloud key is the provider's sign-in, never an argument); `rerank` is `none` or `voyage` (the memory part); apply only: `telegram_token` (secret, way `page`) |
+| `pkg.install` | install | macOS, Linux | yes | yes | plan | command | `pkg`: claude, codex, antigravity, ollama, whisper-cpp, gogcli, rmapi, ffmpeg, restic, wacli, plaud. Homebrew for all but `claude`, `codex` and `antigravity`, which come from their makers' own installers (`claude.ai/install.sh`, `chatgpt.com/codex/install.sh`, `antigravity.google/cli/install.sh`, each downloaded to a private file by `curl`, then run by `/bin/bash`; no quarantine, no admin password, the program in `~/.local/bin`), and `rmapi`, which comes from its maker's GitHub release (`ddvk/rmapi`, the macOS zip for the Mac's processor, its SHA-256 pinned in the table and checked before `/usr/bin/ditto` unpacks it; `~/.local/bin/rmapi`), and `plaud`, of kind `npm`: a package of the npm registry at a version pinned in the table (`npm install -g --ignore-scripts --no-audit --no-fund @plaud-ai/cli@0.3.21`, by the `npm` of the server's search path; no script of the package or of what it depends on runs; the card is blocked on a machine without npm; undo `npm uninstall -g @plaud-ai/cli`; host `registry.npmjs.org`) |
 | `runtime.config-set` | setup | macOS, Linux | yes | yes | plan | auto | `path` (closed list, never a credential), `value` (text) |
 | `mac.open-pane` | – | macOS | no | no | none | – | `pane`: microphone, speech, accessibility, screen, notifications, full-disk |
 | `app.open` | – | macOS | no | no | none | – | `app`: runtime (the bound runtime's app), chat (the runtime's own page to talk to the agent, in the browser), alta |
@@ -85,11 +87,11 @@ Declared, file to come (an absent file is "not in this version"):
 | `alert.connect` | setup | macOS, Linux | yes | yes | plan | auto | `provider`: any provider id (text; `need:alert` in a chart). The executor's own table holds the alert forms (the providers of `ALERT_PROVIDERS`); for any other, the card says so in `unsupported` and the engine refuses the run (409 `unsupported`, reason `provider`): the step is `Unsupported`, not a failure. For Telegram it writes the owner's alert channel `~/.config/alta/alert.json` (mode 600) from the provider a need is bound to ([alta-chart-0.1](alta-chart-0.1.md) §13, "Telling"): `{ "channel": "telegram-bot", "telegram-bot": { "chat_id": <the group kept for the channel, else system.toml telegram_group, else the paired owner>, "token_source": "keychain:ai.altasystem.telegram-bot/default" } }`. Never a token: the probe asks only whether the keychain item exists (attributes; on Linux `secret-tool lookup` with its output thrown away). Nobody to write to, or no item: blocked, the card says which. Nothing sent. Undo: the file before, or none |
 | `transcription.connect` | setup | macOS, Linux | no | yes | plan | auto | `provider`: local. The bound runtime transcribes voice notes with whisper-cli and the model of the module `local-transcription` (verb `bind { kind: "transcription" }`); missing program or model: blocked, the card offers the module first (`installs`) |
 | `channel.pair-approve` | setup | macOS, Linux | yes | yes | plan | none (OpenClaw has no command to take an approval back) | `channel`, `code` (text, 16, never starting with `-`); `space`, `talk` as `channel.connect` |
-| `channel.group` | setup | macOS, Linux | yes | yes | plan | auto | `channel`: telegram; `group`, `agent` (runtime names, 64); `chat` (a group's chat id, optional: the adapter's map keeps it once given); `topic` (a forum topic's id, optional). A space's group (alta-spaces-0.1 §3 `talk`) routed to one agent on the bot already connected; the card lists what is left to do in Telegram (`todo`) until the group is seen (the owner creates it and adds the bot: a bot cannot) |
+| `channel.group` | setup | macOS, Linux | yes | yes | plan | auto | `channel`: telegram; `group`, `agent` (runtime names, 64); `chat` (a group's chat id, optional: the adapter's map keeps it once given); `topic` (a forum topic's id, or `new`: the bot makes the topic once, named `name`; optional). A space's group (alta-spaces-0.1 §3 `talk`) routed to one agent on the bot already connected; the card lists what is left to do in Telegram (`todo`) until the group is seen (the owner creates it and adds the bot: a bot cannot) |
 | `channel.topics` | setup | macOS, Linux | yes | yes | plan | auto | `channel`: telegram, whatsapp; `agents` (WhatsApp: runtime names separated by commas; all when absent). Telegram: the owner's own group with one topic per agent, General for the main agent: the card's `todo` is the group, the bot in it, Topics on, the right to manage topics; the run makes the topics missing and routes each to its agent. An agent created later gets its topic by itself. WhatsApp: a community with a general group for the main agent and one group per agent chosen, made on the linked number with nobody else in them, open to the owner alone; nothing to do first. Played again, it makes nothing twice |
 | `channel.rooms` | setup | macOS, Linux | yes | yes | plan | auto | `channel`: discord, slack; `server` (Discord: a server's id, optional: needed when the bot is on several); `lang`: en, fr. One channel per agent on the owner's own server or in the owner's Slack workspace, by the bot already connected, private to the person known on the channel (the server adds who, never the step). The card is `blocked` with `waits` until the bot is on a server, with `choices` when it is on several, with `pairs` when nobody is paired |
 | `channel.read` | setup | macOS, Linux | yes | yes | plan | none | `channel`: whatsapp; `state`: on, off; `except`: the discussions left aside, by the ids of the card's items, or `none`. Gives the main agent access to the owner's own messages, kept on this machine as they arrive; `off` deletes what was kept. It only reads. On before the phone is linked, the recent past the phone sends comes too |
-| `connector.connect` | setup | macOS | no | yes | plan | command | `id`: google; `email` (email) |
+| `connector.connect` | setup | macOS | no | yes | plan | command | `id`: google; `email` (email, optional); `services` (optional): search-console, search-console-analytics, send |
 | `automation.run` | ask | macOS, Linux | yes | yes | plan | none | `key` (text) |
 | `prefs.set` | setup | macOS, Linux | yes | yes | plan | auto | `tool`: briefing, profile; `key`, `value` (text) |
 | `backup.init`, `backup.run`, `backup.restore-test` | setup | macOS | no | yes | plan | none | `connector`: local-disk, r2 (init also: `target` path; for r2 `endpoint`, `bucket` text and `key_id`, `key` secrets) |
@@ -100,8 +102,14 @@ Declared, file to come (an absent file is "not in this version"):
 | `voice.say` | – | macOS | no | no | none | – | `line`: hello |
 | `memory.import` | setup | macOS | no | yes | plan | none | `source`: obsidian; `path` |
 | `runtime.read` | – | macOS, Linux | yes | no | none | – | `what`: update, memory |
-| `agent.create` | install | macOS, Linux | yes | yes | plan | archive | `chart` (an installed chart's id), `agent` (an agent of that chart, never `main`) |
-| `agent.archive` | install | macOS, Linux | yes | yes | plan | none | `chart`, `agent` |
+| `agent.create` | install | macOS, Linux | yes | yes | plan | archive | `chart` (an installed chart's id), `space`, `agent` (an agent of that chart, never `main`), `main` (boolean: the agent is the space's main one, RFC 0032). The install plan fills `chart`, `space` and `main` |
+| `agent.archive` | install | macOS, Linux | yes | yes | plan | none | `chart`, `space`, `agent`, `main`, as `agent.create` |
+| `flow.add`, `flow.remove` | install | macOS, Linux | yes | yes | plan | auto (add), none (remove) | `chart`, `space` (filled by the install plan), `flow` ([alta-flow-0.1](alta-flow-0.1.md) §7) |
+| `mcp.add`, `mcp.remove` | install | macOS, Linux | yes | yes | plan | auto (add), none (remove) | `chart`, `space` (filled by the install plan), `server`; add only: `secret1` to `secret4` (secrets, way `page`, in the order of the server's `secrets`; [alta-chart-0.1](alta-chart-0.1.md) §10a) |
+| `alta.connect`, `alta.disconnect` | install | macOS, Linux | yes | yes | plan | auto (connect), none (disconnect) | `chart`, `space` (filled by the install plan): the instance's own Alta server ([alta-spaces-0.1](alta-spaces-0.1.md) §8) |
+| `runtime.install`, `runtime.update` | install | macOS, Linux | yes | yes | plan (job) | command | `runtime`: hermes, openclaw |
+| `account.add` | setup | macOS, Linux | no | yes | plan | none | `provider`: claude, codex, gemini. One more account of a mind, signed in in a Terminal window (`needs: [terminal, gui]`; [alta-runtime-0.1](alta-runtime-0.1.md) §3.4) |
+| `account.order`, `account.remove` | setup | macOS, Linux | yes | yes | plan | none | `provider`: claude, codex, gemini; `order` (the order the accounts are used in), or `account` (the one signed out) |
 | `service.restart` | setup | macOS, Linux | yes | yes | plan | none | `id`: a service of the services registry. A repair (`repair: "auto"`) |
 | `database.create` | setup | macOS, Linux | no | yes | plan | none | `name`: a database name (`^[a-z][a-z0-9_]{0,30}$`, none of `postgres`, `template0`, `template1`, `alta_template`, `gbrain`, `inngest`); `database`: own, existing (`need:database`); `feature`: vector |
 | `knowledge.meaning` | install | macOS, Linux | no | yes | plan | none | `space`: a space id; `state`: on, off; `provider`: ollama, openai, voyage (with on only) |
@@ -389,7 +397,7 @@ Each runs `openclaw` (found by `server/lib/bins.mjs`) with `execFile` and a cons
 
 | Executor | Probe (read only) | Run | Undo | Proof |
 |---|---|---|---|---|
-| `openclaw.config-set { path, value }` | `config get <path> --json`; `config set <path> <json> --strict-json --dry-run` | `config set <path> <json> --strict-json` | auto: `config set` of the value before, or `config unset <path>` | `config { path, equals }` |
+| `runtime.config-set { path, value }` | `config get <path> --json`; `config set <path> <json> --strict-json --dry-run` | `config set <path> <json> --strict-json` | auto: `config set` of the value before, or `config unset <path>` | `config { path, equals }` |
 | `agent.render-main { name }` | `agents list --json` (the name before), whether `~/.openclaw/workspace/IDENTITY.md` exists | `agents set-identity --agent main --name <name> --json` (OpenClaw's config), then the same name in `IDENTITY.md`'s `**Name:**` field only (the rest of the file kept; a copy goes to `~/.local/share/archive/<date>/openclaw/` first; no file yet, as on a fresh install: made with the name, before OpenClaw seeds its template at the agent's first turn; no field: nothing written there) | auto: the name before in the config, and the Name field as it was when it still holds the line written (a file made by the run goes to the archive when nothing changed in it) | `identity` |
 | `runtime.bind { kind: mind, provider: claude }` | whether `openclaw` is installed | on a Mac, the server itself under a pseudo-terminal: `gateway stop --force`, `models auth login --provider anthropic --method cli --set-default`, `gateway start` (or `gateway restart`); when that fails, or on Linux, a Terminal window runs `gateway stop`, the login, `gateway start` | command | `model { mind: "claude" }` (`models status --json`, tried again twice 2 s apart when it fails just after the restart) |
 | `runtime.bind { kind: mind, provider: codex }` | same | a Terminal window runs `gateway stop`, `models auth login --provider openai --set-default`, `gateway start` | command | `model { mind: "codex" }` |
@@ -408,7 +416,7 @@ Each runs `openclaw` (found by `server/lib/bins.mjs`) with `execFile` and a cons
 | `skill.install { ref }` | `skills list --agent main --json` | `skills install <ref>` (ClawHub `@owner/slug` only) | none | `skill { name }`; `skill { name, agent }` reads `skills list --agent <agent> --json` (that agent's skills, its own folder's included) |
 | `automation.enable`, `automation.disable { key }` | `cron list --all --json` (the one job whose id or declaration key is `key`, else whose name contains it) | `cron enable <id>` / `cron disable <id>` | auto: the other one, when the run changed the state | `automation { key, enabled }` |
 | `automation.run { key }` | same | `cron run <id> --wait --wait-timeout 10m` | none | the step's check |
-| `openclaw.read { what }` (card `none`) | | `update status --json`, or `memory search --agent main --json --max-results 3 <fixed query>` | | `seen` |
+| `runtime.read { what }` (card `none`) | | `update status --json`, or `memory search --agent main --json --max-results 3 <fixed query>` | | `seen` |
 | `browser.signin { site, space? }` (macOS, `gui`; RFC 0038) | `browser --json status` (running, the program it names); whether the profile `openclaw` keeps a session for the site (`sessionOf`, below) | when the profile is fresh, `browser --browser-profile openclaw start --headless` then `stop` (OpenClaw writes its profile); when it runs, `browser --browser-profile openclaw stop`; then the browser program itself, a visible window on the profile's data: `--user-data-dir=<~/.openclaw/browser/openclaw/user-data> --no-first-run --no-default-browser-check --disable-sync --password-store=basic [--use-mock-keychain] --new-window https://<site>/`, never a debugging port. The owner signs in and quits the window (15 minutes at most); the session is then read again. The server writes the site in the space (`setSite`, [alta-spaces-0.1](alta-spaces-0.1.md) §3) | none | `browser { site }` |
 
 A secret never goes in argv (`channels add --token` is never used) nor in the program's environment (`--use-env` is never
@@ -641,23 +649,35 @@ these lines, scrubbed and cleaned the same way, 12 at most; and, for an executor
 
 ## Routes
 
-`server/routes/index.mjs`, `TABLE`: one file per area with its paths, capability and lot. All areas are declared;
-a lot only adds its file. An absent file answers `404 { error: "not in this version", area, lot }`. The areas below
-are the engine's; the table also holds the areas of the apps the server serves, which each app documents.
+`server/routes/index.mjs`, `TABLE`: one file per area with its paths and capability. An area whose file is absent
+answers `404 { error: "not in this version", area }`. The areas below are the engine's; the table also holds the areas
+of the apps the server serves, which each app documents.
 
-| Area | Paths | Cap | Lot |
-|---|---|---|---|
-| ask | `/api/ask` | ask | P0 |
-| runs | `/api/runs/` | the executor's | P0 |
-| tasks | `/api/tasks` | | Q2 |
-| setup | `/api/setup` | | D1 |
-| host | `/api/host` | | H1 |
-| capture | `/api/capture/:planId` (POST), `/api/capture/said/:id` | the plan's executor's | V |
-| system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST), `/api/system/signins/check` (POST), `/api/system/accounts/check` (POST), `/api/system/signins/try` (POST) | install for `/api/system/binding` | C |
-| skills | `/api/skills` (GET): the skills made on this machine ([alta-skill-0.1](alta-skill-0.1.md)), read only | | C |
-| dashboards | `/api/dashboards` (GET): the dashboards the agents of a space made ([alta-dashboard-0.1](alta-dashboard-0.1.md)), read only. A dashboard's page is served outside this table, at `/dashboards/<space>/<id>/<key>`, for a frame | | C |
-| sessions | `/api/sessions` (GET, POST), `/api/sessions/<id>` (GET), `/api/sessions/<id>/send`, `/answer`, `/mode`, `/stop`, `/title`, `/close` (POST), `/api/sessions/<id>/events`, `/changes` (GET): [Sessions](#sessions) | ask for every POST but `/stop`, `/title` and `/close` | C |
-| automations | `/api/automations` (GET, POST), `/api/automations/<id>` (GET), `/api/automations/<id>/change`, `/state`, `/run`, `/remove` (POST): [Automations](#automations) | ask for the first POST, `/change` and `/run` | C |
+| Area | Paths | Cap |
+|---|---|---|
+| ask | `/api/ask` | ask |
+| runs | `/api/runs/` | the executor's |
+| tasks | `/api/tasks` | |
+| host | `/api/host` | |
+| capture | `/api/capture/:planId` (POST), `/api/capture/said/:id` | the plan's executor's |
+| system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST), `/api/system/signins/check` (POST), `/api/system/accounts/check` (POST), `/api/system/signins/try` (POST) | install for `/api/system/binding` |
+| skills | `/api/skills` (GET): the skills made on this machine ([alta-skill-0.1](alta-skill-0.1.md)), read only | |
+| dashboards | `/api/dashboards` (GET): the dashboards the agents of a space made ([alta-dashboard-0.1](alta-dashboard-0.1.md)), read only. A dashboard's page is served outside this table, at `/dashboards/<space>/<id>/<key>`, for a frame | |
+| sessions | `/api/sessions` (GET, POST), `/api/sessions/<id>` (GET), `/api/sessions/<id>/send`, `/answer`, `/mode`, `/stop`, `/title`, `/close` (POST), `/api/sessions/<id>/events`, `/changes` (GET): [Sessions](#sessions) | ask for every POST but `/stop`, `/title` and `/close` |
+| automations | `/api/automations` (GET, POST), `/api/automations/<id>` (GET), `/api/automations/<id>/change`, `/state`, `/run`, `/remove` (POST): [Automations](#automations) | ask for the first POST, `/change` and `/run` |
+| charts | `/api/charts` and its paths: [alta-chart-0.1](alta-chart-0.1.md) | install to change something, ask for `/personalize` |
+| repairs | `/api/repairs` and its paths: [alta-chart-0.1](alta-chart-0.1.md) §13 | |
+| market | `/api/market` and its paths: [alta-index-0.1](alta-index-0.1.md) | install to update the repositories |
+| flows | `/api/flows` and its paths: [alta-flow-0.1](alta-flow-0.1.md) §12 | flows for every POST and PUT |
+| events | `/api/events`: [alta-event-0.1](alta-event-0.1.md) §6 | |
+| spaces, knowledge | `/api/spaces` and its paths: [alta-spaces-0.1](alta-spaces-0.1.md) §7, [alta-knowledge-0.1](alta-knowledge-0.1.md) §9 | install to make, change or remove a space or a project |
+| decisions | `/api/decisions`, `/api/agreements`: [alta-decisions-0.1](alta-decisions-0.1.md) §7 | flows to give an agreement |
+| agents | `/api/agents` and its paths: [alta-agent-draft-0.1](alta-agent-draft-0.1.md) §6 | ask to write a draft, install to create the agent |
+| threads | `/api/threads` and its paths: [alta-thread-0.1](alta-thread-0.1.md) §8 | |
+| activity | `/api/activity` and its paths: [alta-activity-0.1](alta-activity-0.1.md) | |
+| apps | `/api/apps` (GET): [alta-app-0.1](alta-app-0.1.md) | |
+| telemetry | `/api/telemetry` (GET, POST), `/api/telemetry/event` (POST): the owner's answer about telemetry, off until answered | |
+| update | `/api/update` (GET), `/api/update/check`, `/download`, `/install` (POST): the Mac app's own updates; `state: "off"` outside the built app | |
 
 `GET /api/system` (`server/routes/system.mjs`) answers this machine's [alta.system/1](alta-system-1.md) document,
 read only, with no capability and no parameter: `200` the document as last written to `~/.local/state/alta/system.json`
@@ -931,8 +951,8 @@ error: "turned off", demo: true }`.
 
 ### Another interface: `--ui <dir>`
 
-`node server/server.mjs --ui /absolute/folder` serves the static files of that folder instead of the built app
-(`dist/`). Only the static files change: the token (`?t=` in the address, then the `X-Alta-Token` header), the exact
+`node server/server.mjs --ui /absolute/folder` serves the static files of that folder instead of Alta OS's own page
+(`desktop/ui-dist`). Only the static files change: the token (`?t=` in the address, then the `X-Alta-Token` header), the exact
 Host and Origin checks, the CSP, the routes, the capabilities and the IPC message `server-ready` are the same. The
 folder must be an absolute path to a folder holding an `index.html`; otherwise the server says why and exits with
 code 2 (`uiDirProblem`, `server/lib/paths.mjs`). An interface that is not the built app reads the same routes
@@ -940,15 +960,10 @@ code 2 (`uiDirProblem`, `server/lib/paths.mjs`). An interface that is not the bu
 
 ## Checks
 
-`server/checks/index.mjs`, `TABLE` type → file (identity, module, automation, config, file, skill, service, signin, model,
-`permission` and `channel`; to come: `task` Q2, `bin`, `account`,
-`backup`, `host`). An absent file gives `unverifiable` "not in this version". `host` is answered by the
-core when it knows the host.
-
-`server/checks/index.mjs`, `TABLE` type → file (identity, module, automation, config, file, skill, service, signin, model; to come:
-`task` Q2, `bin`, `permission`, `channel`,
-`account`, `backup`, `host`, `part`). An absent file gives `unverifiable` "not in this version". `host` is answered by
-the core when it knows the host.
+`server/checks/index.mjs`, `TABLE`: one file per check type. `host` has none: the core answers it when it knows the
+host, else it is `unverifiable` "not in this version". `answer`, `probe` and `script` are not in that
+table: the first two are below, and `script { name }` is a name a served app bridges to another check
+(`unverifiable` without a bridge).
 
 | Check | Passes when (read only) | Reads |
 |---|---|---|
@@ -975,7 +990,15 @@ the core when it knows the host.
 | `project-kit { kit, space, project }` | the kit's marker in the project's folder is a JSON file with a `version`, the kit's `generated` file is there (a team installed but never generated fails: `<kit> is in <title> but its team is not generated yet`), and the kit's own `check` argv exits 0 in the folder (`fail` otherwise; `unverifiable` when it cannot run) | the marker, then the kit's check (constant argv, read only); never a path in the detail |
 | `alta-mcp { chart?, space? }` | an instance's own Alta server is connected (RFC 0020 §6): the owner's server holds a token record for the instance (the chart, `env.chart` by default, in the check's `space`, else the step's space, else its scope), and the bound runtime holds the server under the instance's runtime name `alta-<10 hex>` at the address of the owner's server now, `http://127.0.0.1:<port>/mcp` (its `mcp { server, url }`; a guard round compares with the kept port, alta-server-0.1) | `alta-token.json` of the instance (its shape only, never a token), then the runtime's config |
 | `automation { key, enabled?, ranWithinHours? }` | an automation of the bound runtime whose `key` is the key, else contains it (case ignored; of several, those whose owner label names the step's chart first); with `enabled`, its `state` is `on` (true) or `off` (false); with `ranWithinHours`, its `lastRun.at` is that recent (no `lastRun`: it has not run, a fail, unless its `next` run is ahead and within the hours: a job just made is not late). Not in the list: `fail`. `unverifiable` when the runtime cannot tell: its `automations` are `"unknown"`, or (with `enabled`) the state is `"unknown"` | the verb `observe` of the chart's bound runtime, through the dispatcher ([alta-runtime §3.2](alta-runtime-0.1.md)) |
-`task { id }` (Q2) reads the owner's task file: a Markdown file of checkboxes under `~/` chosen with
+| `module { id }` | the module is `running` on the system map, at the version installed | the system map |
+| `bin { name }` | the program is found where the server looks for every program; one the server knows also answers its version command (5 s at most) | the folders of `server/lib/bins.mjs`; the output is not read |
+| `file { path }` | the file exists: a path under `~/`, or `agent:<id>/<path>`, a file of an agent where the bound runtime keeps it | that it exists, never its content |
+| `config { path, equals? }`, `skill { name, agent? }`, `mcp { server, url? }` | the setting is set (to that value), the skill is installed (for that agent), the MCP server is registered and on (at that address) | the bound runtime, through its adapter ([alta-runtime-0.1](alta-runtime-0.1.md) §4); a setting's value is never sent back |
+| `runtime { id, state? }` | the runtime is `installed`, `alive` or `linked` | its adapter ([alta-runtime-0.1](alta-runtime-0.1.md) §4) |
+| `flow { id }` | the flow (`<space>--<id>` outside the space `default`) is on this machine, valid, and approved as its files are now | the flows' folders and the approvals file |
+| `need { id, chart? }` | the provider the need is bound to answers its own proof; a provider without one is always met | the release record, then that proof |
+
+`task { id }` reads the owner's task file: a Markdown file of checkboxes under `~/` chosen with
 `--tasks ~/path.md` or `ALTA_TASKS` (the demo reads `content/demo/tasks.demo.md`), read only, never written;
 `GET /api/tasks` lists it. Task ids are `f-` and 10 hex of the sha-256 of the text. `probe { id }` is answered by
 `server/sources.mjs` only (live probes, or `content/demo/probes.demo.json` in demo). `answer` is never run by the
@@ -1050,6 +1073,9 @@ need is bound to (alta-chart §4a, "References"). `all { of: [ … ] }` (1 to 16
 passes, fails with the first that fails (`of[<i>] <type>: <its message>`, with its reason), and is unverifiable when none
 fails but one cannot be read (`server/checks/all.mjs`). An author may declare it; the engine builds one for the step of a
 chart's part: its first proof and each proof that names a need.
+
+| Check | Passes when (read only) | Fails with |
+|---|---|---|
 | `permission { name }` | `openclaw nodes status --json`: the node of the Mac app (`clientId: "openclaw-macos"` or `deviceFamily: "Mac"`, the connected one first) has `permissions.<key>` true (`speech` → `speechRecognition`, `screen` → `screenRecording`, the others by their name) | "the OpenClaw app is not connected on this Mac", or "may not use … yet" |
 | `browser { site }` (RFC 0038) | the agent's own browser keeps a session for the site: OpenClaw's profile `openclaw`, its Cookies database read by `sqlite3 -readonly "file:<Cookies>?mode=ro&immutable=1"`, only the columns `host_key`, `is_persistent` and `expires_utc`: at least one persistent cookie of the host or a parent domain not yet expired; for a site the runtime knows (Facebook, Instagram, LinkedIn, X, TikTok, Reddit, Google, YouTube, Pinterest, Threads), the cookie that site sets only once signed in, since a visit alone leaves others. For any other site a visit can be enough. The result's `expires` is their latest expiry. A database that cannot be read is unverifiable | "no session kept for `<site>` in the agent's browser"; never a cookie's value, nor the name of one in a result |
 | `channel { id, state? }` | `openclaw channels list --json`: `chat.<id>.accounts` is not empty and the channel answers, `openclaw channels status --channel <id> --probe --json`: an account of `channelAccounts.<id>` with `linked: true` (WhatsApp) or `probe.ok: true` (a bot: the service accepts its token); an account left without a session, or holding a token well formed and false, does not count; a WhatsApp account that lets in, or answers with a pairing code, anyone but its owner (`openclaw config get channels.whatsapp --json`) fails, and so does one whose agents are not held from writing to others (the plugin `alta-link` absent or older; not running is unverifiable); a service this machine does not reach (`probe.status` null) is unverifiable, not a fail; with `state: "paired"` also `openclaw pairing list <id> --json` has no `requests`, and the server kept who was paired on it (`~/.local/state/alta/paired.json`, RFC 0041: no request waiting is not someone paired); with `state: "default"`, `openclaw config get cron.delivery --json` names that channel and a recipient (RFC 0041) | "`<id>` has no account in OpenClaw yet", "whatsapp is not linked yet", or "a pairing request still waits" |

@@ -35,7 +35,7 @@ community charts?
 
 ## How it is shown
 
-What the consent step, `alta template` and the docs say, in English and in French ("tu").
+What the consent step, `alta template` and the docs say, in English and in French (words that address nobody).
 
 ## Alternatives
 
