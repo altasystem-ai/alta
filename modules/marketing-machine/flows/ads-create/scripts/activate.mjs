@@ -1,8 +1,10 @@
 // Puts the ad online only when the owner kept it in the pick before this step, and only while the ad account has a
-// spending limit whose part left holds the most the ad may spend. Left, the ad stays paused and nothing is called.
+// spending limit whose part left holds the most the ad may spend, with what the ads already online may still spend, and
+// while all of them together stay under the monthly budget. Left, the ad stays paused and nothing is called.
 import { join } from "node:path";
 import { done, fail, fileIn, folder, readJson, secret, step, writeJson } from "./lib.mjs";
 import { adAccount, graphGet, graphPost } from "./meta.mjs";
+import { adsOnline } from "./online.mjs";
 
 const input = step();
 const out = folder(input.writes.online);
@@ -18,8 +20,11 @@ if (!(Number(account.data?.spend_cap) > 0)) fail("The ad account has no spending
 // What is left under the account's limit must hold the most this ad may spend, as the owner saw it in the pick.
 const most = Number(created.maxTotal);
 if (!Number.isInteger(most) || most <= 0) fail("The most the ad may spend is missing: the ad stays paused.");
+// Another ad may have gone online since this one was created.
+const online = adsOnline(input, id);
+if (!(most + online.most <= Number(created.monthlyBudget))) fail("With the ads already online, this ad would spend more than the monthly budget: the ad stays paused.");
 const left = Number(account.data.spend_cap) - Number(account.data?.amount_spent ?? 0);
-if (!(left >= most)) fail("What is left under the ad account's spending limit is less than the most this ad may spend: the ad stays paused.");
+if (!(left >= most + online.still)) fail("What is left under the ad account's spending limit is less than the most this ad may spend, with the ads already online: the ad stays paused.");
 for (const [what, oid] of [["campaign", created.campaign], ["ad set", created.adset], ["ad", created.ad]]) {
   if (!/^\d{5,25}$/.test(String(oid ?? ""))) fail(`The ${what} id is missing: the ad stays paused.`);
   const r = await graphPost(token, String(oid), { status: "ACTIVE" });

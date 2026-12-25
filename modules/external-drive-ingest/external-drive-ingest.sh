@@ -57,6 +57,23 @@ def backup_destinations():
         raise RuntimeError("cannot inspect Time Machine destinations") from exc
 
 
+def plugged(volumes):
+    """The volumes, listed again after each one: a card plugged while another is read has its turn too."""
+    seen = set()
+    while True:
+        for path in sorted(volumes.iterdir()) if volumes.exists() else []:
+            try:
+                key = (path, path.stat().st_dev)   # another card may come with the name of the one before
+            except OSError:
+                continue
+            if key not in seen:
+                seen.add(key)
+                yield path
+                break
+        else:
+            return
+
+
 def scan():
     volumes = Path(os.environ.get("EXTERNAL_DRIVE_VOLUMES", "/Volumes"))
     library = Path(os.environ.get("ALTA_MEDIA_LIBRARY", str(Path.home() / "Pictures" / "Media Library"))).resolve()
@@ -64,13 +81,12 @@ def scan():
     mount_event = bool(args and args[0] == "--mount-event")
     if mount_event:
         args = args[1:]
-    sources = [Path(x) for x in args] if args else sorted(volumes.iterdir()) if volumes.exists() else []
-    destinations = backup_destinations() if mount_event else []
+    sources = [Path(x) for x in args] if args else plugged(volumes)
     failures = 0
     for source in sources:
         if source.is_symlink() or not source.is_dir() or source.resolve() == Path("/"):
             continue
-        if mount_event and not eligible_volume(source, destinations):
+        if mount_event and not eligible_volume(source, backup_destinations()):
             print("SKIP ineligible volume", source)
             continue
         # Generic camera layout first; also import media elsewhere on the drive.
@@ -78,6 +94,8 @@ def scan():
         for path in candidates:
             if not path.is_file() or path.is_symlink() or any(p.is_symlink() for p in path.parents if p != source and source in p.parents):
                 continue
+            if any(part.startswith(".") for part in path.relative_to(source).parts):
+                continue   # the drive's trash, and the "._" twins macOS writes beside each file
             if library == path.resolve() or library in path.resolve().parents or path.suffix.lower()[1:] not in EXTENSIONS:
                 continue
             temporary = None

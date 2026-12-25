@@ -13,8 +13,8 @@ Default: dry run. Builds the .rmdoc and a preview PNG in a temp dir, prints both
            never overwrites), prints the doc ID.
 --replace  (dry run unless --apply) REWRITE an existing doc in place (same document ID and page ID): downloads it, backs it up to
            <data dir>/backups/YYYY-MM-DD/<name> HHMMSS.rmdoc (data dir as in rm-append-lines.py), and ABORTS unless every
-           stroke on it is agent-written (Fineliner, constant pressure 130 / speed 3 as produced by these scripts),
-           so handwriting from the tablet is never erased. Re-downloads right before upload (aborts if it changed),
+           stroke on it is agent-written (Fineliner, constant pressure 130 / speed 3 as produced by these scripts)
+           and nothing is typed or highlighted on it, so what the owner put there is never erased. Re-downloads right before upload (aborts if it changed),
            `rmapi put --force`, then verifies the ID is unchanged and the cloud page equals the new page byte-for-byte.
 Prints RMDOC <path>, PREVIEW <png>, then DRY_RUN | UPLOADED <path> ID <uuid> | REPLACED ... VERIFIED, or ABORT <reason> (exit 2).
 """
@@ -36,7 +36,8 @@ def data_dir():
             d = None
     return os.path.expanduser(d if isinstance(d, str) and d else "~/.local/share/remarkable")
 from rmscene.scene_stream import (AuthorIdsBlock, MigrationInfoBlock, PageInfoBlock, SceneTreeBlock,
-                                  TreeNodeBlock, SceneGroupItemBlock, SceneLineItemBlock, write_blocks)
+                                  TreeNodeBlock, SceneGroupItemBlock, SceneLineItemBlock, SceneGlyphItemBlock,
+                                  RootTextBlock, read_blocks, write_blocks)
 from rmscene.crdt_sequence import CrdtSequenceItem
 from rmscene.tagged_block_common import CrdtId, LwwValue
 
@@ -95,6 +96,10 @@ def page_bytes(lines, a):
 
 
 def agent_only(rm):
+    """Nothing of the owner on the page: no typed text, no highlight, no stroke of another pen than the agent's."""
+    for b in read_blocks(io.BytesIO(rm)):
+        if isinstance(b, RootTextBlock) and any(isinstance(t, str) and t.strip() for t in b.value.items.values()): return False
+        if isinstance(b, SceneGlyphItemBlock) and b.item.value is not None: return False
     for b in ra.line_items(rm).values():
         v = b.item.value
         if v is None: continue
@@ -140,7 +145,7 @@ def main():
         member = f"{uid}/{pages[0]}.rm"
         if member not in zf.namelist(): abort("page has no .rm")
         old = zf.read(member)
-        if not agent_only(old): abort("doc contains strokes not written by the agent (tablet handwriting); refusing to replace")
+        if not agent_only(old): abort("doc holds what the agent did not write (handwriting, typed text or a highlight); refusing to replace")
         out = os.path.join(tmp, "up", os.path.basename(z1)); os.makedirs(os.path.dirname(out))
         ra.rezip(z1, out, member, rm)
         print("RMDOC", out)

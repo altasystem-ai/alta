@@ -1520,6 +1520,8 @@ Rules:
   its folder `agents/<id>/` and its `id` in `agents`). Between two installed charts, the one installed first owns it.
   The removal plan never undoes an object another installed chart declares too: its undo step is left out
   (`keep` of the plan options) and `alta uninstall` says which object stays and which chart declares it.
+  A part whose executor has no inverse has no undo step either (a setting of the runtime, a kit written in a project):
+  the words of the removal name each one as staying on the machine.
 - `hooks` are the points where the owner plugs their own commands or text (the former `[hooks.*]` and `[params]`
   hook points). A chart declares them; only the owner fills them, in `overlays/<chart id>/hooks.json` of their own
   core repository (`{ schema: 1, tool, contract_checked: { point: n }, hooks: { point: { command } } }`; a core

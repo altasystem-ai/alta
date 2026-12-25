@@ -972,7 +972,8 @@ def remove(path):
     """Delete one vetted path. A linked worktree goes through `git worktree remove` (refuses a dirty one)."""
     st = os.lstat(path)
     if stat.S_ISDIR(st.st_mode) and os.path.isfile(os.path.join(path, ".git")):
-        code, _, err = run(["git", "-C", path, "worktree", "remove", path], 120)
+        code, _, err = run(["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", path, "worktree",
+                             "remove", path], 120)
         if code != 0:
             raise OSError("git worktree remove: " + clean_reason(err, 60))
         return

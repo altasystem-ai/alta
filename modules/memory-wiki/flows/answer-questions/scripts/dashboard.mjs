@@ -30,7 +30,7 @@ function dataOf(home, graph, most, steps) {
     // A long path is shown by its start and its end: where the idea came from, and where it is.
     const shown = path.length > steps ? [...path.slice(0, Math.ceil(steps / 3)), ...path.slice(-(steps - Math.ceil(steps / 3)))] : path;
     return [`${KIND_FOLDER[n.kind]}/${n.id}`, n.kind, n.title, clip(n.about, 240), n.first, n.last, n.moments, clip(syn?.today, 1200), clip(syn?.evolution, 1600),
-      shown.map(m => [m.date, sourceAt(m.source), clip(m.said, 280), clip(m.quote, 240), clip(syn?.changes?.[m.source], 280)])];
+      shown.map(m => [m.date, sourceAt(m.source), clip(m.said, 280), clip(m.quote, 240), clip(syn?.changes?.[m.source], 280), m.quote ? m.who ?? "" : ""])];
   });
   const edges = (graph.edges ?? []).filter(e => at.has(e.from) && at.has(e.to)).sort((a, b) => b.weight - a.weight).slice(0, most * 4).map(e => [at.get(e.from), at.get(e.to), e.weight]);
   const kinds = {};

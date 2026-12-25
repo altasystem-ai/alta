@@ -12,6 +12,10 @@ printf audio > "$EXTERNAL_DRIVE_VOLUMES/USB/audio.wav"
 touch -t 202107141200 "$EXTERNAL_DRIVE_VOLUMES/USB/movie.mp4"
 printf ignore > "$EXTERNAL_DRIVE_VOLUMES/USB/note.txt"
 ln -s "$EXTERNAL_DRIVE_VOLUMES/USB/movie.mp4" "$EXTERNAL_DRIVE_VOLUMES/USB/link.mp4"
+# What was thrown away on the drive, and the twins macOS writes, are no media of the owner.
+mkdir -p "$EXTERNAL_DRIVE_VOLUMES/Card/.Trashes/501"
+printf thrown > "$EXTERNAL_DRIVE_VOLUMES/Card/.Trashes/501/deleted.jpg"
+printf twin > "$EXTERNAL_DRIVE_VOLUMES/Card/DCIM/._photo.JPG"
 "$ROOT/external-drive-ingest.sh"
 test "$(find "$ALTA_MEDIA_LIBRARY" -type f | wc -l | tr -d ' ')" = 3
 # An imported file keeps the date it has on the drive, not the day of the import.
