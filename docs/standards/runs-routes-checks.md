@@ -605,6 +605,8 @@ The card gains `undo: { how: "auto" | "command" | "none", command?, text }` (`te
 (from the table's `installs`). Two cards, two agreements: a plan with something missing does not run (409 `missing`).
 `fill: string[]` names the optional arguments this machine needs typed (`connector.connect`: the address of the first
 Google account); an empty list, none. A step whose fields may all be left empty shows only those, once the plan is read.
+`asks: Input[]` gives these fields themselves (their words, their kind, as the step of a chart has them): an action
+played with no step, a sign-in from the machine's lists, shows them above its card, and its plan follows them.
 
 While a run goes, `progress: { phase, percent, at }` shows where it is (`RunProgress` of `core/runs/card.ts`):
 `phase` the id of the card's phase going now, `percent` the percentage of the WHOLE run, never going back, counted

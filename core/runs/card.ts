@@ -8,6 +8,8 @@
 // (`kept`) is listed the same way, under its own heading. An executor that reports progress has `phases`: its
 // milestones in order, which the run's progress names (`RunProgress`) and the page shows as the run's parts.
 
+import type { Input } from "../steps/step";
+
 /** A text of a card: one string (English, or a name the same in every language), or `{ en, fr }`. */
 export type CardText = string | { en: string; fr?: string; [lang: string]: string | undefined };
 
@@ -131,6 +133,8 @@ export interface PlanCard {
   undo?: { how: "auto" | "command" | "archive" | "none"; command?: string; text?: CardText };
   /** The optional arguments this machine needs typed (a first account's address): a page shows those fields only. */
   fill?: string[];
+  /** Those fields themselves, for a page that plays the action with no step (a sign-in from System's lists). */
+  asks?: Input[];
   missing?: { pkg?: string; workflow?: string; executor?: string; args?: Record<string, string>; text?: CardText };
   capture?: { kind: "audio"; required?: boolean; maxSeconds?: number };
   read?: string | null;
