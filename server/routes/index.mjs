@@ -16,7 +16,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const TABLE = [
   { file: "world.mjs", paths: ["/api/world"], lot: "P0" },
   { file: "game.mjs", paths: ["/api/game"], lot: "P0" },
-  { file: "save.mjs", paths: ["/api/save"], lot: "P0" },
+  { file: "save.mjs", paths: ["/api/save", "/api/save/changes"], lot: "P0" },
   { file: "ask.mjs", paths: ["/api/ask"], cap: "ask", lot: "P0" },
   { file: "runs.mjs", paths: ["/api/runs/"], lot: "P0" },               // capability: the executor's, checked by the engine
   { file: "missions.mjs", paths: ["/api/missions"], cap: "ask", lot: "M" },

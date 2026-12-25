@@ -56,7 +56,7 @@ describe("the left bar", () => {
   it("a machine not read yet: Setup alone; nothing while the document is read; every page when the server does not answer", () => {
     expect(hrefs(bar({ state: "unread" }))).toEqual(["#setup"]);
     expect(hrefs(bar({ state: "loading" }))).toEqual([]);
-    expect(hrefs(bar({ state: "error" }))).toEqual(["#setup", ...SET_UP]);
+    expect(hrefs(bar({ state: "error", error: "network" }))).toEqual(["#setup", ...SET_UP]);
   });
   it("once it is finished: Home and Dashboards, then Configure, folded with the count of todos; no Setup", () => {
     const html = bar(ready({ done: true, at: "2026-11-28T10:42:00Z", steps: 8, left: 0 }), { page: "home" });

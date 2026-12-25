@@ -112,7 +112,8 @@ export interface RunS {
 export type RunE =
   | { type: "plan" }
   | { type: "values"; values: Record<string, unknown> }
-  | { type: "planned"; plan: Plan }
+  /** `target`: what it was asked for. */
+  | { type: "planned"; plan: Plan; target?: Target }
   | { type: "plan-failed"; status: number; code: string; problems?: string[] }
   | { type: "looked"; target: Target; plan?: Plan }
   | { type: "install-first" }
@@ -224,6 +225,8 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
       }
       case "planned":
         if (s.state !== "planning") return { s };
+        // A field changed while it was read: this plan is of the older values, and is never agreed to.
+        if (e.target && JSON.stringify(e.target) !== JSON.stringify(planTarget(s))) return { s: patch(s, { state: "stale", plan: e.plan, error: undefined, problems: undefined }) };
         // A run of this executor is still going: followed, as if this page had started it.
         if (typeof e.plan.card.following === "string" && e.plan.card.following) {
           return { s: patch(s, { state: "running", plan: e.plan, error: undefined, problems: undefined }), fx: [{ type: "poll", id: e.plan.card.following, afterMs: 0, dialogs: true }] };
@@ -290,6 +293,8 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
         if (e.run.id !== s.run?.id && s.run) return { s };
         return onView(s, e.run);
       case "job-lost":
+        // The server no longer knows the undo (it restarted meanwhile): what was done may still be there.
+        if (s.state === "undoing") return { s: patch(s, { state: "done", note: "run.undoFailed" }) };
         if (!GOING.includes(s.state)) return { s };
         return { s: patch(s, { state: "lost", job: false, wait: undefined, proof: "checking", proofTries: 0 }), fx: [{ type: "prove", target: s.target, afterMs: 0 }] };
       case "dialog":
@@ -483,7 +488,7 @@ export function runEffects(o: RunStoreOptions): Perform<RunE, RunX> {
   return (fx, ctx) => {
     switch (fx.type) {
       case "plan":
-        o.client.plan(fx.target).then(plan => ctx.send({ type: "planned", plan }), e => { const x = err(e); ctx.send({ type: "plan-failed", status: x.status, code: x.code, problems: x.problems }); });
+        o.client.plan(fx.target).then(plan => ctx.send({ type: "planned", plan, target: fx.target }), e => { const x = err(e); ctx.send({ type: "plan-failed", status: x.status, code: x.code, problems: x.problems }); });
         return;
       case "look":
         later(fx.afterMs, () => { o.client.plan(fx.target).then(plan => ctx.send({ type: "looked", target: fx.target, plan }), () => ctx.send({ type: "looked", target: fx.target })); }, ctx);

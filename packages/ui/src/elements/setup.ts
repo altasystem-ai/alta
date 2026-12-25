@@ -400,7 +400,7 @@ export class AltaSetup extends AltaElement {
     if (this.revising) {
       const seen = seenRefs(), left = this.screens.findIndex(s => s.asks.some(a => a.shown && (this._adding ? !(refOfStep(a.step) in seen) : a.step.state !== "done" && this.answers[refOfStep(a.step)] === undefined)));
       if (left < 0) this.revising = false;
-      if (left < 0) this.go("review"); else { this.at = left; this.go("questions"); }
+      if (left < 0) this.go("review"); else this.revise(left);
       return;
     }
     if (this.at + 1 < this.screens.length) { this.at++; this.go("questions"); } else this.go("review");
@@ -475,6 +475,9 @@ export class AltaSetup extends AltaElement {
   private changing = false;
   /** One answer is being changed from the list before the agreement. */
   private revising = false;
+  /** The answers before the one being changed from the list: Back gives them back. */
+  private picksBefore: Record<string, string> = {};
+  private revise(at: number) { this.revising = true; this.picksBefore = { ...this.picks }; this.at = at; this.go("questions"); }
   /** From the list before the agreement: another account for this step, then back to the list. */
   private changeAccount(step: JourneyStep) {
     this.changing = true; this.at = Math.max(0, this.screens.length - 1); this.accounts.delete(refOfStep(step));
@@ -564,7 +567,7 @@ export class AltaSetup extends AltaElement {
       const list = this.changing; this.changing = false;
       this.go(list ? "review" : "questions"); return;
     }
-    if (this.revising) { this.revising = false; this.go("review"); return; }
+    if (this.revising) { this.revising = false; this.picks = { ...this.picksBefore }; this.problem = undefined; this.go("review"); return; }
     if (this.phase === "review" && this.screens.length) { this.at = this.screens.length - 1; this.go("questions"); }
     else if (this.at > 0) { this.at--; this.go("questions"); }
     else this.go("start");
@@ -802,7 +805,7 @@ export class AltaSetup extends AltaElement {
     const step = this.step, at = x.need ? this.asksNeed(x.need) : -1;
     if (this.trouble) this.tries.delete(this.trouble.ref);
     clearTimeout(this.timer); this.trouble = undefined;
-    if (at >= 0) { this.revising = true; this.at = at; this.go("questions"); }
+    if (at >= 0) this.revise(at);
     else if (x.args && step) { this.startRun(step, x.args); this.requestRender(); }
   }
 
@@ -1202,7 +1205,7 @@ export class AltaSetup extends AltaElement {
       // Several under one title: each with its name; a yes whose own question follows is said by that one.
       const brings = (a: Asked) => asks.some(b => b.ask.when?.step === refOfStep(a.step));
       this.text(said, asks.length === 1 ? words(asks[0]) : asks.filter(a => !(yesNo(a.step) && brings(a))).map(a => `${textOf(a.step.title, lang)}\u00a0: ${words(a)}`.replace("\u00a0:", lang === "fr" ? "\u00a0:" : ":")).join(" · "));
-      const change = this.button(`${k}c`, "change", () => { this.revising = true; this.at = i; this.go("questions"); });
+      const change = this.button(`${k}c`, "change", () => this.revise(i));
       this.text(change, this.t("setup.uses.change")); this.data("variant", "link", change); this.attr(change, "aria-label", `${this.t("setup.uses.change")} · ${title}`);
       this.kids(w, [q, said]); this.kids(li, [w, change]);
       return li;

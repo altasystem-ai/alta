@@ -73,7 +73,27 @@ export async function readSave() {
   try { return cleanSave(JSON.parse(await readFile(SAVE, "utf8"))); } catch { return {}; }
 }
 
-export async function writeSave(data) {
+/** A save with changes laid over it (JSON merge patch, RFC 7396): `null` takes a key away, a list replaces the list. */
+export function withChanges(save, changes) {
+  if (!obj(changes)) return changes;
+  const out = obj(save) ? { ...save } : {};
+  for (const [k, v] of Object.entries(changes)) if (v === null) delete out[k]; else if (k !== "__proto__") out[k] = withChanges(out[k], v);
+  return out;
+}
+
+let turn = Promise.resolve();
+/**
+ * Writes what `next` makes of the save, one after the other: two pages that write at once never lose each other's.
+ * @param {(save: Record<string, any>) => unknown} next
+ * @returns {Promise<{ was: any, now: any }>}
+ */
+export function updateSave(next) {
+  const mine = turn.then(async () => { const was = await readSave(), now = cleanSave(next(was)); await writeSave(now); return { was, now }; });
+  turn = mine.then(() => {}, () => {});
+  return mine;
+}
+
+async function writeSave(data) {
   await mkdir(SAVE_DIR, { recursive: true, mode: 0o700 });
   // A file of its own for each write: two saves at once (the page's and another request's) never rename the same one.
   const tmp = `${SAVE}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
