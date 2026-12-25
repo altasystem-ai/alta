@@ -7,6 +7,9 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SERVERS } from "../e2e/fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const open = (page: Page) => page.goto(`/?t=${SERVERS.setup.token}#setup`);
 const setup = (page: Page) => page.locator("alta-setup");
 const part = (page: Page, p: string) => setup(page).locator(`[data-part="${p}"]`);

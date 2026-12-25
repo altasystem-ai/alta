@@ -10,6 +10,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SERVERS } from "./fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(String(e)));

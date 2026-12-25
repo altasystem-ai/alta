@@ -8,6 +8,9 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { join } from "node:path";
 import { api, expect, openGame, test } from "./fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const FIXTURE = join(process.cwd(), "examples", "charts-repo");
 
 test.beforeAll(() => {
