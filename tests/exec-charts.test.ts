@@ -272,6 +272,18 @@ describe("model.pull", () => {
     const p2 = await engine().plan("model.pull", { model: "llama3.2:3b" });
     expect(p2.card.already).toBeTruthy();
   });
+  it("a download that stays slow is stopped and started again, on a new connection", async () => {
+    Object.assign(process.env, { FAKE_OLLAMA_SLOW: "2", ALTA_PULL_SLOW_AFTER: "0.1" });
+    try {
+      const { pullModel, rateOf } = await import("../server/exec/model-pull.mjs" as any);
+      expect(["9% 1.2 MB/s", "9% 250 KB/s", "9%", "9% 0 B/s"].map(rateOf)).toEqual([1200, 250, null, 0]);
+      const said: string[] = [], n0 = calls(home).length;
+      const r = await pullModel("slow:1b", { log: (l: string) => said.push(l), onLine: () => {} });
+      expect(r.code).toBe(0);
+      expect(calls(home).slice(n0).filter(c => c.argv[0] === "pull").length).toBe(3);
+      expect(said).toEqual(Array(2).fill("slow:1b comes slowly (250 KB/s): new connection, what is downloaded is kept"));
+    } finally { delete process.env.FAKE_OLLAMA_SLOW; delete process.env.ALTA_PULL_SLOW_AFTER; }
+  });
 });
 
 describe("signin.refresh", () => {

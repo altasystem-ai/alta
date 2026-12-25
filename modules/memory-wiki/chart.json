@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.5.8",
+  "version": "0.5.9",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"

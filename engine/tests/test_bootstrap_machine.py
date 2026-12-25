@@ -376,6 +376,22 @@ lc = read(os.path.join(c.home, "launchctl.calls"))
 t("one Ollama: a second mind run archives nothing more, never bootstraps the Alta job twice nor rewrites it",
   len([1 for dp, _, fs in os.walk(os.path.join(c.home, ".local", "share", "archive")) for f in fs]) == 1
   and lc.count("bootstrap gui/") == 1 and "stopped Homebrew" not in out, c.show() + lc)
+# a download on a bad connection: the first two pulls stay at 250 KB/s and never end; the third one is on a good one
+c = Case("ollama-slow")
+c.fake("ollama", r"""
+echo "$*" >> "$HOME/ollama.calls"
+n=$(grep -c "^pull" "$HOME/ollama.calls")
+while [ "$n" -le "${SLOW:-2}" ]; do printf 'pulling manifest\npulling 3e4c:  3%% 19 MB/639 MB  250 KB/s 41m2s\n'; sleep 0.05; done
+printf 'pulling manifest\npulling 3e4c:  64%% 410 MB/639 MB  71 MB/s 3s\n'; sleep 0.3; echo success
+""")
+SLOW = """
+import alta_ollama as OL
+print("PULL=%s" % OL.pull("ollama", "m:1b", os.path.join(os.environ["HOME"], "p.log"), say=print)[0])
+"""
+out = c.run(SLOW, env=dict(OLLAMA_UP, ALTA_PULL_POLL="0.05", ALTA_PULL_SLOW_AFTER="0.2"))
+t("ollama pull: a download that stays slow is stopped and started again, on a new connection, and says so",
+  "PULL=0" in out and out.count("m:1b comes slowly (250 KB/s): new connection") == 2
+  and read(os.path.join(c.home, "ollama.calls")).count("pull m:1b") == 3, c.show() + out)
 c = Case("ollama-silent")
 c.fake("ollama", OLLAMA_FLAKY)
 out = c.run("""
