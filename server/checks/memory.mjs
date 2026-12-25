@@ -1,4 +1,4 @@
-// memory { provider?, upkeep? }: the memory is there and can work (docs/standards/runs-routes-checks.md, RFC 0075).
+// memory { provider?, upkeep? }: the memory is there and can work (docs/standards/runs-routes-checks.md, RFC 0077).
 //
 //   memory {}                      gbrain is installed, it holds a brain, it has an embeddings model, and a model that
 //                                  runs on this machine is in `ollama list`

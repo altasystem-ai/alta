@@ -102,7 +102,7 @@ export const CHECK_TYPE_IDS = [
   "all",
   // The embeddings model the memory indexes with is on this machine (server/checks/embeddings.mjs).
   "embeddings",
-  // The memory is there and can work: its program, its brain, its models (server/checks/memory.mjs, RFC 0075).
+  // The memory is there and can work: its program, its brain, its models (server/checks/memory.mjs, RFC 0077).
   "memory",
   // Who ranks what the memory's search finds (server/checks/rerank.mjs, RFC 0066).
   "rerank",

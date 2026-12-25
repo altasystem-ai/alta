@@ -1,4 +1,4 @@
-// The check memory { provider?, upkeep? } (RFC 0075), in a temporary home with the fakes. A fresh install (2026-12-25)
+// The check memory { provider?, upkeep? } (RFC 0077), in a temporary home with the fakes. A fresh install (2026-12-25)
 // said that everything was installed with no memory at all: the marker of its part was there, its program was not. So the
 // parts `memory` and `upkeep` are proven by what is on the machine, and this file takes each piece away.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

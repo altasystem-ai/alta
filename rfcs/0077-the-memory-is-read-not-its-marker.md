@@ -1,4 +1,4 @@
-# RFC 0075: The memory is read, not its marker
+# RFC 0077: The memory is read, not its marker
 
 | | |
 |---|---|
