@@ -149,7 +149,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     if (step === "build") {
       const known = JSON.parse(readFileSync(join(reads.known, "known.json"), "utf8"));
       const books = [...known.books.map((b: any) => b.id), ...Object.keys(reads.notes)];
-      put("skill", "SKILL.md", `---\nname: ${known.slug}\ndescription: Answer questions on qigong from the books read.\n---\n\n# Qigong\n\nFrom ${books.join(", ")}.\n`);
+      put("skill", "SKILL.md", `---\nname: ${known.slug}\ndescription: Answer questions on qigong; source: the "books" read.\n---\n\n# Qigong\n\nFrom ${books.join(", ")}.\n`);
       put("skill", "skill.json", JSON.stringify({ name: known.slug, topic: known.topic, books: books.map(id => ({ id })) }));
       for (const b of books) put("skill", `references/${b}.md`, `# ${b}`);
       return { ok: true, reply: '{"note":"skill"}' };
@@ -199,6 +199,8 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     const kept = JSON.parse(readFileSync(join(skills, "qigong/skill.json"), "utf8"));
     expect(kept).toMatchObject({ schema: "alta.skill/0.1", slug: "qigong", current: 1, revisions: [{ n: 1, flow: "learn-topic", run: run.id }] });
     for (const f of ["SKILL.md", "skill.json", "references/yang-root-of-qigong.md"]) expect(existsSync(join(skills, "qigong/revisions/1", f)), f).toBe(true);
+    // A colon in a plain description is no YAML text: the skill is kept with it between quotes.
+    expect(readFileSync(join(skills, "qigong/revisions/1/SKILL.md"), "utf8")).toContain('---\nname: qigong\ndescription: "Answer questions on qigong; source: the \\"books\\" read."\n---\n\n# Qigong');
     const topic = JSON.parse(readFileSync(join(lib, "topics/qigong/topic.json"), "utf8"));
     expect(topic.books.map((b: any) => [b.id, b.basis])).toEqual([["lao-standing-like-a-tree", "text"], ["yang-root-of-qigong", "public"]]);
     expect(existsSync(join(lib, "topics/qigong/synthesis.md"))).toBe(true);

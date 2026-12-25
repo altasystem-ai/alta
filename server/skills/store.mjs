@@ -104,6 +104,7 @@ export function keepSkill(from, { at = new Date().toISOString(), ...by } = {}) {
   mkdirSync(join(folderOf(slug), "revisions"), { recursive: true, mode: 0o700 });
   rmSync(tmp, { recursive: true, force: true });
   cpSync(from, tmp, { recursive: true, dereference: false });
+  if (!learned && S.readableFront(text) !== text) writeFileSync(join(tmp, S.SKILL_FILE), S.readableFront(text));
   rmSync(to, { recursive: true, force: true });   // a folder left by a write that never reached skill.json
   renameSync(tmp, to);
   writeDoc(doc);
