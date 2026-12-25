@@ -41,6 +41,6 @@ Reviewer's idle sessions so each review starts fresh, never touches a session st
 hand-off (`OK fresh` | `OK reset <n>` | `SKIP busy ...` | `FAIL ...`).
 
 **Mandatory install step: the exec approvals floor** (`../EXEC-APPROVALS-FLOOR.md`). Security `allowlist`, ask `off`,
-askFallback `deny` on both layers; the allowlist is exactly the 34 `allow` entries of `exec-approvals.json`
+askFallback `deny` on both layers; the allowlist is exactly the 36 `allow` entries of `exec-approvals.json`
 (each `~/.local/bin` link also by its resolved OS-repo path, `argPattern`s kept), nothing more. Known limits there: a `full` session
 bypasses the floor, and "Always allow" mints a standing grant.
