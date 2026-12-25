@@ -113,6 +113,8 @@ if (main) {
     const rows = await guardOnce({ caps: CAPS });
     for (const r of /** @type {Array<{ status: string, chart: string, proof: string, decision?: string, result?: string }>} */ (rows)) if (r.status !== "not-due") console.log(`${r.status === "pass" ? "ok  " : "fail"} ${r.chart} ${r.proof}${r.decision ? ` → ${r.decision}${r.result ? ` (${r.result})` : ""}` : ""}`);
     console.log(`guard: ${rows.length} proof(s), automatic repairs ${CAPS.repair ? "on" : "off (--allow-repair)"}`);
+    // A model it downloads again is a job of this process: it goes on to its end (the next round waits for it).
+    await (await import("./lib/jobs.mjs")).allJobsEnded();
     process.exit(0);
   }
   // The Mac app carries Alta OS: its own copy in ~/alta_system/alta-os, which every Alta OS command runs from.

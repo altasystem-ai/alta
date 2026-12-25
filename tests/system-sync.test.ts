@@ -231,7 +231,7 @@ describe("the server's document against the fake runtimes", () => {
     writeFileSync(f, JSON.stringify({ ...rec, conditions: rest }));
     const job = join(state, "jobs", "install-1.json");
     mkdirSync(join(state, "jobs"), { recursive: true });
-    writeFileSync(job, JSON.stringify({ state: "running", startedAt: doc().at }));
+    writeFileSync(job, JSON.stringify({ state: "running", startedAt: doc().at, server: `${process.pid}-t` }));
     const failing = async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" });
     await round(failing);
     expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved" });

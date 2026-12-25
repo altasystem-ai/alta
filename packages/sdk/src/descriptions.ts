@@ -47,6 +47,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "step.check.service": "The account's service, e.g. `google`.",
   "step.check.scope": "What the account must allow, e.g. `gmail` or `calendar`.",
   "step.check.maxAgeHours": "How recent the last backup must be, in hours (at most a year).",
+  "step.check.minFreeGb": "`disk` only: how many gigabytes must be free on the disk of the owner's home folder (more than 0, 1000 at most).",
   "step.check.restoreTested": "`true`: a restore of the backup must also have been tested.",
   "step.check.value": "A value of the chart (`chart`): passes when the chart's release has an accepted answer for it.",
   "step.check.undone": "A step of the chart's removal (`chart`, `undo-…`): passes when the release being removed notes that the step ran and ended well.",

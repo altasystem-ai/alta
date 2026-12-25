@@ -54,6 +54,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { HOME, MAP } from "../lib/paths.mjs";
+import { jobAlive } from "../lib/jobs.mjs";
 import { installedChart, instances, MACHINE, releaseBindings } from "../lib/charts.mjs";
 import { setPartCondition } from "../lib/releases.mjs";
 import { core } from "../lib/core.mjs";
@@ -116,7 +117,10 @@ export function ledgerLines(max = 200) {
     .filter(l => l && l.verb === "repair").slice(-max);
 }
 
-/** Why the machine is busy, or null: an apply holds the engine's lock, or a job (a download, an install) runs. */
+/**
+ * Why the machine is busy, or null: an apply holds the engine's lock, or a job (a download, an install) runs. A job
+ * whose server is gone (the machine stopped in the middle) runs no more, whatever its file says.
+ */
 function busy(now) {
   if (existsSync(LOCK())) {
     // The engine holds its lock with flock while an apply runs: a free lock can be taken, a held one cannot.
@@ -127,7 +131,7 @@ function busy(now) {
   try {
     for (const f of readdirSync(dir)) {
       const j = readJson(join(dir, f));
-      if (j?.state === "running" && now - Date.parse(j.startedAt) < 2 * 3600 * 1000) return "job";
+      if (j?.state === "running" && jobAlive(j) && now - Date.parse(j.startedAt) < 2 * 3600 * 1000) return "job";
     }
   } catch { /* no jobs folder: nothing runs */ }
   return null;
@@ -165,10 +169,16 @@ async function keepRuntime(chart) {
   const rt = boundRuntime(chart);
   if (rt && answers(rt, "runtime.keep")) return call(rt, "runtime.keep", {}, "apply");
 }
-/** Has the runtime a version to go back to? (The plan of its repair, read only.) */
-async function canRollBack(chart) {
-  const rt = boundRuntime(chart);
-  try { return !!rt && answers(rt, "repair", "plan") && !(await call(rt, "repair", { kind: "runtime.rollback", args: {} }, "plan")).blocked; } catch { return false; }
+/** The repairs that often have nothing to do: a version or settings to go back to, a cleanup that is installed. */
+const MAY_BE_IDLE = ["runtime.rollback", "runtime.settings", "disk.clean"];
+/** Has this repair something to do? (Its plan, read only: `blocked`, or `already` done, is nothing.) */
+async function hasWork(repair) {
+  try {
+    const info = executorInfo(R.repairKind(repair.kind)?.executor);
+    const ex = (await import(pathToFileURL(join(EXEC, info.file)).href)).default;
+    const a = repair.args ?? {}, plan = await ex.plan(a, await ex.probe?.(a));
+    return !plan.blocked && !plan.already;
+  } catch { return false; }
 }
 
 /** A part's install is under way (its step's condition): its check is not read yet. */
@@ -342,10 +352,10 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
 
 /**
  * One round. `opts`: { caps, now?, run?(repair) → {ok}, check?(check) → {status}, send?(text) → {ok, where?} (tell.mjs),
- * observe?(runtime), keep?(chart), canRollBack?(chart) → boolean }. Returns what it did, per proof: [{ chart, proof, status, decision? , result? }].
- * @param {{ caps?: Record<string, any>, now?: number, run?: (repair: any) => Promise<{ ok: boolean, error?: any }>, check?: (check: any) => any, send?: (text: string) => any, observe?: (runtime: string) => any, keep?: (chart: string) => any, canRollBack?: (chart: string) => Promise<boolean> }} [opts]
+ * observe?(runtime), keep?(chart), hasWork?(repair) → boolean }. Returns what it did, per proof: [{ chart, proof, status, decision? , result? }].
+ * @param {{ caps?: Record<string, any>, now?: number, run?: (repair: any) => Promise<{ ok: boolean, error?: any }>, check?: (check: any) => any, send?: (text: string) => any, observe?: (runtime: string) => any, keep?: (chart: string) => any, hasWork?: (repair: any) => Promise<boolean> }} [opts]
  */
-export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check, send, observe, keep = keepRuntime, canRollBack: rollBack = canRollBack } = {}) {
+export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check, send, observe, keep = keepRuntime, hasWork: works = hasWork } = {}) {
   const st = readJson(statePath()) ?? { proofs: {}, incidents: [], objects: {} };
   st.proofs ??= {}; st.incidents ??= []; st.objects ??= {};
   const day = now - R.REPAIR_RULES.dayMs;
@@ -411,8 +421,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         continue;
       }
       if (!inc.outdated && inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id, ...where }); inc.counted = true; }
-      const back = (proof.repair ?? []).filter(r => rollbacks(ic.chart).includes(r));
-      const idle = back.length && inc.failures > 1 && !(await rollBack(id)) ? back : [];
+      const idle = [];
+      if (inc.failures > 1) for (const r of ic.chart.repairs ?? []) if (MAY_BE_IDLE.includes(r.kind) && (proof.repair ?? []).includes(r.id) && !(await works(r))) idle.push(r.id);
       const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, spaceOfScope(at), ic.release.project), { runs: again ? runs.filter(r => !(mine(r) && (proof.repair ?? []).includes(r.repair) && r.at <= again)) : runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, idle, ...where }, now);
       /** @type {Record<string, any>} */
       const row = { chart: id, ...where, proof: proof.id, status: res.status, decision: decision.do };

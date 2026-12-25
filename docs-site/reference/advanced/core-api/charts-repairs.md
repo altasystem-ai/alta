@@ -19,7 +19,8 @@ Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): the closed li
 ```ts
 type RepairKind =
   | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
-  | "part.reapply" | "signin.again" | "channel.pair" | "instructions.restore" | "runtime.link" | "runtime.rollback";
+  | "part.reapply" | "signin.again" | "channel.pair" | "instructions.restore" | "runtime.link" | "runtime.rollback"
+  | "runtime.settings" | "disk.clean";
 ```
 
 ### `RepairClass` <Badge type="info" text="type" />
@@ -83,7 +84,8 @@ interface RepairKindInfo {
 The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and runtime.recover can
 be granted; instructions.restore joined them (RFC 0046: it puts back only the engine's own blocks, the previous text
 copied first), then runtime.link (RFC 0048: it puts back only the engine's own plugin),
-and runtime.rollback (RFC 0050: a version that worked, nothing of the owner's deleted). signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
+and runtime.rollback (RFC 0050: a version that worked, nothing of the owner's deleted), then runtime.settings and
+disk.clean (RFC 0074: settings that worked, the broken ones kept; files that programs make again). signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
 automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
 and channel.reconnect are `person` until verified on a machine, as today; part.reapply is `person` here, its class
 for a proof's repair list. As a sync repair its class depends on the difference (`reapplyClass`): `safe` only for a

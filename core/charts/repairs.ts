@@ -7,7 +7,8 @@ import { holds, type When } from "./values";
 
 export type RepairKind =
   | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
-  | "part.reapply" | "signin.again" | "channel.pair" | "instructions.restore" | "runtime.link" | "runtime.rollback";
+  | "part.reapply" | "signin.again" | "channel.pair" | "instructions.restore" | "runtime.link" | "runtime.rollback"
+  | "runtime.settings" | "disk.clean";
 
 /**
  * What a repair touches (RFC 0004 section 5b), closed and in code; a chart cannot change one. `safe`: puts back
@@ -47,7 +48,8 @@ export interface RepairKindInfo {
  * The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and runtime.recover can
  * be granted; instructions.restore joined them (RFC 0046: it puts back only the engine's own blocks, the previous text
  * copied first), then runtime.link (RFC 0048: it puts back only the engine's own plugin),
- * and runtime.rollback (RFC 0050: a version that worked, nothing of the owner's deleted). signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
+ * and runtime.rollback (RFC 0050: a version that worked, nothing of the owner's deleted), then runtime.settings and
+ * disk.clean (RFC 0074: settings that worked, the broken ones kept; files that programs make again). signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
  * automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
  * and channel.reconnect are `person` until verified on a machine, as today; part.reapply is `person` here, its class
  * for a proof's repair list. As a sync repair its class depends on the difference (`reapplyClass`): `safe` only for a
@@ -60,6 +62,8 @@ export const REPAIR_KINDS: readonly RepairKindInfo[] = [
   { kind: "instructions.restore", class: "safe", executor: "instructions.restore", grant: "yes", args: [], settleS: 5, dailyCap: 6 },
   { kind: "runtime.link", class: "safe", executor: "runtime.link", grant: "yes", args: [], settleS: 5, dailyCap: 6 },
   { kind: "runtime.rollback", class: "safe", executor: "runtime.rollback", grant: "yes", args: [], settleS: 60, dailyCap: 2 },
+  { kind: "runtime.settings", class: "safe", executor: "runtime.settings", grant: "yes", args: [], settleS: 30, dailyCap: 3 },
+  { kind: "disk.clean", class: "safe", executor: "disk.clean", grant: "yes", args: [], settleS: 5, dailyCap: 3 },
   { kind: "signin.refresh", class: "person", executor: "signin.refresh", grant: "not-yet", args: ["tool"], settleS: 30, dailyCap: 6 },
   { kind: "channel.reconnect", class: "person", executor: "channel.reconnect", grant: "not-yet", args: ["channel"], settleS: 30, dailyCap: 6 },
   { kind: "automation.rerun", class: "money", executor: "automation.run", grant: "never", args: ["key"], settleS: 30, dailyCap: 1 },
@@ -191,7 +195,7 @@ export const REPAIR_RULES = {
   /** Incidents of one proof in 24 h before automatic repair of it stops. */
   flapping: 3,
   /** Automatic runs on the machine in 24 h before every automatic repair is paused. */
-  circuit: 10,
+  circuit: 20,
   dayMs: 24 * 3600 * 1000,
 } as const;
 
@@ -369,6 +373,8 @@ export function repairWords(r: Repair): { en: string; fr: string } {
     case "instructions.restore": return { en: "Put Alta's rules back in the main agent's instructions", fr: "Remettre les règles d'Alta dans les consignes de l'agent principal" };
     case "runtime.link": return { en: "Link Alta to the runtime again", fr: "Relier de nouveau Alta au runtime" };
     case "runtime.rollback": return { en: "Go back to the last version of the runtime that worked", fr: "Revenir à la dernière version du runtime qui marchait" };
+    case "runtime.settings": return { en: "Put back the last settings of the runtime that worked", fr: "Remettre les derniers réglages du runtime qui marchaient" };
+    case "disk.clean": return { en: "Free disk space (old temporary files, caches, old logs)", fr: "Libérer de la place sur le disque (vieux fichiers temporaires, caches, vieux journaux)" };
     case "signin.refresh": return { en: `Renew the sign-in to ${name(a.tool)}`, fr: `Renouveler la connexion à ${name(a.tool)}` };
     case "channel.reconnect": return { en: `Reconnect ${name(a.channel)}`, fr: `Reconnecter ${name(a.channel)}` };
     case "automation.rerun": return { en: `Run ${word(a.key)} again`, fr: `Refaire tourner ${word(a.key)}` };

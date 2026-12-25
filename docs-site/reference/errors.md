@@ -291,6 +291,12 @@ A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or
 
 **Fix:** Write `"check": { "type": "rerank", "provider": "voyage-rerank" }`.
 
+### `check.disk` {#check-disk}
+
+A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most).
+
+**Fix:** Write `"check": { "type": "disk", "minFreeGb": 5 }`.
+
 ### `check.database` {#check-database}
 
 A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name.
@@ -1263,7 +1269,7 @@ No reference machine the chart supports can meet its resources.
 
 Unknown repair kind, or a malformed repair.
 
-**Fix:** Use a kind of the closed list: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.
+**Fix:** Use a kind of the closed list: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, runtime.settings, disk.clean, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.
 
 ### `repair.target` {#repair-target}
 

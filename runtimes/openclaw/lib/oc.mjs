@@ -48,12 +48,13 @@ export const ask = (openclaw, args, timeout) => run(openclaw, args, timeout, LOC
  * prompt). `quiet`: the output is dropped. A command refused because OpenClaw's state is under its own maintenance
  * is run again, a few times, once it may be over. Resolves { ok, code, out, err, aborted }; never throws.
  * @param {string[]} args
- * @param {{ stdin?: string | Buffer | null, signal?: AbortSignal, timeout?: number, quiet?: boolean, wait?: number }} [opts]
+ * `env`: variables added to the program's (OPENCLAW_CONFIG_PATH: another settings file to read).
+ * @param {{ stdin?: string | Buffer | null, signal?: AbortSignal, timeout?: number, quiet?: boolean, wait?: number, env?: Record<string, string> }} [opts]
  * @returns {Promise<{ ok: boolean, code: number, out: string, err: string, aborted: boolean }>}
  */
-export async function oc(args, { stdin, signal, timeout = 60000, quiet = false, wait = BUSY_WAIT_MS } = {}) {
+export async function oc(args, { stdin, signal, timeout = 60000, quiet = false, wait = BUSY_WAIT_MS, env } = {}) {
   for (let i = 1; ; i++) {
-    const r = await once(args, stdin, signal, timeout);
+    const r = await once(args, stdin, signal, timeout, env);
     if (r.ok || r.aborted || i >= BUSY_TRIES || !BUSY.test(r.err + "\n" + r.out) || signal?.aborted) {
       return quiet ? { ...r, out: "", err: "" } : { ...r, err: r.err.slice(0, 2000) };
     }
@@ -62,11 +63,11 @@ export async function oc(args, { stdin, signal, timeout = 60000, quiet = false, 
 }
 
 /** One run of the command, its whole output kept (oc drops it when quiet). */
-function once(args, stdin, signal, timeout) {
+function once(args, stdin, signal, timeout, env) {
   return new Promise(resolve => {
     let child;
     try {
-      child = execFile(program(), args, { env: childEnv({ NO_COLOR: "1" }), timeout, maxBuffer: 8 * 1024 * 1024, signal, encoding: "utf8" },
+      child = execFile(program(), args, { env: childEnv({ NO_COLOR: "1", ...env }), timeout, maxBuffer: 8 * 1024 * 1024, signal, encoding: "utf8" },
         (e, stdout, stderr) => resolve({
           ok: !e, code: e ? (typeof e.code === "number" ? e.code : 1) : 0, aborted: e?.name === "AbortError",
           out: String(stdout ?? ""), err: String(stderr ?? ""),

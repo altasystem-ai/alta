@@ -4,16 +4,18 @@
 //     (inbox/claude-code/): what the owner typed and what Claude answered, never the output of a tool;
 //   - the inbox itself: a file dropped there since the last look counts as an arrival.
 // When something arrived, the event `sources.arrived` is said: the flow import-sources starts on it and reads the
-// inbox. What was taken is remembered in state/follow.json, so nothing is written twice. Nothing is changed in the
+// inbox; when the event could not be said, the next look says it. What was taken is remembered in state/follow.json, so nothing is written twice. Nothing is changed in the
 // Plaud account or in the folders of Claude Code: they are only read.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, utimesSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { done, emit, folder, line, locked, memoryHome, now, readJsonOr, run, sha, spaceOf, step, tool, transcribePlaud, writeJson, writeText } from "./lib.mjs";
+import { writeDashboard } from "./dashboard.mjs";
+import { madeOn } from "./plaud-day.mjs";
 import { sessionDays } from "./sessions.mjs";
 
-/** The most recordings and the most session days taken at one look; the rest comes at the next one. */
-const MOST = 200;
+/** The most recordings and the most session days taken at one look; the rest comes at the next one (FLOW_FOLLOW_MOST names another count, for a first small lot). */
+const MOST = Math.max(1, Math.min(5000, Math.floor(Number(process.env.FLOW_FOLLOW_MOST)) || 200));
 const FOLLOWED = ["plaud", "claude-code"];
 
 const input = step();
@@ -66,17 +68,27 @@ function followPlaud(state) {
   let wrote = 0, waiting = 0;
   for (const r of got.list) {
     if (kept[r.file_id]) continue;
-    if (r.file_task_status !== 1) { waiting++; continue; }
+    // Plaud gives a state to few recordings: 1 when its work is done, another number while it works or when it failed,
+    // and none at all for most, which have their transcript. Only another number waits; reading says the rest.
+    if (r.file_task_status != null && r.file_task_status !== 1) { waiting++; continue; }
     if (wrote >= MOST) { waiting++; continue; }
     const t = transcribePlaud({ id: r.file_id, ready: true });
     if (t.why) {
       // No word heard, no transcript: not asked again. Anything else (the network, the session) is tried at the next look.
-      if (/no word|no transcript/.test(t.why)) kept[r.file_id] = { at: now(), empty: true }; else s.problem = t.why;
+      // A recording of the last day may still be on its way: it waits. An older one is not asked again.
+      const fresh = Date.now() - (Number(r.created_at_ms) || 0) < 24 * 60 * 60_000;
+      if (!/no word|no transcript/.test(t.why)) s.problem = t.why;
+      else if (fresh) waiting++;
+      else kept[r.file_id] = { at: now(), empty: true };
       continue;
     }
-    const made = day(Number(r.created_at_ms)) ?? now().slice(0, 10), name = line(r.name ?? "", 120) || "Recording", minutes = Math.max(1, Math.round((Number(r.duration_ms) || 0) / 60_000));
-    writeText(join(inbox, "plaud", `${made} ${fileName(name)} ${sha(r.file_id).slice(0, 6)}.md`),
-      `# ${name}\n\nA recording of ${made}, ${minutes} min, ${t.speakers} ${t.speakers > 1 ? "voices" : "voice"}, put into words by Plaud.\n\n${t.text}\n`);
+    const name = line(r.name ?? "", 120) || "Recording", minutes = Math.max(1, Math.round((Number(r.duration_ms) || 0) / 60_000));
+    const d = madeOn(name, day(Number(r.created_at_ms)) ?? now().slice(0, 10));
+    // A day that is known leads the file's name, where the archive reads it. A day that is not is the file's own date,
+    // which the archive keeps as unsure (`dated: "file"`).
+    const path = join(inbox, "plaud", `${d.sure ? `${d.day} ` : ""}${fileName(d.sure ? name : name.replace(/\d/g, " "))} ${sha(r.file_id).slice(0, 6)}.md`);
+    writeText(path, `# ${name}\n\nA recording ${d.sure ? `of ${d.day}` : `whose day is not known (it reached the Plaud account on ${d.day})`}, ${minutes} min, ${t.speakers} ${t.speakers > 1 ? "voices" : "voice"}, put into words by Plaud.\n\n${t.text}\n`);
+    if (!d.sure) { const at = new Date(`${d.day}T12:00:00`); utimesSync(path, at, at); }
     kept[r.file_id] = { at: now() };
     wrote++;
   }
@@ -143,11 +155,19 @@ const result = await locked(home, async () => {
 });
 
 const total = result.wrote.plaud + result.wrote["claude-code"];
+// An arrival is owed to the import until the event was said: a look made while the server of the machine was closed
+// keeps it, and the next look says it.
+const owed = readJsonOr(file, {}).owed === true;
 let said = "";
-if (total > 0 || result.dropped) {
+// FLOW_FOLLOW_QUIET=1: the notes are written and the import is not asked for (a first filling of the archive, read later).
+if (process.env.FLOW_FOLLOW_QUIET === "1") said = total > 0 || result.dropped ? "; the import is not asked for (FLOW_FOLLOW_QUIET)" : "";
+else if (total > 0 || result.dropped || owed) {
   const e = await emit("chart.memory-wiki.sources.arrived", { count: total }, { space: input.space ? spaceOf(input) : undefined });
-  said = e.ok ? "; the import was asked for" : `; the import was not asked for: ${e.error}`;
+  said = e.ok ? "; the import was asked for" : `; the import was not asked for, it will be at the next look: ${e.error}`;
+  if (e.ok !== !owed) await locked(home, async () => { const state = readJsonOr(file, undefined); if (state) { if (e.ok) delete state.owed; else state.owed = true; writeJson(file, state); } });
 }
+// The page of the memory says when the sources were last looked at: it is written again, when the memory has one.
+writeDashboard(input, home);
 const problems = FOLLOWED.filter(id => result.sources[id].on && result.sources[id].problem).map(id => `${id}: ${result.sources[id].problem}`);
 writeJson(join(out, "followed.json"), { wrote: result.wrote, dropped: result.dropped, problems, at: now() });
 const on = FOLLOWED.filter(id => result.sources[id].on);
