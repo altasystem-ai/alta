@@ -177,6 +177,80 @@ test("an install left on the way: Resume on its page brings the reMarkable befor
   }).toPass({ timeout: 60_000, intervals: [500] });
 });
 
+test("an add left after its first answer: opened again, it goes on from the question after it", async ({ page }) => {
+  await chooseTablet(page);
+  await expect(title(page)).toHaveText(FOLDER, { timeout: 30_000 });
+  const kept = join(home, ".local/state/alta/charts/briefing/adding.json");
+  await expect.poll(() => existsSync(kept) && JSON.parse(readFileSync(kept, "utf8")).values["delivery-target"]).toBe("remarkable");
+  expect(existsSync(join(home, ".local/state/alta/charts/briefing/release.json"))).toBe(false);
+  await page.goto("about:blank");
+  await page.goto(`${base}/?t=${token}#charts/briefing/add`);
+  await answerRest(page);
+  await expect(setup(page)).toContainText("old@example.invalid");
+});
+
+test("an install left on the account already connected: Resume shows it again, and goes on once it is kept", async ({ page }) => {
+  test.setTimeout(120_000);
+  parts();
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  await post("/api/charts/consent", { id: "briefing" });
+  await post("/api/charts/answer", { id: "briefing", value: "delivery-target", answer: "remarkable" });
+  const row = page.locator('.system-todo-row[data-chart="briefing"]').first(), journey = page.locator("alta-journey");
+  const held = journey.locator('[data-part="held-title"]').filter({ visible: true });
+  const agree = journey.getByRole("button", { name: /^(I agree|Install)$/ }).filter({ visible: true });
+  const resume = async () => {
+    await expect(async () => { await page.goto("about:blank"); await page.goto(`${base}/?t=${token}#charts/briefing`); await expect(row).toBeVisible({ timeout: 3000 }); }).toPass({ timeout: 45_000 });
+    await row.getByRole("link").click();
+    await expect(async () => {
+      if (!await held.count() && await agree.count()) await agree.first().click({ timeout: 1000 }).catch(() => {});
+      await expect(held).toHaveText("reMarkable is already connected", { timeout: 500 });
+    }).toPass({ timeout: 45_000 });
+  };
+  await resume();
+  // The page is closed there, with nothing chosen.
+  await resume();
+  await journey.locator('[data-part="held-keep"]').click();
+  const last = journey.locator('> [data-part="list"] [data-step="part-install"]').last();
+  await expect(async () => {
+    expect(await held.count()).toBe(0);
+    if (await agree.count()) await agree.first().click({ timeout: 1000 }).catch(() => {});
+    expect(await last.getAttribute("data-state")).toBe("done");
+  }).toPass({ timeout: 60_000, intervals: [500] });
+  expect(readFileSync(conf(), "utf8")).toContain("old@example.invalid");
+});
+
+test("the step of the VM test that leaves an add, then its install, plays these pages to the end", async ({ page }) => {
+  test.setTimeout(240_000);
+  parts();
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json"), lineMs: 2500 }));
+  // Each part takes a few seconds, as a real one: the page is left before the end. The VM is this home: its shell in place of ssh, no account kept for the tests.
+  const shell = join(home, "vm-shell");
+  writeFileSync(shell, `#!/bin/sh\nHOME='${home}' exec sh -s\n`, { mode: 0o755 });
+  const had = { VM_SSH: process.env.VM_SSH, HOME: process.env.HOME };
+  Object.assign(process.env, { VM_SSH: shell, HOME: home });
+  try {
+    const { STEPS } = await import("../../scripts/vm-test/play-app.mjs");
+    expect(await STEPS.find((s: { id: string }) => s.id === "resume")!.run({ vm: "x", page, url: base, token } as never)).toMatch(/goes on from there; left while it installs, it ends with no page open$/);
+  } finally { for (const [k, v] of Object.entries(had)) if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+});
+
+test("a chart agreed to and never installed, then one that needs it is added: both are installed", async ({ page }) => {
+  test.setTimeout(90_000);
+  parts();
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  await post("/api/charts/consent", { id: "remarkable" });
+  const todo = async () => ((await (await fetch(`${base}/api/system`, { headers: { "X-Alta-Token": token, Origin: base } })).json()).todo as { chart: string; step: string }[]).filter(t => t.chart === "remarkable").map(t => t.step);
+  await expect.poll(todo, { timeout: 45_000 }).toContain("part-install");
+  await chooseTablet(page);
+  await answerRest(page);
+  await part(page, "install").click();
+  await installed(page);
+  for (const id of ["remarkable", "briefing"]) expect(JSON.parse(readFileSync(join(home, `.local/state/alta/charts/${id}/release.json`), "utf8")).conditions["part-install"]?.state, id).toBe("Ready");
+});
+
 test("a setting changed: the chart says its state at once, with no guard round", async ({ page }) => {
   test.setTimeout(90_000);
   parts();

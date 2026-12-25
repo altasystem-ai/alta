@@ -29,7 +29,7 @@ export const STEPS = [
   { id: "restart", says: "the agent program stopped is started again by Alta", only: "hermes", run: restart },
   { id: "transcription", says: "a voice note is written down on the machine", only: "openclaw", run: transcription },
   { id: "voice", says: "Local voice is added, speaks, and its words are understood", only: "openclaw", needs: ["transcription"], run: voice },
-  { id: "resume", says: "an add left halfway is resumed from the chart's page", run: resume },
+  { id: "resume", says: "an add left halfway goes on from there, and its install left halfway ends", run: resume },
   { id: "briefs", says: "Briefs is added and a brief is made", needs: ["agent"], run: briefs },
   { id: "delivery", says: "the brief arrives where it is sent", needs: ["briefs"], run: delivery },
   { id: "automation", says: "an automation made in the page runs", needs: ["agent"], run: automation },
@@ -119,8 +119,8 @@ async function ask(m, question, ms) {
   }, ms, "the agent did not finish its answer", 1500);
 }
 
-/** Adds a chart from the Charts page: its questions (`answers`: a choice's words), its one agreement, its install. */
-async function add(m, chart, answers = [], still = 25 * 60_000) {
+/** The questions of an add (`answers`: a choice's words), up to the list of what is installed: "install", or "added" when it is there already. */
+async function answerAdd(m, chart, answers = []) {
   await open(m, `#charts/${chart}/add`);
   const part = p => seen(m, `alta-setup [data-part="${p}"]:not([aria-disabled="true"])`);
   const title = () => seen(m, 'alta-setup h2[data-part="title"]').first().innerText().catch(() => "");
@@ -140,12 +140,17 @@ async function add(m, chart, answers = [], still = 25 * 60_000) {
       if (await title() === last) return null;
       return await part("keep").count() ? "keep" : await part("next").count() ? "next" : null;
     }, 3 * 60_000, `${chart}: the page does not go on after "${last ?? "its opening"}"`, 500);
-    if (at === "added") return;
-    if (at === "install") break;
+    if (at === "added" || at === "install") return at;
     last = await title();
     if (at === "next") for (const a of answers) { const c = part("choice").filter({ hasText: a }); if (await c.count()) { await c.first().click(); break; } }
     await part(at).first().click();
   }
+}
+
+/** Adds a chart from the Charts page: its questions (`answers`), its one agreement, its install. */
+async function add(m, chart, answers = [], still = 25 * 60_000) {
+  if (await answerAdd(m, chart, answers) === "added") return;
+  const part = p => seen(m, `alta-setup [data-part="${p}"]:not([aria-disabled="true"])`);
   await part("install").first().click();
   // Several GB on a slow network: the install stops when the page has not moved for `still`, not after a fixed time.
   let shown = "", moved = Date.now();
@@ -247,14 +252,38 @@ const tablet = () => kept("remarkable") ? "reMarkable" : "iPad";
 
 async function resume(m) {
   if (installed(m, "briefing")) throw new Skip("Briefs is on this VM already", "a new VM, or --only uninstall first");
+  const chosen = tablet() === "iPad" ? "ipad" : "remarkable";
   await open(m, "#charts/briefing/add");
   const part = p => seen(m, `alta-setup [data-part="${p}"]:not([aria-disabled="true"])`);
   await part("choice").filter({ hasText: tablet() }).first().click({ timeout: 60_000 });
+  const title = () => seen(m, 'alta-setup h2[data-part="title"]').first().innerText().catch(() => "");
+  const first = await title();
   await part("next").first().click();
-  await until(() => installed(m, "briefing"), 2 * 60_000, "its first answer is not kept", 1000);
-  // The page is left here, as a person closes a window.
+  await until(() => vm(m, `cat "${release("briefing").replace("release.json", "adding.json")}" 2>/dev/null || true`).includes('"delivery-target"'), 2 * 60_000, "its first answer is not kept", 1000);
+  if (installed(m, "briefing")) throw new Error("Briefs is added before the list of what is installed was confirmed");
+  // The page is left here, as a person closes a window. Added again: the first question is not asked twice.
+  await open(m, "#charts/briefing");
+  await open(m, "#charts/briefing/add");
+  const again = await until(async () => await title() || null, 60_000, "the add opened again shows no screen", 500);
+  if (again === first) throw new Error(`the add opened again asks "${first}" again`);
+  if (await answerAdd(m, "briefing", ["No audio brief"]) !== "install") throw new Error("the add opened again does not come to its list");
+  await part("install").first().click();
+  await until(() => installed(m, "briefing"), 2 * 60_000, "the install confirmed is not kept", 500);
+  // Left a second time, while it installs: the server goes on with what asks nothing (POST /api/charts/drive). What is
+  // left, still there after 5 minutes, is resumed from the chart's own page.
   const row = seen(m, '.system-todo-row[data-chart="briefing"]');
-  await until(async () => { await open(m, "#charts/briefing"); await sleep(2000); return row.count(); }, 7 * 60_000, "the page of Briefs shows nothing to resume");
+  let since;
+  const stays = async () => {
+    if (ready(m, "briefing")) return true;
+    await open(m, "#charts/briefing"); await sleep(2000);
+    since = await row.count() ? since ?? Date.now() : undefined;
+    return !!since && Date.now() - since > 5 * 60_000;
+  };
+  await until(stays, 40 * 60_000, "its install left on the way does not end, and the page of Briefs shows nothing to resume");
+  if (ready(m, "briefing")) {
+    if (!ready(m, chosen)) throw new Error(`Briefs is installed without the ${tablet()}`);
+    return "left after its first answer, it goes on from there; left while it installs, it ends with no page open";
+  }
   const says = (await row.first().innerText()).replace(/\s+/g, " ");
   await row.first().locator("a").click();
   // Local voice, when Briefs speaks with it, is one of them: a model of 4 GB.
@@ -278,7 +307,8 @@ async function resume(m) {
     await agree(m);
     return false;
   }, 90 * 60_000, `after Resume ("${says}"), the install of Briefs does not end`);
-  return `its page says "${says}", and Resume ends the install`;
+  if (!ready(m, chosen)) throw new Error(`Resume installs Briefs without the ${tablet()}`);
+  return `left after its first answer, it goes on from there; left while it installs, its page says "${says}", and Resume ends the install`;
 }
 
 async function briefs(m) {
