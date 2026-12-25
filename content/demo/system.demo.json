@@ -161,7 +161,7 @@
     {
       "chart": "briefing",
       "space": "machine",
-      "version": "0.8.6",
+      "version": "0.8.7",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
