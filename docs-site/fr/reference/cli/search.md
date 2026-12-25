@@ -146,18 +146,6 @@ alta search --kind agent --json
     },
     {
       "repo": "modules",
-      "chart": "memory-wiki",
-      "version": "0.5.9",
-      "kind": "agent",
-      "summary": "Years of conversations, recordings, videos, photos and notes become a wiki: one page per idea, project, person, experience and book, with how it changed over time and the source of every moment.",
-      "title": "Memory wiki",
-      "locality": "cloud",
-      "tier": "official",
-      "installable": true,
-      "installableVersion": "0.5.9"
-    },
-    {
-      "repo": "modules",
       "chart": "sales",
       "version": "0.2.0",
       "kind": "agent",

@@ -25,7 +25,7 @@ import { dayOf, entityId, extractionProblems, inert, memoryHome, norm, plaudMatc
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/memory-wiki");
-const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources"];
+const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims"];
 const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const script = (flow: string, name: string) => readFileSync(join(MODULE, "flows", flow, "scripts", name), "utf8");
@@ -44,7 +44,7 @@ describe("the chart passes alta lint --strict", () => {
       const flow = flowOf(id);
       expect(flow.id, id).toBe(id);
       expect(flow.chart, id).toBe("memory-wiki");
-      expect(checkFlow(flow, { files, agents: ["archivist"] }), id).toEqual([]);
+      expect(checkFlow(flow, { files, agents: ["archivist", "reviewer"] }), id).toEqual([]);
     }
   });
   it("alta lint --strict modules/memory-wiki: no error, no warning", () => {
@@ -136,12 +136,76 @@ describe("what is read in a day", () => {
   });
 });
 
+describe("a second reading: another model says of each claim whether the source says it", () => {
+  const stepOf = (home: string, work: string, file: string, id: string, io: { reads?: Record<string, unknown>; writes: string[]; inputs?: Record<string, string> }) => {
+    const writes = Object.fromEntries(io.writes.map(n => [n, join(work, n)]));
+    const r = spawnSync(process.execPath, [join(MODULE, "flows/review-claims/scripts", file)], { encoding: "utf8", cwd: work, timeout: 30_000,
+      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0002", flow: { id: "review-claims", version: "0.1.0" }, step: id, round: 1, inputs: io.inputs ?? {}, reads: io.reads ?? {}, writes, comments: [], dir: work }),
+      env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
+    const last = r.stdout.trim().split("\n").pop() ?? "";
+    let note = "";
+    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    return { code: r.status, note, last: last + r.stderr, out: writes };
+  };
+  it("pick gives each source with its claims, settle keeps agreed and disputed and checks what was missed against the source", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { keptClaims, turnsOf } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-review-")), memory = join(home, "Alta Memory"), work = join(home, "work");
+    const put = (p: string, v: unknown) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof v === "string" ? v : JSON.stringify(v)); };
+    mkdirSync(work, { recursive: true });
+    const text = "---\ntitle: \"A walk\"\n---\n\n# A walk\n\n[00:00] Speaker 1: I will call the bank on Monday.\n[00:05] Speaker 2: Good idea.\n[00:09] Speaker 1: And we sell the car in March.\n";
+    put(join(memory, "raw/note/2024/note-aaaa.md"), text);
+    put(join(memory, "raw/note/2024/note-aaaa.json"), { schema: "memory-wiki.source/1", id: "note-aaaa", kind: "note", title: "A walk", created: "2024-06-01", dated: "source", text: "raw/note/2024/note-aaaa.md", chars: text.length, state: "extracted" });
+    const first = keptClaims("note-aaaa", turnsOf(text), [
+      { text: "A call to the bank on Monday.", kind: "commitment", speaker: "unknown", basis: "stated", quote: "I will call the bank on Monday" },
+      { text: "The second voice agrees to call the bank and to change bank.", kind: "decision", speaker: "unknown", basis: "stated", quote: "Good idea" },
+    ], { model: "First Model 1", brief: "extract/2" });
+    put(join(memory, "state/claims/note-aaaa.json"), { schema: "memory-wiki.claims/1", source: "note-aaaa", reader: first[0].reader, claims: first });
+
+    const picked = stepOf(home, work, "pick.mjs", "pick", { writes: ["lots"] });
+    expect(picked.code, picked.last).toBe(0);
+    expect(picked.note).toBe("1 lots, 1 sources to read again");
+    const lot = JSON.parse(readFileSync(join(picked.out.lots, "lot-001/lot.json"), "utf8")).sources;
+    expect(lot.map((x: any) => [x.id, x.file, x.claims])).toEqual([["note-aaaa", "note-aaaa.md", "note-aaaa.claims.json"]]);
+    const given = JSON.parse(readFileSync(join(picked.out.lots, "lot-001/note-aaaa.claims.json"), "utf8")).claims;
+    // The reviewer is not told who read, nor what was decided before.
+    expect(given.map((c: any) => Object.keys(c).sort())).toEqual([["at", "basis", "id", "kind", "quote", "speaker", "text", "voice"], ["at", "basis", "id", "kind", "quote", "speaker", "text", "voice"]]);
+
+    const answer = (model: string) => ({ reader: { model }, sources: [{ id: "note-aaaa", verdicts: [
+      { claim: first[0].id, verdict: "agreed" }, { claim: first[1].id, verdict: "disputed", why: "more-than-quote", note: "Nothing is said about changing bank." }, { claim: "0000000000000000", verdict: "agreed" }],
+      missed: [{ text: "The car is sold in March.", kind: "decision", speaker: "owner", basis: "stated", quote: "we sell the car in March" }, { text: "A house is bought.", kind: "decision", speaker: "unknown", basis: "stated", quote: "we buy a house" }] }] });
+    put(join(work, "agent/lot-001/review.json"), answer("Second Model 2"));
+    const settled = stepOf(home, work, "settle.mjs", "settle", { writes: ["settled"], reads: { lots: picked.out.lots, reviewed: { "lot-001": join(work, "agent/lot-001") } } });
+    expect(settled.code, settled.last).toBe(0);
+    expect(settled.note).toBe("1 sources read again: 1 claims agreed, 1 disputed, 2 added; 1 verdicts about no claim left out");
+    const kept = JSON.parse(readFileSync(join(memory, "state/claims/note-aaaa.json"), "utf8"));
+    expect(kept.reviews.map((r: any) => [r.model, r.brief])).toEqual([["Second Model 2", "review/1"]]);
+    expect(kept.claims.map((c: any) => [c.review, c.speaker, c.basis, c.found ?? "", c.reviews?.[0]?.why ?? ""])).toEqual([
+      ["agreed", "unknown", "stated", "", ""], ["disputed", "unknown", "stated", "", "more-than-quote"],
+      // What the reviewer found is checked like any claim: nobody is the owner by guess, and words not in the source are the reviewer's.
+      ["none", "unknown", "stated", "review", ""], ["none", "assistant", "interpreted", "review", ""]]);
+    expect(JSON.parse(readFileSync(join(memory, "state/budget.json"), "utf8")).chars).toBe(text.length);
+    // A source already reviewed is not taken again; a model does not agree with itself.
+    expect(stepOf(home, work, "pick.mjs", "pick", { writes: ["lots"] }).note).toBe("0 lots, 0 sources to read again");
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { reviewedClaims } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
+    const own = reviewedClaims(first, [{ claim: first[0].id, verdict: "agreed" }], [], { model: "first model-1", brief: "review/1" });
+    expect([own.claims[0].review, own.agreed, own.same]).toEqual(["none", 0, 1]);
+    rmSync(home, { recursive: true, force: true });
+  });
+});
+
 describe("the guard rails", () => {
   const c = chart();
   it("the agent reads and writes files, and nothing else", () => {
-    expect(c.agents.map((a: any) => a.id)).toEqual(["archivist"]);
-    expect(c.agents[0].permissions.tools.allow).toEqual(["fs.read", "fs.write"]);
-    expect(c.agents[0].permissions.tools.deny).toEqual(expect.arrayContaining(["shell.run", "web.fetch", "web.search", "channel.send", "agent.send"]));
+    expect(c.agents.map((a: any) => a.id)).toEqual(["archivist", "reviewer"]);
+    for (const a of c.agents) {
+      expect(a.permissions.tools.allow, a.id).toEqual(["fs.read", "fs.write"]);
+      expect(a.permissions.tools.deny, a.id).toEqual(expect.arrayContaining(["shell.run", "web.fetch", "web.search", "channel.send", "agent.send"]));
+    }
+    // The second reader exists only when the owner gave the memory a second AI.
+    expect(c.agents[1].when).toEqual({ need: "mind-second" });
+    expect(c.needs["mind-second"].optional).toBe(true);
     for (const id of FLOWS) for (const s of flowOf(id).steps.filter(s => s.by === "agent")) expect(s.tools, `${id}/${s.id}`).toEqual(["fs.read", "fs.write"]);
   });
   it("an import never waits for a person: the questions are another flow, started by the event the import says", () => {

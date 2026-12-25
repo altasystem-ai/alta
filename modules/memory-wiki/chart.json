@@ -2,8 +2,8 @@
   "$comment": "The owner's memory as a wiki: every conversation, recording, video, photo and note is kept as it came (raw/), read, and written into one page per idea, project, person, experience and book, with its path moment by moment and its sources. Three flows: import-sources (the import), answer-questions (the names the owner settles, asked once), compare-transcripts (which speech to text suits the owner's recordings). The folder ~/Alta Memory is the owner's: plain Markdown, readable without Alta.",
   "schema": "alta.chart/0.1",
   "id": "memory-wiki",
-  "version": "0.5.9",
-  "kind": "agent",
+  "version": "0.6.0",
+  "kind": "team",
   "title": { "en": "Memory wiki", "fr": "Wiki de la mémoire" },
   "summary": {
     "en": "Years of conversations, recordings, videos, photos and notes become a wiki: one page per idea, project, person, experience and book, with how it changed over time and the source of every moment.",
@@ -38,7 +38,9 @@
   },
   "requires": { "charts": [{ "id": "alta-os", "version": ">=0.5.0" }, { "id": "flows-inngest", "version": "^0.5.0" }] },
   "capabilities": ["install", "setup"],
-  "needs": { "mind": { "features": ["tools"] } },
+  "needs": { "mind": { "features": ["tools"] },
+    "mind-second": { "features": ["tools"], "optional": true, "reuse": "ask",
+      "why": { "en": "A second AI, from another provider than the first: it reads again what the first one read and says where it disagrees. Without it, the memory keeps one reading.", "fr": "Une seconde IA, d'un autre fournisseur que la première : elle relit ce que la première a lu et dit où elle n'est pas d'accord. Sans elle, la mémoire garde une seule lecture." } } },
   "signins": {
     "elevenlabs": { "use": "flow.secret", "args": { "name": "ELEVENLABS_API_KEY", "label": "ElevenLabs" }, "proof": { "type": "flow-secret", "name": "ELEVENLABS_API_KEY" }, "optional": true,
       "why": { "en": "An ElevenLabs key, paid by use: the recordings sent there are transcribed and the voices told apart. Without it nothing is sent there.", "fr": "Une clé ElevenLabs, payée à l'usage : les enregistrements qui y sont envoyés sont transcrits et les voix séparées. Sans elle, rien n'y est envoyé." } },
@@ -53,20 +55,26 @@
     { "id": "archivist", "name": { "en": "Archivist", "fr": "Archiviste" },
       "summary": { "en": "Reads the owner's sources, says what each one speaks of, groups the names that are one thing, and writes the synthesis of each page.", "fr": "Lit les sources du propriétaire, dit de quoi chacune parle, regroupe les noms qui désignent une même chose, et écrit la synthèse de chaque page." },
       "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind",
+      "permissions": { "tools": { "allow": ["fs.read", "fs.write"], "deny": ["shell.run", "fs.edit", "web.browse", "web.fetch", "web.search", "channel.send", "agent.send"] } } },
+    { "id": "reviewer", "name": { "en": "Reviewer", "fr": "Relecteur" }, "when": { "need": "mind-second" },
+      "summary": { "en": "Reads a source after the archivist and says, claim by claim, whether the source says it and in whose words.", "fr": "Lit une source après l'archiviste et dit, affirmation par affirmation, si la source le dit et avec les mots de qui." },
+      "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind-second",
       "permissions": { "tools": { "allow": ["fs.read", "fs.write"], "deny": ["shell.run", "fs.edit", "web.browse", "web.fetch", "web.search", "channel.send", "agent.send"] } } }
   ],
   "events": [
     { "name": "questions.asked", "title": { "en": "Names of the memory wait for the owner's word", "fr": "Des noms de la mémoire attendent le mot du propriétaire" }, "needs": ["count"] },
     { "name": "sources.arrived", "title": { "en": "Something new arrived in a followed source of the memory", "fr": "Du nouveau est arrivé dans une source suivie de la mémoire" }, "needs": ["count"] }
   ],
-  "flows": ["flows/import-sources", "flows/answer-questions", "flows/compare-transcripts", "flows/transcribe-elevenlabs", "flows/follow-sources"],
+  "flows": ["flows/import-sources", "flows/answer-questions", "flows/compare-transcripts", "flows/transcribe-elevenlabs", "flows/follow-sources", "flows/review-claims"],
   "parts": [
     { "id": "agent", "do": "agent.create", "args": { "agent": "archivist" }, "requires": ["need:mind"], "undo": "archive", "proof": [{ "type": "agent", "id": "archivist" }] },
     { "id": "flow-import-sources", "do": "flow.add", "args": { "flow": "import-sources" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "import-sources" }] },
     { "id": "flow-answer-questions", "do": "flow.add", "args": { "flow": "answer-questions" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "answer-questions" }] },
     { "id": "flow-compare-transcripts", "do": "flow.add", "args": { "flow": "compare-transcripts" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "compare-transcripts" }] },
     { "id": "flow-transcribe-elevenlabs", "do": "flow.add", "args": { "flow": "transcribe-elevenlabs" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "transcribe-elevenlabs" }] },
-    { "id": "flow-follow-sources", "do": "flow.add", "args": { "flow": "follow-sources" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "follow-sources" }] }
+    { "id": "flow-follow-sources", "do": "flow.add", "args": { "flow": "follow-sources" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "follow-sources" }] },
+    { "id": "agent-reviewer", "do": "agent.create", "args": { "agent": "reviewer" }, "when": { "need": "mind-second" }, "requires": ["need:mind-second"], "undo": "archive", "proof": [{ "type": "agent", "id": "reviewer" }] },
+    { "id": "flow-review-claims", "do": "flow.add", "args": { "flow": "review-claims" }, "when": { "need": "mind-second" }, "requires": ["agent-reviewer"], "undo": "auto", "proof": [{ "type": "flow", "id": "review-claims" }] }
   ],
   "proofs": { "installed": [{ "type": "agent", "id": "archivist" }], "ready": [{ "type": "agent", "id": "archivist" }, { "type": "flow", "id": "import-sources" }] }
 }
