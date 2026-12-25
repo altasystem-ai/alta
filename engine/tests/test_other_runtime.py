@@ -32,6 +32,7 @@ class Out:
     def __getattr__(self, kind): return lambda *a: said.append([kind] + list(a))
 class Run:
     out = Out(); writes = False
+M.memory_answers = lambda m: True
 M.gbrain_token = lambda o, client: said.append(["token", client]) or True
 for w in (False, True, True):
     Run.writes = w; M.g1_memory_gateway(Run)

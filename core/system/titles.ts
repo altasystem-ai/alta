@@ -32,6 +32,7 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   "flow-secret": [""],
   embeddings: [""],
   rerank: [""],
+  memory: ["", "upkeep"],
   database: ["", "feature"],
   disk: [""],
   "alta-mcp": [""],
@@ -65,6 +66,7 @@ export function checkVariant(c: CheckLike): string {
     case "chart": return has("version") ? "version" : "";
     case "runtime": return c.state === "alive" ? "alive" : "";
     case "alert": return has("provider") ? "provider" : "";
+    case "memory": return has("upkeep") ? "upkeep" : "";
     case "database": return has("feature") ? "feature" : "";
     default: return "";
   }
