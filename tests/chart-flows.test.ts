@@ -1,6 +1,6 @@
 // A chart ships its flows (alta-chart-0.1 §9 `flows`): the validator, the executor flow.add (plan, run, undo), the
 // check `flow`, and the step of the install plan. Everything in a temporary home.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -101,8 +101,13 @@ describe("flow.add and the check flow", () => {
     expect(rm.validate(a)).toEqual([]);
     writeFileSync(join(folder, "flows/review-draft/flow.json"), flowText());
     expect(await ex.run(a, {})).toEqual({ ok: true });
-    expect(rm.plan(a, await rm.probe(a)).body.en).toMatch(/leaves the flows of this machine\. Its runs stay/);
+    expect(rm.plan(a, await rm.probe(a)).body.en).toMatch(/leaves the flows of this machine\. Its folder, with any change made to it, goes to the archive\. Its runs stay/);
+    writeFileSync(mine, "my own words\n");
     expect(await rm.run(a, {})).toEqual({ ok: true });
+    // what the owner had changed in it is in the archive of the instance
+    const { dir: archive } = (await import("../server/lib/charts.mjs" as any)).releaseArchive("studio");
+    const kept = readdirSync(archive).filter(f => f.startsWith("flow-review-draft."));
+    expect(kept.map(f => readFileSync(join(archive, f, "briefs/notes.md"), "utf8"))).toEqual(["my own words\n"]);
     expect(existsSync(join(HOME, ".local/state/alta/flows/flows/review-draft"))).toBe(false);
     expect(rm.plan(a, await rm.probe(a)).body.en).toMatch(/not there any more/);
     expect((await check({ type: "flow", id: "../x" }, {})).status).toBe("unverifiable");

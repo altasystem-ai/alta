@@ -108,7 +108,8 @@ describe("the guard loop, under ask", () => {
   it("a grants file that fails its check is never used, and never overwritten", () => {
     const f = join(HOME, ".config/alta/grants.json");
     writeFileSync(f, JSON.stringify({ schema: "alta.grants/0.1", paused: false, grants: [{ id: "g_bad1", chart: "alta-os", repair: "x", kind: "automation.rerun", digest: "0".repeat(64), grantedAt: "2026-12-05T09:00:00Z" }] }));
-    expect(G.readGrants()).toMatchObject({ grants: [], broken: true });
+    // What the owner had paused is not known: nothing repairs by itself.
+    expect(G.readGrants()).toMatchObject({ grants: [], broken: true, paused: true });
     expect(() => G.setPaused(true)).toThrow(/left as is/);
     writeFileSync(f, JSON.stringify({ schema: "alta.grants/0.1", paused: false, grants: [] }));
   });

@@ -11,7 +11,8 @@
 //                                        each repair: { repair, kind, class, policy, ... } (grants.mjs repairsOf)
 //   POST /api/repairs/policy { value: "auto"|"ask" } → { ok, policy: { value, problem? }, allowRepair }   `repair` in system.toml
 //   POST /api/repairs/grant  { chart, repair, space? } → { ok, grant, allowRepair } only a kind that can be granted, of an
-//                                        installed instance (`space`: its space, RFC 0020 §11; as the release is found when absent)
+//                                        installed instance (`space`: its space, RFC 0020 §11; as the release is found when absent;
+//                                        `project`: a project instance's, RFC 0029 §3; the same for revoke and again)
 //   POST /api/repairs/revoke { chart, repair, space? } → { ok }
 //   POST /api/repairs/again  { chart, repair, space? } → { ok }   a repair the guard stopped (given up, flapping) is tried
 //                                        again at its next round: what came before counts no more
@@ -25,6 +26,7 @@ import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { instances } from "../lib/charts.mjs";
 import { grantRepair, readGrants, readPolicy, repairsOf, revokeRepair, setPaused, setPolicy, switchView } from "../charts/grants.mjs";
+import { projectScope, scopeFields } from "../spaces/paths.mjs";
 import { scopeWhere } from "../projects/scope.mjs";
 import { ledger, ledgerLines } from "../charts/guard.mjs";
 import { inbox, markSeen } from "../charts/tell.mjs";
@@ -40,7 +42,9 @@ const pair = b => {
   if (!ID.test(chart) || !ID.test(repair)) throw bad(400, "chart and repair: ids");
   const space = b?.space === undefined || b?.space === null || b?.space === "" ? undefined : String(b.space);
   if (space !== undefined && !/^[a-z][a-z0-9-]{1,31}$/.test(space)) throw bad(400, "space: a space id, or machine");
-  return { chart, repair, space };
+  const project = b?.project === undefined || b?.project === null || b?.project === "" ? undefined : String(b.project);
+  if (project !== undefined && !/^[a-z][a-z0-9-]{1,31}$/.test(project)) throw bad(400, "project: a project id");
+  return { chart, repair, space: project ? projectScope(space ?? "default", project) : space };
 };
 
 export function view() {
@@ -49,7 +53,7 @@ export function view() {
   return {
     allowRepair: switchView(), paused: !!g.paused, ...(g.broken ? { broken: true } : {}),
     policy: { value: p.policy, ...(p.problem ? { problem: p.problem } : {}) },
-    charts: instances().map(x => ({ chart: x.id, ...(x.scope !== "machine" ? { space: x.scope } : {}), repairs: repairsOf(x.id, g, p.policy, x.scope) })).filter(c => c.repairs.length),
+    charts: instances().map(x => ({ chart: x.id, ...(x.scope !== "machine" ? scopeFields(x.scope) : {}), repairs: repairsOf(x.id, g, p.policy, x.scope) })).filter(c => c.repairs.length),
     ledger: ledgerLines(50),
     inbox: inbox(ledgerLines(2000)),
   };
