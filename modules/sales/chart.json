@@ -2,7 +2,7 @@
   "$comment": "The sales member of a space: one agent, Milo, that finds companies that fit the offer in OpenStreetMap, reads their public site for signals and the person to write to, checks each address, writes a short first email and its follow-ups, sends the ones the owner keeps from the owner's own mailbox within a daily limit, and sorts the replies. Who was written to, who answered and who asked to stop are read from the runs of its flows on the machine, never from an agent's word.",
   "schema": "alta.chart/0.1",
   "id": "sales",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "kind": "agent",
   "title": {
     "en": "Sales",
@@ -83,7 +83,8 @@
         "data": [
           "messages"
         ],
-        "required": false
+        "required": false,
+        "signin": "mailbox"
       },
       {
         "id": "google",
@@ -139,7 +140,8 @@
     ]
   },
   "capabilities": [
-    "install"
+    "install",
+    "setup"
   ],
   "space": {
     "scope": "space",
@@ -166,6 +168,24 @@
         "fr": "Lit les réponses dans Gmail à 09:30 et 16:30 les jours de semaine, les trie et dit lesquelles attendent le propriétaire."
       },
       "default": true
+    }
+  },
+  "signins": {
+    "mailbox": {
+      "use": "flow.secret",
+      "args": {
+        "name": "SMTP_PASSWORD",
+        "label": "Email (SMTP)"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "SMTP_PASSWORD"
+      },
+      "optional": true,
+      "why": {
+        "en": "The app password of the sending address: with it the emails kept are sent; without it they are written and wait. The mail provider makes it in the account's security settings.",
+        "fr": "Le mot de passe d'application de l'adresse d'envoi : avec lui les emails gardés partent ; sans lui ils sont écrits et attendent. Le fournisseur de messagerie le crée dans les réglages de sécurité du compte."
+      }
     }
   },
   "agents": [

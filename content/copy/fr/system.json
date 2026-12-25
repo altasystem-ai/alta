@@ -70,6 +70,7 @@
  "system.check.transcription": "Les notes vocales sont transcrites sur cette machine",
  "system.check.browser": "Le navigateur de l'agent garde une session pour {site}",
  "system.check.embeddings": "Le modèle d'embeddings de {provider} est sur cette machine",
+ "system.check.flow-secret": "Un mot de passe ou une clé dont un flow a besoin est donné ({name})",
  "system.check.rerank": "Ce que la mémoire trouve est classé comme choisi ({provider})",
  "system.check.database": "La base de données répond",
  "system.check.database.feature": "La base de données répond, avec {feature}",

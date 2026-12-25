@@ -2,7 +2,7 @@
   "$comment": "The social media member of a space: one agent, Sacha, that publishes the videos the owner keeps on the accounts the owner keeps, each from the Android phone that holds it, through the engine's guards (RFC 0036): the apps of the step, a budget of acts, the captions the owner read, and the video put on the phone by the engine. Figures are read through the networks' APIs where they exist (read only), else on the phone's statistics screens with no text typed; the watch reads public sources only.",
   "schema": "alta.chart/0.1",
   "id": "social-media",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "kind": "agent",
   "title": {
     "en": "Social media",
@@ -55,7 +55,8 @@
           "identifiers",
           "usage"
         ],
-        "required": false
+        "required": false,
+        "signin": "instagram"
       },
       {
         "id": "youtube-analytics",
@@ -83,7 +84,8 @@
           "is": [
             true
           ]
-        }
+        },
+        "signin": "youtube-analytics"
       },
       {
         "id": "youtube-data",
@@ -109,7 +111,8 @@
           "is": [
             true
           ]
-        }
+        },
+        "signin": "youtube-data"
       },
       {
         "id": "tiktok-creative-center",
@@ -170,7 +173,8 @@
     ]
   },
   "capabilities": [
-    "install"
+    "install",
+    "setup"
   ],
   "space": {
     "scope": "space",
@@ -210,6 +214,68 @@
         "fr": "Lit des sources publiques seulement (recherche YouTube, comptes professionnels et hashtags Instagram, TikTok Creative Center), propose des accroches et des sujets, et demande au monteur ceux gardés."
       },
       "default": true
+    }
+  },
+  "signins": {
+    "instagram": {
+      "use": "flow.secret",
+      "args": {
+        "name": "INSTAGRAM_TOKEN",
+        "label": "Instagram"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "INSTAGRAM_TOKEN"
+      },
+      "optional": true,
+      "why": {
+        "en": "An access token of the Instagram business account, read only: the figures of the posts and the accounts watched.",
+        "fr": "Un jeton d'accès du compte professionnel Instagram, en lecture : les chiffres des posts et les comptes suivis."
+      }
+    },
+    "youtube-analytics": {
+      "use": "flow.secret",
+      "args": {
+        "name": "YOUTUBE_TOKEN",
+        "label": "YouTube Analytics"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "YOUTUBE_TOKEN"
+      },
+      "optional": true,
+      "why": {
+        "en": "An access token of the channel, read only: the figures of its videos.",
+        "fr": "Un jeton d'accès de la chaîne, en lecture : les chiffres de ses vidéos."
+      },
+      "when": {
+        "value": "performance",
+        "is": [
+          true
+        ]
+      }
+    },
+    "youtube-data": {
+      "use": "flow.secret",
+      "args": {
+        "name": "YOUTUBE_API_KEY",
+        "label": "YouTube Data API"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "YOUTUBE_API_KEY"
+      },
+      "optional": true,
+      "why": {
+        "en": "A key of the YouTube Data API: the public videos of the accounts watched.",
+        "fr": "Une clé de l'API YouTube Data : les vidéos publiques des comptes suivis."
+      },
+      "when": {
+        "value": "watch",
+        "is": [
+          true
+        ]
+      }
     }
   },
   "agents": [

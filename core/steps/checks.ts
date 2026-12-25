@@ -86,6 +86,8 @@ export const CHECK_TYPE_IDS = [
   "agent", "chart", "need", "runtime",
   // A flow is among the flows of the machine, approved as it is now (alta-flow-0.1 §7).
   "flow",
+  // A secret a flow's service names is set on this machine, its value never read out (RFC 0070).
+  "flow-secret",
   // An MCP server is registered in the runtime, on (alta-chart-0.1 §10a; alta-runtime §4).
   "mcp",
   // Voice notes are transcribed on this machine by the bound runtime (alta-runtime §4).
@@ -167,6 +169,7 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "project": return fx("The project's folder is missing, or is not a git work tree any more. Put it back where it was registered (or register it again),", "Le dossier du projet manque, ou n'est plus un dépôt git. Le remettre là où il a été enregistré (ou l'enregistrer à nouveau),");
     case "project-kit": return fx("The kit is not in place in the project's folder, or its files are not consistent. Run the step that installs it again,", "Le kit n'est pas en place dans le dossier du projet, ou ses fichiers ne sont pas cohérents. Relancer l'étape qui l'installe,");
     case "flow": return fx(`The flow ${name} is not on this machine, or its files changed since they were approved. Run the step that adds it again,`, `Le flow ${name} n'est pas sur cette machine, ou ses fichiers ont changé depuis leur approbation. Relancer l'étape qui l'ajoute,`);
+    case "flow-secret": return fx("This password or key is not given yet. Type it in its step above,", "Ce mot de passe ou cette clé n'est pas encore donné. Le taper dans son étape au-dessus,");
     case "database": return fx("The database does not answer, or does not let Alta in. Run the step that sets it up again,", "La base de données ne répond pas, ou ne laisse pas entrer Alta. Relancer l'étape qui la met en place,");
     case "agent": return fx(`The ${name} agent is not in the assistant yet. Run the step that creates it again,`, `L'agent ${name} n'est pas encore dans l'assistant. Relancer l'étape qui le crée,`);
     case "account": {
@@ -371,6 +374,7 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "chart" && c.adding !== undefined && (c.adding !== true || c.undone !== undefined)) p.push(`${at}: chart check takes adding: true, never with undone`);
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive" && c.state !== "linked"))) p.push(`${at}: runtime check needs a runtime id, and a state installed, alive or linked when given`);
+  if (c.type === "flow-secret" && !/^[A-Z][A-Z0-9_]{1,63}$/.test(String(c.name ?? ""))) p.push(`${at}: flow-secret check needs the name of the secret, as the flow's service names it (SMTP_PASSWORD)`);
   if (c.type === "rerank" && !(RERANK_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: rerank check needs provider ${RERANK_PROVIDERS.join(", ")}`);
   if (c.type === "embeddings" && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: embeddings check needs provider ${EMBEDDINGS_PROVIDERS.join(", ")}`);
   if (c.type === "database" && (!(DATABASE_PROVIDERS as readonly unknown[]).includes(c.provider)

@@ -157,6 +157,7 @@ export function signinTitle(use: string, args: Record<string, unknown>, id: stri
       if (args.services === "send") return t("Connect the Google account that sends the mail", "Brancher le compte Google qui envoie les mails");
       return t(`Connect the ${name(args.id)} account`, `Brancher le compte ${name(args.id)}`);
     case "tablet.pair": return args.device === "ipad" ? t("Set up the iPad", "Préparer l'iPad") : t(`Pair the ${name(args.device)}`, `Appairer la ${name(args.device)}`);
+    case "flow.secret": return t(`Give the password or key: ${String(args.label ?? id)}`, `Donner le mot de passe ou la clé : ${String(args.label ?? id)}`);
     case "channel.connect": return t(`Connect ${name(args.channel)}`, `Brancher ${name(args.channel)}`);
     case "channel.pair-approve": return t(`Link the phone to the ${name(args.channel)} bot`, `Relier le téléphone au bot ${name(args.channel)}`);
     case "signin.cli": {

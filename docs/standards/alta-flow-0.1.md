@@ -544,6 +544,7 @@ approvals.json                         the flows whose scripts the owner agreed 
                                        from the copy the machine serves; `add` of a folder approved as it is now keeps
                                        its yes for the machine's copy
 secrets.env                            NAME=value, 0600: the services' secrets when not in the environment
+                                       (written by hand, or by a chart's sign-in `flow.secret`)
 ```
 
 **The engine's own variables are never a secret of a flow.** A `secret` that starts with `ALTA_` or `INNGEST_` (the
