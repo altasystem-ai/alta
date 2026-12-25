@@ -75,6 +75,18 @@ const seenRefs = (): Record<string, number> => {
 };
 const writeSeen = (refs: Record<string, number>) => { try { localStorage.setItem(SEEN, JSON.stringify(refs)); } catch { /* no storage: asked from the first one again */ } };
 
+/**
+ * What the install showed last, by its chart, so that the screen opened again starts from there: its percentage, and the
+ * step that stopped on a choice (`settle`) with what it said. That step takes minutes to stop again: it is asked at
+ * once, never run again to ask the same. `run`: the step's run then; another one (another AI chosen) is run.
+ */
+interface Shown { chart: string; at: number; percent: number; open: boolean; stop?: Trouble & { run: string } }
+const SHOWN = "alta.setup.shown";
+const shownOf = (chart: string): Shown | undefined => {
+  try { const s = JSON.parse(localStorage.getItem(SHOWN) ?? "null") as Shown | null; return s?.chart === chart && typeof s.percent === "number" && Date.now() - s.at < DAY_MS ? s : undefined; } catch { return undefined; }
+};
+const writeShown = (s?: Shown) => { try { if (s) localStorage.setItem(SHOWN, JSON.stringify(s)); else localStorage.removeItem(SHOWN); } catch { /* no storage: the step is run again */ } };
+
 /** A step that asks yes or no (a boolean value of a chart): the two choices `true` and `false`. */
 const yesNo = (s: JourneyStep) => { const c = (s.def.choices ?? []) as Choice[]; return c.length === 2 && c.every(x => x.id === "true" || x.id === "false"); };
 
@@ -231,6 +243,16 @@ export class AltaSetup extends AltaElement {
     if (value === "0 0" || value === (this._journey?.get().save?.answers?.[this.networkKey] ?? "")) return;
     this._journey?.send({ type: "answer", key: this.networkKey, value });
   }
+  /** Kept as it is shown: the percentage, and the stop that waits for a choice. */
+  private keepShown() {
+    const t = this.trouble, step = this.step, stop = t?.settle && step && t.ref === refOfStep(step) ? { ...t, run: JSON.stringify(step.def.run ?? null) } : undefined;
+    const now = `${this.top} ${this.open} ${stop ? stop.ref : ""}`;
+    if (now === this.lastShown) return;
+    this.lastShown = now;
+    writeShown({ chart: this.shownKey, at: Date.now(), percent: this.top, open: this.open, ...(stop ? { stop } : {}) });
+  }
+  private get shownKey(): string { return this._shipped?.at(-1) ?? "guide"; }
+  private lastShown = "";
   private lastRest = "";
   /** Said when it changes, after the drawing that showed it. */
   private sayRest() {
@@ -291,7 +313,7 @@ export class AltaSetup extends AltaElement {
     this.offJourney?.(); this.offJourney = undefined;
     this._journey?.stop(); this._journey = undefined;
     this.stopStep(); clearTimeout(this.timer); clearInterval(this.clock); this.clock = undefined;
-    this.phase = "loading"; this.lastPhase = undefined; this.trouble = undefined; this.asking = undefined; this.tries.clear(); this.unproven.clear(); this.top = 0; this.open = false; this.time = installClock(); this.reading = false;
+    this.phase = "loading"; this.lastPhase = undefined; this.trouble = undefined; this.asking = undefined; this.tries.clear(); this.unproven.clear(); this.top = 0; this.lastShown = ""; this.open = false; this.time = installClock(); this.reading = false;
     this.settling = false; this.connecting = undefined; this.held = undefined; this.holding = undefined; this.passed.clear();
   }
   /** Added, and not confirmed yet. */
@@ -344,7 +366,7 @@ export class AltaSetup extends AltaElement {
     const seen = seenRefs(), unseen = (a: Asked) => (this._adding ? !(refOfStep(a.step) in seen) : a.step.state !== "done" && a.step.answer === undefined);
     const open = screens.findIndex(x => x.asks.some(a => a.shown && unseen(a)));
     if (open >= 0) { this.at = open; this.go("questions"); return; }
-    if (goesOn) { this.time = installClock(networkSeen(save[this.networkKey])); this.go("install"); this.drive(); return; }
+    if (goesOn) { this.time = installClock(networkSeen(save[this.networkKey])); this.go("install"); this.drive(true); return; }
     // Back in the middle: a sign-in still to make comes before the list.
     if (screens.length && this.pending()) { this.at = screens.length - 1; this.go("questions"); this.connect(); return; }
     this.go("review");
@@ -352,7 +374,7 @@ export class AltaSetup extends AltaElement {
   /** This account is the one to use, for this install. */
   private keep(ref: string) { this.passed.add(ref); writeKept({ ...keptRefs(), [ref]: Date.now() }); }
   private go(p: SetupPhase) {
-    if (p === "done") { this.setGoing("over"); this.keepNetwork(""); const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left);
+    if (p === "done") { this.setGoing("over"); writeShown(); this.keepNetwork(""); const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left);
       const seen = seenRefs(); for (const s of this.screens) for (const a of s.asks) delete seen[refOfStep(a.step)]; writeSeen(seen); }
     this.phase = p; this.problem = undefined; if (p === "questions") this.machineIdeas = undefined; this.focusTitle = p !== "start" && p !== "done" && this.lastPhase !== undefined;
     // The seconds before the next try are said as they pass.
@@ -624,8 +646,11 @@ export class AltaSetup extends AltaElement {
     }
   }
 
-  /** Does the next step of the guide: nothing while one goes, waits for its next try, or the journey is being read. */
-  private drive() {
+  /**
+   * Does the next step of the guide: nothing while one goes, waits for its next try, or the journey is being read.
+   * `again`: the screen was opened again on an install going, which starts from what it showed last.
+   */
+  private drive(again = false) {
     const g = this.guide, v = this.view;
     if (this.phase !== "install" || !g || !v || this.reading || this.run || this.signin || this.play || this.held || this.trouble || this.asking) return;
     // An account found connected that no question brought: shown before anything uses it.
@@ -637,6 +662,12 @@ export class AltaSetup extends AltaElement {
     const step = nextOf(g, v, this.rows, this.answers);
     this.step = step ?? undefined;
     if (!step) { this.go("done"); return; }
+    const shown = again ? shownOf(this.shownKey) : undefined;
+    if (shown?.open === this.open) this.top = shown.percent;
+    if (shown?.stop?.settle && shown.stop.ref === refOfStep(step) && shown.stop.run === JSON.stringify(step.def.run ?? null)) {
+      const { run: _run, ...stop } = shown.stop;
+      this.trouble = stop; this.need("question", step); this.requestRender(); return;
+    }
     this.keepNetwork(); this.startAhead();
     const ref = refOfStep(step);
     if (step.off) { this.fail(ref, this.t("setup.trouble.off"), false); return; }
@@ -1281,6 +1312,7 @@ export class AltaSetup extends AltaElement {
     const s = this.run?.get(), now = this.step ? this.rowOf(refOfStep(this.step)) : undefined;
     const { gone, left } = this.meter(this.counted);
     this.top = Math.max(this.top, Math.min(99, Math.round(gone * 100)));
+    this.keepShown();
     const head = this.node("meter", "div", "meter"), pct = this.node("percent", "span", "percent"), rest = this.node("left", "span", "left");
     this.text(pct, this.t("run.percent", { n: this.top })); this.text(rest, this.trouble ? "" : this.t(left > 1 ? "setup.left" : "setup.leftOne", { n: left }));
     this.kids(head, [pct, rest]);

@@ -9,6 +9,9 @@ import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { api, expect, openGame, openInRail, railNow, readCalls, resetSave, stepState, test, W } from "./fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 /** A refused request (400) is a console error of the browser: expected where a test provokes one. */
 const HOME = process.env.ALTA_E2E_WRITE_HOME!;
 const real = (errors: string[]) => errors.filter(e => !/Failed to load resource: the server responded with a status of 400/.test(e));

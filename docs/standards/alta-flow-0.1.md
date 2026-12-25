@@ -361,6 +361,7 @@ Read:  - <name>: <absolute path>  (files: <file>, <file>, … and <n> more)
 Write your results as files in these folders (create them): - <name>: <absolute path>
 Left out, because one of their steps failed (go on without them, and say so): - <item>: <why>      a `partial` join
 This step is done again. What was said about the earlier rounds: - round <n>, <instance>: <comment>
+This work was done again. What this step asked in the earlier rounds: - round <n>: <comment>      a step with `verdict`
 End your answer with one line of JSON: {"verdict":"yes"} … | {"note":"…"}
 When this work cannot or must not be done, do none of it and end with this line instead: {"refused":"why"}.
 ```

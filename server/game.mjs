@@ -174,7 +174,7 @@ export async function warm() {
  * charts merged in. Files only, no check: a plan of a step (routes/runs.mjs) never waits for a round of checks, each of
  * which may run the runtime's own program (slow on a busy machine).
  */
-export async function quests({ install = [] } = {}) {
+export async function quests({ install = [], remove = [] } = {}) {
   const w = await world();
   let g, gameSource;
   try {
@@ -190,12 +190,15 @@ export async function quests({ install = [] } = {}) {
   // unless it is asked (`install`). It is still the plan of its release: an upgrade, the CLI, a todo of the system
   // view ask for it and drive it, whatever installed the chart.
   const host = describeHost();
+  // `remove`: the uids of the remove quests asked before their removal is agreed to (nothing is marked by asking).
   // `install` names an instance as `<chart>` (the machine scope or `default`) or `<space>/<chart>`. A `from` quest
   // plays a chart of the machine scope or of `default` only: an instance of another space always has its install quest.
   const played = new Set(F.fromQuests(g).keys());
   // A project instance is `<space>/<chart>@<project>` (RFC 0029 §3).
   const keyOf = x => (x.options?.project ? `${x.options.space ?? "default"}/${x.chart.id}@${x.options.project}` : x.options?.space && x.options.space !== "default" ? `${x.options.space}/${x.chart.id}` : x.chart.id);
-  const charts = DEMO ? { list: [], have: {} } : { list: installedCharts(host).map(x => chartFragment(x, { install: keyOf(x) !== x.chart.id || !played.has(x.chart.id) || install.includes(keyOf(x)) })), have: installed() };
+  /** @param {any} x */
+  const removeUid = x => FC.chartQuestUid(x.chart.id, x.options?.space, "remove", "core", x.options?.project);
+  const charts = DEMO ? { list: [], have: {} } : { list: installedCharts(host).map(x => chartFragment({ ...x, removing: x.removing || remove.includes(removeUid(x)) }, { install: keyOf(x) !== x.chart.id || !played.has(x.chart.id) || install.includes(keyOf(x)) })), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
   // The install of a chart of the catalog a guide plays (`core.<chart>.install`, alta-onboarding-0.3 "A chart's
   // install"), served before its release, consent first; once installed, installedCharts above serves it.
@@ -242,7 +245,7 @@ export async function servesPlan(id, space0) {
 
 /** `only`: the uids of the quests whose checks are waited for; none: every check. */
 export async function game({ install = [], only = [] } = {}) {
-  const { w, g, gameSource, frags, charts } = await quests({ install });
+  const { w, g, gameSource, frags, charts } = await quests({ install, remove: only });
   const bridges = await readJson(BRIDGES);
   const seen = new Map(), asked = new Set();
   for (const b of g.branches ?? []) for (const q of b.quests ?? []) for (const st of q.steps ?? []) if (st.check && answeredBy(st.check.type) !== "renderer") {

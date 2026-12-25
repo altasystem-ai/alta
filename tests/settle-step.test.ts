@@ -29,7 +29,7 @@ beforeAll(async () => {
   mkdirSync(join(RELEASE, ".."), { recursive: true });
   writeFileSync(RELEASE, JSON.stringify({ chart: "alta-os", version: chart.version, revision: 1, digest: "x", values: {}, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine"), render: {},
     bindings: { mind: "local", channel: "inbox", embeddings: "ollama", rerank: "memory-order", database: "postgres-own" }, reason: "install" }));
-  writeFileSync(join(HOME, ".fake-local-slow"), "12");
+  writeFileSync(join(HOME, ".fake-local-slow"), "");
   s = await launchServer(["--allow-ask", "--allow-install", "--allow-setup"], { env: env as never });
 }, 60_000);
 afterAll(() => s?.stop());

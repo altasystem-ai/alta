@@ -539,9 +539,9 @@ export function createEngine(env) {
   /**
    * Starts the run of a plan. `wait`: resolve with the finished run (used by /api/ask).
    * @param {string} planId
-   * @param {{ agree?: boolean, executor?: string, wait?: boolean, secrets?: any, way?: string | null }} [opts]
+   * @param {{ agree?: boolean, executor?: string, wait?: boolean, secrets?: any, way?: string | null, agreed?: () => Promise<void> }} [opts]
    */
-  async function run(planId, { agree, executor, wait = false, secrets, way } = {}) {
+  async function run(planId, { agree, executor, wait = false, secrets, way, agreed } = {}) {
     const p = plans.get(String(planId));
     if (!p) throw err(404, "unknown plan");
     if (p.used) throw err(409, "plan already used");
@@ -555,6 +555,8 @@ export function createEngine(env) {
     // `way`: one of the ways the card offered (`ways`), when the player picked another than the first.
     if (way !== undefined && way !== null && !(typeof way === "string" && (p.ways ?? []).includes(way))) throw err(400, "bad way", { problems: ["way must be one the card offers"] });
     const info = executorInfo(p.id), ex = await load(info);
+    // `agreed`: what the caller writes with this agreement, once nothing here refuses the plan. It may refuse it itself.
+    await agreed?.();
     const targets = targetsOf(info, whereOf(ex, p.args), p.args);
     let h;
     while ((h = holder(targets, info, p.args)) && await gaveWay(h));

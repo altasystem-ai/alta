@@ -24,6 +24,7 @@ Exit 0 done, 1 refused, 2 usage or no such chart. System /usr/bin/python3 (3.9),
 import datetime
 import json
 import os
+import shlex
 import shutil
 import sys
 import time
@@ -101,7 +102,7 @@ class Chart:
         self.before = os.path.join(share, "preferences", *sub, ".before", cid + ".md")
         self.made = os.path.join(share, "output", *sub, cid)
         self.day = None
-        self.args = cid + (f" --space {self.named}" if self.named else "")
+        self.args = cid + (f" --space {self.named}" if self.named else "") + (f" --from {shlex.quote(folder)}" if folder else "")
         self.head, self.text, self.bad = O.split(read(self.path))
 
     def settled(self):

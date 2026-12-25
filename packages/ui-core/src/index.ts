@@ -90,6 +90,7 @@ export { documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kind
 export type { SpacesThreadsSource, ThreadLine, ThreadSide } from "./flows/spaces-threads";
 // The skills made on this machine (alta-skill-0.1): the list as a space sees it, the text of one.
 export { skillsSource, skillsSourceOver } from "./flows/skills";
+export { agentLabel } from "./flows/skills";
 export type { SkillAgent, SkillRevisionRow, SkillRow, SkillsSource } from "./flows/skills";
 // The dashboards the agents of a space made (alta-dashboard-0.1): the list, the frame that shows one.
 export { DASHBOARD_SANDBOX, dashboardFrameSrc, dashboardPlaces, dashboardsIn, dashboardsSource, dashboardsSourceOver } from "./flows/dashboards";

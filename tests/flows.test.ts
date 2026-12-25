@@ -125,6 +125,9 @@ describe("a run", () => {
     expect(run.steps["check@en"].state).toBe("waiting");
     expect(run.steps["translate@nl"].state).toBe("waiting");
     const msg = agentMessage(flow, run, "translate@en", "/runs/x", "Translate.");
+    // Who judged it is told what it asked, and nobody else is.
+    expect(agentMessage(flow, run, "check@en", "/runs/x", "Check.")).toContain("What this step asked in the earlier rounds:\n- round 1: the title is missing");
+    expect(msg).not.toContain("What this step asked");
     expect(msg).toContain("round 2");
     expect(msg).toContain("check@en: the title is missing");
     run = step(run, "translate@en", { ok: true });

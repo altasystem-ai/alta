@@ -2,7 +2,7 @@
   "$comment": "The owner's memory as a wiki: every conversation, recording, video, photo and note is kept as it came (raw/), read, and written into one page per idea, project, person, experience and book, with its path moment by moment and its sources. Three flows: import-sources (the import), answer-questions (the names the owner settles, asked once), compare-transcripts (which speech to text suits the owner's recordings). The folder ~/Alta Memory is the owner's: plain Markdown, readable without Alta.",
   "schema": "alta.chart/0.1",
   "id": "memory-wiki",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "kind": "agent",
   "title": { "en": "Memory wiki", "fr": "Wiki de la mémoire" },
   "summary": {
