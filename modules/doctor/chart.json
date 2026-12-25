@@ -1,30 +1,19 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "doctor",
+  "schema": "alta.chart/0.2",
+  "name": "doctor",
   "version": "0.1.2",
-  "changes": {
-    "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
-    "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
-  },
-  "kind": "agent",
-  "title": {
+  "displayName": {
     "en": "Doctor",
     "fr": "Docteur"
   },
-  "summary": {
+  "description": {
     "en": "An adviser in Chinese medicine, qigong, Ayurveda, acupuncture and herbs.",
     "fr": "Un conseiller en médecine chinoise, qigong, ayurveda, acupuncture et plantes."
   },
-  "why": {
-    "en": "The traditional medicines are vast and scattered. An agent that knows them answers questions, suggests practices that fit the person and the season, and says the known interactions of a plant with a treatment. It is not a physician: a serious sign goes to a physician, and a prescribed treatment is never changed.",
-    "fr": "Les médecines traditionnelles sont vastes et éparses. Un agent qui les connaît répond aux questions, propose des pratiques adaptées à la personne et à la saison, et signale les interactions connues d'une plante avec un traitement. Il n'est pas médecin : un signe sérieux va à un médecin, et un traitement prescrit n'est jamais modifié."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "LicenseRef-Proprietary",
-  "price": "free",
-  "origin": "alta",
-  "privacy": "personal",
-  "locality": "local-first",
   "keywords": [
     "health",
     "qigong",
@@ -33,51 +22,37 @@
     "acupuncture",
     "herbs"
   ],
-  "categories": [
-    "assistant"
-  ],
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
+  "agent": {
+    "instructions": [
+      "agents/doctor/SOUL.md",
+      "agents/doctor/IDENTITY.md",
+      "agents/doctor/AGENTS.md"
     ],
-    "hosted": "ok"
-  },
-  "resources": {
-    "cpu": 1,
-    "memory": "1Gi",
-    "disk": "1Gi"
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.1.0"
-      }
+    "description": {
+      "en": "Answers on the traditional medicines, suggests practices and says the known interactions.",
+      "fr": "Répond sur les médecines traditionnelles, propose des pratiques et signale les interactions connues."
+    },
+    "tools": [
+      "fs.write",
+      "fs.edit",
+      "web.search",
+      "web.fetch"
     ]
   },
-  "capabilities": [
-    "install"
-  ],
   "needs": {
-    "mind": {},
     "channel": {
       "features": [
         "reply"
       ]
     }
   },
-  "values": {
+  "questions": {
     "morning-note": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "A morning practice note",
         "fr": "Une note de pratique le matin"
       },
+      "type": "boolean",
       "hint": {
         "en": "One short practice for the day (qigong, breathing, a point, a routine), on the channel.",
         "fr": "Une courte pratique pour la journée (qigong, respiration, un point, une routine), sur le canal."
@@ -85,170 +60,95 @@
       "default": false
     },
     "hour": {
-      "kind": "time",
-      "label": {
+      "ask": {
         "en": "At what time?",
         "fr": "À quelle heure ?"
       },
+      "type": "time",
       "default": "07:00"
     }
   },
-  "plugins": {
-    "traditional-medicine": {}
-  },
-  "agents": [
-    {
-      "id": "doctor",
-      "name": {
-        "en": "Doctor",
-        "fr": "Docteur"
-      },
-      "summary": {
-        "en": "Answers on the traditional medicines, suggests practices and says the known interactions.",
-        "fr": "Répond sur les médecines traditionnelles, propose des pratiques et signale les interactions connues."
-      },
-      "role": "operator",
-      "files": [
-        "SOUL.md",
-        "IDENTITY.md",
-        "AGENTS.md"
-      ],
-      "plugins": [
-        "traditional-medicine"
-      ],
-      "model": "need:mind",
-      "channel": "need:channel",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
-            "fs.edit",
-            "web.search",
-            "web.fetch",
-            "channel.send"
-          ],
-          "deny": [
-            "shell.run",
-            "web.browse",
-            "secrets.use"
-          ]
-        },
-        "channels": [
-          "need:channel"
-        ]
-      },
-      "wake": [
-        "doctor-morning"
-      ],
-      "instance": [
-        "profile"
-      ]
-    }
-  ],
-  "automations": [
-    {
-      "key": "doctor-morning",
+  "automations": {
+    "morning": {
       "title": {
         "en": "Morning practice note",
         "fr": "Note de pratique du matin"
       },
-      "agent": "doctor",
       "schedule": {
         "daily": "$hour"
       },
-      "message": "automations/doctor-morning.message.md",
-      "spends": "model",
+      "prompt": {
+        "file": "automations/doctor-morning.message.md"
+      },
       "when": {
-        "value": "morning-note",
-        "is": [
-          true
-        ]
+        "morning-note": true
       }
     }
+  },
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": {
-        "agent": "doctor"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "resources": {
+        "cpu": 1,
+        "memory": "1Gi",
+        "disk": "1Gi"
       },
-      "requires": [
-        "need:mind",
-        "need:channel"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "doctor"
-        }
-      ]
-    },
-    {
-      "id": "morning",
-      "do": "automation.enable",
-      "args": {
-        "key": "doctor-morning"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "when": {
-        "value": "morning-note",
-        "is": [
-          true
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.1.0"
+          }
         ]
       },
-      "proof": [
-        {
-          "type": "automation",
-          "key": "doctor-morning",
-          "enabled": true
-        }
-      ]
-    }
-  ],
-  "proofs": {
-    "installed": [
-      {
-        "type": "agent",
-        "id": "doctor"
-      }
-    ],
-    "ready": [
-      {
-        "type": "agent",
-        "id": "doctor"
-      },
-      {
-        "type": "need",
-        "id": "channel"
-      }
-    ],
-    "alive": [
-      {
-        "id": "morning-sent",
-        "title": {
-          "en": "The morning note went out",
-          "fr": "La note du matin est partie"
-        },
-        "check": {
-          "type": "automation",
-          "key": "doctor-morning",
-          "ranWithinHours": 26
-        },
-        "every": "1h",
-        "when": {
-          "value": "morning-note",
-          "is": [
-            true
+      "agents": {
+        "doctor": {
+          "role": "operator",
+          "instance": [
+            "profile"
           ]
-        },
-        "part": "morning"
+        }
+      },
+      "proofs": {
+        "alive": [
+          {
+            "id": "morning-sent",
+            "title": {
+              "en": "The morning note went out",
+              "fr": "La note du matin est partie"
+            },
+            "check": {
+              "type": "automation",
+              "key": "doctor-morning",
+              "ranWithinHours": 26
+            },
+            "every": "1h",
+            "when": {
+              "value": "morning-note",
+              "is": [
+                true
+              ]
+            },
+            "part": "auto-morning"
+          }
+        ]
       }
-    ]
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "assistant"
+      ],
+      "why": {
+        "en": "The traditional medicines are vast and scattered. An agent that knows them answers questions, suggests practices that fit the person and the season, and says the known interactions of a plant with a treatment. It is not a physician: a serious sign goes to a physician, and a prescribed treatment is never changed.",
+        "fr": "Les médecines traditionnelles sont vastes et éparses. Un agent qui les connaît répond aux questions, propose des pratiques adaptées à la personne et à la saison, et signale les interactions connues d'une plante avec un traitement. Il n'est pas médecin : un signe sérieux va à un médecin, et un traitement prescrit n'est jamais modifié."
+      },
+      "changes": {
+        "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+        "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
+      }
+    }
   }
 }

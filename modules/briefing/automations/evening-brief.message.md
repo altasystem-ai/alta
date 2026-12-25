@@ -1,4 +1,4 @@
-Make today's evening brief for {{owner_display}}. Follow the skill `bedtime-briefing`.
+Make today's evening brief for {{owner}}. Follow the skill `bedtime-briefing`.
 
 1. Run `~/.local/bin/brief.py start bedtime` (exec, timeout 450). When it prints `ALREADY`, stop there: nothing to write,
    nothing to send.

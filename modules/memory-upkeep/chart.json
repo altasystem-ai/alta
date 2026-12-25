@@ -1,112 +1,117 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "memory-upkeep",
+  "schema": "alta.chart/0.2",
+  "name": "memory-upkeep",
   "version": "0.1.0",
-  "kind": "module",
-  "title": {
+  "displayName": {
     "en": "Memory upkeep",
     "fr": "Entretien de la mémoire"
   },
-  "summary": {
+  "description": {
     "en": "The background service that sorts and links what the memory holds, with a model on this machine (5.2 GB) when the memory works locally.",
     "fr": "Le service en arrière-plan qui trie et relie ce que contient la mémoire, avec un modèle sur cette machine (5,2 Go) quand la mémoire travaille en local."
   },
-  "why": {
-    "en": "The memory finds and remembers without it. With it, facts are drawn out of the pages and linked together.",
-    "fr": "La mémoire cherche et retient sans lui. Avec lui, les faits sont tirés des pages et reliés entre eux."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "categories": [
-    "assistant"
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "locality": "local",
-  "external": {
-    "services": [
-      {
-        "id": "ollama-registry",
-        "name": "Ollama and Alta's installer",
-        "purpose": {
-          "en": "Downloads the model once (5.2 GB), through Alta's installer; then everything runs on this machine.",
-          "fr": "Télécharge le modèle une fois (5,2 Go), par l'installateur d'Alta ; ensuite tout tourne sur cette machine."
-        },
-        "hosts": [
-          "registry.ollama.ai",
-          "ollama.com",
-          "brew.sh",
-          "formulae.brew.sh",
-          "ghcr.io",
-          "github.com",
-          "raw.githubusercontent.com",
-          "*.githubusercontent.com",
-          "swscan.apple.com",
-          "api.github.com",
-          "bun.sh",
-          "astral.sh",
-          "huggingface.co",
-          "*.huggingface.co"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          }
         ],
-        "phase": [
-          "install"
+        "notes": {
+          "macos": {
+            "en": "Installed by the engine (the part upkeep of alta-step): no script of the chart is run.",
+            "fr": "Installé par le moteur (la partie upkeep d'alta-step) : aucun script de la chart n'est lancé."
+          }
+        }
+      },
+      "external": {
+        "services": [
+          {
+            "id": "ollama-registry",
+            "name": "Ollama and Alta's installer",
+            "purpose": {
+              "en": "Downloads the model once (5.2 GB), through Alta's installer; then everything runs on this machine.",
+              "fr": "Télécharge le modèle une fois (5,2 Go), par l'installateur d'Alta ; ensuite tout tourne sur cette machine."
+            },
+            "hosts": [
+              "registry.ollama.ai",
+              "ollama.com",
+              "brew.sh",
+              "formulae.brew.sh",
+              "ghcr.io",
+              "github.com",
+              "raw.githubusercontent.com",
+              "*.githubusercontent.com",
+              "swscan.apple.com",
+              "api.github.com",
+              "bun.sh",
+              "astral.sh",
+              "huggingface.co",
+              "*.huggingface.co"
+            ],
+            "phase": [
+              "install"
+            ]
+          }
+        ]
+      },
+      "resources": {
+        "disk": "6Gi"
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.9.0"
+          }
+        ]
+      },
+      "parts": [
+        {
+          "id": "upkeep",
+          "title": {
+            "en": "The memory's upkeep",
+            "fr": "L'entretien de la mémoire"
+          },
+          "do": "setup.alta-apply",
+          "args": {
+            "part": "upkeep"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "part",
+              "id": "upkeep"
+            }
+          ]
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "part",
+            "id": "upkeep"
+          }
         ]
       }
-    ]
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      }
-    ],
-    "notes": {
-      "macos": {
-        "en": "Installed by the engine (the part upkeep of alta-step): no script of the chart is run.",
-        "fr": "Installé par le moteur (la partie upkeep d'alta-step) : aucun script de la chart n'est lancé."
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "assistant"
+      ],
+      "why": {
+        "en": "The memory finds and remembers without it. With it, facts are drawn out of the pages and linked together.",
+        "fr": "La mémoire cherche et retient sans lui. Avec lui, les faits sont tirés des pages et reliés entre eux."
       }
     }
-  },
-  "resources": {
-    "disk": "6Gi"
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.9.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "setup"
-  ],
-  "parts": [
-    {
-      "id": "upkeep",
-      "title": {
-        "en": "The memory's upkeep",
-        "fr": "L'entretien de la mémoire"
-      },
-      "do": "setup.alta-apply",
-      "args": {
-        "part": "upkeep"
-      },
-      "undo": "command",
-      "proof": [
-        {
-          "type": "part",
-          "id": "upkeep"
-        }
-      ]
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "part",
-        "id": "upkeep"
-      }
-    ]
   }
 }

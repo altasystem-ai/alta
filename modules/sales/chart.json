@@ -1,29 +1,19 @@
 {
-  "$comment": "The sales member of a space: one agent, Milo, that finds companies that fit the offer in OpenStreetMap, reads their public site for signals and the person to write to, checks each address, writes a short first email and its follow-ups, sends the ones the owner keeps from the owner's own mailbox within a daily limit, and sorts the replies. Who was written to, who answered and who asked to stop are read from the runs of its flows on the machine, never from an agent's word.",
-  "schema": "alta.chart/0.1",
-  "id": "sales",
+  "schema": "alta.chart/0.2",
+  "name": "sales",
   "version": "0.1.4",
-  "kind": "agent",
-  "title": {
+  "displayName": {
     "en": "Sales",
     "fr": "Ventes"
   },
-  "summary": {
+  "description": {
     "en": "A sales member of a workspace: finds companies that fit the offer, reads their public site for a reason to write and the right person, writes short personal emails and their follow-ups, sends them from the company's own mailbox, and sorts the replies into what needs the owner.",
     "fr": "Un membre ventes d'un espace de travail : trouve les entreprises qui correspondent à l'offre, lit leur site public pour une raison d'écrire et la bonne personne, écrit des emails courts et personnels et leurs relances, les envoie depuis la boîte de l'entreprise, et trie les réponses en ce qui attend le propriétaire."
   },
-  "why": {
-    "en": "New customers come from conversations started with the right companies at the right moment: a list built from open data, a reason to write read on each site, addresses checked before anything goes, a pace that keeps the mailbox healthy, and every reply sorted the same day.",
-    "fr": "Les nouveaux clients viennent de conversations ouvertes avec les bonnes entreprises au bon moment : une liste tirée de données ouvertes, une raison d'écrire lue sur chaque site, des adresses vérifiées avant tout envoi, un rythme qui garde la boîte en bonne santé, et chaque réponse triée le jour même."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "categories": [
-    "work",
-    "writing"
-  ],
   "keywords": [
     "sales",
     "prospecting",
@@ -32,137 +22,39 @@
     "leads",
     "openstreetmap"
   ],
-  "locality": "local-first",
-  "external": {
-    "services": [
-      {
-        "id": "openstreetmap",
-        "name": "OpenStreetMap (Overpass API)",
-        "purpose": {
-          "en": "Finds the companies of the kinds and the area the block targets names, with their public site, in OpenStreetMap's open data. Free, no account; one search a day.",
-          "fr": "Trouve les entreprises des types et de la zone que nomme le bloc targets, avec leur site public, dans les données ouvertes d'OpenStreetMap. Gratuit, sans compte ; une recherche par jour."
-        },
-        "homepage": "https://wiki.openstreetmap.org/wiki/Overpass_API",
-        "hosts": [
-          "overpass-api.de"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "none",
-        "data": [
-          "prompts"
-        ],
-        "required": false
-      },
-      {
-        "id": "mailbox",
-        "name": "The company's mailbox (SMTP)",
-        "purpose": {
-          "en": "Sends the emails the owner keeps from the company's own address, through its provider's SMTP server (Gmail, Microsoft 365, iCloud, Fastmail, OVHcloud, IONOS, Zoho, Infomaniak, Gandi). The address's app password is set once where the flows' secrets are kept.",
-          "fr": "Envoie les emails que le propriétaire garde depuis l'adresse de l'entreprise, par le serveur SMTP de son fournisseur (Gmail, Microsoft 365, iCloud, Fastmail, OVHcloud, IONOS, Zoho, Infomaniak, Gandi). Le mot de passe d'application de l'adresse se pose une fois là où sont gardés les secrets des flows."
-        },
-        "homepage": "https://support.google.com/mail/answer/185833",
-        "hosts": [
-          "smtp.gmail.com",
-          "smtp.office365.com",
-          "smtp.mail.me.com",
-          "smtp.fastmail.com",
-          "ssl0.ovh.net",
-          "smtp.ionos.fr",
-          "smtp.ionos.com",
-          "smtp.zoho.eu",
-          "smtp.zoho.com",
-          "mail.infomaniak.com",
-          "mail.gandi.net"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "messages"
-        ],
-        "required": false,
-        "signin": "mailbox"
-      },
-      {
-        "id": "google",
-        "name": "Gmail, read only",
-        "purpose": {
-          "en": "Reads the replies to the emails sent, through the machine's Google connection (the chart google), read only. Without it, replies are not sorted and follow-ups still stop for an address that asked.",
-          "fr": "Lit les réponses aux emails envoyés, par la connexion Google de la machine (le chart google), en lecture seule. Sans elle, les réponses ne sont pas triées et les relances s'arrêtent quand même pour une adresse qui l'a demandé."
-        },
-        "homepage": "https://developers.google.com/gmail/api",
-        "hosts": [
-          "gmail.googleapis.com",
-          "oauth2.googleapis.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [],
-        "required": false
-      }
-    ]
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
+  "agent": {
+    "instructions": [
+      "agents/sales/SOUL.md",
+      "agents/sales/IDENTITY.md",
+      "agents/sales/AGENTS.md"
     ],
-    "notes": {
-      "macos": {
-        "en": "Sending needs the company's address and an app password of its provider; reading the replies needs the chart google connected to the same Gmail address.",
-        "fr": "L'envoi demande l'adresse de l'entreprise et un mot de passe d'application de son fournisseur ; la lecture des réponses demande le chart google connecté à la même adresse Gmail."
-      },
-      "linux": {
-        "en": "Sending needs the company's address and an app password of its provider. Replies are read through the chart google, macOS only: on Linux they are not sorted.",
-        "fr": "L'envoi demande l'adresse de l'entreprise et un mot de passe d'application de son fournisseur. Les réponses sont lues par le chart google, macOS seulement : sous Linux elles ne sont pas triées."
-      }
-    }
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      },
-      {
-        "id": "flows-inngest",
-        "version": "^0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install",
-    "setup"
-  ],
-  "space": {
-    "scope": "space",
-    "requires": [
-      "lead"
+    "displayName": {
+      "en": "Milo",
+      "fr": "Milo"
+    },
+    "description": {
+      "en": "Finds the companies, reads their sites, writes the emails and the follow-ups, sorts the replies, and hands each result back as a document of the workspace.",
+      "fr": "Trouve les entreprises, lit leurs sites, écrit les emails et les relances, trie les réponses, et rend chaque résultat comme un document de l'espace de travail."
+    },
+    "tools": [
+      "fs.write",
+      "web.fetch"
     ]
   },
   "needs": {
-    "mind": {
+    "model": {
       "features": [
         "tools"
       ]
     }
   },
-  "values": {
+  "questions": {
     "replies": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "Replies: twice a day",
         "fr": "Réponses : deux fois par jour"
       },
+      "type": "boolean",
       "hint": {
         "en": "Reads the replies in Gmail at 09:30 and 16:30 on weekdays, sorts them and says which ones wait for the owner.",
         "fr": "Lit les réponses dans Gmail à 09:30 et 16:30 les jours de semaine, les trie et dit lesquelles attendent le propriétaire."
@@ -170,362 +62,376 @@
       "default": true
     }
   },
-  "signins": {
-    "mailbox": {
-      "use": "flow.secret",
-      "args": {
-        "name": "SMTP_PASSWORD",
-        "label": "Email (SMTP)"
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "$comment": "The sales member of a space: one agent, Milo, that finds companies that fit the offer in OpenStreetMap, reads their public site for signals and the person to write to, checks each address, writes a short first email and its follow-ups, sends the ones the owner keeps from the owner's own mailbox within a daily limit, and sorts the replies. Who was written to, who answered and who asked to stop are read from the runs of its flows on the machine, never from an agent's word.",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ],
+        "notes": {
+          "macos": {
+            "en": "Sending needs the company's address and an app password of its provider; reading the replies needs the chart google connected to the same Gmail address.",
+            "fr": "L'envoi demande l'adresse de l'entreprise et un mot de passe d'application de son fournisseur ; la lecture des réponses demande le chart google connecté à la même adresse Gmail."
+          },
+          "linux": {
+            "en": "Sending needs the company's address and an app password of its provider. Replies are read through the chart google, macOS only: on Linux they are not sorted.",
+            "fr": "L'envoi demande l'adresse de l'entreprise et un mot de passe d'application de son fournisseur. Les réponses sont lues par le chart google, macOS seulement : sous Linux elles ne sont pas triées."
+          }
+        }
       },
-      "proof": {
-        "type": "flow-secret",
-        "name": "SMTP_PASSWORD"
+      "external": {
+        "services": [
+          {
+            "id": "openstreetmap",
+            "name": "OpenStreetMap (Overpass API)",
+            "purpose": {
+              "en": "Finds the companies of the kinds and the area the block targets names, with their public site, in OpenStreetMap's open data. Free, no account; one search a day.",
+              "fr": "Trouve les entreprises des types et de la zone que nomme le bloc targets, avec leur site public, dans les données ouvertes d'OpenStreetMap. Gratuit, sans compte ; une recherche par jour."
+            },
+            "homepage": "https://wiki.openstreetmap.org/wiki/Overpass_API",
+            "hosts": [
+              "overpass-api.de"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "none",
+            "data": [
+              "prompts"
+            ],
+            "required": false
+          },
+          {
+            "id": "mailbox",
+            "name": "The company's mailbox (SMTP)",
+            "purpose": {
+              "en": "Sends the emails the owner keeps from the company's own address, through its provider's SMTP server (Gmail, Microsoft 365, iCloud, Fastmail, OVHcloud, IONOS, Zoho, Infomaniak, Gandi). The address's app password is set once where the flows' secrets are kept.",
+              "fr": "Envoie les emails que le propriétaire garde depuis l'adresse de l'entreprise, par le serveur SMTP de son fournisseur (Gmail, Microsoft 365, iCloud, Fastmail, OVHcloud, IONOS, Zoho, Infomaniak, Gandi). Le mot de passe d'application de l'adresse se pose une fois là où sont gardés les secrets des flows."
+            },
+            "homepage": "https://support.google.com/mail/answer/185833",
+            "hosts": [
+              "smtp.gmail.com",
+              "smtp.office365.com",
+              "smtp.mail.me.com",
+              "smtp.fastmail.com",
+              "ssl0.ovh.net",
+              "smtp.ionos.fr",
+              "smtp.ionos.com",
+              "smtp.zoho.eu",
+              "smtp.zoho.com",
+              "mail.infomaniak.com",
+              "mail.gandi.net"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "data": [
+              "messages"
+            ],
+            "required": false,
+            "signin": "mailbox"
+          },
+          {
+            "id": "google",
+            "name": "Gmail, read only",
+            "purpose": {
+              "en": "Reads the replies to the emails sent, through the machine's Google connection (the chart google), read only. Without it, replies are not sorted and follow-ups still stop for an address that asked.",
+              "fr": "Lit les réponses aux emails envoyés, par la connexion Google de la machine (le chart google), en lecture seule. Sans elle, les réponses ne sont pas triées et les relances s'arrêtent quand même pour une adresse qui l'a demandé."
+            },
+            "homepage": "https://developers.google.com/gmail/api",
+            "hosts": [
+              "gmail.googleapis.com",
+              "oauth2.googleapis.com"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "data": [],
+            "required": false
+          }
+        ]
       },
-      "optional": true,
-      "why": {
-        "en": "The app password of the sending address: with it the emails kept are sent; without it they are written and wait. The mail provider makes it in the account's security settings.",
-        "fr": "Le mot de passe d'application de l'adresse d'envoi : avec lui les emails gardés partent ; sans lui ils sont écrits et attendent. Le fournisseur de messagerie le crée dans les réglages de sécurité du compte."
-      }
-    }
-  },
-  "agents": [
-    {
-      "id": "sales",
-      "name": {
-        "en": "Milo",
-        "fr": "Milo"
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          },
+          {
+            "id": "flows-inngest",
+            "version": "^0.5.0"
+          }
+        ]
       },
-      "summary": {
-        "en": "Finds the companies, reads their sites, writes the emails and the follow-ups, sorts the replies, and hands each result back as a document of the workspace.",
-        "fr": "Trouve les entreprises, lit leurs sites, écrit les emails et les relances, trie les réponses, et rend chaque résultat comme un document de l'espace de travail."
+      "space": {
+        "scope": "space",
+        "requires": [
+          "lead"
+        ]
       },
-      "files": [
-        "SOUL.md",
-        "IDENTITY.md",
-        "AGENTS.md"
+      "signins": {
+        "mailbox": {
+          "use": "flow.secret",
+          "args": {
+            "name": "SMTP_PASSWORD",
+            "label": "Email (SMTP)"
+          },
+          "proof": {
+            "type": "flow-secret",
+            "name": "SMTP_PASSWORD"
+          },
+          "optional": true,
+          "why": {
+            "en": "The app password of the sending address: with it the emails kept are sent; without it they are written and wait. The mail provider makes it in the account's security settings.",
+            "fr": "Le mot de passe d'application de l'adresse d'envoi : avec lui les emails gardés partent ; sans lui ils sont écrits et attendent. Le fournisseur de messagerie le crée dans les réglages de sécurité du compte."
+          }
+        }
+      },
+      "knowledge": {
+        "reads": [
+          "offer",
+          "audience",
+          "positioning",
+          "goals",
+          "voice",
+          "material"
+        ],
+        "blocks": [
+          {
+            "id": "targets",
+            "scope": "chart",
+            "max": 2000,
+            "title": {
+              "en": "Who to write to",
+              "fr": "À qui écrire"
+            },
+            "hint": {
+              "en": "The kinds of companies (OpenStreetMap tags such as office=company, craft=carpenter, shop=bicycle, amenity=restaurant), the towns or regions, the size, the signals on a site that make a company worth writing to (hiring, a new shop, an old site, no online booking), the people to look for (role), and the companies never to write to.",
+              "fr": "Les types d'entreprises (étiquettes OpenStreetMap comme office=company, craft=carpenter, shop=bicycle, amenity=restaurant), les villes ou régions, la taille, les signaux sur un site qui rendent une entreprise intéressante (recrutement, nouvelle boutique, site ancien, pas de réservation en ligne), les personnes à chercher (fonction), et les entreprises à ne jamais contacter."
+            },
+            "ask": {
+              "en": "Which companies are the right customers, where are they, and what on their site says the moment is right?",
+              "fr": "Quelles entreprises sont les bons clients, où sont-elles, et qu'est-ce qui sur leur site dit que le moment est bon ?"
+            }
+          },
+          {
+            "id": "sender",
+            "scope": "chart",
+            "max": 1200,
+            "title": {
+              "en": "Sender",
+              "fr": "Expéditeur"
+            },
+            "hint": {
+              "en": "The name and the role that sign, the sending address and its SMTP server (smtp.gmail.com, smtp.office365.com…), the signature, the company's postal address, how many first emails a day (40 at most), and the language of the emails.",
+              "fr": "Le nom et la fonction qui signent, l'adresse d'envoi et son serveur SMTP (smtp.gmail.com, smtp.office365.com…), la signature, l'adresse postale de l'entreprise, combien de premiers emails par jour (40 au plus), et la langue des emails."
+            },
+            "ask": {
+              "en": "Who signs the emails, from which address, and how many a day?",
+              "fr": "Qui signe les emails, depuis quelle adresse, et combien par jour ?"
+            }
+          },
+          {
+            "id": "pitch",
+            "scope": "chart",
+            "max": 1500,
+            "title": {
+              "en": "The pitch",
+              "fr": "L'argumentaire"
+            },
+            "hint": {
+              "en": "The problem solved for these companies in one line, one proof (a customer, a figure), the step proposed (a 15-minute call, a sample, a visit), and the words to avoid.",
+              "fr": "Le problème résolu pour ces entreprises en une ligne, une preuve (un client, un chiffre), l'étape proposée (un appel de 15 minutes, un échantillon, une visite), et les mots à éviter."
+            },
+            "ask": {
+              "en": "What problem is solved for them, what proves it, and what is the next step proposed?",
+              "fr": "Quel problème est résolu pour elles, qu'est-ce qui le prouve, et quelle est l'étape suivante proposée ?"
+            }
+          }
+        ],
+        "writes": [
+          {
+            "kind": "week",
+            "fresh": "8d",
+            "title": {
+              "en": "Sales, the part of the week",
+              "fr": "Ventes, la part de la semaine"
+            }
+          },
+          {
+            "kind": "prospects",
+            "fresh": "7d",
+            "title": {
+              "en": "Companies found",
+              "fr": "Entreprises trouvées"
+            }
+          },
+          {
+            "kind": "replies",
+            "fresh": "2d",
+            "title": {
+              "en": "Replies",
+              "fr": "Réponses"
+            }
+          }
+        ]
+      },
+      "events": [
+        {
+          "name": "report.ready",
+          "title": {
+            "en": "The part of the week is written",
+            "fr": "La part de la semaine est écrite"
+          },
+          "needs": [
+            "week",
+            "file"
+          ]
+        },
+        {
+          "name": "emails.sent",
+          "title": {
+            "en": "Emails kept by the owner are sent",
+            "fr": "Les emails gardés par le propriétaire sont envoyés"
+          }
+        },
+        {
+          "name": "reply.waiting",
+          "title": {
+            "en": "A reply waits for the owner",
+            "fr": "Une réponse attend le propriétaire"
+          },
+          "needs": [
+            "file"
+          ]
+        }
       ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
+      "flows": [
+        "flows/outreach",
+        "flows/replies",
+        "flows/sales-week"
+      ],
+      "agents": {
+        "sales": {
+          "tools": [
             "knowledge.read",
             "knowledge.search",
             "knowledge.write",
             "knowledge.propose",
             "thread.open",
             "thread.read",
-            "mcp.alta.event_emit",
-            "web.fetch"
+            "mcp.alta.event_emit"
           ],
-          "deny": [
-            "shell.run",
-            "fs.edit",
-            "web.browse",
-            "web.search",
-            "channel.send",
-            "agent.send",
-            "media.make",
-            "secrets.use"
-          ]
-        }
-      },
-      "skills": [
-        "prospect-research",
-        "cold-email",
-        "replies",
-        "deliverability"
-      ],
-      "threads": {
-        "open": [
-          {
-            "role": "lead"
+          "threads": {
+            "open": [
+              {
+                "role": "lead"
+              }
+            ],
+            "limits": {
+              "turns": 6,
+              "perDay": 10,
+              "timeout": "1h"
+            }
           }
-        ],
-        "limits": {
-          "turns": 6,
-          "perDay": 10,
-          "timeout": "1h"
-        }
-      }
-    }
-  ],
-  "knowledge": {
-    "reads": [
-      "offer",
-      "audience",
-      "positioning",
-      "goals",
-      "voice",
-      "material"
-    ],
-    "blocks": [
-      {
-        "id": "targets",
-        "scope": "chart",
-        "max": 2000,
-        "title": {
-          "en": "Who to write to",
-          "fr": "À qui écrire"
-        },
-        "hint": {
-          "en": "The kinds of companies (OpenStreetMap tags such as office=company, craft=carpenter, shop=bicycle, amenity=restaurant), the towns or regions, the size, the signals on a site that make a company worth writing to (hiring, a new shop, an old site, no online booking), the people to look for (role), and the companies never to write to.",
-          "fr": "Les types d'entreprises (étiquettes OpenStreetMap comme office=company, craft=carpenter, shop=bicycle, amenity=restaurant), les villes ou régions, la taille, les signaux sur un site qui rendent une entreprise intéressante (recrutement, nouvelle boutique, site ancien, pas de réservation en ligne), les personnes à chercher (fonction), et les entreprises à ne jamais contacter."
-        },
-        "ask": {
-          "en": "Which companies are the right customers, where are they, and what on their site says the moment is right?",
-          "fr": "Quelles entreprises sont les bons clients, où sont-elles, et qu'est-ce qui sur leur site dit que le moment est bon ?"
         }
       },
-      {
-        "id": "sender",
-        "scope": "chart",
-        "max": 1200,
-        "title": {
-          "en": "Sender",
-          "fr": "Expéditeur"
+      "parts": [
+        {
+          "id": "flow-outreach",
+          "do": "flow.add",
+          "args": {
+            "flow": "outreach"
+          },
+          "requires": [
+            "agent-sales"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "outreach"
+            }
+          ],
+          "last": true
         },
-        "hint": {
-          "en": "The name and the role that sign, the sending address and its SMTP server (smtp.gmail.com, smtp.office365.com…), the signature, the company's postal address, how many first emails a day (40 at most), and the language of the emails.",
-          "fr": "Le nom et la fonction qui signent, l'adresse d'envoi et son serveur SMTP (smtp.gmail.com, smtp.office365.com…), la signature, l'adresse postale de l'entreprise, combien de premiers emails par jour (40 au plus), et la langue des emails."
+        {
+          "id": "flow-replies",
+          "do": "flow.add",
+          "args": {
+            "flow": "replies"
+          },
+          "requires": [
+            "agent-sales"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "replies"
+            }
+          ],
+          "when": {
+            "value": "replies",
+            "is": [
+              true
+            ]
+          },
+          "last": true
         },
-        "ask": {
-          "en": "Who signs the emails, from which address, and how many a day?",
-          "fr": "Qui signe les emails, depuis quelle adresse, et combien par jour ?"
+        {
+          "id": "flow-sales-week",
+          "do": "flow.add",
+          "args": {
+            "flow": "sales-week"
+          },
+          "requires": [
+            "agent-sales"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "sales-week"
+            }
+          ],
+          "last": true
         }
-      },
-      {
-        "id": "pitch",
-        "scope": "chart",
-        "max": 1500,
-        "title": {
-          "en": "The pitch",
-          "fr": "L'argumentaire"
-        },
-        "hint": {
-          "en": "The problem solved for these companies in one line, one proof (a customer, a figure), the step proposed (a 15-minute call, a sample, a visit), and the words to avoid.",
-          "fr": "Le problème résolu pour ces entreprises en une ligne, une preuve (un client, un chiffre), l'étape proposée (un appel de 15 minutes, un échantillon, une visite), et les mots à éviter."
-        },
-        "ask": {
-          "en": "What problem is solved for them, what proves it, and what is the next step proposed?",
-          "fr": "Quel problème est résolu pour elles, qu'est-ce qui le prouve, et quelle est l'étape suivante proposée ?"
-        }
-      }
-    ],
-    "writes": [
-      {
-        "kind": "week",
-        "fresh": "8d",
-        "title": {
-          "en": "Sales, the part of the week",
-          "fr": "Ventes, la part de la semaine"
-        }
-      },
-      {
-        "kind": "prospects",
-        "fresh": "7d",
-        "title": {
-          "en": "Companies found",
-          "fr": "Entreprises trouvées"
-        }
-      },
-      {
-        "kind": "replies",
-        "fresh": "2d",
-        "title": {
-          "en": "Replies",
-          "fr": "Réponses"
-        }
-      }
-    ]
-  },
-  "skills": [
-    {
-      "slug": "prospect-research",
-      "path": "skills/prospect-research",
-      "title": {
-        "en": "Reading a company's site for a reason to write",
-        "fr": "Lire le site d'une entreprise pour une raison d'écrire"
-      }
-    },
-    {
-      "slug": "cold-email",
-      "path": "skills/cold-email",
-      "title": {
-        "en": "A short first email and its follow-ups",
-        "fr": "Un premier email court et ses relances"
-      }
-    },
-    {
-      "slug": "replies",
-      "path": "skills/replies",
-      "title": {
-        "en": "Sorting the replies",
-        "fr": "Trier les réponses"
-      },
-      "when": {
-        "value": "replies",
-        "is": [
-          true
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "flow",
+            "id": "outreach"
+          },
+          {
+            "type": "flow",
+            "id": "sales-week"
+          }
         ]
       }
     },
-    {
-      "slug": "deliverability",
-      "path": "skills/deliverability",
-      "title": {
-        "en": "Keeping the mailbox healthy",
-        "fr": "Garder la boîte en bonne santé"
+    "ai.altasystem.store": {
+      "categories": [
+        "work",
+        "writing"
+      ],
+      "why": {
+        "en": "New customers come from conversations started with the right companies at the right moment: a list built from open data, a reason to write read on each site, addresses checked before anything goes, a pace that keeps the mailbox healthy, and every reply sorted the same day.",
+        "fr": "Les nouveaux clients viennent de conversations ouvertes avec les bonnes entreprises au bon moment : une liste tirée de données ouvertes, une raison d'écrire lue sur chaque site, des adresses vérifiées avant tout envoi, un rythme qui garde la boîte en bonne santé, et chaque réponse triée le jour même."
       }
     }
-  ],
-  "events": [
-    {
-      "name": "report.ready",
-      "title": {
-        "en": "The part of the week is written",
-        "fr": "La part de la semaine est écrite"
-      },
-      "needs": [
-        "week",
-        "file"
-      ]
-    },
-    {
-      "name": "emails.sent",
-      "title": {
-        "en": "Emails kept by the owner are sent",
-        "fr": "Les emails gardés par le propriétaire sont envoyés"
-      }
-    },
-    {
-      "name": "reply.waiting",
-      "title": {
-        "en": "A reply waits for the owner",
-        "fr": "Une réponse attend le propriétaire"
-      },
-      "needs": [
-        "file"
-      ]
-    }
-  ],
-  "flows": [
-    "flows/outreach",
-    "flows/replies",
-    "flows/sales-week"
-  ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": {
-        "agent": "sales"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "sales"
-        }
-      ]
-    },
-    {
-      "id": "flow-outreach",
-      "do": "flow.add",
-      "args": {
-        "flow": "outreach"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "outreach"
-        }
-      ]
-    },
-    {
-      "id": "flow-replies",
-      "do": "flow.add",
-      "args": {
-        "flow": "replies"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "replies"
-        }
-      ],
-      "when": {
-        "value": "replies",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "id": "flow-sales-week",
-      "do": "flow.add",
-      "args": {
-        "flow": "sales-week"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "sales-week"
-        }
-      ]
-    }
-  ],
-  "proofs": {
-    "installed": [
-      {
-        "type": "agent",
-        "id": "sales"
-      }
-    ],
-    "ready": [
-      {
-        "type": "agent",
-        "id": "sales"
-      },
-      {
-        "type": "flow",
-        "id": "outreach"
-      },
-      {
-        "type": "flow",
-        "id": "sales-week"
-      }
-    ],
-    "alive": [
-      {
-        "id": "sales-present",
-        "title": {
-          "en": "The agent sales is there",
-          "fr": "L'agent sales est là"
-        },
-        "check": {
-          "type": "agent",
-          "id": "sales"
-        },
-        "every": "1h",
-        "part": "agent"
-      }
-    ]
   }
 }

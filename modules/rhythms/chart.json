@@ -1,148 +1,149 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "rhythms",
+  "schema": "alta.chart/0.2",
+  "name": "rhythms",
   "version": "0.1.3",
-  "changes": {
-    "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
-    "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
-  },
-  "kind": "module",
-  "title": {
+  "displayName": {
     "en": "Rhythms",
     "fr": "Rythmes"
   },
-  "summary": {
+  "description": {
     "en": "Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.",
     "fr": "Des points d'entretien à dates fixes : planning, bilan, tableau de bord, rangement, revues trimestrielle et annuelle, proposés au propriétaire."
   },
-  "why": {
-    "en": "Planning, check-ins and reviews come at fixed dates, proposed when they are due.",
-    "fr": "Planification, points d'étape et bilans arrivent à dates fixes, proposés quand ils tombent."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "categories": [
-    "assistant",
-    "work"
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "icon": "icon.png",
-  "locality": "local",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      }
-    ],
-    "notes": {
-      "macos": {
-        "en": "Tested on macOS (Apple silicon) only. Linux candidate (stdlib Python, skills and one automation), never run there.",
-        "fr": "Testé sur macOS (Apple silicon) seulement. Candidat Linux (Python standard, des compétences et une automatisation), jamais lancé là."
-      }
-    }
-  },
-  "requires": {
-    "runtime": {
-      "openclaw": ">=2026.11.0"
-    },
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
-  ],
-  "plugins": {
-    "rhythms": {}
-  },
-  "package": {
-    "type": "alta-module",
-    "scripts": {
-      "macos": {
-        "install": "scripts/install.sh",
-        "check": "scripts/check.sh",
-        "checkArgs": [
-          "--no-selftest"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          }
         ],
-        "selftest": "tests/selftest.sh"
-      }
-    },
-    "module": {
-      "engine": ">=0.4.1, <0.6",
-      "workflows": {},
-      "packages": {},
-      "automations": {
-        "ritual": "Daemon · rhythm: hourly 08:15-21:15 local, alta-rhythm due --json (no model, no network); an agent turn only when a checkpoint is due, has not run and its skill is installed"
+        "notes": {
+          "macos": {
+            "en": "Tested on macOS (Apple silicon) only. Linux candidate (stdlib Python, skills and one automation), never run there.",
+            "fr": "Testé sur macOS (Apple silicon) seulement. Candidat Linux (Python standard, des compétences et une automatisation), jamais lancé là."
+          }
+        }
       },
       "requires": {
-        "bins": [
+        "runtime": {
+          "openclaw": ">=2026.11.0"
+        },
+        "charts": [
           {
-            "name": "python3",
-            "how": "macOS (Xcode command line tools), 3.9+; alta-rhythm is stdlib only"
+            "id": "alta-os",
+            "version": ">=0.5.0"
           }
-        ],
-        "engine": [
-          "alta-rhythm"
-        ],
-        "optional": [
-          {
-            "name": "openclaw",
-            "how": "OpenClaw CLI: the workshop skills dir and the Workboard the checkpoints write their cards to"
-          },
-          {
-            "name": "operator-act",
-            "how": "core agent Operator: Check-in reads `operator-act status`"
-          },
-          {
-            "name": "reviewer-act",
-            "how": "core agent Reviewer: Scorecard reads the Reviewer's reports"
-          },
-          {
-            "name": "decision-cache.py",
-            "how": "Engine: the Quarterly review lists the decisions due (`decision-cache.py due --within 100`)"
-          },
-          {
-            "name": "alta-improve",
-            "how": "Engine improve loop: Check-in reads its ledger"
-          }
-        ],
-        "paths": [
-          {
-            "name": "~/.local/share/rhythms/",
-            "how": "notes (<date>-<checkpoint>.md) and records.jsonl, written by the skills and alta-rhythm record"
-          }
-        ],
-        "accounts": []
+        ]
       },
-      "description": "Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard and Cleanup every ~29.5 days, a quarterly review and a yearly charter review. Each one reads the system, writes a note and proposes cards; it never acts alone."
-    }
-  },
-  "parts": [
-    {
-      "id": "install",
-      "do": "workflow.install",
-      "args": {
-        "id": "rhythms"
-      },
-      "undo": "command",
-      "proof": [
-        {
-          "type": "module",
-          "id": "rhythms"
+      "package": {
+        "type": "alta-module",
+        "scripts": {
+          "macos": {
+            "install": "scripts/install.sh",
+            "check": "scripts/check.sh",
+            "checkArgs": [
+              "--no-selftest"
+            ],
+            "selftest": "tests/selftest.sh"
+          }
+        },
+        "module": {
+          "engine": ">=0.4.1, <0.6",
+          "workflows": {},
+          "packages": {},
+          "automations": {
+            "ritual": "Daemon · rhythm: hourly 08:15-21:15 local, alta-rhythm due --json (no model, no network); an agent turn only when a checkpoint is due, has not run and its skill is installed"
+          },
+          "requires": {
+            "bins": [
+              {
+                "name": "python3",
+                "how": "macOS (Xcode command line tools), 3.9+; alta-rhythm is stdlib only"
+              }
+            ],
+            "engine": [
+              "alta-rhythm"
+            ],
+            "optional": [
+              {
+                "name": "openclaw",
+                "how": "OpenClaw CLI: the workshop skills dir and the Workboard the checkpoints write their cards to"
+              },
+              {
+                "name": "operator-act",
+                "how": "core agent Operator: Check-in reads `operator-act status`"
+              },
+              {
+                "name": "reviewer-act",
+                "how": "core agent Reviewer: Scorecard reads the Reviewer's reports"
+              },
+              {
+                "name": "decision-cache.py",
+                "how": "Engine: the Quarterly review lists the decisions due (`decision-cache.py due --within 100`)"
+              },
+              {
+                "name": "alta-improve",
+                "how": "Engine improve loop: Check-in reads its ledger"
+              }
+            ],
+            "paths": [
+              {
+                "name": "~/.local/share/rhythms/",
+                "how": "notes (<date>-<checkpoint>.md) and records.jsonl, written by the skills and alta-rhythm record"
+              }
+            ],
+            "accounts": []
+          },
+          "description": "Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard and Cleanup every ~29.5 days, a quarterly review and a yearly charter review. Each one reads the system, writes a note and proposes cards; it never acts alone."
         }
-      ]
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "module",
-        "id": "rhythms"
+      },
+      "parts": [
+        {
+          "id": "install",
+          "do": "workflow.install",
+          "args": {
+            "id": "rhythms"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "module",
+              "id": "rhythms"
+            }
+          ]
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "module",
+            "id": "rhythms"
+          }
+        ]
       }
-    ]
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "assistant",
+        "work"
+      ],
+      "why": {
+        "en": "Planning, check-ins and reviews come at fixed dates, proposed when they are due.",
+        "fr": "Planification, points d'étape et bilans arrivent à dates fixes, proposés quand ils tombent."
+      },
+      "changes": {
+        "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+        "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
+      }
+    }
   }
 }

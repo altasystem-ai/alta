@@ -1,176 +1,191 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "remarkable",
+  "schema": "alta.chart/0.2",
+  "name": "remarkable",
   "version": "0.3.6",
-  "changes": {
-    "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
-    "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
-  },
-  "kind": "module",
-  "connects": { "kind": "source", "directions": ["read", "send"] },
-  "title": {
+  "displayName": {
     "en": "reMarkable",
     "fr": "reMarkable"
   },
-  "summary": {
+  "description": {
     "en": "Pages sent to the tablet, and the ones written on it read back.",
     "fr": "Des pages envoyées sur la tablette, et celles écrites dessus relues."
   },
-  "why": {
-    "en": "Pages go to the reMarkable and handwritten notes come back, read by the agent.",
-    "fr": "Les pages partent sur la reMarkable et les notes manuscrites reviennent, lues par l'agent."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "categories": ["writing", "home"],
-  "icon": "icon.png",
-  "locality": "cloud",
-  "external": {
-    "services": [
-      {
-        "id": "remarkable-cloud",
-        "name": "reMarkable",
-        "purpose": {
-          "en": "Sends documents to the reMarkable and pulls the handwriting back, through its cloud.",
-          "fr": "Envoie des documents sur la reMarkable et récupère l'écriture, par son cloud."
-        },
-        "homepage": "https://my.remarkable.com",
-        "hosts": [
-          "my.remarkable.com",
-          "*.cloud.remarkable.com",
-          "*.cloud.remarkable.engineering"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "files",
-          "identifiers"
-        ]
-      }
-    ]
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      }
-    ],
-    "notes": {
-      "macos": {
-        "en": "Tested on macOS (Apple silicon) only. Needs the package remarkable and a paired rmapi.",
-        "fr": "Testé sur macOS (Apple silicon) seulement. Il faut les outils reMarkable et un rmapi appairé."
-      }
-    }
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install",
-    "setup"
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "signins": {
-    "remarkable": {
-      "use": "signin.cli",
-      "args": { "tool": "rmapi", "flow": "page-code", "hosts": "my.remarkable.com" },
-      "proof": { "type": "signin", "tool": "rmapi" },
-      
-      "why": {
-        "en": "Documents go to the reMarkable through the reMarkable cloud: the tablet is paired once with a one-time code from my.remarkable.com.",
-        "fr": "Les documents arrivent sur la reMarkable par le cloud reMarkable : la tablette est appairée une fois avec un code à usage unique de my.remarkable.com."
-      }
-    }
-  },
-  "plugins": {
-    "remarkable": {}
-  },
-  "package": {
-    "type": "alta-module",
-    "scripts": {
-      "macos": {
-        "install": "scripts/install.sh",
-        "check": "scripts/check.sh",
-        "selftest": "tests/selftest.sh"
-      }
-    },
-    "module": {
-      "engine": ">=0.1, <0.2",
-      "files": {
-        "night_writes": "remarkable-night-writes.sh"
-      },
-      "packages": {
-        "remarkable-tools": {
-          "version": ">=0.2, <0.3",
-          "via": "~/.local/bin/rm-*.py, rm-deliver (scripts/install.sh of the module remarkable-tools)"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          }
+        ],
+        "notes": {
+          "macos": {
+            "en": "Tested on macOS (Apple silicon) only. Needs the package remarkable and a paired rmapi.",
+            "fr": "Testé sur macOS (Apple silicon) seulement. Il faut les outils reMarkable et un rmapi appairé."
+          }
         }
       },
-      "workflows": {},
-      "automations": {
-        "watcher": "reMarkable watcher: rm-watch.py every 2 min, an agent turn per change applies overlays/remarkable/remarkable-rules.md",
-        "night_writes": "reMarkable night writes: 03:00, exec ~/.local/bin/remarkable-night-writes.sh"
+      "external": {
+        "services": [
+          {
+            "id": "remarkable-cloud",
+            "name": "reMarkable",
+            "purpose": {
+              "en": "Sends documents to the reMarkable and pulls the handwriting back, through its cloud.",
+              "fr": "Envoie des documents sur la reMarkable et récupère l'écriture, par son cloud."
+            },
+            "homepage": "https://my.remarkable.com",
+            "hosts": [
+              "my.remarkable.com",
+              "*.cloud.remarkable.com",
+              "*.cloud.remarkable.engineering"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "data": [
+              "files",
+              "identifiers"
+            ]
+          }
+        ]
       },
       "requires": {
-        "bins": [
+        "charts": [
           {
-            "name": "rmapi",
-            "how": "~/.local/bin/rmapi (ddvk fork), paired (package remarkable README)"
+            "id": "alta-os",
+            "version": ">=0.5.0"
           }
-        ],
-        "paths": [
-          {
-            "name": "~/.config/remarkable/config.json",
-            "how": "package remarkable config (mode 600); scripts/install.sh moves a ~/.config/alta/remarkable.json over"
+        ]
+      },
+      "signins": {
+        "remarkable": {
+          "use": "signin.cli",
+          "args": {
+            "tool": "rmapi",
+            "flow": "page-code",
+            "hosts": "my.remarkable.com"
           },
-          {
-            "name": "~/.local/share/rmc-venv",
-            "how": "python venv with rmc, rmscene, pymupdf (package remarkable README)"
+          "proof": {
+            "type": "signin",
+            "tool": "rmapi"
+          },
+          "why": {
+            "en": "Documents go to the reMarkable through the reMarkable cloud: the tablet is paired once with a one-time code from my.remarkable.com.",
+            "fr": "Les documents arrivent sur la reMarkable par le cloud reMarkable : la tablette est appairée une fois avec un code à usage unique de my.remarkable.com."
           }
-        ],
-        "devices": [
-          {
-            "name": "remarkable",
-            "how": "reMarkable tablet with cloud sync"
+        }
+      },
+      "package": {
+        "type": "alta-module",
+        "scripts": {
+          "macos": {
+            "install": "scripts/install.sh",
+            "check": "scripts/check.sh",
+            "selftest": "tests/selftest.sh"
           }
-        ],
-        "accounts": []
+        },
+        "module": {
+          "engine": ">=0.1, <0.2",
+          "files": {
+            "night_writes": "remarkable-night-writes.sh"
+          },
+          "packages": {
+            "remarkable-tools": {
+              "version": ">=0.2, <0.3",
+              "via": "~/.local/bin/rm-*.py, rm-deliver (scripts/install.sh of the module remarkable-tools)"
+            }
+          },
+          "workflows": {},
+          "automations": {
+            "watcher": "reMarkable watcher: rm-watch.py every 2 min, an agent turn per change applies overlays/remarkable/remarkable-rules.md",
+            "night_writes": "reMarkable night writes: 03:00, exec ~/.local/bin/remarkable-night-writes.sh"
+          },
+          "requires": {
+            "bins": [
+              {
+                "name": "rmapi",
+                "how": "~/.local/bin/rmapi (ddvk fork), paired (package remarkable README)"
+              }
+            ],
+            "paths": [
+              {
+                "name": "~/.config/remarkable/config.json",
+                "how": "package remarkable config (mode 600); scripts/install.sh moves a ~/.config/alta/remarkable.json over"
+              },
+              {
+                "name": "~/.local/share/rmc-venv",
+                "how": "python venv with rmc, rmscene, pymupdf (package remarkable README)"
+              }
+            ],
+            "devices": [
+              {
+                "name": "remarkable",
+                "how": "reMarkable tablet with cloud sync"
+              }
+            ],
+            "accounts": []
+          },
+          "description": "reMarkable in Alta: skills (send, pull, create, redraw), the watcher and night-writes automations, owner rules."
+        }
       },
-      "description": "reMarkable in Alta: skills (send, pull, create, redraw), the watcher and night-writes automations, owner rules."
-    }
-  },
-  "parts": [
-    {
-      "id": "install",
-      "do": "workflow.install",
-      "args": {
-        "id": "remarkable"
-      },
-      "undo": "command",
-      "proof": [
+      "parts": [
         {
-          "type": "module",
-          "id": "remarkable"
+          "id": "install",
+          "do": "workflow.install",
+          "args": {
+            "id": "remarkable"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "module",
+              "id": "remarkable"
+            }
+          ],
+          "requires": [
+            "signin:remarkable"
+          ]
         }
       ],
-      "requires": [
-        "signin:remarkable"
-      ]
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "module",
-        "id": "remarkable"
+      "proofs": {
+        "ready": [
+          {
+            "type": "module",
+            "id": "remarkable"
+          }
+        ]
       }
-    ]
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "writing",
+        "home"
+      ],
+      "why": {
+        "en": "Pages go to the reMarkable and handwritten notes come back, read by the agent.",
+        "fr": "Les pages partent sur la reMarkable et les notes manuscrites reviennent, lues par l'agent."
+      },
+      "changes": {
+        "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+        "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
+      },
+      "connects": {
+        "kind": "source",
+        "directions": [
+          "read",
+          "send"
+        ]
+      }
+    }
   }
 }

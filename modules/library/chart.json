@@ -1,389 +1,282 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "library",
+  "schema": "alta.chart/0.2",
+  "name": "library",
   "version": "0.2.11",
-  "changes": {
-    "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
-    "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
-  },
-  "kind": "module",
-  "title": {
+  "displayName": {
     "en": "Library",
     "fr": "Bibliothèque"
   },
-  "summary": {
+  "description": {
     "en": "Agents learn a subject, or what a person teaches: the sources are chosen, each one gets a reading note checked against it, and a skill is written from the notes.",
     "fr": "Les agents apprennent un sujet, ou ce qu'une personne enseigne : les sources sont choisies, chacune reçoit une fiche de lecture vérifiée, et un skill est écrit à partir des fiches."
   },
-  "why": {
-    "en": "A skill that rests on books, articles and talks, each point with the source it comes from, and that grows when more is read.",
-    "fr": "Un skill qui repose sur des livres, des articles et des conférences, chaque point avec la source dont il vient, et qui grandit quand d'autres sont lues."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "categories": [
-    "research"
-  ],
-  "locality": "cloud",
-  "external": {
-    "services": [
-      {
-        "id": "book-sources",
-        "name": "Public book sources",
-        "purpose": {
-          "en": "Searches a title and downloads a book that is in the public domain or under an open licence.",
-          "fr": "Cherche un titre et télécharge un livre du domaine public ou sous licence ouverte."
-        },
-        "homepage": "https://www.gutenberg.org",
-        "hosts": [
-          "gutendex.com",
-          "www.gutenberg.org",
-          "*.wikisource.org",
-          "ws-export.wmcloud.org",
-          "archive.org",
-          "*.archive.org",
-          "www.googleapis.com",
-          "directory.doabooks.org",
-          "iris.who.int",
-          "www.ncbi.nlm.nih.gov",
-          "eutils.ncbi.nlm.nih.gov",
-          "ftp.ncbi.nlm.nih.gov"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "none",
-        "data": [
-          "prompts"
-        ]
+  "agents": {
+    "librarian": {
+      "instructions": [
+        "agents/librarian/SOUL.md",
+        "agents/librarian/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Librarian",
+        "fr": "Bibliothécaire"
       },
-      {
-        "id": "pypi",
-        "name": "PyPI",
-        "purpose": {
-          "en": "Downloads three Python packages at install, when the machine's Python does not have them, then yt-dlp the first time a recording is chosen and the text recognition the first time a book is a scan.",
-          "fr": "Télécharge trois paquets Python à l'installation, quand le Python de la machine ne les a pas, puis yt-dlp la première fois qu'un enregistrement est choisi et la reconnaissance de texte la première fois qu'un livre est un scan."
-        },
-        "homepage": "https://pypi.org",
-        "hosts": [
-          "pypi.org",
-          "files.pythonhosted.org"
-        ],
-        "phase": [
-          "install",
-          "run"
-        ],
-        "account": "none",
-        "data": []
+      "description": {
+        "en": "Chooses the sources on a subject or a person, gathers what is public about each, joins the reading notes and writes the skill.",
+        "fr": "Choisit les sources sur un sujet ou une personne, réunit ce qui est public sur chacune, croise les fiches de lecture et écrit le skill."
       },
-      {
-        "id": "recordings",
-        "name": "Public recordings (YouTube, podcast pages)",
-        "purpose": {
-          "en": "Takes the sound of a public video or podcast episode that was chosen, to transcribe it on this machine; the sound is then deleted.",
-          "fr": "Prend le son d'une vidéo publique ou d'un épisode de podcast choisi, pour le transcrire sur cette machine ; le son est ensuite effacé."
-        },
-        "homepage": "https://www.youtube.com",
-        "hosts": [
-          "www.youtube.com",
-          "*.googlevideo.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "none",
-        "data": [
-          "prompts"
-        ]
-      }
-    ]
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      }
-    ],
-    "notes": {
-      "macos": {
-        "en": "Tested on macOS (Apple silicon). Needs Python 3.10 or later and the flows of Alta OS.",
-        "fr": "Testé sur macOS (Apple silicon). Il faut Python 3.10 ou plus récent et les flows d'Alta OS."
-      }
+      "plugins": [],
+      "tools": [
+        "fs.write",
+        "web.search",
+        "web.fetch"
+      ]
+    },
+    "library-reader": {
+      "instructions": [
+        "agents/library-reader/SOUL.md",
+        "agents/library-reader/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Reader",
+        "fr": "Lecteur"
+      },
+      "description": {
+        "en": "Reads one source whole and writes its reading note, with the place each claim comes from.",
+        "fr": "Lit une source en entier et écrit sa fiche de lecture, avec l'endroit dont vient chaque affirmation."
+      },
+      "plugins": [],
+      "tools": [
+        "fs.write"
+      ]
+    },
+    "library-reviewer": {
+      "instructions": [
+        "agents/library-reviewer/SOUL.md",
+        "agents/library-reviewer/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Reviewer",
+        "fr": "Relecteur"
+      },
+      "description": {
+        "en": "Checks a reading note against its source, and the skill against the notes, and says what to change.",
+        "fr": "Vérifie une fiche de lecture contre sa source, et le skill contre les fiches, et dit quoi changer."
+      },
+      "plugins": []
     }
   },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
-  ],
   "needs": {
-    "mind": {
+    "model": {
       "features": [
         "tools"
       ]
     }
   },
-  "agents": [
-    {
-      "id": "librarian",
-      "name": {
-        "en": "Librarian",
-        "fr": "Bibliothécaire"
-      },
-      "summary": {
-        "en": "Chooses the sources on a subject or a person, gathers what is public about each, joins the reading notes and writes the skill.",
-        "fr": "Choisit les sources sur un sujet ou une personne, réunit ce qui est public sur chacune, croise les fiches de lecture et écrit le skill."
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
-            "web.search",
-            "web.fetch"
-          ],
-          "deny": [
-            "shell.run",
-            "fs.edit",
-            "web.browse",
-            "channel.send",
-            "agent.send"
-          ]
-        }
-      }
-    },
-    {
-      "id": "library-reader",
-      "name": {
-        "en": "Reader",
-        "fr": "Lecteur"
-      },
-      "summary": {
-        "en": "Reads one source whole and writes its reading note, with the place each claim comes from.",
-        "fr": "Lit une source en entier et écrit sa fiche de lecture, avec l'endroit dont vient chaque affirmation."
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write"
-          ],
-          "deny": [
-            "shell.run",
-            "fs.edit",
-            "web.search",
-            "web.fetch",
-            "web.browse",
-            "channel.send",
-            "agent.send"
-          ]
-        }
-      }
-    },
-    {
-      "id": "library-reviewer",
-      "name": {
-        "en": "Reviewer",
-        "fr": "Relecteur"
-      },
-      "summary": {
-        "en": "Checks a reading note against its source, and the skill against the notes, and says what to change.",
-        "fr": "Vérifie une fiche de lecture contre sa source, et le skill contre les fiches, et dit quoi changer."
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read"
-          ],
-          "deny": [
-            "shell.run",
-            "fs.write",
-            "fs.edit",
-            "web.search",
-            "web.fetch",
-            "web.browse",
-            "channel.send",
-            "agent.send"
-          ]
-        }
-      }
-    }
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "plugins": {
-    "library": {}
-  },
-  "flows": [
-    "flows/learn-topic"
-  ],
-  "package": {
-    "type": "alta-module",
-    "scripts": {
-      "macos": {
-        "install": "scripts/install.sh",
-        "check": "scripts/check.sh",
-        "checkArgs": [
-          "--install-only"
-        ],
-        "selftest": "tests/selftest.sh"
-      }
-    },
-    "module": {
-      "engine": ">=0.1, <0.2",
-      "files": {},
-      "packages": {
-        "library-tools": {
-          "version": ">=0.3, <0.4",
-          "via": "~/.local/bin/alta-library, library-fetch (scripts/install.sh of the package library-tools)"
-        }
-      },
-      "workflows": {},
-      "requires": {
-        "bins": [
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "kind": "module",
+      "support": {
+        "platforms": [
           {
-            "name": "python3",
-            "how": "Python 3.10 or later"
+            "os": "macos"
           }
         ],
-        "paths": [],
-        "accounts": []
-      },
-      "description": "A flow that goes from a subject or a person to its sources, one checked reading note per source, and a skill kept in the library."
-    }
-  },
-  "parts": [
-    {
-      "id": "install",
-      "do": "workflow.install",
-      "args": {
-        "id": "library"
-      },
-      "undo": "command",
-      "proof": [
-        {
-          "type": "module",
-          "id": "library"
+        "notes": {
+          "macos": {
+            "en": "Tested on macOS (Apple silicon). Needs Python 3.10 or later and the flows of Alta OS.",
+            "fr": "Testé sur macOS (Apple silicon). Il faut Python 3.10 ou plus récent et les flows d'Alta OS."
+          }
         }
-      ]
-    },
-    {
-      "id": "librarian",
-      "do": "agent.create",
-      "args": {
-        "agent": "librarian"
       },
-      "requires": [
-        "need:mind",
-        "install"
+      "external": {
+        "services": [
+          {
+            "id": "book-sources",
+            "name": "Public book sources",
+            "purpose": {
+              "en": "Searches a title and downloads a book that is in the public domain or under an open licence.",
+              "fr": "Cherche un titre et télécharge un livre du domaine public ou sous licence ouverte."
+            },
+            "homepage": "https://www.gutenberg.org",
+            "hosts": [
+              "gutendex.com",
+              "www.gutenberg.org",
+              "*.wikisource.org",
+              "ws-export.wmcloud.org",
+              "archive.org",
+              "*.archive.org",
+              "www.googleapis.com",
+              "directory.doabooks.org",
+              "iris.who.int",
+              "www.ncbi.nlm.nih.gov",
+              "eutils.ncbi.nlm.nih.gov",
+              "ftp.ncbi.nlm.nih.gov"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "none",
+            "data": [
+              "prompts"
+            ]
+          },
+          {
+            "id": "pypi",
+            "name": "PyPI",
+            "purpose": {
+              "en": "Downloads three Python packages at install, when the machine's Python does not have them, then yt-dlp the first time a recording is chosen and the text recognition the first time a book is a scan.",
+              "fr": "Télécharge trois paquets Python à l'installation, quand le Python de la machine ne les a pas, puis yt-dlp la première fois qu'un enregistrement est choisi et la reconnaissance de texte la première fois qu'un livre est un scan."
+            },
+            "homepage": "https://pypi.org",
+            "hosts": [
+              "pypi.org",
+              "files.pythonhosted.org"
+            ],
+            "phase": [
+              "install",
+              "run"
+            ],
+            "account": "none",
+            "data": []
+          },
+          {
+            "id": "recordings",
+            "name": "Public recordings (YouTube, podcast pages)",
+            "purpose": {
+              "en": "Takes the sound of a public video or podcast episode that was chosen, to transcribe it on this machine; the sound is then deleted.",
+              "fr": "Prend le son d'une vidéo publique ou d'un épisode de podcast choisi, pour le transcrire sur cette machine ; le son est ensuite effacé."
+            },
+            "homepage": "https://www.youtube.com",
+            "hosts": [
+              "www.youtube.com",
+              "*.googlevideo.com"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "none",
+            "data": [
+              "prompts"
+            ]
+          }
+        ]
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          }
+        ]
+      },
+      "flows": [
+        "flows/learn-topic"
       ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "librarian"
+      "package": {
+        "type": "alta-module",
+        "scripts": {
+          "macos": {
+            "install": "scripts/install.sh",
+            "check": "scripts/check.sh",
+            "checkArgs": [
+              "--install-only"
+            ],
+            "selftest": "tests/selftest.sh"
+          }
+        },
+        "module": {
+          "engine": ">=0.1, <0.2",
+          "files": {},
+          "packages": {
+            "library-tools": {
+              "version": ">=0.3, <0.4",
+              "via": "~/.local/bin/alta-library, library-fetch (scripts/install.sh of the package library-tools)"
+            }
+          },
+          "workflows": {},
+          "requires": {
+            "bins": [
+              {
+                "name": "python3",
+                "how": "Python 3.10 or later"
+              }
+            ],
+            "paths": [],
+            "accounts": []
+          },
+          "description": "A flow that goes from a subject or a person to its sources, one checked reading note per source, and a skill kept in the library."
         }
-      ]
-    },
-    {
-      "id": "library-reader",
-      "do": "agent.create",
-      "args": {
-        "agent": "library-reader"
       },
-      "requires": [
-        "need:mind",
-        "install"
+      "parts": [
+        {
+          "id": "install",
+          "do": "workflow.install",
+          "args": {
+            "id": "library"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "module",
+              "id": "library"
+            }
+          ]
+        },
+        {
+          "id": "flow",
+          "do": "flow.add",
+          "args": {
+            "flow": "learn-topic"
+          },
+          "requires": [
+            "agent-librarian",
+            "agent-library-reader",
+            "agent-library-reviewer"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "learn-topic"
+            }
+          ],
+          "last": true
+        }
       ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "library-reader"
-        }
-      ]
+      "proofs": {
+        "ready": [
+          {
+            "type": "module",
+            "id": "library"
+          },
+          {
+            "type": "flow",
+            "id": "learn-topic"
+          }
+        ]
+      },
+      "locality": "cloud"
     },
-    {
-      "id": "library-reviewer",
-      "do": "agent.create",
-      "args": {
-        "agent": "library-reviewer"
-      },
-      "requires": [
-        "need:mind",
-        "install"
+    "ai.altasystem.store": {
+      "categories": [
+        "research"
       ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "library-reviewer"
-        }
-      ]
-    },
-    {
-      "id": "flow",
-      "do": "flow.add",
-      "args": {
-        "flow": "learn-topic"
+      "why": {
+        "en": "A skill that rests on books, articles and talks, each point with the source it comes from, and that grows when more is read.",
+        "fr": "Un skill qui repose sur des livres, des articles et des conférences, chaque point avec la source dont il vient, et qui grandit quand d'autres sont lues."
       },
-      "requires": [
-        "librarian",
-        "library-reader",
-        "library-reviewer"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "learn-topic"
-        }
-      ]
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "module",
-        "id": "library"
-      },
-      {
-        "type": "agent",
-        "id": "librarian"
-      },
-      {
-        "type": "agent",
-        "id": "library-reader"
-      },
-      {
-        "type": "agent",
-        "id": "library-reviewer"
-      },
-      {
-        "type": "flow",
-        "id": "learn-topic"
+      "changes": {
+        "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+        "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
       }
-    ]
+    }
   }
 }

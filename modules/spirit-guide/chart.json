@@ -1,28 +1,19 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "spirit-guide",
+  "schema": "alta.chart/0.2",
+  "name": "spirit-guide",
   "version": "0.1.5",
-  "changes": {
-    "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
-    "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
-  },
-  "kind": "agent",
-  "title": {
+  "displayName": {
     "en": "Spirit guide",
     "fr": "Guide spirituel"
   },
-  "summary": {
+  "description": {
     "en": "A guide to talk with about meditation, yoga, qigong and Joe Dispenza's work, which helps keep a daily practice and follows the cycles of the moon.",
     "fr": "Un guide avec qui parler de méditation, de yoga, de qigong et du travail de Joe Dispenza, qui aide à tenir une pratique quotidienne et suit les cycles de la lune."
   },
-  "why": {
-    "en": "A practice holds when someone asks about it each day: a short proposal in the morning, a moment to look back in the evening, and the new and full moons as landmarks.",
-    "fr": "Une pratique tient quand quelqu'un en reparle chaque jour : une courte proposition le matin, un moment pour regarder la journée le soir, et les nouvelles et pleines lunes comme repères."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
   "keywords": [
     "meditation",
     "yoga",
@@ -30,243 +21,143 @@
     "moon",
     "routine"
   ],
-  "categories": [
-    "assistant",
-    "home"
-  ],
-  "icon": "icon.png",
-  "locality": "local-first",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
+  "agent": {
+    "instructions": [
+      "agents/spirit-guide/SOUL.md",
+      "agents/spirit-guide/IDENTITY.md",
+      "agents/spirit-guide/AGENTS.md"
     ],
-    "hosted": "ok"
+    "description": {
+      "en": "Talks about the inner practices and keeps the daily routine alive, in step with the moon.",
+      "fr": "Parle des pratiques intérieures et fait vivre la routine quotidienne, au rythme de la lune."
+    }
   },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
-  ],
   "needs": {
-    "mind": {},
     "channel": {
       "optional": true
     }
   },
-  "values": {
+  "questions": {
     "morning": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "A practice proposed each morning",
         "fr": "Une pratique proposée chaque matin"
       },
+      "type": "boolean",
       "hint": {
         "en": "A few lines on the chosen channel: the practice of the day, and the moon when a new or full moon is near.",
         "fr": "Quelques lignes sur le canal choisi : la pratique du jour, et la lune quand une nouvelle ou une pleine lune approche."
       },
       "default": true,
-      "required": false
+      "optional": true
     },
     "morning-hour": {
-      "kind": "time",
-      "label": {
+      "ask": {
         "en": "Morning, at what time?",
         "fr": "Le matin, à quelle heure ?"
       },
+      "type": "time",
       "default": "07:00"
     },
     "evening": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "A look back each evening",
         "fr": "Un retour sur la journée chaque soir"
       },
+      "type": "boolean",
       "hint": {
         "en": "One question on the day's practice; the answer is kept to adjust the next days.",
         "fr": "Une question sur la pratique du jour ; la réponse est gardée pour ajuster les jours suivants."
       },
       "default": false,
-      "required": false
+      "optional": true
     },
     "evening-hour": {
-      "kind": "time",
-      "label": {
+      "ask": {
         "en": "Evening, at what time?",
         "fr": "Le soir, à quelle heure ?"
       },
+      "type": "time",
       "default": "21:30"
     }
   },
-  "plugins": {
-    "inner-practices": {}
-  },
-  "agents": [
-    {
-      "id": "spirit-guide",
-      "name": {
-        "en": "Spirit guide",
-        "fr": "Guide spirituel"
-      },
-      "emoji": "🌙",
-      "summary": {
-        "en": "Talks about the inner practices and keeps the daily routine alive, in step with the moon.",
-        "fr": "Parle des pratiques intérieures et fait vivre la routine quotidienne, au rythme de la lune."
-      },
-      "files": [
-        "SOUL.md",
-        "IDENTITY.md",
-        "AGENTS.md"
-      ],
-      "plugins": [
-        "inner-practices"
-      ],
-      "model": "need:mind",
-      "channel": "need:channel",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "channel.send",
-            "memory.use",
-            "skills.read"
-          ],
-          "deny": [
-            "fs.write",
-            "fs.edit",
-            "shell.run",
-            "web.browse"
-          ]
-        },
-        "channels": [
-          "need:channel"
-        ]
-      },
-      "wake": [
-        "spirit-morning",
-        "spirit-evening"
-      ]
-    }
-  ],
-  "automations": [
-    {
-      "key": "spirit-morning",
+  "automations": {
+    "spirit-morning": {
       "title": {
         "en": "Morning practice",
         "fr": "Pratique du matin"
       },
-      "agent": "spirit-guide",
       "schedule": {
         "daily": "$morning-hour"
       },
-      "message": "automations/spirit-morning.message.md",
-      "spends": "model"
+      "prompt": {
+        "file": "automations/spirit-morning.message.md"
+      },
+      "when": {
+        "morning": true
+      }
     },
-    {
-      "key": "spirit-evening",
+    "spirit-evening": {
       "title": {
         "en": "Evening look back",
         "fr": "Retour du soir"
       },
-      "agent": "spirit-guide",
       "schedule": {
         "daily": "$evening-hour"
       },
-      "message": "automations/spirit-evening.message.md",
-      "spends": "model"
-    }
-  ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": {
-        "agent": "spirit-guide"
+      "prompt": {
+        "file": "automations/spirit-evening.message.md"
       },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "spirit-guide"
-        }
-      ]
-    },
-    {
-      "id": "morning",
-      "do": "automation.enable",
-      "args": {
-        "key": "spirit-morning"
-      },
-      "requires": [
-        "agent",
-        "need:channel"
-      ],
       "when": {
-        "value": "morning",
-        "is": [
-          true
+        "evening": true
+      }
+    }
+  },
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          }
         ]
       },
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "automation",
-          "key": "spirit-morning",
-          "enabled": true
+      "agents": {
+        "spirit-guide": {
+          "tools": [
+            "memory.use",
+            "skills.read"
+          ],
+          "emoji": "🌙"
         }
-      ]
+      },
+      "automations": {
+        "spirit-morning": {
+          "key": "spirit-morning"
+        },
+        "spirit-evening": {
+          "key": "spirit-evening"
+        }
+      }
     },
-    {
-      "id": "evening",
-      "do": "automation.enable",
-      "args": {
-        "key": "spirit-evening"
-      },
-      "requires": [
-        "agent",
-        "need:channel"
+    "ai.altasystem.store": {
+      "categories": [
+        "assistant",
+        "home"
       ],
-      "when": {
-        "value": "evening",
-        "is": [
-          true
-        ]
+      "why": {
+        "en": "A practice holds when someone asks about it each day: a short proposal in the morning, a moment to look back in the evening, and the new and full moons as landmarks.",
+        "fr": "Une pratique tient quand quelqu'un en reparle chaque jour : une courte proposition le matin, un moment pour regarder la journée le soir, et les nouvelles et pleines lunes comme repères."
       },
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "automation",
-          "key": "spirit-evening",
-          "enabled": true
-        }
-      ]
+      "changes": {
+        "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+        "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
+      }
     }
-  ],
-  "proofs": {
-    "installed": [
-      {
-        "type": "agent",
-        "id": "spirit-guide"
-      }
-    ],
-    "ready": [
-      {
-        "type": "agent",
-        "id": "spirit-guide"
-      }
-    ]
   }
 }

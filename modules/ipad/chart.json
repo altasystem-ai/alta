@@ -1,158 +1,167 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "ipad",
+  "schema": "alta.chart/0.2",
+  "name": "ipad",
   "version": "0.2.6",
-  "kind": "module",
-  "connects": { "kind": "source", "directions": ["send"] },
-  "title": {
+  "displayName": {
     "en": "iPad delivery",
     "fr": "Envoi vers l'iPad"
   },
-  "summary": {
+  "description": {
     "en": "Pages sent to the iPad through iCloud Drive, and the ones annotated with the Apple Pencil read back.",
     "fr": "Des pages envoyées sur l'iPad par iCloud Drive, et celles annotées à l'Apple Pencil relues."
   },
-  "why": {
-    "en": "Documents reach the iPad as PDFs, and what is written on them with the Apple Pencil comes back.",
-    "fr": "Les documents arrivent sur l'iPad en PDF, et ce qui y est écrit à l'Apple Pencil revient."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "categories": [
-    "writing",
-    "home"
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "icon": "icon.png",
-  "locality": "cloud",
-  "external": {
-    "services": [
-      {
-        "id": "icloud",
-        "name": "iCloud Drive",
-        "purpose": {
-          "en": "Carries the PDFs to the iPad and the annotated ones back.",
-          "fr": "Porte les PDF sur l'iPad et ramène ceux qui ont été annotés."
-        },
-        "hosts": [
-          "*.icloud.com"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          }
         ],
-        "phase": [
-          "run"
+        "needs": [
+          "local-device"
         ],
-        "account": "free",
-        "data": [
-          "files"
-        ]
-      }
-    ]
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      }
-    ],
-    "needs": [
-      "local-device"
-    ],
-    "notes": {
-      "macos": {
-        "en": "Delivers through iCloud Drive (~/Library/Mobile Documents): macOS only by design.",
-        "fr": "Passe par iCloud Drive (~/Library/Mobile Documents) : macOS seulement, par conception."
-      }
-    }
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
-  ],
-  "package": {
-    "type": "alta-module",
-    "scripts": {
-      "macos": {
-        "install": "scripts/install.sh",
-        "check": "scripts/check.sh",
-        "selftest": "tests/selftest.sh"
-      }
-    },
-    "module": {
-      "engine": ">=0.1, <0.2",
-      "workflows": {},
-      "packages": {},
-      "files": {
-        "deliver": "ipad-deliver"
+        "notes": {
+          "macos": {
+            "en": "Delivers through iCloud Drive (~/Library/Mobile Documents): macOS only by design.",
+            "fr": "Passe par iCloud Drive (~/Library/Mobile Documents) : macOS seulement, par conception."
+          }
+        }
       },
-      "provides": {
-        "deliver": 1
+      "external": {
+        "services": [
+          {
+            "id": "icloud",
+            "name": "iCloud Drive",
+            "purpose": {
+              "en": "Carries the PDFs to the iPad and the annotated ones back.",
+              "fr": "Porte les PDF sur l'iPad et ramène ceux qui ont été annotés."
+            },
+            "hosts": [
+              "*.icloud.com"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "data": [
+              "files"
+            ]
+          }
+        ]
       },
       "requires": {
-        "devices": [
+        "charts": [
           {
-            "name": "ipad",
-            "how": "signed in to the same iCloud account; Files app, Markup"
-          }
-        ],
-        "accounts": [
-          {
-            "name": "icloud-drive",
-            "how": "System Settings > Apple Account > iCloud > iCloud Drive on"
-          }
-        ],
-        "bins": [
-          {
-            "name": "/usr/bin/brctl",
-            "how": "macOS (pull of evicted files); pymupdf in ~/.local/share/rmc-venv for the page diff, optional"
+            "id": "alta-os",
+            "version": ">=0.5.0"
           }
         ]
       },
-      "description": "Deliver PDFs to iCloud Drive/<folder> for the iPad (Files, Markup) and pull the annotated pages back."
-    }
-  },
-  "parts": [
-    {
-      "id": "install",
-      "do": "workflow.install",
-      "args": {
-        "id": "ipad"
-      },
-      "undo": "command",
-      "proof": [
-        {
-          "type": "module",
-          "id": "ipad"
+      "package": {
+        "type": "alta-module",
+        "scripts": {
+          "macos": {
+            "install": "scripts/install.sh",
+            "check": "scripts/check.sh",
+            "selftest": "tests/selftest.sh"
+          }
+        },
+        "module": {
+          "engine": ">=0.1, <0.2",
+          "workflows": {},
+          "packages": {},
+          "files": {
+            "deliver": "ipad-deliver"
+          },
+          "provides": {
+            "deliver": 1
+          },
+          "requires": {
+            "devices": [
+              {
+                "name": "ipad",
+                "how": "signed in to the same iCloud account; Files app, Markup"
+              }
+            ],
+            "accounts": [
+              {
+                "name": "icloud-drive",
+                "how": "System Settings > Apple Account > iCloud > iCloud Drive on"
+              }
+            ],
+            "bins": [
+              {
+                "name": "/usr/bin/brctl",
+                "how": "macOS (pull of evicted files); pymupdf in ~/.local/share/rmc-venv for the page diff, optional"
+              }
+            ]
+          },
+          "description": "Deliver PDFs to iCloud Drive/<folder> for the iPad (Files, Markup) and pull the annotated pages back."
         }
-      ]
+      },
+      "parts": [
+        {
+          "id": "install",
+          "do": "workflow.install",
+          "args": {
+            "id": "ipad"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "module",
+              "id": "ipad"
+            }
+          ]
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "module",
+            "id": "ipad"
+          }
+        ],
+        "alive": [
+          {
+            "id": "icloud-drive",
+            "title": {
+              "en": "iCloud Drive is on for this Mac (System Settings, Apple Account, iCloud)",
+              "fr": "iCloud Drive est activé sur ce Mac (Réglages Système, compte Apple, iCloud)"
+            },
+            "check": {
+              "type": "file",
+              "path": "~/Library/Mobile Documents/com~apple~CloudDocs"
+            },
+            "every": "1h"
+          }
+        ]
+      }
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "writing",
+        "home"
+      ],
+      "why": {
+        "en": "Documents reach the iPad as PDFs, and what is written on them with the Apple Pencil comes back.",
+        "fr": "Les documents arrivent sur l'iPad en PDF, et ce qui y est écrit à l'Apple Pencil revient."
+      },
+      "connects": {
+        "kind": "source",
+        "directions": [
+          "send"
+        ]
+      }
     }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "module",
-        "id": "ipad"
-      }
-    ],
-    "alive": [
-      {
-        "id": "icloud-drive",
-        "title": {
-          "en": "iCloud Drive is on for this Mac (System Settings, Apple Account, iCloud)",
-          "fr": "iCloud Drive est activé sur ce Mac (Réglages Système, compte Apple, iCloud)"
-        },
-        "check": {
-          "type": "file",
-          "path": "~/Library/Mobile Documents/com~apple~CloudDocs"
-        },
-        "every": "1h"
-      }
-    ]
   }
 }
