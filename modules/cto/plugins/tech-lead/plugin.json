@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tech-lead",
+  "version": "1.0.0",
+  "description": "Keeps the decisions that cross several software projects in numbered records, and writes the request each project's development team works from.",
+  "author": {
+    "name": "Alta System"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "tech-decision": {
+          "title": {
+            "en": "A decision across projects",
+            "fr": "Une décision entre projets"
+          }
+        },
+        "team-request": {
+          "title": {
+            "en": "A request for a project's team",
+            "fr": "Une demande pour l'équipe d'un projet"
+          }
+        }
+      }
+    }
+  }
+}
