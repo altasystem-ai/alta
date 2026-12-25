@@ -115,6 +115,8 @@ interface AutomationRow {
   project?: { id: string; title: string };
   chart?: string;
   mine: boolean;
+  /** Why the engine paused it, while it is off: the AI of the machine is too slow to do it and to answer. */
+  paused?: "slow-ai";
 }
 ```
 

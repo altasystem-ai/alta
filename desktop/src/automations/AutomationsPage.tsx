@@ -119,6 +119,7 @@ function Lists({ lang, source, space, week }: { lang: Lang; source: ReturnType<t
         {!week && page && ([["look", groups.look], ["on", groups.on], ["off", groups.off]] as const).filter(([, rows]) => rows.length > 0).map(([name, rows]) => (
           <section key={name} className="sessions-group" data-group={name}>
             <h2 className="sessions-group-title">{t(lang, `group.${name}` as const)}<span>{rows.length}</span></h2>
+            {rows.some(r => r.paused) && <p className="spaces-muted" data-part="paused">{t(lang, "paused.slow-ai.all")}</p>}
             <Rows rows={rows} lang={lang} now={now} zone={page.zone} source={source} onRefused={setRefused} />
           </section>
         ))}

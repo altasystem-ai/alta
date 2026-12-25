@@ -66,6 +66,7 @@ export function Rows({ rows, lang, now, zone, source, onRefused, project = true 
           <span role="cell" className="automations-title">
             <a href={automationsHash({ view: "one", id: r.id })}>{r.title}</a>
             {!r.mine && <span className="automation-tag" title={r.chart ? t(lang, "chart.note", { chart: r.chart }) : t(lang, "system.note")}>{r.chart ? t(lang, "chart", { chart: r.chart }) : t(lang, "system")}</span>}
+            {r.paused && <span className="automation-tag" data-part="paused" title={t(lang, `paused.${r.paused}` as const)}>{t(lang, `paused.${r.paused}.tag` as const)}</span>}
           </span>
           <span role="cell">{whenWords(r.when, lang, zone)}</span>
           <span role="cell" className="automations-agent"><Avatar name={textIn(r.agent.title, lang)} size={18} /><span>{textIn(r.agent.title, lang)}</span></span>

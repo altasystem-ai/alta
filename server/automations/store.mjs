@@ -138,6 +138,14 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
     return typeof chart === "string" ? { chart } : a.fixed || a.key.startsWith("alta:") ? {} : null;
   }
 
+  /** The keys of the engine's automations it paused because the AI of the machine is too slow (engine/lib/alta_own_work.py). */
+  function slowKeys() {
+    try {
+      const d = JSON.parse(readFileSync(join(home, ".local/state/alta/bootstrap/paused-automations.json"), "utf8"));
+      return d?.reason === "slow-ai" && Array.isArray(d.keys) ? d.keys : [];
+    } catch { return []; }   // no file: nothing paused
+  }
+
   /** The row of a runtime's automation; null when its agent is nobody's this server can name. */
   function rowOf(rt, a, dir, kept) {
     const who = dir.of(a.agent ?? "main");
@@ -153,6 +161,7 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
       ...(project ? { project: { id: project.id, title: project.title } } : {}),
       ...(made?.chart ? { chart: made.chart } : {}),
       mine: !made,
+      ...(a.state === "off" && slowKeys().includes(a.key) ? { paused: "slow-ai" } : {}),
     };
   }
 

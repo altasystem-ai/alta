@@ -2,7 +2,8 @@
 // automations take the text of the new version, through the engine's command (`alta-bootstrap automations repair --json`):
 //
 //   - only an automation that still has what Alta last wrote in it: one changed by hand is kept;
-//   - on stays on, off stays off; none is created;
+//   - on stays on, off stays off, but for those Alta paused for a slow AI of this machine, on again once the AI is another
+//     one; none is created;
 //   - one whose agent would need a command it is not allowed waits, text and command together, until the owner applies
 //     the agents part again.
 //
@@ -24,8 +25,8 @@ export default {
       summary: "Give Alta's automations their new text",
       title: say("Give Alta's automations their new text", "Donner leur nouveau texte aux automatisations d'Alta"),
       body: say(
-        "Alta's own automations take the text and the hours of the version installed. One changed by hand stays as it is, and one that is off stays off. No new command is allowed.",
-        "Les automatisations d'Alta prennent le texte et les horaires de la version installée. Une automatisation modifiée à la main ne change pas, et une automatisation éteinte reste éteinte. Aucune nouvelle commande n'est autorisée."),
+        "Alta's own automations take the text and the hours of the version installed. One changed by hand stays as it is, and one turned off by hand stays off. Those Alta paused because the AI of this machine was too slow are on again if the AI has changed. No new command is allowed.",
+        "Les automatisations d'Alta prennent le texte et les horaires de la version installée. Une automatisation modifiée à la main ne change pas, et une automatisation éteinte à la main reste éteinte. Celles qu'Alta a mises en pause parce que l'IA de cette machine était trop lente se rallument si l'IA a changé. Aucune nouvelle commande n'est autorisée."),
       command: "alta-bootstrap automations repair",
       writes: [say("the text and the hours of Alta's own automations", "le texte et les horaires des automatisations d'Alta")],
       ...(probe?.error ? { blocked: say(`Not possible: ${probe.error}.`, `Pas possible : ${probe.error}.`) } : {}),

@@ -54,6 +54,8 @@ export interface AutomationRow {
   project?: { id: string; title: string };
   chart?: string;
   mine: boolean;
+  /** Why the engine paused it, while it is off: the AI of the machine is too slow to do it and to answer. */
+  paused?: "slow-ai";
 }
 /** One run in a page; `session` the id of the session it ran in (a row of /api/sessions), when the runtime names it. */
 export interface RunRow { at: string; status: RunStatus; ms?: number; summary?: string; session?: string }
