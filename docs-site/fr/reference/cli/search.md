@@ -82,8 +82,8 @@ alta search brief
 
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
-briefing                 0.8.6      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
-people-digest            0.3.1      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
+briefing                 0.8.7      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
+people-digest            0.3.2      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
 ```
 
 <p class="alta-api-caption">Charts that run with the network off</p>
@@ -95,7 +95,7 @@ alta search --locality local
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 cto                      0.2.0      agent       local           modules        The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.
-external-drive-ingest    0.2.5      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
+external-drive-ingest    0.2.6      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
 flows-inngest            0.5.0      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
 local-transcription      0.1.6      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
 local-tts                0.2.2      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
@@ -159,26 +159,26 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "sales",
-      "version": "0.1.4",
+      "version": "0.2.0",
       "kind": "agent",
       "summary": "A sales member of a workspace: finds companies that fit the offer, reads their public site for a reason to write and the right person, writes short personal emails and their follow-ups, sends them from the company's own mailbox, and sorts the replies into what needs the owner.",
       "title": "Sales",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.4"
+      "installableVersion": "0.2.0"
     },
     {
       "repo": "modules",
       "chart": "social-media",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "kind": "agent",
       "summary": "A social media member of a workspace: publishes the videos the owner keeps on the company's accounts, from the Android phones that hold them, reads their figures and their hooks, watches the niche each morning and asks the video editor for the ideas the owner keeps.",
       "title": "Social media",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.2"
+      "installableVersion": "0.1.3"
     },
     {
       "repo": "modules",
