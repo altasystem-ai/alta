@@ -87,6 +87,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "value.when.value": "Another value of the chart, a choice or an on/off one, always asked.",
   "value.when.is": "Its answers for which this value is asked and used.",
   "value.ideas.folders": "The tablet whose folders are proposed: `remarkable`, `ipad`, or `$<id>`, a choice value whose choices name a tablet.",
+  "value.ideas.agents": "True: the agents of the machine are proposed, by their name in the runtime.",
   // ------------------------------------------------------------------ shared
   text: "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
   textRequired: "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`.",

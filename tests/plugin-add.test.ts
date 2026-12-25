@@ -59,6 +59,32 @@ describe("a plugin installed alone", () => {
     const i = await post("/api/charts/install", { id: "team", values: {} });
     expect(i.status, JSON.stringify(i.body)).toBe(200);
   });
+  it("goes to the agent chosen, which stays while it has it", async () => {
+    // An agent of the machine: a chart with one, installed.
+    const agent = Object.keys(JSON.parse(readFileSync(join(import.meta.dirname, "../examples/chart-agent/people-notes/chart.json"), "utf8")).agents)[0];
+    cpSync(join(import.meta.dirname, "../examples/chart-agent/people-notes"), kept("people-notes"), { recursive: true });
+    const file = join(kept("people-notes"), "chart.json"), desk = JSON.parse(readFileSync(file, "utf8"));
+    for (const p of Object.values(desk.plugins) as any[]) p.names = { skills: { "note-a-person": "desk-note" }, servers: { memory: "desk-memory" } };
+    writeFileSync(file, JSON.stringify(desk).replaceAll("mcp.memory.", "mcp.desk-memory."));
+    expect((await post("/api/charts/install", { id: "people-notes", values: {} })).status).toBe(200);
+    expect((await post("/api/charts/plugin", { source: plugin("birthdays"), write: true })).status).toBe(200);
+    const ideas = await (await fetch(`${srv!.base}/api/charts/ideas?id=birthdays&value=to-agent`, { headers: H })).json();
+    expect(ideas.ideas).toEqual(["main", agent]);
+    expect(ideas.titles.main).toEqual({ en: "Main agent", fr: expect.any(String) });
+    const t = await post("/api/charts/template", { id: "birthdays", values: { "to-agent": agent } });
+    const steps = t.body.plan.install.steps.map((s: any) => s.id);
+    expect(t.body.plan.install.steps.find((s: any) => s.id === "part-main-agent")).toMatchObject({ run: { do: "agent.create", args: { agent: "main-agent", chart: "birthdays", host: agent } }, title: { en: `Give it to the agent ${agent}` } });
+    expect(JSON.stringify(t.body.plan.install.steps.find((s: any) => s.id === "part-main-agent").check)).toContain(`"agent":"${agent}"`);
+    expect(steps.indexOf("value-to-agent")).toBeLessThan(steps.findIndex((s: string) => s.startsWith("part-")));
+    expect((await post("/api/charts/template", { id: "birthdays", values: { "to-agent": "nobody" } })).body.refused.reason).toBe("AgentMissing");
+    expect((await post("/api/charts/install", { id: "birthdays", values: { "to-agent": "nobody" } })).body.reason).toBe("AgentMissing");
+    expect((await post("/api/charts/install", { id: "birthdays", values: { "to-agent": agent } })).status).toBe(200);
+    // Upgraded without saying which: the same agent; with another one: refused.
+    expect((await post("/api/charts/template", { id: "birthdays", values: {} })).body.values["to-agent"]).toBe(agent);
+    expect((await post("/api/charts/install", { id: "birthdays", values: { "to-agent": "main" } })).body.reason).toBe("AgentChanged");
+    const rm = await post("/api/charts/remove", { id: "people-notes" });
+    expect([rm.status, rm.body.reason, rm.body.plugins]).toEqual([409, "HasPlugins", ["birthdays"]]);
+  });
   it("is refused with a program of its own, without a manifest, or from another kind of address, and writes nothing", async () => {
     const r = await post("/api/charts/plugin", { source: plugin("runs", { "skills/note-a-person/run.py": "print(1)\n" }), write: true });
     expect([r.status, r.body.reason]).toEqual([422, "PluginRefused"]);

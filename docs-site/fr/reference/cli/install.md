@@ -22,7 +22,7 @@ Installs a chart through the machine's server: prints the plan; with --yes, runs
 <div class="alta-usage">
 
 ```text
-alta install <chart|folder|address> [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]
+alta install <chart|folder|address> [--agent <name>] [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]
 ```
 
 </div>
@@ -43,6 +43,7 @@ alta install <chart|folder|address> [--space <id>] [--project <id>] [--values <f
 
 | Nom | Type | Défaut | Description |
 |---|---|---|---|
+| `--agent` | *string* |  | For an Agent Plugin: the agent that gets it, by its name in the runtime: the id its chart gives it, with `<space>--` before it outside the space default. Absent: the main agent. |
 | `--values` | *string* |  | A JSON file with the values the owner chooses. |
 | `--bind` | *string* |  | The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's "change". Absent: the owner's own choice. |
 | `--local-only` | *flag* |  | 100% local: only providers that keep everything on the machine. |

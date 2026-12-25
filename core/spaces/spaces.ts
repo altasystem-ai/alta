@@ -4,6 +4,8 @@
 // scope of a chart and the problems of its `space` field (alta-chart-extensions-0.2 §3b), and the names an instance's objects
 // take in the runtime (`runtimeName`, `altaServerName`). No disk, no clock, no network.
 
+import { hostOf } from "../plugins/expand";
+export { hostOf };
 import { hostProblems } from "../charts/external";
 import { NEED_KINDS, provider, type NeedKind } from "../charts/needs";
 import { sha256 } from "../platform/sha256";
@@ -502,14 +504,14 @@ export function runtimeCheck<K extends { type?: unknown }>(scope: string | undef
 }
 /**
  * A proof of an instance whose agents in `onMain` are the main agent (RFC 0032 §3): `agent { id }` and the agent of
- * `skill { agent }` read `main` (each check of an `all` too). Any other check is returned as it is.
+ * `skill { agent }` read `main`, or the agent `values` name for a plugin installed alone (each check of an `all` too). Any other check is returned as it is.
  */
-export function onMainCheck<K extends { type?: unknown }>(onMain: readonly string[] | undefined, k: K): K {
+export function onMainCheck<K extends { type?: unknown }>(onMain: readonly string[] | undefined, k: K, values?: Record<string, unknown> | null): K {
   if (!onMain?.length || !k || typeof k !== "object") return k;
   const x = k as K & { id?: unknown; agent?: unknown; of?: unknown };
-  if (x.type === "agent" && typeof x.id === "string" && onMain.includes(x.id)) return { ...x, id: MAIN_AGENT };
-  if (x.type === "skill" && typeof x.agent === "string" && onMain.includes(x.agent)) return { ...x, agent: MAIN_AGENT };
-  if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => onMainCheck(onMain, c)) };
+  if (x.type === "agent" && typeof x.id === "string" && onMain.includes(x.id)) return { ...x, id: hostOf(x.id, values) };
+  if (x.type === "skill" && typeof x.agent === "string" && onMain.includes(x.agent)) return { ...x, agent: hostOf(x.agent, values) };
+  if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => onMainCheck(onMain, c, values)) };
   return k;
 }
 /**

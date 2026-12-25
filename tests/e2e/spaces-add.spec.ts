@@ -210,6 +210,33 @@ test.describe("on a machine of its own", () => {
     expect(errors).toEqual([]);
   });
 
+  // An Agent Plugin added from the Charts page (alta-plugin-0.1 §8): a folder that is not one is refused in words, then
+  // its own drawer asks which agent gets it, the lead installed above among them.
+  test("a plugin added from its folder goes to the agent picked", async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors = errorsOf(page);
+    await page.goto(`${BASE}/?t=${TOKEN}#charts`);
+    await page.locator('[data-part="plugin-open"]').click();
+    const panel = page.locator('[data-part="add-plugin"]');
+    await panel.locator('input[name="source"]').fill(join(home, "nowhere"));
+    await panel.locator('[data-part="go"]').click();
+    await expect(panel.locator('[data-part="refused"]')).toHaveText("The folder does not exist.");
+    await panel.locator('input[name="source"]').fill(join(ROOT, "examples/chart-agent/people-notes/plugins/people"));
+    await panel.locator('[data-part="go"]').click();
+    await expect(page).toHaveURL(/#charts\/people\/add$/, { timeout: 20_000 });
+    const drawer = page.locator("alta-setup"), ideas = drawer.locator('[data-part="idea"]');
+    await expect(drawer).toContainText("The agent that gets it", { timeout: 20_000 });
+    await expect(ideas).toHaveCount(2);
+    await expect(ideas.first()).toHaveText("Main agent");
+    await ideas.nth(1).click();
+    await drawer.locator('[data-part="next"]').click();
+    await drawer.locator('[data-part="install"]').click();
+    await expect(page.locator("#charts")).toContainText("is added", { timeout: 90_000 });
+    const kept = JSON.parse(readFileSync(join(home, ".local/state/alta/charts/people/release.json"), "utf8"));
+    expect(kept.values["to-agent"]).toMatch(/^atelier--/);
+    expect(errors).toEqual([]);
+  });
+
   // A connector (alta-chart-extensions-0.2 §3c, RFC 0031) is never a card of the catalog; its add drawer still opens from its address.
   test("a connector, never a card, still opens its add drawer from #charts/<chart>/add", async ({ page }) => {
     const errors = errorsOf(page);

@@ -1,13 +1,15 @@
 // What a value's `ideas` propose, read on this machine when its field is shown (alta-chart §4): the folders of the
-// tablet the chart writes to. Read only, asked by the owner's page, never logged nor kept.
+// tablet the chart writes to, the agents of this machine. Read only, asked by the owner's page, never logged nor kept.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
+import { hostAgents } from "../lib/charts.mjs";
 import { ask } from "../lib/signin-live.mjs";
 import { signinProgram } from "../lib/signin-program.mjs";
 import { runCheck } from "../checks/index.mjs";
 
+const { MAIN_TITLE } = await core("spaces/spaces.ts");
 const S = await core("runs/signin.ts"), V = await core("charts/values.ts");
 /** How many names a page shows. */
 const MAX = 12;
@@ -29,9 +31,16 @@ const FOLDERS = {
   },
 };
 
+/** The agents of this machine, `main` first: their names in the runtime, and their titles. */
+export function agentIdeas() {
+  const all = [{ name: "main", title: MAIN_TITLE }, ...hostAgents()].slice(0, MAX);
+  return { ideas: all.map(a => a.name), titles: Object.fromEntries(all.flatMap(a => (a.title?.en && a.title?.fr ? [[a.name, { en: a.title.en, fr: a.title.fr }]] : []))) };
+}
+
 /** The names proposed for a value with the answers given so far: those its own rules accept, the shortest paths first. */
 export async function valueIdeas(values, id, answers = {}) {
-  const v = Object.hasOwn(values ?? {}, id) ? values[id] : undefined, from = v?.ideas?.folders;
+  const v = Object.hasOwn(values ?? {}, id) ? values[id] : undefined;
+  const from = v?.ideas?.folders;
   if (!from) return [];
   const on = V.refOf(from), device = on ? answers[on] ?? values[on]?.default : from;
   if (!Object.hasOwn(FOLDERS, device)) return [];

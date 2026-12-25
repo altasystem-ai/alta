@@ -16,7 +16,7 @@
 //                                     uses (its needs and the connectors it requires, each connected here or not) and,
 //                                     for a connector, connects (RFC 0031 §1, §7; a connector is never `listed`)
 //   GET  /api/charts/file?id=<id>&file=<path>  the chart's icon or one of its previews (png, webp, opus, mp3), read only
-//   GET  /api/charts/ideas?id=<id>&value=<value>&space=<id>  { ideas: [name] }: the names of this machine a value
+//   GET  /api/charts/ideas?id=<id>&value=<value>&space=<id>  { ideas: [name], titles?: { <name>: Text } }: the names of this machine a value
 //                                     proposes (`values.<id>.ideas`: the folders of a tablet), read only
 //   GET  /api/charts/history?id=<id>&space=<id>  { chart, space, current, releases: [ReleaseRecord] }   read only
 //   POST /api/charts/template         { id, values?, partial? } → { chart, from, replaceable, digest, installable, plan, release?, refused?,
@@ -104,7 +104,7 @@ import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, co
 import { readCatalogAlone } from "../lib/catalog-update.mjs";
 import { addPlugin } from "../lib/plugin-add.mjs";
 import { freshen, servesPlan } from "../game.mjs";
-import { valueIdeas } from "../charts/value-ideas.mjs";
+import { agentIdeas, valueIdeas } from "../charts/value-ideas.mjs";
 import { driveAgreed, isDriven } from "../charts/auto-drive.mjs";
 import { count } from "../lib/telemetry.mjs";
 import { refreshRelease, refreshSoon, refreshSystem } from "../system/refresh.mjs";
@@ -232,6 +232,7 @@ export default [
   } },
   { method: "GET", path: "/api/charts/ideas", cap: "install", handler: (req, res) => reply(res, async () => {
     const q = new URL(req.url, "http://x").searchParams, now = valuesNow(q.get("id") ?? "", querySpace(req));
+    if (now?.declared[q.get("value") ?? ""]?.ideas?.agents === true) return agentIdeas();
     return { ideas: now ? await valueIdeas(now.declared, q.get("value") ?? "", now.answers) : [] };
   }) },
   { method: "GET", path: "/api/charts/history", handler: (req, res) => reply(res, () => {

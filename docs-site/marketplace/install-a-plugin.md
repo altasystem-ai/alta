@@ -1,12 +1,12 @@
 ---
 title: Install a plugin
 type: guide
-description: "Install an Agent Plugin, its skills and its MCP servers, from a folder or a Git address, for the main agent, or put it in a chart."
+description: "Install an Agent Plugin, its skills and its MCP servers, from a folder or a Git address, for the agent of your choice, or put it in a chart."
 ---
 
 # Install a plugin
 
-An [Agent Plugin](https://agent-plugins.org) is a folder that gives an agent skills and MCP servers, in an open format that several programs read. By the end of this page, you can install one for the main agent, and put one in a chart of yours.
+An [Agent Plugin](https://agent-plugins.org) is a folder that gives an agent skills and MCP servers, in an open format that several programs read. By the end of this page, you can install one for the main agent or another, and put one in a chart of yours.
 
 ```sh [Terminal]
 alta install ./people
@@ -40,6 +40,20 @@ Read the risk and the network first: they say which programs run on the machine,
 
 </Step>
 
+<Step title="Choose the agent" id="agent">
+
+The main agent gets the plugin. To give it to another agent of the machine, name that agent:
+
+```sh [Terminal]
+alta install ./people --agent support--triage
+```
+
+This is the agent `triage` of the space `support`; in the space `default`, its name is `triage` alone. With a name that is not on the machine, the command lists those that are.
+
+That agent keeps its texts, its model and what its chart denies. It gains the skills, and the tools of the plugin's servers.
+
+</Step>
+
 <Step title="Install it" id="install">
 
 Run the same command with `--yes`:
@@ -48,7 +62,7 @@ Run the same command with `--yes`:
 alta install ./people --yes
 ```
 
-The skills are given to the main agent, each MCP server is connected to the runtime and its tools are allowed to that agent. Each part is then proven, as for [any chart](/charts/concepts/proofs).
+The skills are given to the agent, each MCP server is connected to the runtime and its tools are allowed to that agent. The main agent, which no chart limits, reaches the servers too. Each part is then proven, as for [any chart](/charts/concepts/proofs).
 
 </Step>
 
@@ -102,7 +116,7 @@ A plugin is installed as a chart, so it is removed as one. The id of the chart i
 alta uninstall people --yes
 ```
 
-The agent loses the skills, and the servers are disconnected. What a server wrote in its own data folder, under `~/.local/share/alta/plugins/`, stays on the disk.
+The agent loses the skills, and the servers are disconnected. To give the plugin to another agent, remove it, then install it again with `--agent`. A chart whose agent has a plugin is removed after that plugin. What a server wrote in its own data folder, under `~/.local/share/alta/plugins/`, stays on the disk.
 
 ## Put a plugin in a chart {#chart}
 

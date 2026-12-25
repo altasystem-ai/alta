@@ -136,9 +136,29 @@ export function onMainOf(id, scope, home = HOME) {
   const r = scope ? readRecord(id, scope, home) : null;
   return Array.isArray(r?.main) ? r.main.filter(a => typeof a === "string") : [];
 }
-/** The runtime name of an agent of an instance: `main` when it is the main agent (RFC 0032), else `runtimeName`. */
+/** The runtime name of an agent of an instance: `main` when it is the main agent (RFC 0032), the agent chosen for a plugin installed alone, else `runtimeName`. */
 export function agentRuntimeName(id, scope, agent, home = HOME) {
-  return onMainOf(id, scope, home).includes(agent) ? SP.MAIN_AGENT : SP.runtimeName(scope && SP.isScope(scope) ? scope : MACHINE, agent);
+  return onMainOf(id, scope, home).includes(agent) ? SP.hostOf(agent, readRecord(id, scope, home)?.values) : SP.runtimeName(scope && SP.isScope(scope) ? scope : MACHINE, agent);
+}
+
+/**
+ * The agents of this machine a plugin installed alone may go to beside the main one (alta-plugin-0.1 §8): those the
+ * installed charts made, by their name in the runtime: [{ name, title, chart, scope, agent }].
+ */
+export function hostAgents(home = HOME) {
+  return instances(home).flatMap(({ id, scope }) => {
+    const f = isProjectScope(scope) ? null : instanceFile(id, scope, home);
+    if (!f || f.record.removing) return [];
+    const main = onMainOf(id, scope, home);
+    return (f.chart.agents ?? []).filter(a => typeof a?.id === "string" && !main.includes(a.id)).map(a => ({ name: SP.runtimeName(scope, a.id), title: a.name, chart: id, scope, agent: a.id }));
+  });
+}
+/** The plugins installed alone that the agent of this runtime name has: [{ id, scope }]. */
+export function guestsOf(name, home = HOME) {
+  return instances(home).filter(({ id, scope }) => {
+    const r = readRecord(id, scope, home);
+    return !!r && !r.removing && onMainOf(id, scope, home).some(a => SP.hostOf(a, r.values) === name);
+  });
 }
 
 /** The installed chart ids (every scope, each id once). */

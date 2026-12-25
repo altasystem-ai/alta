@@ -33,7 +33,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync,
 import { basename, dirname, join, relative, sep } from "node:path";
 import { readChart } from "./chart-file.mjs";
 import { HOME, ROOT } from "./paths.mjs";
-import { adding, addingPath, answersPath, archiveSlot, carriesFor, CHART_ID, chartsDir, installedChart, instances, MACHINE, mainHolderOf, release, releaseBindings, releaseArchiveSub, releasePath, releaseScope, sources, ownerSetup, STATE } from "./charts.mjs";
+import { adding, addingPath, answersPath, archiveSlot, carriesFor, CHART_ID, chartsDir, guestsOf, hostAgents, installedChart, instances, MACHINE, mainHolderOf, release, releaseBindings, releaseArchiveSub, releasePath, releaseScope, sources, ownerSetup, STATE } from "./charts.mjs";
 import { DEFAULT_SPACE, isProjectScope, listSpaces, projectScope, scopeFields, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
 import { projectOf, readSpaces, setSpaceBinding } from "../spaces/store.mjs";
 import { core } from "./core.mjs";
@@ -49,10 +49,11 @@ import { blockConflictOf, knowledgePlanOptions } from "../knowledge/install.mjs"
 import { consentPeers } from "../threads/index.mjs";
 import { releaseChart, releaseFolder } from "./release-folder.mjs";
 import { forgetPersonalized } from "../charts/personalize.mjs";
-import { beforePathOf, preferencesPathOf } from "../runtimes/render-input.mjs";
+import { beforePathOf, preferencesPathOf, renderInput } from "../runtimes/render-input.mjs";
 import { pluginsDataDir } from "../runtimes/mcp-input.mjs";
 
 const C = await core("charts/chart.ts");
+const X = await core("plugins/expand.ts");
 const P = await core("charts/plan.ts");
 const V = await core("charts/values.ts");
 const K = await core("charts/catalog.ts");
@@ -196,9 +197,27 @@ function onMainFor(c, scope) {
   if (r) return Array.isArray(r.main) ? r.main : [];
   return SP.onMainAgents(c, spaceCharts(scope, c.id));
 }
+/** Why a plugin installed alone stays with the agent it was given to. */
+const movedPlugin = (id, had, has) => `${id} was given to the agent ${had}: remove it, then add it again for ${has}`;
+/**
+ * The refusals of the agent chosen for a plugin installed alone (alta-plugin-0.1 §8): one that is not on this machine
+ * (409 AgentMissing), one that already has a skill of the same name (409 SkillTaken).
+ */
+function refuseHost(c, scope, values) {
+  const to = SP.hostOf(X.GUEST_AGENT, values);
+  if (to === SP.MAIN_AGENT || !SP.guestAgents(c).length) return;
+  const all = hostAgents(), at = all.find(a => a.name === to);
+  if (!at) throw err(409, `there is no agent ${to} on this machine: ${[SP.MAIN_AGENT, ...all.map(a => a.name)].join(", ")}`, { reason: "AgentMissing", agents: [SP.MAIN_AGENT, ...all.map(a => a.name)] });
+  const has = new Set((renderInput({ chart: at.chart, agent: at.agent, space: at.scope, without: { id: c.id, scope } }).skills ?? []).map(k => k.id));
+  const twice = SP.guestAgents(c).flatMap(a => C.agentSkills(c, a, V.withDefaults(c.values, values))).filter(k => has.has(k));
+  if (twice.length) throw err(409, `the agent ${to} already has the skill ${twice.join(", ")}`, { reason: "SkillTaken", skills: twice });
+}
 /** 409 MainChanged: an upgrade or a rollback that would move an instance onto the main agent, or off it (RFC 0032 §7). */
-function refuseMainChange(before, c, scope) {
-  if (scope === MACHINE || !before) return;
+function refuseMainChange(before, c, scope, values) {
+  if (!before) return;
+  const had = SP.hostOf(X.GUEST_AGENT, before.values), has = SP.hostOf(X.GUEST_AGENT, values);
+  if (SP.guestAgents(c).length && had !== has) throw err(409, movedPlugin(c.id, had, has), { reason: "AgentChanged" });
+  if (scope === MACHINE) return;
   const was = Array.isArray(before.main) ? before.main : [];
   const next = SP.onMainAgents(c, spaceCharts(scope, c.id));
   if (SP.guestAgents(c).length) return;   // its plugins go to the main agent, before as after
@@ -252,7 +271,7 @@ const text = t => ({ en: t.en, fr: t.fr });
  * chosen in `values` (the release's), else a fixed word.
  */
 export function catalogAgents(c, values = {}) {
-  const out = (Array.isArray(c?.agents) ? c.agents : []).filter(a => a && typeof a.id === "string").map(a => ({
+  const out = (Array.isArray(c?.agents) ? c.agents : []).filter(a => a && typeof a.id === "string" && a.on === undefined).map(a => ({
     id: a.id, name: isText(a.name) ? text(a.name) : { en: a.id, fr: a.id }, ...(isText(a.summary) ? { summary: text(a.summary) } : {}),
   }));
   if (c?.kind === "system" && c.main) out.push({ id: "main", name: SP.mainName(c.main, values) });
@@ -309,6 +328,8 @@ export function catalog(host, space, demo) {
   const everywhere = demo ? [...new Set(demo.releases.map(x => x.chart))] : [...new Set(instances().map(x => x.id))];
   // The owner's choices and what is connected: this machine's, or the demo machine's (its defaults, its connections).
   const setup = demo ? demoSetup(demo) : ownerSetup();
+  let more;
+  const several = () => (more ??= hostAgents().length > 0);
   return folders.map(([id, folder]) => {
     const c = charts[id], { by, off } = places.get(id);
     const perProject = SP.chartScope(c) === "project";
@@ -333,6 +354,8 @@ export function catalog(host, space, demo) {
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
       ...(onMain.length ? { onMain } : {}),
+      // Asked when it is added though it has a default: which agent gets it, on a machine of several.
+      ...(!r && !demo && several() && X.pluginAlone(c) ? { ask: [X.GUEST_VALUE] } : {}),
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, setup, host) } : {}), agents: catalogAgents(c, r?.values),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
       ...L.listingOf(c, host, setup, { charts, installed: everywhere }),
@@ -824,7 +847,8 @@ function refuseScopeChange(before, c) {
 // ---------------------------------------------------------------- install, upgrade, rollback
 
 /** What installing does, read only: the chart, its values with defaults, and its install plan. */
-export function template({ id, values = {}, bindings: picked, localOnly, space, partial = false }, host) {
+export function template({ id, values: given = {}, bindings: picked, localOnly, space, partial = false }, host) {
+  const values = keptHost(id, space, given);
   let vetted;
   // A chart this machine cannot take still says where it is read from: `alta install <folder>` may replace it.
   try { vetted = vet({ id, values, bindings: picked, localOnly, space, partial }, host); } catch (e) {
@@ -843,7 +867,7 @@ export function template({ id, values = {}, bindings: picked, localOnly, space, 
   const owned = ownerConflicts(c, scope);
   const keep = r ? keepOnRemove(c, scope) : {};
   let inSpace = null;
-  if (!r) try { refuseInSpace(c, scope); } catch (e) { inSpace = { reason: e.body.reason, detail: e.message }; }
+  try { if (r) refuseMainChange(r, c, scope, all); else refuseInSpace(c, scope); refuseHost(c, scope, all); } catch (e) { inSpace = { reason: e.body.reason, detail: e.message }; }
   const blocked = spaceBlock(c, scope);
   const blocks = blockConflictOf(c, { space: spaceOf(scope) });   // a space block another chart of the space declares otherwise (alta-knowledge-0.1 §1)
   const refusal = owned.length ? { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } : inSpace ?? blocks ?? (no ? { reason: no.refusal, detail: no.detail } : null);
@@ -1031,6 +1055,7 @@ export const NOT_SERVED = (id, scope) => `this server does not serve the plan of
  * @param {{ drivable?: (id: string, scope: string) => boolean | Promise<boolean>, auto?: boolean, driven?: boolean }} [opts]
  */
 export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space, without }, host, { drivable, auto = false, driven = auto } = {}) {
+  values = keptHost(id, space, values);
   const { c, folder, bindings, repo } = vet({ id, values, bindings: picked, localOnly, space }, host);
   const leftOut = withoutOf(c, without);
   refuseBundle(c, scopeFor(c, spaceArg(space)), host, leftOut);
@@ -1043,8 +1068,9 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   refuseOwned(c, scope);
   refuseBlockConflict(c, scope);
   const before = release(id, scope);
-  if (before) { refuseScopeChange(before, c); refuseMainChange(before, c, scope); }
+  if (before) { refuseScopeChange(before, c); refuseMainChange(before, c, scope, values); }
   else refuseInSpace(c, scope);
+  refuseHost(c, scope, values);
   const main = onMainFor(c, scope);
   guardRevision(before, c, before ? "upgrade" : "install", replaceEdited === true);
   // A revision whose plan no client could drive is never recorded: the record would say a version the machine never runs.
@@ -1068,6 +1094,12 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   // A bundle (RFC 0037): its members are recorded now, each as its own instance, with this one yes.
   const members = BU.isBundle(c) ? await installMembers(c, space, host, leftOut) : undefined;
   return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, quest: questOf(id, scope), ...(rewrite.length ? { rewrite } : {}), ...(allow.length ? { grants: allow } : {}), ...(members ? { members } : {}) };
+}
+
+/** The answers of an upgrade that does not say which agent gets the plugin: the one that has it (alta-plugin-0.1 §8). */
+function keptHost(id, space, values) {
+  const at = releaseScope(id, spaceArg(space)), had = at ? release(id, at)?.values?.[X.GUEST_VALUE] : undefined;
+  return had === undefined || !values || Object.hasOwn(values, X.GUEST_VALUE) ? values : { ...values, [X.GUEST_VALUE]: had };
 }
 
 /** What the version `c` asks for over what the owner agreed to with the release `r` (core/charts/chart.ts `widenings`). */
@@ -1203,6 +1235,7 @@ export async function consent({ id, space, without, adding: before = false }, ho
   refuseOwned(c, scope);
   refuseInSpace(c, scope);
   refuseBlockConflict(c, scope);
+  refuseHost(c, scope, values);
   const answered = { ...B.bindingIds(Object.fromEntries(Object.entries(bindings).filter(([, b]) => P.answeredBinding(b)))), ...said?.bindings };
   if (before && c.kind !== "system") {
     writePrivate(addingPath(id, scope), { chart: id, ...scopeFields(scope), at: new Date().toISOString(), version: c.version, folder, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), ...(said?.talk ? { talk: said.talk } : {}) });
@@ -1379,6 +1412,11 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
     const p = V.answerProblems(c.values, v, x);
     if (p.length) throw err(400, "values", { problems: p });
     const kind = c.values[v].kind;
+    if (v === X.GUEST_VALUE && SP.guestAgents(c).length) {
+      // Once a step ran, the agent that has the plugin keeps it.
+      if (Object.entries(r?.conditions ?? {}).some(([k, s]) => k.startsWith("part-") && s?.state === "Ready") && SP.hostOf(X.GUEST_AGENT, r.values) !== x) throw err(409, movedPlugin(id, SP.hostOf(X.GUEST_AGENT, r.values), x), { reason: "AgentChanged" });
+      refuseHost(c, scope, { ...r?.values, [v]: x });
+    }
     // The values the chart makes from this one (`from: "values.<id>"`) follow it.
     fields.values = V.afterAnswer(c.values, r.values ?? {}, v, kind === "boolean" ? x === true || x === "true" : kind === "number" ? Number(x) : x);
   } else if (talk !== undefined) {
@@ -1649,6 +1687,9 @@ function removable(id, space) {
   // The instances of the space's projects require its roles too (RFC 0029 §3), each chart said once.
   const needed = c?.id === id ? SP.rolesNeeded(c, [...spaceCharts(scope, id), ...projectCharts(scope)]) : [];
   if (needed.length) throw err(409, needed.map(x => `${x.chart} requires the role ${x.role} this chart holds in ${scope}: remove ${x.chart} first`).join("\n"), { reason: "RoleNeeded", needed });
+  // An agent that has a plugin installed alone stays while it has it (alta-plugin-0.1 §8, 409 HasPlugins).
+  const plugins = [...new Set(hostAgents().filter(a => a.chart === id && a.scope === scope).flatMap(a => guestsOf(a.name).map(g => g.id)))];
+  if (plugins.length) throw err(409, `${plugins.join(", ")} ${plugins.length === 1 ? "is" : "are"} given to an agent of ${id}: remove ${plugins.length === 1 ? "it" : "them"} first`, { reason: "HasPlugins", plugins });
   // A connector other instances use stays (RFC 0031 §6, 409 InUse): those that require it, or are bound to a provider it
   // puts on the machine, in its space (anywhere for one of the machine scope).
   const usedBy = c?.id === id && c.connects ? connectorUsers(id, scope) : [];

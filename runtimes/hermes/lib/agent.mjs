@@ -122,6 +122,7 @@ export function validate(i) {
   if (!text(i?.agent) || !AGENT.test(i.agent)) p.push("agent: a lowercase id");
   if (i?.chart !== undefined && (!text(i.chart) || !CHART_ID.test(i.chart))) p.push("chart: a chart id");
   const skillsOnly = i?.files === undefined && Array.isArray(i?.skills);
+  if (i?.host !== undefined) p.push("host: Hermes does not give a plugin to an agent already there yet");
   if (!skillsOnly) {
     if (i?.agent === "main") p.push("agent: main is the runtime's own main agent, not rendered on Hermes (its skills only; Hermes keeps no name for it)");
     if (!Array.isArray(i?.files) || i.files.some(f => !text(f?.path) || !text(f?.text) || isAbsolute(f.path) || f.path.split("/").includes(".."))) p.push("files: [{ path, text }], paths inside the workspace");
@@ -371,6 +372,8 @@ export function locate(i) {
  * @param {import("../../lib/home.mjs").RunCtx} [ctx]
  */
 export async function remove(i, { log } = {}) {
+  // The agent of a plugin installed alone is another chart's: its profile is never put away with the plugin.
+  if (i?.host !== undefined) return { ok: false, error: "host: Hermes does not give a plugin to an agent already there yet" };
   if (!AGENT.test(String(i?.agent ?? "")) || i.agent === "main") return { ok: false, error: "agent: a lowercase id, not main" };
   const home = profileHome(i.agent);
   if (!existsSync(home)) return { ok: true, changed: false };

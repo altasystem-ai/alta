@@ -50,6 +50,8 @@ export interface ChartListing {
    * model.
    */
   main?: true;
+  /** The values asked when it is added though they have a default: which agent gets a plugin installed alone, on a machine of several. */
+  ask?: string[];
   /** The values shown together (`groups`, RFC 0055). */
   groups?: ValueGroup[];
   /** The online services it talks to, and what leaves the machine. */

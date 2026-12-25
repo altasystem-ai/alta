@@ -134,10 +134,26 @@ for it, so what holds for a chart (the plan, the proofs, a removal) holds for it
 - of kind `skill`, with one plugin, `plugin`, its files in `plugins/plugin/`; its id is the name of the plugin, or
   `plugin-<name>` when a chart could not have it;
 - with the versions fixed (§5), and `from` (address, commit, folder, digest) when it comes from a Git address;
-- with no agent: its skills and its servers go to the main agent;
+- with no agent: its skills and its servers go to one agent already on the machine, the main one or another (below);
 - a skill or a server whose name is already taken on the machine is named `<chart>-<name>` (`names`, alta-chart §10b).
 
-`alta install <folder | https address of a repository>[#<folder in it>]`, and `POST /api/charts/plugin`
+**The agent that gets it** is the value `to-agent` of that chart: the name of an agent in the runtime, `main` by
+default. The agents proposed are those the installed charts made (`ideas: { agents: true }`, alta-chart §4).
+
+- The main agent gets the skills; its tools are not written (RFC 0032).
+- Another agent gets the skills in its own folder, and the tools of the plugin's servers beside those its chart allows
+  (`agent.create` with `host: "<name>"`, alta-runtime `RenderInput.host`). Its texts, its model, its name and what its
+  chart denies stay. When that agent is written again (an upgrade of its chart), it gets its plugins again.
+- The proof is what the agent has: each skill (`skill { name, agent }`), and the tools of each server
+  (`agent { id, server }`).
+- The agent does not change once a part is installed (409 `AgentChanged`): the plugin is removed, then added again. An
+  agent that is not on the machine is refused (409 `AgentMissing`), and one that already has a skill of that name
+  (409 `SkillTaken`).
+- A chart whose agent has a plugin is not removed before it (409 `HasPlugins`, `plugins`: their charts).
+
+A runtime whose adapter does not write the tools of an agent already there refuses the step. Hermes does today.
+
+`alta install <folder | https address of a repository>[#<folder in it>] [--agent <name>]`, and `POST /api/charts/plugin`
 `{ source, write? }` (capability `install`), which answers what is taken, what is left out, the risk and what is asked,
 and puts the chart in the folder of the owner's own charts when `write` is true. The repository is read without an
 account; nothing of it is run. A plugin that §4 refuses is refused before anything is written.

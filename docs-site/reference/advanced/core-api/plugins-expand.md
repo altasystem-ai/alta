@@ -105,6 +105,23 @@ The agent a chart with none of its own gives its plugins to: the machine's main 
 const GUEST_AGENT = "main-agent"
 ```
 
+### `GUEST_VALUE` <Badge type="info" text="const" />
+
+The value of a plugin installed alone that says which agent of the machine gets it: its name in the runtime, `main` by default.
+
+```ts
+const GUEST_VALUE = "to-agent"
+```
+
+### `hostOf` <Badge type="info" text="function" />
+
+The runtime name of the agent an agent entry of a chart stands for, once it is known to be one already there: the one
+ chosen for a plugin installed alone, else the machine's main agent.
+
+```ts
+function hostOf(agent: string, values?: Record<string, unknown> | null): string
+```
+
 ### `serverName` <Badge type="info" text="const" />
 
 The name of a plugin's server in a chart.

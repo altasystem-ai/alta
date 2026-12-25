@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "core-agents",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "displayName": {
     "en": "The core agents",
     "fr": "Les agents du cœur"

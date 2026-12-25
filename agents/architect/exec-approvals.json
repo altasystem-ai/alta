@@ -81,6 +81,14 @@
       "argPattern": "^-I \\S+/scripts/checks/depmap\\.py( --json)?$"
     },
     {
+      "pattern": "~/.local/bin/alta-mode",
+      "argPattern": "^get( --json)?$"
+    },
+    {
+      "pattern": "{{engine}}/scripts/run/alta-mode",
+      "argPattern": "^get( --json)?$"
+    },
+    {
       "pattern": "~/.local/bin/decision-cache.py",
       "argPattern": "^(lookup|due|check)( .*)?$"
     },
@@ -90,11 +98,11 @@
     },
     {
       "pattern": "~/.local/bin/alta-improve",
-      "argPattern": "^(collect( --date [0-9]{4}-[0-9]{2}-[0-9]{2})?( --json)?|status( --json)?|check|decide [0-9a-f]{12} (drop --why .+|merge \\S+|link \\S+|card --lane [012] --module [a-z0-9-]+ --kind [a-z0-9_-]+( --paths \\S+)?))$"
+      "argPattern": "^(collect( --date [0-9]{4}-[0-9]{2}-[0-9]{2})?( --json)?|collect --background --json|status( --json)?|check|decide [0-9a-f]{12} (drop --why .+|merge \\S+|link \\S+|card --lane [012] --module [a-z0-9-]+ --kind [a-z0-9_-]+( --paths \\S+)?))$"
     },
     {
       "pattern": "{{engine}}/scripts/improve/alta-improve",
-      "argPattern": "^(collect( --date [0-9]{4}-[0-9]{2}-[0-9]{2})?( --json)?|status( --json)?|check|decide [0-9a-f]{12} (drop --why .+|merge \\S+|link \\S+|card --lane [012] --module [a-z0-9-]+ --kind [a-z0-9_-]+( --paths \\S+)?))$"
+      "argPattern": "^(collect( --date [0-9]{4}-[0-9]{2}-[0-9]{2})?( --json)?|collect --background --json|status( --json)?|check|decide [0-9a-f]{12} (drop --why .+|merge \\S+|link \\S+|card --lane [012] --module [a-z0-9-]+ --kind [a-z0-9_-]+( --paths \\S+)?))$"
     }
   ]
 }

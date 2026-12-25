@@ -1,12 +1,12 @@
 ---
 title: Installer un plugin
 type: guide
-description: "Installer un Agent Plugin, ses skills et ses serveurs MCP, depuis un dossier ou une adresse Git, pour l'agent principal, ou dans un chart."
+description: "Installer un Agent Plugin, ses skills et ses serveurs MCP, depuis un dossier ou une adresse Git, pour l'agent de son choix, ou dans un chart."
 ---
 
 # Installer un plugin
 
-Un [Agent Plugin](https://agent-plugins.org) est un dossier qui donne à un agent des skills et des serveurs MCP, dans un format ouvert que plusieurs logiciels lisent. À la fin de cette page, un plugin s'installe pour l'agent principal, et se met dans un chart.
+Un [Agent Plugin](https://agent-plugins.org) est un dossier qui donne à un agent des skills et des serveurs MCP, dans un format ouvert que plusieurs logiciels lisent. À la fin de cette page, un plugin s'installe pour l'agent principal ou un autre, et se met dans un chart.
 
 ```sh [Terminal]
 alta install ./people
@@ -40,6 +40,20 @@ Lire d'abord le risque et le réseau : ils disent quels programmes tournent sur 
 
 </Step>
 
+<Step title="Choisir l'agent" id="agent">
+
+L'agent principal reçoit le plugin. Pour le donner à un autre agent de la machine, le nommer :
+
+```sh [Terminal]
+alta install ./people --agent support--triage
+```
+
+C'est l'agent `triage` de l'espace `support` ; dans l'espace `default`, son nom est `triage` seul. Avec un nom absent de la machine, la commande liste ceux qui y sont.
+
+Cet agent garde ses textes, son modèle et ce que son chart refuse. Il gagne les skills, et les outils des serveurs du plugin.
+
+</Step>
+
 <Step title="L'installer" id="install">
 
 Lancer la même commande avec `--yes` :
@@ -48,7 +62,7 @@ Lancer la même commande avec `--yes` :
 alta install ./people --yes
 ```
 
-Les skills sont donnés à l'agent principal, chaque serveur MCP est branché au runtime et ses outils sont permis à cet agent. Chaque partie est ensuite prouvée, comme pour [tout chart](/fr/charts/concepts/proofs).
+Les skills sont donnés à l'agent, chaque serveur MCP est branché au runtime et ses outils sont permis à cet agent. L'agent principal, qu'aucun chart ne limite, atteint aussi les serveurs. Chaque partie est ensuite prouvée, comme pour [tout chart](/fr/charts/concepts/proofs).
 
 </Step>
 
@@ -102,7 +116,7 @@ Un plugin est installé comme un chart, et se retire de même. L'id du chart est
 alta uninstall people --yes
 ```
 
-L'agent perd les skills, et les serveurs sont débranchés. Ce qu'un serveur a écrit dans son dossier de données, sous `~/.local/share/alta/plugins/`, reste sur le disque.
+L'agent perd les skills, et les serveurs sont débranchés. Pour donner le plugin à un autre agent, le retirer, puis l'installer de nouveau avec `--agent`. Un chart dont un agent a un plugin se retire après ce plugin. Ce qu'un serveur a écrit dans son dossier de données, sous `~/.local/share/alta/plugins/`, reste sur le disque.
 
 ## Mettre un plugin dans un chart {#chart}
 

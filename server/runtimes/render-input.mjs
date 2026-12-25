@@ -40,6 +40,8 @@
 //   skills           the chart's own skills its entry lists (`agents[].skills`, alta-chart §9) whose `when` holds for the
 //                    release's values: { id: slug, dir }, `dir` the absolute folder of the skill in the installed chart;
 //                    absent when it gets none
+//   host             with a plugin installed alone that goes to an agent already there (alta-plugin-0.1 §8): that agent's
+//                    { owner, tools?, alta?, instanceAgents }, without the plugin's; `tools` is then the plugin's own
 //   automations      the chart's automations this agent runs that the game creates: { key, title, when, text,
 //                    optional }; `when` is { cron, tz? } (cron as written, `tz: owner` the owner's zone; daily HH:MM
 //                    becomes a cron in the owner's zone) or { every }; `text` the message file, rendered, trimmed, at
@@ -51,7 +53,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
-import { agentRuntimeName, CHART_ID, inside, installedChart, instanceFile, instances, MACHINE, mainHolderOf, releaseBindings } from "../lib/charts.mjs";
+import { agentRuntimeName, CHART_ID, guestsOf, hostAgents, inside, installedChart, instanceFile, instances, MACHINE, mainHolderOf, releaseBindings } from "../lib/charts.mjs";
 import { isProjectScope, projectScope, spaceOfScope } from "../spaces/paths.mjs";
 import { projectOf } from "../spaces/store.mjs";
 import { agentTexts, RENDER, withAnswers } from "../lib/agent-texts.mjs";
@@ -64,6 +66,7 @@ const C = await core("charts/chart.ts");
 const V = await core("charts/values.ts");
 const PC = await core("projects/chart.ts");
 const B = await core("charts/bindings.ts");
+const X = await core("plugins/expand.ts");
 
 const N = await core("charts/needs.ts");
 const PZ = await core("charts/personalize.ts");
@@ -186,9 +189,10 @@ export function spacedTools(list, c, scope) {
 /**
  * RenderInput for one agent of an installed instance, or { error } (no chart named, not installed there, no such agent,
  * a runtime name too long for the runtime). `space`: the instance's (absent: the machine scope, else `default`).
- * @param {{ chart?: string, agent?: string, space?: string }} [args]
+ * An agent that has plugins installed alone gets their skills and tools with its own, but for the plugin `without`.
+ * @param {{ chart?: string, agent?: string, space?: string, without?: { id: string, scope: string } }} [args]
  */
-export function renderInput({ chart, agent, space } = {}) {
+export function renderInput({ chart, agent, space, without } = {}) {
   if (!chart) return { error: "no chart named" };
   const c = installedChart(chart, space);
   if (!c) return { error: `the chart ${chart} is not installed${space ? ` in ${space}` : ""}` };
@@ -203,14 +207,7 @@ export function renderInput({ chart, agent, space } = {}) {
   const model = modelOf(entry, c.release.values, minds);
   const tools = entry.permissions?.tools;
   const exec = execOf(entry.permissions?.exec);
-  const skills = [];
-  // A skill whose `when` does not hold for the release's values is not given (alta-chart §9).
-  const chosen = B.withBindings(V.withDefaults((c.raw ?? c.chart).values, c.release.values ?? {}), releaseBindings(c.raw ?? c.chart, c.release));
-  for (const slug of C.agentSkills(c.raw ?? c.chart, agent, chosen)) {
-    const decl = (c.chart.skills ?? []).find(x => x?.slug === slug && typeof x?.path === "string");
-    const dir = decl ? inside(c.folder, decl.path) : null;
-    if (dir && existsSync(join(dir, "SKILL.md"))) skills.push({ id: slug, dir });
-  }
+  const skills = skillsFor(c, agent);
   const automations = [];
   for (const au of (c.chart.automations ?? []).filter(x => x?.agent === agent)) {
     const when = whenOf(au, c.release);
@@ -221,6 +218,13 @@ export function renderInput({ chart, agent, space } = {}) {
   // The agent is the machine's main agent (RFC 0032 §3, the release's `main`): the runtime gives `main` its skills and
   // automations only; no file, model, identity or tool policy of the main agent is written.
   if (Array.isArray(c.release.main) && c.release.main.includes(agent)) {
+    const to = SP.hostOf(agent, c.release.values);
+    // A plugin installed alone, for another agent of this machine (alta-plugin-0.1 §8): its skills and tools, beside those the agent has.
+    if (to !== SP.MAIN_AGENT) {
+      const host = hostInput(to, { id: chart, scope });
+      return { chart, agent: to, owner: ownerLabel({ ...c.release, chart }), files: [], ...(host.error ? { error: host.error } : { host }),
+        ...(skills.length ? { skills } : {}), tools: { allow: spacedTools(tools?.allow ?? [], c.raw, scope), deny: [] } };
+    }
     return {
       chart, agent: SP.MAIN_AGENT, main: true, owner: ownerLabel({ ...c.release, chart }),
       files: [],
@@ -229,18 +233,54 @@ export function renderInput({ chart, agent, space } = {}) {
       ...(altaOf(c.raw, chart, scope) ? { alta: altaOf(c.raw, chart, scope) } : {}),
     };
   }
+  const guests = guestWork(SP.runtimeName(scope, agent), without);
+  skills.push(...guests.skills.filter(k => !skills.some(x => x.id === k.id)));
   return {
     chart, agent: SP.runtimeName(scope, agent), owner: ownerLabel({ ...c.release, chart }),
     ...(entry.name ? { name: entry.name } : {}),
     files: Object.entries(files).map(([path, text]) => ({ path, text })),
     ...(model ? { model, ...(modelDefaultOf(entry, minds) ? { modelDefault: true } : {}) } : {}),
-    ...(tools ? { tools: { allow: spacedTools(tools.allow ?? [], c.raw, scope), deny: spacedTools(tools.deny ?? [], c.raw, scope) } } : {}),
+    ...(tools ? { tools: { allow: [...new Set([...spacedTools(tools.allow ?? [], c.raw, scope), ...guests.tools])], deny: spacedTools(tools.deny ?? [], c.raw, scope) } } : {}),
     ...(exec ? { exec } : {}),
     ...(skills.length ? { skills } : {}),
     ...(automations.length ? { automations } : {}),
     instanceAgents: (c.chart.agents ?? []).map(x => x?.id).filter(id => typeof id === "string" && id !== "main").map(id => SP.runtimeName(scope, id)),
     ...(altaOf(c.raw, chart, scope) ? { alta: altaOf(c.raw, chart, scope) } : {}),
   };
+}
+
+/** The skills an agent of an installed chart is given: { id, dir }. One whose `when` does not hold for the release's values is not (alta-chart §9). */
+function skillsFor(c, agent) {
+  const chart = c.raw ?? c.chart, chosen = B.withBindings(V.withDefaults(chart.values, c.release.values ?? {}), releaseBindings(chart, c.release));
+  return C.agentSkills(chart, agent, chosen).flatMap(slug => {
+    const decl = (c.chart.skills ?? []).find(x => x?.slug === slug && typeof x?.path === "string");
+    const dir = decl ? inside(c.folder, decl.path) : null;
+    return dir && existsSync(join(dir, "SKILL.md")) ? [{ id: slug, dir }] : [];
+  });
+}
+
+/** The skills and tools the plugins installed alone give the agent `name` (alta-plugin-0.1 §8), but for the plugin `without`. */
+function guestWork(name, without) {
+  const out = { skills: [], tools: [] };
+  for (const { id, scope } of guestsOf(name)) {
+    if (without && without.id === id && without.scope === scope) continue;
+    const c = installedChart(id, scope), entry = (c?.chart.agents ?? []).find(a => a?.id === X.GUEST_AGENT);
+    if (!entry) continue;
+    out.skills.push(...skillsFor(c, X.GUEST_AGENT));
+    out.tools.push(...spacedTools(entry.permissions?.tools?.allow ?? [], c.raw, scope));
+  }
+  return out;
+}
+
+/**
+ * What the runtime needs to write again the tools of an agent that has plugins installed alone (RenderInput.host): its
+ * owner, its tools and its instance, without those of the plugin `without`. `{ error }` when no installed chart made it.
+ */
+export function hostInput(name, without) {
+  const at = hostAgents().find(a => a.name === name);
+  if (!at) return { error: `there is no agent ${name} here` };
+  const h = renderInput({ chart: at.chart, agent: at.agent, space: at.scope, without });
+  return h.error ? h : { owner: h.owner, ...(h.tools ? { tools: h.tools } : {}), ...(h.alta ? { alta: h.alta } : {}), instanceAgents: h.instanceAgents ?? [] };
 }
 
 /**

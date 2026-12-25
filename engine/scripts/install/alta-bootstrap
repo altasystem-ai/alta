@@ -33,7 +33,9 @@ Modes
             machine-library steps (tests/test_bootstrap_machine.py) and the Linux platform (tests/test_platform_linux.py)
             are tests of their own in engine/tests/run.sh
   automation-update KEY   apply the template alta:<module>:<slug> (alta:agent-<id>:<slug> for a core agent's) to its
-            live job with `automations edit` (same id, enabled state kept); owner or main only, never run automatically
+            live job with `automations edit` (same id, enabled state kept), after the exec
+            entries its core agent lacks are added to the approvals (step 4: none removed, the floor unchanged);
+            owner or main only, never run automatically
   workflow-launchagent apply|plan|check [--no-load]   install/check the external-drive mount job only
   automation-check   the step-6 and M3 template check alone, read-only (run by alta-os-check --live)
   seed-core --slug S --os-repo PATH   O3's local part only: owner core repo from templates/owner-os-repo, missing
@@ -2758,7 +2760,7 @@ def automation_check():
 
 def automation_update(key):
     """`alta-bootstrap automation-update <key>`: apply the template to the live job through `automations edit`
-    (same id, enabled state kept). Run by the owner or main only: core agents have no exec right on alta-bootstrap
+    (same id, enabled state kept), a core agent's exec approvals first (step 4). Run by the owner or main only: core agents have no exec right on alta-bootstrap
     (their allowlists hold their own *-act wrapper), and a run tagged with another agent id is refused."""
     caller = os.environ.get("OPENCLAW_AGENT_ID") or os.environ.get("OPENCLAW_AGENT")
     if caller and caller != "main":
@@ -2784,6 +2786,11 @@ def automation_update(key):
         return 1
     if cur.get("agentId") not in (None, j["agentId"]):
         print(f"FAIL '{j['name']}' runs as agent {cur.get('agentId')}, the template says {j['agentId']}: fix by hand", file=sys.stderr)
+        return 1
+    # The commands a new template runs come with the approvals of the same version, before the job runs them: a trigger
+    # whose option its agent's allowlist lacks is refused at every pass ("allowlist miss"). Entries are only added.
+    if j["agentId"] in CORE_AGENTS and step4_approvals(j["agentId"], ctx, {"mode": "apply"}, {}) != "ok":
+        print(f"FAIL {key} left as it is: the exec approvals of {j['agentId']} are not those its template needs", file=sys.stderr)
         return 1
     d = automation_drift(j, msg, trig, full_job(cur))
     if not d:
@@ -8118,6 +8125,26 @@ def selftest(section=None):
     rc, out = bs("automation-update", "alta:agent-guardian:night-plan")   # core-agent key: alta:agent-<id>:<slug>
     t("automation-update on a core agent's template (alta:agent-guardian:night-plan)", rc == 0
       and "Guardian" in (job("alta:agent-guardian:night-plan") or {}).get("payload", {}).get("message", ""), out[-400:])
+    s = st()   # an approvals store written before the template's command had its option
+    al = s["approvals"]["agents"]["architect"]["allowlist"]
+    old_imp = next(e for e in al if "collect --background --json" in (e.get("argPattern") or ""))
+    s["approvals"]["agents"]["architect"]["allowlist"] = [e for e in al if e != old_imp] + [{"pattern": "/usr/bin/true"}]
+    json.dump(s, open(state, "w"))
+    rc, out = bs("automation-update", "alta:improve:daily")
+    al = st()["approvals"]["agents"]["architect"]["allowlist"]
+    t("automation-update: a job that matches gets the exec entry its agent lacks; the owner's own entry is kept",
+      rc == 0 and "already matches its template" in out and {"pattern": "/usr/bin/true"} in al
+      and any(e.get("pattern") == old_imp["pattern"] and e.get("argPattern") == old_imp["argPattern"] for e in al), out[-600:])
+    s = st()
+    s["approvals"]["agents"]["architect"]["allowlist"] = [e for e in al if e != {"pattern": "/usr/bin/true"}]
+    s["approvals"]["agents"]["architect"]["security"] = "full"
+    json.dump(s, open(state, "w"))
+    rc, out = bs("automation-update", "alta:improve:daily")
+    t("automation-update: a floor that differs is a refusal, never overwritten",
+      rc == 1 and "floor differs" in out and st()["approvals"]["agents"]["architect"]["security"] == "full", out[-600:])
+    s = st()
+    s["approvals"]["agents"]["architect"]["security"] = "allowlist"
+    json.dump(s, open(state, "w"))
     _selftest_lap(clock, '5')
     # 5. drift: a live value differs -> reported, never overwritten
     s = st()

@@ -413,12 +413,13 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // chart into its workspace and adds the agent to the bound runtime; agent.archive moves the workspace to the archive
   // and removes the agent from the runtime's list. `chart` is filled by the install plan of the chart.
   { id: "agent.create", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "archive",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean" as const, required: false } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean" as const, required: false }, host: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,63}$", required: false } } },
   { id: "agent.archive", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "none",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean" as const, required: false } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean" as const, required: false }, host: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,63}$", required: false } } },
   // `main: true` on agent.create and agent.archive (RFC 0032): the agent is the machine's main agent in its space (the
   // chart's `space.main`); the plan adds it, never a chart. The runtime gives the main agent the agent's skills and
-  // automations, and takes back exactly those; it creates, renames and removes no agent.
+  // automations, and takes back exactly those; it creates, renames and removes no agent. `host`: the same for another
+  // agent of the machine, by its name in the runtime, the one chosen for a plugin installed alone (alta-plugin-0.1 §8).
   // `space` on the executors of an instance's parts (agent.create, agent.archive, skill.install, flow.add, flow.remove,
   // mcp.add, mcp.remove; RFC 0020 §5): the instance's space, given by the install plan of an instance of a space other than
   // `default`; the server resolves the runtime names from it (`<space>--<id>`). Absent: the machine scope, else `default`.
