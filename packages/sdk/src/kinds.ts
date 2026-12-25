@@ -31,7 +31,7 @@ export type Kind = string;
 export interface KindInfo { kind: Kind; schemas: string[]; title: string; guide: string; key?: "schema" | "format"; space?: Space }
 /** Every kind the SDK validates, with the page of docs/standards that describes it: the protocol's, then the ones an app registered. */
 export const KINDS: KindInfo[] = [
-  { kind: "chart", schemas: ["alta.chart/0.1"], title: "Agent Chart (chart.json of a chart folder)", guide: "docs/standards/alta-chart-0.1.md", space: "protocol" },
+  { kind: "chart", schemas: ["alta.chart/0.1", "alta.chart/0.2"], title: "Agent Chart (chart.json of a chart folder)", guide: "docs/standards/alta-chart-0.1.md", space: "protocol" },
   { kind: "catalog", schemas: ["alta.catalog/0.2"], title: "chart catalog", guide: "docs/standards/alta-chart-0.1.md", space: "protocol" },
   { kind: "license", schemas: ["alta.license/0.2"], title: "right of use of a paid chart", guide: "docs/standards/alta-chart-0.1.md", space: "protocol" },
   { kind: "index", schemas: ["alta.index/0.1"], title: "index of a charts repository (index.json)", guide: "docs/standards/alta-index-0.1.md", space: "protocol" },

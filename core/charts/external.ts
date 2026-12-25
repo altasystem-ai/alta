@@ -425,9 +425,9 @@ export const httpsUrlProblem = (u: unknown): string | undefined => {
 
 /**
  * The problems of `locality` and `external` (rules chart.locality*, external.*). `dataKind`: the chart is a content chart
- * (computed by the caller, which owns the list of kinds).
+ * (computed by the caller, which owns the list of kinds). `workedOut`: the author was not asked, the locality comes from core/charts/short.ts.
  */
-export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDeclare: boolean; executors?: readonly ExecutorInfo[] }): ExternalProblem[] {
+export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDeclare: boolean; workedOut?: boolean; executors?: readonly ExecutorInfo[] }): ExternalProblem[] {
   const out: ExternalProblem[] = [];
   const say = (rule: string, field: string, msg: string) => out.push({ rule, field, msg });
   const warn = (rule: string, field: string, msg: string) => out.push({ rule, field, msg, level: "warning" });
@@ -479,7 +479,7 @@ export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDecla
   // ---- what lint can see must be declared (every choice of values). A chart that says nothing, and need not, only
   // gets the warning below: a chart written before these keys stays valid.
   const reported = new Set<string>();
-  const declares = c.locality !== undefined || c.external !== undefined || o.mustDeclare;
+  const declares = !o.workedOut && (c.locality !== undefined || c.external !== undefined || o.mustDeclare);
   for (const chosen of declares ? valueCombos(c) : []) {
     const here = services.filter(s => holds(s.when, chosen) && Array.isArray(s.phase));
     for (const u of netUses(c, chosen, o.executors)) {

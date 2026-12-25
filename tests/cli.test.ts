@@ -465,9 +465,9 @@ describe("alta.game/0.3 for authors", () => {
       expect(c.docs, c.verb).toMatch(c.space === "world" ? /^https:\/\/docs\.altasystem\.ai\/world\/reference\/cli\/world-/ : /^https:\/\/docs\.altasystem\.ai\/reference\/(cli|mcp)\//);
     }
     expect(h.standards).toContainEqual({ kind: "quests", schemas: ["alta.quests/0.2", "alta.quests/0.3"], current: "alta.quests/0.3", space: "world" });
-    expect(h.standards).toContainEqual({ kind: "chart", schemas: ["alta.chart/0.1"], current: "alta.chart/0.1" });
+    expect(h.standards).toContainEqual({ kind: "chart", schemas: ["alta.chart/0.1", "alta.chart/0.2"], current: "alta.chart/0.2" });
     expect(h.reserved).toEqual([]);
-    expect((await alta(["help"])).out).toContain("alta.chart/0.1");
+    expect((await alta(["help"])).out).toContain("alta.chart/0.2");
   });
 
   it("alta help <command>, alta <command> --help and -h: its arguments, options and examples, exit 0, nothing run", async () => {

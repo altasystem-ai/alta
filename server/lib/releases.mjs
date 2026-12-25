@@ -41,7 +41,7 @@ import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
 import { catalogFolders, catalogFrom, replaceable } from "./catalog.mjs";
 import { digest, tree } from "./chart-tree.mjs";
 import { noteRevision, unlayRemoved } from "./module-files.mjs";
-import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
+import { agentTexts as renderAgentTexts, RENDER, withAnswers } from "./agent-texts.mjs";
 import { pathProblems, resolvePath } from "../exec/args.mjs";
 import { renderValues } from "./render-values.mjs";
 import { boundRuntime, locate, machineRuntime, runtimeRecord } from "../runtimes/index.mjs";
@@ -585,7 +585,7 @@ export function editedFiles(r) {
   for (const a of c?.agents ?? []) {
     const at = locatedFiles(SP.runtimeName(SP.isScope(r.space) ? spaceOfScope(scopeOfRecord(r)) : MACHINE, a.id), r.chart);
     if (!at) continue;
-    for (const [rel, want] of Object.entries(agentTexts(src, a, render))) {
+    for (const [rel, want] of Object.entries(agentTexts(src, a, withAnswers(render, c, r.values)))) {
       const p = at.get(rel);
       let have = null;
       try { have = p ? readFileSync(p, "utf8") : null; } catch { /* unreadable: counts as missing */ }
@@ -612,17 +612,19 @@ function rewriteSteps(before, c, folder, values) {
 }
 
 /**
- * The keys of the automations a part of the chart makes (those of a project chart, RFC 0047, and of the main agent) that
- * differ from the installed revision's: the entry, its message or the values its schedule reads. Their step runs again.
+ * The keys of the automations that differ from the installed revision's: the entry, its message or the values its
+ * schedule reads. Their step runs again, and the step of the agent that has them (rewrittenAgents).
  */
 function rewrittenAutomations(before, c, folder, values) {
   const src = sourceOf(before), old = src ? readChart(src) : null;
+  const marked = (text, chart, given) => { const said = withAnswers({}, chart, given); return text.replace(RENDER, (m, n) => said[n] ?? m); };
   const of = (root, chart, a, given) => {
     let text = null;
-    try { text = readFileSync(join(root, a.message), "utf8"); } catch { /* no message: it differs from one that has it */ }
-    return K.canonicalJson({ a: V.resolveRefs(a, V.withDefaults(chart.values, given ?? {})), text, personalized: !!chart.personalize });
+    try { text = marked(typeof a.message === "string" ? readFileSync(join(root, a.message), "utf8") : a.message.text, chart, given); } catch { /* no message: it differs from one that has it */ }
+    const chosen = V.withDefaults(chart.values, given ?? {});
+    return K.canonicalJson({ a: { ...a, schedule: V.resolveRefs(a.schedule, chosen) }, text, personalized: !!chart.personalize });
   };
-  return new Set((c.automations ?? []).filter(a => SP.chartScope(c) === "project" || a.agent === SP.MAIN_AGENT).filter(a => {
+  return new Set((c.automations ?? []).filter(a => {
     const o = (old?.automations ?? []).find(x => x.key === a.key);
     return !o || of(src, old, o, before.values) !== of(folder, c, a, values ?? before.values);
   }).map(a => a.key));
@@ -631,6 +633,7 @@ function rewrittenAutomations(before, c, folder, values) {
 /**
  * The agents of `c` whose files differ from those the installed revision wrote (every agent when those are unknown), or
  * whose skills do: a skill with a `when` follows the values (`values`: the new revision's; absent: the installed ones).
+ * An agent's automations are written with it: one of them changed, or gone, writes the agent again.
  */
 function rewrittenAgents(before, c, folder, values) {
   const src = sourceOf(before);
@@ -639,8 +642,10 @@ function rewrittenAgents(before, c, folder, values) {
   // which the new revision keeps (a changed name, language or zone writes the files again).
   const render = { home: HOME, ...(before.render ?? {}) }, next = renderValues(SP.isScope(before.space) ? scopeOfRecord(before) : releaseScope(before.chart) ?? MACHINE);
   const was = chosenOf(old, before, before.values), now = chosenOf(c, before, values ?? before.values);
-  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && !!old.personalize === !!c.personalize && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)) && skillsDigest(src, old, o, was) === skillsDigest(folder, c, a, now); };
-  return new Set((c.agents ?? []).filter(a => !same(a)).map(a => a.id));
+  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && !!old.personalize === !!c.personalize && K.canonicalJson(agentTexts(src, o, withAnswers(render, old, before.values))) === K.canonicalJson(agentTexts(folder, a, withAnswers(next, c, values ?? before.values))) && skillsDigest(src, old, o, was) === skillsDigest(folder, c, a, now); };
+  const autos = rewrittenAutomations(before, c, folder, values), keys = new Set((c.automations ?? []).map(a => a.key));
+  const theirs = new Set([...(c.automations ?? []).filter(a => autos.has(a.key)), ...(old?.automations ?? []).filter(a => !keys.has(a.key))].map(a => a.agent));
+  return new Set((c.agents ?? []).filter(a => !same(a) || theirs.has(a.id)).map(a => a.id));
 }
 
 /** The values a chart's conditions read for a release: `values` with the chart's defaults, and the release's bindings. */

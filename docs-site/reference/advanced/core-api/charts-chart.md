@@ -195,7 +195,8 @@ interface ChartAgent {
   id: string; name: Text; emoji?: string; role?: AgentRole; domain?: string;
   /** One sentence of what the agent does, so an interface shows words (§9). */
   summary?: Text;
-  files: string[];
+  /** Under agents/<id>/; or one file made of several of the chart's, in their order (core/charts/short.ts). */
+  files: (string | { as: string; from: string[] })[];
   /** A mind need ("need:<id>"), or a pinned form: a value, an engine decision, an exact model. */
   model: string | { from: string } | { decision: string } | { id: string };
   fallbacks?: string[];
@@ -250,7 +251,8 @@ interface Automation {
   key: string; title: Text; agent: string;
   /** Required unless an `x-<runtime>` block starts it (alta-runtime §7). */
   schedule?: { cron: string; tz: string } | { daily: string } | { every: Duration };
-  message: string;
+  /** The file of the message; or its text (core/charts/short.ts). */
+  message: string | { text: string };
   /** The edition of the chart's `output` it makes (§9b). */
   edition?: string;
   spends: "none" | "model";

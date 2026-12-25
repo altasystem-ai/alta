@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { CHART_COPY, chartCopy, chartFolder, flowsHome, isSpace, spacesFlowsHome } from "./store.mjs";
+import { readChart } from "../lib/chart-file.mjs";
 import { core } from "../lib/core.mjs";
 import { holdBack } from "../activity/activity.mjs";
 import { onEnded, stopChild } from "../lib/child.mjs";
@@ -159,7 +160,7 @@ const modelOf = (chart, agent) => typeof agent?.model === "string" ? (agent.mode
 export function claudeProblems(folder, flow) {
   const from = chartFolder(folder, flow);
   let chart = null;
-  try { chart = from ? JSON.parse(readFileSync(join(from, "chart.json"), "utf8")) : null; } catch { /* no readable chart: no agent pinned */ }
+  try { chart = from ? readChart(from) : null; } catch { /* no readable chart: no agent pinned */ }
   const p = [];
   for (const s of flow?.steps ?? []) {
     if (s?.by !== "agent") continue;

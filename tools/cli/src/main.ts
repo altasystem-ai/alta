@@ -41,7 +41,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import {
   chartScaffold, ID_RE, SCHEMAS, SDK_VERSION, KINDS, DOCS_URL, CHART_SCAFFOLD_KINDS, guideUrl, type ChartScaffoldKind, type ScaffoldFile, type Space,
 } from "../../../packages/sdk/src/index";
-import { packDir } from "../../../packages/sdk/src/node";
+import { packDir, readChart } from "../../../packages/sdk/src/node";
 import { REF_HOST_IDS } from "../../../core/platform/platform";
 import { check, formatCheck } from "./check";
 import { publish, formatPublish } from "./publish";
@@ -583,7 +583,7 @@ const usageText = () => `alta ${SDK_VERSION}: package an agent once; it runs any
 ${HELP.commands.filter(c => !c.space || c.space === "protocol").map(c => `  ${c.usage}${c.aliases ? `   (alias: ${c.aliases.join(", ")})` : ""}\n        ${c.summary}`).join("\n")}
 ${GROUPS.map(g => `  alta ${g.verb} <${g.commands.map(c => c.verb.split(" ")[1]).join("|")}> …\n        an app's commands (alta ${g.verb} help lists them)`).join("\n")}
 
-A chart: a folder with chart.json (alta.chart/0.1). Values: what its owner chooses. A release: a chart installed here.
+A chart: a folder with chart.json (alta.chart/0.2). Values: what its owner chooses. A release: a chart installed here.
 ${HELP.reserved.length ? `Not in this version: ${HELP.reserved.join(", ")}. ` : ""}Exit codes: 0 ok, 1 problems, 2 usage, 3 not in this version.
 One command, with its arguments, options and examples: alta help <command>.
 Docs: ${DOCS_URL}`;
@@ -702,7 +702,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
     if (!dir) return usage();
     if (opt.public) {
       let doc: { privacy?: unknown } | undefined;
-      try { doc = JSON.parse(readFileSync(join(at(dir), "chart.json"), "utf8")); } catch { doc = undefined; }
+      doc = readChart(at(dir));
       if (doc && doc.privacy !== "shareable") {
         io.err(`not packaged: this chart is personal (privacy: "personal"${doc.privacy === undefined ? ", the default" : ""}); set "privacy": "shareable" in chart.json to package it for a public repository — see ${DOCS_URL}/charts/guides/share`);
         return EXIT.problems;

@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { treeDigest, type PackFile } from "../../../packages/sdk/src/index";
-import { readTree } from "../../../packages/sdk/src/node";
+import { readChart, readTree } from "../../../packages/sdk/src/node";
 import { check, type CheckReport } from "./check";
 
 /** The only git subcommands publish runs: all local and read-only. */
@@ -85,7 +85,7 @@ export async function publish(dir: string, opts: { cwd?: string; git?: Git } = {
   if (https && r.commit && files.length) r.source = { git: https, ...(r.ref ? { ref: r.ref } : {}), commit: r.commit, sha256: treeDigest(files) };
   if (r.source) {
     let id = "";
-    try { id = String(JSON.parse(readFileSync(join(abs, "chart.json"), "utf8")).id ?? ""); } catch { /* not a chart: no pointer */ }
+    try { id = String(readChart(abs)?.id ?? ""); } catch { /* not a chart: no pointer */ }
     if (/^[a-z][a-z0-9-]{1,40}$/.test(id)) r.pointer = { file: `sources/${id}.json`, content: { git: r.source.git, commit: r.source.commit, ...(r.ref ? { ref: r.ref } : {}), ...(r.path && r.path !== "." ? { path: r.path } : {}), sha256: r.source.sha256 } };
   }
   return finish(r);

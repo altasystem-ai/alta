@@ -43,6 +43,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/requires.ts`](./charts-requires) | 2 | The charts a chart requires (alta.chart/0.1 §7, `requires.charts`), for the values chosen: |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
 | [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
+| [`core/charts/short.ts`](./charts-short) | 16 | The Agent Chart an author writes (rfcs/0000-agent-chart-core/core.md, `alta.chart/0.2`), read and turned into the chart the engine works with (core/charts/chart.ts): |
 | [`core/charts/threads.ts`](./charts-threads) | 18 | What a chart says of its agents' threads (alta-chart-0.1 §9, `agents[].threads`; RFC 0023): |
 | [`core/charts/values.ts`](./charts-values) | 35 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
 | [`core/dashboards/dashboard.ts`](./dashboards-dashboard) | 17 | Dashboards made by agents (alta.dashboard/0.1, docs/standards/alta-dashboard-0.1.md, RFC 0043). |

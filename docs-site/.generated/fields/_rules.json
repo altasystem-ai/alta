@@ -476,6 +476,13 @@
   "anchor": "support-notes"
  },
  {
+  "id": "chart.core",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A field of an Agent Chart is missing, unknown, or does not hold what it should.",
+  "anchor": "chart-core"
+ },
+ {
   "id": "chart.schema",
   "standard": "chart",
   "space": "protocol",

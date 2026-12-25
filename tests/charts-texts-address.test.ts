@@ -9,7 +9,7 @@
 // journey (content/branches.json, the narrator's voice) and the copy of runs (content/copy/*/runs.json).
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { addressWords, chartProblems, chartTexts } from "../core/charts/chart";
@@ -20,6 +20,7 @@ import { riskLines, riskOf, RISK_WORDS } from "../core/charts/risk";
 import { NEED_TITLE } from "../core/charts/plan";
 import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
+import { readChart } from "../packages/sdk/src/node";
 import { RULES } from "../packages/sdk/src/rules";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -171,7 +172,7 @@ describe("the shared words of the library address nobody", () => {
   ];
   const hosts: (Host | undefined)[] = [undefined, REF_HOSTS.local, REF_HOSTS["hosted-free"]];
   const files = execFileSync("git", ["ls-files", "*chart.json"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(f => /(^|\/)chart\.json$/.test(f));
-  const charts = files.map(f => [f, JSON.parse(readFileSync(join(ROOT, f), "utf8"))] as const).filter(([, c]) => !chartProblems(c).some(p => p.level !== "warning"));
+  const charts = files.map(f => [f, readChart(join(ROOT, dirname(f)))] as const).filter(([, c]) => !chartProblems(c).some(p => p.level !== "warning"));
   it("there are valid charts, the system chart among them", () => {
     expect(charts.length).toBeGreaterThan(20);
     expect(charts.some(([f]) => f === "engine/chart.json")).toBe(true);

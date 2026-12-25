@@ -41,6 +41,7 @@ import type { Host } from "../../../core/platform/platform";
 import { check } from "./check";
 import { releaseRecords } from "./release";
 import { repoRoot } from "./repo";
+import { readChart } from "../../../packages/sdk/src/node";
 
 export interface RuntimeIO { out: (s: string) => void; err: (s: string) => void; cwd: string }
 type Json = Record<string, any>;
@@ -355,7 +356,7 @@ async function liveConformance(id: string, dir: string, m: RuntimeManifest, expe
   for (const c of CONFORMANCE) {
     const e = expect.charts[c];
     if (expectedState(e.capabilities, m) === "blocked") { say(c, "live", true, `skipped: blocked on ${id}`); continue; }
-    const chart = JSON.parse(readFileSync(join(dir, c, "chart.json"), "utf8"));
+    const chart = readChart(join(dir, c)) as Json;
     const rel = C.releasePath(chart.id) as string;
     if (existsSync(rel)) { say(c, "live", false, `${chart.id} is already installed in ${home}: not touched`); continue; }
     mkdirSync(dirname(rel), { recursive: true, mode: 0o700 });
@@ -441,7 +442,7 @@ export async function threadsIsolation(call: (verb: string, input: Json, mode: s
   say: (chart: string, what: string, ok: boolean, detail: string) => void): Promise<void> {
   const e = expect.threads, iso = e?.isolation;
   if (!isObj(iso) || typeof iso.space !== "string" || !Array.isArray(e.charts)) return;
-  const charts = (e.charts as string[]).map(c => JSON.parse(readFileSync(join(dir, "threads", c, "chart.json"), "utf8")) as Json);
+  const charts = (e.charts as string[]).map(c => readChart(join(dir, "threads", c)) as Json);
   const altaOf = (c: Json) => altaServerName(iso.space, c.id);
   const rendered: { chart: Json; agent: string }[] = [];
   for (const c of charts) {
@@ -492,7 +493,7 @@ export async function runtimeTest(id: string | undefined, o: { json?: boolean; l
       const e = expect.charts[c];
       const f = lint.files.find(x => x.path === c);
       say(c, "lint", !!f?.ok, f?.ok ? "passes alta lint" : (f?.problems ?? []).map(p => p.message ?? p.rule).join("; ") || "not found");
-      const chart = JSON.parse(readFileSync(join(dir, c, "chart.json"), "utf8"));
+      const chart = readChart(join(dir, c)) as Json;
       const req = requiredCapabilities(chart);
       const got = Object.fromEntries(req.map(r => [r.cap, r.sources.every(s => s.optional) ? "optional" : "required"]));
       const same = JSON.stringify(Object.entries(got).sort()) === JSON.stringify(Object.entries(e.capabilities).sort());

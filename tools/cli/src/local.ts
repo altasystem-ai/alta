@@ -12,7 +12,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, sta
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { checkPackFiles, treeDigest } from "../../../packages/sdk/src/index";
-import { readTree } from "../../../packages/sdk/src/node";
+import { readChart, readTree } from "../../../packages/sdk/src/node";
 import { CHART_ID, LOCAL_REPO_FOLDERS } from "../../../core/charts/catalog";
 import { check, formatCheck } from "./check";
 import { archive, machinePaths } from "./repos";
@@ -43,7 +43,8 @@ export function readFolderArg(arg: string, cwd: string): { dir: string; id: stri
   const f = join(dir, "chart.json");
   if (!existsSync(f)) return `${arg}: no chart.json in this folder`;
   let c: Json;
-  try { c = JSON.parse(readFileSync(f, "utf8")); } catch { return `${arg}: chart.json is not JSON (alta lint ${arg})`; }
+  const read = readChart(dir);
+  if (read) c = read; else return `${arg}: chart.json is not JSON (alta lint ${arg})`;
   if (typeof c?.id !== "string" || !CHART_ID.test(c.id)) return `${arg}: chart.json has no valid "id" (alta lint ${arg})`;
   return { dir, id: c.id, version: String(c.version ?? "") };
 }

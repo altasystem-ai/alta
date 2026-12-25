@@ -445,6 +445,12 @@ A note is given for a system that is not supported.
 
 Standard : [Agent Charts](/fr/reference/standards/chart)
 
+### `chart.core` {#chart-core}
+
+A field of an Agent Chart is missing, unknown, or does not hold what it should.
+
+**Réparer :** Write what the message says at the place it names; the core page lists every field.
+
 ### `chart.schema` {#chart-schema}
 
 An Agent Chart must say `alta.chart/0.1`.

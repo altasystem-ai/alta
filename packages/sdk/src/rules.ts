@@ -136,6 +136,7 @@ export const RULES: RuleInfo[] = [
     ["support.notes", "A note is given for a system that is not supported.", "Only write notes for the systems of `support.platforms`."],
   ]),
   ...rows("chart", [
+    ["chart.core", "A field of an Agent Chart is missing, unknown, or does not hold what it should.", "Write what the message says at the place it names; the core page lists every field."],
     ["chart.schema", "An Agent Chart must say `alta.chart/0.1`.", "Write `\"schema\": \"alta.chart/0.1\"` at the top of chart.json."],
     ["chart.unknown-key", "A key the object does not have (a typo is never ignored).", "Check the spelling against the list the message gives, or move a note to `\"$comment\"`."],
     ["chart.id", "The chart id is malformed, reserved, or differs from the folder name.", "Use 2 to 41 lower-case letters, digits and dashes, and name the folder after the id. Ids starting with a reserved prefix (alta-, core-, claude-, official-, or a runtime's name and a dash) are kept for official charts."],

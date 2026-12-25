@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { validate, explain, detect, formatProblem, ruleInfo, ruleUrl, type Env, type Kind, type Problem } from "../../../packages/sdk/src/index";
+import { fromShort, SHORT_SCHEMA, shortFolderOf } from "../../../core/charts/short";
 import { pluginDigests, readChartFolder } from "../../../packages/sdk/src/node";
 import { jsonFiles, readJson, real, repoCharts, repoRoot } from "./repo";
 import { runsOn } from "./runtime";
@@ -125,6 +126,8 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
   for (const d of docs) {
     if (d.problems || d.kind === "document") continue;
     d.kind = detect(d.doc);
+    // The other charts are checked against what this one becomes.
+    if (d.kind === "chart" && d.doc?.schema === SHORT_SCHEMA) d.doc = fromShort(d.doc, shortFolderOf(readChartFolder(dirname(d.path))));
     if (!d.kind && d.doc && typeof d.doc === "object" && !("schema" in d.doc)) {
       try {
         for (const sc of SCOPES) {

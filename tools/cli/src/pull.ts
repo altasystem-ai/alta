@@ -6,6 +6,7 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkPackFiles, sha256, treeDigest, unpack } from "../../../packages/sdk/src/index";
+import { readChart } from "../../../packages/sdk/src/node";
 import { CHART_ID } from "../../../core/charts/catalog";
 import { installable, newestInstallable, type IndexChart, type IndexVersion } from "../../../core/charts/index-format";
 import { check, formatCheck } from "./check";
@@ -54,7 +55,8 @@ export async function pull(spec: string | undefined, o: { repo?: string; json?: 
     for (const f of files) { mkdirSync(join(folder, f.path, ".."), { recursive: true }); writeFileSync(join(folder, f.path), f.bytes, { flag: "wx" }); }
   } catch (e) { return fail(`${id} ${v.version}: the archive cannot be written on this disk: ${(e as Error).message}`); }
   let chart: { id?: string; version?: string };
-  try { chart = JSON.parse(readFileSync(join(folder, "chart.json"), "utf8")); } catch { return fail(`${id} ${v.version}: the archive holds no chart.json`); }
+  const read = readChart(folder);
+  if (read) chart = read; else return fail(`${id} ${v.version}: the archive holds no chart.json`);
   if (chart.id !== id || chart.version !== v.version) return fail(`${id} ${v.version}: the archive holds ${chart.id} ${chart.version}, not what the index lists`);
   const r = await check([folder], { cwd: io.cwd });
   if (!r.ok) return fail(`${id} ${v.version} does not pass alta lint:\n${formatCheck(r)}`);

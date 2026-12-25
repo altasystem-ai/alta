@@ -296,10 +296,10 @@ const httpsUrlProblem = (u: unknown): string | undefined => …
 ### `externalProblems` <Badge type="info" text="function" />
 
 The problems of `locality` and `external` (rules chart.locality*, external.*). `dataKind`: the chart is a content chart
-(computed by the caller, which owns the list of kinds).
+(computed by the caller, which owns the list of kinds). `workedOut`: the author was not asked, the locality comes from core/charts/short.ts.
 
 ```ts
-function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDeclare: boolean; executors?: readonly ExecutorInfo[] }): ExternalProblem[]
+function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDeclare: boolean; workedOut?: boolean; executors?: readonly ExecutorInfo[] }): ExternalProblem[]
 ```
 
 ### `externalWidenings` <Badge type="info" text="function" />
