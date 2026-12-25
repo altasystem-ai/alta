@@ -34,7 +34,8 @@ A failure is `outdated`: what is there works, an update is due.
 ### 3. What runs alone
 
 The repair `automations.follow`, of the class `safe`, gives the new text to the automations nobody changed. On stays on, off
-stays off. It never allows a command.
+stays off, but for those the engine itself paused because the AI of the machine was too slow: they are on again once the
+AI is another one. It never allows a command.
 
 ### 4. What is asked
 

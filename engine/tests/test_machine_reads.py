@@ -6,6 +6,7 @@ empty or a whole one.
 2. all_jobs(): every page of the automations, or None when one page cannot be read; an empty page that says there is
    more ends the reading.
 3. automations_on(): with a page missing, no automation is turned on and the install marker is not written.
+   local_speed(): with a slow AI kept, the engine's own automations are paused, and on again with another AI.
 4. gbrain_into_gateway(): a .env that is there and cannot be read is never written over.
 5. h3_packages() and h4_apps(): the apps are downloaded beside the formulas, and waited for before one is installed.
 6. r1_bun_gbrain(): a download cut for a moment is tried again; one that lasts is a FAIL that ends the part, never a
@@ -81,6 +82,44 @@ o = out()
 M.automations_on(M.Machine("apply", o, non_interactive=True))
 t("automations_on: a page missing turns nothing on and writes no marker",
   not os.path.exists(M.INSTALL_MARKER) and not any("enable" in c for c in calls) and o.warnings, (calls, o.warnings))
+
+# 3b · an AI of this computer too slow to work on its own and to answer (lib/alta_own_work.py)
+J = [{"id": "n", "declarationKey": "alta:agent-guardian:night-plan", "name": "Guardian", "enabled": True},
+     {"id": "d", "declarationKey": "alta:task-board:dispatcher", "name": "Tasks", "enabled": True},
+     {"id": "o", "declarationKey": "alta:improve:daily", "name": "Off by its owner", "enabled": False},
+     {"id": "b", "declarationKey": "morning-brief", "name": "Brief", "enabled": True}]
+
+
+def board(argv, **_):
+    if argv[1] == "list":
+        return 0, json.dumps({"jobs": J}), ""
+    next(j for j in J if j["id"] == argv[2])["enabled"] = argv[1] == "enable"
+    return 0, "", ""
+
+
+on = lambda: [j["id"] for j in J if j["enabled"]]
+M.oc, M.oc_default_model, M.OL.speed = board, lambda: "ollama/qwen3:8b", lambda _: (8, 3)
+m = M.Machine("apply", out(), non_interactive=True)
+M.local_speed(m)
+t("slow AI, not chosen yet: a need, nothing paused", on() == ["n", "d", "b"] and M.OW.paused() is None, on())
+os.environ["ALTA_LOCAL_SLOW"] = "keep"
+M.local_speed(m)
+t("slow AI, kept: the engine's own work is paused, never the owner's tasks nor a chart's automation",
+  on() == ["d", "b"] and M.OW.paused() == ["alta:agent-guardian:night-plan"], (on(), M.OW.paused()))
+J[0]["enabled"] = True
+M.local_speed(m)
+t("slow AI, kept: one the owner turned on again stays on", on() == ["n", "d", "b"], on())
+J[0]["enabled"] = False
+J.append({"id": "w", "declarationKey": "alta:improve:weekly", "name": "New", "enabled": False})
+o = out()
+M.automations_on(M.Machine("apply", o, non_interactive=True))
+t("slow AI, kept: the install's last step leaves the own work paused, and says it",
+  "w" not in on() and "alta:improve:weekly" in M.OW.paused() and "stay paused" in o.stream.getvalue(), (on(), o.stream.getvalue()))
+J.append({"id": "x", "declarationKey": "alta:improve:monthly", "name": "Off by its owner", "enabled": False})
+M.own_work_back(m)
+t("another AI: what was paused is on again, not what the owner turned off",
+  {"n", "w"} <= set(on()) and "x" not in on() and M.OW.paused() is None, on())
+del os.environ["ALTA_LOCAL_SLOW"]
 
 # 4 · the runtime's .env
 envf = M.RT.runtime_path(".env")

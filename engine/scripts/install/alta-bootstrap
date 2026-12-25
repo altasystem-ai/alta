@@ -234,6 +234,7 @@ import tomllib  # noqa: E402
 import alta_owner  # noqa: E402  linked_files / ENGINE_MARKER: one definition of a linked command (folder layout)
 import alta_platform as P  # noqa: E402  user services (launchd on macOS, systemd --user on Linux) and other OS calls
 import alta_brain_server as BS  # noqa: E402  whether the memory's shared server answers
+import alta_own_work as OW  # noqa: E402  the engine's automations paused while the AI of this computer is too slow
 import alta_ollama as OL  # noqa: E402  the one `ollama serve` of a machine (Alta's LaunchAgent on macOS), pulls that retry
 import alta_runtime as RT  # noqa: E402  where the runtime lives (<runtime home>: ALTA_RUNTIME_HOME, else its manifest)
 AGENTS_ROOT = alta_owner.agents_root(ENGINE)     # Alta OS: <root>/agents next to <root>/engine
@@ -2898,8 +2899,9 @@ def automations_follow(mode):
     update. One JSON object (alta.automations/1): `due` the jobs nobody changed whose template is newer (repair applies
     it), `waits` the core agents whose chart asks for commands their approvals lack, with the jobs held back until the
     owner applies the agents part again (step 4 adds the entries, step 6 the texts), `kept` the jobs changed by hand.
-    Never adds an exec entry, never creates a job, never turns one on or off."""
-    out = {"schema": "alta.automations/1", "mode": mode, "status": "ok", "due": [], "waits": [], "kept": [], "done": []}
+    `resume` the jobs Alta paused for a slow AI of this computer (lib/alta_own_work.py) once the AI is another one: repair
+    turns them on. Never adds an exec entry, never creates a job, never turns another one on or off."""
+    out = {"schema": "alta.automations/1", "mode": mode, "status": "ok", "due": [], "waits": [], "resume": [], "kept": [], "done": []}
 
     def end(status, error=None):
         out["status"] = status
@@ -2943,7 +2945,17 @@ def automations_follow(mode):
             if why:
                 out["error"] = why[:200]
     out["waits"] = [{"agent": aid, "commands": lacking[aid], "automations": held[aid]} for aid in lacking]
-    return end("due" if out["due"] else "ok")
+    slow = OW.paused()
+    if slow is not None:
+        model, _ = oc_json(["config", "get", "agents.defaults.model.primary"])
+        if isinstance(model, str) and "/" in model and not model.startswith("ollama/"):
+            off = [j for j in jobs if j.get("declarationKey") in slow and not j.get("enabled")]
+            for j in off:
+                back = mode == "repair" and run([oc_bin(), "automations", "enable", str(j["id"])])[0] == 0
+                out["done" if back else "resume"].append(j["declarationKey"])
+            if mode == "repair" and not out["resume"]:
+                OW.over()
+    return end("due" if out["due"] or out["resume"] else "ok")
 
 
 # ------------------------------------------------------------------ system phase (S1-S4; S5 after the owner phase), known issues X6, X1, G1/G9
@@ -5977,6 +5989,8 @@ if a[:2] == ["automations", "run"]:   # enqueues; only --wait reports the finish
 if a[:2] == ["automations", "show"]:
     hit = [x for x in st["jobs"] if x["id"] == a[2]]
     out(hit[0]) if hit else (save(), print("not found", file=sys.stderr), sys.exit(1))
+if a[:2] == ["automations", "enable"]:
+    next(j for j in st["jobs"] if j["id"] == a[2])["enabled"] = True; out({"ok": True})
 if a[:2] == ["automations", "rm"]:
     st["jobs"] = [j for j in st["jobs"] if j["id"] != a[2]]; out({"ok": True})
 save(); print("shim: unsupported " + " ".join(a), file=sys.stderr); sys.exit(2)
@@ -8319,7 +8333,25 @@ def selftest(section=None):
     rc, a = follow("repair")
     t("automations repair: the template replaces it, its state kept", rc == 0 and a.get("done") == [GK] and "Guardian" in text(GK)
       and job(GK)["enabled"] == on and follow("check")[1]["due"] == [], json.dumps(a))
+    paused_file = os.path.join(home, ".local/state/alta/bootstrap/paused-automations.json")
     s = st()
+    next(j for j in s["jobs"] if j.get("declarationKey") == GK)["enabled"] = False
+    before = s["config"].get("agents", {}).get("defaults", {}).get("model")
+    s["config"].setdefault("agents", {}).setdefault("defaults", {})["model"] = {"primary": "ollama/qwen3:8b"}
+    json.dump(s, open(state, "w"))
+    json.dump({"reason": "slow-ai", "keys": [GK]}, open(paused_file, "w"))
+    rc, a = follow("check")
+    t("automations check: one paused for a slow AI stays paused while the AI is the same", rc == 0 and a.get("resume") == [] and not job(GK)["enabled"], json.dumps(a))
+    s = st()
+    s["config"]["agents"]["defaults"]["model"] = {"primary": "anthropic/claude-test"}
+    json.dump(s, open(state, "w"))
+    rc, a = follow("check")
+    t("automations check: one paused for a slow AI is to resume once the AI is another one", rc == 1 and a.get("resume") == [GK] and not job(GK)["enabled"], json.dumps(a))
+    rc, a = follow("repair")
+    t("automations repair: it is on again, and nothing is paused any more", rc == 0 and a.get("done") == [GK] and job(GK)["enabled"]
+      and not os.path.exists(paused_file), json.dumps(a))
+    s = st()
+    s["config"]["agents"]["defaults"].pop("model") if before is None else s["config"]["agents"]["defaults"].update(model=before)
     next(j for j in s["jobs"] if j.get("declarationKey") == GK)["payload"]["message"] = "the owner's text"
     json.dump(s, open(state, "w"))
     rc, a = follow("repair")

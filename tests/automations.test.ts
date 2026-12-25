@@ -218,6 +218,24 @@ describe("what the server answers while a runtime changes (server/automations/st
     expect((await automations.get(id)).automation.lastRun).toEqual({ at: AT, status: "ok", ms: 1200 });
   });
 
+  it("one the engine paused for a slow AI of the machine says so, while it is off", async () => {
+    const { createAutomations } = await import("../server/automations/store.mjs" as any);
+    const home = mkdtempSync(join(tmpdir(), "alta-automations-")), dir = join(home, ".local/state/alta/bootstrap");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "paused-automations.json"), JSON.stringify({ reason: "slow-ai", keys: ["alta:agent-guardian:night-plan"] }));
+    let state = "off";
+    const automations = createAutomations({
+      home, spaces: { list: () => [], instancesOf: () => [], systemChart: () => null, projectsOf: () => [] },
+      runtime: { machine: () => "openclaw", answers: () => true, call: async (_: string, verb: string) => verb === "automation.runs" ? { runs: [] }
+        : { automations: ["alta:agent-guardian:night-plan", "alta:improve:daily"].map(key => ({ key, agent: "main", state })) } },
+    });
+    const paused = async (key: string) => (await automations.get(A.automationId(key))).automation.paused;
+    expect([await paused("alta:agent-guardian:night-plan"), await paused("alta:improve:daily")]).toEqual(["slow-ai", undefined]);
+    state = "on";
+    await new Promise(r => setTimeout(r, 3100));
+    expect(await paused("alta:agent-guardian:night-plan")).toBeUndefined();
+  });
+
   it("a list asked for before a change is never kept after it", async () => {
     const { rt, automations, id } = await store();
     let go = () => {};

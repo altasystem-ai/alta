@@ -38,6 +38,7 @@ import unicodedata
 import alta_platform as P
 import alta_brain_server as BS
 import alta_ollama as OL
+import alta_own_work as OW
 import alta_runtime as RT
 
 HOME = os.path.expanduser("~")
@@ -1282,12 +1283,43 @@ def local_speed(m):
     said = f"{got[0]:.0f} tokens read a second: about {f'{minutes} min' if first >= 60 else f'{first:.0f} s'} before a first answer"
     if first <= float(env("ALTA_LOCAL_SLOW_S") or LOCAL_SLOW_S):
         m.out.ok(said)
+        own_work_back(m)
     elif env("ALTA_LOCAL_SLOW") == "keep":
         m.out.warn(f"{said} (kept, as chosen)")
+        own_work_paused(m)
     else:
         m.out.need("local_slow", f"this computer is slow for this model: {said}",
                    answer="alta-step mind apply --model claude|codex, or --model local --slow keep")
         m.out.warn(f"this computer is slow for this model: {said}")
+
+
+def own_work_paused(m):
+    """The AI is too slow to work on its own and to answer at the same time (lib/alta_own_work.py). Once: one the owner
+    turns on after that stays on."""
+    if OW.paused() is not None:
+        return
+    jobs = all_jobs()
+    if jobs is None:
+        m.out.warn("could not read your automations: run this step again to pause the ones that would slow the answers down")
+        return
+    done = [j["declarationKey"] for j in jobs if OW.own(j) and j.get("enabled") and oc(["automations", "disable", str(j["id"])])[0] == 0]
+    OW.pause(done)
+    m.out.ok("the work the agents do on their own is paused: this computer is too slow to do it and to answer at the same time")
+
+
+def own_work_back(m):
+    """The AI is no longer a slow one: what was paused for it is on again."""
+    keys = OW.paused()
+    if keys is None:
+        return
+    jobs = all_jobs()
+    if jobs is None or any(oc(["automations", "enable", str(j["id"])])[0] != 0
+                           for j in jobs if j.get("declarationKey") in keys and not j.get("enabled")):
+        m.out.warn("could not turn the paused automations on again: run this step again")
+        return
+    OW.over()
+    if keys:
+        m.out.ok(f"{len(keys)} automation(s) paused for a slow AI are on again")
 
 
 def verify_tools(model):
@@ -1535,6 +1567,8 @@ def r10_inference(m):
             tty_run(OC_WIZARD, m.tty)
     if m.openclaw_ok and m.model == "local":
         local_speed(m)
+    elif m.openclaw_ok:
+        own_work_back(m)
     if not m.openclaw_ok:
         o.warn("inference check failed: run 'openclaw agent exec \"Reply with exactly: smoke-ok\"' to see why, then re-run this script")
 
@@ -2091,11 +2125,17 @@ def rhythm_on(m):
     if not job:
         o.warn("\"Daemon · rhythm\" is not there yet: run this command again")
         return
-    if job[0] == "off" and oc(["automations", "enable", job[1]])[0] != 0:
+    held = OW.paused() is not None
+    if held:
+        OW.pause(["alta:rhythms:ritual"])
+    elif job[0] == "off" and oc(["automations", "enable", job[1]])[0] != 0:
         o.warn("could not turn on \"Daemon · rhythm\": ask your Daemon to turn it on")
         return
     os.makedirs(os.path.dirname(mark), exist_ok=True)
     open(mark, "a").close()
+    if held:
+        o.ok("\"Daemon · rhythm\" stays paused while this computer's AI is too slow for it")
+        return
     o.ok("\"Daemon · rhythm\" is on: your Daemon runs the checkpoints of the cycle (planning, check-in, scorecard, cleanup)")
 
 
@@ -2120,7 +2160,8 @@ def automations_on(m):
         return
     off = [j for j in jobs if not j.get("enabled") and j.get("id")]
     held = [j for j in off if AUTOMATION_NEEDS.get(j.get("declarationKey")) and not which(AUTOMATION_NEEDS[j["declarationKey"]])]
-    off = [j for j in off if j not in held]
+    slow = [j for j in off if OW.paused() is not None and OW.own(j)]
+    off = [j for j in off if j not in held and j not in slow]
     failed = [j.get("name") or str(j.get("id")) for j in off if oc(["automations", "enable", str(j["id"])])[0] != 0]
     if failed:
         o.warn(f"could not turn on {len(failed)} automation(s) ({', '.join(failed[:3])}): run this command again")
@@ -2128,10 +2169,13 @@ def automations_on(m):
     for j in held:
         o.ok(f"\"{j.get('name') or j['id']}\" stays off: it needs {AUTOMATION_NEEDS[j['declarationKey']]}, "
                "which is not installed; turn it on in the Alta app once it is")
+    if slow:
+        OW.pause([j["declarationKey"] for j in slow])
+        o.ok(f"{len(slow)} automations stay paused: this computer's AI is too slow to work on its own and to answer at the same time")
     os.makedirs(os.path.dirname(INSTALL_MARKER), exist_ok=True)
     with open(INSTALL_MARKER, "w") as f:
         f.write(time.strftime("%Y-%m-%dT%H:%M:%S%z") + "\n")
-    o.ok(f"your {len(jobs) - len(held)} automations are on ({len(off)} turned on now); pause any of them in the Alta app, Automations")
+    o.ok(f"your {len(jobs) - len(held) - len(slow)} automations are on ({len(off)} turned on now); pause any of them in the Alta app, Automations")
 
 
 def path_dirs_unsearchable():
