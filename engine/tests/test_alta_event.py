@@ -576,23 +576,6 @@ class TestRegistryEdits(Base):
         rc, out = self.run_cli("route", "set", "nope.done", "on")
         self.assertEqual(rc, 1)
 
-    @unittest.skipUnless(os.path.exists(os.path.join(REPO, "overlays", "events", "types.toml")),
-                         "overlays/events/types.toml is owner OS repo content, not in an Engine checkout")
-    def test_route_set_on_the_shipped_overlay_template(self):
-        with open(os.path.join(REPO, "overlays", "events", "types.toml")) as f:
-            tmpl = f.read()
-        with open(self.ovl, "w") as f:
-            f.write(tmpl)
-        rc, out = self.run_cli("type", "add", "video.edited", "--description", "d", "--route", "card", "--apply")
-        self.assertEqual(rc, 0, out)
-        rc, out = self.run_cli("route", "set", "video.edited", "on", "--apply")
-        self.assertEqual(rc, 0, out)
-        txt = slurp(self.ovl)
-        self.assertTrue(txt.rstrip().endswith('routes = ["video.edited"]'), txt)
-        self.assertTrue(txt.startswith(tmpl.split("schema = 1")[0]))  # owner comments kept
-        rc, out = self.run_cli("check")
-        self.assertEqual(rc, 0, out)
-
 
 if __name__ == "__main__":
     unittest.main()

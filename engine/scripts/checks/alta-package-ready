@@ -273,7 +273,7 @@ def owner_terms(text):
 
 
 # ------------------------------------------------------------------------------------------------ criteria
-def crit_owner(repo, scanner, quiet_skip):
+def crit_owner(repo, scanner):
     f = []
     if not scanner.ok:
         f.append(("FAIL", "scanner %s missing (fails closed)" % scanner.path))
@@ -633,7 +633,7 @@ def main(argv):
     if not scanner.ok:
         return die("scanner missing: %s (set ALTA_PRECOMMIT)" % scanner.path)
     rep = Report()
-    own = crit_owner(repo, scanner, quiet)
+    own = crit_owner(repo, scanner)
     rep.add(1, "owner-agnostic", own, "tree (%d files) and history (%d blobs) clean" % (len(repo.tree), len(repo.hist)))
     cf, pid = crit_config(repo)
     rep.add(2, "configuration", cf, "no Alta path in code; env + ~/.config/%s/" % pid)

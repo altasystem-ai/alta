@@ -92,8 +92,6 @@ LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
 JOB_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{3,63}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 REASON_RE = re.compile(r"[^A-Za-z0-9 .,:;()/_-]")
-ACTING = {"launchagent-kickstart", "hold-builds", "release-builds", "brake", "requeue-card", "audit-missed",
-          "disk-clean", "disk-approve"}
 KINDS = {  # pulse anomaly prefix -> (runbook kind, runbook file)
     "ram-low": ("ram_low", "ram-pressure"), "heavy-overlap": ("heavy_overlap", "ram-pressure"),
     "launchagent": ("launchagent_down", "launchagent-down"), "gateway-down": ("gateway_unhealthy", "gateway-or-tailnet"),
@@ -875,7 +873,7 @@ def repo_walk(roots, depth=6):
     return previews, mods
 
 
-def candidates(c, now_s, uid=None):
+def candidates(c, uid=None):
     """[{path, cls, kind, why, quiet_s, min_bytes}] before measuring. Order: safe first."""
     dc = disk_cfg(c)
     uid = os.getuid() if uid is None else uid
@@ -1142,7 +1140,7 @@ def act_disk_clean(args, c, dry, now_s=None, cands=None):
         say("ESCALATE", esc, None, as_json)
         return 3
     before = free_bytes()
-    items = measured(cands if cands is not None else candidates(c, now_s), now_s)
+    items = measured(cands if cands is not None else candidates(c), now_s)
     safe = [x for x in items if x["cls"] == "safe"]
     ask = sorted([x for x in items if x["cls"] == "ask"], key=lambda x: -x["bytes"])
     verdicts = guardian_verdicts([x["path"] for x in safe + ask]) if items else {}
@@ -1506,7 +1504,7 @@ def disk_selftest(expect):
         stamp = os.path.join(TMP_ROOT, f"claude-{uid}", "proj")
         os.utime(stamp, (old, old))
         c = merge(DEFAULTS, {"disk": {"repo_roots": [os.path.join(UHOME, "proj")], "ask_min_mb": 0}})
-        cands = candidates(c, now)
+        cands = candidates(c)
         paths = {x["path"]: x for x in cands}
         P = lambda rel: os.path.join(rt, rel)
         expect("disk cand claude session", paths.get(P(f"tmp/claude-{uid}/proj/sess-old"), {}).get("cls"), "safe")

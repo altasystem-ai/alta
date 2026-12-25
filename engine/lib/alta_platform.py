@@ -17,7 +17,6 @@ Python 3.9 compatible (the engine self-test imports it with /usr/bin/python3).
 import hashlib
 import json
 import os
-import platform
 import re
 import shutil
 import subprocess
@@ -141,10 +140,6 @@ def memory_bytes():
     return int(out.strip()) if rc == 0 and out.strip().isdigit() else 0
 
 
-def machine_arch():
-    return platform.machine()
-
-
 def logs_dir():
     """Per-user log folder: ~/Library/Logs."""
     return os.path.join(os.path.expanduser("~"), "Library", "Logs")
@@ -250,12 +245,6 @@ def pkg_installed(name, cask=False):
     return rc == 0
 
 
-def pkg_prefix(name):
-    """Install prefix of a formula, or None."""
-    rc, out, _ = run([brew_bin(), "--prefix", name], timeout=60)
-    return out.strip() if rc == 0 and out.strip() else None
-
-
 def pkg_install(name, cask=False, timeout=None, quiet=True):
     """(ok, rc). A cask post-install step can hang with nobody at the screen (1password-cli's `op completion` sat in
     dyld for 10+ min on a clean macOS 27.2 VM): with timeout, brew and all its children are killed after that many
@@ -350,10 +339,6 @@ def service_bootstrap(plist_path):
     return run([launchctl_bin(), "bootstrap", f"gui/{os.getuid()}", plist_path], timeout=60)
 
 
-def service_load(plist_path):
-    return service_bootstrap(plist_path)[0] == 0
-
-
 def service_unload(label):
     """Stop LABEL and take it out of launchd. bootout can return while launchd still holds the job: a load that follows
     at once is then refused, and the service stays stopped. So wait until it is gone (ALTA_SERVICE_STOP_WAIT s, 20)."""
@@ -391,16 +376,6 @@ def open_in_terminal(command_file):
     """Run an executable script in a new Terminal window (a .command file: no automation permission). True when the
     window was asked for."""
     rc, _, _ = run([open_bin(), "-a", "Terminal", command_file], timeout=60)
-    return rc == 0
-
-
-def open_app(app, background=False):
-    rc, _, _ = run([open_bin()] + (["-g"] if background else []) + ["-a", app], timeout=60)
-    return rc == 0
-
-
-def open_url(url):
-    rc, _, _ = run([open_bin(), url], timeout=60)
     return rc == 0
 
 
@@ -601,12 +576,6 @@ if NAME == "linux":
         if pm == "dnf":
             return run([_bin("rpm", "/usr/bin/rpm"), "-q", dn], timeout=30)[0] == 0
         return False
-
-    def pkg_prefix(name):
-        if pkg_manager() == "brew":
-            rc, out, _ = run([brew_bin(), "--prefix", name], timeout=60)
-            return out.strip() if rc == 0 and out.strip() else None
-        return "/usr" if pkg_installed(name) else None
 
     def pkg_install(name, cask=False, timeout=None, quiet=True):
         """(ok, rc). rc 2: not something this platform installs (a desktop app, or not packaged): see pkg_hint."""
@@ -954,37 +923,8 @@ if NAME == "linux":
         return addrs
 
     # ---------------------------------------------------------- opening things
-    def open_bin():
-        return os.environ.get("ALTA_OPEN_CMD") or os.environ.get("ALTA_BOOTSTRAP_OPEN") or "xdg-open"
-
     def _graphical():
         return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
-
-    def _windows_open_argvs(target):
-        """WSL: the commands that open TARGET in Windows (its default browser for a URL), first available first.
-        wslview (wslu) when installed, else explorer.exe, else PowerShell's Start-Process (no cmd.exe: & in a URL)."""
-        out = []
-        if shutil.which("wslview"):
-            out.append(["wslview", target])
-        if shutil.which("explorer.exe"):
-            out.append(["explorer.exe", target])
-        ps = shutil.which("powershell.exe")
-        if ps:
-            out.append([ps, "-NoProfile", "-NonInteractive", "-Command",
-                        "Start-Process -FilePath $env:ALTA_OPEN_TARGET"])
-        return out
-
-    def _windows_open(target):
-        for argv in _windows_open_argvs(target):
-            env = None
-            if argv[0].endswith("powershell.exe"):   # the target travels in the environment, not in a command string
-                env = dict(os.environ, ALTA_OPEN_TARGET=target)
-                env["WSLENV"] = ":".join(x for x in (env.get("WSLENV", ""), "ALTA_OPEN_TARGET") if x)
-            rc = run(argv, timeout=60, env=env)[0]
-            # explorer.exe exits 1 even when it opened the page: any start counts, only "not found" falls through
-            if rc == 0 or (argv[0] == "explorer.exe" and rc == 1):
-                return True
-        return False
 
     def open_in_terminal(command_file):
         """A new terminal window running the script, when there is a desktop; False on a headless host (the caller
@@ -1010,18 +950,6 @@ if NAME == "linux":
                 except OSError:
                     continue
         return False
-
-    def open_app(app, background=False):
-        return False
-
-    def open_url(url):
-        if os.environ.get("ALTA_OPEN_CMD") or os.environ.get("ALTA_BOOTSTRAP_OPEN"):
-            return run([open_bin(), url], timeout=60)[0] == 0
-        if is_wsl():   # the Windows browser: a 127.0.0.1 URL served in WSL is reachable from Windows
-            return _windows_open(url)
-        if not _graphical():
-            return False
-        return run([open_bin(), url], timeout=60)[0] == 0
 
     # ---------------------------------------------------------- secrets (Secret Service; attributes only)
     def security_bin():

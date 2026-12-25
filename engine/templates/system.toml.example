@@ -6,7 +6,7 @@
 # Strings in double quotes only ("..."): the Python 3.9 fallback parser rejects single-quoted strings ('...').
 schema = 1
 
-# Owner slug: lowercase letters and digits only (R-018). Orgs derive from it: <owner>-system.
+# Owner slug: lowercase letters and digits only (R-018). The owner's group derives from it: <owner>-os.
 owner = "example"
 
 # person | company
@@ -27,7 +27,7 @@ allow_repair = true
 # repair = "auto"
 
 # The owner's OS repo (runtime checkout, never a worktree). ~ is expanded.
-os_repo = "~/alta_system/example-system/example-operating-system"
+os_repo = "~/alta_system/example-os/core"
 
 # Git host of the product and owner groups (R-035). Default gitlab.com; a self-hosted GitLab later is one line here.
 # github.com selects the GitHub CLI (gh), any other host the GitLab CLI (glab). Read by scripts/install/alta-git-host and alta-bootstrap.

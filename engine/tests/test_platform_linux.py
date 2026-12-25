@@ -311,20 +311,17 @@ t("power: server-ready when the sleep targets are masked; set masks them through
   and any(x.startswith("sudo -n") and x.endswith("mask sleep.target suspend.target hibernate.target hybrid-sleep.target")
           for x in calls()), calls())
 reset()
-t("headless: no browser and no terminal window opened, no app bundle",
-  P.open_url("https://example.com") is False and P.open_in_terminal("/tmp/x.sh") is False
-  and P.open_app("OpenClaw") is False and P.install_app_image("/tmp/x.dmg")[0] is False and calls() == [], calls())
+t("headless: no terminal window opened, no app bundle",
+  P.open_in_terminal("/tmp/x.sh") is False and P.install_app_image("/tmp/x.dmg")[0] is False and calls() == [], calls())
 
-# --- WSL2 on Windows: links in the Windows browser, name and sleep left to Windows, systemd required
+# --- WSL2 on Windows: a terminal is a Windows console, name and sleep left to Windows, systemd required
 WINBIN = os.path.join(TMP, "winbin")
 os.makedirs(WINBIN)
-for name, body in (("wslview", LOG + '\nexit "${FAKE_WSLVIEW:-0}"'), ("explorer.exe", LOG + "\nexit 1"),
-                   ("powershell.exe", LOG + '\necho "powershell.exe target=$ALTA_OPEN_TARGET wslenv=$WSLENV" >> "$CALLS"'),
+for name, body in (("powershell.exe", LOG + '\necho "powershell.exe target=$ALTA_OPEN_TARGET wslenv=$WSLENV" >> "$CALLS"'),
                    ("hostnamectl", LOG + '\n[ "$1 $2" = "hostname --pretty" ] && echo "DESKTOP-MARIA"; exit 0')):
     with open(os.path.join(WINBIN, name), "w") as f:
         f.write("#!/bin/bash\n" + body + "\n")
     os.chmod(os.path.join(WINBIN, name), 0o755)
-url = "http://127.0.0.1:8123/welcome.html?t=abc&x=1"
 reset(ALTA_PLATFORM_WSL="")
 os.environ.pop("ALTA_PLATFORM_WSL")
 os.environ["WSL_DISTRO_NAME"] = "Ubuntu-24.04"
@@ -333,22 +330,6 @@ os.environ.pop("WSL_DISTRO_NAME")
 t("wsl: WSL_DISTRO_NAME detects WSL; ALTA_PLATFORM_WSL=0 forces plain Linux",
   detected and (os.environ.update(ALTA_PLATFORM_WSL="0") or not P.is_wsl()))
 path0 = os.environ["PATH"]
-reset(ALTA_PLATFORM_WSL="1", PATH=WINBIN + os.pathsep + path0)
-ok_view = P.open_url(url)
-c1 = calls()
-reset(ALTA_PLATFORM_WSL="1", PATH=WINBIN + os.pathsep + path0, FAKE_WSLVIEW="3")
-ok_explorer = P.open_url(url)
-c2 = calls()
-t("wsl: a URL opens in the Windows browser (wslview first; explorer.exe next, its exit 1 counts), headless or not",
-  ok_view and c1 == ["wslview " + url] and ok_explorer and c2 == ["wslview " + url, "explorer.exe " + url], (c1, c2))
-os.remove(os.path.join(WINBIN, "wslview"))
-os.remove(os.path.join(WINBIN, "explorer.exe"))
-reset(ALTA_PLATFORM_WSL="1", PATH=WINBIN + os.pathsep + path0)
-ok_ps = P.open_url(url)
-c3 = calls()
-t("wsl: without wslview or explorer.exe, PowerShell Start-Process gets the URL through the environment (never argv)",
-  ok_ps and len(c3) == 2 and url not in c3[0] and "Start-Process -FilePath $env:ALTA_OPEN_TARGET" in c3[0]
-  and c3[1] == f"powershell.exe target={url} wslenv=ALTA_OPEN_TARGET", c3)
 reset(ALTA_PLATFORM_WSL="1", PATH=WINBIN + os.pathsep + path0, WSL_DISTRO_NAME="Ubuntu-24.04")
 ok_term = P.open_in_terminal("/home/maria/x.sh")
 c4 = calls()

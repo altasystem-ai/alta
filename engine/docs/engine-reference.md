@@ -11,7 +11,7 @@ automations mirrors, decisions, rules registry, rendered agent definitions) live
 overlays under `agents/<id>/`; a core agent has no repo of its own) and the owner's personal agent repos. Every tool finds them through one machine config file, `~/.config/alta/system.toml`, read by
 `lib/alta_owner.py`.
 
-Status: v0.1.1 candidate. Private repo of altasystem-ai. This file is generated from `templates/alta-engine/README.md`.
+Status: v0.1.1 candidate. Private repo of altasystem-ai.
 
 ## The five core agents
 

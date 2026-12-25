@@ -7,7 +7,6 @@ A chart without a platform, or with an invalid table, is a FAIL (rules: lib/alta
 Read-only, offline. Exit 0 = every manifest valid, 1 = at least one FAIL, 2 = usage. --json prints one object:
 {"ok": bool, "manifests": [{"path", "kind", "id", "platforms", "errors"}]}.
 """
-import glob
 import json
 import os
 import sys

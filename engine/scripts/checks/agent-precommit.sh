@@ -16,7 +16,7 @@
 #        agent-precommit.sh --pre-push NAME URL  (as hooks/pre-push, every personal agent repo, opt-in or not: refuses
 #          any push to the shared groups alta-system/* and altasystem-ai/* (promotion only, agent-promote + privacy scan
 #          + the owner's go) and any URL that is not <group>/<domain> (system.toml group, default <owner>-os; domain =
-#          repo dir minus "<owner>-") or the legacy <owner>-system/<repo dir> on an allowed git host (alta-git-host,
+#          repo dir minus "<owner>-") on an allowed git host (alta-git-host,
 #          system.toml allowed_git_hosts, R-035), owner = repo dir prefix = the chart's author; R-019)
 #        agent-precommit.sh --scan-text [--engine-paths] [LABEL]  (read-only: scans text on stdin for secrets, private
 #          markers, instance paths and the keyword list, always applied, no opt-in; prints categories only, never
@@ -49,7 +49,7 @@ print(c.get("author") or "")' "$top/chart.json" 2>/dev/null) || pp_block "chart.
   githost="${0:A:h:h}/install/alta-git-host"
   [[ -x "$githost" ]] || pp_block "$githost missing (push guard fails closed)"
   # Allowed targets: the owner's private group from system.toml (`group`, written by alta-bootstrap; default
-  # <owner>-os) as <group>/<domain>, domain = repo dir minus "<owner>-"; plus the legacy <owner>-system/<repo dir>.
+  # <owner>-os) as <group>/<domain>, domain = repo dir minus "<owner>-".
   # The group is trusted only when system.toml's owner is absent or this repo's owner, and never a shared group.
   group=$(/usr/bin/env python3 -I -c 'import re,sys
 sys.path.insert(0,sys.argv[2])
@@ -60,10 +60,8 @@ if d.get("owner") not in (None,o) or g is None: g=o+"-os"
 if not isinstance(g,str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*[a-z0-9]",g) or g in ("alta-system","altasystem-ai"): sys.exit(3)
 print(g)' "$owner" "${0:A:h:h:h}/lib" 2>/dev/null) || pp_block "system.toml group missing, malformed or a shared group (push guard fails closed)"
   domain="${name#${owner}-}"
-  for target in "${group}/${domain}" "${owner}-system/${name}"; do
-    "$githost" match "$url" "$target" 2>/dev/null && exit 0
-  done
-  pp_block "personal repo may only push to ${group}/${domain} (or legacy ${owner}-system/${name}) on an allowed git host ($("$githost" hosts 2>/dev/null | paste -sd, -)) (got: $url) (R-019, R-035)"
+  "$githost" match "$url" "${group}/${domain}" 2>/dev/null && exit 0
+  pp_block "personal repo may only push to ${group}/${domain} on an allowed git host ($("$githost" hosts 2>/dev/null | paste -sd, -)) (got: $url) (R-019, R-035)"
 fi
 KW="${ALTA_PRIVACY_KEYWORDS:-$HOME/.config/alta/privacy-keywords.txt}"
 SECRETS='((^|[^A-Za-z0-9_-])sk-(ant-[A-Za-z0-9_-]{10,}|[A-Za-z0-9]{32,}|[A-Za-z0-9]+-[A-Za-z0-9_-]{20,})|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abp]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY|[0-9]{8,10}:AA[A-Za-z0-9_-]{33}|(api[_-]?key|secret|token|password)[[:space:]]*[:=][[:space:]]*["'\'']?[A-Za-z0-9_-]{16,})'

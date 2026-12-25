@@ -308,13 +308,13 @@ def probe_requires(req, ctx):
     return items
 
 
-def run_checks(mods, skip_self=True):
+def run_checks(mods):
     """Each MANIFEST module's `check` commands (read-only by MANIFEST contract), cwd /tmp, 120 s each."""
     def one(name):
         res, cmds = "ok", mods[name].get("check") or []
         if not cmds:
             return name, None
-        if skip_self and any("alta-map" in c for c in cmds):
+        if any("alta-map" in c for c in cmds):
             return name, {"check": "skipped", "measured_at": now_iso(), "detail": "self (alta-map check)"}
         for c in cmds:
             try:
@@ -481,7 +481,7 @@ def agent_templates(si):
     return out
 
 
-def collect_core(si, views_doc, vp, agents, templates):
+def collect_core(views_doc, vp, agents, templates):
     """The four core agents (around the Daemon) with their element, their function and the views.yaml holders/watchers matrix."""
     holders = (views_doc or {}).get("holders") or {}
     rows, warns = [], []
@@ -1005,7 +1005,7 @@ def collect(args, sysinfo=None):
             warns.append(str(e))
 
     # core agents (R-048, R-050): element, function, holders/watchers, definition
-    m["core_agents"], cw = collect_core(si, views_doc, vp, m["agents"], templates)
+    m["core_agents"], cw = collect_core(views_doc, vp, m["agents"], templates)
     warns += cw
     m["daemon"] = collect_daemon()
     for row in m["core_agents"]:

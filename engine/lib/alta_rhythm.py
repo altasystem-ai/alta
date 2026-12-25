@@ -18,7 +18,7 @@ import json
 import math
 import os
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 CONFIG_PATH = os.environ.get("ALTA_LIFECYCLE_CONFIG") or os.path.join(os.path.expanduser("~"), ".config/alta/lifecycle.json")
 SYNODIC = 29.530588861

@@ -570,7 +570,7 @@ def run_cmd(argv):
     return True, detail
 
 
-def do_route(ev, spec, r, label):
+def do_route(ev, r, label):
     """Execute one route for a journaled event. Only the event id, the registry type name and an enum-checked
     routing value reach the command line; never a data string."""
     t = r["target"]
@@ -602,7 +602,7 @@ def deliver(ev, spec, live):
     if ev["type"] not in live or r is None:
         append({"rec": "route", "id": ev["id"], "ts": now_utc(), "target": "journal", "result": "ok"})
         return "journaled", ""
-    ok, detail = do_route(ev, spec, r, label)
+    ok, detail = do_route(ev, r, label)
     append({"rec": "route", "id": ev["id"], "ts": now_utc(), "target": r["target"],
             "result": "ok" if ok else "fail", "detail": detail})
     return ("delivered" if ok else "failed"), detail

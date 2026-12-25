@@ -67,7 +67,7 @@ def state_act_path():
     return os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "tools", "daemon-memory", "state-act")
 
 
-def job_line(name, job, now_ms, max_age_h, missing_level):
+def job_line(job, now_ms, max_age_h, missing_level):
     """(level, detail) for one automation. Activity = latest of last run and last trigger evaluation."""
     if not job:
         return missing_level, "automation not installed"
@@ -106,10 +106,10 @@ def check(c=None, now_ms=None, jobs=None, state_rc=None):
         rows.append(("FAIL", "automations-unreadable", "openclaw automations list --all --json gave no job list"))
         return rows
     verify = next((j for j in jobs if j.get("name") == c["verify_job"]), None)
-    lvl, det = job_line(c["verify_job"], verify, now_ms, c["max_age_h"], "FAIL")
+    lvl, det = job_line(verify, now_ms, c["max_age_h"], "FAIL")
     rows.append((lvl, "memory-verify", f"\"{c['verify_job']}\": {det}"))
     index = next((j for j in jobs if (j.get("name") or "").startswith(c["index_job_prefix"])), None)
-    lvl, det = job_line(c["index_job_prefix"], index, now_ms, c["max_age_h"], "WARN")
+    lvl, det = job_line(index, now_ms, c["max_age_h"], "WARN")
     rows.append((lvl, "memory-index", f"\"{(index or {}).get('name') or c['index_job_prefix']}\": {det}"))
     return rows
 

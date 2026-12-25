@@ -77,7 +77,7 @@ dedup), opens one Workboard card for main (P1, labels module:agent-operator, src
 dispatcher hands to main. Operator job absent (`not-installed`), disabled (the rollback switch, warning
 `operator-disabled`) or automation list unreadable -> target main, and any new anomaly opens one card for main
 (kind `unavailable`). At most one open card per kind (run-missing, over-budget, unavailable): while a not-done card of
-that kind exists (label pulse:<kind>, or the title prefix for cards opened before the label), no new card is made and
+that kind exists (label pulse:<kind>), no new card is made and
 status.json records `woken: card <id> already open`; an unreadable board creates the card (a duplicate beats a
 missed wake).
 Operator activity budget (Water's control on Fire, Architect 2026-11-25): each pulse counts the Operator's wakes over a
@@ -441,9 +441,6 @@ def budget_anomaly(b):
 WAKE_TRIGGERS = ("operator-run-missing", "operator-over-budget")
 # Escalation reasons where the Operator cannot be woken at all: main is the target and gets every new anomaly.
 UNAVAILABLE = ("not-installed", "disabled", "automations-unreadable")
-# One open card per wake kind: label (new cards) and title prefix (cards opened before the kind label existed).
-WAKE_KINDS = {"over-budget": "Operator over budget", "run-missing": "Operator run missing",
-              "unavailable": "Operator unavailable"}
 
 
 def open_wake_card(kind, lister=None):
@@ -466,7 +463,7 @@ def open_wake_card(kind, lister=None):
         labels = k.get("labels") or []
         if k.get("status") == "done" or k.get("archivedAt") or "src:pulse" not in labels:
             continue
-        if f"pulse:{kind}" in labels or (k.get("title") or "").startswith(WAKE_KINDS[kind]):
+        if f"pulse:{kind}" in labels:
             return k.get("id") or "?"
     return None
 
@@ -2096,16 +2093,13 @@ def selftest():
                                                      fake, nob), "card c-1")
     expect("wake unavailable title", calls[-1][3], "Operator unavailable (automations-unreadable): handle 2 new pulse anomalies")
     expect("wake unavailable label", calls[-1][calls[-1].index("--labels") + 1], "module:agent-operator,src:pulse,pulse:unavailable")
-    # one open card per kind: an open card (label or legacy title) blocks a new one; done/other kinds do not
+    # one open card per kind: an open card (its label) blocks a new one; done/other kinds do not
     board = lambda *cards: (lambda cmd: json.dumps({"cards": list(cards)}))
     card = lambda i, st, title, labels: {"id": i, "status": st, "title": title, "labels": labels}
     n0 = len(calls)
     expect("dedupe open by label", wake_main(["operator-run-missing(failed)"], {"target": "main"}, fake,
                                              board(card("k1", "todo", "x", ["src:pulse", "pulse:run-missing"]))),
            "card k1 already open")
-    expect("dedupe open legacy title", wake_main(["operator-run-missing(not-started)"], {"target": "main"}, fake,
-                                                 board(card("k2", "running", "Operator run missing (failed): take over its incidents",
-                                                            ["module:agent-operator", "src:pulse"]))), "card k2 already open")
     expect("dedupe made no card", len(calls), n0)
     expect("done card does not block", wake_main(["operator-run-missing(failed)"], {"target": "main"}, fake,
                                                  board(card("k3", "done", "x", ["src:pulse", "pulse:run-missing"]))), "card c-1")

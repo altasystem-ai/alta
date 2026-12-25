@@ -23,7 +23,7 @@ Orchestration:
   selftest [--keep]    full init+backup+verify+restore-test on a TEMPORARY repo under ~/.local/share/backup-test/
   check                read-only offline health check (MANIFEST check; no restic repo access, no network)
 Options: --no-hold (do not take the heavy-job semaphore), --max-age-hours N (status, default 26)."""
-import datetime as dt, fcntl, glob, json, math, os, shutil, socket, subprocess, sys, tempfile, time
+import datetime as dt, fcntl, glob, json, os, shutil, socket, subprocess, sys, tempfile, time
 
 HOME = os.path.expanduser("~")
 sys.dont_write_bytecode = True
@@ -297,51 +297,30 @@ def pg_tool(name, d=None):
 
 def pg_data_dirs():
     """Homebrew postgresql@N data folders whose server is running (postmaster.pid present). A folder alone is not a
-    live cluster: an installed but stopped postgresql@N must not win over a running Supabase container that holds
-    gbrain on the same port 127.0.0.1:5432 (card 10f4f25c). $ALTA_BACKUP_PG_DATA (tests) replaces the two Homebrew
+    live cluster: an installed but stopped postgresql@N holds nothing to dump. $ALTA_BACKUP_PG_DATA (tests) replaces the two Homebrew
     folders, so a test never finds the machine's own running cluster."""
     roots = os.environ["ALTA_BACKUP_PG_DATA"].split(":") if "ALTA_BACKUP_PG_DATA" in os.environ else ["/opt/homebrew/var", "/usr/local/var"]
     return [p for prefix in roots for p in glob.glob(os.path.join(prefix, "postgresql@*"))
             if os.path.isdir(p) and os.path.isfile(os.path.join(p, "postmaster.pid"))]
 
 
-def container_running(docker, name):
-    if not docker or not name:
-        return False
-    try:
-        r = subprocess.run([docker, "inspect", "-f", "{{.State.Running}}", name], capture_output=True, text=True, timeout=20)
-    except Exception:
-        return False
-    return r.returncode == 0 and r.stdout.strip() == "true"
-
-
-def dump_source(d, docker):
-    """Where a local-pg_dump entry is live: ('native', d), ('docker', <docker entry>), or (None, reason).
-    The Postgres of the machine's address file wins (Alta's own or the owner's: alta-database knows it); then a
-    native one (Homebrew pg_dump + a Homebrew data folder); else the entry's docker_fallback container when it runs
-    (a Mac not yet migrated off the Supabase stack: gbrain still in supabase-db, card f912f7ac)."""
-    pd, data = pg_tool("pg_dump", d), pg_data_dirs()
-    if pd and (db_address() or data):
-        return "native", d
-    fb = d.get("docker_fallback") or {}
-    if fb and container_running(docker, fb.get("container")):
-        return "docker", dict(fb, kind="docker-pg_dump", name=d.get("name"), globals=d.get("globals"))
-    why = "pg_dump not found (brew install postgresql@18, or the major alta-bootstrap S3 installed)" if not pd \
-        else "no running Homebrew postgresql@N cluster (no data folder with postmaster.pid)"
-    if fb:
-        why += f"; docker_fallback container {fb.get('container')!r} not running" + ("" if docker else " (docker not found)")
-    return None, why
+def dump_missing(d):
+    """Why a local-pg_dump entry cannot be dumped, or None: it needs pg_dump, and the Postgres of the machine's address
+    file (Alta's own or the owner's: alta-database knows it) or a running native one (a Homebrew data folder)."""
+    if not pg_tool("pg_dump", d):
+        return "pg_dump not found (brew install postgresql@18, or the major alta-bootstrap S3 installed)"
+    if not (db_address() or pg_data_dirs()):
+        return "no running Homebrew postgresql@N cluster (no data folder with postmaster.pid)"
+    return None
 
 
 def dump_argv(d, docker):
     """(pg_dump argv, pg_dumpall -g argv) for one dumps.yaml entry, or a reason string."""
     nice = ["/usr/bin/nice", "-n", "15"]
     if d.get("kind") == "local-pg_dump":   # native Homebrew Postgres, loopback trust as the owner's user: no password
-        via, src = dump_source(d, docker)
-        if via is None:
-            return src
-        if via == "docker":
-            return dump_argv(src, docker)
+        why = dump_missing(d)
+        if why:
+            return why
         pd, pda = pg_tool("pg_dump", d), pg_tool("pg_dumpall", d)
         a = db_address()
         conn = ["-h", str(d.get("host", "127.0.0.1")), "-p", str(a.get("port") or d.get("port", 5432))]
@@ -369,9 +348,6 @@ def do_dumps(root=DUMPS):
         if isinstance(argv, str):
             results.append({"name": d.get("name"), "ok": False, "reason": argv}); continue
         via = d.get("kind")
-        if via == "local-pg_dump":
-            via = "local-pg_dump" if dump_source(d, docker)[0] == "native" else \
-                f"docker-pg_dump:{(d.get('docker_fallback') or {}).get('container')}"
         env = db_env(db_address()) if via == "local-pg_dump" else None
         dest = os.path.join(day, f"{d['name']}.dump")
         tmp = dest + ".partial"

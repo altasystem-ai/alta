@@ -3,7 +3,7 @@
 # Per repo ~/alta_system/agents/<owner>-<domain>/: chart.json is an Agent Chart of kind agent with one agent (author =
 # owner, the agent's id and domain; lib/alta_agent_repo.py); naming follows R-018 (dir = owner-domain, id = domain, else
 # WARN); local git repo; every repo (R-019): a remote = OK when the R-019 push guard accepts it (<group>/<domain>,
-# system.toml group, default <owner>-os, or legacy <owner>-system/<dir>, on an allowed git host, alta-git-host, R-035),
+# system.toml group, default <owner>-os, on an allowed git host, alta-git-host, R-035),
 # under a shared group (alta-system, altasystem-ai) or elsewhere = FAIL, hooks/pre-push missing = FAIL; the repo holds
 # personal content (its own repo, R-059; chart privacy absent or "personal"): hosted visibility != private = FAIL
 # (INFO when offline or no gh/glab); a chart saying "privacy": "shareable" may be public (OK, says so);

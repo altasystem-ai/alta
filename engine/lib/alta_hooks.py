@@ -364,7 +364,6 @@ def load_json(path):
 # Plan: architect/plans/2026-11-28-core-agent-overlays-and-hooks.md.
 AGENT_PREFIX = "agent-"
 AGENT_ID_RE = re.compile(r"^[a-z][a-z0-9-]{0,40}$")
-CORE_AGENT_POINTS = ("charter-addendum", "extra-tools", "extra-exec", "extra-automations")
 FORM_A_ENTRIES = (REGISTRY, "addenda", "automations")   # + records/ when the template declares records
 
 
@@ -390,11 +389,6 @@ def agent_charts_root(aid):
         except alta_chart.ChartError as e:
             raise HookError(str(e))
     raise HookError(f"agent {aid}: in no team chart of " + ", ".join(dirs))
-
-
-def agent_template_dir(aid):
-    """The Engine folder of agent <aid>'s files (<team chart folder>/<id>/)."""
-    return os.path.join(agent_charts_root(aid), aid)
 
 
 def agent_fillers_dir(aid):
@@ -811,7 +805,7 @@ def owner_display():
         return "owner"
 
 
-def bind_args(tool, mod, point, decl, given, values=None):
+def bind_args(mod, decl, given, values=None):
     """Map the caller's positional args onto the declared placeholders. Returns (argv tail, values dict).
     `values` (optional) receives every placeholder validated before a failure, so a default can still use them."""
     pats = mod.get("placeholders") or {}
@@ -1026,7 +1020,7 @@ def _fallback(tool, point, given, st, what, reason):
             mod, decl = _lenient_decl(tool, point)
             if decl is not None:
                 try:
-                    bind_args(tool, mod, point, decl, given, values)
+                    bind_args(mod, decl, given, values)
                 except (Exception, SystemExit):
                     pass   # keep the placeholders validated so far
         kind = decl.get("kind") if isinstance(decl, dict) else None
@@ -1060,7 +1054,7 @@ def _run_hook(tool, point, given, st):
         return _fallback(tool, point, given, st, what, reason)
 
     try:
-        tail, values = bind_args(tool, mod, point, decl, given, values)
+        tail, values = bind_args(mod, decl, given, values)
     except HookError as e:
         return fallback("bad-args", e)
     reg, rerr = load_registry(tool)
