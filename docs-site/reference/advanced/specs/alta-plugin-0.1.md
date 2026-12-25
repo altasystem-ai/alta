@@ -7,7 +7,8 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-plugin-0.1.md"><code>docs/standards/alta-plugin-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
-Status: **alpha**. Code: [`core/plugins/plugin.ts`](/reference/advanced/core-api/plugins-plugin) (the pure reader), [`server/lib/plugin-files.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/plugin-files.mjs) (the files on disk).
+Status: **alpha**. Code: [`core/plugins/plugin.ts`](/reference/advanced/core-api/plugins-plugin) (the pure reader), [`core/plugins/policy.ts`](/reference/advanced/core-api/plugins-policy) (what it may do),
+[`server/lib/plugin-files.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/plugin-files.mjs) (the files on disk), [`server/lib/registry.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/registry.mjs) (the version of a package). RFC 0071.
 
 [Agent Plugins](https://agent-plugins.org) is an open format, kept by several companies, for a
 folder that gives an agent skills and MCP servers. A plugin has no agent, no schedule, no need, no proof and no repair:
@@ -59,3 +60,58 @@ Each thing left out is given with its name, whether it is a mistake (`invalid`) 
 A skill is **of text** when each of its files is one an agent reads or looks at: Markdown, plain text, JSON, YAML, TOML,
 CSV, XML, HTML, CSS, a template, a PDF, an image, a font, a licence. Any other file counts as a program, and so does a
 text whose first line names an interpreter (`#!`). The reader gives the list of the programs of each skill.
+
+## 4. What a plugin may do
+
+Code: [`core/plugins/policy.ts`](/reference/advanced/core-api/plugins-policy) (`judgePlugin`). The rule is the same for a plugin of a chart and for one installed
+alone. The risk of a plugin is the highest of its parts:
+
+| The plugin brings | What Alta does | Risk |
+|---|---|---|
+| skills of text only | installs them | `low` |
+| an MCP server at an address | shows the address | `medium` |
+| an MCP server from a package of npm or PyPI (`npx`, `uvx`, `uv tool run`) | shows the package and its version, which is fixed first (§5) | `high` |
+| a program of its own: a skill with programs (§3), a file of the plugin as a command, any other command, a range of versions, a variable of `envDenied` ([alta-chart-0.1](alta-chart-0.1) §10a), a package that reads the plugin's files | refuses the whole plugin, unless its publisher is **verified** | `critical` |
+| hooks | ignores them, and says so | |
+
+A publisher is verified when the plugin is Alta's own, or comes from a repository whose publisher is `official` or
+`verified` in its index ([alta-index-0.1](alta-index-0.1)). A refusal says that, then names each program.
+
+## 5. A version is always fixed
+
+A package is run at one exact version. When the plugin leaves it open (no version, or a tag such as `latest`), Alta
+asks the registry which version that is today, shows it, and keeps it: the server runs that version until a new one is
+agreed to. A version that cannot be looked up stops the install. Only the name of the package is sent.
+
+A plugin that comes from a Git address is kept at one commit, with the digest of its files.
+
+## 6. What is asked
+
+A plugin cannot say which passwords it needs. Alta asks for:
+
+- a variable of `env`, or a header, whose value is left open as `${NAME}` (or `Bearer ${NAME}`), as authors write it;
+- a variable the author declares to Alta, or the chart that holds the plugin declares for it:
+
+```json
+"extensions": {
+  "ai.altasystem": {
+    "asks": {
+      "SEARCH_API_KEY": {
+        "label": { "en": "A key of the search service", "fr": "Une clé du service de recherche" },
+        "hint": { "en": "Made on the page API keys", "fr": "À créer sur la page des clés d'API" },
+        "secret": true, "optional": false, "server": "search"
+      }
+    }
+  }
+}
+```
+
+`server` is needed only when the plugin has several servers and none names the variable. Without a label, the name of
+the variable is shown. A variable is a secret when its author says so, when it follows a scheme in a header, or when
+its name says it (`KEY`, `TOKEN`, `SECRET`, `PASSWORD`, …). A secret goes to the runtime's secret store, never into a
+file of Alta.
+
+## 7. A new version
+
+What a new version adds is shown again before it is put in place (`pluginWidenings`): a server, another command,
+address, variable or header, something new to ask, a program.
