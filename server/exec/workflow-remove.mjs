@@ -9,7 +9,9 @@
 //     alta-system/workflows/<id>), committed alone when the file was clean, as the install does.
 //   - each service the module's chart owns (`services[]`, alta-chart §9) that has its file here: it is stopped
 //     (macOS `launchctl bootout gui/<uid>/<label>`, Linux `systemctl --user disable --now <unit>`), and its file
-//     (~/Library/LaunchAgents/<label>.plist, ~/.config/systemd/user/<unit>.service) goes to the archive.
+//     (~/Library/LaunchAgents/<label>.plist, ~/.config/systemd/user/<unit>.service) goes to the archive. One that still
+//     runs after it was told to stop fails the run, its file and the rest of the module left in place: played again, it
+//     goes on from there.
 // Then the system map is collected again (`alta-map collect`), so a module just taken off no longer reads as running:
 // adding the chart again right after installs it, instead of finding it there from the last collect.
 // What it requires (packages, other modules) stays: another chart may use them. Proof: the run's result.
@@ -32,13 +34,13 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const LABEL = /^[A-Za-z0-9][A-Za-z0-9._@-]{0,120}$/;
 const uid = () => { try { return userInfo().uid; } catch { return process.getuid?.() ?? 501; } };
 
-/** A service of the chart on this system: its label, its file and the command that stops it; null when it has none here. */
+/** A service of the chart on this system: its label, its file, the command that stops it and the one that exits 0 while it runs; null when it has none here. */
 function serviceHere(s, os = platform()) {
   const label = os === "darwin" ? s?.label?.macos : os === "linux" ? s?.label?.linux : undefined;
   if (typeof label !== "string" || !LABEL.test(label)) return null;
-  if (os === "darwin") return { label, file: join(HOME, "Library/LaunchAgents", `${label}.plist`), stop: ["launchctl", ["bootout", `gui/${uid()}/${label}`]] };
+  if (os === "darwin") return { label, file: join(HOME, "Library/LaunchAgents", `${label}.plist`), stop: ["launchctl", ["bootout", `gui/${uid()}/${label}`]], runs: ["launchctl", ["print", `gui/${uid()}/${label}`]] };
   const unit = label.endsWith(".service") ? label : `${label}.service`;
-  return { label, file: join(HOME, ".config/systemd/user", unit), stop: ["systemctl", ["--user", "disable", "--now", unit]] };
+  return { label, file: join(HOME, ".config/systemd/user", unit), stop: ["systemctl", ["--user", "disable", "--now", unit]], runs: ["systemctl", ["--user", "is-active", unit]] };
 }
 /** The services of the module's chart whose file is on this machine. */
 const servicesLeft = id => (chartOf(id)?.services ?? []).map(s => serviceHere(s)).filter(s => s && existsSync(s.file));
@@ -57,12 +59,21 @@ function manifestFile() {
 }
 /** The text of `modules.<id>` its install wrote (`source: alta-system/workflows/<id>`) and where it is, or null. */
 function manifestEntry(text, id) {
-  const m = new RegExp(`(?:^|\\n)(  ${id}:[ \\t]*(?:#.*)?\\n(?:(?: {4}.*|[ \\t]*)\\n)*)`).exec(text);
+  const m = new RegExp(`(?:^|\\n)(  ${id}:[ \\t]*(?:#.*)?(?:\\n|$)(?:(?: {4}.*|[ \\t]*)(?:\\n|$))*)`).exec(text);
   if (!m) return null;
   const src = /^ {4}source:\s*"?([^"\n#]+?)"?\s*(?:#.*)?$/m.exec(m[1]);
   return src?.[1].trim() === `${WORKFLOWS_REPO}/${id}` ? { start: m.index + m[0].length - m[1].length, text: m[1] } : null;
 }
 const run = (cmd, argv, opts = {}) => new Promise(res => execFile(cmd, argv, { timeout: 180_000, env: childEnv(), ...opts }, (e, out, err) => res({ code: e ? (e.code ?? 1) : 0, out: String(out ?? ""), err: String(err ?? "") })));
+
+/** Whether a service told to stop still runs: launchd lets go of one a moment after it answered, so it is asked for 5 s. */
+async function stillRuns(s) {
+  for (let i = 0; ; i++) {
+    if ((await run(bin(s.runs[0]), s.runs[1])).code !== 0) return false;
+    if (i === 20) return true;
+    await new Promise(ok => setTimeout(ok, 250));
+  }
+}
 
 /** The names of the owner's fillers its install links: the command of each hook of overlays/<id>/hooks.json. */
 function fillersOf(id) {
@@ -151,6 +162,7 @@ export default {
       for (const s of services) {
         const r = await run(bin(s.stop[0]), s.stop[1]);
         log?.(r.code ? `${s.stop[0]} ${s.stop[1][0]} ${s.label} exited ${r.code}: ${(r.err || r.out).trim().slice(-200)}` : `stopped the service ${s.label}`);
+        if (r.code && await stillRuns(s)) return { ok: false, error: `the service ${s.label} did not stop (${s.stop[0]} exited ${r.code}): its file stays, and so does the rest of the module` };
         renameSync(s.file, join(arch, `${s.file.split("/").pop()}.${suffix}`)); log?.(`archived ${s.file.replace(HOME, "~")}`);
       }
       for (const n of links) { renameSync(join(binDir(), n), join(arch, `${n}.${suffix}`)); log?.(`archived ~/.local/bin/${n}`); }
