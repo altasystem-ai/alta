@@ -90,7 +90,11 @@ describe.each([["machine", "my-module-daily"], ["atelier", "atelier--my-module-d
     const T = Date.now() + 600_000;   // later than any reading the steps before left behind, so that both rounds read again
     expect(await RT.call("openclaw", "automation.remove", { key: KEY, owner: kept.owner }, "apply")).toEqual({});
     const run = async (r: any) => { ran.push(r); return EX[r.executor].run(r.args, {}); };
-    for (const now of [T, T + 300_000]) await guard.guardOnce({ caps: { repair: true }, now, check: async () => ({ status: "pass" }), run });
+    // The refresh after a step may write the document while a round reads the runtime: the round keeps what it saw.
+    let overtaken = false;
+    const observe = async (...a: any[]) => { const seen = await RT.observe(...a); if (!overtaken) { overtaken = true; expect((await D.writeSystem({ cached: true })).written).toBe(true); } return seen; };
+    for (const now of [T, T + 300_000]) await guard.guardOnce({ caps: { repair: true }, now, check: async () => ({ status: "pass" }), run, observe });
+    expect(overtaken).toBe(true);
     expect(ran).toEqual([{ id: "reapply-auto-daily", kind: "part.reapply", executor: "automation.enable", args: { key: KEY, chart: "my-module", ...at } }]);
     expect(await job()).toEqual(kept);
   });

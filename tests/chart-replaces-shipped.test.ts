@@ -4,7 +4,7 @@
 // ones of the version installed. Another author's repository never takes an id of Alta's. Temporary home, the fakes.
 import { execFileSync } from "node:child_process";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,6 +42,14 @@ describe("pickPlace", () => {
     expect(by([at("other", "9.0.0")], { altaId: true })).toBeUndefined();
     expect(by([at("other", "9.0.0")])).toBe("other");
     expect(by([at("shipped", "1.0.0"), at("developer", "9.0.0"), at("alta", "9.0.0")], { altaId: true, fixed: true })).toBe("shipped");
+  });
+  it("another author's chart: from the repository it is installed from only; else one that may be installed", () => {
+    const from = (...a: Parameters<typeof pickPlace>) => pickPlace(...a)?.from;
+    const two = [at("other", "9.0.0", { from: "aaa" }), at("other", "1.0.0", { from: "demo" })];
+    expect(from(two, { repos: ["demo"] })).toBe("demo");
+    expect(from(two, { repos: ["gone"] })).toBeUndefined();
+    expect(from([{ ...two[0], off: "withdrawn" }, two[1]])).toBe("demo");
+    expect(from([{ ...two[0], off: "withdrawn" }])).toBe("aaa");
   });
 });
 
@@ -225,11 +233,12 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     const u = await updateCatalog();
     expect(u).toMatchObject({ state: "done", pulled: 1, failed: [] });
     expect(await from()).toMatchObject({ from: "alta", chart: { version: "9.0.0" } });
-    expect((await api("/api/charts")).body.charts.find((c: Json) => c.id === ID)).toMatchObject({ version: "9.0.0", installed: SHIPPED, update: "due" });
-    const r = await alta("upgrade", ID, "--yes", "--server", srv.base);
-    expect(r.code, r.out + r.err).toBe(0);
-    expect(release().version).toBe("9.0.0");
+    // The press is enough: the installed chart takes its new version, its steps run by the server.
+    await expect.poll(() => [release().version, release().updating], { timeout: 30_000, interval: 200 }).toEqual(["9.0.0", undefined]);
     expect(readme()).toBe("version 9.0.0");
+    // The archive keeps no rights; the engine runs these two, and refuses a module whose script has no right to run.
+    for (const s of ["scripts/install.sh", "scripts/check.sh"]) for (const d of [join(home, ".local/share/alta/charts/alta", ID), engineCopy]) expect(statSync(join(d, s)).mode & 0o111, join(d, s)).toBe(0o111);
+    expect(statSync(join(engineCopy, "README.md")).mode & 0o111).toBe(0);
   });
 
   it("a pulled copy whose files are not the signed ones, or an index changed since, is not read", async () => {
@@ -255,6 +264,17 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     expect(release().version).toBe(SHIPPED);
     expect(readFileSync(join(engineCopy, "README.md"), "utf8")).toBe(readFileSync(join(ROOT, "modules", ID, "README.md"), "utf8"));
     expect(applies()).toBe(n + 1);
+  });
+
+  it("nobody asks: the server reads the registry by itself and the installed chart takes the version just published", async () => {
+    await srv.stop();
+    publish("alta", version("reg", "9.1.0"), "9.1.0", { tier: "official", signer: privateKey });
+    srv = await launchServer(["--packaged", "--allow-install", "--allow-setup"], { env: { ...env, ALTA_CATALOG_ALONE: "1", ALTA_CHART_UPDATES_AFTER_MS: "300" }, timeoutMs: 30_000 });
+    H.Origin = srv.base;
+    await expect.poll(() => [release().version, release().updating], { timeout: 40_000, interval: 200 }).toEqual(["9.1.0", undefined]);
+    expect(readme()).toBe("version 9.1.0");
+    // Its end is not said in the page: nobody pressed.
+    expect((await api("/api/market/update")).body).toMatchObject({ state: "idle", missing: 0 });
   });
 
   it("a new app over an older installed version: the engine keeps the files installed, and gets the new commands", async () => {

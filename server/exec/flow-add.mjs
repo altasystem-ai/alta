@@ -6,7 +6,8 @@
 //   run    copies the folder into the flows of the machine (as `alta-flow add`), then keeps the approval of the
 //          copy's files as they are now (as `alta-flow approve`): the owner's yes on the card is that approval
 //   undo   puts back the flow that was there under this id, approved if it was; with none, removes the flow from the
-//          machine. Its runs stay, each with its own copy
+//          machine. Its runs stay, each with its own copy. Refused when the flow there is no longer the one this run
+//          put (added again since, or changed by hand): that one is not this run's to take away
 //
 // `space`: the instance's; a flow of a space other than default is kept apart, at ~/.local/state/alta/flows/spaces/
 // <space>/<flow>/ under the key `<space>--<flow>`, and hears only the events of its space (RFC 0020 §7).
@@ -15,9 +16,10 @@
 
 import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { join, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { core } from "../lib/core.mjs";
 import { release } from "../lib/charts.mjs";
-import { addFlow, approve, flowKey, keepFlow, libraryDir, putBack, readFlowFolder, removeFlow, scriptDigests } from "../flows/store.mjs";
+import { addFlow, approve, flowDigests, flowKey, keepFlow, libraryDir, putBack, readFlowFolder, removeFlow, scriptDigests } from "../flows/store.mjs";
 import { argsProblems } from "./args.mjs";
 import { releaseFolder } from "../lib/release-folder.mjs";
 
@@ -95,13 +97,16 @@ export default {
       keep?.({ before });
       const added = addFlow(s.dir, { space: a.space });
       approve(added.dir);
+      keep?.({ before, put: flowDigests(keyed(a)) });
       log?.(`${added.replaced ? "replaced" : "added"} ${added.id}`);
       return { ok: true };
     } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 300) }; }
   },
-  /** @param {any} a @param {{ state?: { before?: { dir: string, approved: boolean } | null } }} [ctx] */
+  /** @param {any} a @param {{ state?: { before?: { dir: string, approved: boolean } | null, put?: Record<string, string> | null } }} [ctx] */
   async undo(a, { state } = {}) {
     try {
+      const now = flowDigests(keyed(a));
+      if (state?.put && now && !isDeepStrictEqual(now, state.put)) return { ok: false, error: `the flow ${a.flow} on this machine changed since this run: it stays as it is` };
       if (state?.before) putBack(keyed(a), state.before); else removeFlow(keyed(a));
       return { ok: true };
     } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 300) }; }

@@ -209,6 +209,21 @@ describe("one installed in a project, on the fake runtime", () => {
     expect((await jobs()).filter((a: any) => a.key === KEY)).toHaveLength(1);
   });
 
+  it("an update the server drives runs its steps in the project; a plan it does not serve is a stop, never an end", async () => {
+    const AD = await import("../server/charts/auto-drive.mjs" as any);
+    writeFileSync(join(REVIEW, "automations/weekly-review.message.md"), "Say what is late in {{project_title}}.\n");
+    const c = json(join(REVIEW, "chart.json"));
+    writeFileSync(join(REVIEW, "chart.json"), JSON.stringify({ ...c, version: "0.3.0" }, null, 2));
+    const row = (await R.updateDueCharts(mac, { drivable: G.servesPlan })).find((x: any) => x.id === "project-review");
+    expect(row).toMatchObject({ ok: true, space: scope, rewrite: ["part-review"] });
+    const going = AD.driveAgreed("project-review", { space: scope, rewrite: row.rewrite, run: engine });
+    expect([AD.isDriven("project-review", scope), AD.isDriven("project-review", "atelier")]).toEqual([true, false]);
+    expect(await going).toMatchObject({ ran: expect.arrayContaining(["part-review"]) });
+    await ended;
+    expect(await job()).toMatchObject({ text: expect.stringContaining("Say what is late in Shop."), owner: { revision: 3 } });
+    expect(await AD.driveAgreed("project-review", { space: "atelier@nowhere", run: engine })).toMatchObject({ ran: [], stopped: { state: "not-served" } });
+  }, 60000);
+
   it("removing the chart from the project takes it away; the others stay", async () => {
     const others = (await jobs()).length - 1;
     R.markRemoving("project-review", scope);

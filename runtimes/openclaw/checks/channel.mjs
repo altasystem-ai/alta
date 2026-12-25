@@ -5,6 +5,9 @@
 //                         WhatsApp linked, a bot's token accepted by its service; an account left without a
 //                         WhatsApp Web session, or a token well formed and false, does not count; WhatsApp open to
 //                         others than its owner (`config get channels.whatsapp`, lib/whatsapp.mjs openTo) fails
+//                         and it runs (lib/running.mjs): one that gave up after an outage, or that somebody stopped, is
+//                         still linked or its token still good, and fails with the reason "stopped"; while its service
+//                         cannot be reached, or while it tries again by itself, it is unverifiable
 //   live: true            and it answers now: a bot's token accepted, a WhatsApp session connected; one that cannot be
 //                         told, or a session that is not connected right now, is unverifiable
 //   paired                configured, and `openclaw pairing list <id> --json` → `requests` is empty (no sender waits)
@@ -17,9 +20,17 @@
 import { ask } from "../lib/oc.mjs";
 import { groupMap, routedInMap } from "../exec/channel-group.mjs";
 import { STATUS, linkedOf, liveOf, selfOf, whyNot } from "../lib/linked.mjs";
+import { comingBack, reachable, stopsOf } from "../lib/running.mjs";
 import { lockState } from "../lib/link.mjs";
 import { openTo } from "../lib/whatsapp.mjs";
 
+/** Why a channel does not run, in the detail (lib/running.mjs stopOf). */
+const STOPPED = {
+  stopped: "stopped after it lost its connection, and does not try again by itself",
+  paused: "is stopped in OpenClaw",
+  conflict: "stopped: another session took its place",
+  "signed-out": "is signed out: it has to be connected again",
+};
 const ID = /^[a-z][a-z0-9-]{0,31}$/;
 let memo = { at: 0, p: null };
 async function inventory(openclaw) {
@@ -42,7 +53,7 @@ export default async function channel(k, env, via = "") {
     if (r.busy) return { status: "unverifiable", detail: `openclaw config get cron.delivery did not answer${via}` };
     let d = null;
     try { d = JSON.parse(r.out); } catch { /* not JSON */ }
-    if ((!r.ok && !r.out?.trim()) || d?.ok === false) return { status: "fail", detail: `OpenClaw has no default destination yet: automatic messages do not go to ${id}${via}` };
+    if (d?.ok === false) return { status: "fail", detail: `OpenClaw has no default destination yet: automatic messages do not go to ${id}${via}` };
     if (!d || typeof d !== "object") return { status: "unverifiable", detail: `openclaw config get cron.delivery did not answer${via}` };
     if (d.channel !== id || typeof d.to !== "string" || !d.to) return { status: "fail", detail: `OpenClaw sends its automatic messages ${typeof d.channel === "string" ? `to ${d.channel}` : "nowhere set"}, not to ${id}${via}` };
     // WhatsApp's own destination is the number linked now, never another one (exec/channel-default.mjs).
@@ -62,8 +73,8 @@ export default async function channel(k, env, via = "") {
   // An account in the config is not a channel that answers: WhatsApp must be linked, a bot's token accepted by its
   // service (lib/linked.mjs). A channel whose status does not say (a plugin that has no probe) counts by its account.
   const r = await ask(env.openclaw, STATUS(id), 30000);
-  let answers = null, why = null, live = null;
-  try { const st = r.ok ? JSON.parse(r.out) : null; answers = linkedOf(st, id); why = whyNot(st, id); live = liveOf(st, id); } catch { /* not JSON: not read */ }
+  let answers = null, why = null, live = null, st = null;
+  try { st = r.ok ? JSON.parse(r.out) : null; answers = linkedOf(st, id); why = whyNot(st, id); live = liveOf(st, id); } catch { /* not JSON: not read */ }
   if (id === "whatsapp") {
     if (answers === null) return { status: "unverifiable", detail: `openclaw channels status did not say whether WhatsApp is linked${via}` };
     if (!answers) return { status: "fail", detail: `whatsapp is not linked yet (no QR code scanned)${via}` };
@@ -82,6 +93,13 @@ export default async function channel(k, env, via = "") {
     if (answers === 0 && why === "unreachable") return { status: "unverifiable", detail: `${id} could not be reached from this machine: its token is not checked${via}` };
     if (answers === 0) return { status: "fail", detail: `${id} does not accept the token OpenClaw holds${via}` };
   }
+  // Set up, and no message comes in: it stopped. What starts it again waits for its service to be there.
+  const stops = stopsOf(st, id), accounts = st?.channelAccounts?.[id]?.length ?? 0;
+  if (stops.length && stops.length === accounts) {
+    if (!(await reachable(id))) return { status: "unverifiable", detail: `${id} stopped, and its service cannot be reached from this machine${via}` };
+    return { status: "fail", ...(stops[0].why === "signed-out" ? {} : { reason: "stopped" }), detail: `${id} ${STOPPED[stops[0].why]}${via}` };
+  }
+  if (comingBack(st, id)) return { status: "unverifiable", detail: `${id} lost its connection and tries again by itself${via}` };
   if (k.live === true && !live) return { status: "unverifiable", detail: `${id} is set in OpenClaw, but it did not say whether it answers now${via}` };
   if (k.group !== undefined) {
     if (typeof k.group !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(k.group)) return { status: "unverifiable", detail: "channel: group is a runtime name" };

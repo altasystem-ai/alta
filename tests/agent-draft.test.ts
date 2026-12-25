@@ -12,6 +12,7 @@ import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server"
 import { chartFiles, chartIdOf, draftProblems, scheduleOf, skillsWith, slugOf, sourcesProblems, tidied, type AgentDraft } from "../core/agents/draft";
 import { draftReminder, isLong, keptText, missingDraft, openingContext } from "../core/agents/conversation";
 import { closest } from "../core/agents/match";
+import { goalChecked, SAME_ADDRESS } from "../core/sessions/goal";
 import { MAX_SESSION_CONTEXT } from "../core/sessions/session";
 import { checkChart } from "../core/charts/chart";
 import { writeShape } from "./helpers/charts";
@@ -82,6 +83,9 @@ describe("the chart it makes", () => {
     expect(soul).toContain("Answer in the language you are written to in.");
     expect(soul).not.toContain("{{language}}");
   });
+  it("never announces what it opens before it answers", () => {
+    expect(make(DRAFT()).files.find(f => f.path.endsWith("/AGENTS.md"))!.content).toContain("Never announce the files, the skills or the tools you open");
+  });
   it("no task, no channel; a skill still to be made is left out; nothing it was not given is allowed", () => {
     const { chart } = make({ ...DRAFT(), skills: [{ from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }] });
     expect(chart).not.toHaveProperty("automations");
@@ -115,6 +119,7 @@ describe("what the agent is told of a catalog", () => {
     const words = "selling méditation agent number shop kind word";
     expect(openingContext({ language: "French", file: "/h/a.json" }).length).toBeLessThan(MAX_SESSION_CONTEXT);
     for (const c of [told(words), told("rien"), told(words, DRAFT()), told(words, long)]) expect(c.length).toBeLessThan(MAX_SESSION_CONTEXT);
+    for (const c of [told("Oui."), told("Oui.", DRAFT()), goalChecked({ ok: true, answer: "x", draft: "/h/a.json", then: "y" })]) expect(c).toContain(SAME_ADDRESS);
     expect(told("un guide spirituel")).toContain("- spirit-guide: Guide spirituel. Une pratique chaque matin.");
     expect(told("rien")).toContain("agent-number-3 (Agent 3 of the shop)");
   });
@@ -256,6 +261,20 @@ describe("on the fake runtime", () => {
     expect(calls(home).some(c => c.bin === "openclaw" && c.argv.join(" ").includes("guide-spirituel"))).toBe(true);
     expect(await wrote(DRAFT())).toBe("nothing\n");
   }, 60000);
+
+  it("a draft dropped while its agent is being installed: the install ends, and the server goes on", async () => {
+    const at = join(home, ".local/state/alta/agent-drafts/dropped1.json");
+    writeFileSync(at, JSON.stringify({ id: "dropped1", space: "default", at: "2026-12-25T00:00:00Z", session: "s", state: "ready", draft: { ...DRAFT(), name: "Short lived", skills: [] }, looked: [], read: {} }));
+    const { body } = await call("POST", "/api/agents/drafts/dropped1/create", {});
+    expect(body).toMatchObject({ state: "creating" });
+    expect((await call("POST", "/api/agents/drafts/dropped1/drop", {})).status).toBe(200);
+    const added = () => calls(home).some(c => c.bin === "openclaw" && c.argv[0] === "agents" && c.argv[1] === "add" && c.argv[2] === body.chart);
+    for (const end = Date.now() + 40000; Date.now() < end && !added();) await new Promise(x => setTimeout(x, 300));
+    expect(added()).toBe(true);
+    for (const end = Date.now() + 25000; Date.now() < end && srv.proc.exitCode === null;) await new Promise(x => setTimeout(x, 300));
+    expect(srv.proc.exitCode).toBeNull();
+    expect(existsSync(at)).toBe(false);
+  }, 90000);
 
   it("without the right to talk or to install, nothing starts", async () => {
     const e = sandboxEnv(), s = await launchServer([], { env: e });

@@ -88,7 +88,7 @@ publisher.pub` do.
 
 ```
 alta attest <dir|archive> --key <private key file> [--type publish|review] [--audit <status>] [--tier <tier>] [--out <file>] [--json]
-alta verify <chart folder | archive | index.json> [--attestation <file>] [--key <public key file> | --repo <name>] [--json]
+alta verify <chart folder | archive | index.json> [--attestation <file>] (--key <public key file> | --repo <name>) [--json]
 alta repo sign <index.json> --key <private key file> [--out <file>]
 ```
 
@@ -112,12 +112,15 @@ alta repo sign <index.json> --key <private key file> [--out <file>]
 | The repository was added | `index.json.sig` | Result |
 |---|---|---|
 | with `--key` | verifies, subject `index.json` with the sha256 of the bytes fetched | cached, `signature verified with the key of <name>` |
-| with `--key` | absent, malformed, another key, or another index | refused; the previous cache is kept |
+| with `--key` | malformed, another key, or another index | refused; the previous cache is kept |
+| with `--key` | absent | refused the same way (`--key` and `--insecure-unsigned` are not given together) |
 | without `--key` | present | refused: nothing can check it ("add it again with --key") |
 | without `--key` | absent | refused, unless the repository was added with `--insecure-unsigned` (a warning at every use) |
 | with `--insecure-unsigned` and no `--key` | present | cached, "signature present, not checked" |
 
-`meta.json` keeps the state (`verified`, `present-not-checked`, `absent-allowed`); `alta repo list --json` shows it.
+`meta.json` keeps the state (`verified`, `present-not-checked`, `absent-allowed`); `alta repo list --json` says it in
+words, `signature`: `verified`, `unsigned accepted` (added with `--insecure-unsigned`), `present, not checked`, or
+`required` (nothing verified yet).
 
 ## 6. Risk level (computed)
 

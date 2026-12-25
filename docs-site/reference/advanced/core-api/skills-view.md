@@ -51,3 +51,12 @@ with the skill when nothing else is left; a revision no agent learned (a flow's)
 ```ts
 function skillsIn(docs: readonly SkillDoc[], space: string, agents: readonly SkillAgent[]): SkillRow[]
 ```
+
+### `agentLabel` <Badge type="info" text="function" />
+
+The name a page shows for an agent in a list: its title, then, when another agent of the list has the same title, its
+chart, or the runtime's own name when the chart is the same too.
+
+```ts
+function agentLabel(a: SkillAgent, all: readonly SkillAgent[], lang: "en" | "fr"): string
+```

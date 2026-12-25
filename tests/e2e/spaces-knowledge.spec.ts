@@ -57,6 +57,20 @@ test.describe("on the demo machine", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a file the owner added is saved under its name", async ({ page }) => {
+    await page.route("**/api/spaces/bakery/documents/d-20261213-q8m2rt*", async r => {
+      if (r.request().url().includes("file=1")) return r.fulfill({ contentType: "text/html", body: "<p>prices</p>" });
+      const v = await (await r.fetch()).json();
+      return r.fulfill({ json: { ...v, header: { ...v.header, file: "files/prices of 2026.html" } } });
+    });
+    await open(page, "#spaces/bakery/knowledge/d-20261213-q8m2rt");
+    const saved = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the file" }).click();
+    const file = await saved;
+    expect(file.suggestedFilename()).toBe("prices of 2026.html");
+    expect(readFileSync(await file.path(), "utf8")).toBe("<p>prices</p>");
+  });
+
   test("the documents: the route's search by words, the filters, a document open, a gesture refused by the server", async ({ page }) => {
     const errors = errorsOf(page);
     await open(page, "#spaces/bakery/knowledge");

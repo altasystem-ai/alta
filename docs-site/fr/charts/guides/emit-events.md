@@ -44,7 +44,7 @@ La ligne du chart dit `ok   studio (chart)`. Un nom de quatre mots ou avec une m
 
 <Step title="Dire un événement" id="say">
 
-Une fois le chart installé, un agent, un automatisme ou un programme du chart dit l'événement. Le code n'a besoin d'aucun client ni d'aucune clé du moteur de flows : il le dit à la machine du propriétaire, qui vérifie l'événement par rapport à ce que le chart déclare, le garde et le transmet. Chacune des façons ci-dessous refuse un événement que le chart ne déclare pas et un fait qu'il ne liste pas : ce qui est déclaré est ce que reçoivent ceux qui écoutent.
+Une fois le chart installé, un agent, une automatisation ou un programme du chart dit l'événement. Le code n'a besoin d'aucun client ni d'aucune clé du moteur de flows : il le dit à la machine du propriétaire, qui vérifie l'événement par rapport à ce que le chart déclare, le garde et le transmet. Chacune des façons ci-dessous refuse un événement que le chart ne déclare pas et un fait qu'il ne liste pas : ce qui est déclaré est ce que reçoivent ceux qui écoutent.
 
 **Depuis Node**, avec `emit` du SDK :
 
@@ -88,7 +88,8 @@ L'outil prend le nom complet de l'événement et ses faits. Il est servi par le 
 **Depuis un flow**, sans code : lister l'événement dans le `emits` d'une étape, et l'étape le dit quand elle est terminée.
 
 ```json [flow.json : une étape]
-{ "id": "publish", "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
+{ "id": "publish", "title": { "en": "Publish the draft", "fr": "Publier le brouillon" },
+  "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
   "emits": [{ "event": "chart.studio.draft.ready", "data": { "draft": { "from": "topic" }, "words": 612 } }] }
 ```
 
@@ -133,7 +134,7 @@ Un flow démarre aussi à une heure donnée, avec un horaire à la place d'un é
 ]
 ```
 
-Un déclencheur qu'`alta lint` refuse donne <ErrorRef id="flow.on" />.
+Un déclencheur qu'`alta lint` refuse donne <ErrorRef id="flow.on" />, son rythme <ErrorRef id="flow.on-pace" />, son horaire <ErrorRef id="flow.on-schedule" />.
 
 </Step>
 
@@ -141,7 +142,7 @@ Un déclencheur qu'`alta lint` refuse donne <ErrorRef id="flow.on" />.
 
 ## Démarrer un flow sur ce que dit le moteur {#engine-events}
 
-Le moteur émet ses propres événements, sans code de l'auteur : un run a démarré, fini ou échoué (`flow.run.…`), une étape aussi (`flow.step.…`), un agent a reçu du travail, a répondu, a échoué ou a refusé (`agent.…`), une personne a été sollicitée ou a répondu (`person.…`). Il dit aussi ce que le runtime des agents fait de lui-même : un tour qui a échoué (`agent.turn.failed`), un agent qui a confié un travail à un autre (`agent.messaged`), une commande qui attend une autorisation (`approval.asked`, `approval.closed`), une automatisation qui a tourné ou échoué (`automation.done`, `automation.failed`), une compétence qu'un agent a apprise (`skill.learned`). `flows-inngest event names` les liste avec leurs faits. Aucun programme ni aucun agent ne peut les dire : la machine refuse.
+Le moteur émet ses propres événements, sans code de l'auteur : un run a démarré, fini ou échoué (`flow.run.…`), une étape aussi (`flow.step.…`), un agent a reçu du travail, a répondu, a échoué ou a refusé (`agent.…`), une personne a été sollicitée ou a répondu (`person.…`). Il dit aussi ce que le runtime des agents fait de lui-même : un tour qui a échoué (`agent.turn.failed`), un agent qui a confié un travail à un autre (`agent.messaged`), une commande qui attend une autorisation (`approval.asked`, `approval.closed`), une automatisation qui a tourné ou échoué (`automation.done`, `automation.failed`), une compétence qu'un agent a apprise (`skill.learned`). `flows-inngest event names` les liste avec leurs faits. `emit`, le serveur de la machine et l'outil des agents refusent de les dire.
 
 Un flow démarre sur l'un d'eux comme sur l'événement d'un chart. Celui-ci confie chaque refus d'un agent à un autre agent, qui écrit quoi changer :
 
@@ -154,7 +155,8 @@ Un flow démarre sur l'un d'eux comme sur l'événement d'un chart. Celui-ci con
   { "event": "agent.refused", "inputs": { "agent": { "from": "agent" }, "reason": { "from": "reason" } } }
 ],
 "steps": [
-  { "id": "analyse", "by": "agent", "agent": "editor", "brief": "briefs/analyse.md", "writes": ["analysis"] }
+  { "id": "analyse", "title": { "en": "Analyse the refusal", "fr": "Analyser le refus" },
+    "by": "agent", "agent": "editor", "brief": "briefs/analyse.md", "writes": ["analysis"] }
 ]
 ```
 

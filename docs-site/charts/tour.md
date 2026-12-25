@@ -269,7 +269,7 @@ alta chart plan support-desk --runtime hermes | head -5
 (drawn from the CLI)
 ```
 
-`degraded` means that the chart installs, without the parts it names. On Hermes Agent, the triage agent loses `channel.send`, which that runtime does not have, and the writer loses `fs.read` and `fs.write`, which it gives only together with `fs.edit` and `fs.patch`. A permission is left out, never widened. On OpenClaw, the same command ends with `result: ok`. See [Degradation](/runtimes/#degradation).
+`degraded` means that the chart installs, without the parts it names. On Hermes Agent, the triage agent loses `channel.send`, which that runtime does not have, and the writer loses `fs.read` and `fs.write`, which it gives only together with `fs.edit` and `fs.patch`. A permission is left out, never widened. On OpenClaw, the same command prints `result: ok`. See [Degradation](/runtimes/#degradation).
 
 ## 11. Package it
 

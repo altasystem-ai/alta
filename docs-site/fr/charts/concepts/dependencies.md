@@ -1,7 +1,7 @@
 ---
 title: Dépendances
 type: concept
-description: "Les charts sur lesquels un chart s'appuie, avec des plages de versions ; une seule version installée à la fois ; un seul chart possède chaque service."
+description: "Les charts sur lesquels un chart s'appuie, avec des plages de versions ; une seule version à la fois dans un espace ; un seul chart par service."
 ---
 
 # Dépendances
@@ -17,13 +17,13 @@ Le `requires` à la racine de `chart.json` est autre chose : la liste des extens
 
 ## Les règles de `requires.charts`
 
-- **Une plage** est un comparateur, ou plusieurs séparés par une espace, qui doivent tous tenir : `>=0.1.0 <1.0.0`, `^0.5.0` (même majeure), `~0.5.0` (même mineure). Il n'y a ni `||`, ni `*`, ni `x` (<ErrorRef id="chart.range" />).
-- **Ce qui est installé est gardé.** Une version installée qui satisfait la plage reste. Sinon, la plus haute version du catalogue qui la satisfait est proposée d'abord, comme une installation à part avec son propre plan.
-- **Aucune version ne satisfait la plage** : la release est `Blocked` avec la raison `RequiresMissing`, qui nomme le chart. Rien n'est écrit.
-- **Une version à la fois.** Une machine garde une seule release d'un chart, jamais deux côte à côte. `alta upgrade` en fait une nouvelle révision, et `alta rollback` revient à une révision antérieure.
+- **Une plage** est un comparateur, ou plusieurs séparés par une espace, qui doivent tous tenir : `>=0.1.0 <1.0.0`, `^1.2.0` (même majeure ; sous 1.0.0, même mineure : `^0.5.0` s'arrête avant `0.6.0`), `~1.2.0` (même mineure). Il n'y a ni `||`, ni `*`, ni `x` (<ErrorRef id="chart.range" />).
+- **Ce qui est installé est gardé.** Une version installée qui satisfait la plage reste.
+- **Ce qui manque passe d'abord.** Quand un chart requis n'est pas installé, ou que sa version est hors de la plage, le plan commence par l'étape « Installer … d'abord ». `alta install` nomme le chart à installer, sort avec le code 1 et ne change rien.
+- **Une version à la fois.** Un [espace](/fr/charts/guides/spaces) garde une seule release d'un chart (une par projet pour un chart de projet, une par machine pour un chart de la machine), jamais deux côte à côte. `alta upgrade` en fait une nouvelle révision, et `alta rollback` revient à une révision antérieure.
 - **Pas de boucle.** Un chart qui se demande lui-même, directement ou à travers d'autres, est refusé (<ErrorRef id="chart.requires-cycle" />).
 - **Les dépendances optionnelles** (`"optional": true`) sont proposées, jamais imposées.
-- **Un chart requis ne peut pas être retiré** tant qu'un chart qui le demande est installé.
+- **Un chart dont d'autres se servent reste.** Le retrait d'un connecteur utilisé par des charts installés est refusé (`InUse`), tout comme celui du seul chart qui tient un rôle qu'un autre exige (`RoleNeeded`). La réponse nomme les charts à retirer d'abord.
 
 Le même `requires` a deux autres clés :
 
@@ -41,7 +41,7 @@ Un service est un programme qui tourne longtemps sur un port (un serveur de mod�
 (drawn from the CLI)
 ```
 
-Une partie qui démarrerait un service qu'un autre chart possède est `Blocked` avec la raison `ServiceOwned`, qui nomme ce chart.
+Un chart qui déclare un service qu'un autre chart installé possède n'est pas installé : le serveur le refuse avec la raison `ServiceOwned`, qui nomme ce chart.
 
 <NextSteps :items="[
   { title: 'Confiance', text: 'Ce qu\'un chart peut demander, et ce qu\'il ne peut jamais demander.', link: '/fr/charts/concepts/trust', kind: 'concept' },

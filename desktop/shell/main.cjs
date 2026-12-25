@@ -222,7 +222,7 @@ function open(url) {
   });
   win.webContents.setWindowOpenHandler(({ url: u }) => {
     // Telegram's own "new group" screen has no https address (channel.topics' first thing to do): this one, nothing else of its scheme.
-    let ok = /^https:\/\/[^\s]+$/.test(u) || u === 'tg://new/group';
+    let ok = /^https:\/\/[^\s]+$/.test(u) || /^mailto:[^\s@]+@[^\s@]+$/i.test(u) || u === 'tg://new/group';
     try { ok = ok || onThisMac(new URL(u)); } catch {}
     if (ok) shell.openExternal(u);
     return { action: 'deny' };

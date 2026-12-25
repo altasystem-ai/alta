@@ -183,6 +183,7 @@ export function spaceClient(base: AltaClient, space: string, o: { transport?: Tr
     chartChangePlan: a => call("POST", "/api/charts/change/plan", { ...a, space }),
     chartChange: a => call("POST", "/api/charts/change", { ...a, space }),
     chartHistory: id => call("GET", `/api/charts/history?id=${encodeURIComponent(id)}&${where}`),
+    chartRemovePlan: id => call("POST", "/api/charts/remove/plan", { id, space }),
     chartRemove: id => call("POST", "/api/charts/remove", { id, space }),
     chartForget: id => call("POST", "/api/charts/forget", { id, space }),
     chartInstall: a => call("POST", "/api/charts/install", { ...a, space }),

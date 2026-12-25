@@ -94,7 +94,7 @@ export const NOT_A_PROOF = ["answer"];
  * Check types that cost nothing (an `alive` proof may only use these): no model call, no network beyond 127.0.0.1 and
  * the tools' own status commands.
  */
-export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "mcp", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "disk", "part", "host", "agent", "chart", "need", "runtime", "alert", "embeddings", "database", "project", "instructions", "flow-secret"];
+export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "mcp", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "disk", "part", "host", "agent", "chart", "need", "runtime", "alert", "embeddings", "memory", "database", "project", "instructions", "flow-secret"];
 
 export type Duration = string;
 const DURATION = /^(\d{1,4})(s|m|h|d)$/;
@@ -231,6 +231,10 @@ export function privacyFindings(text: string, keywords: readonly RegExp[] = []):
   if (keywords.some(k => { k.lastIndex = 0; return k.test(text); })) out.push("chart.privacy-keyword");
   return out;
 }
+/** A file whose name says it holds secrets: `.env` (never its `.env.example`), a private key, a key store. */
+export const SECRET_FILE = /(^|\/)(\.env(?!\.(example|sample|template)$)(\.[^/]*)?|\.netrc|\.npmrc|\.pypirc|id_(rsa|dsa|ecdsa|ed25519)|[^/]+\.(pem|key|p12|pfx|jks|keystore|kdbx|mobileprovision))$/i;
+/** The files read as text: their size is bounded even when a caller gave no text of one too big to read. */
+const TEXT_FILE = /\.(md|json|txt|toml|ya?ml|sh|py|js|mjs|ts)$/i;
 const PRIVACY_WHAT: Record<string, string> = {
   "chart.privacy-secret": "something that looks like a secret (a key, a password, a token)",
   "chart.privacy-token": "a long token-shaped string (letters and digits mixed, 32 characters or more)",
@@ -556,7 +560,10 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       else if (isObj(o)) for (const [k, v] of Object.entries(o)) walk(v, field ? `${field}.${k}` : k);
     };
     walk(written, "");
-    for (const [p, f] of Object.entries(env.files ?? {})) if (p !== "chart.json" && !p.startsWith("plugins/") && typeof f?.text === "string") report(p, f.text);
+    for (const [p, f] of Object.entries(env.files ?? {})) {
+      if (SECRET_FILE.test(p)) say("chart.privacy-secret", p, "a shareable chart holds a file of secrets (a .env, a key)");
+      else if (p !== "chart.json" && !p.startsWith("plugins/") && typeof f?.text === "string") report(p, f.text);
+    }
   }
   // ---- marketplace metadata
   if (typeof c.license === "string" && c.license.trim() && !isSpdx(c.license)) warn("chart.license-spdx", "license", `${c.license} is not an SPDX identifier or expression (MIT, Apache-2.0, "MIT OR Apache-2.0", LicenseRef-<name> for your own terms)`);
@@ -600,7 +607,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       total += f.size;
       if (f.escapes) say("chart.path", "", `${p} is a link that leaves the chart folder`);
       if (p === "chart.json" && f.size > SIZE.json) say("chart.size", "", "chart.json is larger than 256 KB");
-      else if (f.text !== undefined && f.size > SIZE.text && !p.startsWith("plugins/")) say("chart.size", "", `${p} is larger than 256 KB`);
+      else if ((f.text !== undefined || TEXT_FILE.test(p)) && f.size > SIZE.text && !p.startsWith("plugins/")) say("chart.size", "", `${p} is larger than 256 KB`);
       if (p.startsWith("agents/") && f.text) {
         const engineMarks = new Set<string>();
         for (const m of f.text.matchAll(/\{\{\s*([^}]*?)\s*\}\}/g)) {

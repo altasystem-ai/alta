@@ -109,6 +109,27 @@ describe("a thread from the lead to a member", () => {
     expect(readFileSync(join(S.threadDir("default", thread, s.home), "result/post-a.md"), "utf8")).toBe("Rye, 4 euros.");
   });
 
+  it("a files task: a file shown in an earlier turn is the result too, as it is at the end, beside a later one", async () => {
+    const write = (name: string, body: string, answer: string) => ({ work, text }: any) => {
+      writeFileSync(join(work, "threads", /\((th-[a-z0-9]{12})\)/.exec(text)![1], "result", name), body);
+      return answer;
+    };
+    const cases: [unknown, Record<string, string>][] = [
+      [DONE(), { "post.md": "Rye." }],
+      [write("post.md", "Rye, 4 euros.", DONE()), { "post.md": "Rye, 4 euros." }],
+      [write("caption.md", "Warm.", DONE()), { "caption.md": "Warm.", "post.md": "Rye." }],
+    ];
+    for (const [end, files] of cases) {
+      const s = setup({ writer: [write("post.md", "Rye.", "Is this right?"), end], director: ["Yes.", "Good."] });
+      const { thread } = s.relay.open(LEAD_CTX, { to: "writer", subject: "A post", text: "Draft it.", task: "post.draft" });
+      await s.relay.idle();
+      const { result } = threadOf(s, thread);
+      expect(result.state).toBe("done");
+      expect([...result.files].sort()).toEqual(Object.keys(files).map(f => `result/${f}`));
+      for (const [f, body] of Object.entries(files)) expect(readFileSync(join(s.rt.locate({ agent: "director" }).work, "threads", thread, "result", f), "utf8")).toBe(body);
+    }
+  });
+
   it("a files task said done with no file: asked once more, then failed", async () => {
     const s = setup({ writer: [DONE(), DONE()] });
     const { thread } = s.relay.open(LEAD_CTX, { to: "writer/writer", subject: "A post", text: "Draft it.", task: "post.draft" });

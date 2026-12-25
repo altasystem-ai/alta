@@ -3,7 +3,7 @@
 // the guard rails held outside the agent's words, and its scripts run for real in a temporary home, with a fake git
 // folder and a fake network (no service is called).
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -12,8 +12,10 @@ import { chartProblems, type Chart } from "../core/charts/chart";
 import "../core/os/extension";
 import { installPlan } from "../core/charts/plan";
 import { riskOf } from "../core/charts/risk";
+import { runEvents } from "../core/events/run-events";
 import { checkFlow, type Flow } from "../core/flows/flow";
 import { itemsProblems } from "../core/flows/pick";
+import { begin, settle, startRun } from "../core/flows/run";
 import { TOOLS } from "../core/runtimes/tools";
 import { readChartFolder } from "../packages/sdk/src/node";
 import { chartAt } from "./helpers/charts";
@@ -44,7 +46,7 @@ const CONTRACT = {
     chartBlocks: ["budget"],
     kinds: ["week", "seo-audit", "article", "ai-visibility", "ai-measurement", "ads-review", "ad-draft"],
     tasks: ["article", "page-fix", "ad"],
-    events: { "report.ready": ["week", "file"], "audit.ready": [], "article.drafted": [], "article.published": [], "fixes.applied": [], "site.published": [], "ads.review-ready": [], "ad.drafted": [], "visibility.ready": [] } as Record<string, string[]>,
+    events: { "report.ready": ["week", "file"], "audit.ready": [], "article.drafted": [], "article.published": ["to"], "fixes.applied": ["to"], "site.published": [], "ads.review-ready": [], "ad.drafted": [], "visibility.ready": [] } as Record<string, string[]>,
     weekFlow: { id: "marketing-week", on: "chart.team-lead.report.requested" },
   },
 };
@@ -267,13 +269,13 @@ globalThis.fetch = async (url, init = {}) => {
 
 let n = 0;
 /** Runs one script step of a flow: returns its exit code, its last line, its folders and the calls it made. */
-function runStep(flow: string, script: string, o: { reads?: Record<string, unknown>; writes: string[]; answers?: unknown[]; env?: Record<string, string> }) {
-  const dir = join(HOME, `run-${++n}`);
+function runStep(flow: string, script: string, o: { reads?: Record<string, unknown>; writes: string[]; answers?: unknown[]; env?: Record<string, string>; run?: string; dir?: string }) {
+  const dir = o.dir ?? join(HOME, `run-${++n}`);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "answers.json"), JSON.stringify(o.answers ?? []));
   writeFileSync(join(dir, "calls.jsonl"), "");
   const writes = Object.fromEntries(o.writes.map(w => [w, join(dir, "work", w)]));
-  const input = { schema: "alta.flow-step/0.1", run: `r-test-${n}`, flow: { id: flow, version: "0.1.0" }, space: "maison-lune", step: script, round: 1, inputs: {}, reads: o.reads ?? {}, writes, comments: [], dir };
+  const input = { schema: "alta.flow-step/0.1", run: o.run ?? `r-test-${n}`, flow: { id: flow, version: "0.1.0" }, space: "maison-lune", step: script, round: 1, inputs: {}, reads: o.reads ?? {}, writes, comments: [], dir };
   const r = spawnSync(process.execPath, ["--import", FAKE_NET, join(MODULE, "flows", flow, "scripts", script)], {
     input: JSON.stringify(input), encoding: "utf8", cwd: dir,
     env: { PATH: process.env.PATH, HOME, LANG: "C", FAKE_NET_DIR: dir, ...o.env },
@@ -480,6 +482,36 @@ describe("blog-daily: only the kept articles go to the site's folder, on a branc
     expect(existsSync(join(site, "content/blog/candle-hotel.md"))).toBe(false);
   });
 
+  it("only work that was written is announced, and says where it went: keeping nothing never asks to publish the site", () => {
+    const { site } = makeSyncedSite();
+    const drafts = folderWith("drafts", { "a.md": "---\ndraft: true\n---\n", "a.fr.md": "---\ndraft: true\n---\n" });
+    const publish = (picked: unknown[], push?: string) => {
+      const r = runStep("blog-daily", "publish.mjs", { reads: { drafts, kept: folderWith("kept", { "picked.json": { picked } }), target: folderWith("target", { "target.json": { folder: site, articles: "content/blog", ...(push ? { push } : {}) } }) }, writes: ["published"] });
+      expect(r.code, r.last).toBe(0);
+      return JSON.parse(readFileSync(join(r.writes.published, "items.json"), "utf8")).items as { id: string; title: string }[];
+    };
+    /** The events a review says once its step publish wrote this list, on the real flow. */
+    const said = (items: { id: string; title: string }[]) => {
+      const flow = flowOf("blog-daily"), at = "2026-12-14T08:00:00Z", events: any[] = [];
+      let run = startRun(flow, "r-review", { review: "drafts" }, at);
+      const move = (next: typeof run) => { events.push(...runEvents(flow, run, next)); run = next; };
+      for (const [key, outcome] of [["gather", {}], ["choose", {}], ["publish", { items: { published: items } }], ...items.map(i => [`announce@${i.id}`, {}])] as [string, object][]) {
+        move(begin(flow, run, key, at));
+        move(settle(flow, run, key, { ok: true, ...outcome } as never, at));
+      }
+      expect(run.state, run.error).toBe("done");
+      return events.filter(e => e.name.startsWith("chart.")).map(e => [e.name, e.data.to]);
+    };
+    expect(said(publish([]))).toEqual([]);
+    const onBranch = publish([{ id: "a" }]);
+    expect(onBranch).toEqual([{ id: "branch", title: expect.stringMatching(/^1 article on the branch alta\/articles-/) }]);
+    expect(said(onBranch)).toEqual([["chart.marketing-machine.article.published", "branch"]]);
+    const synced = publish([{ id: "a" }], "main");
+    expect(synced).toEqual([{ id: "synced", title: "1 article sent to main" }]);
+    expect(said(synced)).toEqual([["chart.marketing-machine.article.published", "synced"]]);
+    for (const o of flowOf("site-publish").on ?? []) expect(o.when).toEqual({ to: "synced" });
+  });
+
   it("a folder that is a link out of the site, or git's own files, are never written or read", async () => {
     const site = makeSite(), away = folderWith("away", { "note.txt": "not of the site\n" });
     symlinkSync(away, join(site, "away"));
@@ -565,6 +597,23 @@ describe("a Lovable site: the kept work is sent to the synced branch, never by f
     expect(git(remote, "rev-parse", "main").stdout.trim()).toBe(before);
     expect(git(site, "worktree", "list").stdout.trim().split("\n")).toHaveLength(1);
   });
+  it("a step taken up again after a refused push succeeds once the remote takes it", () => {
+    const { site, remote } = makeSyncedSite();
+    const target = folderWith("target", { "target.json": { folder: site, articles: "content/blog", push: "main" } }), kept = folderWith("kept", { "picked.json": { picked: [{ id: "a" }] } });
+    const again = { "blog-daily": { drafts: folderWith("drafts", { "a.md": "---\ndraft: true\n---\n" }), kept, target },
+      "seo-audit": { target, confirmed: target, kept, fixes: folderWith("fixes", { "a.json": { file: "src/pages/hotels.html", find: "<h1>Hotels</h1>", replace: "<h1>Candles</h1>" } }) } };
+    for (const [flow, reads] of Object.entries(again)) {
+      const [script, out] = flow === "blog-daily" ? ["publish.mjs", "published"] : ["apply.mjs", "applied"];
+      // The same run each time, as the engine takes it up again: its id makes the branch's name.
+      const go = () => runStep(flow, script, { reads, writes: [out], run: `r-${flow}` });
+      writeFileSync(join(remote, "hooks/pre-receive"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+      expect(go().last, flow).toMatch(/not sent/);
+      expect(go().last, flow).toMatch(/not sent/);
+      rmSync(join(remote, "hooks/pre-receive"));
+      const r = go();
+      expect([flow, r.code, r.last]).toEqual([flow, 0, expect.stringMatching(/sent to main/)]);
+    }
+  });
   it("a synced branch that is not a branch name fails before anything is written", () => {
     const { site } = makeSyncedSite();
     const target = folderWith("target", { "target.json": { folder: site, articles: "content/blog", push: "main; rm -rf ~" } });
@@ -647,8 +696,43 @@ describe("ads-create: paused first, online only when kept, and only with a spend
     expect(other.last).toMatch(/prepared in EUR and the ad account is in USD/);
     expect(other.calls.filter(c => c.method === "POST")).toEqual([]);
   });
+  it("the item to keep opens on the ad as Meta was given it", () => {
+    const r = runStep("ads-create", "create.mjs", { reads: { spec: folderWith("spec", { "ad.json": spec }) }, writes: ["created"], answers: META, env: { META_ADS_TOKEN: "t" } });
+    const { file } = JSON.parse(readFileSync(join(r.writes.created, "items.json"), "utf8")).items[0];
+    const shown = readFileSync(join(r.writes.created, file), "utf8");
+    const given = JSON.parse(r.calls.find(c => c.url.endsWith("/adcreatives")).body.object_story_spec).link_data;
+    for (const v of [given.message, given.name, given.link, given.picture, spec.pageId, spec.endTime]) expect(shown).toContain(v);
+    expect(shown).toMatch(/"countries": \[\s*"FR"\s*\]/);
+  });
+  it("the ads online together stay under the monthly budget and the account's limit, until they end", () => {
+    const runs = join(HOME, "ads-runs", `${++n}`);
+    /** One ad from its creation to the owner's yes, in a run beside the others. */
+    const ad = (id: string, o: { spec?: object; cap?: string; space?: string } = {}) => {
+      const dir = join(runs, id), env = { META_ADS_TOKEN: "t" };
+      const answers = [{ match: "GET https://graph.facebook.com/v23.0/act_123456789?", json: { currency: "EUR", spend_cap: o.cap ?? "500000", amount_spent: "0" } }, ...META];
+      mkdirSync(join(dir, "flow"), { recursive: true });
+      writeFileSync(join(dir, "run.json"), JSON.stringify({ id, flow: { id: "ads-create" }, space: o.space ?? "maison-lune", startedAt: new Date().toISOString() }));
+      writeFileSync(join(dir, "flow", "flow.json"), JSON.stringify({ id: "ads-create", chart: "marketing-machine" }));
+      const c = runStep("ads-create", "create.mjs", { dir, reads: { spec: folderWith("spec", { "ad.json": { ...spec, dailyBudget: 3000, ...o.spec } }) }, writes: ["created"], answers, env });
+      return { create: c.last, online: () => runStep("ads-create", "activate.mjs", { dir, reads: { created: c.writes.created, answer: folderWith("a", { "picked.json": { picked: [{ id: "online" }] } }) }, writes: ["online"], answers, env }).last };
+    };
+    // Another space's ad has its own budget.
+    expect(ad("b1", { space: "elsewhere" }).online()).toMatch(/ad 44444 online"/);
+    // 270 EUR each, 600 EUR a month. Three are prepared before any is online: the third is refused when it is kept.
+    const [one, two, three] = ["a1", "a2", "a3"].map(id => ad(id));
+    for (const a of [one, two]) expect(a.online()).toMatch(/ad 44444 online"/);
+    expect(three.online()).toMatch(/With the ads already online, this ad would spend more than the monthly budget: the ad stays paused/);
+    expect(ad("a4").create).toMatch(/With the ads already online, the ad would spend more than the monthly budget/);
+    // The part left under the account's limit holds what the two others may still spend too.
+    expect(ad("a5", { spec: { dailyBudget: 500 }, cap: "55000" }).online()).toMatch(/less than the most this ad may spend, with the ads already online/);
+    for (const id of ["a1", "a2"]) {
+      const f = join(runs, id, "work/created/created.json");
+      writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, "utf8")), endTime: new Date(Date.now() - 1000).toISOString() }));
+    }
+    expect(ad("a6").online()).toMatch(/ad 44444 online"/);
+  });
   it("activate calls nothing when the ad was left, and sets ACTIVE only when kept", () => {
-    const created = folderWith("created", { "created.json": { account: "act_123456789", campaign: "11111", adset: "22222", creative: "33333", ad: "44444", maxTotal: 13500 } });
+    const created = folderWith("created", { "created.json": { account: "act_123456789", campaign: "11111", adset: "22222", creative: "33333", ad: "44444", maxTotal: 13500, monthlyBudget: 60000 } });
     const left = runStep("ads-create", "activate.mjs", { reads: { created, answer: folderWith("a", { "picked.json": { picked: [], left: ["online"] } }) }, writes: ["online"], answers: META, env: { META_ADS_TOKEN: "t" } });
     expect(left.code).toBe(0);
     expect(left.calls).toEqual([]);
@@ -657,7 +741,7 @@ describe("ads-create: paused first, online only when kept, and only with a spend
     expect(kept.calls.filter(c => c.method === "POST").map(c => [new URL(c.url).pathname.split("/").pop(), c.body.status])).toEqual([["11111", "ACTIVE"], ["22222", "ACTIVE"], ["44444", "ACTIVE"]]);
   });
   it("activate leaves the ad paused when what is left under the account's limit cannot hold its most", () => {
-    const created = folderWith("created", { "created.json": { account: "act_123456789", campaign: "11111", adset: "22222", creative: "33333", ad: "44444", maxTotal: 13500 } });
+    const created = folderWith("created", { "created.json": { account: "act_123456789", campaign: "11111", adset: "22222", creative: "33333", ad: "44444", maxTotal: 13500, monthlyBudget: 60000 } });
     const answers = [{ match: "GET https://graph.facebook.com/v23.0/act_123456789?", json: { spend_cap: "60000", amount_spent: "50000" } }, ...META];
     const r = runStep("ads-create", "activate.mjs", { reads: { created, answer: folderWith("a", { "picked.json": { picked: [{ id: "online", title: "online" }], left: [] } }) }, writes: ["online"], answers, env: { META_ADS_TOKEN: "t" } });
     expect(r.code).toBe(1);

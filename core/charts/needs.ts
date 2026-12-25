@@ -288,7 +288,8 @@ export const PROVIDERS: readonly Provider[] = [
       { id: "need-slack", use: "channel.connect", args: { channel: "slack" }, proof: { type: "channel", id: "slack" } as Check,
         why: t("Connect the Slack app: its two tokens, and who talks with the agents.", "Connecter l'app Slack : ses deux jetons, et qui parle avec les agents.") },
     ],
-    proof: { type: "channel", id: "slack" } as Check, repairs: [], names: true,
+    proof: { type: "channel", id: "slack" } as Check, names: true,
+    repairs: [{ id: "need-slack-reconnect", kind: "channel.reconnect", args: { channel: "slack" } }],
     phrase: t("on Slack", "sur Slack"),
   },
   {
@@ -301,7 +302,10 @@ export const PROVIDERS: readonly Provider[] = [
         why: t("Enter the code the bot sent in Discord.", "Saisir le code envoyé par le bot dans Discord."), requires: ["signin:need-discord"] },
     ],
     proof: { type: "channel", id: "discord", state: "paired" } as Check,
-    repairs: [{ id: "need-discord-pair", kind: "channel.pair", args: { channel: "discord" } }],
+    repairs: [
+      { id: "need-discord-reconnect", kind: "channel.reconnect", args: { channel: "discord" } },
+      { id: "need-discord-pair", kind: "channel.pair", args: { channel: "discord" } },
+    ],
     phrase: t("on Discord", "sur Discord"),
   },
   {

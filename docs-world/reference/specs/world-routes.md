@@ -20,15 +20,16 @@ game adds to the engine's routes: a quest step as the target of a plan, and the 
 
 ## Areas
 
-| Area | Paths | Cap | Lot |
-|---|---|---|---|
-| world, game, save | `/api/world`, `/api/game`, `/api/save` | | P0 |
-| missions | `/api/missions` | ask | M |
-| store, license | `/api/store`, `/api/store/license` | –, pay | S1, S3 |
-| universes, forge | `/api/universes`, `/api/forge` | –, forge | W |
-| media | `/api/media` | | C |
+| Area | Paths | Cap |
+|---|---|---|
+| world, game, save | `/api/world`, `/api/game`, `/api/save`, `/api/save/changes` (what changed only, a JSON merge patch: what another page wrote stays) | |
+| missions | `/api/missions` | ask |
+| universes, forge | `/api/universes`, `/api/forge` | –, forge |
+| media | `/api/media` | |
+| store, license | `/api/store`, `/api/store/license` | –, pay |
 
-An absent file answers `404 { error: "not in this version", area, lot }`, as every area of the table.
+An area whose file is absent answers `404 { error: "not in this version", area }`, as every area of the table: today,
+`store` and `license`.
 `POST /api/quests/*` stays refused (403).
 
 In hosted mode ([hosted-mode](https://docs.altasystem.ai/reference/advanced/specs/hosted-mode)), the funnel route `POST /api/host/events` takes the game's event
@@ -39,7 +40,7 @@ types: `{ type: quest | first-reply | heard | paywall, value?, detail? }`, no co
 `/api/game` (`?install=<chart>,…`: the install quests of those charts of the catalog, served before their release, [alta-onboarding-0.3](alta-onboarding-0.3) "A chart's install") gives `caps`, `host`, `mode`, `sources` (per-source data for client quest sources: `probes
 [{ id, ok }]` and `tasks { source, tasks[{ id, title, done }], problem? }`, from [`server/sources.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/sources.mjs); the results of
 the `probe` and `task` checks of the generated quests are added to `checks`),
-`installed` (`{}` until S1), and the quests of `content/quests/*.json` merged into the game.
+`installed` (always `{}` in this version), and the quests of `content/quests/*.json` merged into the game.
 
 - `caps`: a page can say that an action is turned off before any click.
 - `host`: the server's `Host` ([platform](https://docs.altasystem.ai/reference/advanced/specs/platform)), computed by `describeHost()` in [`server/lib/mode.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/mode.mjs). Its local and hosted
@@ -50,6 +51,8 @@ the `probe` and `task` checks of the generated quests are added to `checks`),
   waits for the checks of those quests alone. Any other check dropped since is served as it was last read (up to 10
   minutes) and runs again behind (`checking: true`), once those have answered. A step is so proven at the pace of its
   own quest, however many charts the machine has. The `journey` names the quests of its guide and the step it proves.
+- The remove quest of an installed chart (`core.<chart>.remove`, the `quest` of `POST /api/charts/remove/plan`) is served
+  when `quest=` names it, before its removal is agreed to; once the removal began, it is always served.
 - Each check's result is kept 20 s. An older one (up to 10 minutes, with no write of this server since) is served at
   once while the check runs again behind, and the answer then carries `checking: true`: the page reads the game again
   a moment later (the `journey` of `@altasystem/ui-core` does). A check never read is waited for. A run that wrote,
@@ -86,7 +89,6 @@ says). A quest step's own `cta` and `lead` come before the card's.
 - What `voice.hear` heard marks the step's own `seen` key when it is not a scene: `heard:<uid>.<step>` in the
   built-in quests ([alta-game-0.3](alta-game-0.3)).
 
-## Before this version
+## Another game file
 
-The server read a second game file, `~/.openclaw/workspace/prototypes/quests/branches.json`, when it existed. It is
-now read only when asked for with `--branches <file>` or `ALTA_BRANCHES`.
+The server serves the game of [`content/branches.json`](https://github.com/altasystem-ai/alta/blob/main/content/branches.json), or the file named by `--branches <file>` or `ALTA_BRANCHES`.

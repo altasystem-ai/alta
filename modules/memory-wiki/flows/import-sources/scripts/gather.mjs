@@ -3,60 +3,74 @@
 // the memory does not know yet are listed for the next step, the most spoken-of first, with the names that look alike.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { done, entities, extractionProblems, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, step, writeJson, writeText } from "./lib.mjs";
+import { BRIEF_VERSION, done, entities, extractionProblems, keptClaims, turnOfQuote, turnsOf, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.mentions);
 const home = memoryHome(input);
 const lotsDir = input.reads.lots, read = input.reads.extracted ?? {};
 
-/** The words of a source that may be quoted as the owner's: the whole text, and in a conversation only what the owner wrote. */
-function ownWords(kind, text) {
-  if (kind !== "chatgpt" && kind !== "claude") return norm(text.replace(/^\[\d{2,}:\d{2}\] (Voice \d+: )?/gm, ""));
-  let mine = false;
-  return norm(text.split("\n").filter(l => { const who = /^\*\*(Me|ChatGPT|Claude):\*\* /.exec(l); if (who) mine = who[1] === "Me"; return mine && !/^## \d{4}-\d{2}-\d{2}$/.test(l); }).map(l => l.replace(/^\*\*Me:\*\* /, "")).join("\n"));
-}
-/** A quote is kept only when its words are in the source, in that order; an ellipsis may join two passages. */
-const isQuote = (quote, words) => { const parts = quote.split(/…|\.{3}/).map(norm).filter(Boolean); return parts.length > 0 && parts.every(p => ` ${words} `.includes(` ${p} `)); };
-
-const { kept, refused, unquoted } = await locked(home, () => {
+const { kept, refused, unquoted, claimed } = await locked(home, () => {
   const records = new Map(sources(home).map(s => [s.id, s]));
-  let kept = 0, unquoted = 0;
+  // The voice of a recording the owner said is theirs: { "<source id>": { "owner": "<voice as written>" }, "*": { "owner": ["<a name the owner gave their own voice, in every recording>"] } }.
+  const voices = readJsonOr(join(home, "state/voices.json"), {});
+  let kept = 0, unquoted = 0, claimed = 0, readChars = 0;
   const refused = [];
+  // A long source is read in parts, maybe in several lots: its reading is kept once every part was read.
+  const readings = new Map();
   for (const [lot, dir] of Object.entries(read)) {
-    const asked = new Set((readJsonOr(join(lotsDir, lot, "lot.json"), { sources: [] }).sources ?? []).map(s => s.id));
+    const listed = new Map((readJsonOr(join(lotsDir, lot, "lot.json"), { sources: [] }).sources ?? []).map(s => [s.id, s]));
     const x = readJsonOr(join(dir, "extract.json"), undefined);
     if (!Array.isArray(x?.sources)) { refused.push(`${lot}: extract.json holds no list of sources`); continue; }
     for (const s of x.sources) {
-      const record = records.get(s?.id);
-      if (!record || !asked.has(s.id)) { refused.push(`${lot}: ${line(s?.id, 40)} is not a source of this lot`); continue; }
+      const entry = listed.get(s?.id), record = entry && records.get(entry.of ?? entry.id);
+      if (!record) { refused.push(`${lot}: ${line(s?.id, 40)} is not a source of this lot`); continue; }
       const problems = extractionProblems(s);
       if (problems.length) { refused.push(`${s.id}: ${problems[0]}`); continue; }
-      if (record.kind === "photo") {
-        const t = join(dir, "transcripts", `${s.id}.md`);
-        const text = existsSync(t) ? readFileSync(t, "utf8").trim() : "";
-        if (!text) { refused.push(`${s.id}: the text of the photo was not written`); continue; }
-        record.text = record.file.replace(/\.[^.]+$/, ".md");
-        record.transcriber = "agent";
-        record.chars = text.length;
-        writeText(join(home, record.text), markdown({ title: record.title, type: "source", source: "photo", date: s.date ?? record.created, id: record.id }, `# ${record.title}\n\n${text}`));
-      }
-      const words = ownWords(record.kind, readFileSync(join(home, record.text), "utf8"));
-      // A day the source itself states is better than the day its file changed.
-      if (s.date && record.dated === "file") { record.said = s.date; }
-      writeJson(join(home, "state/extractions", `${s.id}.json`), { schema: "memory-wiki.extraction/1", id: s.id, summary: line(s.summary, 600), ...(s.date ? { date: s.date } : {}),
-        mentions: s.mentions.map(m => {
-          const quoted = m.quote?.trim() && isQuote(m.quote, words);
-          if (m.quote?.trim() && !quoted) unquoted++;
-          return { name: line(m.name, 80), kind: m.kind, said: line(m.said, 400), ...(quoted ? { quote: line(m.quote, 300) } : {}), ...(m.date ? { date: m.date } : {}) };
-        }), at: now() });
-      record.state = "extracted";
-      record.extracted = now();
-      saveSource(home, record);
-      kept++;
+      const r = readings.get(record.id) ?? { parts: new Map(), total: entry.parts ?? 1 };
+      r.parts.set(entry.part ?? 1, { s, dir, model: line(x.reader?.model, 80) });
+      readings.set(record.id, r);
     }
   }
-  return { kept, refused, unquoted };
+  for (const [id, r] of readings) {
+    const record = records.get(id);
+    if (r.parts.size < r.total) { refused.push(`${id}: ${r.parts.size} of its ${r.total} parts were read, it waits for the next run`); continue; }
+    const parts = [...r.parts].sort((a, b) => a[0] - b[0]).map(p => p[1]), first = parts[0].s;
+    if (record.kind === "photo") {
+      const t = join(parts[0].dir, "transcripts", `${first.id}.md`);
+      const text = existsSync(t) ? readFileSync(t, "utf8").trim() : "";
+      if (!text) { refused.push(`${id}: the text of the photo was not written`); continue; }
+      record.text = record.file.replace(/\.[^.]+$/, ".md");
+      record.transcriber = "agent";
+      record.chars = text.length;
+      writeText(join(home, record.text), markdown({ title: record.title, type: "source", source: "photo", date: first.date ?? record.created, id: record.id }, `# ${record.title}\n\n${text}`));
+    }
+    // Whose words a text is: the voice the owner named in a recording; a photo of a page, or a note the import was told the owner wrote.
+    const turns = turnsOf(readFileSync(join(home, record.text), "utf8"), { ownerVoice: [voices[id]?.owner, ...(Array.isArray(voices["*"]?.owner) ? voices["*"].owner : [])], author: record.kind === "photo" ? "owner" : record.author });
+    const date = parts.map(p => p.s.date).find(Boolean);
+    // A day the source itself states is better than the day its file changed.
+    if (date && record.dated === "file") { record.said = date; }
+    writeJson(join(home, "state/extractions", `${id}.json`), { schema: "memory-wiki.extraction/1", id, summary: line(parts.map(p => p.s.summary).join(" "), parts.length > 1 ? 1500 : 600), ...(date ? { date } : {}),
+      mentions: parts.flatMap(p => p.s.mentions).map(m => {
+        // A quote is kept only when its words are in the source, in a turn that is not an assistant's; it carries who says it.
+        const turn = m.quote?.trim() ? turnOfQuote(turns, m.quote, ["owner", "unknown"]) : undefined;
+        if (m.quote?.trim() && !turn) unquoted++;
+        return { name: line(m.name, 80), kind: m.kind, said: line(m.said, 400), ...(turn ? { quote: line(m.quote, 300), speaker: turn.speaker, ...(turn.voice ? { voice: line(turn.voice, 40) } : {}) } : {}), ...(m.date ? { date: m.date } : {}) };
+      }), at: now() });
+    // The claims of the reading, each with its origin as the scripts could check it (memory-wiki.claim/1).
+    const reader = { model: parts[0].model || "unknown", brief: BRIEF_VERSION };
+    const list = keptClaims(id, turns, parts.flatMap(p => p.s.claims ?? []), reader);
+    writeJson(join(home, "state/claims", `${id}.json`), { schema: "memory-wiki.claims/1", source: id, reader, claims: list, at: now() });
+    claimed += list.length;
+    record.state = "extracted";
+    record.extracted = now();
+    saveSource(home, record);
+    kept++;
+    readChars += record.kind === "photo" ? 2_000 : record.chars ?? 0;
+  }
+  // What today read, for the limit of the day (the import and the nightly look share it).
+  if (readChars) spend(home, readChars);
+  return { kept, refused, unquoted, claimed };
 });
 
 // The names nobody placed yet. A name a question already asks about waits for its answer and is not listed again.
@@ -98,9 +112,9 @@ for (let i = 0; i < shown.length && similar.length < 200; i++) {
 writeJson(join(out, "names.json"), { names: shown, similar, more: names.length - shown.length });
 writeJson(join(out, "known.json"), { known: Object.values(all).map(e => ({ id: e.id, title: e.title, kind: e.kind, about: e.about ?? "" })).slice(0, 600) });
 writeJson(join(out, "rules.json"), { rules: rules(home).map(r => ({ kind: r.kind, statement: r.statement, decision: r.decision, ...(r.comment ? { comment: r.comment } : {}) })) });
-writeJson(join(out, "gather.json"), { kept, refused: refused.slice(0, 200), unquoted, names: names.length, left: Object.keys(input.left ?? {}) });
+writeJson(join(out, "gather.json"), { kept, refused: refused.slice(0, 200), unquoted, claims: claimed, names: names.length, left: Object.keys(input.left ?? {}) });
 // Every unknown name by its key, for the next script: the agent places the first 300, the script the others.
 writeJson(join(out, "all-names.json"), { names: names.map(({ key, name, kind, count }) => ({ key, name, kind, count })) });
-done(`${kept} sources read${refused.length ? `, ${refused.length} readings refused` : ""}${unquoted ? `, ${unquoted} quotes not in their source left out` : ""}, ${names.length} new names`);
+done(`${kept} sources read${refused.length ? `, ${refused.length} readings refused` : ""}${unquoted ? `, ${unquoted} quotes not in their source left out` : ""}, ${claimed} claims kept with their origin, ${names.length} new names`);
 // `norm` is how a name is compared everywhere in this chart.
 void norm;

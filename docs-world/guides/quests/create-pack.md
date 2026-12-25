@@ -12,7 +12,7 @@ You add a quest of your own to the game: who gives it, what it asks, how the gam
 
 <Prereqs time="15 minutes">
 
-- The `alta` command: [install the CLI](https://docs.altasystem.ai/start/install).
+- The `alta` command, [installed from the repository](https://docs.altasystem.ai/start/install#from-the-repository): it checks and plays your files with the game that is there.
 - The [quickstart](/quickstart) done once, so you know `alta lint` and `alta world dev`.
 
 </Prereqs>
@@ -134,6 +134,6 @@ Known limits: `alta lint` does not yet verify that `requires`, `act`, `giver` an
 
 <NextSteps :items="[
   { title: 'Prove a step with a check', text: 'Let the machine say a step is done.', link: '/guides/quests/prove-with-checks', kind: 'guide' },
-  { title: 'Make a step that does it', text: 'Ask, run after a yes, prove.', link: '/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Make a step that does it', text: 'Ask for what it needs, run it, prove it.', link: '/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Daily and repeatable quests', text: 'Quests that come back.', link: '/guides/quests/daily-repeatable', kind: 'guide' },
 ]" />

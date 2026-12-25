@@ -214,6 +214,15 @@ class Command(unittest.TestCase):
         code, out = self.run_("save", "brief")
         self.assertEqual(code, 1); self.assertIn("once it is kept", out)
 
+    def test_the_next_command_names_the_folder_it_was_given(self):
+        # A chart not installed, from its folder: the command said next works as it is.
+        os.remove(os.path.join(self.home, ".local/state/alta/charts/brief/release.json"))
+        folder = os.path.dirname(self.put("my chart/chart.json", json.dumps({"id": "brief", "title": T("Briefs"), "output": OUTPUT})))
+        self.put("my chart/look.css", "h1 { color: red }")
+        code, out = self.run_("show", "brief", "--from", folder)
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"alta-output save brief --from '{folder}'", out)
+
     def test_a_program_is_tried_before_it_is_kept(self):
         for program, why in [("raise SystemExit('down')", "down"), ("print('hello')", "did not print JSON"), ("print('{\"text\": \"a\"}')", "it holds"),
                              ("print('x' * 99999)", "printed too much"), ("print('{\"items\": []}')", "no item")]:

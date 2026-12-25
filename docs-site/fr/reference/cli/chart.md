@@ -22,7 +22,7 @@ Creates a chart from a skeleton (kinds: agent, team, module, skill, content), re
 <div class="alta-usage">
 
 ```text
-alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template] | pin <chart> --reason <text> | unpin <chart> | drop <id>
+alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template, without --consent] | pin <chart> --reason <text> | unpin <chart> | drop <id>
 ```
 
 </div>
@@ -33,8 +33,8 @@ alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [-
 
 | Nom | | Description |
 |---|---|---|
-| `new|inspect|plan|pin|unpin|drop` | **requis** | new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). plan: the same plan as alta template, with the runtime it runs on, what it asks of that runtime and what is left out (read only). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back. drop: put away the copy `alta install <folder>` made: the chart of Alta or of its repository is read again (nothing installed changes). |
-| `dir|id|chart` | **requis** | new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. plan: a chart folder. pin, unpin: an installed chart. drop: the id of a chart installed from a folder. |
+| `new\|inspect\|plan\|pin\|unpin\|drop` | **requis** | new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). plan: the same plan as alta template, with the runtime it runs on, what it asks of that runtime and what is left out (read only). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back. drop: put away the copy `alta install <folder>` made: the chart of Alta or of its repository is read again (nothing installed changes). |
+| `dir\|id\|chart` | **requis** | new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. plan: a chart folder. pin, unpin: an installed chart. drop: the id of a chart installed from a folder. |
 
 </div>
 
@@ -201,9 +201,7 @@ repairs (policy auto, the default):
 alta chart drop morning-brief
 ```
 
-```text [Sortie · exit 1]
-no copy of morning-brief made by alta install <folder> here
-```
+<p class="alta-api-caption is-note">Demande un chart installé depuis un dossier : déplace la copie dans l'archive et affiche où.</p>
 
 <p class="alta-api-caption">Keep a release at its version</p>
 
@@ -211,7 +209,7 @@ no copy of morning-brief made by alta install <folder> here
 alta chart pin morning-brief --reason "waiting for my review of 1.2"
 ```
 
-<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+<p class="alta-api-caption is-note">Parle au serveur de la machine et affiche ce qu'il répond.</p>
 
 </template>
 <template #sdk>

@@ -1,8 +1,9 @@
 # Reviewer (core) system agent template
 
-Rendered into the owner's `<owner>-reviewer` repo when the Reviewer agent is created (MANIFEST module
+Rendered into the agent's own workspace (`~/.openclaw/workspace-reviewer`) by the `agents` part of Alta OS (MANIFEST module
 `agent-reviewer`; charter `agents/reviewer/REVIEWER.md`, an Engine file; review input `agents/reviewer/reviewer-daily.sh`). Holder of AUDIT (Metal, R-050).
-Install order: these files, then the owner repo on top (its fillers in `agents/<id>/hooks.json` add to them; nothing is replaced silently).
+The owner's fillers (`agents/reviewer/hooks.json` of the owner OS repo) add to these files; nothing is
+replaced silently.
 
 | Placeholder | Meaning | Default |
 |---|---|---|
@@ -12,6 +13,7 @@ Install order: these files, then the owner repo on top (its fillers in `agents/<
 | `{{model_long_review}}` | payload model of the weekly and monthly review automations | none |
 | `{{os_repo}}` | absolute path of the owner OS repo's runtime checkout | none |
 | `{{engine}}` | absolute path of the engine runtime checkout (`~/alta_system/alta-os/engine` on {{OWNER_NAME}}'s Mac); the second merge-gate entry fixes `-C` to it | the engine the bootstrap runs from |
+| `{{agents}}` | absolute path of the core agents' folder, for the Reviewer's own scripts in the exec allowlist | next to the engine |
 | `{{workflows}}` | absolute path of the modules checkout; the third merge-gate entry fixes `-C` to it, and its `tests/run.sh` and `agent-precommit.sh --scan-tree` entries are bound to it | `~/alta_system/alta-os/modules` (`~/.config/alta/system.toml` `workflows` overrides) |
 | `{{language}}` | language the agent uses with the owner | owner's language |
 | `{{timezone}}` | time zone of the review schedules (`automation/*.json`) | owner's time zone |
@@ -23,14 +25,16 @@ Requirements: the Engine charters `agents/architect/ARCHITECT.md` and `agents/re
 `architect/rules-registry.md`, `architect/owner.md` (flip commit record) and `scripts/checks/alta-os-check`; `agents/reviewer/reviewer-daily.sh` and `agents/reviewer/reviewer-act` linked in `~/.local/bin`; the task board (Workboard) for cards; the
 lifecycle module (`scripts/run/pulse.py check`) for the Reserve read; the RUN agent (Operator (core)) re-queues a missed review.
 
-Creation steps (main, after the owner's go):
-1. `agent-sync.sh --init <owner>-reviewer --id reviewer --display "Reviewer (core)"`, copy these files over the
-   scaffold, fill the placeholders, commit in that local repo (no remote without the owner's go).
-2. Create `~/.openclaw/workspace-reviewer`, then `agent-sync.sh reviewer`.
-3. Add the OpenClaw agent entry from the team chart `agents/chart.json` (name, identity, model, tools) and the exec allowlist entries from
-   `exec-approvals.json` (`allow`) to the exec approvals store.
-4. Bind a Telegram topic to `agent:reviewer:main`; the three review automations come from `automation/{daily,weekly,monthly}.*` (alta-bootstrap step 6, created disabled; weekly and monthly deliver their summary to the owner).
-5. `agent-check.sh reviewer`, `alta-os-check --live`.
+Creation: the `agents` part of Alta OS (`alta-step agents apply`), or for this agent alone
+`alta-bootstrap apply --part agents --agent reviewer`. Its eight steps:
+1. render these files, then the owner's fillers, into the workspace;
+2. link `reviewer-act`, `reviewer-daily.sh` and `reviewer-fresh.sh` in `~/.local/bin`;
+3. add the Gateway entry from the team chart `agents/chart.json` (name, identity, model, tools);
+4. add the allowlist entries of `exec-approvals.json` (`allow`) to the exec approvals store;
+5. bind a Telegram topic to `agent:reviewer:main` (skipped when there is no group);
+6. create the three review automations of `automation/{daily,weekly,monthly}.*`, disabled (the `modules` part turns every automation on once); weekly and monthly deliver their summary to the owner;
+7. run the posture probe (an allowed command runs, any other is refused);
+8. check that the owner's model decision (`reviewer-model`) is there.
 
 Hand-off: main runs `reviewer-fresh.sh` (linked from `agents/reviewer/`) right before every review hand-off. It archives the
 Reviewer's idle sessions so each review starts fresh, never touches a session still working, and never blocks the

@@ -57,7 +57,7 @@ refused.
 | `agent.refused` | it said it will not do the work (alta-flow-0.1 §5.3) | the same | the same, and `ms`, `reason` |
 | `agent.messaged` | an agent gave it work with the runtime's own tools ([alta-runtime-0.1](alta-runtime-0.1) §3.7) | `agent`, `via` (`agent`), `from` (the runtime name of the one that gave it) | `chart` |
 | `agent.turn.failed` | a turn of it failed in the runtime, whoever started it | `agent`, `reason` (`limit`, `signed-out` or `error`) | `chart`, `ms` |
-| `agent.capped` | a message to it was held back: it, or its space, reached the cap of messages of the day ([alta-activity-0.1](alta-activity-0.1) §3) | `agent`, `via` (`flow`, `mission`, `thread` or `agent`), `cap`, `over` (`agent` or `space`) | `chart`, `from`, `used`, `run`, `flow`, `step`, `attempt`, `mission`, `thread` |
+| `agent.capped` | a message to it was held back: it, or its space, reached the cap of messages of the day ([alta-activity-0.1](alta-activity-0.1) §3) | `agent`, `via` (`flow`, `mission`, `thread` or `agent`), `cap`, `over` (`agent` or `space`) | `chart`, `from`, `used`, `run`, `flow`, `step`, `item`, `attempt`, `mission`, `thread` |
 | `person.asked` | a run waits for a person | `run`, `flow`, `step`, `ask` | `item`, `round`, `attempt`, `depth` |
 | `person.answered` | the person answered | the same | the same, and `ms`, `verdict`, `picked` (a pick: how many items were kept) |
 | `approval.asked` | a run of the runtime waits for an approval before a command | `approval` (its id), `agent` | `chart` |
@@ -116,7 +116,7 @@ Nothing else adds a name: the engine's catalog grows in code, by an RFC.
   the same on the local engine and on Inngest. Their ids are made of the run, the instance and its attempt
   (`<run>.<step>[@<item>]#<attempt>.<what>`), so a move seen twice is one event. Source `flows`.
 - **A mission** (an agent sent with written instructions) says `agent.asked`, then `agent.answered` or
- A server started as a demo says none.
+  `agent.failed`, by the source `missions`. A server started as a demo says none.
 - **A step of a flow** that lists events in `emits` (alta-flow-0.1 §4) says them when it is done, with the facts the
   flow writes and `run`, `flow`, `step` and `depth`: a chart's event or a `custom.` one, by the source `flows`.
 - **An agent, an automation or a program of a chart** says the events its chart declares: an agent with the tool of
@@ -188,7 +188,8 @@ POST /api/events   { name, data?, id?, source?, space? }   201 { event, sent: tr
 
 Behind the server's token (`X-Alta-Token`) and its exact Host and Origin checks, like every route. `POST` accepts a
 chart's event, a `custom.` one and the events of the catalog a program says (`audio.…`). The events the engine
-computes itself (`flow.…`, `agent.…`, `person.…`, `knowledge.…`, `decision.…`, `thread.…`) are refused (403): a program cannot say that a run ended. The rest
+computes itself (`flow.…`, `agent.…`, `person.…`, `knowledge.…`, `decision.…`, `thread.…`, `approval.…`,
+`automation.…`, `skill.…`) are refused (403): a program cannot say that a run ended. The rest
 is §1 and §2: a name no installed chart declares, a fact it does not list or a value that is not a fact is refused
 (400, with `problems`), and nothing is kept. `source` is the chart's id by default for a chart's event, else `api`.
 `sent` is `null` where no Inngest is known, `false` when it did not answer now (the event is kept and goes later). A

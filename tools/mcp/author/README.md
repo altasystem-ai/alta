@@ -8,7 +8,7 @@ command (`tools/cli`): no validator of its own.
   symbolic links are refused; only `.json`, `.md`, `.txt` are written. The repository's guides, standards, examples
   and app content are read, never written.
 - **No command, no network.** No tool takes a command, an argv or a URL; the code imports no process, socket or HTTP
-  module. Run it under Node's permission model (below) and the operating system enforces it too.
+  module. Run it under Node's permission model (below) and Node enforces it too.
 - **No secret out.** Every string that leaves the server is cleaned of the values of secret-named environment
   variables and of well-known secret shapes.
 
@@ -44,7 +44,8 @@ node tools/mcp/author/bin/alta-mcp-author.mjs --root ./my-content
 ```
 
 It builds `tools/mcp/author/dist/author.js` when its sources are newer (Vite, as the CLI does), then serves MCP over
-stdio. Hardened, build once and let Node deny the network, child processes and writes outside the root:
+stdio. Hardened, build once and let Node deny child processes and writes outside the root and, from Node 25 on, the
+network (`--permission` does not cover it in earlier versions):
 
 ```sh
 node tools/mcp/author/build.mjs
@@ -54,8 +55,8 @@ node --permission --allow-fs-read="$PWD" --allow-fs-read="$PWD/my-content" --all
 
 ### In Claude Code
 
-Example `.mcp.json` (at the root of the repository, or in your own project with absolute paths). This repository's
-own configuration is not changed by this lot. Create the root folder first (`mkdir content-drafts`).
+Example `.mcp.json` (at the root of the repository, or in your own project with absolute paths). Create the root
+folder first (`mkdir content-drafts`).
 
 ```json
 {
@@ -69,8 +70,9 @@ own configuration is not changed by this lot. Create the root folder first (`mkd
 }
 ```
 
-Once `alta mcp` is wired into the CLI (lot K1's file), the same line becomes
-`"command": "npm", "args": ["run", "-s", "alta", "--", "mcp", "--author", "--root", "content-drafts"]`.
+The `alta` command of a checkout starts the same server: `alta mcp --author --root content-drafts`, or without the
+command on the path `"command": "npm", "args": ["run", "-s", "alta", "--", "mcp", "--author", "--root", "content-drafts"]`.
+The npm package of the CLI does not hold the author server.
 
 ## Protocol
 
@@ -80,9 +82,8 @@ clients both work. Written without the official TypeScript SDK (`@modelcontextpr
 `@modelcontextprotocol/server` 2.4.0): the repository takes no new dependency, and the stdio transport is a page of
 code (`server/lib/mcp.mjs`, also reached as `tools/mcp/server.mjs`).
 
-`tools/mcp/server.mjs` is the core shared with the world profile (lots K3 to K5): tools with checked arguments,
-resources (where the MCP Apps views `ui://alta/<view>`, `text/html;profile=mcp-app`, will plug in), both eras of the
-protocol, redaction, one tool call at a time.
+`tools/mcp/server.mjs` is the core, shared with the MCP server the engine gives its agents: tools with checked
+arguments, resources, both eras of the protocol, redaction, one tool call at a time.
 
 ## Proof
 

@@ -76,7 +76,7 @@ interface StepRun {
   /** A short word from the step (its last line), shown to people. */
   note?: string;
   error?: string;
-  /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then. `error` holds what was said. */
+  /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then at the latest. `error` holds what was said. */
   until?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
@@ -272,6 +272,15 @@ An instance starts: `running` for an agent or a script, `asking` for a person.
 function begin(flow: Flow, run: Run, key: string, now: string): Run
 ```
 
+### `sooner` <Badge type="info" text="const" />
+
+An account at its limit is asked again before the end it announced: a limit may be lifted early. After an eighth of the
+ time left, ten minutes at least and two hours at most.
+
+```ts
+const sooner = (ms: number) => …
+```
+
 ### `retryAfter` <Badge type="info" text="function" />
 
 How long to wait before the next try of a step that failed and may retry, or whose account is at its limit, in ms from
@@ -301,6 +310,15 @@ by a cancel ends in an error: the run stays cancelled), is ignored.
 
 ```ts
 function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now: string): Run
+```
+
+### `askedAgain` <Badge type="info" text="function" />
+
+Is this instance asked again after a no? It was sent back itself, or a person's no is behind the work it is about (a
+comment on a step before it). A standing agreement never answers it (alta-decisions-0.1 §3).
+
+```ts
+function askedAgain(flow: Flow, run: Run, key: string): boolean
 ```
 
 ### `cancel` <Badge type="info" text="function" />

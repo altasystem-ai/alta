@@ -155,6 +155,8 @@ alta install ./morning-brief --values values.json
 
 Le `./` compte : `morning-brief` seul est lu comme le nom d'un chart du catalogue, pas comme ce dossier. `alta install` affiche le plan ; avec `--yes`, chaque étape tourne dans l'ordre et sa preuve est montrée. `alta status morning-brief` lit ensuite l'état de la release.
 
+Une connexion qui demande un code, comme l'appairage avec une messagerie, arrête la commande : la terminer dans l'app, puis lancer le reste avec `alta upgrade morning-brief --yes`, qui garde les parties déjà en place.
+
 </Step>
 
 </Steps>

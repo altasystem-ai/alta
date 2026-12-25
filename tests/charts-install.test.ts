@@ -35,8 +35,8 @@ describe("chartToQuests", () => {
   });
   it("the consent step says what the chart repairs by itself and reports, and what is always asked (RFC 0004 5c)", () => {
     const hint = (o = {}) => (chartToQuests(chartOf("examples/chart-agent/morning-brief"), o).quests[0].steps[0] as any).hint;
-    expect(hint().en).toMatch(/\n\nAlways asked:\n- Run morning-brief again: it may cost money\.\n- Sign in to Claude again: a person must act\./);
-    expect(hint().fr).toMatch(/\n\nToujours demandé :\n- Refaire tourner morning-brief : ça peut coûter de l'argent\./);
+    expect(hint().en).toMatch(/\n\nFixed without asking, and reported:\n- Reconnect Telegram\nAlways asked:\n- Run morning-brief again: it may cost money\.\n- Sign in to Claude again: a person must act\./);
+    expect(hint().fr).toMatch(/\n\nRéparé sans demander, et signalé :\n- Reconnecter Telegram\nToujours demandé :\n- Refaire tourner morning-brief : ça peut coûter de l'argent\./);
     const os = chartToQuests(chartOf("engine"), { values: { name: "Nova" } }).quests[0].steps[0] as any;
     expect(os.hint.en).toContain("Fixed without asking, and reported:\n- Free disk space\n- Restart Ollama\n- Restart the memory's server\n- Put back OpenClaw's last settings that worked\n- Restart OpenClaw\n- Go back to the last OpenClaw version that worked\n- Link Alta to OpenClaw\n- Put Alta's rules back in the agent's instructions\n- Download qwen3-embedding:0.6b again");
     expect(os.hint.fr).toContain("Réparé sans demander, et signalé :\n- Libérer de la place sur le disque\n- Relancer Ollama");
@@ -108,11 +108,23 @@ describe("the server installs a chart", () => {
     expect(existsSync(join(env.ALTA_USER_HOME, ".openclaw/workspace-editor/SOUL.md"))).toBe(true);
 
     expect((await post("/api/charts/forget", { id: "teaser-editor" })).status).toBe(409);
-    const rm = await post("/api/charts/remove", { id: "teaser-editor" });
-    expect(rm.body.quest).toBe("core.teaser-editor.remove");
+    // Asked, not agreed to: its remove quest can be read and planned, and nothing is marked.
+    const rm = await post("/api/charts/remove/plan", { id: "teaser-editor" });
+    expect(rm.body).toMatchObject({ quest: "core.teaser-editor.remove", steps: 2, removing: false });
+    const removing = () => JSON.parse(readFileSync(rel, "utf8")).removing;
+    g = await (await fetch(`${base}/api/game?quest=core.teaser-editor.remove`, { headers: H })).json();
+    expect(quest(g, "core.teaser-editor.remove").steps.map((s: any) => s.id)).toEqual(["undo-watch", "undo-agent"]);
+    const planned = await post("/api/runs/plan", { quest: "core.teaser-editor.remove", step: "undo-watch", values: {} });
+    expect(planned.status, JSON.stringify(planned.body)).toBe(200);
+    expect((await post("/api/runs/run", { planId: planned.body.planId, agree: false })).status).toBe(400);
+    expect(removing()).toBeUndefined();
+    g = await game();
+    expect(quest(g, "core.teaser-editor.remove")).toBeUndefined();
+    // Agreeing to its first step begins the removal.
+    expect((await runStep("core.teaser-editor.remove", "undo-watch")).state).toBe("ok");
+    expect(removing()).toBe(true);
     g = await game();
     expect(quest(g, "core.teaser-editor.remove").steps.map((s: any) => s.id)).toEqual(["undo-auto-watch", "undo-agent-editor"]);
-    expect((await runStep("core.teaser-editor.remove", "undo-auto-watch")).state).toBe("ok");
     expect((await runStep("core.teaser-editor.remove", "undo-agent-editor")).state).toBe("ok");
     g = await game();
     expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("fail");

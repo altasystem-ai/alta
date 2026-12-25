@@ -1,7 +1,7 @@
 ---
 title: Dependencies
 type: concept
-description: "The charts a chart builds on, with version ranges; one version installed at a time; one owner per service."
+description: "The charts a chart builds on, with version ranges; one version at a time in a space; one owner per service."
 ---
 
 # Dependencies
@@ -17,13 +17,13 @@ The `requires` at the root of `chart.json` is another thing: the list of the ext
 
 ## The rules of `requires.charts`
 
-- **A range** is one comparator or several separated by a space, and all must hold: `>=0.1.0 <1.0.0`, `^0.5.0` (same major), `~0.5.0` (same minor). There is no `||`, no `*` and no `x` (<ErrorRef id="chart.range" />).
-- **What is installed is kept.** An installed version that satisfies the range stays. Otherwise the highest version of the catalog that satisfies it is proposed first, as its own install with its own plan.
-- **No version satisfies the range**: the release is `Blocked` with the reason `RequiresMissing`, which names the chart. Nothing is written.
-- **One version at a time.** A machine holds one release of a chart, never two side by side. `alta upgrade` makes a new revision of it, and `alta rollback` goes back to an earlier one.
+- **A range** is one comparator or several separated by a space, and all must hold: `>=0.1.0 <1.0.0`, `^1.2.0` (same major; below 1.0.0, same minor: `^0.5.0` stops before `0.6.0`), `~1.2.0` (same minor). There is no `||`, no `*` and no `x` (<ErrorRef id="chart.range" />).
+- **What is installed is kept.** An installed version that satisfies the range stays.
+- **What is missing comes first.** When a required chart is not installed, or its version is outside the range, the plan starts with the step "Install … first". `alta install` names the chart to install, exits 1 and changes nothing.
+- **One version at a time.** A [space](/charts/guides/spaces) holds one release of a chart (one per project for a project's chart, one per machine for a chart of the machine), never two side by side. `alta upgrade` makes a new revision of it, and `alta rollback` goes back to an earlier one.
 - **No cycles.** A chart that requires itself, directly or through others, is refused (<ErrorRef id="chart.requires-cycle" />).
 - **Optional** requirements (`"optional": true`) are offered, never forced.
-- **A required chart cannot be removed** while a chart that requires it is installed.
+- **A chart others use stays.** The removal of a connector that installed charts use is refused (`InUse`), and so is the removal of the only chart that holds a role another one requires (`RoleNeeded`). The answer names the charts to remove first.
 
 The same `requires` has two other keys:
 
@@ -41,7 +41,7 @@ A service is a long-running program on a port (a local model server, for example
 (drawn from the CLI)
 ```
 
-A part that would start a service another chart owns is `Blocked` with the reason `ServiceOwned`, which names the owner.
+A chart that declares a service another installed chart owns is not installed: the server refuses it with the reason `ServiceOwned`, which names the owner.
 
 <NextSteps :items="[
   { title: 'Trust', text: 'What a chart may ask for, and what it never can.', link: '/charts/concepts/trust', kind: 'concept' },

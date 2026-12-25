@@ -30,6 +30,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { logCall, readStdin, sleep } from "../lib/fake.mjs";
+import { memoryThere } from "../lib/memory.mjs";
 
 const HOME = process.env.ALTA_USER_HOME ?? process.env.HOME;
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -168,11 +169,11 @@ function needs(part, mode, o, ans, st) {
     else if (mode === "apply" && model === "claude" && existsSync(join(HOME, ".fake-claude-refused"))) n.push({ key: "claude_refused", question: "Claude is signed in but refuses to answer: a payment is past due" });
     else if (mode === "apply" && model === "codex" && !existsSync(join(HOME, ".fake-codex-login"))) n.push({ key: "openclaw_onboard", question: "set up OpenClaw's model provider (sign-in on the terminal)" });
   }
-  // The model of this machine, too slow here (~/.fake-local-slow: the minutes), unless it is kept all the same.
+  // The model of this machine, too slow here (~/.fake-local-slow is there), unless it is kept all the same.
   const slow = join(HOME, ".fake-local-slow"), was = read(join(STATE, "mind.json"), {})?.inputs ?? {};
   if (part === "mind" && o.slow === undefined && o.model === "local" && was.model === "local" && was.slow === "keep") o.slow = "keep";
   if (part === "mind" && mode === "apply" && (o.model ?? st.model) === "local" && o.slow !== "keep" && existsSync(slow)) {
-    n.push({ key: "local_slow", question: "this computer is slow for this model: 8 tokens read a second", minutes: Number(readFileSync(slow, "utf8")) || 12 });
+    n.push({ key: "local_slow", question: "this computer is slow for this model: 8 tokens read a second" });
   }
   const memoryKey = p => read(join(HOME, ".gbrain", "config.json"), {})?.[`${p}_api_key`];
   if (part === "memory" && mode !== "check" && o.rerank === "voyage" && o.embeddings !== "voyage" && !memoryKey("voyage")) {
@@ -286,6 +287,11 @@ async function part(pid, rest) {
         if (lineMs) await sleep(lineMs);
       }
     }
+    // Its first answer, then the measure of its speed (r10_inference, local_speed): plain lines too.
+    if (pid === "mind" && where === "R10 inference" && (o.model ?? st.model) === "local") for (const l of ["asking the local model a test question", "measuring how fast this computer reads with this model"]) {
+      process.stderr.write(`  ${l}\n`);
+      if (lineMs) await sleep(lineMs);
+    }
     // The memory's model, the largest download: its percentage, as engine/lib/alta_ollama.py says it.
     if (pid === "upkeep" && where === "S6 memory model") for (const p of [12, 47, 88]) {
       process.stderr.write(`  downloading the local model qwen3:8b: ${p}%\n`);
@@ -316,6 +322,9 @@ async function part(pid, rest) {
       writeFileSync(mf, JSON.stringify(m));
     }
   }
+  // The memory and the model of its upkeep are on the machine: what the check `memory` reads.
+  if (pid === "memory") memoryThere(HOME, { embeddings: o.embeddings ?? "ollama" });
+  if (pid === "upkeep") memoryThere(HOME, { upkeep: true });
   // The ranking is the memory's own setting: the fake gbrain reads it back (`config get search.reranker.enabled`).
   if (pid === "memory" && o.rerank) {
     const at = join(HOME, ".gbrain", "config.json");

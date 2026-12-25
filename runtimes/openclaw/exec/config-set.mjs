@@ -9,7 +9,7 @@
 //
 // Proof: the `config { path, equals }` check.
 
-import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
+import { oc, say, setting, shown, why } from "../lib/oc.mjs";
 
 export const BCP47 = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$/;
 /** path → { parse(text) → JSON value | undefined } */
@@ -23,15 +23,6 @@ const CREDENTIAL = /token|secret|key|password|auth/i;
 
 const valueOf = a => PATHS[a.path].parse(String(a.value));
 export const setArgs = (path, v) => ["config", "set", path, JSON.stringify(v), "--strict-json"];
-
-/** The value of a path now: { set: true, value } or { set: false }; null when OpenClaw did not answer. */
-export async function current(path, signal) {
-  const r = await ocJson(["config", "get", path, "--json"], { signal, timeout: 20000 });
-  if (r.ok && r.json !== null && r.json !== undefined && !(typeof r.json === "object" && r.json?.ok === false)) return { set: true, value: r.json };
-  if (r.json && typeof r.json === "object" && r.json.ok === false) return { set: false };
-  if (r.code === 1 && !r.out.trim()) return { set: false };
-  return null;
-}
 
 export function undoArgs(path, before) {
   return before?.set ? setArgs(path, before.value) : ["config", "unset", path];
@@ -49,7 +40,7 @@ export default {
     return p;
   },
   async probe(a) {
-    const before = await current(a.path);
+    const before = await setting(a.path);
     const dry = await oc([...setArgs(a.path, valueOf(a)), "--dry-run"], { timeout: 20000 });
     return { before, dryRun: { ok: dry.ok, ...(dry.ok ? {} : { error: why(dry, "OpenClaw refused this value") }) } };
   },
@@ -79,14 +70,14 @@ export default {
    * @param {import("../../lib/home.mjs").RunCtx} [ctx]
    */
   async run(a, { signal, log } = {}) {
-    const before = await current(a.path, signal);
+    const before = await setting(a.path, signal);
     if (!before) return { ok: false, error: "openclaw config get did not answer" };
     const r = await oc(setArgs(a.path, valueOf(a)), { signal, timeout: 30000 });
     log?.(r.ok ? "setting changed" : "setting not changed", { path: a.path });
     return r.ok ? { ok: true, path: a.path, before } : { ok: false, error: why(r, "openclaw config set failed") };
   },
   async verify(a) {
-    const now = await current(a.path);
+    const now = await setting(a.path);
     return { ok: !!now?.set && JSON.stringify(now.value) === JSON.stringify(valueOf(a)) };
   },
   /**

@@ -177,7 +177,7 @@ test.describe("the sessions of the example space, in the demo", () => {
     // The card of what it asks: its words, one button per answer.
     const ask = one.locator('[data-part="ask"]');
     await expect(ask.locator(".session-ask-title")).toHaveText("Run git push origin fix/cart-vat");
-    await expect(ask.locator(".session-ask-title code")).toHaveText("git push origin fix/cart-vat");
+    await expect(ask.locator(".session-ask-title code")).toHaveText("Run git push origin fix/cart-vat");
     await expect(ask.locator("button")).toHaveText(["Allow", "Always allow", "Reject"]);
     await expect(ask.locator("p")).toHaveCount(1);
     await page.locator(".lang button", { hasText: "FR" }).click();
@@ -220,4 +220,60 @@ test("with the server: a runtime without session verbs gets one plain line; a se
   await expect(view.locator('[data-part="refused"]')).toHaveText("Refused by the server: turned off.");
   await expect(page).toHaveURL(/#sessions\/new\?space=bakery$/);
   await expect(view.locator("textarea")).toHaveValue("Morning briefing");
+});
+
+test.describe("with the server, while an answer of a route is awaited", () => {
+  const row = (id: string) => ({ id, space: "bakery", agent: { chart: "team-lead", agent: "director", title: "Ada" }, title: `Talk ${id}`, at: new Date().toISOString(), state: null });
+  /** The sessions s1 and s2, open and silent; `release` answers the call that waits (a start, a message sent). */
+  const held = async (page: Page) => {
+    let answer = () => {};
+    const wait = () => new Promise<void>(ok => { answer = ok; });
+    await page.route(/\/api\/sessions(\?.*)?$/, async r => {
+      if (r.request().method() !== "POST") return r.fulfill({ json: { sessions: [row("s1"), row("s2")], support: "full" } });
+      await wait();
+      return r.fulfill({ json: { session: row("s1") } });
+    });
+    await page.route(/\/api\/sessions\/s[12]$/, r => r.fulfill({ json: { session: row(r.request().url().slice(-2)), items: [] } }));
+    await page.route(/\/api\/sessions\/s[12]\/events$/, () => {});
+    await page.route(/\/api\/sessions\/s[12]\/send$/, async r => { await wait(); return r.fulfill({ status: 409, json: { error: "a turn already runs" } }); });
+    return () => answer();
+  };
+  const go = (page: Page, hash: string) => page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#${hash}`);
+
+  for (const [where, hash, field, refused] of [
+    ["a session", "sessions/id/s1?space=bakery", '#sessions[data-view="session"] textarea', '[data-part="refused"]'],
+    ["a tile", "sessions/side?space=bakery&ids=s1,s2", '.session-tile[data-session="s1"] textarea', '.session-tile[data-session="s1"] [data-part="refused"]'],
+  ] as const) test(`${where}: a message refused comes back before what was typed meanwhile`, async ({ page }) => {
+    const release = await held(page);
+    await go(page, hash);
+    const f = page.locator(field);
+    const asked = page.waitForRequest(/\/send$/);
+    await f.fill("first message");
+    await f.press("Enter");
+    await asked;
+    await expect(f).toHaveValue("");
+    await f.fill("a second thought");
+    release();
+    await expect(page.locator(refused)).toContainText("a turn already runs");
+    await expect(f).toHaveValue("first message\n\na second thought");
+  });
+
+  for (const [where, hash, field] of [
+    ["a new session", "sessions/new?space=bakery", '#sessions[data-view="new"] textarea'],
+    ["a project", "spaces/bakery/projects/site", '[data-part="overview"] textarea'],
+  ] as const) test(`${where}: a session that starts once the person is elsewhere does not pull them back`, async ({ page }) => {
+    const release = await held(page);
+    await go(page, hash);
+    const asked = page.waitForRequest(r => r.method() === "POST" && /\/api\/sessions$/.test(r.url()));
+    await page.locator(field).fill("Check the site");
+    await page.locator(field).press("Enter");
+    await asked;
+    await page.evaluate(() => { location.hash = "system/machine"; });
+    await expect(page.locator('[data-part="activity-cap"]')).toBeVisible();
+    const answered = page.waitForResponse(r => r.request().method() === "POST" && /\/api\/sessions$/.test(r.url()));
+    release();
+    await (await answered).finished();
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(/#system\/machine$/);
+  });
 });

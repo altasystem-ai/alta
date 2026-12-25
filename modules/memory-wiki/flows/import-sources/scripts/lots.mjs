@@ -1,16 +1,20 @@
 // Makes the lots the agents read: the sources of the archive that have a text (and the photos, which an agent reads)
 // and were not read yet, the oldest first, packed so that one lot fits in one reading. Each lot is a folder with its
 // texts and a lot.json that lists them; known.json holds the pages the memory already has, so a name already known is
-// written the same way. 100 lots at most in a run: the other sources wait for the next one.
+// written the same way. A long text is given in parts, each one read, so nothing of it is left out. 100 lots at most in
+// a run: the other sources wait for the next one.
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { done, entities, extOf, folder, memoryHome, momentsOf, readJsonOr, run, sources, step, tool, writeJson, writeText } from "./lib.mjs";
+import { budget, done, entities, extOf, folder, memoryHome, momentsOf, readJsonOr, run, sources, step, tool, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.lots);
 const home = memoryHome(input);
 
-const MAX_LOTS = 100, MAX_SOURCES = 30, MAX_CHARS = 120_000, MAX_SOURCE = 40_000, MAX_PHOTOS = 6;
+const MAX_LOTS = 100, MAX_SOURCES = 30, MAX_CHARS = 120_000, MAX_SOURCE = 40_000, MAX_PHOTOS = 6, PHOTO_CHARS = 2_000;
+// What today may still read. A source is taken whole while something is left, so a long one never waits forever.
+const today = budget(home, input);
+let left = today.left;
 
 const pending = sources(home).filter(s => s.state !== "extracted" && (s.text || s.kind === "photo")).sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
 const texts = pending.filter(s => s.text), photos = pending.filter(s => !s.text && s.kind === "photo");
@@ -18,19 +22,39 @@ const texts = pending.filter(s => s.text), photos = pending.filter(s => !s.text 
 const lots = [];
 let lot = null;
 const close = () => { if (lot?.sources.length) lots.push(lot); lot = null; };
+/** A long text in parts, each cut at the end of a line and every one read: nothing of a source is left out. */
+function partsOf(body) {
+  if (body.length <= MAX_SOURCE) return [body];
+  const parts = [];
+  let part = "";
+  for (const l of body.split("\n")) {
+    // A line longer than a part (a text with no line break) is cut where it must.
+    for (let rest = l; rest.length > 0 || rest === l; rest = rest.slice(MAX_SOURCE)) {
+      const piece = rest.slice(0, MAX_SOURCE);
+      if (part && part.length + piece.length + 1 > MAX_SOURCE) { parts.push(part); part = ""; }
+      part += (part ? "\n" : "") + piece;
+      if (rest.length <= MAX_SOURCE) break;
+    }
+  }
+  if (part.trim()) parts.push(part);
+  return parts;
+}
 for (const s of texts) {
-  let body = readFileSync(join(home, s.text), "utf8");
-  const cut = body.length > MAX_SOURCE;
-  // A very long text is read by its start and its end; the whole of it stays in the archive.
-  if (cut) body = `${body.slice(0, 30_000)}\n\n[… ${body.length - MAX_SOURCE} characters left out here; the whole text is in the archive …]\n\n${body.slice(-10_000)}`;
-  if (lot && (lot.sources.length >= MAX_SOURCES || lot.chars + body.length > MAX_CHARS)) close();
-  lot ??= { sources: [], chars: 0, files: [] };
-  lot.sources.push({ id: s.id, kind: s.kind, title: s.title, date: s.created, dated: s.dated, file: `${s.id}.md`, ...(cut ? { cut: true } : {}) });
-  lot.files.push([`${s.id}.md`, body]);
-  lot.chars += body.length;
+  if (left <= 0) break;
+  const parts = partsOf(readFileSync(join(home, s.text), "utf8"));
+  left -= parts.reduce((n, p) => n + p.length, 0);
+  parts.forEach((text, i) => {
+    const many = parts.length > 1, id = many ? `${s.id}.p${i + 1}` : s.id;
+    const body = many ? `[Part ${i + 1} of ${parts.length} of this source; the other parts are read on their own.]\n\n${text}` : text;
+    if (lot && (lot.sources.length >= MAX_SOURCES || lot.chars + body.length > MAX_CHARS)) close();
+    lot ??= { sources: [], chars: 0, files: [] };
+    lot.sources.push({ id, kind: s.kind, title: many ? `${s.title} (${i + 1}/${parts.length})` : s.title, date: s.created, dated: s.dated, file: `${id}.md`, ...(many ? { of: s.id, part: i + 1, parts: parts.length } : {}) });
+    lot.files.push([`${id}.md`, body]);
+    lot.chars += body.length;
+  });
 }
 close();
-for (let i = 0; i < photos.length; i += MAX_PHOTOS) {
+for (let i = 0; i < photos.length && left > 0; i += MAX_PHOTOS, left -= MAX_PHOTOS * PHOTO_CHARS) {
   lots.push({ sources: photos.slice(i, i + MAX_PHOTOS).map(s => ({ id: s.id, kind: "photo", title: s.title, date: s.created, dated: s.dated, file: `${s.id}.${extOf(s.file) === "heic" ? "jpg" : extOf(s.file)}`, from: s.file })), chars: 0, files: [] });
 }
 
@@ -49,7 +73,7 @@ kept.forEach((l, i) => {
   }
   writeJson(join(dir, "lot.json"), { lot: id, sources: l.sources });
   const first = l.sources[0].date, last = l.sources.at(-1).date;
-  items.push({ id, title: `${l.sources.length} ${l.sources[0].kind === "photo" ? "photos" : "sources"}, ${first}${last !== first ? ` → ${last}` : ""}`, file: `${id}/lot.json` });
+  items.push({ id, title: `${new Set(l.sources.map(x => x.of ?? x.id)).size} ${l.sources[0].kind === "photo" ? "photos" : "sources"}, ${first}${last !== first ? ` → ${last}` : ""}`, file: `${id}/lot.json` });
 });
 
 // What the memory already knows, the most spoken-of first: an agent writes a known name as it is written here.
@@ -60,5 +84,8 @@ writeJson(join(out, "known.json"), { known });
 writeText(join(out, "owner-notes.md"), readJsonOr(join(home, "state/notes.json"), { notes: [] }).notes.map(n => `- ${n.at.slice(0, 10)}: ${n.text}`).join("\n") || "(none)\n");
 writeJson(join(out, "items.json"), { items });
 
-const taken = kept.reduce((n, l) => n + l.sources.length, 0);
-done(`${items.length} lots, ${taken} sources${pending.length > taken ? `; ${pending.length - taken} wait for the next run` : ""}`);
+const taken = new Set(kept.flatMap(l => l.sources.map(x => x.of ?? x.id))).size;
+// The day's count is kept when a reading comes back (gather): a lot the model could not read costs nothing of the day.
+const given = kept.reduce((n, l) => n + (l.chars || l.sources.length * PHOTO_CHARS), 0);
+const stopped = Number.isFinite(today.limit) && today.spent + given >= today.limit;
+done(`${items.length} lots, ${taken} sources${pending.length > taken ? `; ${pending.length - taken} wait for ${stopped ? "another day (what a day may read is reached)" : "the next run"}` : ""}`);

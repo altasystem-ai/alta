@@ -77,12 +77,12 @@ describe("missions over HTTP, with the fake openclaw", () => {
     const c = calls(s.home).filter(x => x.bin === "openclaw" && x.argv[0] === "agent");
     expect(c.at(-1)).toMatchObject({ argv: ["agent", "--agent", "operator", "--timeout", "180", "--message-file", "-", "--json"], stdinBytes: secret.length });
     expect(readFileSync(join(s.home, "calls.jsonl"), "utf8")).not.toContain("private instruction");
-    const runs = join(s.home, ".local/share/alta/world/logs/runs.jsonl");
+    const runs = join(s.home, ".local/share/alta/world-demo/logs/runs.jsonl");
     expect(existsSync(runs) && readFileSync(runs, "utf8").includes("private instruction")).toBe(false);
     // Kept in the game's folder for the owner only.
-    const file = join(s.home, ".local/share/alta/world/missions/missions.json");
+    const file = join(s.home, ".local/share/alta/world-demo/missions/missions.json");
     expect(statSync(file).mode & 0o777).toBe(0o600);
-    expect(statSync(join(s.home, ".local/share/alta/world/missions")).mode & 0o777).toBe(0o700);
+    expect(statSync(join(s.home, ".local/share/alta/world-demo/missions")).mode & 0o777).toBe(0o700);
     // A demo says no event: nothing of it reaches the machine's journal.
     expect(existsSync(join(s.home, ".local/state/alta/events"))).toBe(false);
   });

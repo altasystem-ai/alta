@@ -79,7 +79,7 @@ alta lint . --json
 
 <Step title="Ajoute le workflow" id="workflow">
 
-Enregistre ce fichier sous `.github/workflows/alta-check.yml`. Il installe la commande `alta` depuis npm, lance la vérification stricte (l'étape qui fait échouer la build), puis garde le rapport JSON comme artefact de build, même quand la vérification a échoué.
+Enregistre ce fichier sous `.github/workflows/alta-check.yml`. Il installe la commande `alta` depuis npm et prend une copie du dépôt d'Alta, que `ALTA_ROOT` désigne : la vérification a besoin du jeu pour connaître ses branches, ses quêtes et ses mots. Sans elle, `alta lint` avertit `env.game`, et `--strict` échoue. La copie est dans `.alta`, un dossier caché : la vérification ne la lit pas comme ton contenu. Le job lance ensuite la vérification stricte (l'étape qui fait échouer la build), puis garde le rapport JSON comme artefact de build, même quand la vérification a échoué.
 
 <template #code>
 
@@ -112,10 +112,10 @@ git push
 
 | À faire | À éviter |
 |---|---|
-| Écrire le rapport JSON hors du dossier vérifié | `alta lint . --json > report.json` : la vérification suivante lit `report.json` comme du contenu |
+| Écrire le rapport JSON hors du dossier vérifié | `alta lint . --json > report.json` : le shell crée d'abord un `report.json` vide, et la vérification échoue dessus |
 | `--strict` en CI, pour qu'un avertissement bloque la fusion | Laisser les avertissements s'empiler jusqu'à ce qu'ils comptent |
 | Un seul `alta lint .` à la racine | Une liste de fichiers à tenir à jour à la main |
-| La même version de Node que sur ta machine (20 ou plus) | Un Node plus ancien : la commande demande 20 |
+| La même version de Node que sur ta machine (22.18 ou plus) | Une version que ta machine n'a pas |
 
 Limites connues, dites simplement : les fichiers sans `"schema"` sont ignorés et listés sous `skipped` : c'est ainsi qu'un `package.json` reste hors de la vérification.
 

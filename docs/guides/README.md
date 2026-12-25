@@ -1,9 +1,9 @@
-# Guides de création (passe 1 du banc d'essai DX0)
+# Guides de création
 
 Ces guides disent comment écrire, à la main, ce que le jeu sait lire : quêtes, univers, variantes d'onboarding,
 cinématiques, missions, charts du store. Chaque guide suit le même plan : **la tâche**, **les fichiers**, **la
 validation**. Chaque bloc de code d'un guide est tiré d'un fichier de `examples/` (le test le vérifie) : en cas de
-doute, ouvrez l'exemple complet.
+doute, ouvrir l'exemple complet.
 
 | # | Guide | Standard | Exemple complet |
 |---|---|---|---|
@@ -14,10 +14,6 @@ doute, ouvrez l'exemple complet.
 | 5 | [Créer une chart pour le store](article-store.md) | `alta.chart/0.2`, `alta.catalog/0.2` | `examples/chart-data/`, `examples/chart-agent/teaser-editor/` |
 | 6 | [Publier depuis un dépôt git](publier-depuis-git.md) | `alta.chart/0.2` (`origin: community`) | `examples/chart-community/` |
 | 7 | [Créer du contenu avec le MCP auteur](mcp-auteur.md) | tous les genres | `tools/mcp/author/e2e.mjs` |
-
-**À venir (passe 2, après la fusion du lot A) :** « créer un module », « créer un agent », « piloter le moteur partie
-par partie », avec les dossiers examples/module/ et examples/agent/ (manifestes TOML, sections `[platforms]`, `[world]`,
-`[store]`, `[quests]` de PLAN-V3 §2.5). Ces guides attendent que le moteur soit dans le dépôt.
 
 ## Les mots
 
@@ -30,10 +26,14 @@ par partie », avec les dossiers examples/module/ et examples/agent/ (manifestes
 
 ## Valider
 
-Il n'y a pas encore de commande `alta lint` (lot K1). En attendant :
+`alta lint <dossier>` vérifie un dossier ou un fichier et dit, pour chaque problème, sa place, sa règle et sa correction
+(depuis le dépôt : `npm run alta -- lint <dossier>`). Une scène ou une onboarding qui nomme une quête d'un autre dossier
+est refusée si ce dossier est vérifié seul.
 
-1. Posez vos fichiers sous `examples/<votre-dossier>/` en suivant les noms ci-dessous.
-2. Lancez `npx vitest run tests/examples.test.ts` (ajoutez `-t <votre-dossier>` pour ne voir que vos fichiers : le nom
+Un exemple du dépôt passe aussi par un test, qui le joint au jeu réel et à tous les autres exemples :
+
+1. Poser les fichiers sous `examples/<dossier>/` en suivant les noms ci-dessous.
+2. Lancer `npx vitest run tests/examples.test.ts` (ajouter `-t <dossier>` pour ne voir que ces fichiers : le nom
    de chaque test contient le chemin du fichier).
 3. Chaque fichier est vérifié par le validateur que son nom appelle ; un échec affiche la liste des problèmes
    (`expected [ '…' ] to deeply equal []`) : chaque ligne nomme l'élément fautif.
@@ -49,8 +49,8 @@ Il n'y a pas encore de commande `alta lint` (lot K1). En attendant :
 | `catalog.json` | `checkCatalog` | seul |
 | `requests.json` | `checkMissionRequest` (`core/missions/missions.ts`) | seul |
 
-En plus, le test refuse toute **clé inconnue** (une faute de frappe comme `wiat` au lieu de `wait`), avec la liste des clés permises : les validateurs
-du cœur, eux, l'ignorent sans rien dire (lacune G08).
+En plus, le test refuse toute **clé inconnue** (une faute de frappe comme `wiat` au lieu de `wait`), avec la liste des clés permises : pour les
+quêtes, `alta lint` l'ignore sans rien dire.
 
 ## Ce que les standards ne savent pas encore dire
 

@@ -64,3 +64,8 @@ Un chart qui fait une page, un message ou un texte à dire déclare aussi ses ru
 - Sur un runtime sans conversations, aucune ne s'ouvre. Les réglages par défaut, le fichier et la page marchent pareil.
 
 Toutes les règles : [Personalisation](/reference/advanced/specs/alta-chart-extensions-0.2#_9a-personalisation) dans le standard.
+
+<NextSteps :items="[
+  { title: 'Ce que fait un chart', text: 'Les rubriques d’une page, d’un message ou d’un texte à dire, que le propriétaire peut changer.', link: '/fr/charts/guides/output', kind: 'guide' },
+  { title: 'Automatisations', text: 'Le travail planifié qui suit les préférences.', link: '/fr/charts/guides/automations', kind: 'guide' },
+]" />

@@ -20,7 +20,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`module`](#module) | that module runs. | the owner's server, by reading the machine | 0.1 |
 | [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | the owner's server, by reading the machine | 0.1 |
 | [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | the owner's server, by reading the machine | 0.1 |
-| [`file`](#file) | that file exists under the owner's home folder. | the owner's server, by reading the machine | 0.1 |
+| [`file`](#file) | that file exists, under the owner's home folder or where the runtime keeps that agent's files. | the owner's server, by reading the machine | 0.1 |
 | [`skill`](#skill) | that skill is installed on the runtime, for that agent when one is named. | the owner's server, by reading the machine | 0.1 |
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | the owner's server, by reading the machine | 0.1 |
 | [`agent`](#agent) | that agent is in the runtime's list of agents (and, with `server`, reaches that server). | the owner's server, by reading the machine | 0.3 |
@@ -32,12 +32,13 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | the owner's server, by reading the machine | 0.3 |
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | the owner's server, by reading the machine | 0.3 |
 | [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), answers its own status (`alive`), and tells the engine what happens in it (`linked`: the engine's plugin is loaded in it). | the owner's server, by reading the machine | 0.3 |
-| [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | the owner's server, by reading the machine | 0.2 |
+| [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command, such as `claude auth status`, `codex login status` or `gh auth status`; with `live`, the account answers too). | the owner's server, by reading the machine | 0.2 |
 | [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | the owner's server, by reading the machine | 0.3 |
 | [`browser`](#browser) | the agent's own browser keeps a session for the site: at least one persistent cookie of the site (or a parent domain) not yet expired. It reads their expiry only, never a cookie's name or value, and says until when the session is kept; it cannot tell whether the site still accepts it. Answered by the runtime that owns the agent's browser (RFC 0038). | the owner's server, by reading the machine | 0.3 |
-| [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | the owner's server, by reading the machine | 0.3 |
+| [`embeddings`](#embeddings) | the memory can index with that provider: with `ollama`, its embeddings model is on this machine (`ollama list`); with `openai` or `voyage`, the memory is set to a model of that provider and its key is set (never read or returned). Not the runtime's mind: see `model`. | the owner's server, by reading the machine | 0.3 |
 | [`flow-secret`](#flow-secret) | that secret is in the secrets file of the flows of its space. Its value is never read out, and the service is not asked whether it accepts it. | the owner's server, by reading the machine | 0.3 |
 | [`rerank`](#rerank) | the memory's search is ranked by that provider: with `voyage-rerank`, the ranking is turned on and a Voyage AI key is set; with `memory-order`, it is turned off and nothing of a search is sent. Read only; the key is never read or returned, and the service is not called. | the owner's server, by reading the machine | 0.3 |
+| [`memory`](#memory) | the memory is there and can work: its program is installed, it holds a brain, its embeddings model is set, and each of its models that runs on this machine is there. Read only; no model is called. | the owner's server, by reading the machine | 0.3 |
 | [`database`](#database) | that Postgres answers and lets Alta in (Alta's own: on the loopback only), holds the database when one is named, and can create the extension when a feature is given. Read only; the password is never read or returned. | the owner's server, by reading the machine | 0.3 |
 | [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | the owner's server, by reading the machine | 0.3 |
 | [`model`](#model) | the runtime can think with that mind (with `primary`: its default model thinks with it). | the owner's server, by reading the machine | 0.2 |
@@ -139,11 +140,11 @@ Passes when: that setting of the runtime is set (to this value, when asked). The
 
 ## `file` {#file}
 
-Passes when: that file exists under the owner's home folder.
+Passes when: that file exists, under the owner's home folder or where the runtime keeps that agent's files.
 
 | Field | What it is | Required |
 |---|---|---|
-| `path` | a path under `~/` | yes |
+| `path` | a path under `~/`, or a file of an agent of the chart, `agent:<id>/<path>` | yes |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.1
 
@@ -320,11 +321,12 @@ Passes when: that runtime is installed in a version its adapter speaks to (`inst
 
 ## `signin` {#signin}
 
-Passes when: the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`).
+Passes when: the owner is signed in to that tool on this machine (its own status command, such as `claude auth status`, `codex login status` or `gh auth status`; with `live`, the account answers too).
 
 | Field | What it is | Required |
 |---|---|---|
-| `tool` | a sign-in tool: `claude`, `codex`, `gh` or `practice` (or `mind`: `claude` or `codex`) | yes |
+| `tool` | a sign-in tool: `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `plaud`, `practice` (or, in its place, `mind`: `claude` or `codex`) | yes |
+| `live` | `true`: the account answers now, asked to its provider; absent: only what is kept on the machine is read | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.2
 
@@ -362,11 +364,11 @@ Passes when: the agent's own browser keeps a session for the site: at least one 
 
 ## `embeddings` {#embeddings}
 
-Passes when: the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`.
+Passes when: the memory can index with that provider: with `ollama`, its embeddings model is on this machine (`ollama list`); with `openai` or `voyage`, the memory is set to a model of that provider and its key is set (never read or returned). Not the runtime's mind: see `model`.
 
 | Field | What it is | Required |
 |---|---|---|
-| `provider` | `ollama`: the only provider today | yes |
+| `provider` | the provider of the need `embeddings`: `ollama`, `openai` or `voyage` | yes |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 
@@ -401,6 +403,21 @@ Passes when: the memory's search is ranked by that provider: with `voyage-rerank
 
 ```json
 "check": { "type": "rerank", "provider": "voyage-rerank" }
+```
+
+## `memory` {#memory}
+
+Passes when: the memory is there and can work: its program is installed, it holds a brain, its embeddings model is set, and each of its models that runs on this machine is there. Read only; no model is called.
+
+| Field | What it is | Required |
+|---|---|---|
+| `provider` | the provider it must index with, one of the need `embeddings`: `ollama`, `openai` or `voyage`; in a chart's proof, `need:<id>`; absent: any | no |
+| `upkeep` | `true`: the model of its upkeep is there too | no |
+
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
+
+```json
+"check": { "type": "memory", "provider": "ollama" }
 ```
 
 ## `database` {#database}
@@ -486,6 +503,7 @@ Passes when: the channel has an account (`configured`), and someone was paired t
 | `state` | `configured` (default), `paired` or `default` (RFC 0041) | no |
 | `group` | a channel group of a space, by its runtime name (`<space>--<talk id>`; set by the engine) | no |
 | `agent` | with `group`: an agent's runtime name, whose route in the group is read (set by the engine) | no |
+| `live` | `true`: the channel answers now (a bot's token accepted, a WhatsApp session connected); absent: only what the runtime holds is read | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 
@@ -500,7 +518,8 @@ Passes when: the account is connected (with that scope).
 | Field | What it is | Required |
 |---|---|---|
 | `service` | `google` | yes |
-| `scope` | `gmail` or `calendar` | no |
+| `scope` | `gmail`, `calendar`, `search_console`, `analytics` or `gmail_send` | no |
+| `live` | `true`: the account answers now, asked to its provider; absent: only what is kept on the machine is read | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 
@@ -543,7 +562,7 @@ Passes when: the install engine says that part is done (its marker), applied wit
 
 | Field | What it is | Required |
 |---|---|---|
-| `id` | a part of the Alta install: machine, mind, memory, agents, map or modules | yes |
+| `id` | a part of the Alta install: machine, mind, tools, memory, agents, map, modules or upkeep | yes |
 | `inputs` | what the part must have been applied with: `{ "channel": "need:channel" }` in a chart (the need's provider), `model`, `channel`, `embeddings`, `rerank` or `database` | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3

@@ -185,11 +185,11 @@ describe("one installed on the fake runtime", () => {
     await PZ.openWaiting();
     await until(() => mark().ok === true);
     expect(mark()).toMatchObject({ session, tries: 2 });
-    // The account was at its limit: nothing before it ends, then asked again, and that try does not count.
-    writeFileSync(file, JSON.stringify({ [key]: { ...all[key], ok: false, tries: 5, at: "2026-12-20T08:00:00Z", until: new Date(Date.now() + 60_000).toISOString() } }));
+    // The account was at its limit: nothing at once, then asked again, before the end it announced, and that try does not count.
+    writeFileSync(file, JSON.stringify({ [key]: { ...all[key], ok: false, tries: 5, at: new Date().toISOString(), until: new Date(Date.now() + 60_000).toISOString() } }));
     await PZ.openWaiting();
     expect(mark().ok).toBe(false);
-    writeFileSync(file, JSON.stringify({ [key]: { ...all[key], ok: false, tries: 5, at: "2026-12-20T08:00:00Z", until: "2026-12-20T09:00:00Z" } }));
+    writeFileSync(file, JSON.stringify({ [key]: { ...all[key], ok: false, tries: 5, at: new Date(Date.now() - 3_600_000).toISOString(), until: new Date(Date.now() + 3 * 3_600_000).toISOString() } }));
     await PZ.openWaiting();
     await until(() => mark().ok === true);
     expect(mark()).toMatchObject({ session, tries: 5 });

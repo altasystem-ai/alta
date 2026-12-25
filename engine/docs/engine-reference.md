@@ -1,21 +1,19 @@
 # Alta Engine
 
-> Alta OS: install in parts, one command each (`engine/STEPS.md`: `alta-step <part> plan|apply|check`). Below,
-> `alta-bootstrap apply` means the part that runs the step named (S1-S4: machine and memory, O and agent steps:
-> agents, S5: map, M2/M3 and `--with`: modules).
+> Alta OS installs in parts, one command each (`engine/STEPS.md`: `alta-step <part> plan|apply|check`). A step named
+> below runs in its part (S1, S2, S4: machine; S3: memory; O and agent steps: agents; S5: map; M2, M3 and `--with`:
+> modules).
 
 The shared tools that run an Alta system on a Mac: health checks, lockfile, backup, personal agent repos, local gbrain
-helpers, the lifecycle pulse, the task board and the deterministic hands of the five core agents. The engine holds
+helpers, the lifecycle pulse, the task board and the deterministic hands of the four core agents. The engine holds
 **code and templates only**. Everything that belongs to one person or company (MANIFEST.yaml, alta.lock, skills and
 automations mirrors, decisions, rules registry, rendered agent definitions) lives in that owner's **OS repo** (core agents' owner
 overlays under `agents/<id>/`; a core agent has no repo of its own) and the owner's personal agent repos. Every tool finds them through one machine config file, `~/.config/alta/system.toml`, read by
 `lib/alta_owner.py`.
 
-Status: v0.1.1 candidate. Private repo of altasystem-ai. This file is generated from `templates/alta-engine/README.md`.
+## The four core agents
 
-## The five core agents
-
-One core agent per lifecycle function (R-050). Each displays as `<technical name> (core)` (R-048). Agents decide;
+One core agent per lifecycle function (R-050); the fifth function, STATE, belongs to the main agent. Each displays as `<technical name> (core)` (R-048). Agents decide;
 every control (limits, caps, allowlists, brakes) stays in deterministic scripts with no model. Most agents' exec
 allowlist holds only their own `*-act` binary, which validates its own arguments and keeps an action ledger; the
 Reviewer and the Architect also run git and shared read-only tools, each under an `argPattern`.
@@ -31,7 +29,6 @@ views in `views/`, libraries in `lib/` (no `bin/`, R-038 point 13); every comman
 | Architect (core) | DESIGN (Wood) | `agents/architect/` (definition only, no script; charter in `agents/architect/ARCHITECT.md`; rules registry, inbox and owner addendum stay in the owner OS repo) | answers consults: reuse / extend / create, location, checks; commits only on its own `arch/` branches |
 | Operator (core) | RUN (Fire) | `agents/operator/` (`operator-act`, seven runbooks, pulse-anomaly and disk-cleanup automations) | runbook actions with `--dry-run`, 3-attempts-in-24h cap, woken on a new pulse anomaly; nightly disk cleanup (safe class deleted, the rest asked, Guardian veto on every path) |
 | Reviewer (core) | AUDIT (Metal) | `agents/reviewer/` (`reviewer-daily.sh`, `reviewer-act`, `tests/`; charter in `agents/reviewer/REVIEWER.md`) | merge gate for build branches and the daily / weekly / monthly reviews |
-| Memory (core) | STATE (Earth) | `agents/memory/` (`state-act`) | map and verify of every data collection (tier, path, owner module, backup coverage) |
 | Guardian (core) | RESERVE (Water) | `agents/guardian/` (`guardian-act`) | night plan and budget tuning only inside bounds written in code; never a brake |
 
 Templates carry owner values as placeholders and declare hook points (`[hooks.*]`, `when = "render"` or `"run"`);
@@ -49,19 +46,17 @@ Modules with `layer: alta-engine` in the owner MANIFEST (split modules: only the
 | alta-lock | `scripts/checks/alta-lock` | `status` / `check` of the shared repos pinned in the owner's `alta.lock` |
 | backup | `scripts/backup/alta-backup`, `backup/` | restic backups through connectors (local disk, R2, custom), offline `check` |
 | agent-repos | `scripts/install/agent-sync.sh`, `scripts/checks/agent-check.sh`, `scripts/checks/agent-precommit.sh`, `scripts/checks/agent-prepush-test.sh` | personal agent repos: sync, privacy guard, push guard |
-| agent-viewer | `views/agent-viewer.py` | HTML view of the agents and modules on this machine |
 | inventory | `scripts/checks/alta-inventory.sh` | lists components installed on the machine |
 | bootstrap | `scripts/install/alta-bootstrap` | owner phase (group, `core` repo with agent fillers skeletons, machine config) and the core agents' install: `plan` / `apply` / `check` / `selftest` |
 | gbrain-local, gbrain-sync | `scripts/brain/gbrain-*`, `launchagents/` | local inference and sync helpers for gbrain (optional) |
 | data-collection-sort | `scripts/collect/sort-data-collection.sh` | sorts imported recordings (optional) |
 | task-board | `scripts/run/task-dispatch.py` | hands the next ready Workboard card to a free agent slot (skips cards whose parents are not done); peer names from `~/.config/alta/lifecycle.json` `task_board.handoff_names` |
-| decision-cache (split) | `scripts/run/decision-cache.py` | `lookup` / `due` / `check` of the owner's decision registry (`decisions/registry.toml` stays with the owner); bootstrap step 8 reads it |
+| decision-cache (split) | `scripts/run/decision-cache.py` | `lookup` / `due` / `check` of the owner's decision registry (`decisions/registry.toml` stays with the owner); step 8 of a core agent's install reads it |
 | lifecycle | `scripts/run/pulse.py`, `launchagents/ai.altasystem.pulse.plist`, `launchagents/ai.altasystem.gateway-watch.plist` | hourly pulse of the machine: writes `~/.local/share/lifecycle/status.json` (vital signs, gateway, idle state, jobs, agent activity budgets, escalation target) |
 | agent-architect | `agents/architect/` (definition) | the Architect agent template (its chart entry, its git allowlist in exec-approvals.json, persona) |
 | agent-operator | `agents/operator/` | the Operator's hands, template, runbooks, pulse-anomaly and disk-cleanup automations |
 | agent-reviewer (split) | `agents/reviewer/` | the Reviewer's charter, template, daily input collector and merge hands |
-| agent-memory | `agents/memory/` (definition) | the Memory agent template (its chart entry, persona, state-verify trigger) |
-| state (split) | `agents/memory/state-act` | STATE map and verify; the collections every machine has are in `state/collections.toml` |
+| daemon-memory | `tools/daemon-memory/` (`state-act`, `intake-act`), `state/collections.toml`, `templates/automations/daemon-memory/` | the main agent's memory work: map and verify of every data collection (tier, path, owner module, backup coverage), intake and consolidation; the collections every machine has are in `state/collections.toml` |
 | agent-guardian | `agents/guardian/` | the Guardian's hands and template (its chart entry, persona, night-plan and over-budget automations) |
 
 Not in the engine (owner layer): the architect-os charter, rules registry and inbox; `alta.lock`;
@@ -71,19 +66,23 @@ Files in `launchagents/` are templates: replace `{{OWNER_HOME}}` with your home 
 
 ## Install (fresh Mac)
 
-The public install script (`curl -fsSL https://world.altasystem.ai/install | bash`) prepares the machine, fetches
-Alta OS to `~/alta_system/alta-os` and runs `engine/scripts/install/alta-bootstrap plan`, then asks before `apply`.
-`alta-bootstrap` asks your owner slug and group (default `<slug>-os`), creates your local `core`
-repo, writes `~/.config/alta/system.toml`, then installs the core agents. `alta-bootstrap check` reports any drift.
-The manual steps below are the same install done by hand.
+```sh
+bash engine/install-alta-os.sh                                  # the base: packages, this checkout
+python3.13 engine/scripts/install/alta-step list                # the parts, in order
+python3.13 engine/scripts/install/alta-step machine plan        # what a part would do
+python3.13 engine/scripts/install/alta-step machine apply       # do it; `check` reports any drift
+```
+
+Each part is a command of its own and none starts another: [`STEPS.md`](../STEPS.md). The `agents` part takes your
+owner slug and group (`--slug`, `--group`, default `<slug>-os`), creates your local `core` repo, writes `~/.config/alta/system.toml`, then
+installs the core agents. The manual steps below set up the commands and the owner side by hand, without the parts.
 
 Requirements: macOS with the Xcode command line tools (`git`, `/usr/bin/python3`, `/usr/bin/ruby`), Homebrew
-`python3` 3.11 or newer (`brew install python`), and the GitHub CLI logged in to an account with access to
-altasystem-ai (`gh auth status`). Optional: `restic` for backups, `gitleaks` for scans.
+`python3` 3.11 or newer (`brew install python`). Optional: `restic` for backups, `gitleaks` for scans.
 
-task-board, lifecycle, agent-operator and agent-guardian also need the catalogue module **alta-protocol** (the `alta-protocol` CLI on
-`PATH`; they call `alta-protocol idle --json`). Without it `task-dispatch.py` answers
-`FAIL alta-protocol: FileNotFoundError` and dispatches nothing. Install alta-protocol before enabling these modules.
+The program `alta-protocol` is not part of the engine. Without it on `PATH`, the task board's dispatcher dispatches
+nothing (`alta-protocol not installed`: keep "Task board · dispatcher" off) and the pulse notes `idle-not-installed`; the
+rest works.
 
 1. **Clone the engine** to its fixed place:
 
@@ -93,7 +92,7 @@ task-board, lifecycle, agent-operator and agent-guardian also need the catalogue
    ```
 
 2. **Create your owner side.** Pick your owner slug: lowercase letters and digits, usually your first name.
-   `alta-bootstrap` does this (owner phase O1-O4: group, `core` repo from `templates/owner-os-repo`, machine config).
+   The `agents` part does this (owner phase O1-O4: group, `core` repo from `templates/owner-os-repo`, machine config).
    By hand, the local part only (no network):
 
    ```sh
@@ -101,14 +100,14 @@ task-board, lifecycle, agent-operator and agent-guardian also need the catalogue
    ```
 
    then write `~/.config/alta/system.toml` with your `owner` slug and `os_repo` path (see
-   `templates/system.toml.example`). `seed-core` creates MANIFEST.yaml, alta.lock, AGENTS.md, ARCHITECTURE.md and
-   .gitignore, never overwrites a file, and commits once when git has an identity.
+   `templates/system.toml.example`). `seed-core` creates MANIFEST.yaml, alta.lock, AGENTS.md, ARCHITECTURE.md,
+   .gitignore and a skeleton `agents/<id>/hooks.json` (no point filled) for each core agent, never overwrites a file, and commits once when git has an identity.
 
    To change your values later, edit `~/.config/alta/system.toml` (keys `owner`, `os_repo`; see
    `templates/system.toml.example`). For one command you can override them with `ALTA_OS_REPO=<path>` and
    `ALTA_OWNER=<slug>`.
 
-3. **Link the commands** (every executable in `agents/<id>/`, `scripts/<purpose>/`, `tools/<module>/` and `views/`) into `~/.local/bin` (dry run first; existing entries are never replaced). `alta-bootstrap apply` does this itself (system step S4); run it by hand only when you set the engine up without alta-bootstrap:
+3. **Link the commands** (every executable in `agents/<id>/`, `scripts/<purpose>/`, `tools/<module>/` and `views/`) into `~/.local/bin` (dry run first; existing entries are never replaced). The `machine` part does this itself (step S4); run it by hand only when you set the engine up without the parts:
 
    ```sh
    zsh scripts/install/alta-engine-link

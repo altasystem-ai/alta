@@ -20,8 +20,8 @@ alta install modules/sales --space <space>   # the plan first; --yes runs it, on
 | `plugins/sales/skills/cold-email` | the first email (120 words at most) and the two follow-ups (70 words at most), plain text |
 | `plugins/replies/skills/replies` | the kinds of replies and the answer prepared for those that wait for the owner |
 | `plugins/sales/skills/deliverability` | the daily number, checked addresses, the domain's records, stops, the law in the EU |
-| `flows/outreach/` | always, weekdays at 08:00: the search, the sites read, the addresses checked and the follow-ups due, the emails written, the owner's pick, the sending |
-| `flows/replies/` | value `replies` (on), weekdays at 09:30 and 16:30: the replies and the delivery failures read in Gmail, read only; stops and bounces marked; the rest sorted with answers prepared |
+| `flows/outreach/` | always, weekdays at 08:00: the search, the sites read, the addresses checked and the follow-ups due, the emails written and laid out as they will leave, the owner's pick, the sending |
+| `flows/replies/` | value `replies` (on), weekdays at 07:30 (before `outreach`) and 16:30: the replies and the delivery failures read in Gmail, read only; stops and bounces marked; the rest sorted with answers prepared |
 | `flows/sales-week/` | always: on `chart.team-lead.report.requested`, the part of the week for the lead's report |
 
 ## Blocks
@@ -46,16 +46,22 @@ The scripts of the flows keep these, whatever an agent writes:
 - **check** accepts an address only when it is written in the lead (from the site or OpenStreetMap), has a valid
   form, is not a no-reply or a privacy address, was never written to, never asked to stop, never bounced, has no
   other address of its domain written to in the last 90 days, and its domain has mail servers (DNS: MX, else A).
-  The follow-ups due: 4 days after the first email, 5 after the second, never after any reply; 20 a day at most.
-- **send** sends only the emails the owner kept, only to an address check accepted that day, from the sender's
-  address through one of the mail servers the service `mailbox` lists (port 465 with TLS, or 587 with STARTTLS; AUTH
-  PLAIN; the app password in `SMTP_PASSWORD`, never printed), with the footer it adds itself (name, company, postal
-  address, a line to stop), a `List-Unsubscribe` header, `In-Reply-To` and `References` for a follow-up, and at most
-  the sender's number of first emails a day (40 at most) and 40 follow-ups. What came since the check is read
-  again: an address that asked to stop, bounced, answered or was written to since receives nothing. A step cut short
-  and run again sends the rest only.
-- **inbox** reads Gmail through `alta-google mail` (the chart `google`, read only, a constant argv) and marks a
-  reply `stop` by its words and a delivery failure `bounce`; both end every email to that address.
+  The follow-ups due: 4 days after the first email, 5 after the second, never after any reply; 20 a day at most, and none
+  unless the replies were read in the last 24 hours (the flow `replies` on, Google connected to the sending address).
+- **layout** makes what the owner reads from the text `send` will send: the address, the subject, the body and the
+  footer (name, company, postal address, a line to stop). An address check did not accept is left out.
+- **send** sends only the emails the owner kept, only to an address check accepted that day, from the sender's address
+  through one of the mail servers the service `mailbox` lists (port 465 with TLS, or 587 with STARTTLS; AUTH PLAIN;
+  the app password in `SMTP_PASSWORD`, never printed), as laid out, with a `List-Unsubscribe` header, `In-Reply-To`
+  and `References` for a follow-up, and at most the sender's number of first emails a day (40 at most) and 40
+  follow-ups. What came since the check is read again: an address that asked to stop, bounced, answered or was written
+  to since receives nothing, nor does a follow-up when the replies are no longer read. A step cut short and run again
+  sends the rest only.
+- **inbox** reads Gmail through `alta-google mail` (the chart `google`, read only, a constant argv), from the last
+  time it could, only when it is the mailbox the emails left from. A reply counts for the address written to when it
+  comes from it, from another address of the same company (not at a public provider such as gmail.com), or under the
+  email's own subject. It marks a reply `stop` by its words and a delivery failure `bounce`; both end every email to
+  that address.
 
 ## Services
 

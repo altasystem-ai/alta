@@ -93,7 +93,7 @@ alta install ./morning-brief --values values.json --yes
 alta status morning-brief
 ```
 
-`alta status` has a line of kind `automation` that ends with `wanted on, seen on`. In the app, **Automations** lists it with its next time and its last run, and **Run now** starts it without waiting.
+`alta status` has a line of kind `automation` that ends with `wanted on, seen on`. In the app, **Automations** lists it with its next time and its last run, and **Run now** starts it without waiting. If `alta install` stops at a sign-in: [Install it](/charts/guides/agent#install).
 
 </Step>
 

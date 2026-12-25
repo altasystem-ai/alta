@@ -25,7 +25,7 @@ export class Skip extends Error { constructor(why, how) { super(why); this.how =
 /** The steps in their order; `needs`: the steps that must not have failed before it; `only`: the agent program it is about. */
 export const STEPS = [
   { id: "agent", says: "the agent answers in a session of the app", run: agent },
-  { id: "memory", says: "what one conversation says is known in another", needs: ["agent"], run: memory },
+  { id: "memory", says: "the memory is there with its models, and what one conversation says is known in another", needs: ["agent"], run: memory },
   { id: "restart", says: "the agent program stopped is started again by Alta", only: "hermes", run: restart },
   { id: "transcription", says: "a voice note is written down on the machine", only: "openclaw", run: transcription },
   { id: "voice", says: "Local voice is added, speaks, and its words are understood", only: "openclaw", needs: ["transcription"], run: voice },
@@ -89,7 +89,7 @@ async function until(what, ms, words, every = 3000) {
   for (const end = Date.now() + ms; ;) {
     const v = await what();
     if (v) return v;
-    if (Date.now() > end) throw new Error(`${words} (waited ${Math.round(ms / 1000)} s)`);
+    if (Date.now() > end) throw new Error(`${typeof words === "function" ? words() : words} (waited ${Math.round(ms / 1000)} s)`);
     await sleep(every);
   }
 }
@@ -206,13 +206,34 @@ async function agent(m) {
   return "17 times 23 is 391";
 }
 
-/** One conversation says it, another one, which has read nothing of the first, answers from the memory. */
+/**
+ * The memory itself, read in the VM without the agent: its program, its server, its models, then a note put in it and
+ * found again. An agent answers from the files of its own program too: its answer alone does not prove that a memory is there.
+ */
+function memoryHolds(m) {
+  const at = 'export PATH="$HOME/.bun/bin:$PATH"\n';
+  const has = (script, words) => { try { return vm(m, at + script, { timeout: 180_000 }); } catch (e) { throw new Error(`${words}: ${e.message}`); } };
+  has("command -v gbrain", "the memory's program, gbrain, is not installed");
+  has("nc -z -G 5 127.0.0.1 3131", "the memory's server does not answer on 127.0.0.1:3131");
+  const models = has("gbrain config get embedding_model; gbrain config get chat_model || true", "the memory has no embeddings model").split("\n").map(l => l.trim()).filter(l => /^[a-z]+:\S+$/.test(l));
+  if (!models.length) throw new Error("the memory has no embeddings model");
+  const listed = models.some(x => x.startsWith("ollama:")) ? has("ollama list", "Ollama does not answer") : "";
+  for (const x of models.filter(x => x.startsWith("ollama:"))) if (!listed.includes(x.slice(7))) throw new Error(`the memory's model ${x.slice(7)} is not on the machine`);
+  const word = `quartz${Math.floor(Math.random() * 9000) + 1000}`;
+  const d = '"$HOME/alta-test/memory"';
+  has(`mkdir -p ${d} && printf '# A test note\\n\\nThe drawer key is under the ${word} stone.\\n' > ${d}/${word}.md && gbrain import ${d} --allow-noncanonical-root`, "the memory does not take a note");
+  if (!has(`gbrain search ${word}`, "the memory's search fails").includes(word)) throw new Error("the memory does not find the note it was given");
+  return models.join(" and ");
+}
+
+/** The memory is there, then one conversation says it, another one, which has read nothing of the first, answers it. */
 async function memory(m) {
+  const models = memoryHolds(m);
   const cat = `Biscuit${Math.floor(Math.random() * 900) + 100}`;
   await ask(m, `Keep this in your memory: my sister's cat is called ${cat}.`, 5 * 60_000);
   const said = await ask(m, "What is my sister's cat called?", 5 * 60_000);
   if (!said.includes(cat)) throw new Error(`the other conversation does not know it: ${said.slice(0, 200)}`);
-  return `${cat}, said in one conversation, answered in another`;
+  return `${cat}, said in one conversation, answered in another; the memory works with ${models}`;
 }
 
 /** What Hermes' gateway says of itself, and whether its process lives. */
@@ -287,7 +308,8 @@ async function resume(m) {
   };
   await until(stays, 40 * 60_000, "its install left on the way does not end, and the page of Briefs shows nothing to resume");
   if (ready(m, "briefing", BRIEFS)) {
-    if (!ready(m, chosen)) throw new Error(`Briefs is installed without the ${tablet()}: ${JSON.stringify(record(m, chosen).conditions?.["part-install"] ?? "no record of it")}`);
+    // The tablet's own record may be written just after Briefs' last one.
+    await until(() => ready(m, chosen), 60_000, () => `Briefs is installed without the ${tablet()}: ${JSON.stringify(record(m, chosen).conditions?.["part-install"] ?? "no record of it")}`, 1000);
     return "left after its first answer, it goes on from there; left while it installs, it ends with no page open";
   }
   const says = (await row.first().innerText()).replace(/\s+/g, " ");

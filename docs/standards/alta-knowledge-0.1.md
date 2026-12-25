@@ -107,7 +107,7 @@ said to an agent, the result of a thread between agents (RFC 0023), a file the o
   files/<id>.<ext>                a file the owner added (pdf, png, jpg, webp, txt, md, csv); its header is a document
   index.json                      one row per document, rebuilt from the headers (alta knowledge reindex)
   words.json                      the word index of §4, rebuilt the same way
-  removed/                        what the owner removed, kept 30 days from then; a profile that no longer reads
+  removed/                        what the owner removed, kept 30 days from then (the server cleans it at its start and once a day); a profile that no longer reads
 ```
 
 What the server counts beside them is in `~/.local/state/alta/spaces/<space>/knowledge.json`, mode 600: the times of
@@ -222,8 +222,8 @@ A space block that a chart reads and no chart of the space declares is a line of
 which no chart of this space fills yet.") and a warning at install, not a refusal: the owner may write it.
 
 **Widening.** A new block, a new read or a new kind is a widening (alta-chart-extensions-0.2 §8, `knowledgeWidenings`): the
-consent again; so is a knowledge tool newly allowed (a `tool` widening). A wider `max` is not; a narrower one is
-refused while a text of the profile is longer.
+consent again; so is a knowledge tool newly allowed (a `tool` widening). Another `max` is not; a narrower one holds
+for the next text: a longer one already in the profile stays.
 
 **The consent**, one line per declaration (`knowledgeLines`): "Reads the profile of the space: offer, voice." / « Lit
 le profil de l'espace : offer, voice. »; "Can propose: How it speaks. Only the owner confirms." / « Peut proposer : Sa
@@ -311,7 +311,7 @@ The first that applies, in this order:
 |---|---|
 | `replaced` | a later document `supersedes` it |
 | `disputed` | it `disputes` a confirmed block or document, and the owner has made no gesture on it since |
-| `stale` | older than its kind's `fresh`, or marked stale by the owner |
+| `stale` | older than its kind's `fresh`, or marked stale by the owner (confirming it takes the mark away) |
 | `current` | none of the above |
 
 The engine never decides that two texts contradict each other (no model call in the engine). An agent that finds
@@ -414,7 +414,8 @@ data: an uninstall never takes it away).
 
 ```
 GET  /api/spaces/<space>/profile                      { blocks: { <key>: { title, scope, state, change?, rev,
-                                                         confirmed?, proposed?, declared: <chart id>[] } }, titles }
+                                                         confirmed?, proposed?, declined?, declared: <chart id>[],
+                                                         max, hint?, ask?, reason? } }, titles }
 POST /api/spaces/<space>/profile/<key>                { do: "confirm" | "write" | "decline" | "clear", rev, text? }
 GET  /api/spaces/<space>/documents?q=&kind=&about=&since=&by=&thread=&status=&n=&from=
                                                       { rows, total, next?, choices: { kinds, by }, titles }: one page,
@@ -438,8 +439,10 @@ rows at a time and offers the next 20 ("Show 20 more" / « Afficher 20 de plus �
 many ("20 of 45 shown" / « 20 sur 45 affichés »).
 
 A file is sent with `PUT`, as every file this server takes (a `POST` carries JSON only); its extension says what it
-is, `note` is the text of its document (searched, with its title). A refusal is `{ error, reason }`: `StaleRev`,
-`NothingProposed`, `NoBlock`, `BadText`, `BadDocument`, `BadLink`, `NeverConfirmed`, `FileTooLarge`, `SpaceFull`.
+is, `note` is the text of its document (searched, with its title). `<name>` is the file's own name, encoded
+(`encodeURIComponent`), 200 characters at most: spaces, accents and parentheses are kept, a `/` or a `\` is refused. A refusal is `{ error, reason }`: `StaleRev`,
+`NothingProposed`, `NoBlock`, `BadText`, `BadDocument`, `BadLink`, `NeverConfirmed`, `FileTooLarge`, `SpaceFull`,
+`BadInput`, `NoDocument` and `NoFile` (404), `Demo` (403: a server started as a demo).
 A tool's refusal is `{ code, message }` with the same reasons, and `NoSpace` (the caller's token is of a chart of the
 machine scope: it has no space), `NoKnowledge`, `NotDeclared`, `EngineKind`, `NotReadable`, `TooManyProposals`,
 `TooManyDocuments`.

@@ -64,3 +64,8 @@ A chart that makes a page, a message or a speech declares its sections too, so t
 - On a runtime without conversations, none opens. The defaults, the file and the page work the same.
 
 Every rule: [Personalisation](/reference/advanced/specs/alta-chart-extensions-0.2#_9a-personalisation) in the standard.
+
+<NextSteps :items="[
+  { title: 'What a chart makes', text: 'The sections of a page, a message or a speech, which the owner can change.', link: '/charts/guides/output', kind: 'guide' },
+  { title: 'Automations', text: 'The scheduled work that follows the preferences.', link: '/charts/guides/automations', kind: 'guide' },
+]" />

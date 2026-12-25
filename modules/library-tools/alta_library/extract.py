@@ -5,6 +5,7 @@ Root: --root, else $ALTA_LIBRARY_ROOT, else ~/alta_system/library.
   - EPUB: documents in OPF spine order (not file-name order), HTML stripped with BeautifulSoup,
     one non-empty stripped line per paragraph; front/back matter (cover, contents, copyright,
     acknowledgments, index...) dropped; very short spine items (part titles) merged into the next.
+    What stands before the first heading, when it is long, is read too: it is the book, not its front matter.
   - PDF: page text via pdftotext -layout when installed, else pypdf. Split on the PDF outline
     (top-level bookmarks) when it has >= 3 entries, else on chapter headings
     ("Chapter N", "CHAPTER N", "Part N", roman numerals, numbered or ALL-CAPS title lines).
@@ -45,6 +46,7 @@ _CARDINAL = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thir
 STRONG_HEADING = re.compile(
     rf"^\s*(?=[A-Z])(?i:(?:chapter|chapitre|part|partie|book|livre)\s+(?:the\s+)?(?:\d+|[ivxlcdm]+|{_CARDINAL}|{_ORDINAL}|un|deux|trois|premier|premi\u00e8re)\b"
     rf"|the\s+(?:{_ORDINAL})\s+(?:book|part|chapter)\s*[.:]?\s*$)")
+LABELLED = re.compile(r"^\s*(?:Chapter|CHAPTER|Chapitre|CHAPITRE|Part|PART|Partie|PARTIE)\s+(?:\d+|[IVXLC]+)\s*[:\u2013\u2014-]\s*\S")
 # What stands before or after the numbered chapters and is read too.
 UNNUMBERED = re.compile(r"^\s*(?-i:(?=[A-Z\u00c9]))(introduction(\s+to\s+(the\s+)?\S.{0,60})?|preface|pr\u00e9face|foreword|avant-propos|prologue|epilogue|\u00e9pilogue|conclusion|afterword|appendix)\s*[.:]?\s*$", re.I)
 
@@ -154,7 +156,7 @@ def epub_protected(z):
     if "META-INF/encryption.xml" not in names:
         return False
     methods = re.findall(r"EncryptionMethod\b[^>]*Algorithm\s*=\s*[\"']([^\"']+)", z.read("META-INF/encryption.xml").decode("utf-8", "replace"))
-    return any(m not in FONT_ONLY for m in methods)
+    return not methods or any(m not in FONT_ONLY for m in methods)   # what does not say its method is protection
 
 
 def epub_chapters(path):
@@ -223,7 +225,8 @@ def pdf_outline(path):
 
 def split_by_headings(text):
     lines = text.splitlines()
-    idx = [i for i, l in enumerate(lines) if l.strip() and len(l.strip()) <= 90
+    # A line that gives its number then a colon or a dash ("Chapter 12: <a whole question>") may be long.
+    idx = [i for i, l in enumerate(lines) if l.strip() and len(l.strip()) <= (240 if LABELLED.match(l) else 90)
            and (HEADING.match(l) or STRONG_HEADING.match(l))]
     strong = [i for i in idx if STRONG_HEADING.match(lines[i])]
     if len(strong) >= 3:
@@ -338,11 +341,16 @@ def txt_chapters(path):
 # ---------- post-processing ----------
 def tidy(chs, min_merge=300):
     kept, dropped = [], []
+    total = sum(words(c["text"]) for c in chs)
     for c in chs:
         if FRONT_BACK.match(c["title"]):
             dropped.append(c["title"]); continue
         if c["title"] == "Front matter":
-            dropped.append(c["title"]); continue
+            # A heading found late leaves the book's own text before it: only a short part is a title page and the like.
+            n = words(c["text"])
+            if n < 1500 and n * 10 < total:
+                dropped.append(c["title"]); continue
+            c = {**c, "title": "Beginning"}
         kept.append(c)
     merged, carry = [], None
     for c in kept:

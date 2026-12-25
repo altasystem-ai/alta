@@ -86,6 +86,13 @@ export function startPoint(site, push) {
   return head.out.split("\n").pop();
 }
 
+/** A branch name the site does not have yet: the name, else name-2, name-3… (a step taken up again keeps the first one's work). */
+export function freeBranch(site, name) {
+  let free = name;
+  for (let i = 2; git(site, "rev-parse", "--verify", "--quiet", `refs/heads/${free}`).code === 0; i++) free = `${name}-${i}`;
+  return free;
+}
+
 /**
  * Sends the commit of a work tree to the synced branch of the remote origin, never by force: when the branch moved in
  * the meantime, the remote refuses it and the step fails, the commit kept on its local branch. Returns the commit.

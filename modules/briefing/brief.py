@@ -18,6 +18,7 @@ once a day: run again, what is done stays done and what failed is tried again. A
 written one back. What Alta refuses (a page too long, a section not right) is said, for the agent to correct its file and run
 `finish` again; after two refusals the brief goes with what is right in it, being better than none. An audio brief whose
 channel is not connected yet leaves by itself once it is, until the end of the day (`brief.py wait`, started by `finish`).
+One the channel did not confirm in time may have left: it is said, and never sent again.
 Exit 0: every part is done. 1: one failed. 2: usage, or nothing is written yet.
 
 The owner's choices (`alta-hook param briefing <name>`): delivery_target, journal_folder, timezone, audio (none, local,
@@ -54,6 +55,7 @@ SUMMARY_MAX = 800            # characters kept in the daily notes
 RUN_SECONDS = 6 * 3600       # started longer ago, it is another brief
 REFUSALS = 2                 # how many times what Alta refuses is sent back to be corrected
 SPEECH_MAX = 6000            # characters spoken: about six minutes
+UNANSWERED = "unanswered"    # in done.json: handed to the channel, which did not say in time whether it left
 
 
 def program(name):
@@ -295,7 +297,7 @@ def audio(b, page):
     if not b.wants_audio:
         return None, "no audio brief is asked for"
     if b.done().get("audio"):
-        return True, "sent earlier today"
+        return sent(b)
     speech = page.get("made", {}).get("speech")
     if page.get("ok"):
         if not speech:
@@ -307,9 +309,16 @@ def audio(b, page):
         return send_audio(b)
 
 
+def sent(b):
+    """What became of today's audio brief, once handed to the channel: it is never sent again."""
+    if b.done()["audio"] == UNANSWERED:
+        return False, f"{b.channel} did not confirm it in time: it may have left, so it is not sent again"
+    return True, "sent earlier today"
+
+
 def send_audio(b):
     if b.done().get("audio"):
-        return True, "sent earlier today"
+        return sent(b)
     if not (b.dir / "speech.txt").exists():
         return False, "the brief is not made yet"
     who = recipient(b.channel)
@@ -329,6 +338,9 @@ def send_audio(b):
     text = b.title if b.channel == "slack" else "[[audio_as_voice]]" if b.channel == "discord" else f"[[audio_as_voice]] {b.title}"
     code, out, err = run([program("openclaw"), "message", "send", "--channel", b.channel, "--target", target(b.channel, who), "--media", copy, "--message", text, "--json"], timeout=180)
     copy.unlink(missing_ok=True)
+    if code == 124:
+        b.mark("audio", UNANSWERED)
+        return sent(b)
     if code != 0:
         try:
             why = str(json.loads(out)["error"]["message"])

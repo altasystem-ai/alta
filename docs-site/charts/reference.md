@@ -34,7 +34,7 @@ The repository commands read and fetch the indexes of the repositories added to 
 | Command | What it does |
 |---|---|
 | [`alta repo`](/reference/cli/repo) | the repositories a machine installs from: list, add, remove, update |
-| [`alta search`](/reference/cli/search) | lists the charts of those repositories, from their cached indexes |
+| [`alta search`](/reference/cli/search) | lists the charts of the machine's folders and of those repositories, from their cached indexes |
 | [`alta pull`](/reference/cli/pull) | downloads a chart, checks its sha256 and its tree digest against the index, lints it |
 
 The machine commands go through the server of a machine where Alta OS runs.

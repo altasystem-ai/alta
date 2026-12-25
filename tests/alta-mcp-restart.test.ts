@@ -82,6 +82,13 @@ async function agentReaches(url: string, token: string): Promise<string[] | stri
   } catch (e) { return `unreachable: ${(e as Error).message}`; }
 }
 
+/** A call of a client that is connected already: no handshake before it. */
+async function callConnected(url: string, token: string) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "event_emit", arguments: { name: "custom.post.ready" } } }) });
+  return ((await r.json()) as any).result;
+}
+
 describe("the kept port (server/lib/port.mjs)", () => {
   it("the first launch tries the preferred port then a free one; a kept port is the only one tried; a bad file is no port", () => {
     const h = mkdtempSync(join(tmpdir(), "alta-port-"));
@@ -151,6 +158,11 @@ describe("an instance's Alta server across restarts of the owner's server", { ti
     const check = (port: number) => runCheck({ type: "alta-mcp", chart: "desk" }, { home: HOME, space: "essai", port });
     expect((await check(again.port)).status).toBe("pass");
     await again.stop();
+
+    // An agent connected before the restart sends no handshake again: its next call is answered all the same.
+    const third = await start(["--port", "kept"]);
+    expect(await callConnected(url, token)).toMatchObject({ isError: false });
+    await third.stop();
 
     // A server on another port (the app before: a free port at each launch): the entry is dead, and it is said.
     const other = await start(["--port", "0"]);

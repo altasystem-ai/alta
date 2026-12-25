@@ -169,6 +169,15 @@ function toRemoved(store, file, name) {
   utimesSync(to, now, now);
 }
 
+/** What was removed more than 30 days ago goes: at a removal, and once a day in every space (server/server.mjs). */
+export function purgeRemoved(store) {
+  if (store.readOnly || !store.dir) return;
+  const gone = join(store.dir, "removed");
+  let names;
+  try { names = readdirSync(gone); } catch { return; }   // nothing was ever removed
+  for (const n of names) { try { if (Date.now() - statSync(join(gone, n)).mtimeMs > REMOVED_KEEP_MS) rmSync(join(gone, n), { force: true }); } catch { /* gone already: nothing to remove */ } }
+}
+
 const EMPTY_STATE = () => ({ proposals: {}, written: {}, stale: [], gestures: {} });
 /**
  * The search by meaning of the space (§4) as the server keeps it: `{ provider, since, pending }`, or null (off).
@@ -672,16 +681,16 @@ export function documentGesture(store, id, body, { now } = {}) {
       : { ...rest, confirmed: false };
     writePrivate(file, D.writeDocument(next, d.body));
     writePrivate(join(store.dir, "index.json"), { rows: rows.map(r => (r.id === id ? { ...r, confirmed: next.confirmed } : r)) });
-    writeState(store, { ...state, gestures: settle });
+    // Confirmed: a mark "out of date" the owner had put on it goes.
+    writeState(store, { ...state, ...(body.do === "confirm" ? { stale: state.stale.filter(x => x !== id) } : {}), gestures: settle });
     say(store, { name: "knowledge.document.confirmed", data: { document: id, kind: h.kind, ...(body.do === "unconfirm" ? { confirmed: false } : {}) } });
   } else if (body.do === "stale") {
     writeState(store, { ...state, stale: [...new Set([...state.stale, id])], gestures: settle });
   } else {
-    // Removed: kept 30 days in removed/, then gone. What was removed earlier than that goes now.
-    const gone = join(store.dir, "removed");
+    // Removed: kept 30 days in removed/, then gone.
     toRemoved(store, file, `${id}.md`);
     if (typeof h.file === "string") { try { toRemoved(store, join(store.dir, h.file), h.file.slice(6)); } catch { /* no attached file: nothing to move */ } }
-    for (const n of readdirSync(gone)) { try { if (Date.now() - statSync(join(gone, n)).mtimeMs > REMOVED_KEEP_MS) rmSync(join(gone, n), { force: true }); } catch { /* gone already: nothing to remove */ } }
+    purgeRemoved(store);
     writeState(store, { ...state, stale: state.stale.filter(x => x !== id), gestures: settle });
     reindex(store);
     documentsChanged(store, { put: [], forget: [id] });

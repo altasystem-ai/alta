@@ -2,7 +2,7 @@
   "$comment": "From a subject, or a person who teaches it, to a skill: the reference books (or the person's own works and what others found about them) are chosen, each one is found and read, one reading note is written per book and checked, the notes are joined, and a skill is written from them and kept in the library. Run again on the same subject, it adds the new books to what the library already holds and writes the next revision of the skill.",
   "schema": "alta.flow/0.1",
   "id": "learn-topic",
-  "version": "0.2.9",
+  "version": "0.2.11",
   "title": { "en": "Learn a subject from books or from a person", "fr": "Apprendre un sujet par des livres ou par une personne" },
   "summary": {
     "en": "Chooses the reference books of a subject, or the works of a person who teaches it, writes one reading note per source, then a skill from the notes.",
@@ -76,7 +76,7 @@
       "after": ["synthesize"], "reads": ["list", "notes", "synthesis", "known"], "writes": ["skill"], "tools": ["fs.read", "fs.write"], "spends": "model",
       "timeout": "1h", "retry": { "times": 1, "wait": "1m" } },
     { "id": "check", "title": { "en": "Check the skill against the notes", "fr": "Vérifier le skill contre les fiches" }, "by": "agent", "agent": "library-reviewer", "brief": "briefs/check.md",
-      "after": ["build"], "reads": ["notes", "synthesis", "skill"], "verdict": { "back": "build", "max": 3 }, "tools": ["fs.read"], "spends": "model",
+      "after": ["build"], "reads": ["known", "notes", "synthesis", "skill"], "verdict": { "back": "build", "max": 3 }, "tools": ["fs.read"], "spends": "model",
       "timeout": "30m", "retry": { "times": 1, "wait": "1m" } },
     { "id": "shelve", "title": { "en": "Keep the notes and the skill in the library", "fr": "Garder les fiches et le skill dans la bibliothèque" }, "by": "script", "run": "scripts/shelve.mjs",
       "after": ["check"], "reads": ["known", "list", "source", "notes", "synthesis", "skill"], "writes": ["shelf"], "timeout": "5m" }

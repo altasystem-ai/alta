@@ -134,7 +134,7 @@ export function demoClient(o: { slow?: boolean; memory?: number } = {}): AltaCli
     // A chart of the catalog asked (the Charts page's drawer): its generated install quest, as the server renders it.
     game: async (_fresh?: boolean, install: string[] = []) => { for (const id of install) asked.add(id); return withInstalls(answer(), [...asked], host); },
     save: async () => structuredClone(save),
-    storeSave: async (next: unknown) => { save = structuredClone(next) as SaveAnswer; return { ok: true }; },
+    changeSave: async (changes: unknown) => { const x = structuredClone(changes) as SaveAnswer; save = { ...save, answers: { ...save.answers, ...x.answers }, ...(x.seen ? { seen: { ...save.seen, ...x.seen } } : {}) }; return { ok: true }; },
     // The release of alta-os: the consent, the mind picked, the name; the steps are rendered again with it.
     chartConsent: async (id, o) => { if (o?.adding) return { ok: true, chart: id, written: false }; passCheck({ type: "chart", id } as Check); return { ok: true, chart: id, revision: 1, written: true }; },
     chartInstall: async ({ id }) => { asked.add(id); return { ok: true, chart: id, version: "0.0.0", revision: 2, quest: `core.${id}.install` }; },

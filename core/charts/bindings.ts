@@ -138,6 +138,25 @@ export function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Bindin
   return resolveCheckNeeds(k, n => boundTo(bindings, n)?.id);
 }
 
+/** How often a channel's proof is read. */
+const CHANNEL_EVERY = "15m";
+
+/**
+ * The system chart with the channels the machine holds and no chart is bound to (RFC 0076): a WhatsApp linked for the
+ * main agent alone answers people as any other, so its proof is read and it is started again when it gave up. Its proof
+ * is the sign-in's own (somebody may still have to pair: no breakdown), its repair the one that needs nobody.
+ */
+export function withHeldChannels(c: Chart, held: readonly string[]): Chart {
+  const alive: AliveProof[] = [...(c.proofs?.alive ?? [])], repairs: Repair[] = [...(c.repairs ?? [])];
+  for (const id of held) {
+    const p = provider(id), check = p?.signins[0]?.proof, mend = p?.repairs.filter(r => r.kind === "channel.reconnect") ?? [];
+    if (!p || p.kind !== "channel" || !check || alive.some(a => a.id === `need-${id}`)) continue;
+    for (const r of mend) if (!repairs.some(x => x.id === r.id)) repairs.push({ id: r.id, kind: r.kind, args: { ...r.args } } as Repair);
+    alive.push({ id: `need-${id}`, check, every: CHANNEL_EVERY, ...(mend.length ? { repair: mend.map(r => r.id) } : {}) });
+  }
+  return { ...c, proofs: { ...c.proofs, alive }, repairs };
+}
+
 /**
  * The chart as installed with these bindings: each `need` proof becomes its provider's proof, `need:<id>` in a part's
  * `requires` becomes the provider's sign-in (when it must be connected), agents get the provider as a pinned channel,
@@ -219,8 +238,9 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     if (p.kind !== "mind") for (const m of p.models ?? []) if (!models.includes(m)) models.push(m);
     for (const r of p.repairs) if (!repairs.some(x => x.id === r.id)) repairs.push({ id: r.id, kind: r.kind, args: { ...r.args } } as Repair);
     // A provider that runs as a service here, which the guard can start again, is read at each round: its proof is a local
-    // read, and an hour of outage is long. The others (a sign-in, a channel) ask a program or a service: once an hour.
-    const every = p.repairs.some(r => r.kind === "service.restart") ? "5m" : "1h";
+    // read, and an hour of outage is long. A channel that gave up answers nobody: every quarter of an hour. The others (a
+    // sign-in) ask a program or a service: once an hour.
+    const every = p.repairs.some(r => r.kind === "service.restart") ? "5m" : p.kind === "channel" ? CHANNEL_EVERY : "1h";
     if (!alive.some(x => x.id === `need-${p.id}`)) alive.push({ id: `need-${p.id}`, check: p.proof, every, ...(p.repairs.length ? { repair: p.repairs.map(r => r.id) } : {}) });
   }
   const agents = (c.agents ?? []).map(a => {

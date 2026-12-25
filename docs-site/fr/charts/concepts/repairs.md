@@ -23,9 +23,11 @@ Avec la politique `auto` de la machine (par défaut, `alta repairs policy`), la 
 
 Se reconnecter, appairer un appareil, appliquer de nouveau une partie ou tout ce qui demande plus de droits ne peut jamais être permis d'avance.
 
+Une chose revient sans réparation déclarée. Avec `auto`, quand un skill ou une automatisation qu'une partie a créé manque, la garde applique de nouveau cette partie toute seule, une fois en 24 heures. Une automatisation qui appelle un modèle est demandée, tout comme ce qui a été modifié et non retiré.
+
 ## Un accord permanent
 
-- **Explicite.** Une case par réparation, décochée, sur le plan d'installation ou plus tard avec `alta repairs grant <chart> <repair>`. Toutes les cases partent décochées, y compris pour les charts d'Alta. Le `suggest` d'un chart ajoute seulement les mots « suggérée par l'auteur ».
+- **Explicite.** Une réparation à la fois, avec `alta repairs grant <chart> <repair>`. Rien n'est accordé au départ, y compris pour les charts d'Alta. Le `suggest` d'un chart dit seulement que son auteur conseille l'accord : il ne donne rien.
 - **Limité.** Une réparation d'un chart. Si une nouvelle version change cette réparation ou sa cible, l'accord tombe et le propriétaire est prévenu.
 - **Seulement les sortes sûres.** Seule une réparation de la classe `safe` peut recevoir un accord permanent. Avec `auto`, elle tourne déjà toute seule : un accord compte donc avec `ask`.
 - **N'expire jamais** tant que le propriétaire ne le retire pas : `alta repairs revoke <chart> <repair>`. `alta repairs pause` arrête toutes les réparations automatiques d'un coup ; `alta repairs resume` les relance.
@@ -35,16 +37,16 @@ Se reconnecter, appairer un appareil, appliquer de nouveau une partie ou tout ce
 ## Un incident
 
 1. La preuve échoue `grace` fois de suite : un incident s'ouvre.
-2. La première réparation permise de la liste de la preuve (sûre avec `auto`, couverte par un accord avec `ask`) tourne tout de suite ; si la preuve échoue encore, à nouveau 1 minute plus tard, puis 5 minutes après.
+2. La première réparation permise de la liste de la preuve (sûre avec `auto`, couverte par un accord avec `ask`) tourne tout de suite. Si la preuve échoue encore, elle tourne à nouveau après 1 minute au moins, puis après 5 minutes de plus au moins : la garde décide à ses passages, toutes les cinq minutes.
 3. Puis la réparation suivante de la liste, de la même façon.
 4. La preuve passe : l'incident se ferme. Seule la preuve décide, jamais le code de sortie du programme.
-5. Plus rien à essayer : la garde abandonne. Le journal dit `gave-up`, la preuve est montrée dégradée avec la raison `RepairGaveUp`, et la question est posée une fois au propriétaire. Rien d'autre n'est essayé pendant cet incident.
+5. Plus rien à essayer : la garde abandonne. Le journal dit `gave-up`, la preuve est montrée dégradée avec la raison `RepairGaveUp`, et la question est posée une fois au propriétaire. Rien d'autre n'est essayé pendant cet incident, sauf si le propriétaire le demande avec `alta repairs again <chart> <repair>`.
 
 Trois limites arrêtent les réparations automatiques jusqu'à ce que le propriétaire regarde :
 
 | Limite | Valeur |
 |---|---|
-| Plafond par jour | 6 lancements d'une réparation d'un chart en 24 heures ; 3 pour `runtime.settings` et `disk.clean`, 1 pour `automation.rerun` |
+| Plafond par jour | 6 lancements d'une réparation d'un chart en 24 heures ; 3 pour `runtime.settings` et `disk.clean`, 2 pour `runtime.rollback`, 1 pour `automation.rerun` |
 | Preuve qui clignote | 3 incidents de la même preuve en 24 heures : cette preuve n'est plus réparée automatiquement (`RepairFlapping`) |
 | Disjoncteur | 20 lancements automatiques sur la machine en 24 heures : chaque réparation automatique est mise en pause (`RepairsPaused`) |
 

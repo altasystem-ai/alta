@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "marketing-machine",
-  "version": "0.3.2",
+  "version": "0.3.4",
   "displayName": {
     "en": "Marketing",
     "fr": "Marketing"
@@ -741,8 +741,8 @@
             "en": "Articles were written to the site's folder",
             "fr": "Des articles ont été écrits dans le dossier du site"
           },
-          "may": [
-            "count"
+          "needs": [
+            "to"
           ]
         },
         {
@@ -774,7 +774,10 @@
           "title": {
             "en": "Kept fixes were written to the site's folder",
             "fr": "Des corrections gardées ont été écrites dans le dossier du site"
-          }
+          },
+          "needs": [
+            "to"
+          ]
         },
         {
           "name": "site.published",

@@ -10,6 +10,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SERVERS } from "./fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(String(e)));
@@ -299,7 +302,7 @@ test("charts: three tabs with their own addresses, a Uses line on each card, the
 });
 
 test("a connector others use is not removed: they are named, even before the document lists them", async ({ page }) => {
-  await page.route("**/api/charts/remove", r => r.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "in use", reason: "InUse", usedBy: ["machine/briefing"] }) }));
+  await page.route("**/api/charts/remove/plan", r => r.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "in use", reason: "InUse", usedBy: ["machine/briefing"] }) }));
   await open(page, "#charts/local-voice/remove");
   await page.locator(".charts-remove-acts button").click();
   await expect(page.locator(".charts-in-use")).toHaveText("Local voice is used by Briefs: remove them first, or change what they use.");

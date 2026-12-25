@@ -127,7 +127,8 @@ export interface AltaClient {
    *  `quests`: those the page plays, whose checks alone are waited for (the others are served as last read, `checking`). */
   game(fresh?: boolean, install?: readonly string[], quests?: readonly string[]): Promise<unknown>;
   save(): Promise<unknown>;
-  storeSave(save: unknown): Promise<unknown>;
+  /** POST /api/save/changes: what changes in the save (JSON merge patch); the rest stays as it is on the server. */
+  changeSave(changes: unknown): Promise<unknown>;
   world(): Promise<unknown>;
   /**
    * Optional: whether a step's proof passes now. The game plugs its own (it evaluates the quest); the fake client
@@ -163,7 +164,9 @@ export interface AltaClient {
   chartIdeas?(a: { id: string; value: string }): Promise<{ ideas: string[] }>;
   /** Read only: a chart's revisions (GET /api/charts/history), oldest first. */
   chartHistory?(id: string): Promise<{ chart: string; current: number | null; releases: ReleaseRecord[] }>;
-  /** The owner asks to remove a chart (capability install): its remove quest (`quest`) undoes what it made, step by step. */
+  /** Read only: what removing a chart does (its remove quest, how many steps), or why it is refused. */
+  chartRemovePlan?(id: string): Promise<{ ok: true; chart: string; quest: string; steps: number; removing: boolean }>;
+  /** The owner agrees to remove a chart (capability install): its remove quest (`quest`) undoes what it made, step by step. */
   chartRemove?(id: string): Promise<{ ok: true; chart: string; quest: string }>;
   /** After its remove quest: its release goes to the archive (capability install). */
   chartForget?(id: string): Promise<{ ok: true; chart: string }>;
@@ -356,7 +359,7 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
       return call("GET", q.length ? `/api/game?${q.join("&")}` : "/api/game");
     },
     save: () => call("GET", "/api/save"),
-    storeSave: save => call("POST", "/api/save", save),
+    changeSave: changes => call("POST", "/api/save/changes", changes),
     world: () => call("GET", "/api/world"),
     chartConsent: (id, o) => call<ChartAnswered>("POST", "/api/charts/consent", { id, ...(o?.adding ? { adding: true } : {}) }),
     chartDrive: (id, rewrite) => call("POST", "/api/charts/drive", { id, ...(rewrite?.length ? { rewrite } : {}) }),
@@ -365,6 +368,7 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     chartChange: a => call<ChartAnswered>("POST", "/api/charts/change", a),
     chartIdeas: a => call("GET", `/api/charts/ideas?id=${enc(a.id)}&value=${enc(a.value)}`),
     chartHistory: id => call("GET", `/api/charts/history?id=${enc(id)}`),
+    chartRemovePlan: id => call("POST", "/api/charts/remove/plan", { id }),
     chartRemove: id => call("POST", "/api/charts/remove", { id }),
     chartForget: id => call("POST", "/api/charts/forget", { id }),
     chartInstall: a => call("POST", "/api/charts/install", a),

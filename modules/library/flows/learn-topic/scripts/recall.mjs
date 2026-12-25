@@ -7,7 +7,7 @@ import { booksIn, done, folder, learnedSkill, libraryRoot, ownFolder, readJson, 
 const input = step();
 const out = folder(input.writes.known);
 const topic = String(input.inputs.topic ?? "").trim();
-const slug = slugOf(topic);
+const slug = slugOf(topic, 63);   // the skill's name (alta-skill-0.1 §1)
 const root = libraryRoot();
 const topicFile = join(root, "topics", slug, "topic.json");
 const before = existsSync(topicFile) ? readJson(topicFile) : { books: [] };

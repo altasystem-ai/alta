@@ -138,6 +138,8 @@ export class AltaStepChain extends AltaElement {
   private shownDone = new Set<string>();
   /** The done step last reopened by its Change button; being changed while it is the open one. */
   private changing?: string;
+  /** The last move of the focus asked for: an older one still waiting for its step gives up. */
+  private focusTurn = 0;
   /** Says again what the step to do now needs (`alta-step-need`), for a listener that was not there before. */
   needAgain() { this.lastNeed = ""; this.requestRender(); }
   /** Drops what a step's body started: its body is made again when it is drawn next. */
@@ -236,8 +238,9 @@ export class AltaStepChain extends AltaElement {
    */
   focusCurrent() {
     const until = Date.now() + 4000;
-    const from = document.activeElement;
+    const from = document.activeElement, turn = ++this.focusTurn;
     const tryIt = () => {
+      if (turn !== this.focusTurn) return;
       const now = document.activeElement;
       if (now && now !== from && now !== document.body) return;
       const id = this.chain.get().current;
@@ -712,8 +715,9 @@ export class AltaStepChain extends AltaElement {
     this.emit("alta-step-open", { step: id });
     this.changing = id;
     this.chain.send({ type: "open", id });
-    const until = Date.now() + 2000;
+    const until = Date.now() + 2000, turn = ++this.focusTurn;
     const tryIt = () => {
+      if (turn !== this.focusTurn) return;
       const t = this.nodes.get(`body-${id}`)?.querySelector<HTMLElement>('[data-part="choice"][tabindex="0"], [data-part="control"]');
       if (t) t.focus(); else if (Date.now() < until) setTimeout(tryIt, 40);
     };

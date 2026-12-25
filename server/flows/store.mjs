@@ -1,8 +1,13 @@
-// Where flows and runs are kept on the machine (docs/standards/alta-flow-0.1.md §7). One folder per run:
-//   <state>/runs/<run id>/run.json      the Run (alta.run/0.1), written whole, atomically
+// Where flows and runs are kept on the machine (docs/standards/alta-flow-0.1.md §7). One folder per run, which its
+// agents may write in, and one beside it that they are never given, for what the engine goes by:
+//   <state>/ledger/<run id>/run.json    the Run (alta.run/0.1), written whole, atomically
+//   <state>/ledger/<run id>/flow.json   the flow of the run, as the run took it
+//   <state>/ledger/<run id>/flow.sha256.json  the sha256 of every file of the run's copy of the flow: checked before each step
+//   <state>/ledger/<run id>/answers/, outcomes/, engine.json  what an engine that runs elsewhere takes, gave and said
+//   <state>/ledger/<run id>/holder.json  the process that moves the run on the local engine, while it does
+//   <state>/runs/<run id>/run.json      a copy of the Run, for the scripts that read the runs before theirs: no engine reads it
 //   <state>/runs/<run id>/flow/         a copy of the flow's folder as it was at start (a run never changes flow midway)
 //   <state>/runs/<run id>/flow/.chart/  its chart's chart.json and agents/, when the flow sits in its chart (§7)
-//   <state>/runs/<run id>/flow.sha256.json  the sha256 of every file of that copy: checked before each step
 //   <state>/runs/<run id>/inputs/<name>/ the files given at start, copied
 //   <state>/runs/<run id>/work/<name>[@item]/ what the steps write
 //   <state>/flows/<flow id>/            the flows the owner added (alta-flow add): a copy of each flow's folder
@@ -13,7 +18,7 @@
 // <state> is ALTA_FLOWS_HOME, else ~/.local/state/alta/flows (ALTA_USER_HOME replaces the home folder in tests).
 
 import { createHash, randomBytes } from "node:crypto";
-import { constants, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, parse, relative, resolve, sep } from "node:path";
 import { tellRun } from "../events/runs.mjs";
@@ -24,6 +29,8 @@ const R = await core("flows/run.ts");
 
 export const flowsHome = () => process.env.ALTA_FLOWS_HOME ?? join(process.env.ALTA_USER_HOME ?? homedir(), ".local/state/alta/flows");
 export const runDir = id => join(flowsHome(), "runs", id);
+/** What the engine goes by for a run (its state, the answers, the digests): never under `runDir`, where agents write. */
+export const ledgerDir = id => join(flowsHome(), "ledger", id);
 export const libraryHome = () => join(flowsHome(), "flows");
 export const uploadsHome = () => join(flowsHome(), "uploads");
 const FLOW_ID = /^[a-z][a-z0-9-]{1,40}$/;
@@ -194,7 +201,7 @@ export function prepareRun(id, flowFolder, flow, inputs) {
     if (kind !== "file" && kind !== "files") continue;
     for (const p of Array.isArray(v) ? v : [v]) { const src = resolve(p); if (!existsSync(src) || !statSync(src).isFile()) throw new Error(`${name}: no file ${p}`); }
   }
-  try { return fillRun(dir, flowFolder, flow, inputs); } catch (e) { rmSync(dir, { recursive: true, force: true }); throw e; }
+  try { return fillRun(id, dir, flowFolder, flow, inputs); } catch (e) { for (const d of [dir, ledgerDir(id)]) rmSync(d, { recursive: true, force: true }); throw e; }
 }
 /**
  * Copies files into a folder, each under its own name; two files given together with one name (photos of two phones)
@@ -217,9 +224,9 @@ export function copyAll(files, into) {
     return to;
   });
 }
-function fillRun(dir, flowFolder, flow, inputs) {
+function fillRun(id, dir, flowFolder, flow, inputs) {
   mkdirSync(join(dir, "work"), { recursive: true, mode: 0o700 });
-  copyFlow(dir, flowFolder, flow);
+  copyFlow(id, flowFolder, flow);
   const out = {};
   for (const [name, v] of Object.entries(inputs)) {
     const kind = flow.inputs?.[name]?.kind;
@@ -232,11 +239,14 @@ function fillRun(dir, flowFolder, flow, inputs) {
   return out;
 }
 
-/** The flow's folder copied into the run's, its chart with it, and the sha256 of each file of the copy kept beside it. */
-function copyFlow(dir, flowFolder, flow) {
+/** The flow's folder copied into the run's, its chart with it; the flow and the sha256 of each file of the copy kept in the ledger. */
+function copyFlow(id, flowFolder, flow) {
+  const dir = runDir(id);
   cpSync(flowFolder, join(dir, "flow"), { recursive: true, filter: src => !basename(src).startsWith(".") });
   copyChart(flowFolder, flow, join(dir, "flow"));
-  writeJson(join(dir, "flow.sha256.json"), copyDigests(dir));
+  mkdirSync(ledgerDir(id), { recursive: true, mode: 0o700 });
+  writeJson(join(ledgerDir(id), "flow.json"), flow);
+  writeJson(join(ledgerDir(id), "flow.sha256.json"), copyDigests(dir));
 }
 const copyDigests = dir => Object.fromEntries(listFiles(join(dir, "flow"), { dot: true }).map(f => [f, sha256(join(dir, "flow", f))]));
 
@@ -246,10 +256,9 @@ const copyDigests = dir => Object.fromEntries(listFiles(join(dir, "flow"), { dot
  * what the owner never approved, so a step of such a run fails before it starts (alta-flow §7).
  */
 export function changedInRun(id) {
-  const dir = runDir(id);
-  const kept = readJson(join(dir, "flow.sha256.json"), null);
+  const kept = readJson(join(ledgerDir(id), "flow.sha256.json"), null);
   if (!kept) return ["flow.sha256.json"];
-  const now = copyDigests(dir);
+  const now = copyDigests(runDir(id));
   return [...new Set([...Object.keys(kept), ...Object.keys(now)])].filter(f => kept[f] !== now[f]).sort();
 }
 
@@ -271,17 +280,16 @@ export function replaceRunFlow(id, flowFolder) {
   if (shape(flow) !== shape(was)) throw new Error("the steps differ from the run's (ids or each): start a new run");
   const missing = unapproved(flowFolder, flow);
   if (missing.length) throw new Error(`${missing.join(", ")}: not approved as it is now (npx alta-flow approve ${flowFolder})`);
-  const dir = runDir(id);
-  rmSync(join(dir, "flow"), { recursive: true, force: true });
-  copyFlow(dir, flowFolder, flow);
+  rmSync(join(runDir(id), "flow"), { recursive: true, force: true });
+  copyFlow(id, flowFolder, flow);
   return saveRun({ ...run, flow: { id: flow.id, version: flow.version } });
 }
 
 // A run on Inngest that waits for people is taken up again by its function, which holds the run: the command line
 // leaves this mark, then tells the function (the event of an answer, key `_retry`: never a step's key).
-const retryMark = id => join(runDir(id), "answers", "_retry.json");
+const retryMark = id => join(ledgerDir(id), "answers", "_retry.json");
 export function writeRetry(id) {
-  mkdirSync(join(runDir(id), "answers"), { recursive: true, mode: 0o700 });
+  mkdirSync(join(ledgerDir(id), "answers"), { recursive: true, mode: 0o700 });
   writeJson(retryMark(id), { at: new Date().toISOString() });
 }
 export function takeRetry(id) {
@@ -298,43 +306,70 @@ const savedHooks = [];
 export const onRunSaved = f => { savedHooks.push(f); };
 export const saveRun = run => {
   const before = loadRun(run.id);
-  mkdirSync(runDir(run.id), { recursive: true, mode: 0o700 });
-  writeJson(join(runDir(run.id), "run.json"), run);
+  for (const dir of [ledgerDir(run.id), runDir(run.id)]) mkdirSync(dir, { recursive: true, mode: 0o700 });
+  writeJson(join(ledgerDir(run.id), "run.json"), run);
+  try { writeJson(join(runDir(run.id), "run.json"), run); } catch { /* a copy for scripts to read: the run is kept */ }
   tellRun(before, run, () => runFlow(run.id).flow);
   for (const f of savedHooks) { try { f(run); } catch { /* a run never waits on what watches it */ } }
   return run;
 };
-export const loadRun = id => readJson(join(runDir(id), "run.json"), null);
+export const loadRun = id => readJson(join(ledgerDir(id), "run.json"), null);
 export const listRuns = () => (existsSync(join(flowsHome(), "runs")) ? readdirSync(join(flowsHome(), "runs")).map(loadRun).filter(Boolean) : []);
-/** The flow a run started with (its copy). */
-export const runFlow = id => readFlowFolder(join(runDir(id), "flow"));
+/** The flow a run goes by (its `flow.json`, kept in the ledger). */
+export const runFlowJson = id => JSON.parse(readFileSync(join(ledgerDir(id), "flow.json"), "utf8"));
+/** The same with the folder of the run's copy and its files. */
+export const runFlow = id => { const dir = resolve(runDir(id), "flow"); return { dir, flow: runFlowJson(id), files: listFiles(dir) }; };
 
 // A person's answer waiting to be taken by an engine that runs elsewhere (the Inngest runner): the command line writes
 // it here, then tells the engine; the engine reads it before it waits, so an answer given early is never lost.
-const answerPath = (id, key) => join(runDir(id), "answers", `${key}.json`);
+const answerPath = (id, key) => join(ledgerDir(id), "answers", `${key}.json`);
 export function writeAnswer(id, key, answer) {
-  mkdirSync(join(runDir(id), "answers"), { recursive: true, mode: 0o700 });
-  writeJson(answerPath(id, key), { key, answer, at: new Date().toISOString() });
+  // The attempt it answers: an answer given twice is never taken for the version that comes after the first one.
+  const attempt = loadRun(id)?.steps[key]?.attempt;
+  mkdirSync(join(ledgerDir(id), "answers"), { recursive: true, mode: 0o700 });
+  writeJson(answerPath(id, key), { key, attempt, answer, at: new Date().toISOString() });
 }
 /** The answers (and the retry mark) left for a run that its engine has not taken yet: [{ key, at }], oldest first. */
 export function waitingAnswers(id) {
-  const dir = join(runDir(id), "answers");
+  const dir = join(ledgerDir(id), "answers");
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter(n => n.endsWith(".json"))
     .map(n => ({ key: n.slice(0, -5), at: Date.parse(readJson(join(dir, n), {})?.at) || 0 }))
     .sort((a, b) => a.at - b.at);
 }
-/** Takes the answers waiting for these instances (each is read once: its file is renamed `.taken`). */
+/** Takes the answers waiting for these instances (each is read once: its file is renamed `.taken`; one given to an earlier attempt is dropped). */
 export function takeAnswers(id, keys) {
-  const out = [];
+  const out = [], run = loadRun(id);
   for (const key of keys) {
     const p = answerPath(id, key);
     if (!existsSync(p)) continue;
     const a = readJson(p, null);
     renameSync(p, `${p}.${Date.now()}.taken`);
-    if (a) out.push(a);
+    if (a && a.attempt === run?.steps[key]?.attempt) out.push(a);
   }
   return out;
+}
+
+// Which process moves a run on the local engine (alta-flow §8.1): `holder.json` in the run's ledger, its time renewed
+// while the process lives. A holder whose process is gone, or that stopped renewing it (the number given to another
+// program since), holds nothing.
+const holderPath = id => join(ledgerDir(id), "holder.json");
+const HOLD_MS = 10_000;
+/** Is the run moved by another process that lives? */
+export function heldElsewhere(id) {
+  const pid = readJson(holderPath(id), null)?.pid;
+  if (!Number.isInteger(pid) || pid === process.pid) return false;
+  try { if (Date.now() - statSync(holderPath(id)).mtimeMs > 6 * HOLD_MS) return false; process.kill(pid, 0); return true; }
+  catch (e) { return e?.code === "EPERM"; }
+}
+/** This process moves the run until it calls what this gives back; a run another process moves stays that one's. */
+export function holdRun(id) {
+  if (heldElsewhere(id)) return () => {};
+  const mine = () => readJson(holderPath(id), null)?.pid === process.pid;
+  writeJson(holderPath(id), { pid: process.pid });
+  const timer = setInterval(() => { try { if (mine()) utimesSync(holderPath(id), new Date(), new Date()); } catch { /* the run's folder is gone */ } }, HOLD_MS);
+  timer.unref();
+  return () => { clearInterval(timer); try { if (mine()) rmSync(holderPath(id), { force: true }); } catch { /* the run's folder is gone */ } };
 }
 
 // The flows on the machine (alta-flow §7): `<state>/flows/<id>/`, a copy of each folder the owner added. A run still
@@ -370,17 +405,23 @@ export function addFlow(folder, { space } = {}) {
 
 /**
  * Keeps the flow of the machine as it is, before another takes its place: `{ dir, approved }` (one kept copy per key,
- * beside the flows), or null when there is none. `putBack` gives it back.
+ * beside the flows, in a folder of its own: a later copy never passes for an earlier one), or null when there is none.
+ * `putBack` gives it back.
  */
 export function keepFlow(key) {
   const from = libraryDir(key);
   if (!from) return null;
   const { flow } = readFlowFolder(from);
-  const dir = join(flowsHome(), "replaced", key);
-  rmSync(dir, { recursive: true, force: true });
+  const all = join(flowsHome(), "replaced", key), dir = join(all, randomBytes(6).toString("hex"));
+  rmSync(all, { recursive: true, force: true });
   mkdirSync(dirname(dir), { recursive: true, mode: 0o700 });
   cpSync(from, dir, { recursive: true, filter: src => !lstatSync(src).isSymbolicLink() });
   return { dir, approved: everApproved(flow, from) && !unapproved(from, flow).length };
+}
+/** The sha256 of each file of the machine's flow under this key, or null when there is none. */
+export function flowDigests(key) {
+  const dir = libraryDir(key);
+  return dir && Object.fromEntries(listFiles(dir).map(f => [f, sha256(join(dir, f))]));
 }
 /** Puts a kept flow back under its key, approved only if it was. */
 export function putBack(key, kept) {
@@ -433,6 +474,6 @@ export function resolveFlowFolder(arg) {
 }
 
 // What an engine that runs elsewhere said about a run (Inngest: the id of the start event, to link to its own page).
-export const engineRefPath = id => join(runDir(id), "engine.json");
+export const engineRefPath = id => join(ledgerDir(id), "engine.json");
 export const saveEngineRef = (id, ref) => writeJson(engineRefPath(id), ref);
 export const loadEngineRef = id => readJson(engineRefPath(id), null);

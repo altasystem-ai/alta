@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "google",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "displayName": {
     "en": "Google mail and calendar",
     "fr": "Mail et agenda Google"

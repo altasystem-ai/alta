@@ -20,6 +20,7 @@ import { signIndex, verifyIndex, publicRaw, PAYLOAD_TYPE } from "../registry/too
 import { check } from "../tools/cli/src/check";
 // alta lint as it ships: with World's scope (the charts carry an alta.world extension).
 import "../tools/cli/src/world/index";
+import { verifyIndex as machineVerifyIndex } from "../tools/cli/src/repos";
 import { buildIndex } from "../tools/cli/src/index-build";
 import { checkIndex } from "../core/charts/index-format";
 import { treeDigest } from "../packages/sdk/src/index";
@@ -45,7 +46,7 @@ const rules = (r: { problems: { rule: string }[] }) => r.problems.map((p) => p.r
 describe("the template's layout", () => {
   it("has the files of a charts repository (alta.index/0.1 section 10) and its documents", () => {
     for (const f of ["README.md", "PUBLISHING.md", "REVIEWING.md", "MODERATION.md", "CODEOWNERS", "repo.json", "moderation.json", ".gitignore",
-      "sources/README.md", "tools/check-pr.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/sign-index.mjs", "tools/needs.mjs",
+      "sources/README.md", "tools/check-pr.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/sign-index.mjs", "tools/keep-archives.mjs", "tools/needs.mjs",
       ".github/workflows/pr.yml", ".github/workflows/index.yml", ".github/ISSUE_TEMPLATE/report-chart.yml",
       ".github/ISSUE_TEMPLATE/submit-chart.yml", ".github/ISSUE_TEMPLATE/config.yml", ".github/pull_request_template.md"]) {
       expect(existsSync(join(REG, f)), f).toBe(true);
@@ -317,6 +318,17 @@ describe("the index signature", () => {
     const other = publicRaw(generateKeyPairSync("ed25519").privateKey).toString("base64");
     expect(verifyIndex(index, env, other)).toBe(false);
     expect(() => signIndex(index, generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "pem", type: "pkcs8" }), "x")).toThrow(/Ed25519/);
+  });
+
+  it("the index the workflow signs is the one `alta repo update` accepts, whatever its size", () => {
+    const { privateKey } = generateKeyPairSync("ed25519");
+    const pem = privateKey.export({ format: "pem", type: "pkcs8" });
+    const entry = { name: "x", url: "https://example.org/index.json", added: "2026-12-06T00:00:00Z", key: { alg: "ed25519" as const, public: publicRaw(privateKey).toString("base64") } };
+    const index = Buffer.from(JSON.stringify({ schema: "alta.index/0.1", generatedAt: "2026-12-06T00:00:00Z", repo: { id: "community" }, pad: "x".repeat(200_000) }));
+    const sig = Buffer.from(JSON.stringify(signIndex(index, pem, "community-2027"), null, 2));
+    expect(sig.length).toBeLessThan(64 * 1024);   // what the client reads of a signature
+    expect(machineVerifyIndex(index, sig, entry)).toMatchObject({ ok: true, state: "verified" });
+    expect(machineVerifyIndex(Buffer.from("{}"), sig, entry).ok).toBe(false);
   });
 
   it("reads the key from a file, never from an argument value", () => {

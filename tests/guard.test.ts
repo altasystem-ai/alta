@@ -109,7 +109,8 @@ describe("the guard loop, under ask", () => {
   it("a grants file that fails its check is never used, and never overwritten", () => {
     const f = join(HOME, ".config/alta/grants.json");
     writeFileSync(f, JSON.stringify({ schema: "alta.grants/0.1", paused: false, grants: [{ id: "g_bad1", chart: "alta-os", repair: "x", kind: "automation.rerun", digest: "0".repeat(64), grantedAt: "2026-12-05T09:00:00Z" }] }));
-    expect(G.readGrants()).toMatchObject({ grants: [], broken: true });
+    // What the owner had paused is not known: nothing repairs by itself.
+    expect(G.readGrants()).toMatchObject({ grants: [], broken: true, paused: true });
     expect(() => G.setPaused(true)).toThrow(/left as is/);
     writeFileSync(f, JSON.stringify({ schema: "alta.grants/0.1", paused: false, grants: [] }));
   });
@@ -400,7 +401,10 @@ describe("through the server and alta repairs", () => {
     expect((await cli("repairs", "pause")).out).toMatch(/paused/);
     expect((await (await fetch(`${base}/api/repairs`, { headers: H })).json()).paused).toBe(true);
     expect((await cli("repairs", "resume")).code).toBe(0);
-    expect((await cli("repairs", "log")).code).toBe(0);
+    r = await cli("repairs", "log");
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toContain("alta-os restart-ollama");
+    expect(r.out).not.toContain("undefined");
     expect((await cli("repairs", "grant", "alta-os")).code).toBe(2);
     const j = JSON.parse((await cli("repairs", "list", "--json")).out);
     expect(j).toMatchObject({ allowRepair: { value: false }, paused: false, policy: { value: "ask" } });

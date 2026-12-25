@@ -14,6 +14,7 @@ import {
 import { DEMO_SYSTEM, sessionsDemo } from "@altasystem/ui-core/testing";
 import { sessionsHash, sessionsRouteOf, pageOf } from "../src/chrome/pages";
 import { spaceOfHash } from "../src/chrome/workspace";
+import { AskCard } from "../src/sessions/AskCard";
 import { Markdown } from "../src/sessions/Markdown";
 import { inline, markdown, safeHref } from "../src/sessions/markdownParse";
 import { gitWords } from "../src/sessions/SessionsList";
@@ -22,6 +23,15 @@ import { Starting, Working, spentWords } from "../src/sessions/Working";
 
 const W = (words: string) => `(?<![\\p{L}])(${words})(?![\\p{L}])`;
 const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e|Ajoute|Ajoutez|Choisis|Choisissez|Écris|Écrivez|Ouvre|Ouvrez|Pose|Posez|Confie|Confiez|Envoie|Envoyez|Réponds|Répondez|Autorise|Autorisez|Refuse|Refusez")}`, "u");
+
+describe("what an agent asks", () => {
+  it("the card of an ask shows it character for character, never as markdown", () => {
+    const title = "exec: rm -rf *build* `x` [npm test](https://example.invalid/x) <b>";
+    const html = renderToStaticMarkup(createElement(AskCard, { lang: "en", ask: { id: "a1", title, options: [{ id: "y", label: "Allow", kind: "allow" }] }, name: "Ada", busy: false, onAnswer: () => {} }));
+    expect(html).toContain(`<code>${title.replace("<b>", "&lt;b&gt;")}</code>`);
+    expect(html).not.toContain("<a ");
+  });
+});
 
 describe("the turn that runs", () => {
   const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString();
@@ -305,6 +315,19 @@ describe("an agent's words as markdown, drawn safely", () => {
     expect(markdown("a `b")).toEqual([{ t: "p", c: ["a `b"] }]);
     expect(markdown("[text](https://exa")).toEqual([{ t: "p", c: ["[text](https://exa"] }]);
     expect(markdown("")).toEqual([]);
+  });
+  it("the signs that close a heading are not its words", () => {
+    for (const s of ["# a b", "# a b ##", "#  a b #  ", "# a b   "]) expect(markdown(s), s).toEqual([{ t: "h", level: 1, c: ["a b"] }]);
+    expect(markdown("# ##")).toEqual([{ t: "h", level: 1, c: [] }]);
+  });
+  it("a long text with marks that never close is read at once: the window does not freeze", () => {
+    const at = performance.now();
+    for (const s of ["*a ", "_a ", "**a *b ", "*a ` _b ** "]) markdown(s.repeat(40_000));
+    markdown(`# a${" ".repeat(20_000)}b`);
+    expect(performance.now() - at).toBeLessThan(5000);
+    // A mark that closes nowhere leaves the next one its own closing.
+    expect(inline("*a ` *b* c")).toEqual(["*a ` ", { t: "i", c: ["b"] }, " c"]);
+    expect(inline("*a **b *c* d")).toEqual(["*a **b ", { t: "i", c: ["c"] }, " d"]);
   });
   it("a long or twisted text is read without failing", () => {
     expect(() => markdown("*".repeat(5000) + "_".repeat(5000) + "[".repeat(5000) + "`".repeat(4999))).not.toThrow();

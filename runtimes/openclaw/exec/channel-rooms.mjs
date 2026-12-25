@@ -23,7 +23,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { runtimeHome } from "../../lib/home.mjs";
 import { manifest } from "../lib/manifest.mjs";
-import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
+import { oc, ocJson, say, setting, shown, why } from "../lib/oc.mjs";
 import { DISCORD_KEYCHAIN, SNOWFLAKE, dc, inviteUrl, only, roomName, servers } from "../lib/discord.mjs";
 import { botTokenKept } from "../lib/telegram.mjs";
 
@@ -46,12 +46,6 @@ function keep(map) {
   renameSync(`${p}.alta-tmp`, p);
 }
 
-/** A config value: { set, value }, or null when OpenClaw did not answer. */
-export async function get(path, signal) {
-  const r = await ocJson(["config", "get", path, "--json"], { signal, timeout: 20000 });
-  if (r.ok && r.json !== null && r.json?.ok !== false) return { set: true, value: r.json };
-  return r.json?.ok === false || (r.code === 1 && !r.out.trim()) ? { set: false, value: undefined } : null;
-}
 /** Every agent of OpenClaw, the default one first: [{ id, name }], or null. */
 export async function agents(signal) {
   const r = await ocJson(["agents", "list", "--json"], { signal, timeout: 30000 });
@@ -105,7 +99,7 @@ async function look(token, asked, signal) {
 
 /** Does OpenClaw hold the channels of the map: allowed on the server, each routed to its agent. */
 async function held(server, rooms, who, signal) {
-  const [g, b] = [await get(GUILDS, signal), await get("bindings", signal)];
+  const [g, b] = [await setting(GUILDS, signal), await setting("bindings", signal)];
   const entry = g?.value?.[server], list = Array.isArray(b?.value) ? b.value : [];
   return isObj(entry) && (entry.users ?? []).map(String).includes(who)
     && Object.entries(rooms).every(([agent, room]) => entry.channels?.[room]?.enabled === true && list.some(x => x.agentId === agent && roomOf(x) === room));
@@ -183,7 +177,7 @@ export default {
       const sid = at.server.id, was = roomMap();
       const map = { ...(was.server === sid ? was : {}), server: sid, name: at.server.name, ...(at.category ? { category: at.category } : {}), rooms: { ...at.rooms } };
       if (!at.category) delete map.category;
-      const [guilds, bindings] = [await get(GUILDS, signal), await get("bindings", signal)];
+      const [guilds, bindings] = [await setting(GUILDS, signal), await setting("bindings", signal)];
       if (!guilds || !bindings) return { ok: false, error: "openclaw config get did not answer: nothing was changed" };
       const overwrites = only(sid, a.who, at.bot);
       const make = async body => {
@@ -242,7 +236,7 @@ export default {
    */
   async undo(a, { result, signal } = {}) {
     if (!result?.ok || !SNOWFLAKE.test(String(result.server))) return { ok: false, error: "nothing to undo" };
-    const [guilds, bindings] = [await get(GUILDS, signal), await get("bindings", signal)];
+    const [guilds, bindings] = [await setting(GUILDS, signal), await setting("bindings", signal)];
     if (!guilds || !bindings) return { ok: false, error: "openclaw config get did not answer" };
     // Only this server and its channels go back: what changed elsewhere since stays.
     const { [result.server]: _gone, ...others } = isObj(guilds.value) ? guilds.value : {};

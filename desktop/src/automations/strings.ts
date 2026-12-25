@@ -298,9 +298,16 @@ export function dayName(day: number, lang: Lang, width: "short" | "long" = "long
 }
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** When an automation runs, in words: `Every day at 8:00 AM`, `Weekdays at 4:00 PM`, `Every 30 min`. */
+/**
+ * When an automation runs, in words: `Every day at 8:00 AM`, `Weekdays at 4:00 PM`, `Every 30 min`. `zone`: the
+ * machine's; a schedule of another one names it (`Every day at 8:00 AM (Europe/Paris)`).
+ */
 export function whenWords(when: When | undefined, lang: Lang, zone?: string): string {
   if (!when) return t(lang, "when.unknown");
+  const words = shapeWords(when, lang, zone);
+  return zone && "tz" in when && when.tz && when.tz !== zone ? `${words} (${when.tz})` : words;
+}
+function shapeWords(when: When, lang: Lang, zone?: string): string {
   const s = shapeOf(when);
   if (s.kind === "hourly") {
     return s.from !== undefined && s.to !== undefined

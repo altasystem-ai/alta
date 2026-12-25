@@ -86,6 +86,17 @@ describe("the update of the catalog from the page", () => {
   }, 90_000);
 });
 
+describe("the server's own reading", () => {
+  it("never reads a repository whose index is not signed", async () => {
+    const home = homeWithRepo();
+    const srv = await launchServer(["--allow-install"], { env: sandboxEnv(home, { ALTA_TEST_HTTP: "1", ALTA_CATALOG_ALONE: "1", ALTA_CHART_UPDATES_AFTER_MS: "100" }) });
+    try {
+      await new Promise(r => setTimeout(r, 2500));
+      expect(existsSync(join(home, ".cache/alta/repos/demo"))).toBe(false);
+    } finally { await srv.stop(); }
+  }, 30_000);
+});
+
 describe("without --allow-install", () => {
   let srv: Running | undefined, base = "";
   beforeAll(async () => {

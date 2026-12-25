@@ -14,6 +14,9 @@ import { readSave } from "../save.mjs";
 import { engine } from "../runs/index.mjs";
 import { NEEDS } from "../exec/alta.mjs";
 import { partTag } from "../charts/conditions.mjs";
+import { refreshSoon } from "../system/refresh.mjs";
+import { startRemoval } from "../charts/removal.mjs";
+import { installedChart } from "../lib/charts.mjs";
 import { consent, isAdding } from "../lib/releases.mjs";
 import { describeHost } from "../lib/mode.mjs";
 import { hasShell, showDialog, waiting } from "../lib/sysdialog.mjs";
@@ -43,6 +46,16 @@ function addedBy({ quest, step }) {
   const space = own.project ? `${own.space}@${own.project}` : own.space;
   return isAdding(own.chart, space) ? { id: own.chart, ...(space ? { space } : {}) } : null;
 }
+/** The plans of a step of a removal not begun, by plan id: agreeing to one is agreeing to remove the chart. */
+const removals = new Map();
+/** The chart this step would begin to remove, or null (not a removal's step, or the removal is under way). */
+function removalOf({ quest, step }) {
+  const own = String(step?.id ?? "").startsWith("undo-") ? FC.planUidOf(quest?.uid) : null;
+  if (own?.what !== "remove") return null;
+  const space = own.project ? `${own.space}@${own.project}` : own.space;
+  return installedChart(own.chart, space)?.release.removing ? null : { id: own.chart, space };
+}
+const remember = (map, planId, x) => { map.set(planId, x); if (map.size > 100) map.delete(map.keys().next().value); };
 const fail = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const ID = /^[a-z0-9_][a-z0-9.\-_]{0,79}$/;
 /** A quest uid: an id, or the uid of a project instance's generated quest (`core.<space>.<chart>@<project>.install`). */
@@ -53,7 +66,7 @@ async function findStep(quest, step) {
   if (!questUid(quest) || typeof step !== "string" || !ID.test(step)) throw fail(400, "bad request", { problems: ["quest and step are ids"] });
   // The quests only: a plan never waits for the checks of the whole game (GET /api/game runs them).
   // A chart's generated install quest is asked by its uid: a chart a `from` quest plays serves it only when asked.
-  const { g } = await quests({ install: askedBy(quest) });
+  const { g } = await quests({ install: askedBy(quest), remove: [quest] });
   for (const b of g?.branches ?? []) for (const q of b.quests ?? []) if (q.uid === quest) {
     const s = (q.steps ?? []).find(x => x.id === step);
     if (s) return { quest: q, step: s };
@@ -80,7 +93,7 @@ async function target(b) {
     // A part step of a chart's install: its run writes the part's condition (server/charts/conditions.mjs).
     // Planned before the chart is accepted (a page prepares the card while the consent is being saved), it is no part
     // of an installed chart yet: asked again once the plan is agreed to.
-    return { step: settled(step, b.settle), added: addedBy({ quest, step }), tag: partTag(quest, step) ?? (() => partTag(quest, step)), values: b.values ?? {}, answers: (await readSave()).answers ?? {} };
+    return { step: settled(step, b.settle), added: addedBy({ quest, step }), removal: removalOf({ quest, step }), tag: partTag(quest, step) ?? (() => partTag(quest, step)), values: b.values ?? {}, answers: (await readSave()).answers ?? {} };
   }
   return { executor: String(b?.executor ?? ""), args: b?.args ?? {} };
 }
@@ -92,7 +105,8 @@ export default [
       const t = await target(await readBody(req, 32 * 1024));
       if (!t.step) return engine.plan(t.executor, t.args);
       const p = await engine.planStep(t.step, t.values, t.answers, { tag: t.tag });
-      if (t.added && p.planId) { firstParts.set(p.planId, t.added); if (firstParts.size > 100) firstParts.delete(firstParts.keys().next().value); }
+      if (t.added && p.planId) remember(firstParts, p.planId, t.added);
+      if (t.removal && p.planId) remember(removals, p.planId, t.removal);
       return p;
     }, "plan"),
   },
@@ -101,7 +115,12 @@ export default [
       const b = await readBody(req, 16 * 1024);
       const added = firstParts.get(b?.planId);
       if (added && b.agree === true) { await consent(added, describeHost()); firstParts.delete(b.planId); }
-      return engine.run(b?.planId, { agree: b?.agree, executor: b?.executor, secrets: b?.secrets, way: b?.way });
+      const removal = removals.get(b?.planId);
+      return engine.run(b?.planId, {
+        agree: b?.agree, executor: b?.executor, secrets: b?.secrets, way: b?.way,
+        // Only once the engine takes the agreement: a plan expired or refused begins no removal.
+        ...(removal ? { agreed: async () => { await startRemoval(removal.id, removal.space); removals.delete(b.planId); refreshSoon(); } } : {}),
+      });
     }, "agreement"),
   },
   {

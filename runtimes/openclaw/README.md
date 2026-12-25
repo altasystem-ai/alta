@@ -6,7 +6,7 @@ answers the verbs, each writing one over an executor of `exec/`, each check over
 
 ## The owner label and `observe` (alta-runtime §3.2)
 
-The server gives each object a chart creates an owner label, `{ chart, revision }`: in `agent.render` (the agent and
+The server gives each object a chart creates an owner label, `{ chart, revision, space?, project? }`: in `agent.render` (the agent and
 the automations of its `RenderInput`, or a skill a chart's part installs) and in `automation.set`. Once the step went
 well, the adapter keeps it; `observe {}` returns it beside everything OpenClaw holds.
 
@@ -36,7 +36,11 @@ owner the server gave (a chart cannot write one); `agent.remove` and the undo of
 label away. A labels file that cannot be read makes the three lists of `observe` `"unknown"`, and the next render
 writes it again.
 
-**`observe {}`** reads three commands of OpenClaw, read only, in parallel: `openclaw agents list --json`,
+**What an agent was given: `<OpenClaw home>/alta-files.json`**, beside it (mode 0600): for each agent, the files and
+skills of the chart the last render wrote. A new render takes to the archive those the chart no longer gives, and
+leaves everything else in the workspace, which the agent wrote.
+
+**`observe {}`** reads three commands of OpenClaw, read only, in parallel, then the skills of each other agent (`skills list --agent <id>`): `openclaw agents list --json`,
 `openclaw cron list --all --json` (the Gateway on 127.0.0.1) and `openclaw skills list --agent main --json`. No model call, no
 network beyond the loopback. It returns:
 
@@ -131,6 +135,7 @@ as `openclaw automations`). Read in the type declarations and the docs of the pa
 - **A new automation** is `cron add --declaration-key alta-<10 hex> --name … --agent … --cron … --tz … --message …
   --session isolated --announce|--no-deliver --json`; a change is `cron edit <id>` with the same body; one time is
   `--at <ISO> --keep-after-run`. The text is the argument of `--message`: the program takes it no other way.
-- **An automation a chart made** (it bears an owner label) is listed, and neither written nor removed here.
+- **An automation a chart declares** is listed, and refused (`ChartOwned`) to `write` and `remove`, unless the input carries the `owner` of the
+  same chart, space and project; a new one is then declared under the chart's own key, and labelled.
 
 Tests: `tests/automations.test.ts`, on the fake scheduler `tests/fakes/openclaw/commands/cron.mjs`.

@@ -20,7 +20,7 @@ to talk. The protocol never says what a space is for: its title is the owner's o
 never made another space has one space, `default`.
 
 **What a space keeps apart, and what it does not.** Each instance's files, its knowledge, its connections and Alta's
-own tools (knowledge, threads, decisions, events) are per space: Alta's own server holds every call to the space of
+own tools (knowledge, threads, events, projects) are per space: Alta's own server holds every call to the space of
 the instance's token (section 8, Alta's own server of an instance). The runtime's own tools are not narrowed by a
 space: installing a chart in a space changes nothing in the runtime's settings and adds nothing to an agent's tool
 policy beyond its chart's own ([alta-runtime-0.1](alta-runtime-0.1.md) §2.2a). On a runtime whose session tools reach
@@ -117,10 +117,10 @@ Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id
 A chart says its scope and the roles of its agents in its field `space` ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §3b):
 
 - A `system`, `runtime`, `package` or `skill` chart is always of the machine scope.
-- An `agent` or `team` chart is of space scope by default, unless it lists `services` or `hooks` or its agents allow
+- An `agent`, `team` or `bundle` chart is of space scope by default, unless it lists `services` or `hooks` or its agents allow
   a server the machine registers for every agent (`gbrain`): those are of the machine scope, so that a chart written
   before spaces stays valid. Every other kind is of the machine scope unless it says `"scope": "space"`
-  (`chartScope`).
+  or, for a `module` or a `content` chart, `"scope": "project"` (section 9) (`chartScope`).
 - An instance is `<space>/<chart>` (`atelier-nord/social-posts`), or `machine/<chart>` (`instanceId`,
   `parseInstanceId`). A space holds one instance of a chart id at most.
 - A role is held by one agent of a space at most, and an agent holds one role at most. A chart that `requires` a role
@@ -171,6 +171,7 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
 |---|---|
 | the machine scope, and the space `default` | the id as written (`writer`) |
 | any other space | `<space>--<id>` (`atelier-nord--writer`) |
+| a project, in any space, `default` included (its automations) | `<space>--<project>--<key>` |
 
 - A space id has no `--`, and an agent id, an automation key, an MCP server id, a role or a flow id never holds one
   (`chart.name-dash`): a runtime name says its space without doubt (`spaceOfRuntimeName`).
@@ -185,7 +186,7 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
   `mcp.add`, `mcp.remove`, `alta.connect`, `alta.disconnect`) the argument `space`; the server resolves the runtime
   names from it in what it hands the adapter (`RenderInput.agent` and its automations' keys, `McpInput.name`,
   alta-runtime-0.1 §3), and the owner label carries the space. The proofs of the plan name the runtime names too
-  (`runtimeCheck`: `agent { id }`, `automation { key }`, `mcp { server }`, and each check of an `all`), and every
+  (`runtimeCheck`: `agent { id }`, `automation { key }`, `mcp { server }`, `skill { agent }`, `flow { id }`, and each check of an `all`), and every
   check of the plan that reads an instance's record names its space (`chart { id, space }`, `need { id, chart, space }`,
   `alta-mcp { chart, space }`: the consent's record, a value or a need answered, a chart required there), so that two
   instances' results never share a key. A chart writes only its ids, never a runtime name, and never `space`. The
@@ -277,7 +278,7 @@ in `tools/`), `core/charts/mcp.ts` (`altaToolsOf`, `altaPart`, `altaAlive`), `co
 `altaUnits`). Tests: `tests/alta-mcp.test.ts`.
 
 Every tool Alta serves to agents (the events, alta-event-0.1 §7; the knowledge, alta-knowledge-0.1 §4; the threads,
-alta-thread-0.1) is served by the owner's server over MCP's streamable HTTP, at `POST /mcp`, on the loopback only. It
+alta-thread-0.1; the projects, section 9; the phone) is served by the owner's server over MCP's streamable HTTP, at `POST /mcp`, on the loopback only. It
 is registered once **per instance** whose agents allow one of its tools, by the generated part `alta`
 ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §10a), under the instance's runtime name (§5), with a token of its own:
 
@@ -293,8 +294,10 @@ is registered once **per instance** whose agents allow one of its tools, by the 
   the spaces file, or a record taken away (`alta.disconnect`, the undo of `alta.connect`), stops its token at once. A
   chart of the machine scope gets one too: its calls carry no space, and the tools of a space refuse it.
 - **What is checked before a message is read**: the peer and the Host are this machine's loopback and the server's
-  port, no `Origin`, `Authorization: Bearer <token>` of an instance whose chart is installed (else 401), a JSON body of
-  1 MiB at most. `GET` and `DELETE` answer 405: no stream, no session. A demo server serves none.
+  port, no `Origin`, `Authorization: Bearer <token>` of an instance (else 401) whose chart is installed (else 403), a JSON body of
+  1 MiB at most. `GET` and `DELETE` answer 405: no stream, no session. A request is
+  answered with or without an `initialize` before it: an agent connected before a restart of the server, or before a
+  change of its chart's tools, goes on without connecting again. A demo server serves none.
 - **Which tools.** A tool is listed and answers only when an agent of the instance allows it (`mcp.alta.<tool>`, or
   the Alta tool it gives). Every argument is checked against the tool's schema; every text that leaves is cleaned of
   secrets.

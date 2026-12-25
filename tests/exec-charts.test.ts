@@ -2,7 +2,7 @@
 // service.restart, model.pull, signin.refresh, runtime.recover, and the checks agent, chart, service { id }, automation
 // { ranWithinHours } (read from the runtime's observe). Everything runs in a temporary home with the fakes of tests/fakes: `plan` only reads, `run`
 // launches the exact argv, the proof passes afterwards, and what is replaced goes to the archive.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -124,6 +124,39 @@ describe("agent.create and agent.archive", () => {
     expect(u.state).toBe("ok");
     expect(existsSync(join(home, ".openclaw/workspace-writer"))).toBe(false);
     expect(await check({ type: "agent", id: "writer" })).toBe("fail");
+  });
+
+  it("an agent already there keeps what it wrote: only the chart's own files and skills that change go to the archive", async () => {
+    const skill = (id: string) => ({ slug: id, path: `skills/${id}` });
+    const chart = (files: string[], skills: string[]) => ({ ...WRITER, skills: skills.map(skill), agents: [{ ...WRITER.agents[0], files, skills }] });
+    const make = async () => { const e = engine(), p = await e.plan("agent.create", { chart: "writing-desk", agent: "writer" }); expect((await e.run(p.planId, { agree: true, wait: true })).state).toBe("ok"); return p.card; };
+    const ws = join(home, ".openclaw/workspace-writer"), at = (f: string) => join(ws, f), text = (f: string) => readFileSync(at(f), "utf8");
+    const archived = () => { const a = join(home, ".local/share/archive"); return readdirSync(a).flatMap(d => readdirSync(join(a, d, "openclaw")).filter(f => f.startsWith("workspace-writer.")).map(f => join(a, d, "openclaw", f))); };
+    const texts = { "agents/writer/AGENTS.md": "one\n", "agents/writer/SOUL.md": "Calm.\n", "agents/writer/TOOLS.md": "old tools\n", "skills/plan/SKILL.md": "plan\n", "skills/count/SKILL.md": "count\n" };
+    install("writing-desk", chart(["AGENTS.md", "SOUL.md", "TOOLS.md"], ["plan", "count"]), texts, { values: { model: "anthropic/claude-sonnet-4-6" } });
+    await make();
+    writeFileSync(at("MEMORY.md"), "No nuts.\n");
+    mkdirSync(at("memory")); writeFileSync(at("memory/2026-12-24.md"), "Booked the train.\n");
+    mkdirSync(at("skills/own")); writeFileSync(at("skills/own/SKILL.md"), "its own\n");
+    // The same again: nothing moves.
+    const before = archived();
+    await make();
+    expect(archived()).toEqual(before);
+    // A new revision: a text changed, a file and a skill gone; the agent put a link where a text of the chart goes.
+    const outside = join(home, "owner.txt"); writeFileSync(outside, "the owner's\n");
+    rmSync(at("SOUL.md")); symlinkSync(outside, at("SOUL.md"));
+    install("writing-desk", chart(["AGENTS.md", "SOUL.md"], ["plan"]), { ...texts, "agents/writer/AGENTS.md": "two\n" }, { revision: 2, values: { model: "anthropic/claude-sonnet-4-6" } });
+    const card = await make();
+    expect(card.body.en).toContain("What the agent wrote there, its memory and its notes, stays");
+    expect([text("MEMORY.md"), text("memory/2026-12-24.md"), text("skills/own/SKILL.md")]).toEqual(["No nuts.\n", "Booked the train.\n", "its own\n"]);
+    expect([text("AGENTS.md"), text("SOUL.md"), text("skills/plan/SKILL.md")]).toEqual(["two\n", "Calm.\n", "plan\n"]);
+    expect(readFileSync(outside, "utf8")).toBe("the owner's\n");
+    expect([existsSync(at("TOOLS.md")), existsSync(at("skills/count"))]).toEqual([false, false]);
+    const kept = archived().filter(f => !before.includes(f));
+    expect(kept).toHaveLength(1);
+    expect(readdirSync(kept[0]).sort()).toEqual(["AGENTS.md", "SOUL.md", "TOOLS.md", "skills"]);
+    expect(readdirSync(join(kept[0], "skills"))).toEqual(["count"]);
+    expect(readFileSync(join(kept[0], "AGENTS.md"), "utf8")).toBe("one\n");
   });
 
   it("an agent whose limits OpenClaw refuses does not stay with OpenClaw's own default tools", async () => {
@@ -315,7 +348,7 @@ describe("the checks chart and automation { ranWithinHours }", () => {
 });
 
 describe("channel.reconnect", () => {
-  it("is in the closed list, not in this version", async () => {
-    expect(engine().list().find((x: any) => x.id === "channel.reconnect")).toMatchObject({ present: false });
+  it("is in the closed list, with its file", async () => {
+    expect(engine().list().find((x: any) => x.id === "channel.reconnect")).toMatchObject({ present: true });
   });
 });

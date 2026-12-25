@@ -19,13 +19,13 @@ node ../../server/flows/cli.mjs answer <run> approve@en no "trop formel"
 
 The dashboard is at http://127.0.0.1:8288. The server's flows API links to it (alta-flow §12): every run at
 `/runs?showAllRuns=true`, one run at `/run?runID=<Inngest's run id>` (found through Inngest's API from the event that
-started it, kept in the run's `engine.json`). A run started from the API with `engine: "inngest"` needs this worker
-to serve the flow's folder as it is on the machine (`alta-flow add`, then `node worker.mjs <flows home>/flows/<id>`). `ALTA_FLOW_AGENTS` says how agent steps reach their agent: `runtime` (the
+started it, kept in the run's `engine.json`, alta-flow §7). A run started from the API with `engine: "inngest"` needs this worker
+to serve the flow as it is on the machine (`alta-flow add`, then `node worker.mjs` with no folder: it follows the flows of the machine). `ALTA_FLOW_AGENTS` says how agent steps reach their agent: `runtime` (the
 bound runtime of Alta OS: OpenClaw, Hermes) or `claude` (Claude Code on this machine, `claude -p`).
 
 ## On a server or a Mac mini
 
-The module `flows-inngest` (`modules/flows-inngest/`) does all of this: Inngest at a pinned version, its keys, its
+On macOS, the module `flows-inngest` (`modules/flows-inngest/`) does all of this: Inngest at a pinned version, its keys, its
 store, its queue, and three services that serve the flows of the machine. By hand:
 
 `inngest start` keeps its history in a database (the module gives it one in the machine's Postgres, `INNGEST_POSTGRES_URI`) and needs keys. It keeps its queue and its runs in progress in a
@@ -121,10 +121,10 @@ was done stays done, a paid step is not redone, and an answer given while Innges
 start, then every minute (`ALTA_FLOW_WORKER_HEAL=<seconds>`, `0` never).
 
 What grows on disk, and what to keep. Each run keeps its folder in `~/.local/state/alta/flows/runs/<run>` (its inputs
-are copied there: a full copy of a video on ext4); remove the folders of runs done or cancelled once their deliveries
+are copied there: a full copy of a video on ext4) and its state in `~/.local/state/alta/flows/ledger/<run>`; remove both folders of runs done or cancelled once their deliveries
 are copied out. Inngest keeps its history in `~/.inngest/main.db`, and the queue's append-only file grows until Redis
 rewrites it (`valkey-cli BGREWRITEAOF`, or `auto-aof-rewrite-percentage` in its configuration). To back up: the whole
-`~/.local/state/alta/flows/` (settings, secrets, approvals, flows, runs), `~/.inngest/main.db` and the queue's folder,
+`~/.local/state/alta/flows/` (settings, secrets, approvals, flows, runs, their ledger), `~/.inngest/main.db` and the queue's folder,
 both taken while they are stopped, and the charts in their own git repository.
 
 ## Files
@@ -134,6 +134,10 @@ both taken while they are stopped, and the charts in their own git repository.
 - `score.mjs`: each verdict as a score on the Inngest run, when the SDK has scores.
 - `serving.mjs`: which flows of the machine the worker serves.
 - `worker.mjs`: checks each flow (its scripts approved), then serves the functions on `127.0.0.1:3939/api/inngest`.
+- `update.mjs`: ends the worker between two steps when Alta was updated under it; its service starts it again.
+- `engine.json`: what this engine can do, and the version of `inngest-cli` it needs.
+- `systemd/`: the two user services for Linux.
 
-Tested without Inngest by `tests/flows-inngest.test.ts` (a fake `step` with Inngest's replay), and by hand against
+Tested without Inngest by `tests/flows-inngest.test.ts` (a fake `step` with Inngest's replay) and
+`tests/flows-worker-update.test.ts`, and by hand against
 `inngest-cli dev` 1.53 with the SDK 4.27.

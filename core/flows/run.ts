@@ -35,7 +35,7 @@ export interface StepRun {
   /** A short word from the step (its last line), shown to people. */
   note?: string;
   error?: string;
-  /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then. `error` holds what was said. */
+  /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then at the latest. `error` holds what was said. */
   until?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
@@ -279,12 +279,30 @@ export function begin(flow: Flow, run: Run, key: string, now: string): Run {
   return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: s.by === "human" ? "asking" : "running", attempt: r.attempt + 1, startedAt: now, endedAt: undefined, error: undefined, until: undefined, refused: undefined } } });
 }
 
+/** An account at its limit is asked again before the end it announced: a limit may be lifted early. After an eighth of the
+ *  time left, ten minutes at least and two hours at most. */
+export const sooner = (ms: number) => Math.min(ms, Math.max(10 * 60_000, Math.min(2 * 3_600_000, ms / 8)));
+
+/**
+ * When a step that waits for its account (`until`) begins again, in ms from its end. One such step of the run goes first,
+ * before the end announced (`sooner`); the others wait for it. Once an agent has worked since, the account answers: at once.
+ */
+function untilAfter(flow: Flow, run: Run, key: string): number {
+  const r = run.steps[key], end = Date.parse(r.endedAt ?? r.until!);
+  const since = (x: StepRun) => x.startedAt !== undefined && Date.parse(x.startedAt) > end && stepOf(flow, x.step).by === "agent";
+  const all = Object.keys(run.steps);
+  if (all.some(k => { const x = run.steps[k]; return x.state !== "running" && !x.until && since(x); })) return 0;
+  const full = Math.max(0, Date.parse(r.until!) - end);
+  const first = all.find(k => run.steps[k].until !== undefined && run.steps[k].state === "waiting") === key;
+  return first && !all.some(k => run.steps[k].state === "running" && since(run.steps[k])) ? sooner(full) : full;
+}
+
 /** How long to wait before the next try of a step that failed and may retry, or whose account is at its limit, in ms from
  *  its end; null when it may not. */
 export function retryAfter(flow: Flow, run: Run, key: string): number | null {
   const r = run.steps[key];
   const s = stepOf(flow, r.step);
-  if (r.until) return Math.max(0, Date.parse(r.until) - Date.parse(r.endedAt ?? r.until));
+  if (r.until) return untilAfter(flow, run, key);
   if (!s.retry || r.tries >= s.retry.times + 1) return null;
   return durationMs(s.retry.wait) ?? 0;
 }
@@ -324,6 +342,12 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     const back = stepOf(flow, s.verdict.back);
     const backKey = keyOf(back.id, back.each ? r.item : undefined);
     const target = steps[backKey];
+    // A step skipped at start has nothing to do again: the verdict cannot send the work back, now or later.
+    if (target.state === "skipped") {
+      const error = `no, and ${back.id}, which the work goes back to, was skipped: ${String(outcome.comment ?? "").trim() || "(no comment)"}`.slice(0, 500);
+      steps[key] = { ...r, state: "failed", verdict: "no", error, endedAt: now };
+      return withState(flow, { ...run, steps, error: run.error ?? `${key}: ${error}` });
+    }
     const max = s.verdict.max ?? DEFAULT_ROUNDS;
     const comment: RunComment = { round: target.round, from: key, text: String(outcome.comment ?? "").slice(0, 4000) || "(no comment)", at: now };
     if (target.round >= max) {
@@ -341,7 +365,8 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     run = { ...run, ...(Object.keys(lists).length ? { lists } : { lists: undefined }) };
     for (const [k, x] of Object.entries(steps)) {
       if (!again.has(x.step) || x.state === "skipped") continue;
-      if (r.item !== undefined && x.item !== undefined && x.item !== r.item && back.each) continue;
+      // The other items of the same list keep their work; an item of another list comes after a join, so after this one.
+      if (back.each && stepOf(flow, x.step).each === back.each && x.item !== r.item) continue;
       const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, until: undefined, refused: undefined, by: undefined, startedAt: undefined, endedAt: undefined };
       steps[k] = k === backKey ? { ...reset, round: x.round + 1, comments: [...x.comments, comment] } : reset;
     }
@@ -358,6 +383,20 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     for (const e of flow.steps) if (e.each === name) for (const i of lists[name]) steps[keyOf(e.id, i.id)] = fresh(e, i.id, skipped(e, run.inputs));
   }
   return withState(flow, { ...run, steps, ...(lists ? { lists } : {}) });
+}
+
+/**
+ * Is this instance asked again after a no? It was sent back itself, or a person's no is behind the work it is about (a
+ * comment on a step before it). A standing agreement never answers it (alta-decisions-0.1 §3).
+ */
+export function askedAgain(flow: Flow, run: Run, key: string): boolean {
+  const r = run.steps[key];
+  if (r.attempt > 1 || r.round > 1) return true;
+  const each = stepOf(flow, r.step).each;
+  const before = ancestors(flow).get(r.step) ?? new Set<string>();
+  const people = new Set(flow.steps.filter(s => s.by === "human").map(s => s.id));
+  return Object.values(run.steps).some(x => before.has(x.step) && !(each && stepOf(flow, x.step).each === each && x.item !== r.item)
+    && x.comments.some(c => people.has(c.from.split("@")[0])));
 }
 
 /** The person stops a run. */
@@ -459,14 +498,14 @@ export function scriptInput(flow: Flow, run: Run, key: string, dir: string) {
   const r = run.steps[key];
   const io = ioOf(flow, run, key);
   const left = leftOut(flow, run, key);
-  const abs = (x: string) => (x.startsWith("/") || /^[A-Za-z]:\\/.test(x) || !x.startsWith("work/") ? x : `${dir}/${x}`);
+  const abs = (x: string) => `${dir}/${x}`;
   const deep = (v: string | string[] | Record<string, string>): unknown =>
     typeof v === "string" ? abs(v) : Array.isArray(v) ? v.map(abs) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, abs(x)]));
   return {
     schema: "alta.flow-step/0.1",
     run: run.id, flow: run.flow, ...(run.space !== undefined ? { space: run.space } : {}), step: r.step, ...(r.item !== undefined ? { item: r.item } : {}), round: r.round,
     inputs: Object.fromEntries(Object.entries(run.inputs).filter(([k]) => flow.inputs[k].kind === "choice" || flow.inputs[k].kind === "choices" || flow.inputs[k].kind === "text")),
-    reads: Object.fromEntries(Object.entries(io.reads).map(([k, v]) => [k, deep(v)])),
+    reads: Object.fromEntries(Object.entries(io.reads).map(([k, v]) => [k, Object.hasOwn(flow.inputs, k) ? v : deep(v)])),
     writes: Object.fromEntries(Object.entries(io.writes).map(([k, v]) => [k, abs(v)])),
     comments: r.comments,
     ...(Object.keys(left).length ? { left } : {}),
@@ -502,6 +541,10 @@ export function agentMessage(flow: Flow, run: Run, key: string, dir: string, bri
   if (Object.keys(io.writes).length) lines.push("", "Write your results as files in these folders (create them):", ...Object.entries(io.writes).map(([k, v]) => `- ${k}: ${v}`));
   if (io.left) lines.push("", "Left out, because one of their steps failed (go on without them, and say so):", ...Object.entries(io.left).map(([i, why]) => `- ${i}: ${why}`));
   if (r.comments.length) lines.push("", "This step is done again. What was said about the earlier rounds:", ...r.comments.map(c => `- round ${c.round}, ${c.from}: ${c.text}`));
+  // A step that judges the same work again is told what it asked: it looks at that first, and does not ask by instalments.
+  const judged = s.verdict && stepOf(flow, s.verdict.back);
+  const asked = judged ? (run.steps[keyOf(judged.id, judged.each ? r.item : undefined)]?.comments ?? []).filter(c => c.from === key) : [];
+  if (asked.length) lines.push("", "This work was done again. What this step asked in the earlier rounds:", ...asked.map(c => `- round ${c.round}: ${c.text}`));
   lines.push("", s.verdict
     ? 'End your answer with one line of JSON: {"verdict":"yes"} when the work is right, or {"verdict":"no","comment":"what to change"}.'
     : 'End your answer with one line of JSON: {"note":"a few words on what you did"}.');

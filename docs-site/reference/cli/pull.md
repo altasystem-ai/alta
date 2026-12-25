@@ -73,7 +73,7 @@ alta pull <id>[@<version>] [--repo <name>] [--json]
 alta pull reading-log
 ```
 
-<p class="alta-api-caption is-note">Reaches the repository's address (the only commands that use the network): it prints what it fetched and checked.</p>
+<p class="alta-api-caption is-note">Reaches the repository's address: it prints what it fetched and checked.</p>
 
 <p class="alta-api-caption">One version of one repository</p>
 
@@ -81,7 +81,7 @@ alta pull reading-log
 alta pull reading-log@0.2.0 --repo community
 ```
 
-<p class="alta-api-caption is-note">Reaches the repository's address (the only commands that use the network): it prints what it fetched and checked.</p>
+<p class="alta-api-caption is-note">Reaches the repository's address: it prints what it fetched and checked.</p>
 
 </template>
 </ToolTabs>

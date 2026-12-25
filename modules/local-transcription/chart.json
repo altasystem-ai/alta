@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "local-transcription",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "displayName": {
     "en": "Local transcription",
     "fr": "Transcription locale"
@@ -162,6 +162,10 @@
       "why": {
         "en": "Voice notes become text on this machine: nothing said leaves it.",
         "fr": "Les messages vocaux deviennent du texte sur cette machine : rien de ce qui est dit n'en sort."
+      },
+      "changes": {
+        "en": "The voice model can be downloaded ahead of the install, and is never downloaded twice at the same time: a second install says how far the first one is.",
+        "fr": "Le modèle de voix peut se télécharger avant l'installation, et jamais deux fois en même temps : une deuxième installation dit où en est la première."
       },
       "connects": {
         "kind": "machine"

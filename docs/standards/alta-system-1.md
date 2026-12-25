@@ -193,7 +193,7 @@ compared):
 | Kind | Wanted | Compared | `wanted`, `seen` |
 |---|---|---|---|
 | `agent` | each agent of the chart whose `when` holds, and the main agent (`main`) of a `system` chart | present; its owner label names this chart and this revision | `true`, `false` when missing |
-| `skill` | each skill of the chart, by its id (its `slug`, or the `name` of a `@scope/name` ref) | present: a skill an agent's entry lists (`agents[].skills`, RFC 0027) among the skills of each such agent whose `when` holds (the runtime's entries with that `agent`, by its runtime name), any other among the main agent's (entries with no `agent`); its version, when the chart pins one | the two versions when they differ |
+| `skill` | each skill of the chart, by its id (its `slug`, or the `name` of a `@scope/name` ref) | present: a skill an agent's entry lists (`agents[].skills`, RFC 0027) among the skills of each such agent whose `when` holds (the runtime's entries with that `agent`, by its runtime name; for the main agent, those with no `agent` too), any other among the main agent's (entries with no `agent`); its version, when the chart pins one | the two versions when they differ |
 | `automation` | each automation of the chart whose `when` holds | present; `on` or `off`: `on` only when a part of the chart turns it on (`automation.enable`) and that part ran; in a project instance, or for the main agent, present only when such a part is wanted (alta-chart-extensions-0.2 §3b, §9) | always its `on` or `off` |
 | `connection` | each need of the chart | the release has a binding for it | `true`, `false` when missing |
 | `proof part/<id>` | each part with a `proof` list | its `check` (section 2 above) | none |
@@ -373,7 +373,8 @@ How the server builds them:
   `from: "owner"`, used by none: it was signed in from System.
 - **A channel bound by none whose account the machine holds** (the proof of the sign-in that connects it, read once
   for the machine, `channelHeld`): `connected`, `from: "owner"`, used by none: it is there, no agent
-  talks on it yet.
+  talks on it yet. Its `health` and `reason` are those of its proof, which the installed system chart carries
+  (`need-<id>`, [alta-chart-0.1](alta-chart-0.1.md) §13): a channel that stopped is `degraded`, never only `connected`.
 - **A channel whose bot answers with nobody paired on it** (the sign-in that connects it passes and its pairing fails,
   as last read, `channelToPair`): `waits: "pairing"`, bound or not. A pairing that could not be read says nothing.
 - **A provider that is the absence of a service** (`none`: the memory's own order) is never listed. One that works beside

@@ -218,7 +218,6 @@ export const EXECUTORS = [
   { id: "model.pull", file: "model-pull.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, ahead: true, lock: { only: "model" }, lot: "C", undo: "none", progress: true, job: true, repair: "auto", installs: { pkg: "ollama" },
     args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
   { id: "signin.refresh", file: "signin-refresh.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, lot: "C", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOLS } },
-  // No real command verified yet: in the list, its file comes when one is.
   { id: "channel.reconnect", file: "channel-reconnect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "C", undo: "none", repair: "auto", args: { channel: CHANNELS } },
   { id: "runtime.recover", file: "runtime-recover.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
   { id: "instructions.restore", file: "instructions-restore.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },

@@ -46,7 +46,7 @@ import { tellShell } from "./charts/going.mjs";
 import { startUpdates } from "./lib/updater.mjs";
 import { writeHandshake } from "./lib/handshake.mjs";
 import { DEFAULT_SPACE } from "./spaces/paths.mjs";
-import { ensureKnowledge, onBlockChange, openSpace, waitingBlockSources, writeThreadResult } from "./knowledge/store.mjs";
+import { ensureKnowledge, onBlockChange, openSpace, purgeRemoved, waitingBlockSources, writeThreadResult } from "./knowledge/store.mjs";
 import { resume as resumeMeaning } from "./knowledge/meaning.mjs";
 import { listSpaces } from "./spaces/paths.mjs";
 
@@ -193,7 +193,10 @@ function listening() {
     threads.resume();
     // The documents a stopped server had not yet sent to a space's search by meaning are sent now.
     resumeMeaning(listSpaces().map(s => s.id));
-    setInterval(() => threads.sweep(), 24 * 3600 * 1000).unref();
+    // What was removed from a space's knowledge more than 30 days ago goes, now and once a day.
+    const purge = () => { for (const s of listSpaces()) { try { purgeRemoved(openSpace(s.id)); } catch (e) { console.error(`the removed documents of the space ${s.id} were not cleaned: ${e.message}`); } } };
+    purge();
+    setInterval(() => { threads.sweep(); purge(); }, 24 * 3600 * 1000).unref();
   }
   console.log(CAPS.ask ? "This server may send words typed in its pages to the agents (--allow-ask)." : "This server sends nothing to the agents (start it with --allow-ask to allow it).");
   const others = Object.entries(CAPS).filter(([k, v]) => v && k !== "ask").map(([k]) => k);

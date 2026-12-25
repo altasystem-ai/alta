@@ -6,11 +6,12 @@
 //   adb -s <serial> push <file> /sdcard/Movies/Alta/<name>
 //   adb -s <serial> shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/Alta/<name>
 //
-// The file: an absolute path in the owner's home, outside a hidden folder, a video or a picture, 4 GB at most. Undo:
+// The file: a path in the owner's home (`~/…`), outside a hidden folder, a video or a picture, 4 GB at most. Undo:
 // `adb -s <serial> shell rm -f /sdcard/Movies/Alta/<name>`.
 
 import { realpathSync } from "node:fs";
 import { isAbsolute, relative, sep } from "node:path";
+import { argsProblems, resolvePath } from "./args.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { PH, devices, phoneFiles, pushFiles, removeFiles, serialOf } from "../phones/adb.mjs";
 
@@ -20,7 +21,7 @@ const MB = n => `${Math.max(1, Math.round(n / 1e6))} MB`;
 /** The file, checked: in the home, not in a hidden folder. Returns its real path, or a problem. */
 function fileOf(path) {
   let real;
-  try { real = realpathSync(path); } catch { return { problem: "the file does not exist" }; }
+  try { real = realpathSync(resolvePath(path)); } catch { return { problem: "the file does not exist" }; }
   let home;
   try { home = realpathSync(HOME); } catch { home = HOME; }
   const rel = relative(home, real);
@@ -48,10 +49,8 @@ async function target(a) {
 export default {
   id: "phone.push",
   validate(a) {
-    const p = Object.keys(a ?? {}).filter(k => k !== "phone" && k !== "file").map(k => `unknown argument ${k}`);
-    if (typeof a?.phone !== "string" || !PH.PHONE_NODE.test(a.phone)) p.push("phone: the runtime's id or name of the phone");
-    if (typeof a?.file !== "string" || !isAbsolute(a.file)) p.push("file: an absolute path");
-    else if (!PH.PHONE_FILE_EXT.test(a.file)) p.push("file: a video or a picture (mp4, mov, m4v, webm, jpg, jpeg, png, webp)");
+    const p = argsProblems("phone.push", a);
+    if (typeof a?.file === "string" && !PH.PHONE_FILE_EXT.test(a.file)) p.push("file: a video or a picture (mp4, mov, m4v, webm, jpg, jpeg, png, webp)");
     return p;
   },
   probe: target,

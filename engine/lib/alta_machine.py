@@ -27,6 +27,7 @@ import os
 import re
 import select
 import shutil
+import socket
 import signal
 import subprocess
 import sys
@@ -283,6 +284,18 @@ def shell(script, out_stream, timeout=None, stdin=None):
         return 1
 
 
+def install_script(script, o):
+    """shell() for an installer that downloads, tried again when it fails. rc of the last try."""
+    return P.tried_again(lambda: shell(script, o.stream), lambda rc: rc == 0, o.say)
+
+
+def install_pkg(name, o, **how):
+    """P.pkg_install, tried again when it fails: (ok, rc). Not when trying again changes nothing: 2 (not packaged here),
+    124 (stopped after its time), 127 (no package manager)."""
+    ok, rc = P.tried_again(lambda: P.pkg_install(name, **how), lambda r: r[0] or r[1] in (2, 124, 127), o.say)
+    return ok or (rc != 2 and P.pkg_installed(name, cask=bool(how.get("cask")))), rc
+
+
 def append_log_run(argv, log, stdin=None, env_=None, timeout=None):
     """Run argv with stdout and stderr appended to the install log (>>"$LOG")."""
     try:
@@ -494,13 +507,13 @@ def h3_packages(m):
             o.diff(P.pkg_hint(f))
         else:
             o.say(f"downloading the command line tools: {100 * i // len(tools)}%")
-            done, rc = P.pkg_install(f)
+            done, rc = install_pkg(f, o)
             if done:
                 o.ok(f"{f} (installed)")
             elif rc == 2:   # Linux: not packaged by the distribution
                 o.warn(f"{f} is not packaged here: {P.pkg_hint(f)}")
             else:
-                o.warn(f"{P.pkg_hint(f)} failed")
+                o.fail(f"{P.pkg_hint(f)} failed. Run this step again")   # the others go on, the part is not done
 
 
 def h4_apps(m):
@@ -578,10 +591,11 @@ def r1_bun_gbrain(m):
         o.ok("bun " + run([bun, "--version"], timeout=30)[1].strip())
     elif not m.writes:
         o.diff("install bun for this user (bun.sh)")
-    elif shell("curl -fsSL https://bun.sh/install | bash >/dev/null", o.stream) == 0:
+    elif install_script("curl -fsSL https://bun.sh/install | bash >/dev/null", o) == 0 and os.access(bun, os.X_OK):
         o.ok("bun installed")
     else:
-        o.warn("bun install failed")
+        o.fail("bun did not install: the memory's program needs it. Check the network, then run this step again")
+        return "fail"
     path_prepend(os.path.join(HOME, ".local", "bin"), os.path.join(HOME, ".bun", "bin"))
     # G3: the gbrain install step, pinned to the stable branch. alta-bootstrap S3 then runs one shared
     # `gbrain serve --http` (G1); model names come from the gbrain config, not from script defaults (G2).
@@ -590,12 +604,17 @@ def r1_bun_gbrain(m):
     elif not m.writes:
         o.diff("install gbrain (bun add -g github:garrytan/gbrain#stable)")
     else:
-        try:
-            rc = subprocess.run([which("bun") or bun, "add", "-g", "github:garrytan/gbrain#stable"],
-                                stdin=subprocess.DEVNULL, stdout=o.stream, stderr=subprocess.STDOUT).returncode
-        except OSError:
-            rc = 1
-        o.ok("gbrain installed") if rc == 0 else o.warn("gbrain install failed")
+        def add():
+            try:
+                return subprocess.run([which("bun") or bun, "add", "-g", "github:garrytan/gbrain#stable"],
+                                      stdin=subprocess.DEVNULL, stdout=o.stream, stderr=subprocess.STDOUT).returncode
+            except OSError:
+                return 1
+        rc = P.tried_again(add, lambda rc: rc == 0, o.say)
+        if rc != 0 or not which("gbrain"):
+            o.fail("the memory's program (gbrain) did not install. Check the network, then run this step again")
+            return "fail"
+        o.ok("gbrain installed")
 
 
 # ------------------------------------------------------------------ R2 your Daemon's model
@@ -625,8 +644,8 @@ def local_model_start(m):
     m.local_model = env("ALTA_LOCAL_MODEL") or local_model_for_ram()
     # Its program comes with the mind: the other packages (H3, part tools) are installed after the first agent answers.
     if not P.pkg_installed("ollama"):
-        done, _ = P.pkg_install("ollama")
-        m.out.ok("ollama (installed)") if done else m.out.warn(f"{P.pkg_hint('ollama')} failed")
+        done, _ = install_pkg("ollama", m.out)
+        m.out.ok("ollama (installed)") if done else m.out.fail(f"{P.pkg_hint('ollama')} failed. Run this step again")
     ok, detail = OL.ensure_serve(wait=False, say=m.out.say)
     if not ok:
         m.out.warn(f"Ollama could not be set up as a service: {detail}")
@@ -746,10 +765,11 @@ def r3_claude_code(m):
         o.ok(run([local, "--version"], timeout=30)[1].strip())
     elif not m.writes:
         o.diff("install Claude Code (claude.ai/install.sh)")
-    elif shell("curl -fsSL https://claude.ai/install.sh | bash", o.stream) == 0:
+    elif install_script("curl -fsSL https://claude.ai/install.sh | bash", o) == 0:
         o.ok("claude installed")
     else:
-        o.warn("Claude Code install failed")
+        o.fail("Claude Code did not install. Check the network, then run this step again")
+        return "fail"
     m.claude = local if os.access(local, os.X_OK) else (which("claude") or "")
 
 
@@ -1124,7 +1144,7 @@ def r6_openclaw_cli(m):
         return
     before = npm_cache_bytes()
     code = with_percent(o, "OpenClaw", lambda: 100 * (npm_cache_bytes() - before) / OC_CLI_BYTES,
-                        lambda: shell(OC_CLI_INSTALL, o.stream))
+                        lambda: install_script(OC_CLI_INSTALL, o))
     if oc_find():
         o.ok("installed: " + oc_version())
     else:
@@ -1211,37 +1231,44 @@ LOCAL_DENY = ["apply_patch", "ask_user", "github_read", "github_search", "opencl
 # How long the model stays in memory after an answer. Ollama keeps what the model has read as long as it is loaded; the
 # service's own 2 minutes (engine/scripts/brain) made it read everything again at almost every question.
 LOCAL_KEEP = "1h"
+# How long OpenClaw waits for the next words of the model, in seconds. Its own 5 minutes cut a slow answer while the model
+# still read the question, then asked everything again; the summary of a long conversation had 3 (VM of 16 GB, 2026-12-25).
+LOCAL_WAIT = 1800
 
 
 def oc_local_profile(m):
     """OpenClaw's settings for a model of this computer, each only when unset: the tools it does without
-    (`tools.byProvider.ollama`, which touches no other provider) and how long it stays loaded (the `keep_alive` of its
-    requests). Docs: gateway/config-tools/tool-policy, providers/ollama/recipes."""
+    (`tools.byProvider.ollama`, which touches no other provider), how long it stays loaded (the `keep_alive` of its
+    requests), and how long its answers and the summaries of a conversation are waited for. Docs:
+    gateway/config-tools/tool-policy, providers/ollama/recipes, gateway/local-models, concepts/agent-loop (timeouts)."""
     ref = oc_default_model()
     if not m.writes or not ref.startswith("ollama/"):
         return
     done = []
-    for path, value in (("tools.byProvider.ollama", {"deny": LOCAL_DENY}), (f'agents.defaults.models["{ref}"].params.keep_alive', LOCAL_KEEP)):
+    for path, value in (("tools.byProvider.ollama", {"deny": LOCAL_DENY}), (f'agents.defaults.models["{ref}"].params.keep_alive', LOCAL_KEEP),
+                        ("models.providers.ollama.timeoutSeconds", LOCAL_WAIT), ("agents.defaults.compaction.timeoutSeconds", LOCAL_WAIT)):
         rc, out, _ = run(["openclaw", "config", "get", path], timeout=60)
         if rc == 0 and out.strip():
             continue
         done.append(append_log_run(["openclaw", "config", "set", path, json.dumps(value, separators=(",", ":")), "--strict-json"],
                                    m.log, timeout=60) == 0)
     if done and all(done):
-        m.out.ok("OpenClaw set for a model of this computer: fewer tools to read, and it stays loaded between questions")
+        m.out.ok("OpenClaw set for a model of this computer: fewer tools to read, it stays loaded between questions, and a slow answer is waited for")
     elif done:
         m.out.warn("OpenClaw did not accept the settings of a model of this computer: its first answers take longer")
 
 
 # What the main agent reads before its first answer, in tokens: OpenClaw's own words, the engine's blocks, the tools left
-# by LOCAL_DENY (47,000 characters). And the longest a first answer may take before the person is told.
-LOCAL_READS, LOCAL_WRITES, LOCAL_SLOW_S = 12000, 80, 180
+# by LOCAL_DENY (47,000 characters), then the first words of a conversation. And the longest a first answer may take before the person is told.
+LOCAL_READS, LOCAL_WRITES, LOCAL_SLOW_S = 14000, 80, 180
 
 
 def local_speed(m):
     """A model of this computer answers the test question, which is short, long before it can answer as the agent: its
     speed is measured, and a computer too slow for it is said, for the person to choose (VM of 16 GB, 2026-12-24: 7 to
-    19 tokens a second, no answer in 5 minutes, and the install said it was ready). ALTA_LOCAL_SLOW=keep: chosen."""
+    19 tokens a second, no answer in 5 minutes, and the install said it was ready). The estimate stays in the log: past
+    LOCAL_SLOW_S it is no promise, since a conversation only gets longer (said 6 min, the first answer took 28, and the
+    next never came, 2026-12-25). ALTA_LOCAL_SLOW=keep: chosen."""
     ref = oc_default_model()
     if not ref.startswith("ollama/"):
         return
@@ -1258,7 +1285,7 @@ def local_speed(m):
     elif env("ALTA_LOCAL_SLOW") == "keep":
         m.out.warn(f"{said} (kept, as chosen)")
     else:
-        m.out.need("local_slow", f"this computer is slow for this model: {said}", minutes=minutes,
+        m.out.need("local_slow", f"this computer is slow for this model: {said}",
                    answer="alta-step mind apply --model claude|codex, or --model local --slow keep")
         m.out.warn(f"this computer is slow for this model: {said}")
 
@@ -1491,6 +1518,7 @@ def r10_inference(m):
         return
     if m.model == "local":
         oc_local_profile(m)
+        o.say("asking the local model a test question")
     for attempt in (1, 2):
         if oc_answers(m):
             o.ok("the model answers")
@@ -1820,7 +1848,7 @@ def install_cask(m, cask, share=(0, 1)):
         o.diff(P.pkg_hint(cask, cask=True))
         return
     secs = int(env("CASK_TIMEOUT", "900"))
-    ok, rc = with_percent(o, cask, P.cask_download(cask), lambda: P.pkg_install(cask, cask=True, timeout=secs), share)
+    ok, rc = with_percent(o, cask, P.cask_download(cask), lambda: install_pkg(cask, o, cask=True, timeout=secs), share)
     if ok:
         o.ok(f"{cask} (installed)")
     elif rc == 2:
@@ -1840,13 +1868,33 @@ def r13_onepassword(m):
 
 
 # ------------------------------------------------------------------ the machine phase inside plan / apply / check
+def memory_answers(m):
+    """The memory's server takes a connection on 127.0.0.1:3131, waited for (ALTA_GBRAIN_WAIT seconds, 60): loaded is not
+    enough, a server that stops as it starts is loaded too. False after a FAIL. A container runs it later."""
+    if getattr(P, "CONTAINER", False):
+        return True
+    end = time.time() + float(env("ALTA_GBRAIN_WAIT", "60") or 60)
+    while True:
+        try:
+            socket.create_connection(("127.0.0.1", 3131), timeout=3).close()
+            return True
+        except OSError:
+            if time.time() >= end:
+                m.out.fail("the memory's server does not answer on 127.0.0.1:3131: run this step again")
+                return False
+            time.sleep(1)
+
+
 def g1_memory_gateway(m):
-    """G1 (part memory): gbrain in the runtime. plan/check read `mcp.servers.gbrain`; apply runs gbrain_into_gateway."""
+    """G1 (part memory): gbrain in the runtime. plan/check read `mcp.servers.gbrain`; apply runs gbrain_into_gateway, once
+    the memory's server answers."""
     m.out.step("G1")
+    if m.writes and not memory_answers(m):
+        return "fail"
     if RT.current() == "hermes":
         return g1_memory_hermes(m)
     if not which("openclaw"):
-        m.out.diff("OpenClaw is not installed yet (part machine)") if not m.writes else m.out.warn("OpenClaw is not installed yet")
+        m.out.diff("OpenClaw is not installed yet (part machine)") if not m.writes else m.out.fail("OpenClaw is not installed yet")
         return
     if oc(["config", "get", "mcp.servers.gbrain"])[0] == 0:
         m.out.ok("mcp.servers.gbrain is set: your agents reach your memory")
@@ -1868,7 +1916,7 @@ def g1_memory_hermes(m):
     o = m.out
     rc = hermes(["config", "get", "mcp_servers.gbrain"])[0]
     if rc == 127:
-        o.diff("Hermes is not installed yet") if not m.writes else o.warn("Hermes is not installed yet")
+        o.diff("Hermes is not installed yet") if not m.writes else o.fail("Hermes is not installed yet")
         return
     if rc == 0:
         o.ok("mcp_servers.gbrain is set: the agent reaches its memory")
@@ -1881,7 +1929,7 @@ def g1_memory_hermes(m):
     entry = json.loads(GBRAIN_MCP_ENTRY)
     entry.pop("transport")
     if hermes(["config", "set", "mcp_servers.gbrain", json.dumps(entry)])[0] != 0:
-        o.warn("could not connect the memory to Hermes: run this command again")
+        o.fail("could not connect the memory to Hermes: run this step again")
         return
     o.ok(f"the agent reaches its memory (gbrain, on {P.HERE} only), within a minute")
 
@@ -1958,10 +2006,10 @@ def gbrain_token(o, client):
     the output."""
     gb = which("gbrain")
     if not gb:
-        o.warn("your memory (gbrain) is not installed yet: run this command again")
+        o.fail("your memory (gbrain) is not installed yet: run this step again")
         return False
     if not P.service_status("ai.altasystem.gbrain-mcp"):
-        o.warn("your memory's server is not running yet: run this command again")
+        o.fail("your memory's server is not running yet: run this step again")
         return False
     envf = RT.runtime_path(".env")
     try:
@@ -1969,14 +2017,14 @@ def gbrain_token(o, client):
     except FileNotFoundError:
         old = []
     except (OSError, UnicodeDecodeError):   # never written over: it holds the runtime's other keys
-        o.warn(f"could not read {RT.runtime_home(tilde=True)}/.env, so your memory is not connected: check who owns that file, "
+        o.fail(f"could not read {RT.runtime_home(tilde=True)}/.env, so your memory is not connected: check who owns that file, "
                "then run this command again")
         return False
     if not any(l.startswith("GBRAIN_MCP_BEARER=gbrain_") for l in old):
         _, out, _ = run([gb, "auth", "create", client, "--scopes", "read,write"], timeout=60)
         tok = next((l.strip() for l in out.splitlines() if re.fullmatch(r"\s*gbrain_[A-Za-z0-9_-]+\s*", l)), "")
         if not re.fullmatch(r"gbrain_[A-Za-z0-9_-]{16,}", tok):
-            o.warn("could not give your agents access to your memory: ask your Daemon (gbrain-local, shared serve)")
+            o.fail("could not give your agents access to your memory: ask your Daemon (gbrain-local, shared serve)")
             return False
         new = [l for l in old if not l.startswith("GBRAIN_MCP_BEARER=")] + ["GBRAIN_MCP_BEARER=" + tok]
         os.makedirs(os.path.dirname(envf), exist_ok=True)
@@ -2004,7 +2052,7 @@ def gbrain_into_gateway(m):
     if not gbrain_token(o, "openclaw-gateway"):
         return
     if oc(["config", "set", "mcp.servers.gbrain", GBRAIN_MCP_ENTRY, "--strict-json"])[0] != 0:
-        o.warn("could not connect your memory to OpenClaw: ask your Daemon (gbrain-local, shared serve)")
+        o.fail("could not connect your memory to OpenClaw: ask your Daemon (gbrain-local, shared serve)")
         return
     oc(["gateway", "restart"], timeout=120)
     o.ok(f"your agents reach your memory (gbrain, on {P.HERE} only)")

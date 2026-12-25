@@ -1,6 +1,6 @@
 # memory-wiki: years of conversations, notes and recordings, kept as a wiki
 
-An agent chart (`kind: "agent"`, installed once per space): one agent, `archivist`, and three flows that turn what a
+An agent chart (`kind: "agent"`, installed once per space): one agent, `archivist`, and five flows that turn what a
 person kept over the years (ChatGPT and Claude exports, notes, photos of handwritten pages, voice recordings, videos)
 into a memory with two parts: `raw/`, where every source is kept once, as it came, with its day; and `wiki/`, one page
 per idea, project, person, experience and book, that tells how it changed over time, each moment with its date and a
@@ -35,6 +35,35 @@ read:
 | `flows/transcribe-elevenlabs/` | started by a person who has an ElevenLabs key, before an import of the same folder: the recordings and videos are archived and put into words by ElevenLabs, each voice told apart. A flow of its own because a flow's secret is asked when a run starts: the import needs none |
 | `flows/compare-transcripts/` | started by a person with a few recordings (the Plaud account's transcripts of the same recordings are read when Plaud is connected; transcripts made elsewhere can be given too): each engine writes its text, and the agent marks them (words, names, voices told apart, times) and says which one to use for one voice and for several |
 | `flows/follow-sources/` | starts every hour (on Inngest), or by a person who chooses the sources to follow: the recordings of the Plaud account, the sessions of Claude Code on this machine; the inbox folder is always followed. What is new is written as a note in `inbox/` (`inbox/plaud/`, `inbox/claude-code/`) and the event `chart.memory-wiki.sources.arrived` starts `import-sources` on the inbox. Nothing is taken twice (`state/follow.json`). |
+
+## Who said what
+
+A reading keeps, for each source, what is affirmed in it (`state/claims/<id>.json`, `memory-wiki.claims/1`): one
+sentence each, with who says it (`owner`, `person`, `assistant`, `unknown`), whether it is `stated` or `interpreted`,
+the exact words, and where they are in the source. The scripts decide, not the agent:
+
+- A claim is `stated` only when its quote is found word for word in one turn of the source; whose turn it is says who
+  speaks. A quote found nowhere makes the claim an interpretation.
+- What is interpreted is the reader's (`assistant`), whoever it is about: a decision, a commitment or a preference is
+  the owner's only in the owner's own quoted words. What an AI proposed is the owner's only with the owner's words of
+  agreement (`accepts`).
+- In a recording a voice is the owner's only when `state/voices.json` says so: `{ "<source id>": { "owner": "<voice>" } }`
+  for one recording, `{ "*": { "owner": ["<name>"] } }` for a name the owner gave their own voice. It is never guessed.
+- A note is the owner's words only when the import is told the owner wrote every note of the folder (the input
+  `notes`); a photo of a handwritten page is. A text an AI wrote is never a source of the owner's words.
+- In a page, "Today" and "How it changed" are marked as written by an AI, and each quote of the path says whose words
+  it is.
+- A long source is read whole, in parts.
+- Coded and tried on the fakes; not yet played on a real machine.
+
+## What is read in a day
+
+Reading uses the model of the agents. The import takes a choice, `daily` (about 6, 20, 60, 100 or 200 hours of
+recordings a day, or no limit), kept for the next runs and for what arrives hour by hour. The characters given to
+the agents are counted by day of the machine (`state/budget.json`); once the limit is reached the other sources wait
+for another day, and a source already started is finished. Only what was read to the end is counted: a reading the model
+refuses (its own limit of use) is taken again at the next run. No limit when never chosen. Coded and tried on the fakes;
+not yet played on a real machine.
 
 ## The page of the memory
 

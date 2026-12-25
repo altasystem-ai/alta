@@ -9,6 +9,7 @@
 import type { SkillAgent, SkillRevisionRow, SkillRow } from "../../../../core/skills/view";
 import { callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
 
+export { agentLabel } from "../../../../core/skills/view";
 export type { SkillAgent, SkillRevisionRow, SkillRow };
 export interface SkillsSource {
   list(space: string): Promise<{ skills: SkillRow[]; agents: SkillAgent[] }>;

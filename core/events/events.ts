@@ -77,7 +77,7 @@ export const EVENTS: Record<string, EventKind> = {
   "agent.failed": { title: { en: "An agent did not do its work", fr: "Un agent n'a pas fait son travail" }, needs: AGENT, may: [...AGENT_MAY, "ms", "error", "again"] },
   "agent.refused": { title: { en: "An agent refused its work", fr: "Un agent a refusé son travail" }, needs: AGENT, may: [...AGENT_MAY, "ms", "reason"] },
   // The engine held a message back: the agent, or its space, reached its cap of messages for the day (alta-activity-0.1 §3).
-  "agent.capped": { title: { en: "A message to an agent was held back by its cap", fr: "Un message à un agent a été retenu par son plafond" }, needs: ["agent", "via", "cap", "over"], may: ["run", "flow", "step", "attempt", "mission", "thread", "chart", "from", "used"] },
+  "agent.capped": { title: { en: "A message to an agent was held back by its cap", fr: "Un message à un agent a été retenu par son plafond" }, needs: ["agent", "via", "cap", "over"], may: ["run", "flow", "step", "item", "attempt", "mission", "thread", "chart", "from", "used"] },
   // What the agents' runtime tells of itself (alta-runtime-0.1 §3.7, RFC 0048), said by the listener (source `runtime`).
   "agent.messaged": { title: { en: "An agent gave another agent work", fr: "Un agent a confié un travail à un autre" }, needs: ["agent", "via", "from"], may: ["chart"] },
   "agent.turn.failed": { title: { en: "An agent could not answer", fr: "Un agent n'a pas pu répondre" }, needs: ["agent", "reason"], may: ["chart", "ms"] },

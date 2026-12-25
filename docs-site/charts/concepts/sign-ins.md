@@ -30,9 +30,9 @@ A part that needs the account waits for it: `"requires": ["signin:github"]`.
 
 | Field | Meaning |
 |---|---|
-| `use` | The action that connects the account. A closed list of six: `signin.cli`, `setup.other-signin`, `channel.connect`, `channel.pair-approve`, `connector.connect`, `tablet.pair` |
+| `use` | The action that connects the account. A closed list of seven: `signin.cli`, `setup.other-signin`, `channel.connect`, `channel.pair-approve`, `connector.connect`, `tablet.pair`, `flow.secret` (a password or a key a script of the chart's flow needs) |
 | `args` | Its arguments, never a secret. For `signin.cli`: the `tool`, the `flow` and the `hosts` a link may point at |
-| `proof` | The read-only check that shows the account is connected. For `signin.cli`, always `{ "type": "signin", "tool": "<the same tool>" }` |
+| `proof` | The read-only check that shows the account is connected. For `signin.cli`, always `{ "type": "signin", "tool": "<the same tool>" }`; for `flow.secret`, `{ "type": "flow-secret", "name": "<the same name>" }` |
 | `why` | One sentence the owner reads |
 | `optional` | `true` when the chart works without this account |
 | `when` | Asked only for some answers to a question, or some providers of a need |

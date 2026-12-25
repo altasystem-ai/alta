@@ -82,6 +82,56 @@ describe("the day a Plaud recording was made", () => {
   });
 });
 
+describe("the origin of a fact: what a reading claims is checked against the source", () => {
+  it("stated means quoted in a turn of that speaker; the owner is never a voice by guess; a decision is the owner's only in the owner's words", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { keptClaims, turnsOf } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
+    const reader = { model: "m", brief: "extract/2" };
+    const talk = turnsOf("# A talk\n\n## 2024-01-02\n\n**Me:** I think I should stop the newsletter.\n\n**ChatGPT:** You decided to stop the newsletter and to write a book.\n\n**Me:** Yes, do that for the newsletter.\n");
+    expect(talk.map((t: any) => t.speaker)).toEqual(["owner", "assistant", "owner"]);
+    const c = keptClaims("chatgpt-1", talk, [
+      { text: "The owner thinks of stopping the newsletter.", kind: "belief", speaker: "owner", basis: "stated", quote: "I think I should stop the newsletter" },
+      // The assistant's words given as the owner's decision: not found in a turn of the owner.
+      { text: "The owner decided to write a book.", kind: "decision", speaker: "owner", basis: "stated", quote: "You decided to stop the newsletter and to write a book" },
+      { text: "The assistant proposed to stop the newsletter; the owner agreed.", kind: "decision", speaker: "assistant", basis: "stated", quote: "You decided to stop the newsletter", accepts: { quote: "Yes, do that for the newsletter" } },
+      { text: "The owner prefers short texts.", kind: "preference", speaker: "owner", basis: "interpreted" },
+      { text: "An agreement that was never said.", kind: "idea", speaker: "assistant", basis: "interpreted", accepts: { quote: "ok great" } },
+    ], reader);
+    expect(c.map((x: any) => [x.speaker, x.basis, x.at ?? "", !!x.accepts])).toEqual([["owner", "stated", "1", false], ["assistant", "interpreted", "", false], ["assistant", "stated", "2", true], ["assistant", "interpreted", "", false], ["assistant", "interpreted", "", false]]);
+    expect(c[2].accepts).toEqual({ quote: "Yes, do that for the newsletter", at: "3" });
+    expect(c.every((x: any) => /^[0-9a-f]{16}$/.test(x.id) && x.review === "none" && x.reader === reader)).toBe(true);
+    // A recording: a voice is unknown, alone or not, until the memory was told which one is the owner.
+    const rec = "# A walk\n\nA recording of 2024-06-01, 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: I will call the bank on Monday.\n[00:05] Speaker 2: Good idea.\n[00:09] Speaker 2: I would wait.";
+    const said = [{ text: "A call to the bank on Monday.", kind: "commitment", speaker: "owner", basis: "stated", quote: "I will call the bank on Monday" }, { text: "Waiting is advised.", kind: "idea", speaker: "person", person: "Claire", basis: "stated", quote: "Good idea … I would wait" }];
+    expect(keptClaims("note-1", turnsOf(rec), said, reader).map((x: any) => [x.speaker, x.basis, x.voice, x.at])).toEqual([["unknown", "stated", "Speaker 1", "00:00"], ["person", "stated", "Speaker 2", "00:05"]]);
+    expect(keptClaims("note-1", turnsOf(rec, { ownerVoice: [undefined, "Speaker 1"] }), said, reader).map((x: any) => [x.speaker, x.basis])).toEqual([["owner", "stated"], ["person", "stated"]]);
+    // The turn decides: a reader that names the owner's voice as another person is corrected.
+    expect(keptClaims("note-1", turnsOf(rec, { ownerVoice: "Speaker 2" }), said, reader).map((x: any) => [x.speaker, x.basis])).toEqual([["unknown", "stated"], ["owner", "stated"]]);
+    // A note is the owner's turn only when the memory was told the owner wrote it: an AI may have written a text.
+    expect(keptClaims("note-2", turnsOf("I stop coffee in March."), [{ text: "No more coffee from March.", kind: "decision", speaker: "owner", basis: "stated", quote: "I stop coffee in March" }], reader)[0]).toMatchObject({ speaker: "unknown", basis: "stated" });
+    expect(keptClaims("note-2", turnsOf("I stop coffee in March.", { author: "owner" }), [{ text: "No more coffee from March.", kind: "decision", speaker: "owner", basis: "stated", quote: "I stop coffee in March" }], reader)[0]).toMatchObject({ speaker: "owner", basis: "stated", kind: "decision" });
+  });
+});
+
+describe("what is read in a day", () => {
+  it("a day's count is kept, the choice of a run is kept for the next ones, and nothing is left once the limit is reached", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { budget, spend, DAILY } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-budget-"));
+    expect(budget(home, {})).toMatchObject({ choice: "none", spent: 0, left: Infinity });
+    expect(budget(home, { inputs: { daily: "h6" } })).toMatchObject({ choice: "h6", limit: DAILY["h6"], spent: 0, left: DAILY["h6"] });
+    spend(home, 100_000);
+    // The next run names nothing: the choice kept applies, and today's count goes on.
+    expect(budget(home, {})).toMatchObject({ choice: "h6", spent: 100_000, left: 50_000 });
+    spend(home, 90_000);
+    expect(budget(home, {}).left).toBe(0);
+    // Another day starts from nothing.
+    writeFileSync(join(home, "state/budget.json"), JSON.stringify({ day: "2000-01-01", chars: 999_999_999 }));
+    expect(budget(home, { inputs: { daily: "nonsense" } })).toMatchObject({ choice: "h6", spent: 0 });
+    rmSync(home, { recursive: true, force: true });
+  });
+});
+
 describe("the guard rails", () => {
   const c = chart();
   it("the agent reads and writes files, and nothing else", () => {
@@ -445,7 +495,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const r = play("import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots, extracted } });
     expect(r.code, r.last + r.err).toBe(0);
     // A quote that is not in its source is not shown as the owner's words: only one source says "my method".
-    expect(r.note).toBe("7 sources read, 1 readings refused, 3 quotes not in their source left out, 5 new names");
+    expect(r.note).toBe("7 sources read, 1 readings refused, 3 quotes not in their source left out, 0 claims kept with their origin, 5 new names");
     expect(records().flatMap(s => json(join(memory, "state/extractions", `${s.id}.json`)).mentions).filter((m: any) => m.quote).map((m: any) => m.said)).toEqual(["Said on 2023-03-12."]);
     const names = json(join(r.out.mentions, "names.json"));
     expect(names.names.map((n: any) => [n.name, n.kind, n.count])).toEqual([["Elan OS", "idea", 4], ["Back pain", "idea", 3], ["The book", "book", 2], ["Marc", "person", 1], ["Marc D.", "person", 1]].sort((a: any, b: any) => b[2] - a[2] || norm(a[0]).localeCompare(norm(b[0]))));
@@ -485,7 +535,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(r.code, r.last + r.err).toBe(0);
     expect(r.note).toBe("2 pages, 1 syntheses written");
     const page = readFileSync(join(memory, "wiki/ideas/back-pain.md"), "utf8");
-    expect(page).toMatch(/^---\ntitle: "Back pain"\ntype: "idea"\nfirst: "2022-11-09"\nlast: "2023-08-16"\nmoments: 3\n---\n\n# Back pain\n\nThe pain in the back, and how it stopped\.\n\n## Today\n\nThe pain stopped\.\n\n## How it changed\n/);
+    expect(page).toMatch(/^---\ntitle: "Back pain"\ntype: "idea"\nfirst: "2022-11-09"\nlast: "2023-08-16"\nmoments: 3\n---\n\n# Back pain\n\nThe pain in the back, and how it stopped\.\n\n## Today\n\n\*Written by an AI from the path below\. Only the quotes of the path are words that were said\.\*\n\nThe pain stopped\.\n\n## How it changed\n/);
     expect(page).toContain("### 2022-11-09\n\nHold on through the day.\n\n[Photo of a note, ");
     expect(page).toContain("**What changes.** The pain is gone for the first time.");
     expect(page).toMatch(/\[Note, 2023-08-14\]\(\.\.\/\.\.\/raw\/note\/2023\/note-[0-9a-f]{10}\.md\)/);
@@ -513,7 +563,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
 
     put(join(work, "agent/syn/back-pain/synthesis.json"), { today: "", changes: [] });
     expect(play("import-sources", "publish.mjs", "publish", { writes: ["published"], reads: { pages, synthesis: { "back-pain": join(work, "agent/syn/back-pain") } } }).note).toBe("2 pages, 0 syntheses written, 1 refused");
-    expect(readFileSync(join(memory, "wiki/ideas/back-pain.md"), "utf8")).toContain("## Today\n\nThe pain stopped.");
+    expect(readFileSync(join(memory, "wiki/ideas/back-pain.md"), "utf8")).toContain("## Today\n\n*Written by an AI from the path below. Only the quotes of the path are words that were said.*\n\nThe pain stopped.");
   });
 
   it("the page of the memory: its script is one a browser reads (no name declared twice, no cut line)", () => {
@@ -623,7 +673,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const id = json(join(l.out.lots, "lot-001/lot.json")).sources[0].id;
     put(join(work, "agent2/lot-001/extract.json"), { sources: [{ id, summary: "Again.", mentions: [{ name: "Elan OS", kind: "project", said: "Still running." }, { name: "Marcus", kind: "person", said: "New." }, { name: "Marco", kind: "person", said: "New." }] }] });
     const g = play("import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots: l.out.lots, extracted: { "lot-001": join(work, "agent2/lot-001") } } });
-    expect(g.note).toBe("1 sources read, 2 new names");
+    expect(g.note).toBe("1 sources read, 0 claims kept with their origin, 2 new names");
     expect(json(join(g.out.mentions, "rules.json")).rules.length).toBe(2);
     put(join(work, "agent2/resolved/resolution.json"), { entities: [], questions: [{ kind: "merge", names: ["Marcus", "Marco"], statement: "« Marcus » and « Marco » are the same person", why: "Close." }] });
     put(join(memory, "state/rules.json"), { schema: "memory-wiki.rules/1", rules: [...json(join(memory, "state/rules.json")).rules, { key: "merge\nmarco\nmarcus", kind: "merge", statement: "s", decision: "yes", at: "2026-01-01T00:00:00Z" }] });
@@ -686,7 +736,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const env = { FLOW_CLAUDE_PROJECTS: projects };
     // Started by the hour before anyone chose: only the inbox is followed, nothing is read elsewhere.
     put(join(home, ".plaud-fake.json"), { recordings: [
-      { file_id: "f_walk", name: "Walk: with/Claire", duration_ms: 125000, created_at_ms: Date.parse("2024-06-01T10:00:00"), file_task_status: 1, items: [{ start_time: 0, end_time: 900, content: "Bonjour Claire.", speaker: "Speaker 1" }, { start_time: 1000, end_time: 1500, content: "Bonjour.", speaker: "Speaker 2" }] },
+      { file_id: "f_walk", name: "Walk: with/Claire", duration_ms: 125000, created_at_ms: Date.parse("2024-06-01T10:00:00"), file_task_status: 1, items: [{ start_time: 0, end_time: 900, content: "Bonjour Claire.", speaker: "Speaker 1" }, { start_time: 1000, end_time: 1500, content: "Bonjour.", speaker: "Claire", original_speaker: "Speaker 2" }] },
       { file_id: "f_old", name: "2023-11-20 09:15:00 No state", duration_ms: 61000, created_at_ms: Date.parse("2024-05-01T10:00:00"), items: [{ start_time: 0, end_time: 900, content: "Un mot.", speaker: "Speaker 1" }] },
       { file_id: "f_busy", name: "Not ready", duration_ms: 60000, created_at_ms: Date.parse("2024-06-02T10:00:00"), file_task_status: 0 },
       { file_id: "f_mute", name: "Silence", duration_ms: 60000, created_at_ms: Date.parse("2024-06-03T10:00:00"), file_task_status: 1, items: [] }] });
@@ -710,7 +760,16 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect([state().plaud.on, state()["claude-code"].on, state().inbox.on]).toEqual([false, false, true]);
     expect(inbox("plaud").concat(inbox("claude-code"))).toEqual([]);
     // A person chooses both: the ready recording and the finished day with enough typed become notes.
-    const chosen = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env, inputs: { sources: ["plaud", "claude-code"] } });
+    // Plaud refuses readings that come too fast: one refused for good is said with Plaud's own words, not the id of the request.
+    put(join(home, ".plaud-fake-refusals"), 9);
+    const refused = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env: { ...env, FLOW_PLAUD_WAIT_MS: "1" }, inputs: { sources: ["plaud"] } });
+    expect(state().plaud.problem).toBe("plaud recordings list failed: [RATE_LIMITED] Rate limit exceeded; retry after 0s.");
+    expect(refused.code).toBe(0);
+    expect(readFileSync(join(home, ".plaud-fake-refusals"), "utf8")).toBe("4");
+    // Refused twice, then answered: the reading waited and went on, nothing is lost.
+    put(join(home, ".plaud-fake-refusals"), 2);
+    const chosen = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env: { ...env, FLOW_PLAUD_WAIT_MS: "1" }, inputs: { sources: ["plaud", "claude-code"] } });
+    expect(readFileSync(join(home, ".plaud-fake-refusals"), "utf8")).toBe("0");
     expect(chosen.code, chosen.last + chosen.err).toBe(0);
     expect(chosen.note).toMatch(/^2 recordings of Plaud, 1 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: /);
     expect(json(join(memory, "state/follow.json")).owed).toBe(true);
@@ -719,7 +778,9 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const walk = readFileSync(join(memory, "inbox/plaud", inbox("plaud")[1]), "utf8");
     // No day in its name: the day it reached the account, kept as unsure (the date of the file, no day in its name).
     expect(statSync(join(memory, "inbox/plaud", inbox("plaud")[1])).mtime.toISOString().slice(0, 10)).toBe("2024-06-01");
-    expect(walk).toContain("# Walk: with/Claire\n\nA recording whose day is not known (it reached the Plaud account on 2024-06-01), 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: Bonjour Claire.\n[00:01] Speaker 2: Bonjour.");
+    expect(walk).toContain("# Walk: with/Claire\n\nA recording whose day is not known (it reached the Plaud account on 2024-06-01), 2 min, 2 voices, put into words by Plaud.\n\nVoices named in Plaud: Claire (Speaker 2).\n\n[00:00] Speaker 1: Bonjour Claire.\n[00:01] Claire: Bonjour.");
+    // A voice alone keeps the label Plaud gives it.
+    expect(readFileSync(join(memory, "inbox/plaud", inbox("plaud")[0]), "utf8")).toContain("[00:00] Speaker 1: Un mot.");
     expect(inbox("claude-code")).toEqual(["2025-02-03 garden 0a1b2c3d.md"]);
     const session = readFileSync(join(memory, "inbox/claude-code/2025-02-03 garden 0a1b2c3d.md"), "utf8");
     expect(session).toContain("**Me:** I want the plan of the garden");
@@ -765,7 +826,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     put(join(home, ".plaud-fake.json"), { recordings: [{ file_id: "f_talk", name: "2024-07-01 talk", duration_ms: 1000, file_task_status: 1, items: [{ start_time: 0, end_time: 800, content: "Oui.", speaker: "Speaker 1" }] }] });
     const viaPlaud = play("compare-transcripts", "samples.mjs", "plaud", { writes: ["plaud"], reads: { samples: [sample] } });
     expect(viaPlaud.note).toBe("plaud: 1 of 1 samples transcribed");
-    expect(readFileSync(join(viaPlaud.out.plaud, "2024-07-01 talk.md"), "utf8")).toBe("[00:00] Oui.\n");
+    expect(readFileSync(join(viaPlaud.out.plaud, "2024-07-01 talk.md"), "utf8")).toBe("[00:00] Speaker 1: Oui.\n");
     const g = play("compare-transcripts", "samples.mjs", "given", { writes: ["given"], reads: { samples: [sample], transcripts: [given] } });
     expect(g.note).toBe("given: 1 of 1 samples transcribed");
     expect(json(join(g.out.given, "results.json")).results).toEqual([{ sample: "2024-07-01 talk", ok: true, characters: 30, voices: 0, seconds: expect.any(Number) }]);

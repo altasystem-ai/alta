@@ -136,6 +136,19 @@ describe("what a run says as it moves", () => {
     expect(emit("custom.test.one", {}).kept).toBe(false);
     expect(existsSync(join(home, "flows/events"))).toBe(false);
   });
+
+  it("a run taken up again that fails again says so again", async () => {
+    const { startRun, begin, settle, retryRun } = await import("../core/flows/run");
+    const { runEvents } = await import("../core/events/run-events");
+    const flow = { schema: "alta.flow/0.1", id: "fails", version: "0.1.0", title: { en: "F" }, inputs: {}, steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh" }] } as any;
+    const at = (h: number) => `2026-12-25T0${h}:00:00.000Z`;
+    const fail = (from: any, h: number) => { const b = begin(flow, from, "a", at(h)); return runEvents(flow, b, settle(flow, b, "a", { ok: false, error: "x" }, at(h))).find(e => e.name === "flow.run.failed")!.id; };
+    const b = begin(flow, startRun(flow, "20261225-fails1", {}, at(0)), "a", at(0));
+    const failed = settle(flow, b, "a", { ok: false, error: "x" }, at(1));
+    const first = runEvents(flow, b, failed).find(e => e.name === "flow.run.failed")!.id;
+    expect(runEvents(flow, b, failed).find(e => e.name === "flow.run.failed")!.id).toBe(first);   // the same move, the same id
+    expect(fail(retryRun(flow, failed), 2)).not.toBe(first);
+  });
 });
 
 describe("the send to Inngest", () => {
@@ -539,6 +552,14 @@ describe("how a flow's starts are paced, and a start at a time (on: quiet, limit
   const home = mkdtempSync(join(tmpdir(), "alta-ev-pace-"));
   const check = (on: unknown) => checkFlow(smallFlow(home, { on: [on] }).flow, { files: ["briefs/draft.md"] }).join("\n");
   const ev = { event: "custom.shop.order", inputs: { topic: { from: "order" } } };
+  it("a schedule that never comes is refused: a field out of its range, a name that is none, a zone that is not", async () => {
+    const { checkFlow } = await import("../core/flows/flow");
+    const of = (schedule: string, tz?: string) => checkFlow({ schema: "alta.flow/0.1", id: "sched", version: "0.1.0", title: { en: "F" }, inputs: {}, on: [{ schedule, ...(tz ? { tz } : {}) }], steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh" }] });
+    for (const ok of ["0 8 * * 1-5", "*/15 0-6 1,15 JAN-MAR MON,fri", "0 0 * * 7"]) expect(of(ok, "Europe/Paris"), ok).toEqual([]);
+    for (const bad of ["99 99 99 99 99", "foo bar * * *", "0 8 * * MOON", "0 24 * * *", "0 JAN * * *"]) expect(of(bad).join(), bad).toMatch(/flow\.on-schedule/);
+    expect(of("0 8 * * *", "Europe/Pariss").join()).toMatch(/flow\.on-schedule/);
+  });
+
   it("the validator: what goes together, and the ranges the engines hold", async () => {
     for (const ok of [
       { ...ev, quiet: "30m" }, { ...ev, quiet: "7d", key: "customer" }, { ...ev, limit: { runs: 10, per: "1h" } },

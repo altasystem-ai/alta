@@ -58,13 +58,14 @@ Lint ne peut pas tout lire : le texte d'un skill peut dire à un agent d'ouvrir 
 
 | Ce que le chart nomme | Effet |
 |---|---|
-| une partie ou une réparation dont l'action contacte le réseau | `cloud` pour une partie, `local-first` pour une réparation ; un service doit couvrir ses hôtes |
+| une partie ou une réparation dont l'action contacte le réseau | en tournant, `cloud` pour une partie, `local-first` pour une réparation ; seulement pour installer, aucun effet sur le niveau ; dans les deux cas, un service doit couvrir ses hôtes |
+| un serveur MCP | `cloud` pour une adresse en ligne ; aucun effet pour un paquet, téléchargé à l'installation ; un service doit couvrir ses hôtes |
 | une connexion dont l'outil contacte le réseau | `cloud` si elle est obligatoire, `local-first` si elle est facultative ; un service doit la couvrir |
 | le modèle d'un agent chez un fournisseur qui n'est pas local | `cloud` (`local-first` pour un modèle de repli) ; un service doit le couvrir |
 | un besoin dont tous les fournisseurs sont en ligne | `cloud` ; un besoin optionnel ne compte pour rien tant qu'il n'est pas lié ; son service est généré |
 | les `sites` d'un besoin de navigateur | `cloud` (`local-first` si le besoin est optionnel) ; un service par site est généré |
 | le canal d'un agent (Telegram, Slack…) | `cloud` ; un service doit couvrir ses hôtes |
-| un outil qui contacte le réseau là où l'agent choisit (`web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`) | au moins `local-first` : le chart ne peut pas être `local` |
+| un outil qui contacte le réseau là où l'agent choisit (`web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`, `phone.act`) | au moins `local-first` : le chart ne peut pas être `local` |
 
 Dans un chart qui écrit `external` ou ses propres étapes, chaque usage du réseau que lint voit doit être couvert par un service de même phase et de mêmes hôtes (<ErrorRef id="external.undeclared" />), et un chart ne peut pas se dire plus local que le plancher (<ErrorRef id="chart.locality-floor" />).
 

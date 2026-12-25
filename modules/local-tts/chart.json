@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "local-tts",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "displayName": {
     "en": "Local speech",
     "fr": "Synthèse vocale locale"

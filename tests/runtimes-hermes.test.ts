@@ -2,7 +2,7 @@
 // every verb called through the dispatcher's call() (its input and its answer cross as JSON). A temporary home,
 // ALTA_SANDBOX=1: the real Hermes is never run, its real installer never downloaded.
 import { createServer } from "node:http";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -414,6 +414,20 @@ describe("bind", () => {
     expect(await call("agent.render", i, "apply")).toEqual({ ok: true });
     expect(cfg().model.default).toBe("claude-sonnet-5-5");
     expect(await call("agent.render", i, "check")).toEqual({ ok: true });
+  });
+  it("a model or a .env that could not be read is not written over: the bind stops and says so", async () => {
+    installed();
+    const claude = { kind: "mind", provider: "claude" }, own = { model: { provider: "anthropic", default: "claude-haiku-5-5" } };
+    writeFileSync(join(HH, "config.yaml"), JSON.stringify(own));
+    for (const k of ["model.provider", "model.default"]) {
+      process.env.FAKE_HERMES_UNREAD = k;
+      try { expect(await call("bind", claude, "apply")).toMatchObject({ ok: false, error: expect.stringContaining("did not answer") }); } finally { delete process.env.FAKE_HERMES_UNREAD; }
+      expect(cfg(HH)).toEqual(own);
+    }
+    // A .env that leads to itself: there, and not readable.
+    symlinkSync(".env", join(HH, ".env"));
+    expect(await call("bind", { kind: "channel", provider: "telegram", primary: true, args: { to: "8734062810" } }, "apply")).toMatchObject({ ok: false, error: expect.stringContaining("could not be read") });
+    expect(lstatSync(join(HH, ".env")).isSymbolicLink()).toBe(true);
   });
   it("the model Hermes is set on wins over the default tier's, of the same maker only, and its change reaches the agent at the next render", async () => {
     installed();

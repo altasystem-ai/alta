@@ -115,12 +115,12 @@ Behind the server's token and exact Host and Origin checks.
 
 | Route | Capability | |
 |---|---|---|
-| `GET /api/agents/drafts?space=<id>` | | the drafts of a space not finished |
+| `GET /api/agents/drafts?space=<id>` | | the drafts of a space not finished: those that hold a kept draft and are not made yet, five at most |
 | `POST /api/agents/drafts { space }` | `ask` | 201, a draft with its session; 409 `NoSessions` when the runtime holds none |
 | `GET /api/agents/drafts/<id>` | | the draft in words: its state, what it holds, the origin of each skill, what was looked for |
 | `POST /api/agents/drafts/<id>/sources` | | §4; 400 `NoFolder` |
 | `POST /api/agents/folder` | | a folder picked in the window of the app; 409 `NoWindow` elsewhere |
-| `POST /api/agents/drafts/<id>/create` | `install` | the chart is made and installed |
+| `POST /api/agents/drafts/<id>/create` | `install` | 202: the chart is made and installed |
 | `POST /api/agents/drafts/<id>/drop` | | the draft goes to the archive |
 
 `silent`: the agent did not answer the opening; `why`: what the runtime said then.

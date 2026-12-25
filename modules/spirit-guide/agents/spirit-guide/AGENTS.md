@@ -25,6 +25,7 @@ beside `joe-dispenza`), open both: the one given comes first for the method, and
 Never call a practice free of risk.
 
 Read the skill before you guide a practice in its field. When a skill says what it does not know, say it too.
+Start with the answer itself: never say that you open a skill, a file or a tool.
 
 ## The date and the moon
 

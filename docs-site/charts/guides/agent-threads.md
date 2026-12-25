@@ -58,7 +58,7 @@ In the member's `chart.json`, `answer` names the lead and `tasks` the work it ta
 }
 ```
 
-A task has a name unique in the chart (`post.draft`), a title in English and French, and its result: `note` (a note of 500 characters) or `files` (files written in the thread's result folder). `tasks` needs `answer`: without it, `alta lint` reports <ErrorRef id="chart.threads" />.
+A task has a name unique in the chart (`post.draft`), a title in English and French, and its result: `note` (a note of 500 characters) or `files` (files written in the thread's result folder). `tasks` needs `answer`: without it, `alta lint` reports <ErrorRef id="chart.threads" />. This agent declares both `open` and `answer`: its `allow` takes `thread.open` and `thread.read` too.
 
 </Step>
 

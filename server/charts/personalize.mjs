@@ -28,6 +28,8 @@ import { runProgram } from "../exec/proc.mjs";
 import { namedSpace, preferencesPathOf } from "../runtimes/render-input.mjs";
 import { isProjectScope } from "../spaces/paths.mjs";
 
+const { sooner } = await core("flows/run.ts");
+
 const PZ = await core("charts/personalize.ts");
 const OUT = await core("charts/output.ts");
 const G = await core("sessions/goal.ts");
@@ -214,8 +216,8 @@ async function look() {
   for (const { id, scope } of instances()) {
     const f = isProjectScope(scope) ? null : find(id, scope), key = keyOf(id, scope), m = marks[key];
     if (!f || running.has(key) || opening.has(key) || m?.ok) continue;
-    // The account was at its limit: asked again once that ends, and that try does not count.
-    if (m?.until && Date.now() < Date.parse(m.until)) continue;
+    // The account was at its limit: asked again before the end it announced, and that try does not count.
+    if (m?.until && Date.now() < Date.parse(m.at) + sooner(Date.parse(m.until) - Date.parse(m.at))) continue;
     if (m && !m.until && (m.tries >= TRIES || Date.now() - Date.parse(m.at) < WAIT_MS * m.tries)) continue;
     if (Object.values(f.c.release.conditions ?? {}).some(x => x?.state === "Running")) continue;
     try {

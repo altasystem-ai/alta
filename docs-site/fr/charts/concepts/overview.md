@@ -142,7 +142,7 @@ flows/review-draft/briefs/notes.md
 
 Au travail :
 
-1. Le writer dit `chart.studio.draft.ready` avec le fichier du brouillon.
+1. Un brouillon est prêt : l'événement `chart.studio.draft.ready` est émis avec le fichier du brouillon, par exemple avec `flows-inngest event emit`.
 2. Le flow `review-draft` démarre : l'editor écrit ses notes, puis le propriétaire les valide. Un non renvoie les notes à l'editor, trois fois au plus.
 3. La validation dit `chart.studio.review.done`. En semaine à 18 h, l'automatisation réveille l'editor pour la relecture du soir.
 

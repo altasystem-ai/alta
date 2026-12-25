@@ -4,7 +4,8 @@
 // space and the chart of the call (tokens.mjs), so no tool takes a space or a chart and no call can name another space.
 //
 //   POST /mcp     one JSON-RPC message (no batch) → its answer as application/json; a notification → 202
-//   GET, DELETE   405: the server sends no stream and keeps no session
+//   GET, DELETE   405: the server sends no stream and keeps no session: a request is answered with or without an
+//                 `initialize` before it, so an agent already connected goes on after a restart or a change of its tools
 //
 // Checks before any message is read: the peer is on the loopback and the Host is the loopback address of the port the
 // server listens on (no other machine, no DNS rebinding), no Origin (a web page never calls it), `Authorization: Bearer
@@ -56,7 +57,7 @@ const words = "The tools of this machine's owner for this agent's chart: say an 
  * `now`: the clock given to the tools.
  */
 export function mcpHandler({ home = HOME, tools = buildTools, now = () => new Date() } = {}) {
-  /** One MCP server per instance, kept while its listed tools stay the same (the legacy handshake lives in it). */
+  /** One MCP server per instance, kept while its listed tools stay the same (its calls run one at a time). */
   const servers = new Map();
   async function serverFor(inst, chart) {
     const all = await tools();
@@ -65,7 +66,7 @@ export function mcpHandler({ home = HOME, tools = buildTools, now = () => new Da
     const had = servers.get(key);
     if (had && had.sig === sig) return had.server;
     const server = createServer({
-      name: "alta", version: "0.1.0", title: "Alta", instructions: words,
+      name: "alta", version: "0.1.0", title: "Alta", instructions: words, stateless: true,
       tools: listed.map(t => ({
         name: t.name, description: t.description, inputSchema: t.inputSchema,
         handler: async args => {

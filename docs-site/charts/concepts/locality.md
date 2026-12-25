@@ -58,13 +58,14 @@ Lint cannot read everything: a skill's text may tell an agent to open any web pa
 
 | What the chart names | Effect |
 |---|---|
-| a part or a repair whose action reaches the network | `cloud` for a part, `local-first` for a repair; a service must cover its hosts |
+| a part or a repair whose action reaches the network | at run time, `cloud` for a part, `local-first` for a repair; only to install, no effect on the level; in both cases a service must cover its hosts |
+| an MCP server | `cloud` for an online address; no effect for a package, downloaded at install; a service must cover its hosts |
 | a sign-in whose tool reaches the network | `cloud` if required, `local-first` if optional; a service must cover it |
 | an agent's model from a provider that is not local | `cloud` (`local-first` for a fallback model); a service must cover it |
 | a need whose providers are all online | `cloud`; an optional need counts for nothing until it is bound; its service is generated |
 | the `sites` of a browser need | `cloud` (`local-first` if the need is optional); a service per site is generated |
 | an agent's channel (Telegram, Slack…) | `cloud`; a service must cover its hosts |
-| a tool that reaches the network wherever the agent chooses (`web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`) | at least `local-first`: the chart cannot be `local` |
+| a tool that reaches the network wherever the agent chooses (`web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`, `phone.act`) | at least `local-first`: the chart cannot be `local` |
 
 In a chart that writes `external` or steps of its own, every network use lint can see must be covered by a service with the same phase and the same hosts (<ErrorRef id="external.undeclared" />), and a chart cannot say it is more local than the floor (<ErrorRef id="chart.locality-floor" />).
 
