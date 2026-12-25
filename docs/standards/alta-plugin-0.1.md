@@ -108,3 +108,19 @@ file of Alta.
 
 What a new version adds is shown again before it is put in place (`pluginWidenings`): a server, another command,
 address, variable or header, something new to ask, a program.
+
+## 8. A plugin installed alone
+
+Code: `chartOfPlugin` (`core/plugins/chart.ts`), `server/lib/plugin-add.mjs`. A plugin is installed as a chart written
+for it, so what holds for a chart (the plan, the proofs, a removal) holds for it:
+
+- of kind `skill`, with one plugin, `plugin`, its files in `plugins/plugin/`; its id is the name of the plugin, or
+  `plugin-<name>` when a chart could not have it;
+- with the versions fixed (§5), and `from` (address, commit, folder, digest) when it comes from a Git address;
+- with no agent: its skills and its servers go to the main agent;
+- a skill or a server whose name is already taken on the machine is named `<chart>-<name>` (`names`, alta-chart §10b).
+
+`alta install <folder | https address of a repository>[#<folder in it>]`, and `POST /api/charts/plugin`
+`{ source, write? }` (capability `install`), which answers what is taken, what is left out, the risk and what is asked,
+and puts the chart in the folder of the owner's own charts when `write` is true. The repository is read without an
+account; nothing of it is run. A plugin that §4 refuses is refused before anything is written.

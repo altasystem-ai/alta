@@ -16,6 +16,7 @@ Kubernetes et Helm sont des projets de la Cloud Native Computing Foundation ; Al
 |---|---|
 | Kubernetes | Alta OS |
 | containerd et la CRI | un [runtime](/fr/runtimes/) (OpenClaw, Hermes) et son adaptateur, derrière le contrat [`alta.runtime/0.1`](/fr/runtimes/reference) |
+| une image de conteneur | un [Agent Plugin](/fr/marketplace/install-a-plugin) : des skills et des serveurs MCP dans un format ouvert, faits une fois, lus par plusieurs logiciels, et nommés par un chart |
 | un chart Helm | un [Agent Chart](/fr/charts/) |
 | `values.yaml` | les [valeurs](/fr/charts/concepts/values) du chart (demandées une fois, à l'installation) et ses [besoins](/fr/charts/concepts/needs) (un esprit, un canal, un navigateur, liés une fois pour tous les charts) |
 | les sondes readiness et liveness | les [preuves](/fr/charts/concepts/proofs) : `installed`, `ready`, `alive`, des vérifications en lecture seule |

@@ -135,6 +135,10 @@ alta chart new meeting-notes --kind skill
 
 In the new `chart.json`, replace `ref`, `version` and `sha256` with those of the published skill. For a skill you write yourself, ship it with its agent, as above.
 
+## Share a skill with other programs {#plugin}
+
+A skill in an Agent Plugin installs in Alta and in the other programs that read that format: [Publish a plugin](/marketplace/publish-a-plugin). A chart takes the skills of a plugin with its field `plugins`: [Put a plugin in a chart](/marketplace/install-a-plugin#chart).
+
 <NextSteps :items="[
   { title: 'Package an agent', text: 'A sign-in, a schedule, a proof and a repair.', link: '/charts/guides/agent', kind: 'guide' },
   { title: 'A skill learned from books', text: 'Reading notes turned into a skill, revision by revision.', link: '/charts/guides/learn-from-books', kind: 'guide' },

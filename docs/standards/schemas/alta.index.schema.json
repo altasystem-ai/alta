@@ -509,6 +509,81 @@
                   },
                   "description": "The online services it declares."
                 },
+                "plugin": {
+                  "type": "object",
+                  "properties": {
+                    "skills": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "The skills taken, by their names in the plugin."
+                    },
+                    "servers": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "The MCP servers taken, by their names in the plugin."
+                    },
+                    "left": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "what": {
+                            "enum": [
+                              "manifest",
+                              "skill",
+                              "mcp",
+                              "server",
+                              "hooks",
+                              "extension",
+                              "other"
+                            ],
+                            "description": "What it is: `manifest` (a field of `plugin.json`), `skill`, `mcp` (every server), `server`, `hooks`, `extension` or `other`."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Its name in the plugin."
+                          },
+                          "msg": {
+                            "type": "object",
+                            "properties": {
+                              "en": {
+                                "type": "string",
+                                "description": "In English."
+                              },
+                              "fr": {
+                                "type": "string",
+                                "description": "In French."
+                              }
+                            },
+                            "required": [
+                              "en",
+                              "fr"
+                            ],
+                            "description": "Why, in one sentence, in English and French."
+                          }
+                        },
+                        "required": [
+                          "what",
+                          "name",
+                          "msg"
+                        ]
+                      },
+                      "description": "What is left out of the plugin."
+                    }
+                  },
+                  "required": [
+                    "skills",
+                    "servers",
+                    "left"
+                  ],
+                  "description": "Only on a chart that is one Agent Plugin and nothing else: what is taken of it, and what is left out."
+                },
                 "capabilities": {
                   "type": "array",
                   "items": {

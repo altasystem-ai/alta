@@ -325,7 +325,7 @@ McpInput {
                                                 (alta-spaces-0.1 §5: its id, or `<space>--<id>` in a space other than
                                                 `default`, 30 characters at most); an instance's Alta server: `alta-<10 hex>`
   stdio?: { command, args: string[], env: { <NAME>: string | { secret: "<arg>" } } }
-                                                a server the runtime starts: npm `npx -y <package>@<version>`, PyPI
+                                                a server the runtime starts: npm `npx -y --prefer-offline <package>@<version>`, PyPI
                                                 `uvx <package>==<version>`; the absolute path found on the machine,
                                                 else the program's name
   http?:  { url, transport, headers: { <Name>: string | { secret: "<arg>", prefix?: "Bearer " } } }
