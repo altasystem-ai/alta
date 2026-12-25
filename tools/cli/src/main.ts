@@ -653,6 +653,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
   if (first === "help" && rest[0] && !rest[0].startsWith("-")) return main([rest[0], ...rest.slice(1).filter(a => !a.startsWith("-")), "--help"], io);
   if (!first || first === "help" || first === "--help" || first === "-h") { io.out(rest.includes("--json") ? JSON.stringify(HELP, null, 2) : usageText()); return EXIT.ok; }
   if (first === "version" || first === "--version") { io.out(SDK_VERSION); return EXIT.ok; }
+  if (first === MCP_COMMAND.verb && asksHelp(rest)) { io.out(commandHelp(MCP_COMMAND)); return EXIT.ok; }
   if (RESERVED_VERBS[first]) { io.err(`alta ${first}: not in this version. ${RESERVED_VERBS[first]}`); return EXIT.notYet; }
   const verb = ALIASES[first] ?? first;
   const group = GROUPS.find(g => g.verb === verb);

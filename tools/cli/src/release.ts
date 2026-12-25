@@ -487,7 +487,7 @@ export async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: numb
     // already there: what it says still holds.
     if (passes(step.check) && !rewrite.includes(String(step.id))) { io.out(`  ${step.id}: already there${notice(step)}`); continue; }
     if ((step.inputs ?? []).some((i: Json) => i.required !== false)) {
-      io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version; give it in the app, then run the command again`);
+      io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version: give it in the app`);
       return 1;
     }
     if (!(await runStep(s, uid, step, io, timeoutMs))) return 1;

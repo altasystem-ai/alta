@@ -480,6 +480,7 @@ describe("alta.game/0.3 for authors", () => {
     expect((await alta(["world", "new", "--help"])).out).toContain("alta world new <genre> <dir>");
     expect((await alta(["help", "world"])).out).toContain("alta world template");
     expect((await alta(["help", "mcp"])).out).toContain("alta mcp --author");
+    expect(await alta(["mcp", "--help"])).toMatchObject({ code: 0, out: (await alta(["help", "mcp"])).out });
     expect((await alta(["help", "nope"])).code).toBe(2);
     // Every command has a help that names each of its options.
     for (const c of COMMANDS) { const h = (await alta(["help", c.verb])).out; for (const o of c.options.filter(x => !x.space || x.space === "protocol")) expect(h, c.verb).toContain(`--${o.name}`); }
