@@ -427,7 +427,8 @@ const sameReader = (a, b) => norm(a ?? "") !== "" && norm(a ?? "") === norm(b ??
  * The claims of a source after a second reading: each verdict is kept with who gave it (`reviews`), and `review`
  * becomes `agreed` or `disputed` when the reviewer is another model than the reader, and the owner did not settle it
  * (`confirmed`, `refuted`); a claim already disputed stays so. What the reviewer found (`missed`, already checked
- * against the source) is added with `found: "review"`. Returns `{ claims, agreed, disputed, added, same }`.
+ * against the source) is added with `found: "review"`; when it is the same words of the same speaker as a claim
+ * the reviewer disputes, it is kept on that claim as `proposed`. Returns `{ claims, agreed, disputed, added, proposed, same }`.
  */
 export function reviewedClaims(list, verdicts, missed, reviewer) {
   const by = new Map(verdicts.map(v => [v.claim, v]));
@@ -443,9 +444,20 @@ export function reviewedClaims(list, verdicts, missed, reviewer) {
     if (!mine && !settled) { if (v.verdict === "agreed") agreed++; else disputed++; }
     return { ...c, reviews, review };
   });
-  const known = new Set(out.map(c => c.id));
-  const more = missed.filter(c => !known.has(c.id)).map(c => ({ ...c, found: "review" }));
-  return { claims: [...out, ...more], agreed, disputed, added: more.length, same };
+  // The same words of the same speaker, said otherwise: the reviewer's version of a claim it disputes. It is kept
+  // beside the claim (`proposed`), which stays as the first reader wrote it until a third word settles it.
+  const at = new Map(out.map((c, i) => [c.id, i]));
+  let proposed = 0;
+  const more = [];
+  for (const c of missed) {
+    const i = at.get(c.id);
+    if (i === undefined) { more.push({ ...c, found: "review" }); continue; }
+    const first = out[i], v = by.get(first.id);
+    if (v?.verdict !== "disputed" || sameReader(first.reader?.model, reviewer.model) || first.review === "confirmed" || first.review === "refuted") continue;
+    out[i] = { ...first, proposed: { by: reviewer.model, text: c.text, kind: c.kind, ...(c.date ? { date: c.date } : {}) } };
+    proposed++;
+  }
+  return { claims: [...out, ...more], agreed, disputed, added: more.length, proposed, same };
 }
 
 // ---- The owner's word on a claim, and the measure it gives (memory-wiki.measure/1) ----

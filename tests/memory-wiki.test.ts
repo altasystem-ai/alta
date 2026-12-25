@@ -191,6 +191,13 @@ describe("a second reading: another model says of each claim whether the source 
     const { reviewedClaims } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
     const own = reviewedClaims(first, [{ claim: first[0].id, verdict: "agreed" }], [], { model: "first model-1", brief: "review/1" });
     expect([own.claims[0].review, own.agreed, own.same]).toEqual(["none", 0, 1]);
+    // The reviewer's version of a claim it disputes (same words, same speaker) stays beside the claim; of a claim it agrees with, nothing.
+    const said = reviewedClaims(first, [{ claim: first[0].id, verdict: "agreed" }, { claim: first[1].id, verdict: "disputed", why: "more-than-quote" }],
+      [{ ...first[0], text: "Other words." }, { ...first[1], text: "Only what the quote says.", kind: "idea" }], { model: "Second Model 2", brief: "review/1" });
+    expect([said.added, said.proposed, said.claims.length]).toEqual([0, 1, first.length]);
+    expect(said.claims[0].proposed).toBeUndefined();
+    expect(said.claims[1].proposed).toEqual({ by: "Second Model 2", text: "Only what the quote says.", kind: "idea" });
+    expect(said.claims[1].text).toBe(first[1].text);
     rmSync(home, { recursive: true, force: true });
   });
 });
