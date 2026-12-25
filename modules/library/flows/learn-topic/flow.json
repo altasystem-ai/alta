@@ -76,7 +76,7 @@
       "after": ["synthesize"], "reads": ["list", "notes", "synthesis", "known"], "writes": ["skill"], "tools": ["fs.read", "fs.write"], "spends": "model",
       "timeout": "1h", "retry": { "times": 1, "wait": "1m" } },
     { "id": "check", "title": { "en": "Check the skill against the notes", "fr": "Vérifier le skill contre les fiches" }, "by": "agent", "agent": "library-reviewer", "brief": "briefs/check.md",
-      "after": ["build"], "reads": ["notes", "synthesis", "skill"], "verdict": { "back": "build", "max": 3 }, "tools": ["fs.read"], "spends": "model",
+      "after": ["build"], "reads": ["known", "notes", "synthesis", "skill"], "verdict": { "back": "build", "max": 3 }, "tools": ["fs.read"], "spends": "model",
       "timeout": "30m", "retry": { "times": 1, "wait": "1m" } },
     { "id": "shelve", "title": { "en": "Keep the notes and the skill in the library", "fr": "Garder les fiches et le skill dans la bibliothèque" }, "by": "script", "run": "scripts/shelve.mjs",
       "after": ["check"], "reads": ["known", "list", "source", "notes", "synthesis", "skill"], "writes": ["shelf"], "timeout": "5m" }

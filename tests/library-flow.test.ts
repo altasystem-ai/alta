@@ -92,6 +92,8 @@ describe("the names learn-topic gives", () => {
   it("two different titles never get the same name, whatever their alphabet or their length", async () => {
     const { slugOf } = await import(join(FLOW, "scripts/lib.mjs"));
     expect(slugOf("Méditation, by Joe Dispenza")).toBe("meditation-by-joe-dispenza");
+    expect(slugOf("Meditation and emotions by Christophe André", 63)).toBe("meditation-and-emotions-by-christophe-andre");
+    expect(slugOf("a long subject ".repeat(9), 63).length).toBeLessThanOrEqual(63);
     const titles = ["中医", "气功", "Йога", "Йога 2", "100M Offers", "200M Offers", "The complete guide to breathing well, part one", "The complete guide to breathing well, part two", "Yoga", "Yoga 瑜伽"];
     const names = titles.map(t => slugOf(t));
     expect(new Set(names).size).toBe(titles.length);
