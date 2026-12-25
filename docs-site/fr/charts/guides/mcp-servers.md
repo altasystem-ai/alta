@@ -44,7 +44,7 @@ Ajouter `mcp` dans `chart.json`, une entrée par serveur :
 
 | `from` | Ce que fait le runtime |
 |---|---|
-| `{ "npm": "<paquet>", "version": "1.2.3" }` | lance `npx -y <paquet>@1.2.3` sur la machine |
+| `{ "npm": "<paquet>", "version": "1.2.3" }` | lance `npx -y --prefer-offline <paquet>@1.2.3` sur la machine ; l'installation télécharge le paquet, le serveur démarre donc sans réseau |
 | `{ "pypi": "<projet>", "version": "1.2.3" }` | lance `uvx <projet>==1.2.3` sur la machine |
 | `{ "url": "https://…" }` | se branche sur ce serveur en ligne (`"transport": "sse"` pour un ancien) |
 

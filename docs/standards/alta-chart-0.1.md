@@ -1850,7 +1850,7 @@ that writes its own part `mcp-<server>` or its own proof of that id keeps its ow
 `install`, which `capabilities` must list (`chart.capabilities`).
 
 **What the runtime registers** (`mcpSpec`, `core/charts/mcp.ts`; the server's `server/runtimes/mcp-input.mjs`): npm,
-`npx -y <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written. Each `"$<value>"` is the release's
+`npx -y --prefer-offline <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written. Each `"$<value>"` is the release's
 value, as in a part's arguments; the value steps it names come right before the server's step.
 
 **What `env` never sets** (`envDenied`, `chart.mcp`): what changes how the program is found, downloaded, loaded or
