@@ -22,7 +22,7 @@ game adds to the engine's routes: a quest step as the target of a plan, and the 
 
 | Area | Paths | Cap | Lot |
 |---|---|---|---|
-| world, game, save | `/api/world`, `/api/game`, `/api/save` | | P0 |
+| world, game, save | `/api/world`, `/api/game`, `/api/save`, `/api/save/changes` (what changed only, a JSON merge patch: what another page wrote stays) | | P0 |
 | missions | `/api/missions` | ask | M |
 | store, license | `/api/store`, `/api/store/license` | –, pay | S1, S3 |
 | universes, forge | `/api/universes`, `/api/forge` | –, forge | W |

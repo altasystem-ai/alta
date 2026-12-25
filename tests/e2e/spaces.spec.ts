@@ -141,6 +141,7 @@ test.describe("on the demo machine", () => {
       const id = "maya-mac/bakery/team-lead/skill/lead-interview";
       r.objects.push({ kind: "skill", id, title: { en: "The interview of the owner", fr: "L'entretien avec le propriétaire" }, sync: "out-of-sync", health: "missing", reason: "ObjectMissing", since: doc.at });
       r.sync = "out-of-sync"; r.health = "missing";
+      Object.assign(doc.spaces.find((x: any) => x.id === "bakery"), { sync: r.sync, health: r.health });   // the worst of its releases
       doc.todo.push({ chart: "team-lead", space: "bakery", step: "part-agent", title: { en: "Create the agent director", fr: "Créer l'agent director" }, why: "ObjectMissing", needs: "person", objects: [id] });
       await route.fulfill({ json: doc });
     });
