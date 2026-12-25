@@ -40,6 +40,7 @@ import { personalizeLines } from "./personalize";
 import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
 import { holds, valueUsed, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
+import { GUEST_VALUE, hostOf } from "../plugins/expand";
 import { onMainCheck, runtimeCheck, runtimeName } from "../spaces/spaces";
 import { kitById } from "../projects/kits";
 import { bundleChosen, bundleReady, isBundle } from "./bundle";
@@ -107,6 +108,8 @@ const INVERSE: Record<string, string> = { "workflow.install": "workflow.remove",
  * chart declares for it (`automations[].title`, found by the part's own `args.key`; `c`: the chart), its key otherwise.
  */
 export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations"> & { id?: string; title?: unknown }): T2 {
+  if (typeof args.host === "string" && (p.do === "agent.create" || p.do === "agent.archive"))
+    return (undo ? INVERSE[p.do] : p.do) === "agent.create" ? t(`Give it to the agent ${args.host}`, `Le donner à l'agent ${args.host}`) : t(`Take it back from the agent ${args.host}`, `Le reprendre à l'agent ${args.host}`);
   if (p.title && !undo) return p.title as T2;
   const x = String(args.agent ?? args.flow ?? args.server ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
   const auto = (c?.automations ?? []).find(a => a?.key === (p.args as Record<string, unknown> | undefined)?.key)?.title as T2 | undefined;
@@ -677,8 +680,12 @@ export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
 /** An automation's step names it by its key, the runtime's own name: `<space>--<key>` in a space other than default (RFC 0020 §5). */
 
 /** An agent of the instance that is the machine's main agent (RFC 0032): its create and archive say `main: true`. */
-function mainArg(onMain: readonly string[] | undefined, d: string, args: Record<string, unknown>) {
-  if ((d === "agent.create" || d === "agent.archive") && typeof args.agent === "string" && onMain?.includes(args.agent)) args.main = true;
+function mainArg(onMain: readonly string[] | undefined, d: string, args: Record<string, unknown>, chosen: Record<string, unknown>) {
+  if (!((d === "agent.create" || d === "agent.archive") && typeof args.agent === "string" && onMain?.includes(args.agent))) return;
+  // A plugin installed alone goes to the agent its owner chose (alta-plugin-0.1 §8): `host`, its name in the runtime.
+  const host = hostOf(args.agent, chosen);
+  delete args.host;
+  if (host === "main") args.main = true; else args.host = host;
 }
 
 /** Whether the chart gives this automation to the machine's main agent: no part creates that agent, so the step makes it. */
@@ -760,7 +767,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
       const providers = [...new Set(named.map(m => resolveRefs({ m }, chosen).m).filter((w): w is string => typeof w === "string" && w !== "" && w !== "none"))];
       if (providers.length) args.minds = providers.join(","); else delete args.minds;
     }
-    mainArg(o.onMain, p.do, args);
+    mainArg(o.onMain, p.do, args, chosen);
     // An automation's step names it by its key, which is the runtime's own name there: `<space>--<key>`.
     spacedKey(o, c, p.do, args);
     // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
@@ -780,7 +787,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
   // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5); in a
   // project instance, each check that reads the instance names its space and project (RFC 0029 §3).
-  const inSpace = (k: Check | undefined): Check | undefined => (k ? projectCheck(o.space, o.project, runtimeCheck(o.project ? undefined : o.space, onMainCheck(o.onMain, k))) : k);
+  const inSpace = (k: Check | undefined): Check | undefined => (k ? projectCheck(o.space, o.project, runtimeCheck(o.project ? undefined : o.space, onMainCheck(o.onMain, k, chosen))) : k);
   const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k), agentSkillChecks(chart, p, chosen)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
@@ -889,6 +896,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const partOwner = (id: string): PlanSelector => id !== MAIN_PART_ID || (chart.parts ?? []).some(p => p.id === id) ? `part:${id}`
     : mainRef !== undefined && Object.hasOwn(values, mainRef) ? `value:${mainRef}` : "consent";
   const bindIds = new Set(Object.keys(bindings).map(bindPartId));
+  // Which agent gets a plugin installed alone is asked first: its servers are registered for that agent.
+  if (Object.hasOwn(values, GUEST_VALUE)) placeValue(GUEST_VALUE);
   // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
   for (const r of requiredCharts(c, chosen)) if (r.when) { placeValue(r.when.value); owner = "consent"; requireChart(r); }
   for (const p of applied) {
@@ -917,7 +926,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     const args = { ...(p.args as Record<string, unknown> ?? {}) };
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
-    mainArg(o.onMain, inv, args);
+    mainArg(o.onMain, inv, args, chosen);
     spacedKey(o, c, inv, args);
     push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args } } as Step);
   }
@@ -952,7 +961,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (held && o.keep?.[ownedKey(held)]) continue;   // another installed chart declares it too: it stays
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
-    mainArg(o.onMain, inv, args);
+    mainArg(o.onMain, inv, args, chosen);
     spacedKey(o, c, inv, args);
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
   }

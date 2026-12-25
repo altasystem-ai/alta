@@ -43,13 +43,25 @@ export const writtenOf = (c: unknown): unknown => expansion(c)?.written ?? c;
 
 /** The plugin of an expanded chart that is nothing but one plugin (`chartOfPlugin`, alta-plugin-0.1 §8); undefined for any other chart. */
 export function pluginAlone(c: unknown): ExpandedPlugin | undefined {
-  const plugins = Object.values(expandedOf(c) ?? {}), w = writtenOf(c) as Record<string, unknown>;
-  const has = (k: string) => (Array.isArray(w[k]) ? w[k].length > 0 : isObj(w[k]) && Object.keys(w[k]).length > 0);
-  return plugins.length === 1 && w.kind === "skill" && Object.keys(pluginsOf(w)).length === 1 && !["skills", "mcp", "agents", "parts", "automations", "flows", "hooks"].some(has) ? plugins[0] : undefined;
+  const plugins = Object.values(expandedOf(c) ?? {});
+  return plugins.length === 1 && onlyPlugin(writtenOf(c) as Record<string, unknown>) ? plugins[0] : undefined;
 }
 
 /** The agent a chart with none of its own gives its plugins to: the machine's main agent, under this id in the chart. */
 export const GUEST_AGENT = "main-agent";
+/** The value of a plugin installed alone that says which agent of the machine gets it: its name in the runtime, `main` by default. */
+export const GUEST_VALUE = "to-agent";
+/** The runtime name of the agent an agent entry of a chart stands for, once it is known to be one already there: the one
+ *  chosen for a plugin installed alone, else the machine's main agent. */
+export function hostOf(agent: string, values?: Record<string, unknown> | null): string {
+  const v = agent === GUEST_AGENT ? values?.[GUEST_VALUE] : undefined;
+  return typeof v === "string" && v ? v : "main";
+}
+/** Is a chart nothing but one plugin, as its author wrote it (alta-plugin-0.1 §8)? */
+function onlyPlugin(w: Record<string, unknown>): boolean {
+  const has = (k: string) => (Array.isArray(w[k]) ? (w[k] as unknown[]).length > 0 : isObj(w[k]) && Object.keys(w[k] as object).length > 0);
+  return w.kind === "skill" && Object.keys(pluginsOf(w)).length === 1 && !["skills", "mcp", "agents", "parts", "automations", "flows", "hooks"].some(has);
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const slug = (s: string, max: number): string => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "").slice(0, max).replace(/-+$/, "");
@@ -118,7 +130,7 @@ export function withPlugins<T>(chart: T, read: (folder: string) => PluginRead | 
           secrets[sid] = { label: a.label, ...(a.hint ? { hint: a.hint } : {}) };
           ref = `${a.prefix ?? ""}secret:${sid}`;
         } else {
-          const vid = free([slug(a.name, 32), slug(`${id}-${a.name}`, 32)], n => Object.hasOwn(values, n), 32);
+          const vid = free([slug(a.name, 32), slug(`${id}-${a.name}`, 32)], n => n === GUEST_VALUE || Object.hasOwn(values, n), 32);
           values[vid] = { kind: "text", label: a.label, ...(a.hint ? { hint: a.hint } : {}), ...(a.optional ? { required: false } : {}), ...when } as (typeof values)[string];
           ref = `$${vid}`;
         }
@@ -163,7 +175,13 @@ export function withPlugins<T>(chart: T, read: (folder: string) => PluginRead | 
     const got = mine.map(ofPlugin);
     agents.push({ id: GUEST_AGENT, on: "main", name: { en: "The main agent", fr: "L'agent principal" }, files: [], skills: got.flatMap(g => g.skills),
       permissions: { tools: { allow: got.flatMap(g => g.tools), deny: [] } } } as unknown as Agent);
-    if (got.some(g => g.skills.length)) parts.unshift({ id: GUEST_AGENT, title: { en: "Give its skills to the main agent", fr: "Donner ses skills à l'agent principal" }, do: "agent.create", args: { agent: GUEST_AGENT }, undo: "archive", proof: [{ type: "agent", id: GUEST_AGENT }] });
+    const alone = onlyPlugin(c as unknown as Record<string, unknown>);
+    // The agent that gets a plugin installed alone is its owner's choice.
+    if (alone) values[GUEST_VALUE] = { kind: "text", label: { en: "The agent that gets it", fr: "L'agent qui le reçoit" }, hint: { en: "The name of an agent of this machine; main is the main agent.", fr: "Le nom d'un agent de cette machine ; main est l'agent principal." },
+      default: "main", pattern: "^[a-z][a-z0-9-]{0,63}$", ideas: { agents: true } };
+    // Its agent was there before: the proof is what it has now, each skill and each server's tools.
+    const has = alone ? [...got.flatMap(g => g.skills).map(name => ({ type: "skill", name, agent: GUEST_AGENT })), ...Object.values(done[mine[0]].servers).map(server => ({ type: "agent", id: GUEST_AGENT, server }))] : [];
+    if (alone || got.some(g => g.skills.length)) parts.unshift({ id: GUEST_AGENT, title: { en: "Give its skills to the main agent", fr: "Donner ses skills à l'agent principal" }, do: "agent.create", args: { agent: GUEST_AGENT, ...(alone ? { host: `$${GUEST_VALUE}` } : {}) }, undo: "archive", proof: has.length ? has : [{ type: "agent", id: GUEST_AGENT }] });
   }
   const caps = new Set(Array.isArray(c.capabilities) ? c.capabilities : []);
   if (Object.keys(mcp).length || guest) caps.add("install");

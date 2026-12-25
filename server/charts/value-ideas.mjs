@@ -1,9 +1,10 @@
 // What a value's `ideas` propose, read on this machine when its field is shown (alta-chart §4): the folders of the
-// tablet the chart writes to. Read only, asked by the owner's page, never logged nor kept.
+// tablet the chart writes to, the agents of this machine. Read only, asked by the owner's page, never logged nor kept.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
+import { hostAgents } from "../lib/charts.mjs";
 import { ask } from "../lib/signin-live.mjs";
 import { signinProgram } from "../lib/signin-program.mjs";
 import { runCheck } from "../checks/index.mjs";
@@ -31,7 +32,9 @@ const FOLDERS = {
 
 /** The names proposed for a value with the answers given so far: those its own rules accept, the shortest paths first. */
 export async function valueIdeas(values, id, answers = {}) {
-  const v = Object.hasOwn(values ?? {}, id) ? values[id] : undefined, from = v?.ideas?.folders;
+  const v = Object.hasOwn(values ?? {}, id) ? values[id] : undefined;
+  if (v?.ideas?.agents === true) return ["main", ...hostAgents().map(a => a.name)].filter(x => !V.answerProblems(values, id, x).length).slice(0, MAX);
+  const from = v?.ideas?.folders;
   if (!from) return [];
   const on = V.refOf(from), device = on ? answers[on] ?? values[on]?.default : from;
   if (!Object.hasOwn(FOLDERS, device)) return [];
