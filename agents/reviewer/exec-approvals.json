@@ -117,6 +117,14 @@
       "argPattern": "^-I \\S+/scripts/checks/depmap\\.py( --json)?$"
     },
     {
+      "pattern": "~/.local/bin/alta-mode",
+      "argPattern": "^get( --json)?$"
+    },
+    {
+      "pattern": "{{engine}}/scripts/run/alta-mode",
+      "argPattern": "^get( --json)?$"
+    },
+    {
       "pattern": "~/.local/bin/decision-cache.py",
       "argPattern": "^(lookup|due|check)( .*)?$"
     },

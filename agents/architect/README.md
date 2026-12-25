@@ -36,7 +36,7 @@ Creation: the `agents` part of Alta OS (`alta-step agents apply`), or for this a
 8. check that the owner's model decision (`architect-model`) is there.
 
 **Mandatory install step: the exec approvals floor** (`../EXEC-APPROVALS-FLOOR.md`). Security `allowlist`, ask `off`,
-askFallback `deny` on both layers; the allowlist is exactly the 24 `allow` entries of `exec-approvals.json`
+askFallback `deny` on both layers; the allowlist is exactly the 26 `allow` entries of `exec-approvals.json`
 (each `~/.local/bin` link also by its resolved path, `argPattern`s kept), nothing more. Git is allowed only for
 read-only subcommands, a worktree on a new `arch/` branch, `add` without `--force` and `commit` with the trailer
 `Agent: architect` and without `--no-verify`, `-n` or `--amend`; no merge, push, rebase, reset or checkout of `main`.
