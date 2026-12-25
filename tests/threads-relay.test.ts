@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { checkThread } from "../core/threads/thread";
 import { sandboxEnv, startServer, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 Object.assign(process.env, sandboxEnv(mkdtempSync(join(tmpdir(), "alta-threads-"))));
 const { createThreads } = await import("../server/threads/relay.mjs" as any);
@@ -18,7 +19,7 @@ const { threadRoutes } = await import("../server/routes/threads.mjs" as any);
 const { fakeThreadRuntime } = await import("./fakes/runtime/threads.mjs" as any);
 
 const ROOT = join(__dirname, "..");
-const chartOf = (p: string) => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const chartOf = (p: string) => chartAt(join(ROOT, p, "chart.json"));
 const LEAD = chartOf("examples/threads/lead");
 const WRITER = chartOf("examples/threads/writer");
 // A chart of the same space that answers nobody, and the same writer installed in another space.

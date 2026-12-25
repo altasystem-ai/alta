@@ -16,12 +16,13 @@ import { checkPack as coreCheckPack } from "../core/universe/pack";
 import type { Game } from "../core/quests/standard";
 // @ts-ignore: a plain .mjs script
 import { neutralWords } from "../scripts/neutral-words.mjs";
+import { readJson } from "./helpers/charts";
 
 /** Both entries: the protocol's, and World's (imported, it registers its kinds, rules and schemas). */
 const sdk = { ...protocol, ...world };
 const ROOT = join(__dirname, "..");
 const FIX = join(ROOT, "tests", "fixtures", "cli");
-const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+const json = (p: string) => readJson(p);
 const expected: Record<string, { field: string; rule: string; shape: boolean }> = json(join(FIX, "expected.json")).invalid;
 const game = json(join(ROOT, "content", "branches.json")) as Game;
 const universeNames = readdirSync(join(ROOT, "universes")).filter(d => !d.startsWith("_")).flatMap(d => { const m = json(join(ROOT, "universes", d, "universe.json")); return [m.id, m.name]; });

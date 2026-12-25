@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { installPlan } from "../core/charts/plan";
 import { isGeneratedStepId } from "../core/charts/plan-ids";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
@@ -19,7 +20,7 @@ const json = (f: string) => JSON.parse(readFileSync(f, "utf8"));
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
 // flows-inngest 0.4.1 as it was released: its `mcp.events`, `from: { alta: "events" }` (registered as `alta`).
 const OLD = (() => {
-  const c = JSON.parse(readFileSync(join(ROOT, "modules/flows-inngest/chart.json"), "utf8"));
+  const c = chartAt(join(ROOT, "modules/flows-inngest/chart.json"));
   return { ...c, version: "0.4.1", mcp: { events: { title: { en: "Say an event of this machine", fr: "Dire un événement de cette machine" }, from: { alta: "events" }, tools: ["event_emit", "event_names"] } } };
 })();
 const servers = () => { const f = join(HOME, ".fake-openclaw-config.json"); return existsSync(f) ? json(f)["mcp.servers"] ?? {} : {}; };
@@ -28,7 +29,7 @@ const record = () => { const f = join(HOME, ".openclaw/alta-mcp.json"); return e
 describe("the plan: a removed part's inverse, with the old revision's arguments", () => {
   it("retire-<id> is a generated step; it comes with the consent, after the parts, and never for a part still there", () => {
     expect(isGeneratedStepId("retire-mcp-events")).toBe(true);
-    const c = JSON.parse(readFileSync(join(ROOT, "modules/flows-inngest/chart.json"), "utf8"));
+    const c = chartAt(join(ROOT, "modules/flows-inngest/chart.json"));
     const p = installPlan(c, { retired: [{ id: "mcp-events", do: "mcp.add", args: { server: "events" }, undo: "auto" } as never, { id: "x", do: "pkg.install", args: { pkg: "y" } } as never, { id: "z", do: "agent.create", args: { agent: "a" }, undo: "none" } as never] });
     const st = p.install.steps.find(s => s.id === "retire-mcp-events")!;
     expect(st).toMatchObject({ kind: "action", selector: "consent", run: { do: "mcp.remove", args: { server: "events", chart: "flows-inngest" } }, title: { en: "Take the MCP server events away" } });

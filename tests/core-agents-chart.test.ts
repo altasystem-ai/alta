@@ -8,10 +8,11 @@ import { describe, expect, it } from "vitest";
 import { chartProblems, type Chart } from "../core/charts/chart";
 import { localityFloor, localityOf, localityRange } from "../core/charts/external";
 import { readChartFolder } from "../packages/sdk/src/node";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const AGENTS = join(ROOT, "agents");
-const chart = JSON.parse(readFileSync(join(AGENTS, "chart.json"), "utf8")) as Chart & Record<string, any>;
+const chart = chartAt(join(AGENTS, "chart.json")) as Chart & Record<string, any>;
 const ids: string[] = chart.agents!.map(a => a.id);
 const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 

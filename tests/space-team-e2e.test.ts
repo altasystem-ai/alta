@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, ROOT, sandboxEnv, type Running } from "./helpers/server";
+import { readJson } from "./helpers/charts";
 
 const A = "maison-lune", B = "atelier-nord";
 // The mind of each instance is the model of this machine: the fake Ollama is installed (its own folder on the search path).
@@ -27,7 +28,7 @@ const SITE = join(HOME, "sites", A);
 // HOME too: a script step of a flow reads the owner's home folder from it (the site must be inside it).
 Object.assign(env, { FAKE_SITE_FOLDER: SITE, HOME });
 const state = (...p: string[]) => join(HOME, ".local/state/alta", ...p);
-const json = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+const json = (f: string) => readJson(f);
 const oc = () => (existsSync(join(HOME, ".fake-openclaw-config.json")) ? json(join(HOME, ".fake-openclaw-config.json")) : {});
 const ocAgents = () => Object.keys(json(join(HOME, ".fake-openclaw-agents.json")).__added ?? {});
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));

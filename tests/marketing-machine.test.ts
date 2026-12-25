@@ -16,10 +16,11 @@ import { checkFlow, type Flow } from "../core/flows/flow";
 import { itemsProblems } from "../core/flows/pick";
 import { TOOLS } from "../core/runtimes/tools";
 import { readChartFolder } from "../packages/sdk/src/node";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/marketing-machine");
-const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8")) as Chart & Record<string, any>;
+const chart = () => chartAt(join(MODULE, "chart.json")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const MISSIONS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create"] as const;
 const FLOWS = [...MISSIONS, "marketing-week"];
@@ -95,7 +96,7 @@ describe("the contract with the lead", () => {
   const leadDir = join(ROOT, "modules", CONTRACT.lead.id);
   describe.runIf(existsSync(join(leadDir, "chart.json")))("the lead's side, once team-lead is in this checkout", () => {
     it("team-lead declares what this chart reads and listens to", () => {
-      const lead = JSON.parse(readFileSync(join(leadDir, "chart.json"), "utf8"));
+      const lead = chartAt(join(leadDir, "chart.json"));
       expect(lead.kind).toBe("agent");
       expect(lead.space?.roles).toEqual(CONTRACT.lead.roles);
       expect(lead.agents.map((a: any) => a.id)).toEqual([CONTRACT.lead.agent]);

@@ -5,6 +5,7 @@ import { checkIndex, installable, searchIndex, catalogOf, urlProblem, versionOf,
 import { checkRepos, checkRepoUrl, repoNameProblem, withRepo, withoutRepo, emptyRepos } from "../core/charts/repos";
 import { checkCatalog } from "../core/charts/catalog";
 import { REF_HOSTS } from "../core/platform/platform";
+import { chartAt } from "./helpers/charts";
 
 const T = (en: string) => ({ en, fr: en });
 const D = (c: string) => c.repeat(64);
@@ -154,7 +155,7 @@ describe("the index builder's locality (recomputed, never copied)", () => {
   it("a declared chart is linted, with its range; a content chart is local; an undeclared one stays declared", async () => {
     const { localityFields } = await import("../tools/cli/src/index-build");
     const { readFileSync } = await import("node:fs");
-    const chart = (p: string) => JSON.parse(readFileSync(new URL(`../${p}/chart.json`, import.meta.url), "utf8"));
+    const chart = (p: string) => chartAt(new URL(`../${p}/chart.json`, import.meta.url));
     expect(localityFields(chart("examples/charts-repo/checkouts/sky-notes"))).toEqual({ locality: "cloud", localityRange: { best: "local-first", worst: "cloud" }, localityCheck: "linted" });
     expect(localityFields({ kind: "content" })).toEqual({ locality: "local", localityCheck: "linted" });
     expect(localityFields({ kind: "agent" })).toEqual({ localityCheck: "declared" });

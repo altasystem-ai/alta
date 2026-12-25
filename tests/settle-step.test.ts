@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { ROOT, launchServer, sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const env = sandboxEnv(), HOME = env.ALTA_USER_HOME!, RELEASE = join(HOME, ".local/state/alta/charts/alta-os/release.json");
 const STEP = { quest: "core.alta-os.install", step: "part-mind" };
@@ -25,7 +26,7 @@ const run = async (target: unknown) => {
 const condition = () => (JSON.parse(readFileSync(RELEASE, "utf8")).conditions as Record<string, { state: string }>)["part-mind"]?.state;
 
 beforeAll(async () => {
-  const chart = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+  const chart = chartAt(join(ROOT, "engine/chart.json"));
   mkdirSync(join(RELEASE, ".."), { recursive: true });
   writeFileSync(RELEASE, JSON.stringify({ chart: "alta-os", version: chart.version, revision: 1, digest: "x", values: {}, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine"), render: {},
     bindings: { mind: "local", channel: "inbox", embeddings: "ollama", rerank: "memory-order", database: "postgres-own" }, reason: "install" }));

@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
@@ -23,7 +24,7 @@ const proofObject = (proof: string) => `${TARGET}/machine/alta-os/proof/alive/${
 function setup(language: string) {
   const d = join(HOME, ".local/state/alta/charts/alta-os");
   mkdirSync(d, { recursive: true });
-  const c = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+  const c = chartAt(join(ROOT, "engine/chart.json"));
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "alta-os", version: c.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder: join(ROOT, "engine"), render: {} }));
   mkdirSync(join(HOME, ".config/alta"), { recursive: true });
   writeFileSync(join(HOME, ".config/alta/system.toml"), `target = "${TARGET}"\n`);

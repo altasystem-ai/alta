@@ -14,6 +14,7 @@ import { installPlan } from "../core/charts/plan";
 import { checkProblems } from "../core/steps/checks";
 import { checkRuntime } from "../core/runtimes/runtime";
 import { altaServerName } from "../core/spaces/spaces";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "world-openclaw-spaces-"));
@@ -222,7 +223,7 @@ describe("the agents of a space and the runtime's session tools (alta-runtime §
     expect(hermes.separation).toBeUndefined();
   });
   it("the plan of an instance of a space other than default: no runtime-wide step, no words about the session tools, a plain agent proof", () => {
-    const c = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/hello/chart.json"), "utf8"));
+    const c = chartAt(join(ROOT, "runtimes/conformance/hello/chart.json"));
     const plan = (space?: string, runtime = "openclaw") => installPlan(c, { runtime, ...(space ? { space } : {}) });
     const s = plan(SPACE).install.steps as any[];
     expect(s.some(x => String(x.run?.do).startsWith("runtime.config") || /separate/.test(x.id))).toBe(false);

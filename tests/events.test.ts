@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { checkEvent, checkEventData, EVENT_NAMES, EVENTS, eventMatches, isEventName } from "../core/events/events";
 import { checkFlow } from "../core/flows/flow";
 import { fromEvent, fromEvents, parseAnswer, settle, startRun, begin } from "../core/flows/run";
+import { chartAt } from "./helpers/charts";
 
 const CLI = join(__dirname, "../server/events/cli.mjs");
 const KEYS = ["ALTA_FLOWS_HOME", "ALTA_EVENTS_HOME", "ALTA_EVENTS", "INNGEST_EVENT_KEY", "INNGEST_BASE_URL", "INNGEST_DEV"];
@@ -376,7 +377,7 @@ describe("events a chart declares (alta-chart-0.1 §9, events)", () => {
     expect(check("chart.shop-team.order.paid", { order: "o-12", card: "4242" }, declared)[0]).toMatch(/data\.card: not a fact of chart\.shop-team\.order\.paid/);
     expect(check("chart.shop-team.order.lost", { order: "o-12" }, declared)[0]).toMatch(/no chart installed on this machine declares this event/);
     // the example chart declares its own
-    const studio = JSON.parse(readFileSync(join(__dirname, "../examples/chart-team/studio/chart.json"), "utf8"));
+    const studio = chartAt(join(__dirname, "../examples/chart-team/studio/chart.json"));
     expect(Object.keys(declaredBy(studio))).toEqual(["chart.studio.draft.ready", "chart.studio.review.done"]);
   });
 

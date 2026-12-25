@@ -9,11 +9,12 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkFlow, type Flow } from "../core/flows/flow";
 import { checkChart } from "../core/charts/chart";
+import { chartAt } from "./helpers/charts";
 
 const MODULE = join(__dirname, "../modules/library");
 const FLOW = join(MODULE, "flows/learn-topic");
 const flow = JSON.parse(readFileSync(join(FLOW, "flow.json"), "utf8")) as Flow;
-const chart = JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8"));
+const chart = chartAt(join(MODULE, "chart.json"));
 
 // `alta-library`, faked: `root` prints the library's folder; `get` finds the books named in $HOME/fake-books (one
 // file per book id) and splits them into one chapter, and reports any other as on sale only.

@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
+import { chartAt } from "./helpers/charts";
 
 const env = sandboxEnv();
 const HOME = env.ALTA_USER_HOME;
@@ -258,7 +259,7 @@ describe("the server's alta.system/1 document", () => {
 });
 
 describe("the catalog's agents (GET /api/charts)", () => {
-  const chartAt = (p: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", p, "chart.json"), "utf8"));
+  const chartAt = (p: string) => chartAt(join(import.meta.dirname, "..", p, "chart.json"));
   let R: any;
   beforeAll(async () => { R = await import("../server/lib/releases.mjs" as any); });
 

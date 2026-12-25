@@ -3,7 +3,6 @@
 // its answer or by the engine, and says the decision.* events; the budget of messages and the digest; and the warning
 // chart.owner-channel. A fake clock: every time is given.
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import {
   DECISIONS_RULES, buildDecisions, checkDecisions, decisionQueue, decisionsProblems, parseDecisionId, putAside, queueOfSpace,
   stepDecisionId, todoDecisionId, blockDecisionId, type DecisionSources, type Decisions, type Notify,
@@ -15,8 +14,9 @@ import { chartWarnings } from "../core/charts/chart";
 import { detect, validate } from "../packages/sdk/src/kinds";
 import { RULES, ruleInfo } from "../packages/sdk/src/rules";
 import { SCHEMAS, schemaFor, validateSchema } from "../packages/sdk/src/schemas";
+import { readJson } from "./helpers/charts";
 
-const json = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
+const json = (p: string) => readJson(new URL(`../${p}`, import.meta.url));
 const example = (): Decisions => json("examples/decisions/decisions.json");
 const edit = (f: (d: any) => void) => { const d: any = example(); f(d); return d; };
 const lint = (d: unknown) => validate(d).problems.map(p => `${p.rule} ${p.field}`);

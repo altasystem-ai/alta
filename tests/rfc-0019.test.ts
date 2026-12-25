@@ -1,7 +1,6 @@
 // RFC 0019: what a catalog shows of a chart before it is added. `previews` (pictures and short sounds of the chart,
 // following the choice being made), the need kinds `speech` and `transcription` with their providers, and a chart
 // announced with `status: "soon"` (listed, never installable).
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, previewKind } from "../core/charts/chart";
@@ -12,9 +11,10 @@ import { checkProblems } from "../core/steps/checks";
 import { CHART_ROOT } from "../packages/sdk/src/chart-schema";
 import { RULES } from "../packages/sdk/src/rules";
 import { schemaFor, validateSchema } from "../packages/sdk/src/schemas";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const brief = (): any => JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/morning-brief/chart.json"), "utf8"));
+const brief = (): any => chartAt(join(ROOT, "examples/chart-agent/morning-brief/chart.json"));
 const rules = (c: unknown, env = {}) => [...new Set(chartProblems(c as never, env).filter(p => p.level !== "warning").map(p => p.rule))];
 /** With the folder's files given, only the rules of previews (the example's other files are not listed). */
 const fileRules = (c: unknown, env = {}) => rules(c, env).filter(r => r === "chart.previews");
@@ -120,7 +120,7 @@ describe("the kinds speech and transcription", () => {
 describe("a voice a chart puts on the machine", () => {
   it("bound to the voice on this machine, the install puts local-voice there first; online, nothing more", () => {
     // A module that asks for a voice as a need, and lets the owner say none.
-    const { signins: _s, parts, ...module } = JSON.parse(readFileSync(join(ROOT, "modules/briefing/chart.json"), "utf8"));
+    const { signins: _s, parts, ...module } = chartAt(join(ROOT, "modules/briefing/chart.json"));
     const c = { ...module, requires: { charts: [] }, values: {}, automations: [], parts: parts.slice(0, 1), needs: { speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] } } };
     const ids = (picked: string, installed: Record<string, string> = {}) => installPlan(c, { host: host(24), setup: { picked: { speech: picked } }, installed: { "alta-os": "0.9.0", ...installed } }).install.steps.map(s => s.id);
     expect(ids("qwen3-tts").slice(0, 2)).toEqual(["consent", "requires-local-voice"]);

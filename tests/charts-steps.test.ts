@@ -1,7 +1,6 @@
 // The generated steps of a chart's install (RFC 0003 §2, §3, §10a; docs/standards/alta-chart-0.1.md §15): the need
 // and value steps, the install order (each part preceded by what it waits for), a part's `host`, and alta-os on a Mac
 // and on the hosted reference hosts. Pure: no disk but the charts of this repository.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, partOrder, type Chart } from "../core/charts/chart";
@@ -12,9 +11,10 @@ import { expandChart } from "../core/charts/bindings";
 import { answerProblems, prefilled } from "../core/charts/values";
 import { checkFragment, checkProblems } from "../core/quests/standard";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const os = (): Chart => json("engine/chart.json");
 const game0 = json("content/branches.json");
 const BIG: Host = { ...REF_HOSTS.local, machine: { cores: 12, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30 } as never };

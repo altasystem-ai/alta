@@ -13,6 +13,7 @@ import { EMBEDDINGS_MODELS, checkProblems } from "../core/steps/checks";
 import { CHEAP_CHECKS } from "../core/charts/chart";
 import { bind, provider } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests/fakes");
@@ -25,7 +26,7 @@ const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 
 const MODEL = "qwen3-embedding:0.6b";
-const chart = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+const chart = chartAt(join(ROOT, "engine/chart.json"));
 const models = (list: string[]) => writeFileSync(join(HOME, ".fake-ollama.json"), JSON.stringify(list));
 const pulls = () => calls(HOME).filter(c => c.bin === "ollama" && c.argv[0] === "pull");
 const ledger = () => { try { return readFileSync(join(HOME, ".local/share/lifecycle/guardian/actions.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)); } catch { return []; } };

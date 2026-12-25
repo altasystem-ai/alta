@@ -17,9 +17,10 @@ import { bindRuntime } from "../core/runtimes/select";
 import { localityWith } from "../core/runtimes/locality";
 import { EXECUTORS, CONFIG_PATHS } from "../core/runs/executors";
 import { REF_HOSTS } from "../core/platform/platform";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const load = (p: string): any => chartAt(join(ROOT, p, "chart.json"));
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const errorsOf = (c: unknown) => chartProblems(c).filter(p => p.level !== "warning");
 const rules = (c: unknown) => [...new Set(errorsOf(c).map(p => p.rule))];

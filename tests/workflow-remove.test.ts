@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { installPlan } from "../core/charts/plan";
 import { ROOT } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-workflow-remove-"));
 process.env.ALTA_USER_HOME = HOME;
@@ -33,7 +34,7 @@ modules:
     kind: owner
 `;
 const bin = join(HOME, ".local/bin");
-const briefing = JSON.parse(readFileSync(join(ROOT, "modules/briefing/chart.json"), "utf8"));
+const briefing = chartAt(join(ROOT, "modules/briefing/chart.json"));
 
 describe("workflow.remove", () => {
   it("is the step that undoes a workflow.install part", () => {

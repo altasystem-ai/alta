@@ -296,11 +296,12 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
 
   const { parts: _parts, proofs, repairs: moreRepairs, needs: moreNeeds, values: _values, agents: _agents, automations: _automations, plugins: _plugins, ...rest } = own;
   const proven = (proofs ?? {}) as Record<string, Json[]>;
+  const platforms = list((c.platforms as string[] | undefined) ?? ["macos", "linux"]);
   const chart: Json = {
     schema: "alta.chart/0.1", id: name, version: c.version, kind: agents.length > 1 ? "team" : agents.length ? "agent" : plugins.length && !autos.length && !own.package && !steps.length ? "skill" : "module", title, summary: about,
     author: (c.author as Json | undefined)?.name ?? "unknown", license: c.license ?? "LicenseRef-Unknown", price: "free", origin: "community",
     ...(c.homepage ? { homepage: c.homepage } : {}), ...(c.keywords ? { keywords: c.keywords } : {}), ...(folder?.has("assets/icon.png") ? { icon: "assets/icon.png" } : {}),
-    support: { platforms: list((c.platforms as string[] | undefined) ?? ["macos", "linux"]).map(os => ({ os })), hosted: "ok" },
+    support: { platforms: platforms.map(os => ({ os })), hosted: platforms.includes("linux") ? "ok" : "no" },
     ...shop, ...made, ...rest,
   };
   const put = (k: string, v: object | undefined) => { if (v && Object.keys(v).length) chart[k] = v; };

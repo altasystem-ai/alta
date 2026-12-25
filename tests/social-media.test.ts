@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-social-"));
 Object.assign(process.env, sandboxEnv(HOME), { FAKE_OPENCLAW_PHONE: "1", ALTA_FLOWS_HOME: join(HOME, "flows") });
@@ -33,7 +34,7 @@ const store = await import("../server/flows/store.mjs" as any);
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/social-media");
-const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8"));
+const chart = () => chartAt(join(MODULE, "chart.json"));
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8"));
 const FLOWS = ["post", "performance", "watch", "social-week"];
 const MISSIONS = ["performance", "watch"];
@@ -112,7 +113,7 @@ describe("the contract with the lead and with the video editor", () => {
   const editorDir = join(ROOT, "modules", CONTRACT.editor.chart);
   describe.runIf(existsSync(join(editorDir, "chart.json")))("the video editor's side, once video-editor is in this checkout", () => {
     it("video-editor answers this chart with the tasks video and motion, and says video.ready with the facts", () => {
-      const ed = JSON.parse(readFileSync(join(editorDir, "chart.json"), "utf8"));
+      const ed = chartAt(join(editorDir, "chart.json"));
       const agent = ed.agents.find((a: any) => a.id === CONTRACT.editor.agent);
       const from = { space: "atelier", chart: "social-media", agent: "social", role: "member", threads: chart().agents[0].threads };
       const to = { space: "atelier", chart: "video-editor", agent: "editor", role: "member", threads: agent.threads };

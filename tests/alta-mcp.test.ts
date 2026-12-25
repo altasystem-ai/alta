@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { calls, ROOT, sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-mcp-"));
 Object.assign(process.env, sandboxEnv(HOME));
@@ -34,7 +35,7 @@ const SOCIAL = join(ROOT, "examples/chart-agent/social-posts");
 
 /** A chart of two agents: both may say events, both may write knowledge, only `editor` may read it. */
 const team = (id = "desk") => ({
-  ...JSON.parse(readFileSync(join(SOCIAL, "chart.json"), "utf8")), id, space: undefined, mcp: undefined,
+  ...chartAt(join(SOCIAL, "chart.json")), id, space: undefined, mcp: undefined,
   agents: [
     { id: "writer", name: { en: "Writer", fr: "Rédaction" }, files: ["SOUL.md"], permissions: { tools: { allow: ["fs.read", "mcp.alta.event_emit", "knowledge.write"], deny: ["shell.run"] } } },
     { id: "editor", name: { en: "Editor", fr: "Édition" }, files: ["SOUL.md"], permissions: { tools: { allow: ["mcp.alta.event_emit", "mcp.alta.event_names", "knowledge.write", "knowledge.read"], deny: [] } } },

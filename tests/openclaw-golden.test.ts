@@ -10,6 +10,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { withDefaults } from "../core/charts/values";
 import { calls, sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const GOLDEN = join(ROOT, "tests/fixtures/openclaw-golden.json");
@@ -37,7 +38,7 @@ async function observe() {
   const out: Record<string, unknown> = {};
   for (const rel of CHARTS) {
     const folder = join(ROOT, rel);
-    const c = JSON.parse(readFileSync(join(folder, "chart.json"), "utf8"));
+    const c = chartAt(join(folder, "chart.json"));
     for (const a of c.agents ?? []) {
       if (a.id === "main") continue;
       mkdirSync(join(state, "charts", c.id), { recursive: true });

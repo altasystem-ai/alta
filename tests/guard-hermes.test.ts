@@ -15,6 +15,7 @@ import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests/fakes");
@@ -30,7 +31,7 @@ const AGENTS = ["guardian", "operator", "reviewer", "architect"];
 function install(id: string, folder: string, extra: Record<string, unknown> = {}) {
   const d = join(HOME, ".local/state/alta/charts", id);
   mkdirSync(d, { recursive: true });
-  const c = JSON.parse(readFileSync(join(folder, "chart.json"), "utf8"));
+  const c = chartAt(join(folder, "chart.json"));
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: id, version: c.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder, render: {}, ...extra }));
 }
 const gateway = (st: Record<string, unknown>) => writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ served_profiles: ["default"], ...st }));

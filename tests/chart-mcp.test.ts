@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { calls, ROOT, sandboxEnv } from "./helpers/server";
 import { chartWithoutPlugins } from "./helpers/chart";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-chart-mcp-"));
 Object.assign(process.env, sandboxEnv(HOME));
@@ -21,7 +22,7 @@ const { renderInput } = await import("../server/runtimes/render-input.mjs" as an
 
 const SCOUT = join(ROOT, "examples/chart-agent/issue-scout");
 /** The example as its author wrote it: its server is in a plugin. */
-const written = () => JSON.parse(readFileSync(join(SCOUT, "chart.json"), "utf8"));
+const written = () => chartAt(join(SCOUT, "chart.json"));
 /** The example with its server in `mcp`, what every rule and every step reads. */
 const scout = () => chartWithoutPlugins("examples/chart-agent/issue-scout");
 const lint = (c: any) => checkChart(c, { files: readChartFolder(SCOUT) });
@@ -32,7 +33,7 @@ describe("the validator", () => {
   it("the example passes; no chart declares Alta's own server (the engine registers it per instance)", () => {
     expect(lint(written())).toEqual([]);
     expect(chartWarnings(written(), { files: readChartFolder(SCOUT) })).toEqual([]);
-    const flows = JSON.parse(readFileSync(join(ROOT, "modules/flows-inngest/chart.json"), "utf8"));
+    const flows = chartAt(join(ROOT, "modules/flows-inngest/chart.json"));
     expect(flows.mcp).toBeUndefined();
   });
   it("each way a server is wrong is said", () => {

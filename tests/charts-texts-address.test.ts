@@ -22,9 +22,10 @@ import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { readChart } from "../packages/sdk/src/node";
 import { RULES } from "../packages/sdk/src/rules";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const load = (p: string): any => chartAt(join(ROOT, p, "chart.json"));
 const brief = () => load("tests/fixtures/charts/pinned-brief");
 const address = (c: unknown) => chartProblems(c).filter(p => p.rule === "chart.texts-address");
 const fr = (s: string) => addressWords({ en: "", fr: s }).fr;

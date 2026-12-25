@@ -1,13 +1,14 @@
 // What a catalog shows of a chart before it is added (RFC 0019, core/charts/listing.ts) and GET /api/charts/file,
 // which serves only a chart's icon or one of its declared previews, inside its folder, with the token.
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { listingOf, servedFiles } from "../core/charts/listing";
 import { startServer, ROOT, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
-const chart = (id: string) => JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8"));
+const chart = (id: string) => chartAt(join(ROOT, "modules", id, "chart.json"));
 const mac = (memory: number) => ({ os: "macos", arch: "arm64", mode: "local", has: ["audio"], machine: { memory, disk: 500e9, cpu: 8 } }) as never;
 
 describe("listingOf", () => {

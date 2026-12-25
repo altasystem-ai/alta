@@ -12,6 +12,7 @@ import { runtimeEvent } from "../core/runtimes/listen";
 import { limitsFor, toEvent } from "../core/activity/runtime";
 import { checkEvent, saidByEngine } from "../core/events/events";
 import { messagesOn } from "../core/activity/activity";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "world-listen-"));
@@ -197,7 +198,7 @@ describe("the link, kept by itself", () => {
   });
   it("the guard makes the link by itself after two failed readings (policy auto)", async () => {
     const write = (p: string, s: string) => { mkdirSync(dirname(join(home, p)), { recursive: true }); writeFileSync(join(home, p), s); };
-    const c = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+    const c = chartAt(join(ROOT, "engine/chart.json"));
     write(".local/state/alta/charts/alta-os/release.json", JSON.stringify({ chart: "alta-os", version: c.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder: join(ROOT, "engine"), render: {} }));
     write(".config/alta/system.toml", 'owner = "kuro"\ntarget = "m-test01"\n');
     const guard = await import("../server/charts/guard.mjs" as any), T = Date.parse("2026-12-21T03:00:00Z");

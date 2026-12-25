@@ -1,7 +1,6 @@
 // The chart's field `agents[].threads` (alta-chart-0.1 §9, RFC 0023): the rules chart.threads, chart.threads-tool,
 // chart.threads-outward and chart.tool's MCP names, the risk reason, the widening, the JSON Schema, the two Alta tools
 // and the three events. Pure: no server, no disk beyond the examples.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkChart, chartWarnings, widenings, type Chart } from "../core/charts/chart";
@@ -12,10 +11,11 @@ import { isAltaTool, multiTools, netTools, peerTools, TOOLS } from "../core/runt
 import { checkEventData, EVENTS, isSayable, saidByEngine } from "../core/events/events";
 import { readChartFolder } from "../packages/sdk/src/node";
 import * as sdk from "../packages/sdk/src/index";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
 const LEAD = join(ROOT, "examples/threads/lead"), WRITER = join(ROOT, "examples/threads/writer");
-const load = (d: string) => JSON.parse(readFileSync(join(d, "chart.json"), "utf8"));
+const load = (d: string) => chartAt(join(d, "chart.json"));
 const lead = () => load(LEAD), writer = () => load(WRITER);
 const lint = (c: any, dir = WRITER) => checkChart(c, { files: readChartFolder(dir), folder: c.id });
 const warns = (c: any, dir = WRITER) => chartWarnings(c, { files: readChartFolder(dir), folder: c.id });

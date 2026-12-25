@@ -2,7 +2,7 @@
 // the lead's need step), its channel groups (the release's `talk`, the connection steps run for the group), and a
 // shared MCP server (registered once per space, never a conflict between the instances that declare it the same way).
 // Pure functions first, then the owner's server in a temporary home with ALTA_SANDBOX=1 (nothing runs).
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -11,9 +11,10 @@ import { sandboxEnv } from "./helpers/server";
 import { ownerConflicts, sharedHeld, sharedWith, usedLast } from "../core/charts/owners";
 import { installPlan, planProblems } from "../core/charts/plan";
 import { talkAfterChange, talkFor, talkOfInstance, type Talk } from "../core/spaces/spaces";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const read = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+const read = (f: string) => readJson(f);
 const LEAD = chartWithoutPlugins("examples/chart-agent/space-lead");
 /** Another chart of the space that declares the same shared server, with no role. */
 const deskOf = (lead: any) => {

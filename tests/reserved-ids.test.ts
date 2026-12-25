@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs";
 import { chartProblems, RESERVED_PREFIXES } from "../core/charts/chart";
 import { checkIndex } from "../core/charts/index-format";
 import { RESERVED_PREFIXES as PR_PREFIXES } from "../registry/tools/check-pr.mjs";
+import { chartAt } from "./helpers/charts";
 
 const fixture = () => JSON.parse(readFileSync(new URL("../examples/charts-repo/index.json", import.meta.url), "utf8"));
-const minimal = () => JSON.parse(readFileSync(new URL("../examples/minimal/my-chart/chart.json", import.meta.url), "utf8"));
+const minimal = () => chartAt(new URL("../examples/minimal/my-chart/chart.json", import.meta.url));
 
 describe("reserved id prefixes", () => {
   it("one list, the decided one, in core and in check-pr", () => {
@@ -21,7 +22,7 @@ describe("reserved id prefixes", () => {
       expect(chartProblems(c).filter(x => x.rule === "chart.id" && /reserved/.test(x.msg)), p).toHaveLength(1);
     }
     expect(chartProblems({ ...minimal(), origin: "community", id: "my-alta-notes" }).filter(x => x.rule === "chart.id")).toEqual([]);
-    const engine = JSON.parse(readFileSync(new URL("../engine/chart.json", import.meta.url), "utf8"));
+    const engine = chartAt(new URL("../engine/chart.json", import.meta.url));
     expect(engine.origin).toBe("alta");
     expect(chartProblems(engine, { folder: undefined }).filter(x => x.rule === "chart.id")).toEqual([]);
   });

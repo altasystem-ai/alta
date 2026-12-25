@@ -5,9 +5,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { planConsent } from "../core/charts/plan";
 import { threadsConsentLines, threadsTemplate } from "../core/charts/threads";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
-const chartOf = (p: string) => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const chartOf = (p: string) => chartAt(join(ROOT, p, "chart.json"));
 const LEAD = chartOf("examples/threads/lead");
 const WRITER = chartOf("examples/threads/writer");
 

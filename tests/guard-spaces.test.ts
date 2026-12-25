@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
@@ -16,7 +17,7 @@ const SCOUT = join(ROOT, "examples/chart-agent/issue-scout");
 const T = Date.parse("2026-12-14T03:00:00Z");
 
 function install(space: string) {
-  const c = JSON.parse(readFileSync(join(SCOUT, "chart.json"), "utf8"));
+  const c = chartAt(join(SCOUT, "chart.json"));
   const d = join(HOME, ".local/state/alta/spaces", space, "charts/issue-scout");
   mkdirSync(d, { recursive: true });
   const ready = { state: "Ready", since: "2026-12-14T02:00:00Z" };

@@ -19,13 +19,14 @@ import { readChartFolder } from "../packages/sdk/src/node";
 import { EXECUTORS as CORE_EXECUTORS, executorTableProblems } from "../core/runs/executors";
 import { paramProblems } from "../core/runs/inputs";
 import { riskOf } from "../core/charts/risk";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv(undefined, { ALTA_KIT_SOURCE_ALTA_ARCHITECTURE: join(ROOT, "tests/fakes/kits/alta-architecture"), ALTA_CHARTS: join(ROOT, "examples/chart-module") });
 Object.assign(process.env, env);
 // The real path of the temporary home (on macOS /var is a link to /private/var): a project's path is real.
 const HOME = realpathSync(env.ALTA_USER_HOME);
-const json = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+const json = (f: string) => readJson(f);
 const CHART = (): Chart => json(join(ROOT, "examples/chart-module/alta-architecture/chart.json"));
 const edit = (c: Chart, f: (d: any) => void): Chart => { const d = structuredClone(c); f(d); return d; };
 /** A git work tree in the temporary home (a .git folder is all the server reads). */

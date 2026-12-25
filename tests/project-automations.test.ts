@@ -4,7 +4,7 @@
 // the project's folder and context before its message; read by the machine's document and the project's list; written
 // again when the context or the title of the project changes; its role kept; taken away with the instance. In a
 // temporary home with ALTA_SANDBOX=1.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -15,10 +15,11 @@ import { installPlan } from "../core/charts/plan";
 import { chartQuestUid } from "../core/quests/from-chart";
 import { runtimeName } from "../core/spaces/spaces";
 import { readChartFolder } from "../packages/sdk/src/node";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const EXAMPLE = join(ROOT, "examples/chart-module/project-review");
-const json = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+const json = (f: string) => readJson(f);
 const CHART = (): Chart => json(join(EXAMPLE, "chart.json"));
 const edit = (f: (d: any) => void): Chart => { const d: any = CHART(); f(d); return d; };
 

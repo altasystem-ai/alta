@@ -2,7 +2,6 @@
 // the kind `content`, and Alta World's extension (core/world/extension.ts, docs/standards/alta-world-extension-0.1.md).
 // The protocol checks the envelope only; an app registers what is inside; an unknown extension never blocks an install
 // and never widens what a chart does.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { chartProblems, checkChart, chartWarnings, widenings, type Chart } from "../core/charts/chart";
@@ -11,9 +10,10 @@ import { riskOf } from "../core/charts/risk";
 import { localityRange } from "../core/charts/external";
 import { chartToQuests } from "../core/quests/from-chart";
 import { WORLD_EXTENSION_ID } from "../core/world/extension";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
-const read = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8")) as Chart;
+const read = (p: string) => readJson(join(ROOT, p)) as Chart;
 
 /** A bare agent chart that asks for nothing. */
 const agent = (more: Record<string, unknown> = {}) => ({

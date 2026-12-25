@@ -12,6 +12,7 @@ import { bind } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
 import { chartToQuests } from "../core/quests/from-chart";
 import { observeConformance } from "../core/runtimes/observe";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests", "fakes", "hermes");
@@ -750,7 +751,7 @@ describe("observe and the owner label (alta-runtime §3.2)", () => {
       mkdirSync(join(state, "charts", c), { recursive: true });
       writeFileSync(join(state, "charts", c, "release.json"), JSON.stringify({ chart: c, version: "0.1.0", revision: 2, digest: "0".repeat(64), values: {}, render: { timezone: "UTC" },
         installedAt: "2026-12-07T00:00:00Z", conditions: {}, folder: join(ROOT, "runtimes/conformance", c) }));
-      const chart = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance", c, "chart.json"), "utf8"));
+      const chart = chartAt(join(ROOT, "runtimes/conformance", c, "chart.json"));
       for (const a of chart.agents) {
         const i = renderInput({ chart: c, agent: a.id });
         for (const f of i.files) lines.push(...f.text.split("\n").map((l: string) => l.trim()).filter((l: string) => l.length > 24));

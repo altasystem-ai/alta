@@ -3,12 +3,13 @@
 // runtime names (`<space>--<id>`) and its own Alta server; the conditions its part steps write go to that instance's
 // record; each instance has its own token for Alta's server; removing one leaves the other intact. In a temporary home
 // with the fake OpenClaw and ALTA_SANDBOX=1.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { chartQuestOf, chartQuestUid, installQuestChart } from "../core/quests/from-chart";
+import { chartAt, readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 // A copy of the example `social-posts`, alone in its space: no role, no shared server, no need; its agent says events.
@@ -16,7 +17,7 @@ const CHARTS = mkdtempSync(join(tmpdir(), "alta-charts-"));
 const WRITER = join(CHARTS, "posts-writer");
 cpSync(join(ROOT, "examples/chart-agent/social-posts"), WRITER, { recursive: true });
 {
-  const c = JSON.parse(readFileSync(join(WRITER, "chart.json"), "utf8"));
+  const c = chartAt(join(WRITER, "chart.json"));
   c.id = "posts-writer";
   delete c.space; delete c.needs; delete c.mcp; delete c.external;
   c.locality = "local";
@@ -28,7 +29,7 @@ cpSync(join(ROOT, "examples/chart-agent/social-posts"), WRITER, { recursive: tru
 const env = sandboxEnv(undefined, { ALTA_CHARTS: CHARTS });
 const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
-const json = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+const json = (f: string) => readJson(f);
 const state = (...p: string[]) => join(HOME, ".local/state/alta", ...p);
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
 const SPACES = ["atelier-nord", "atelier-sud"];

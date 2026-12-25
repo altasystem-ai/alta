@@ -7,6 +7,7 @@ import { beatDone, beatShows, beatsFor, catchUpAt, checkOnboarding, guideProofs,
 import { REF_HOSTS } from "../core/platform/platform";
 import { shownHost } from "../client/app/host";
 import { allQuests, checkGame, choicesFor, evaluate, upgradeGame, type Game } from "../core/quests/standard";
+import { chartAt } from "./helpers/charts";
 
 const local = REF_HOSTS.local, free = REF_HOSTS["hosted-free"], paid = REF_HOSTS["hosted-paid"];
 const L = (en: string) => ({ en, fr: en });
@@ -207,7 +208,7 @@ describe("alta.onboarding/0.3: `only`, the steps of a quest a guide shows", () =
   const real = upgradeGame(JSON.parse(readFileSync(join(__dirname, "..", "content/branches.json"), "utf8")));
   const realUids = new Set(allQuests(real).map(x => x.q.uid));
   const file = (beat: Record<string, unknown>, schema = "alta.onboarding/0.3") => ({ schema, beats: [{ id: "w", kind: "quest", quest: "core.wake", ...beat }] });
-  const charts = [JSON.parse(readFileSync(join(__dirname, "..", "engine/chart.json"), "utf8"))];
+  const charts = [chartAt(join(__dirname, "..", "engine/chart.json"))];
   const check = (o: unknown) => checkOnboarding(o, realUids, undefined, { game: real, charts });
 
   it("the example journey passes against the real game", () => {
@@ -275,7 +276,7 @@ describe("alta.onboarding/0.3: a guide's own words for a step's choices and fiel
   const realUids = new Set(allQuests(real).map(x => x.q.uid));
   const file = (quest: string, sid: string, st: Record<string, unknown>, schema = "alta.onboarding/0.3") =>
     ({ schema, beats: [{ id: "hi", kind: "say", say: L("Hello") }, { id: "w", kind: "quest", quest, host: "local", steps: { [sid]: st } }] });
-  const charts = [JSON.parse(readFileSync(join(__dirname, "..", "engine/chart.json"), "utf8"))];
+  const charts = [chartAt(join(__dirname, "..", "engine/chart.json"))];
   const check = (o: unknown) => checkOnboarding(o, realUids, undefined, { game: real, charts });
   it("accepts a choice's and a field's words that name the step's own ids", () => {
     expect(check(file("core.wake", "need-mind", { choices: { claude: { label: L("A Claude subscription") }, local: { hint: L("Here") } } }))).toEqual([]);

@@ -1,14 +1,14 @@
 // Marketplace metadata on a chart (docs/standards/alta-chart-0.1.md §3, "Marketplace metadata"): publisher, homepage,
 // keywords, categories, icon, changes, and the SPDX warning on the license. All optional; one case per rule.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, CHART_CATEGORIES, isSpdx } from "../core/charts/chart";
 import { CHART_ROOT } from "../packages/sdk/src/chart-schema";
 import { RULES } from "../packages/sdk/src/rules";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const load = (p: string): any => chartAt(join(ROOT, p, "chart.json"));
 const brief = () => load("examples/chart-agent/morning-brief");
 const errors = (c: unknown, env = {}) => chartProblems(c, env).filter(p => p.level !== "warning");
 const rules = (c: unknown, env = {}) => [...new Set(errors(c, env).map(p => p.rule))];

@@ -11,6 +11,7 @@ import { buildIndex } from "../tools/cli/src/index-build";
 import { remoteGet } from "../tools/cli/src/net";
 import { checkIndex, type Index } from "../core/charts/index-format";
 import { pack, unpack } from "../packages/sdk/src/index";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
 const FIXTURE = join(ROOT, "examples", "charts-repo");
@@ -187,7 +188,7 @@ describe("a repository served on 127.0.0.1", () => {
     expect(r.code, r.err).toBe(EXIT.ok);
     expect(r.out).toMatch(/pulled night-reading 1\.0\.0 from demo/);
     const dir = join(home, ".local/share/alta/charts/demo/night-reading");
-    expect(JSON.parse(readFileSync(join(dir, "chart.json"), "utf8")).id).toBe("night-reading");
+    expect(chartAt(join(dir, "chart.json")).id).toBe("night-reading");
     expect((await alta(["lint", dir])).code).toBe(EXIT.ok);
     // Again: the copy that was there goes to the archive, never deleted.
     const again = JSON.parse((await alta(["pull", "night-reading", "--json"])).out);

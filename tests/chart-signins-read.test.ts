@@ -1,17 +1,17 @@
 // The sign-ins a chart declares, read in the machine's document (RFC 0070): with no account connected, a chart is never
 // said to work, and the document gives the step that connects it.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { signinKey, type SigninReading } from "../core/system/signins";
 import { checkSystem } from "../core/system/document";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 Object.assign(process.env, sandboxEnv());
 const { buildDocument } = await import("../server/system/document.mjs" as any);
 const { signinReleases } = await import("../server/system/signins.mjs" as any);
 const NOW = "2026-12-25T04:00:00.000Z";
-const chartOf = (id: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", "modules", id, "chart.json"), "utf8"));
+const chartOf = (id: string) => chartAt(join(import.meta.dirname, "..", "modules", id, "chart.json"));
 
 const read = (id: string, step: string, status?: SigninReading["status"], chosen: Record<string, unknown> = {}) => {
   const c = chartOf(id);

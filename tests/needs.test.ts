@@ -15,9 +15,10 @@ import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { checkFragment } from "../core/quests/standard";
 import { needsListOf } from "../core/charts/index-format";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const load = (p: string): any => chartAt(join(ROOT, p, "chart.json"));
 const brief = () => load("examples/chart-agent/morning-brief");
 const game0 = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
 const problems = (c: unknown) => chartProblems(c as never);
@@ -402,7 +403,7 @@ describe("a mind signed in to is bound into the runtime: one generated step", ()
     const claude = PROVIDERS.find(p => p.id === "claude")!.signins[0];
     expect(claude.args.hosts).toBe("claude.ai,claude.com,platform.claude.com");
     // core.wake renders alta-os (RFC 0003 §4): its steps are the chart's, built from the same provider rows.
-    const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
+    const os = chartAt(join(ROOT, "engine/chart.json")) as Chart;
     // alta-os is the system chart: its mind is the runtime's default (primary), among the minds the engine's install takes.
     const osMinds = (os.needs as { mind: { accept: string[] } }).mind.accept;
     expect(osMinds).toEqual(["claude", "codex", "local"]);
@@ -502,7 +503,7 @@ describe("a check argument \"need:<id>\" names the provider that need is bound t
   });
 
   it("alta-os: the part mind is proven by its marker and by the runtime thinking with the bound mind", () => {
-    const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
+    const os = chartAt(join(ROOT, "engine/chart.json")) as Chart;
     expect(chartProblems(os).filter(p => p.level !== "warning")).toEqual([]);
     const check = (mind: string) => (chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind } } }).quests[0].steps as any[]).find(s => s.id === "part-mind").check;
     expect(check("claude")).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "claude" } }, { type: "model", mind: "claude", primary: true }] });
@@ -557,7 +558,7 @@ describe("part { id, inputs }: a part applied with the needs its arguments name"
   });
 
   it("alta-os: the agents and mind parts name what they are applied with", () => {
-    const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
+    const os = chartAt(join(ROOT, "engine/chart.json")) as Chart;
     const agents = (channel: string) => (chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind: "claude", channel } } }).quests[0].steps as any[]).find(s => s.id === "part-agents")?.check;
     expect(agents("inbox")).toEqual({ type: "part", id: "agents", inputs: { channel: "inbox" } });
     expect(agents("telegram")).toEqual({ type: "part", id: "agents", inputs: { channel: "telegram" } });

@@ -17,9 +17,10 @@ import { readChartFolder } from "../packages/sdk/src/node";
 import { SCHEMAS } from "../packages/sdk/src/schemas";
 import { readdirSync, existsSync } from "node:fs";
 import { basename } from "node:path";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const load = (p: string): any => chartAt(join(ROOT, p, "chart.json"));
 const errorsOf = (c: unknown) => chartProblems(c).filter(p => p.level !== "warning");
 const rules = (c: unknown) => [...new Set(errorsOf(c).map(p => p.rule))];
 
@@ -122,7 +123,7 @@ describe("alta-os: the base of the Mac is a part", () => {
   });
   it("a tool the engine installs with the modules that name it is never added alone: it would install nothing", () => {
     for (const id of ["google-tools", "library-tools", "local-tts", "remarkable-tools"]) {
-      const c = JSON.parse(readFileSync(join(import.meta.dirname, "..", "modules", id, "chart.json"), "utf8"));
+      const c = chartAt(join(import.meta.dirname, "..", "modules", id, "chart.json"));
       expect(installability(c, REF_HOSTS.local), id).toMatchObject({ ok: false, reason: "NotAlone", detail: expect.stringMatching(/installed with the charts that use it/) });
       expect(listingOf(c, REF_HOSTS.local).off, id).toMatchObject({ fr: expect.stringMatching(/jamais seul/) });
       expect(installability({ ...c, parts: [{ id: "install", do: "workflow.install", args: { id } }] }, REF_HOSTS.local), id).toMatchObject({ ok: true });

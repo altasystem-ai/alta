@@ -15,9 +15,10 @@ import { signinTool } from "../core/runs/signin";
 import { paramProblems } from "../core/runs/inputs";
 import { ruleInfo } from "../packages/sdk/src/rules";
 import { CHART_DEFS } from "../packages/sdk/src/chart-schema";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const read = (p: string): any => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const read = (p: string): any => readJson(join(ROOT, p));
 const game0 = read("content/branches.json");
 const brief = (): any => read("examples/chart-agent/morning-brief/chart.json");
 const withNeeds = (needs: unknown) => { const c = brief(); c.needs = needs; return c; };

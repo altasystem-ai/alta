@@ -1,11 +1,12 @@
 // chart { id, undone }: the proof of a step of a chart's removal (alta-chart-0.1 §15, runs-routes-checks). The release
 // being removed notes each step whose run ended well; the check reads that note and nothing else.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { checkProblems } from "../core/steps/checks";
 import { installPlan } from "../core/charts/plan";
+import { chartAt } from "./helpers/charts";
 
 const home = mkdtempSync(join(tmpdir(), "alta-undone-"));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
@@ -40,7 +41,7 @@ describe("chart { id, undone }", () => {
   });
 
   it("every step of a removal plan carries it", () => {
-    const chart = JSON.parse(readFileSync(join(__dirname, "../modules/team-lead/chart.json"), "utf8"));
+    const chart = chartAt(join(__dirname, "../modules/team-lead/chart.json"));
     const plan = installPlan(chart, { space: "atelier" });
     expect(plan.remove.steps.length).toBeGreaterThan(0);
     for (const s of plan.remove.steps) expect(s.check).toEqual({ type: "chart", id: "team-lead", undone: s.id, space: "atelier" });

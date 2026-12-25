@@ -10,10 +10,11 @@ import { chartToQuests } from "../core/quests/from-chart";
 import { checkFragment } from "../core/quests/standard";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/world/cli";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const game0 = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
-const chartOf = (p: string) => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const chartOf = (p: string) => chartAt(join(ROOT, p, "chart.json"));
 
 describe("chartToQuests", () => {
   for (const p of ["examples/chart-agent/morning-brief", "examples/chart-agent/teaser-editor", "examples/chart-team/studio"]) it(`${p}: a valid fragment`, () => {

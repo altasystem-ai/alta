@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mergeFragments } from "../server/game.mjs";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/main";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const ID = "teaser-editor";
@@ -69,7 +70,7 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
     mkdirSync(os, { recursive: true });
     writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
     // The game: a quest that plays the whole chart with `from`, as core.flows plays flows-inngest.
-    const c = JSON.parse(readFileSync(join(chart, "chart.json"), "utf8"));
+    const c = chartAt(join(chart, "chart.json"));
     const game0 = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
     const from = { chart: ID, parts: (c.parts ?? []).map((p: Json) => p.id), needs: Object.keys(c.needs ?? {}), values: Object.keys(c.values ?? {}), ready: true };
     writeFileSync(branches, JSON.stringify(mergeFragments(game0, [{ schema: "alta.quests/0.3", branch: "core", quests: [

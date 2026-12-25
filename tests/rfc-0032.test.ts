@@ -13,13 +13,14 @@ import { chartMainRole, mainHolder, mainRoles, onMainAgents, onMainCheck, rolesM
 import { spaceRows, systemProblems } from "../core/system/document";
 import { schemaFor, validateSchema } from "../packages/sdk/src/schemas";
 import { sandboxEnv } from "./helpers/server";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "alta-rfc-0032-"));
 Object.assign(process.env, sandboxEnv(home, {}));
 const R = await import("../server/runtimes/index.mjs" as any);
 
-const read = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const read = (p: string) => readJson(join(ROOT, p));
 const engine = () => read("engine/chart.json");
 const teamLead = () => read("modules/team-lead/chart.json");
 const marketing = () => read("modules/marketing-machine/chart.json");

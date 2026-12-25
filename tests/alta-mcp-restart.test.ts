@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { ROOT, sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-mcp-restart-"));
 const ENV = sandboxEnv(HOME);
@@ -43,7 +44,7 @@ function start(args: string[], home = HOME) {
 }
 
 const team = () => ({
-  ...JSON.parse(readFileSync(join(SOCIAL, "chart.json"), "utf8")), id: "desk", space: undefined, mcp: undefined,
+  ...chartAt(join(SOCIAL, "chart.json")), id: "desk", space: undefined, mcp: undefined,
   agents: [{ id: "writer", name: { en: "Writer", fr: "Rédaction" }, files: ["SOUL.md"], permissions: { tools: { allow: ["fs.read", "mcp.alta.event_emit"], deny: [] } } }],
   parts: [{ id: "writer", do: "agent.create", args: { agent: "writer" }, undo: "archive", proof: [{ type: "agent", id: "writer" }] }],
 });

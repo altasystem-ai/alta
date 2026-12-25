@@ -11,9 +11,10 @@ import { bind } from "../core/charts/needs";
 import type { Chart } from "../core/charts/chart";
 import { REF_HOSTS } from "../core/platform/platform";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const OS = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
+const OS = chartAt(join(ROOT, "engine/chart.json")) as Chart;
 const VALUES = { name: "Nova", slug: "nova", "display-name": "Nova Owner", language: "English", timezone: "Europe/Paris" };
 
 describe("changePlan (pure): the steps a provider change runs again or brings", () => {

@@ -1,7 +1,7 @@
 // Spaces and chart instances (RFC 0020, docs/standards/alta-spaces-0.1.md): the id of a space, the spaces file and its
 // rules, the scope of a chart and the rules of its `space`, the names an instance's objects take in the runtime, the
 // roles of a space, the `space` of an event and the spaces of the machine's document. Pure: no disk but the examples.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SPACE, isSpaceId, RESERVED_SPACE_IDS } from "../core/spaces/space-id";
@@ -20,9 +20,10 @@ import { readChartFolder } from "../packages/sdk/src/node";
 import { RULES, ruleInfo } from "../packages/sdk/src/rules";
 import { SCHEMAS, validateSchema } from "../packages/sdk/src/schemas";
 import { chartWithoutPlugins } from "./helpers/chart";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const SPACES = () => json("examples/spaces/spaces.json");
 const SOCIAL = (): Chart => json("examples/chart-agent/social-posts/chart.json");
 /** The lead with its shared server in `mcp`, what the rules of a space read; LEAD_WRITTEN: with its plugin, as its author wrote it. */

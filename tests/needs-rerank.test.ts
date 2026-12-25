@@ -13,9 +13,10 @@ import { bindingChoices, defaultRows } from "../core/system/defaults";
 import { answersOf, cardOf, journey, proposed, questionsOf, rowsOf, screensOf, type GameAnswer } from "../packages/ui-core/src/index";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const OS = json("engine/chart.json");
 const mac: Host = { ...REF_HOSTS.local, machine: { cores: 10, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30 } as never };
 

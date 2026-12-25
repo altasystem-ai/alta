@@ -9,6 +9,7 @@ import { buildActivity, capCheck, capProblems, checkActivity, messageTo, message
 import { checkEvent } from "../core/events/events";
 import * as sdk from "../packages/sdk/src/index";
 import { launchServer, ROOT, sandboxEnv, startServer, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-activity-"));
 Object.assign(process.env, sandboxEnv(HOME), { ALTA_EVENTS_HOME: join(HOME, "events") });
@@ -147,7 +148,7 @@ describe("the engine holds a message back", () => {
   });
 
   it("a turn of a thread: not sent, the thread stops with the cap as its reason", async () => {
-    const chartOf = (p: string) => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+    const chartOf = (p: string) => chartAt(join(ROOT, p, "chart.json"));
     const home = mkdtempSync(join(tmpdir(), "alta-activity-threads-"));
     const sent: unknown[] = [];
     const relay = createThreads({

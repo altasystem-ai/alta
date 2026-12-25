@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-sales-"));
 Object.assign(process.env, sandboxEnv(HOME));
@@ -24,7 +25,7 @@ const { readChartFolder } = await import("../packages/sdk/src/node");
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/sales");
-const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8"));
+const chart = () => chartAt(join(MODULE, "chart.json"));
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8"));
 const FLOWS = ["outreach", "replies", "sales-week"];
 const LEAD = { blocks: ["offer", "audience", "positioning", "goals", "voice", "material"], report: "chart.team-lead.report.requested" };

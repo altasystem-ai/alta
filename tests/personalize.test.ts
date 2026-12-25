@@ -13,10 +13,11 @@ import { installPlan, planConsent } from "../core/charts/plan";
 import { draftPath, firstLines, MAX_ABOUT, openingContext, preferencesPath } from "../core/charts/personalize";
 import { OPENING_TEXT } from "../core/sessions/goal";
 import { readChartFolder } from "../packages/sdk/src/node";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const EXAMPLE = join(ROOT, "examples/chart-module/reading-digest");
-const CHART = (): any => JSON.parse(readFileSync(join(EXAMPLE, "chart.json"), "utf8"));
+const CHART = (): any => chartAt(join(EXAMPLE, "chart.json"));
 const edit = (f: (d: any) => void): any => { const d = CHART(); f(d); return d; };
 const env = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "examples/chart-module") });
 Object.assign(process.env, env);

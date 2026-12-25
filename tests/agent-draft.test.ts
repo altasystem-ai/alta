@@ -1,6 +1,7 @@
 // An agent made by talking (RFC 0062, alta-agent-draft-0.1): the draft's rules and the chart it makes; then, on the fake
 // OpenClaw through the server's own code and a stand-in for its public skills, the conversation that opens, what the
 // agent may name, what is refused, and the chart created and installed. In a temporary home with ALTA_SANDBOX=1.
+import { fromShort } from "../core/charts/short";
 import { execFile } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { createHash } from "node:crypto";
@@ -37,7 +38,7 @@ describe("the draft", () => {
     expect(at({ title: "Matin", do: "Propose." })[0]).toMatch(/^tasks\[0\]\.at/);
     expect(at({ title: "Matin", at: "7h", days: ["lundi"], do: "Propose." })).toHaveLength(2);
     expect(scheduleOf({ title: "", do: "", at: "07:00" })).toEqual({ daily: "07:00" });
-    expect(scheduleOf({ title: "", do: "", at: "18:05", days: ["sunday", "wednesday"] })).toEqual({ cron: "5 18 * * 0,3", tz: "owner" });
+    expect(scheduleOf({ title: "", do: "", at: "18:05", days: ["sunday", "wednesday"] })).toEqual({ cron: "5 18 * * 0,3" });
   });
   it("a field left blank is one left out", () => {
     expect(tidied({ ...DRAFT(), from: "", search: " ", tasks: [], can: [], deliver: "channel", skills: ["a", { from: "sources", subject: "x", person: "", purpose: "y" }] }))
@@ -83,9 +84,11 @@ describe("the chart it makes", () => {
   it("no task, no channel; a skill still to be made is left out; nothing it was not given is allowed", () => {
     const { chart } = make({ ...DRAFT(), skills: [{ from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }] });
     expect(chart).not.toHaveProperty("automations");
-    expect(chart).not.toHaveProperty("skills");
-    expect(chart.needs).toEqual({ mind: {} });
-    expect(chart.agents[0].permissions.tools).toEqual({ allow: ["fs.read", "memory.use", "skills.read"], deny: ["fs.write", "fs.edit", "shell.run", "web.browse"] });
+    expect(chart).not.toHaveProperty("plugins");
+    expect(chart.needs).toBeUndefined();   // the model it thinks with is always asked
+    const { allow, deny } = (fromShort(chart) as any).agents[0].permissions.tools;
+    expect(allow).toEqual(["fs.read", "memory.use", "skills.read"]);
+    expect(deny).toEqual(expect.arrayContaining(["fs.write", "fs.edit", "shell.run", "web.browse", "channel.send"]));
   });
 });
 
@@ -242,7 +245,7 @@ describe("on the fake runtime", () => {
     let d: any;
     for (const end = Date.now() + 40000; Date.now() < end; await new Promise(x => setTimeout(x, 300))) { d = (await call("GET", `/api/agents/drafts/${id}`)).body; if (d.state !== "creating") break; }
     const own = join(home, ".local/share/alta/charts/local/guide-spirituel");
-    expect(existsSync(join(own, "skills/breath/SKILL.md"))).toBe(true);
+    expect(existsSync(join(own, "plugins/skills/skills/breath/SKILL.md"))).toBe(true);
     expect(readFileSync(join(own, "agents/guide-spirituel/BASE-SOUL.md"), "utf8")).toContain("spirit guide");
     expect(d).toMatchObject({ chart: "guide-spirituel", state: "created" });
     // The pages the owner opens next say that it is there.

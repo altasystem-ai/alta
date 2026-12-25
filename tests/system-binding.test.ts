@@ -11,6 +11,7 @@ import { bindingChoices, defaultRows, defaultsProblems, machineDefault, refusedO
 import { checkSystem } from "../core/system/document";
 import { REF_HOSTS } from "../core/platform/platform";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -100,7 +101,7 @@ describe("defaultRows (pure): who follows the machine's default and who keeps th
 /** A folder of two charts: the example connector, and a chart that requires it. */
 function connectorCharts(): string {
   const dir = mkdtempSync(join(tmpdir(), "connector-charts-"));
-  const c = JSON.parse(readFileSync(join(ROOT, "examples/chart-module/connector/chart.json"), "utf8"));
+  const c = chartAt(join(ROOT, "examples/chart-module/connector/chart.json"));
   for (const [id, chart] of [["connector", c], ["reader", { ...c, id: "reader", connects: undefined, requires: { charts: [...c.requires.charts, { id: "connector", version: ">=0.1.0" }] }, title: { en: "Reader", fr: "Lecteur" } }]] as const) {
     mkdirSync(join(dir, id), { recursive: true });
     writeFileSync(join(dir, id, "chart.json"), JSON.stringify(chart));

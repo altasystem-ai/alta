@@ -7,11 +7,12 @@
 // writes a block and sees it confirmed, confirms the proposal, declines a change beside the confirmed text, loses a
 // race and reads the server's words; adds a note, finds it by search, confirms it, removes it.
 import { spawn, type ChildProcess } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { SERVERS } from "./fixtures";
+import { chartAt } from "../helpers/charts";
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
@@ -147,7 +148,7 @@ test.describe("on a machine of its own", () => {
     expect((await api("POST", "/api/spaces", { id: "bakery", title: "Bakery" })).status).toBe(201);
     const { newToken, keepToken } = await import(join(ROOT, "server/alta-mcp/tokens.mjs"));
     for (const [example, at] of [["director", "2026-12-01T00:00:00Z"], ["marketing", "2026-12-01T00:01:00Z"]]) {
-      const id = JSON.parse(readFileSync(join(ROOT, "examples/space", example, "chart.json"), "utf8")).id;
+      const id = chartAt(join(ROOT, "examples/space", example, "chart.json")).id;
       const folder = join(home, "charts", `bakery-${id}`);
       cpSync(join(ROOT, "examples/space", example), folder, { recursive: true });
       const dir = join(home, ".local/state/alta/spaces/bakery/charts", id);

@@ -12,6 +12,7 @@ import { calls, sandboxEnv } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
 import { compareObject, extraObjects, observedRevision, outsideObjects } from "../core/system/sync";
 import type { Observe } from "../core/runtimes/observe";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests", "fakes");
@@ -87,7 +88,7 @@ describe("the server's document against the fake runtimes", () => {
   const obj = (chart: string, local: string) => release(chart).objects.find((o: any) => o.id === `${TARGET}/${release(chart).space}/${chart}/${local}`);
   const round = async (check = pass) => { now += 3600_000; await guard.guardOnce({ caps: {}, now, check, run }); expect(checkSystem(doc())).toEqual([]); return doc(); };
   // Installed: each part's step ran and its proof passed (its condition `Ready`): the guard reads only those.
-  const ready = (c: string) => Object.fromEntries([...JSON.parse(readFileSync(join(ROOT, "runtimes/conformance", c, "chart.json"), "utf8")).parts.map((p: any) => p.id), "bind-need-mind"]
+  const ready = (c: string) => Object.fromEntries([...chartAt(join(ROOT, "runtimes/conformance", c, "chart.json")).parts.map((p: any) => p.id), "bind-need-mind"]
     .map(id => [`part-${id}`, { state: "Ready", since: "2026-12-07T00:00:00Z" }]));
   const install = (c: string, revision: number, runtime: string) => {
     mkdirSync(join(state, "charts", c), { recursive: true });

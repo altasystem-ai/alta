@@ -11,6 +11,7 @@ import { sandboxEnv } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
 import { compare } from "../core/charts/semver";
 import { chartProblems, rootFolder } from "../core/charts/chart";
+import { chartAt } from "./helpers/charts";
 
 const env = sandboxEnv();
 Object.assign(process.env, env);
@@ -52,7 +53,7 @@ describe("the system chart, by its kind", () => {
     expect(rootFolder({ id: "alta-os", kind: "agent", origin: "alta" })).toBeUndefined();
     expect(rootFolder({ id: "my-os", kind: "system", origin: "community" })).toBeUndefined();
     expect(rootFolder({ id: "core-agents", kind: "team", origin: "alta" })).toBe("agents");
-    const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+    const os = chartAt(join(ROOT, "engine/chart.json"));
     const idRule = (c: unknown) => chartProblems(c as never, { folder: "engine" } as never).filter(p => p.rule === "chart.id");
     expect(idRule(os)).toEqual([]);
     expect(idRule({ ...os, kind: "module" }).map(p => p.msg)).toEqual(["the folder is named engine: the folder name equals the id"]);
@@ -66,7 +67,7 @@ describe("the demo document", () => {
     // The demo world's charts, each one a chart of this repository with its version.
     const folders: Record<string, string> = { "alta-os": "engine", "core-agents": "agents" };
     for (const r of doc.releases) {
-      const c = JSON.parse(readFileSync(join(ROOT, folders[r.chart] ?? `modules/${r.chart}`, "chart.json"), "utf8"));
+      const c = chartAt(join(ROOT, folders[r.chart] ?? `modules/${r.chart}`, "chart.json"));
       // The one waiting for an update (its automatic updates off) is one version behind its chart.
       if (r.chart === "rhythms") expect([c.id, r.pinned, compare(r.version, c.version)]).toEqual([r.chart, true, -1]);
       else expect([c.id, c.version]).toEqual([r.chart, r.version]);
