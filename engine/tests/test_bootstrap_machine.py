@@ -1176,6 +1176,10 @@ t("H3/H4 apply: only the missing formula and the casks are installed",
   "brew install --quiet jq" in read(h_home(c, "brew.calls")) and read(h_home(c, "brew.calls")).count("install --quiet") == 1
   and all(f"install --cask --quiet {k}" in read(h_home(c, "brew.calls")) for k in ("tailscale-app", "google-chrome", "obsidian"))
   and "jq (installed)" in c.out, read(h_home(c, "brew.calls")))
+h_calls = read(h_home(c, "brew.calls")).splitlines()
+t("H3/H4 apply: the apps are downloaded once, all together, before any of them is installed",
+  sum(x.startswith("brew fetch --cask --quiet ") for x in h_calls) == 1
+  and next(i for i, x in enumerate(h_calls) if x.startswith("brew fetch")) < next(i for i, x in enumerate(h_calls) if x.startswith("brew install --cask")), h_calls)
 t("H5 apply: the unsearchable repairable directory set to 755 with sudo -n chmod; H6 folders created; no warning",
   stat.S_IMODE(os.stat(c.locked).st_mode) == 0o755 and f"sudo /bin/chmod 755 {c.locked}" in read(h_home(c, "sudo.calls"))
   and os.path.isdir(h_home(c, "alta_system")) and os.path.isdir(h_home(c, ".local", "bin")) and "WARNS=0" in c.out,

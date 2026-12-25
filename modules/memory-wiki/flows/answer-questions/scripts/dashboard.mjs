@@ -35,7 +35,10 @@ function dataOf(home, graph, most, steps) {
   const edges = (graph.edges ?? []).filter(e => at.has(e.from) && at.has(e.to)).sort((a, b) => b.weight - a.weight).slice(0, most * 4).map(e => [at.get(e.from), at.get(e.to), e.weight]);
   const kinds = {};
   for (const s of records.values()) kinds[s.kind] = (kinds[s.kind] ?? 0) + 1;
-  return { language: graph.language, at: graph.at ?? now(), wiki: "wiki", nodes, edges, sources: list,
+  // The sources followed hour by hour (the flow follow-sources keeps them): what is on, the last look, the last arrival.
+  const followed = readJsonOr(join(home, "state/follow.json"), undefined)?.sources;
+  const follow = followed && typeof followed === "object" ? ["plaud", "claude-code", "inbox"].filter(id => followed[id]).map(id => { const f = followed[id]; return [id, f.on === true, f.checked ?? "", f.arrived ?? "", Number(f.kept) || 0, Number(f.waiting) || 0, clip(f.problem, 200)]; }) : [];
+  return { follow, language: graph.language, at: graph.at ?? now(), wiki: "wiki", nodes, edges, sources: list,
     questions: questions(home).slice(0, 50).map(q => [clip(q.statement, 240), clip(q.why, 500)]), counts: { ...graph.counts, kinds } };
 }
 

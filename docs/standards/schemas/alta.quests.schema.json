@@ -425,7 +425,7 @@
                       "name": {
                         "type": "string",
                         "pattern": "^[a-z0-9][a-z0-9._+-]{0,63}$",
-                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…)."
+                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…), or the secret a flow's service names (`flow-secret`)."
                       }
                     }
                   }
@@ -456,7 +456,7 @@
                           "camera",
                           "location"
                         ],
-                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…)."
+                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…), or the secret a flow's service names (`flow-secret`)."
                       }
                     }
                   }
@@ -757,7 +757,12 @@
                       "name": {
                         "type": "string",
                         "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
-                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…)."
+                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…), or the secret a flow's service names (`flow-secret`)."
+                      },
+                      "space": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                        "description": "The space whose flows use the secret (`flow-secret`), set by the engine on the steps of an instance outside `default`."
                       }
                     }
                   }
@@ -820,7 +825,7 @@
                       "name": {
                         "type": "string",
                         "pattern": "^[a-z][a-z0-9_]{0,30}$",
-                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…)."
+                        "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…), or the secret a flow's service names (`flow-secret`)."
                       }
                     }
                   }
@@ -1243,6 +1248,7 @@
                       "enum": [
                         "agent.message",
                         "workflow.install",
+                        "module.download",
                         "workflow.remove",
                         "automation.enable",
                         "automation.disable",
@@ -1346,6 +1352,7 @@
                               "enum": [
                                 "agent.message",
                                 "workflow.install",
+                                "module.download",
                                 "workflow.remove",
                                 "automation.enable",
                                 "automation.disable",
@@ -1447,6 +1454,7 @@
                               "enum": [
                                 "agent.message",
                                 "workflow.install",
+                                "module.download",
                                 "workflow.remove",
                                 "automation.enable",
                                 "automation.disable",
@@ -1548,6 +1556,7 @@
                               "enum": [
                                 "agent.message",
                                 "workflow.install",
+                                "module.download",
                                 "workflow.remove",
                                 "automation.enable",
                                 "automation.disable",

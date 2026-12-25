@@ -593,8 +593,13 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   const runsHere = (use: string) => !o.host || (EXECUTORS.find(e => e.id === use)?.os ?? []).includes(o.host.os);
   // An optional sign-in is counted apart: it is offered, never asked.
   // The same secret for two missions of the chart (one sign-in each, with its own `when`) is asked once.
+  // The one asked is the first that is required, else the first: a mission that cannot do without it says so.
   const held = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen) && runsHere(s.use))
-    .filter(([, s], i, all) => s.use !== "flow.secret" || all.findIndex(([, x]) => x.use === s.use && x.args?.name === s.args?.name) === i);
+    .filter(([id, s], _i, all) => {
+      if (s.use !== "flow.secret") return true;
+      const same = all.filter(([, x]) => x.use === s.use && x.args?.name === s.args?.name);
+      return (same.find(([, x]) => x.optional !== true) ?? same[0])[0] === id;
+    });
   const signins = held.filter(([, s]) => s.optional !== true), optSignins = held.length - signins.length;
   const sites = Object.values(bindings).flatMap(siteSignins);
   if (signins.length + sites.length) asks.push(count(signins.length + sites.length, "sign-in", "sign-ins"));
@@ -792,6 +797,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
     if (group && s.use === "channel.pair-approve") return;
     const grouped = group && (s.use === "channel.connect" || s.use === "channel.pair-approve");
     if (grouped) { args.space = o.space ?? "default"; args.talk = group; }
+    // The secret of a flow is kept for the flows of its space.
+    if (s.use === "flow.secret" && o.space && o.space !== "default") args.space = o.space;
     const asked = askedInputs(s.use, args);
     const before = owner;
     // A sign-in of the chart's own comes with itself; a provider's, with the need it is bound for.
@@ -959,12 +966,16 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
       `Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives, dans ${o.archive}/, avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface.`)
     : t("Each change is undone, the newest first. What an agent wrote is copied to the archive before the runtime deletes the agent; each card says what goes to the archive and what the runtime deletes.",
       "Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface.");
+  // A secret stays in its file: another chart of the space may use the same one.
+  const given = [...new Set(Object.values(c.signins ?? {}).filter(s => s.use === "flow.secret" && holds(s.when, chosen)).map(s => String(s.args?.name)))].join(", ");
+  const left = t(given ? ` The passwords and keys given for its flows stay on this machine, in the secrets file of the flows of this space (${given}): remove their lines there when nothing else uses them.` : "",
+    given ? ` Les mots de passe et clés donnés pour ses flows restent sur cette machine, dans le fichier de secrets des flows de cet espace (${given}) : y retirer leurs lignes quand rien d'autre ne s'en sert.` : "");
   return {
     chart: c.id, version: c.version, title, ...(c.summary ? { summary: c.summary as T2 } : {}),
     install: { title: t(`Install ${title.en}`, `Installer ${title.fr}`), summary: c.summary as T2, steps },
     remove: {
       title: t(`Uninstall ${title.en}`, `Désinstaller ${title.fr}`),
-      summary,
+      summary: t(summary.en + left.en, summary.fr + left.fr),
       steps: undo,
     },
     ...(o.rollback ? { rollback: {

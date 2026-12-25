@@ -1,7 +1,7 @@
 # alta-plugin-0.1: what Alta takes from an Agent Plugin
 
 Status: **alpha**. Code: `core/plugins/plugin.ts` (the pure reader), `core/plugins/policy.ts` (what it may do),
-`server/lib/plugin-files.mjs` (the files on disk), `server/lib/registry.mjs` (the version of a package). RFC 0072.
+`server/lib/plugin-files.mjs` (the files on disk), `server/lib/registry.mjs` (the version of a package). RFC 0073.
 
 [Agent Plugins](https://agent-plugins.org) is an open format, kept by several companies, for a
 folder that gives an agent skills and MCP servers. A plugin has no agent, no schedule, no need, no proof and no repair:

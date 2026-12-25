@@ -1,4 +1,4 @@
-// The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0072), turned into what a chart is made of: each skill given to the agents that
+// The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0073), turned into what a chart is made of: each skill given to the agents that
 // name the plugin, each MCP server a server of the chart, each thing it asks a value or a secret, each address a service.
 // Everything after (the plan, the proofs, the repairs, the removal) reads the chart so expanded, and knows no plugin.
 // Pure: the caller reads the folders (`server/lib/plugin-files.mjs`, `packages/sdk/src/node.ts`).

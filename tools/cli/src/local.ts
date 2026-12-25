@@ -130,7 +130,7 @@ export async function copyLocal(arg: string, s: Server, io: LocalIO): Promise<{ 
 /** The plugin an argument names (alta-plugin-0.1 §8): an https address, or a folder that holds a plugin.json and no chart.json. */
 export function pluginArg(arg: string, cwd: string): string | undefined {
   if (/^https:\/\//i.test(arg)) return arg;
-  if (!isFolderArg(arg, cwd) && !existsSync(join(resolve(cwd, arg), "plugin.json"))) return undefined;
+  if (!isFolderArg(arg, cwd)) return undefined;
   const dir = resolve(cwd, expand(arg));
   return existsSync(join(dir, "plugin.json")) && !existsSync(join(dir, "chart.json")) ? dir : undefined;
 }

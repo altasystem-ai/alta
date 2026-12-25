@@ -50,7 +50,9 @@ if (chosen.code !== 0) {
 const listed = run(gbrain, ["sources", "list", "--json"], { timeout: 60_000 });
 let known;
 try { known = (JSON.parse(listed.out).sources ?? []).find(x => x.id === source); } catch { /* read as not there: the add below says more */ }
-if (known?.archived) fail(`The source ${source} of the brain is archived: nothing was indexed. To take it back: gbrain sources restore ${source}`);
+// Taken back without --no-federate, gbrain searches a source with the rest of the brain: said for the memory of another space.
+if (known?.archived) fail(`The source ${source} of the brain is archived: nothing was indexed. To take it back: gbrain sources restore ${source}${space === "default" ? "" : " --no-federate"}`);
+if (known && space !== "default" && known.federated === true) fail(`The source ${source} of the brain is searched with the rest of the brain, and it is the memory of another space, searched only by name: nothing was indexed.`);
 if (known && known.local_path !== home) fail(`The source ${source} of the brain is the folder ${known.local_path}, not ${home}: nothing was indexed.`);
 if (!known) {
   // --force: the folder may be in a git repository that does not hold it (a home kept in git), which gbrain refuses.
@@ -58,14 +60,18 @@ if (!known) {
   if (added.code !== 0) fail(`gbrain did not add the source ${source}, so nothing was indexed: ${last(added)}`);
 }
 const counts = {};
+let words = false;
 for (const part of ["raw", "wiki"]) {
   const dir = join(home, part);
   if (!existsSync(dir)) continue;
-  const r = run(gbrain, ["import", dir, "--source", source, "--allow-noncanonical-root", "--json"], { timeout: 4 * 60 * 60_000 });
+  const bring = more => run(gbrain, ["import", dir, "--source", source, "--allow-noncanonical-root", ...more, "--json"], { timeout: 4 * 60 * 60_000 });
+  let r = bring([]);
+  // A brain set up to search by words only says so and names the option: the pages are then imported for the words.
+  if (r.code !== 0 && /keyword-only/i.test(r.err + r.out) && /--no-embed/.test(r.err + r.out)) { r = bring(["--no-embed"]); words = true; }
   if (r.code !== 0) fail(`gbrain import ${part} into the source ${source} failed: ${last(r)}`);
   let j = {};
   for (const l of r.out.trim().split("\n").reverse()) { try { j = JSON.parse(l); break; } catch { /* a line of progress */ } }
   counts[part] = Object.fromEntries(Object.entries(j).filter(([, v]) => typeof v === "number").slice(0, 12));
 }
 writeJson(join(out, "indexed.json"), { source, counts, ...(pinned ? { pinned } : {}) });
-done(`indexed in the source ${source}: ${Object.entries(counts).map(([k, c]) => `${k} ${c.imported ?? 0} imported, ${c.skipped ?? 0} unchanged`).join("; ")}${pinned ? `; the brain's default source was set to ${pinned}, the one it used` : ""}`);
+done(`indexed in the source ${source}: ${Object.entries(counts).map(([k, c]) => `${k} ${c.imported ?? 0} imported, ${c.skipped ?? 0} unchanged`).join("; ")}${pinned ? `; the brain's default source was set to ${pinned}, the one it used` : ""}${words ? "; this brain searches by words only" : ""}`);

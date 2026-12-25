@@ -302,6 +302,17 @@ def cask_download(name):
     return percent
 
 
+def cask_fetch(names):
+    """Starts the download of these casks beside another install, and returns its process (None: not started). Only their
+    files, in Homebrew's own cache, where `brew install --cask` finds them."""
+    env = dict(os.environ, HOMEBREW_NO_AUTO_UPDATE="1")
+    try:
+        return subprocess.Popen([brew_bin(), "fetch", "--cask", "--quiet"] + list(names), stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    except OSError:
+        return None
+
+
 def pkg_hint(name, cask=False):
     """The command the owner runs to install a package by hand."""
     return f"brew install {'--cask ' if cask else ''}{name}"

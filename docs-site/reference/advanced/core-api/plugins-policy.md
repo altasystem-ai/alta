@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/plugins/policy.ts"><code>core/plugins/policy.ts</code></a> · <code>npm run docs:gen</code></p>
 
-What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0072): how each of its MCP servers would run, what has to be fixed or asked before, and what only a verified plugin may bring. The rule is the same for a plugin of a chart and for one installed alone. Pure: the versions are looked up by server/lib/registry.mjs.
+What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0073): how each of its MCP servers would run, what has to be fixed or asked before, and what only a verified plugin may bring. The rule is the same for a plugin of a chart and for one installed alone. Pure: the versions are looked up by server/lib/registry.mjs.
 
 **Standards that cite this file**: [alta-plugin-0.1: what Alta takes from an Agent Plugin](/reference/advanced/specs/alta-plugin-0.1)
 

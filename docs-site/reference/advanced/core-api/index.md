@@ -68,17 +68,17 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/platform/sha256.ts`](./platform-sha256) | 1 | sha256 (FIPS 180-4), synchronous and pure: |
 | [`core/plugins/chart.ts`](./plugins-chart) | 4 | A plugin installed alone is installed as a chart (docs/standards/alta-plugin-0.1.md §8): |
-| [`core/plugins/expand.ts`](./plugins-expand) | 16 | The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0072), turned into what a chart is made of: |
+| [`core/plugins/expand.ts`](./plugins-expand) | 16 | The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0073), turned into what a chart is made of: |
 | [`core/plugins/files.ts`](./plugins-files) | 2 | The plugins of a chart, read from the chart's own files (docs/standards/alta-chart-0.1.md §10b). |
 | [`core/plugins/plugin.ts`](./plugins-plugin) | 28 | An Agent Plugin (docs/standards/alta-plugin-0.1.md): |
-| [`core/plugins/policy.ts`](./plugins-policy) | 14 | What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0072): |
+| [`core/plugins/policy.ts`](./plugins-policy) | 14 | What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0073): |
 | [`core/projects/chart.ts`](./projects-chart) | 10 | What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-0.1 §3b, §9): |
 | [`core/projects/kits.ts`](./projects-kits) | 20 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |
 | [`core/projects/project.ts`](./projects-project) | 26 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
 | [`core/runs/card.ts`](./runs-card) | 24 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
 | [`core/runs/executors.ts`](./runs-executors) | 31 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
 | [`core/runs/inputs.ts`](./runs-inputs) | 34 | What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. |
-| [`core/runs/phases.ts`](./runs-phases) | 12 | The phases of the executors that report progress (the `phases` of their row in core/runs/executors.ts): |
+| [`core/runs/phases.ts`](./runs-phases) | 13 | The phases of the executors that report progress (the `phases` of their row in core/runs/executors.ts): |
 | [`core/runs/signin.ts`](./runs-signin) | 20 | Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). |
 | [`core/runtimes/capabilities.ts`](./runtimes-capabilities) | 9 | What a chart asks of a runtime, computed from what it names (alta-runtime §5.2), and what an install does when the bound runtime lacks some of it (§5.3). |
 | [`core/runtimes/listen.ts`](./runtimes-listen) | 5 | What a runtime tells Alta as it happens, and the caps Alta gives it (alta.runtime/0.1, docs/standards/ alta-runtime-0.1.md §3.7, RFC 0048): |
