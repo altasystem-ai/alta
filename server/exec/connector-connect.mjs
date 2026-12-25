@@ -28,6 +28,9 @@ import { bin } from "../lib/bins.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { argsProblems } from "./args.mjs";
 import { lastJson, runProgram } from "./proc.mjs";
+import { core } from "../lib/core.mjs";
+
+const { askedInputs } = await core("charts/plan.ts");
 
 const t = (en, fr) => ({ en, fr });
 const TIMEOUT_S = 300;
@@ -89,16 +92,22 @@ function sendCard(probe) {
   return card;
 }
 
+/** The card waits for the account's address: played alone (System's lists), the page shows that field from the card. */
+function asksAddress(card, a, blocked) {
+  card.fill = ["email"];
+  card.asks = askedInputs("connector.connect", a).inputs.filter(i => i.id === "email").map(i => ({ ...i, required: true }));
+  card.blocked = blocked;
+}
+
 /** What holds the card of a service back: no module, no account, no client. */
 function held(card, a, probe) {
   if (!probe?.installed) {
     card.missing = { workflow: "google", text: t("The Google module is not installed yet.", "Le module Google n'est pas encore installé.") };
     card.blocked = t("Needs the Google module installed first.", "Demande d'abord le module Google installé.");
   } else if (!a.email && !probe?.status?.connected) {
-    card.fill = ["email"];
-    card.blocked = t("No Google account is connected on this machine yet: its address is needed.", "Aucun compte Google n'est encore branché sur cette machine : son adresse est nécessaire.");
+    asksAddress(card, a, t("No Google account is connected on this machine yet: its address is needed.", "Aucun compte Google n'est encore branché sur cette machine : son adresse est nécessaire."));
   }
-  if (probe?.installed && probe.client === false) { card.blocked = NO_CLIENT; delete card.fill; }
+  if (probe?.installed && probe.client === false) { card.blocked = NO_CLIENT; delete card.fill; delete card.asks; }
   // The address of an account already connected is never asked: the page shows the field only when `fill` names it.
   card.fill ??= [];
   return card;
@@ -159,6 +168,7 @@ export default {
     if (!probe?.installed) card.missing = { workflow: "google", text: t("The Google module is not installed yet.", "Le module Google n'est pas encore installé.") };
     if (!probe?.installed) card.blocked = t("Needs the Google module installed first.", "Demande d'abord le module Google installé.");
     else if (probe.client === false) card.blocked = NO_CLIENT;
+    else if (!a?.email) asksAddress(card, a ?? {}, t("The address of the Google account is needed.", "L'adresse du compte Google est nécessaire."));
     return card;
   },
   async run(a, { signal, log }) {
