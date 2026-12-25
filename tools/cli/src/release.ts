@@ -491,7 +491,7 @@ export async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: numb
     // An optional sign-in is offered, never waited for (alta-chart §5): this command has no field for a key, so it goes on.
     if (step.optional) { io.out(`  ${step.id}: left out, it is optional; the app offers it${notice(step)}`); continue; }
     if ((step.inputs ?? []).some((i: Json) => i.required !== false)) {
-      io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version; give it in the app, then run the command again`);
+      io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version: give it in the app`);
       return 1;
     }
     if (!(await runStep(s, uid, step, io, timeoutMs))) return 1;

@@ -91,8 +91,11 @@ def write_state(path, obj):
 
 # ---------- config ----------
 def load_yaml(path):
-    r = subprocess.run(["/usr/bin/ruby", "-ryaml", "-rjson", "-e", "puts JSON.dump(YAML.load_file(ARGV[0]) || {})", path],
-                       capture_output=True, text=True)
+    try:
+        r = subprocess.run(["/usr/bin/ruby", "-ryaml", "-rjson", "-e", "puts JSON.dump(YAML.load_file(ARGV[0]) || {})", path],
+                           capture_output=True, text=True)
+    except OSError as e:
+        raise ValueError(f"{path}: not read, /usr/bin/ruby does not run ({e.strerror})")
     if r.returncode:
         raise ValueError(f"{path}: {r.stderr.strip()[-200:]}")
     return json.loads(r.stdout)
@@ -703,7 +706,7 @@ def cmd_check():
     cs = connectors()
     for n, c in cs.items():
         if c.get("_error"):
-            problems.append(f"{n}: connector.yaml does not parse"); continue
+            problems.append(f"{n}: connector.yaml not read: {c['_error']}"); continue
         for k in ("name", "type", "target", "secret_refs", "retention", "phase", "owner"):
             if k not in c:
                 problems.append(f"{n}: connector.yaml lacks `{k}`")

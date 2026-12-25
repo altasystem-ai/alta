@@ -399,7 +399,10 @@ describe("through the server and alta repairs", () => {
     expect((await cli("repairs", "pause")).out).toMatch(/paused/);
     expect((await (await fetch(`${base}/api/repairs`, { headers: H })).json()).paused).toBe(true);
     expect((await cli("repairs", "resume")).code).toBe(0);
-    expect((await cli("repairs", "log")).code).toBe(0);
+    r = await cli("repairs", "log");
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toContain("alta-os restart-ollama");
+    expect(r.out).not.toContain("undefined");
     expect((await cli("repairs", "grant", "alta-os")).code).toBe(2);
     const j = JSON.parse((await cli("repairs", "list", "--json")).out);
     expect(j).toMatchObject({ allowRepair: { value: false }, paused: false, policy: { value: "ask" } });
