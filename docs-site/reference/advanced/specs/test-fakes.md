@@ -85,6 +85,9 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   `live <provider>` (and `alta-mind-key live gemini`) finds it accepted, refused with `.fake-key-refused` in the test
   home, not reached with `.fake-key-offline`; `.fake-codex-refused` and `.fake-gh-refused` refuse those two accounts.
   The fake `gbrain` answers `config get <key>` from the same file (exit 1 when unset; a `_api_key` printed redacted).
+- `plaud` ([`tests/fakes/bin/plaud`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/plaud), Plaud's own program): the account of `$HOME/.plaud-fake.json`; without that file it is
+  not signed in. `recordings list`, `recordings get <id>` and `recordings content <id> --content-id <id>`, in pages; every
+  other command is refused with `[UNSUPPORTED]`, as the real one does with the owner's sign-in.
 - `alta-knowledge-meaning` (a space's search by meaning, alta-knowledge-0.1 §4): `on <space> <provider>`, `off`,
   `status`, `index` (stdin `{ put, forget }`), `search [--n N]` (stdin the query), its state in
   `$ALTA_USER_HOME/.fake-knowledge-meaning.json`. Meaning is played with a few words that mean the same (pastry and

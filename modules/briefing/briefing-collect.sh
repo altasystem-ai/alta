@@ -20,6 +20,14 @@ on() { [ -z "${BRIEF_SECTIONS:-}" ] && return 0; local s; for s in "$@"; do [[ "
 skiplog() { mkdir -p ~/.local/share/briefing; print -r -- "$(date +%Y-%m-%dT%H:%M:%S%z) briefing.tool:$1 missing $2" >> ~/.local/share/briefing/hooks.log; }
 TZV=$(param timezone);
 tzdate() { if [ -n "$TZV" ]; then TZ="$TZV" date "$@"; else date "$@"; fi; }
+# plaud_part <heading> <today|hours>: the recordings under their heading. None, no Plaud, or a Plaud that fails: nothing in
+# the brief, not even the heading; the reason goes to hooks.log.
+HERE=${0:A:h}
+plaud_part() {
+  [ $OFF = 1 ] && return 0
+  command -v plaud >/dev/null || { skiplog plaud-pull "plaud CLI not installed"; return 0; }
+  local l; if l=$( [ -n "$TZV" ] && export TZ="$TZV"; python3 -I "$HERE/plaud-recent.py" "$2" 2>/dev/null); then [ -n "$l" ] && { echo "$1"; print -r -- "$l"; }
+  else skiplog plaud-pull "plaud ${l:-failed}"; fi; return 0; }
 D=$(tzdate +%Y-%m-%d); O=~/.local/share/morning-briefing/$D
 [ $DRY = 1 ] && O=$(mktemp -d "${TMPDIR:-/tmp}/morning-briefing-dry.XXXXXX")
 mkdir -p $O; F=$O/inputs.md
@@ -49,7 +57,7 @@ if [ -n "$SYNC" ]; then
   K=$(syncthing cli config gui apikey get 2>/dev/null)
   for f in ${(z)SYNC}; do curl -s -H "X-API-Key: $K" "http://127.0.0.1:8384/rest/db/status?folder=$f" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("- sync",sys.argv[1],d["state"],d["localFiles"],"/",d["globalFiles"],"files, remaining",round(d["needBytes"]/1e9,1),"GB")' $f 2>/dev/null; done
 fi
-if command -v plaud >/dev/null; then echo "- new Plaud recordings (24h):"; net plaud recent --days 1 2>&1 | grep -E '^\s+of_' | head -10; else skiplog plaud-pull "plaud CLI not installed"; fi
+plaud_part "\n## New Plaud recordings (24h)" 24
 S=$(hook passion-status "$D"); [ -n "$S" ] && print -rl -- "" "$S"
 echo "\n## Open loops"; cat ~/.openclaw/workspace/memory/open-loops.md 2>/dev/null
 } > $F 2>&1
