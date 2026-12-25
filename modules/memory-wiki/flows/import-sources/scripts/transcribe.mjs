@@ -5,7 +5,7 @@
 // the step stops taking new ones after its time, so a long archive is transcribed over several runs.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { done, folder, lengthOf, localMissing, markdown, memoryHome, plaudMatch, plaudRecordings, saveSource, sources, step, transcribeElevenLabs, transcribeLocal, transcribePlaud, writeJson, writeText } from "./lib.mjs";
+import { done, folder, lengthOf, localMissing, markdown, memoryHome, plaudMatch, plaudRecordings, readJsonOr, recordPath, saveSource, sources, step, transcribeElevenLabs, transcribeLocal, transcribePlaud, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const cloud = input.step === "transcribe-cloud";
@@ -22,8 +22,12 @@ const account = !cloud && waiting.some(s => !s.beside) ? plaudRecordings() : { r
 const did = [], failed = [];
 let later = 0;
 
+/** Another run (the import, or the one that sends the sound) gave this recording its words since this step started. */
+const heardSince = s => !!readJsonOr(recordPath(home, s), {}).text;
+
 for (const s of waiting) {
   if (Date.now() - started > budget) { later++; continue; }
+  if (heardSince(s)) continue;
   let t;
   if (!cloud && s.beside) t = { text: readFileSync(join(home, s.beside), "utf8").trim(), engine: "beside", speakers: 1 };
   else if (cloud) t = await transcribeElevenLabs(join(home, s.file), out, s.id);
@@ -35,6 +39,7 @@ for (const s of waiting) {
     else t = transcribeLocal(join(home, s.file), out, s.id);
   }
   if (!t?.text) { failed.push({ id: s.id, why: t?.why ?? "no word was heard" }); continue; }
+  if (heardSince(s)) continue;
   s.text = s.file.replace(/\.[^.]+$/, ".md");
   s.transcriber = t.engine;
   s.speakers = t.speakers;

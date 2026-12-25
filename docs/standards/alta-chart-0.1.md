@@ -1013,7 +1013,9 @@ Signin {
 
 `flow.secret` asks a password or key a script step of the chart's flow needs (`alta-flow-0.1` §7, a service's `secret`):
 `args: { name, label }`, the secret's name and what it opens; its proof is `{ "type": "flow-secret", "name": … }`. A chart
-whose flow needs a secret no sign-in asks is refused (`chart.flow-secret`).
+whose flow needs a secret no sign-in asks is refused (`chart.flow-secret`). The value is kept for the flows of the
+instance's space: another space is asked for its own. Two sign-ins of the chart that ask the same secret make one step,
+required when one of them is. The removal leaves the value in its file and says so.
 
 With `signin.cli`, the arguments are those of the sign-in standard (`core/runs/signin.ts`):
 
@@ -1794,7 +1796,7 @@ Where the chart's files come from when they are not in the chart folder.
 ```
 package:
   | { type: "chart" }                                                  everything is in the folder (default)
-  | { type: "alta-module", scripts: PerOS<{ install, check, checkArgs?, selftest? }> }
+  | { type: "alta-module", scripts: PerOS<{ install, check, checkArgs?, selftest?, download? }> }
   | { type: "skill", ref: "@owner/name", version, sha256 }             a skill from the runtime's skill registry
   | { type: "data" }
 ```
@@ -1805,6 +1807,9 @@ package:
   archives instead of deleting; check is read only and offline.
   An install script may download for as long as it takes: it is stopped, with every program it started, only after 30
   minutes without a line. A long download prints `downloading <what>: N%` as it moves, which is the progress the run shows.
+  `download` (optional, RFC 0072) is a script that only brings the files the module needs and checks them: no program and
+  no setting changes. `module.download` runs it beside an install, before the module's turn; `install` then finds the files, and
+  waits for a download still going instead of starting a second one.
 - A community chart never ships a script that is run. It composes executors over its data (agent files, skills,
   automations). This is stricter than the store format it replaces, on purpose.
 - `skill` is pinned (`ref`, `version`, `sha256`); the bound runtime installs it (capability `skills`).

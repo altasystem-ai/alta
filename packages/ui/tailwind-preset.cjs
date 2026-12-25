@@ -423,7 +423,9 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-revision-title", '& [data-part="revision-title"]');
   addVariant("aui-part-row", '& [data-part="row"]');
   addVariant("aui-part-row-action", '& [data-part="row-action"]');
+  addVariant("aui-part-row-bar", '& [data-part="row-bar"]');
   addVariant("aui-part-row-detail", '& [data-part="row-detail"]');
+  addVariant("aui-part-row-fill", '& [data-part="row-fill"]');
   addVariant("aui-part-row-icon", '& [data-part="row-icon"]');
   addVariant("aui-part-row-item", '& [data-part="row-item"]');
   addVariant("aui-part-row-label", '& [data-part="row-label"]');

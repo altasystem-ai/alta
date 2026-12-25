@@ -26,6 +26,17 @@ lt_watch() {
   done
   wait $pid
 }
+# lt_alone <lock> <file> <MB> <what>: takes the lock for the rest of the script; while another run holds it, says how far
+# that one is.
+lt_alone() {
+  zmodload zsh/system
+  local kb
+  while ! zsystem flock -t ${ALTA_DOWNLOAD_POLL:-2} $1 2>/dev/null; do
+    kb=$(du -sk $2 2>/dev/null | cut -f1) || kb=0   # nothing written yet
+    kb=$(( ${kb:-0} * 100 / ($3 * 1024) ))
+    print "downloading $4: $(( kb > 99 ? 99 : kb ))%"
+  done
+}
 lt_source() {
   print -r -- "# Source of the voice model
 

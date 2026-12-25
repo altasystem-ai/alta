@@ -398,6 +398,7 @@ class Machine:
         self.model_asked = bool(self.model)   # chosen for this run (--model, the game): OpenClaw follows it (R7)
         self.local_model = ""
         self.ollama_pull = None
+        self.apps_fetch = None   # the apps of H4, downloaded while H3 installs
         self.claude = ""
         self.claude_ok = False
         self.claude_refusal = ""   # why Claude, signed in, refuses to answer (its own words), else empty
@@ -482,6 +483,10 @@ def h3_packages(m):
     o = m.out
     o.step("H3")
     tools = FORMULAE + P.EXTRA_FORMULAE
+    # The apps come after (H4): their files are downloaded meanwhile. One install at a time, as before.
+    if m.writes and P.DESKTOP_APPS and not flag("SKIP_GUI_APPS"):
+        apps = [c for c in chosen_apps() if not P.pkg_installed(c, cask=True)]
+        m.apps_fetch = P.cask_fetch(apps) if apps else None
     for i, f in enumerate(tools):
         if P.pkg_installed(f):
             o.ok(f)
@@ -509,6 +514,20 @@ def h4_apps(m):
     apps = chosen_apps()
     if not apps:
         m.out.ok("no app chosen")
+    if m.apps_fetch:
+        # Still downloading: waited for, since Homebrew refuses two downloads of one file. Failed: the install downloads it.
+        secs, since = int(env("CASK_TIMEOUT", "900")) * len(apps), time.time()
+        while m.apps_fetch.poll() is None:
+            if time.time() - since > secs:
+                P.kill_tree(m.apps_fetch.pid)
+                m.apps_fetch.wait()
+                break
+            m.out.say("downloading the apps")
+            try:
+                m.apps_fetch.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                pass
+        m.apps_fetch = None
     for i, c in enumerate(apps):
         install_cask(m, c, (i, len(apps)))
 

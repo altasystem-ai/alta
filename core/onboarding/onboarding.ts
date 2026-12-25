@@ -29,6 +29,8 @@ import { isGeneratedStepId } from "../charts/plan-ids";
 import { installQuestChart } from "../quests/from-chart";
 import type { Value } from "../charts/values";
 import type { Chart } from "../charts/chart";
+import { EXECUTORS, executorInfo } from "../runs/executors";
+import { paramProblems } from "../runs/inputs";
 import { HOST_CONDS, REF_HOSTS, REF_HOST_IDS, isHostCond, onHost, type Host, type HostCond, HOLDS } from "../platform/platform";
 import { allQuests, unavailableOn, type Game, type QuestFrom, type Step, type Text } from "../quests/standard";
 import { consentCarriers, renderable } from "../quests/from";
@@ -121,6 +123,11 @@ export interface InstallRow {
   there?: { title: Text; why?: Text };
   /** RFC 0051: nothing waits for it. An interface opens the app once every other line is done, this one going on behind. */
   background?: boolean;
+  /**
+   * RFC 0072: what it downloads before its turn, beside the lines being installed: an executor that only downloads, with
+   * its arguments, once the step `after` is done.
+   */
+  ahead?: { after: StepRef; do: string; args: Record<string, string> };
 }
 /**
  * How an interface draws the guide as a few screens (RFC 0018): the questions first, then one list of everything that is
@@ -398,6 +405,13 @@ export function screensProblems(o: Onboarding): string[] {
     }
     if (r?.there !== undefined) { text(`${at}: there: title`, r.there?.title, true); text(`${at}: there: why`, r.there?.why); if (!r.saves) p.push(`${at}: there is said of what the line saves: saves is missing`); }
     if (r?.background !== undefined && typeof r.background !== "boolean") p.push(`${at}: background is true or false`);
+    if (r?.ahead !== undefined) {
+      ref(`${at}: ahead: after`, r.ahead?.after);
+      if (r.steps?.includes(r.ahead?.after)) p.push(`${at}: ahead: after is a step of a line before it`);
+      const info = executorInfo(String(r.ahead?.do));
+      if (!info?.ahead) p.push(`${at}: ahead: ${String(r.ahead?.do)} is not an executor that only downloads (${EXECUTORS.filter(x => x.ahead).map(x => x.id).join(", ")})`);
+      else p.push(...paramProblems(info.id, r.ahead?.args ?? {}).map(x => `${at}: ahead: ${x}`));
+    }
   });
   if (s.card !== undefined) { ref("screens.card", s.card?.name); for (const f of s.card?.facts ?? []) { text("screens.card: label", f?.label, true); for (const x of f?.steps ?? []) ref("screens.card", x); } for (const k of ["icon", "kind"] as const) if (s.card?.[k] !== undefined) ref("screens.card", s.card[k]); }
   const behind = s.install.findIndex(r => r?.background === true);

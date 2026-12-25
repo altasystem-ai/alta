@@ -43,6 +43,12 @@ collect() {  # collect <script> -> path of inputs.md in $OUT, exit code in $RC
   OUT=$(zsh "$TOOL/$1" --dry-run --offline 2>/dev/null); RC=$?
 }
 D=$(date +%Y-%m-%d)
+# What the collects start of the network sections is always a fake, found before the programs of the machine: a real
+# plaud, claude or alta-google (the owner's accounts) is never started from here. Silent; alta-google is signed out.
+FB="$T/fakes"; mkdir -p "$FB"; export ALTA_COLLECT_BIN="$FB"
+prog() { print -r -- "#!/bin/sh
+$2" > "$FB/$1"; chmod +x "$FB/$1"; }
+prog curl "exit 0"; prog claude "exit 0"; prog alta-google "exit 1"; prog plaud "echo '{\"recordings\": []}'"
 
 print "== A. all hooks good"
 reg good-status good-trend good-routine good-title
@@ -86,11 +92,8 @@ chk "C contract check of the fake registry exits 0" "$HOOKBIN" check briefing --
 not "C no real owner file read: inputs come from the temp HOME" grep -qF "$REALHOME/" "$M" "$B"
 rm -rf "${M:h}" "${B:h}"
 print "== D. Plaud: its recordings in the brief, its failures never"
-# the other programs of the network sections, silent: the collects run without --offline here
-for c in curl claude; do print -r -- $'#!/bin/sh\nexit 0' > "$H/.local/bin/$c"; chmod +x "$H/.local/bin/$c"; done
-fakeplaud() { print -r -- "#!/bin/sh
-echo \"\$*\" >> $T/plaud.args
-$1" > "$H/.local/bin/plaud"; chmod +x "$H/.local/bin/plaud"; }
+fakeplaud() { prog plaud "echo \"\$*\" >> $T/plaud.args
+$1"; }
 plaudrun() {  # both collects, the sections that read the network left out
   : > "$LOG"; : > "$T/plaud.args"
   M=$(PLAUD_TIMEOUT=2 BRIEF_SECTIONS=" recap " zsh "$TOOL/briefing-collect.sh" --dry-run 2>/dev/null); RC=$?
@@ -101,8 +104,13 @@ fakeplaud "cat <<'J'
 J"
 plaudrun; chk "D both collects exit 0" [ $RC -eq 0 -a -s "$M" -a -s "$B" ]
 for f in "$M" "$B"; do chk "D the recording is one line, with its length" grep -qE '^- [0-9]{2}:[0-9]{2} Call with the bank \(12 min\)$' "$f"; done
-chk "D the command of the official tool" [ "$(grep -cE '^recordings list --json --start-date [0-9]{13} --end-date [0-9]{13} --limit 15$' "$T/plaud.args")" = 2 ]
+chk "D the command of the official tool" [ "$(grep -cE '^recordings list --json --start-date [0-9]{13} --end-date [0-9]{13} --limit 16$' "$T/plaud.args")" = 2 ]
 rm -rf "${M:h}" "${B:h}"
+# seventeen recordings, the first one's title with half an emoji in it: fifteen lines, then one that says there are more
+rows=""; for i in {1..17}; do rows+="${rows:+,}{\"name\": \"Note \\\\ud83d $i\", \"created_at_ms\": $NOWMS}"; done
+print -r -- "{\"recordings\": [${rows//\\\\/\\}]}" > "$T/plaud.json"; fakeplaud "cat $T/plaud.json"; plaudrun
+for f in "$M" "$B"; do chk "D more than fifteen: fifteen, and a line that says so" [ "$(grep -cE '^- [0-9]{2}:[0-9]{2} Note \? [0-9]+$' "$f")$(grep -c '^- (more recordings are not listed here)$' "$f")" = 151 ]; done
+not "D a broken title: no title in hooks.log" grep -q Note "$LOG"; rm -rf "${M:h}" "${B:h}"
 plaudbad() {  # plaudbad <name> <script> <reason in hooks.log, "" = none>
   fakeplaud "$2"; plaudrun; chk "D $1: both collects exit 0" [ $RC -eq 0 -a -s "$M" -a -s "$B" ]
   not "D $1: nothing of it in the brief" grep -qiE 'plaud|UNSUPPORTED|Traceback|refused' "$M" "$B"
@@ -114,5 +122,24 @@ plaudbad "refused on stdout" "echo '[AUTH_FAILED] Run plaud login'; exit 3" "ref
 plaudbad "words in place of JSON, exit 0" "echo 'plaud: a new version is out'" "answer not understood"
 plaudbad "another shape" "echo '{\"recordings\": [{\"name\": \"plaud\"}]}'" "answer not understood"
 plaudbad "no answer" "sleep 20" "no answer in 2 s"
+
+print "== E. the calendar and the mails: an error of the program that reads them is never in the inputs"
+asked() { : > "$LOG"
+  M=$(BRIEF_SECTIONS=" agenda " zsh "$TOOL/briefing-collect.sh" --dry-run 2>/dev/null); RC=$?
+  B=$(BRIEF_SECTIONS=" tomorrow " zsh "$TOOL/bedtime-collect.sh" --dry-run 2>/dev/null); RC=$((RC+$?)); }
+prog plaud "echo '{\"recordings\": []}'"
+prog claude "echo '10:00 Dentist'; echo 'a warning' >&2"; asked
+chk "E claude answers: its answer in both" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^10:00 Dentist$')" = 2 ]
+not "E claude answers: its warnings in none" grep -q 'a warning' "$M" "$B"
+chk "E claude answers: its warnings in errors.log" [ "$(cat "${M:h}/errors.log" "${B:h}/errors.log" | grep -c '^a warning$')" = 2 ]; rm -rf "${M:h}" "${B:h}"
+prog claude "echo 'Not logged in · Please run /login'; exit 1"; asked
+chk "E claude signed out: NOT_READ in both" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 2 ]
+not "E claude signed out: its words in none" grep -q 'login' "$M" "$B"
+chk "E claude signed out: the reason in hooks.log, twice" [ "$(grep -c 'tool:claude missing no answer (exit 1)' "$LOG")" = 2 ]; rm -rf "${M:h}" "${B:h}"
+prog alta-google 'exit 0'; asked
+chk "E alta-google has nothing: none, not NOT_READ" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^none$')" -ge 4 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 0 ]; rm -rf "${M:h}" "${B:h}"
+prog alta-google '[ "$1" = status ] && exit 0; echo "error: token expired"; echo Traceback >&2; exit 2'; asked
+chk "E alta-google fails: NOT_READ for the calendar and the mails" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 4 ]
+not "E alta-google fails: its words in none" grep -qE 'token expired|Traceback' "$M" "$B"; rm -rf "${M:h}" "${B:h}"
 print "briefing selftest: $P/$((P+F)) passed"
 [ $F -eq 0 ]

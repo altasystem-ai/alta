@@ -23,9 +23,9 @@ import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import type { Choice } from "../../../../core/quests/standard";
 import { checkKey } from "../../../../core/steps/checks";
 import {
-  answersOf, broughtBy, cardOf, planOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
+  aheadOf, answersOf, broughtBy, cardOf, planOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, followAhead, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
   providerTitle, leftOut, notAgreed, questionsOf, refOfStep, releaseOf, rowsOf, onMachine, runNow, screensOf, textOf, weightOf, installClock, networkSeen, networkText, type SetupUse,
-  type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
+  type AheadS, type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
   type Settle, type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -138,6 +138,9 @@ export class AltaSetup extends AltaElement {
   /** What the last run of a step printed, once it ended: shown if that step then stops (proof still failing). */
   private printed?: { ref: string; log: string[] };
   private top = 0;
+  /** What the lines download before their turn (`ahead`, RFC 0072), by line; `leave` stops following, never the downloads. */
+  private ahead = new Map<string, AheadS>();
+  private leave = new AbortController();
   private focusTitle = false;
   private width = DRAWER.normal as number;
   private sizes?: ResizeObserver;
@@ -203,7 +206,7 @@ export class AltaSetup extends AltaElement {
     const s = this.run?.get(), now = this.step ? this.rowOf(refOfStep(this.step)) : undefined, { percent, phase } = runNow(s, this.langOf);
     const part = Math.max(0, Math.min(1, (percent ?? 0) / 100));
     const share = (r: RowView) => (r.state === "done" ? 1 : !r.steps.length ? 0 : (r.steps.filter(x => x.state === "done").length + (r.row.id === now?.row.id ? part : 0)) / r.steps.length);
-    const timed = rows.filter(r => r.on).map(r => ({ ...planOf(r.row, this.holds), gone: Math.min(1, share(r)), ...(r.row.id === now?.row.id && r.state !== "done" ? { now: 1 / (r.steps.length || 1) } : {}) }));
+    const timed = rows.filter(r => r.on).map(r => ({ ...planOf(r.row, this.holds, (this.ahead.get(r.row.id)?.percent ?? 0) / 100), gone: Math.min(1, share(r)), ...(r.row.id === now?.row.id && r.state !== "done" ? { now: 1 / (r.steps.length || 1) } : {}) }));
     const total = timed.reduce((n, r) => n + r.minutes, 0), run = s?.run;
     return { gone: timed.reduce((n, r) => n + r.gone * r.minutes, 0) / (total || 1),
       left: this.time(timed, { at: Date.now(), waits: this.asks || !!this.trouble, ...(run?.id ? { run: { id: run.id, phase, percent: percent ?? 0, startedAt: run.startedAt } } : {}) }) };
@@ -284,6 +287,7 @@ export class AltaSetup extends AltaElement {
   }
 
   private drop() {
+    this.leave.abort(); this.leave = new AbortController(); this.ahead.clear();
     this.offJourney?.(); this.offJourney = undefined;
     this._journey?.stop(); this._journey = undefined;
     this.stopStep(); clearTimeout(this.timer); clearInterval(this.clock); this.clock = undefined;
@@ -605,6 +609,18 @@ export class AltaSetup extends AltaElement {
     this.channelPlay?.remove(); this.channelPlay = undefined;
   }
 
+  /** Starts the downloads whose time has come, each followed on its line. */
+  private startAhead() {
+    const v = this.view, api = this.api, { signal } = this.leave;
+    if (!v || !api) return;
+    const row = this.step ? this.rowOf(refOfStep(this.step))?.row.id : undefined;
+    for (const { row: { id, ahead } } of aheadOf(v, this.rows, { speed: this.time.speed(), row, holds: this.holds })) {
+      if (this.ahead.has(id)) continue;
+      this.ahead.set(id, { state: "going", percent: 0 });
+      void followAhead(api, ahead!, s => { if (!signal.aborted) { this.ahead.set(id, s); this.requestRender(); } }, { signal });
+    }
+  }
+
   /** Does the next step of the guide: nothing while one goes, waits for its next try, or the journey is being read. */
   private drive() {
     const g = this.guide, v = this.view;
@@ -618,7 +634,7 @@ export class AltaSetup extends AltaElement {
     const step = nextOf(g, v, this.rows, this.answers);
     this.step = step ?? undefined;
     if (!step) { this.go("done"); return; }
-    this.keepNetwork();
+    this.keepNetwork(); this.startAhead();
     const ref = refOfStep(step);
     if (step.off) { this.fail(ref, this.t("setup.trouble.off"), false); return; }
     if (step.kind === "value") {
@@ -1273,13 +1289,17 @@ export class AltaSetup extends AltaElement {
     const list = this.node("going", "ul", "rows");
     this.kids(list, rows.map(r => {
       const current = r.row.id === now?.row.id, bad = current && !!this.trouble, k = `g:${r.row.id}`;
+      // Downloaded before its turn, beside the line going.
+      const got = r.state === "done" || current ? undefined : this.ahead.get(r.row.id), ahead = got?.state === "off" ? undefined : got;
       const state = this.node(`${k}s`, "span", "row-state");
-      this.text(state, r.state === "done" ? this.t(r.account ? "setup.row.connected" : "setup.row.done") : bad ? this.t("setup.row.stopped") : current ? this.t("setup.row.now") : this.signed(r) ? this.t("setup.row.connected") : r.row.background && !this.open ? this.t("setup.row.after") : "");
+      this.text(state, r.state === "done" ? this.t(r.account ? "setup.row.connected" : "setup.row.done") : bad ? this.t("setup.row.stopped") : current ? this.t("setup.row.now") : this.signed(r) ? this.t("setup.row.connected") : ahead?.state === "done" ? this.t("setup.row.downloaded") : r.row.background && !this.open && !ahead ? this.t("setup.row.after") : "");
       // What it does now, in words, and how far it is; a sign-in still to come says when.
-      const { doing, percent } = current && !bad ? this.goingNow() : {};
+      const { doing, percent } = current && !bad ? this.goingNow() : ahead?.state === "going" ? { doing: this.t("setup.row.downloading"), percent: ahead.percent } : {};
       const sub = doing ? this.node(`${k}d`, "span", "row-why") : null; if (sub) this.text(sub, percent ? `${doing} · ${this.t("run.percent", { n: percent })}` : doing!);
-      const li = this.line(r, "g", state, [sub]);
-      this.data("state", r.state === "done" ? "done" : bad ? "bad" : current ? "now" : "todo", li);
+      const far = percent ? this.node(`${k}b`, "span", "row-bar", { "aria-hidden": "true" }) : null;
+      if (far) { const f = this.node(`${k}f`, "span", "row-fill"); f.style.width = `${percent}%`; this.kids(far, [f]); }
+      const li = this.line(r, "g", state, [sub, far]);
+      this.data("state", r.state === "done" ? "done" : bad ? "bad" : current ? "now" : ahead?.state === "going" ? "ahead" : "todo", li);
       this.attr(li, "aria-current", current ? "step" : null);
       return li;
     }));

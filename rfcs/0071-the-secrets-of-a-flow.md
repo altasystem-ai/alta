@@ -15,10 +15,11 @@ Four charts of the catalog were in this case.
 
 ## Proposal
 
-- The executor `flow.secret { name, label, key }`: the owner types the password or key in the card (`key`, a secret, by the
-  page only); it is written in the flows' own secrets file (`<flows home>/secrets.env`, mode 600), where a script step's
+- The executor `flow.secret { name, label, space?, key }`: the owner types the password or key in the card (`key`, a secret, by the
+  page only); it is written in the flows' own secrets file (`<flows home>/secrets.env`, or `<flows home>/spaces/<space>/secrets.env` for a space other than `default`, mode 600), where a script step's
   secret is already read from. The value is in no argument, log, result or answer.
-- The check `flow-secret { name }`: that secret is set on this machine. Its value is never read out, and the service is
+- The check `flow-secret { name, space? }`: that secret is in the file of the space. A space is asked for its own: it never uses
+  another's. Its value is never read out, and the service is
   not asked whether it accepts it.
 - `flow.secret` is a connection executor: a chart declares it in `signins`, optional when the chart is useful without it.
 - `alta lint` refuses a chart whose flow needs a secret no sign-in asks (`chart.flow-secret`).

@@ -25,6 +25,10 @@ Each disagreement: who says what, and what it changes in practice.
 The order in which a person learns the subject, from the first thing to do to what an expert works on, with the
 book to open at each step.
 
+## Who should not
+Only when the subject has practices of the body or the mind: each one, who must not do it and when to stop, with the
+source that says so; "no source says" when none does.
+
 ## Claimed and established
 Only when this run names a person, else no such section, not even its title: each claim about health, money, science or results, who makes it, and what the
 sources by others say of it, or "no independent source in the list".

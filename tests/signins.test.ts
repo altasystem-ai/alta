@@ -1,6 +1,7 @@
 // The sign-ins of a machine (RFC 0038): their state, the connections that list them, the rule that checks them, the
 // readings the server keeps, and the agent's browser profile read without a secret (runtimes/openclaw/lib/browser.mjs).
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -10,6 +11,8 @@ import { connectionRows, type SystemConnection } from "../core/system/connection
 import { PROVIDERS, providerConnection } from "../core/charts/needs";
 import { connectionRow } from "../packages/ui-core/src/flows/connections";
 
+// Loaded by Node itself: the bundler of the tests does not know this built-in module.
+const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite");
 const lib = await import("../runtimes/openclaw/lib/browser.mjs" as any);
 const server = await import("../server/system/signins.mjs" as any);
 
@@ -169,6 +172,19 @@ describe("every account is read once for the machine, used or not", () => {
 });
 
 describe("a renewal dates the sign-in from when it ended", () => {
+  it("two readings that overlap: the slow one, begun before a sign-in, never writes over what was read after it", async () => {
+    const home = mkdtempSync(join(tmpdir(), "signins-overlap-")), t0 = Date.parse(NOW);
+    let signed = false, go = () => {};
+    const held = new Promise<void>(r => { go = r; });
+    // The first reading saw Voyage AI not signed in, and still waits for another program.
+    const slow = server.readSignins([], { now: t0, home, check: async (k: any) => { const was = signed; await held; return { status: was ? "pass" : "fail" }; } });
+    signed = true;
+    const after = await server.readSignins([], { now: t0 + 1000, force: true, home, check: async () => ({ status: "pass" }) });
+    go();
+    expect(await slow).toEqual(after);
+    expect(Object.values(server.storedReadings(home)).map((r: any) => r.status)).not.toContain("fail");
+  });
+
   it("a sign-in run that ended well moves `since` of its account, even when it was already signed in", async () => {
     // Seen on a Mac: Claude renewed, its keychain item rewritten, Accounts still said "Connected since Dec 16".
     const home = dir();
@@ -332,8 +348,26 @@ describe("the agent's browser profile (OpenClaw)", () => {
     expect(lib.hostKeys("www.instagram.com")).toEqual(["www.instagram.com", ".www.instagram.com", "instagram.com", ".instagram.com"]);
     const sql = lib.sessionSql("www.instagram.com", Date.parse(NOW));
     expect(sql).toMatch(/^select count\(\*\), max\(expires_utc\) from cookies where is_persistent = 1/);
-    expect(sql).not.toMatch(/\bname\b|\bvalue\b|encrypted/);
+    expect(sql).toMatch(/ and name in \('sessionid'\);$/);
+    expect(sql).not.toMatch(/select[^;]*\bname\b[^;]*from|\bvalue\b|encrypted/);
+    expect(lib.sessionSql("shop.example.com", 0)).not.toMatch(/\bname\b/);
+    expect(lib.sessionCookies("notfacebook.com")).toBeUndefined();
     for (const bad of ["x'; drop table cookies; --", "localhost", "a b.com", "HTTP://x.com"]) expect(() => lib.sessionSql(bad, 0)).toThrow();
+  });
+
+  it("a visit is not a sign-in: Facebook's visitor cookies keep no session, its own one does", () => {
+    const db = new DatabaseSync(":memory:"), end = (Date.parse(days(400)) + 11644473600000) * 1000;
+    db.exec("create table cookies (host_key text, name text, is_persistent integer, expires_utc integer)");
+    const add = (name: string) => db.prepare("insert into cookies values ('.facebook.com', ?, 1, ?)").run(name, end);
+    const kept = () => {
+      const q = db.prepare(lib.sessionSql("www.facebook.com", Date.parse(NOW)));
+      q.setReadBigInts(true);
+      return Number(Object.values(q.get() as object)[0]);
+    };
+    for (const n of ["datr", "sb", "fr"]) add(n);
+    expect(kept()).toBe(0);
+    add("c_user");
+    expect(kept()).toBe(1);
   });
 
   it("the window's argv opens the profile on one site, with the keychain OpenClaw chose, never a debugging port", () => {

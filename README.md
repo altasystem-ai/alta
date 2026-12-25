@@ -45,7 +45,7 @@ For a person who wants an agent on a Mac. It needs Apple silicon (M1 or later) a
 
 1. Download the `.dmg` of the [latest release](https://github.com/altasystem-ai/alta/releases/latest).
 2. Move **Alta OS** to Applications and open it.
-3. Answer the Setup: the agent (OpenClaw or Hermes), the AI it thinks with (a Claude or ChatGPT subscription, or a model
+3. Answer the Setup: the agent (OpenClaw today), the AI it thinks with (a Claude or ChatGPT subscription, or a model
    that runs on the Mac), its memory and its name. The last screen lists every program the install adds, and
    **Install** starts it.
 
