@@ -36,7 +36,7 @@ describe("a plugin installed alone", () => {
     srv = await launchServer(["--allow-install", "--allow-setup"], { env });
     H = { "X-Alta-Token": "test-token", Origin: srv.base, "Content-Type": "application/json" };
   });
-  afterAll(() => { srv?.stop(); rmSync(top, { recursive: true, force: true }); });
+  afterAll(async () => { await srv?.stop(); rmSync(top, { recursive: true, force: true }); });
 
   it("becomes a chart for the main agent, then a release with its steps", async () => {
     const source = plugin("friends");
