@@ -135,7 +135,7 @@ def tablet(folder):
     check("a tablet whose module is not there is said", code == 1 and "its module is not installed" in out, out)
     pad = m.home / "modules/pad"
     pad.mkdir()
-    (pad / "chart.json").write_text(json.dumps({"package": {"module": {"provides": {"deliver": 1}, "files": {"deliver": "pad-deliver"}}}}))
+    (pad / "chart.json").write_text(json.dumps({"extensions": {"ai.altasystem.engine": {"package": {"module": {"provides": {"deliver": 1}, "files": {"deliver": "pad-deliver"}}}}}}))
     (pad / "pad-deliver").write_text(LOGGED + 'print("there")\n')
     (pad / "pad-deliver").chmod(0o755)
     code, out = m.brief("finish")
