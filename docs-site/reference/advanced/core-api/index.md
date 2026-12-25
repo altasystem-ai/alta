@@ -57,7 +57,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/flows/pick.ts`](./flows-pick) | 17 | A pick (alta-flow-0.1 §5.4): |
 | [`core/flows/run.ts`](./flows-run) | 48 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 13 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
-| [`core/knowledge/document.ts`](./knowledge-document) | 26 | alta.document/0.1: |
+| [`core/knowledge/document.ts`](./knowledge-document) | 27 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
 | [`core/knowledge/profile.ts`](./knowledge-profile) | 33 | alta.profile/0.1: |
 | [`core/knowledge/seal.ts`](./knowledge-seal) | 6 | The seal of what the owner confirmed (alta-knowledge-0.1 §6): |
