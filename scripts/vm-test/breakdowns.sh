@@ -58,7 +58,7 @@ c=json.load(open(f)); s=os.statvfs(os.path.expanduser("~")); free=s.f_bavail*s.f
 k=next(a for a in c["proofs"]["alive"] if a["id"]=="disk-free")["check"]
 k["minFreeGb"]=5 if sys.argv[1]=="back" else round(free+1,1)
 json.dump(c,open(f,"w"),indent=2,ensure_ascii=False); print("limit",k["minFreeGb"],"free",round(free,1))'
-CAUSE[disk]="d=\$HOME/Library/Caches/pip; mkdir -p \$d/alta-test && dd if=/dev/urandom of=\$d/alta-test/blob bs=1m count=3000 2>/dev/null
+CAUSE[disk]="d=\$HOME/Library/Caches/pip; mkdir -p \$d/alta-test && dd if=/dev/urandom of=\$d/alta-test/blob bs=1048576 count=3000 2>/dev/null || exit 1
 find \$d -exec touch -h -t \$(date -v-1d +%Y%m%d%H%M) {} + ; sync; sleep 5
 python3.13 -I - down <<'X'
 $CHART
