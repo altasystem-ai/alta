@@ -4,7 +4,7 @@
 // tab only and taken out of the address bar. Without a token (vite dev, the built page opened alone) the page plays
 // the demo: nothing talks to a server. Everything else (reading the journey, proving a step, keeping answers) is the
 // library's: <alta-journey> over `journeyClient`.
-import { createAltaClient, providerSigninSteps, type AltaClient } from "@altasystem/ui-core";
+import { createAltaClient, providerSigninSteps, type AltaClient, type SystemDocument, type SystemSource } from "@altasystem/ui-core";
 import { planUid } from "@alta/core/charts/plan-uid";
 import file from "../../setup/journey.json";
 
@@ -53,10 +53,17 @@ export function stepGuide(game: unknown, chart: string, step: string, space?: st
   return q ? { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: q.uid, only: named, ...(Object.keys(steps).length ? { steps } : {}) }] } : undefined;
 }
 /**
- * The charts a chart's install asks for first and that have no release yet (its `requires-<id>` steps, alta-chart §15),
- * as the served game shows them (`charts`: the releases), in the order they must be installed.
+ * The charts agreed to whose install did not end, as the machine's document says it (alta.system/1 §6: a todo on a part
+ * that is not there). The agreement writes the release, so a page closed right after it leaves a chart with a release and
+ * nothing of it on the machine.
  */
-export function missingRequires(game: unknown, chart: string, space?: string): string[] {
+export const leftToInstall = (doc: Pick<SystemDocument, "todo"> | null, space = "default"): ReadonlySet<string> =>
+  new Set((doc?.todo ?? []).filter(t => /^part-/.test(t.step) && t.why === "ObjectMissing" && ["machine", "default", space].includes(t.space)).map(t => t.chart));
+/**
+ * The charts a chart's install asks for first and that are not installed (its `requires-<id>` steps, alta-chart §15): no
+ * release in the served game (`charts`), or one of `left` (leftToInstall). In the order they must be installed.
+ */
+export function missingRequires(game: unknown, chart: string, space?: string, left: ReadonlySet<string> = new Set()): string[] {
   const g = game as { charts?: Record<string, string>; game?: { branches?: { quests?: (ServedQuest & { steps?: { id?: string; check?: { type?: string; id?: string } }[] })[] }[] } };
   const quests = (g?.game?.branches ?? []).flatMap(b => b.quests ?? []);
   const out: string[] = [];
@@ -64,7 +71,7 @@ export function missingRequires(game: unknown, chart: string, space?: string): s
     const q = quests.find(x => x.uid === uid);
     for (const st of q?.steps ?? []) {
       const req = st.check?.type === "chart" && /^requires-/.test(String(st.id)) ? st.check.id : undefined;
-      if (!req || g.charts?.[req] || out.includes(req) || depth > 4) continue;
+      if (!req || (g.charts?.[req] && !left.has(req)) || out.includes(req) || depth > 4) continue;
       visit(req, depth + 1);
       out.push(req);
     }
@@ -74,10 +81,11 @@ export function missingRequires(game: unknown, chart: string, space?: string): s
 }
 
 /** The same, read on the machine now: the quests of what is missing are served once asked for. */
-export async function requiresFirst(client: Pick<AltaClient, "game">, chart: string, space?: string): Promise<string[]> {
+export async function requiresFirst(client: Pick<AltaClient, "game">, source: Pick<SystemSource, "system">, chart: string, space?: string): Promise<string[]> {
+  const left = leftToInstall(await source.system().catch(() => null), space);
   let first: string[] = [];
   for (let i = 0; i < 4; i++) {
-    const next = missingRequires(await client.game(false, [...first, installKey(chart, space)]), chart, space);
+    const next = missingRequires(await client.game(false, [...first, installKey(chart, space)]), chart, space, left);
     if (next.join() === first.join()) break;
     first = next;
   }

@@ -100,6 +100,18 @@ export function installed(space = DEFAULT_SPACE) {
   return out;
 }
 
+/**
+ * What a chart's install plan finds there: `installed`, without the charts agreed to whose install did not end, as the
+ * machine's document says it (alta.system/1 §6: a todo on a part that is not there). The agreement writes the release, so
+ * a page closed right after it leaves a release and nothing on the machine: the plan still asks for that chart first.
+ * Never the system chart: what is missing of it has its own todo, no other chart plays the machine's setup.
+ */
+function installedToTheEnd(space = DEFAULT_SPACE) {
+  const todo = readJson(join(HOME, ".local/state/alta/system.json"))?.todo, out = installed(space);
+  for (const t of Array.isArray(todo) ? todo : []) if (/^part-/.test(t.step) && t.why === "ObjectMissing" && [MACHINE, DEFAULT_SPACE, space].includes(t.space) && t.chart in out && installedChart(t.chart)?.chart.kind !== "system") delete out[t.chart];
+  return out;
+}
+
 // ---------------------------------------------------------------- spaces (RFC 0020 §2, §3)
 
 /** The spaces of the machine (the spaces file, `default` alone when there is none). */
@@ -1647,13 +1659,13 @@ export function fromChart(id, host, { demo = false } = {}) {
   // The game draws a Change button on a need or value step answered with no question (RFC 0003 "How it is shown").
   const change = "control";
   if (kept && kept.id === id) {
-    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installed()), bindings: releaseBindings(kept, r, host), carries: carriesFor(kept), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
+    return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installedToTheEnd()), bindings: releaseBindings(kept, r, host), carries: carriesFor(kept), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
   }
   const folder = catalogFolders().get(id);
   const c = folder && readJson(join(folder, "chart.json"));
   if (!c || c.id !== id) return undefined;
   if (demo) return { chart: c, options: { installed: ownRuntime(c, {}), change, ...(host ? { host } : {}) } };
-  return { chart: c, options: { installed: ownRuntime(c, installed()), setup: ownerSetup(), carries: carriesFor(c), sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
+  return { chart: c, options: { installed: ownRuntime(c, installedToTheEnd()), setup: ownerSetup(), carries: carriesFor(c), sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
 }
 
 /**
@@ -1687,7 +1699,7 @@ export function catalogInstall(id, host, space) {
   // space not on this machine serves nothing.
   let scope;
   try { scope = scopeFor(c, space); } catch { return null; }
-  const have = installed(scope === MACHINE ? DEFAULT_SPACE : scope);
+  const have = installedToTheEnd(scope === MACHINE ? DEFAULT_SPACE : scope);
   if (releaseScope(id, scope) === scope) return null;   // installed there: installedCharts serves it
   // Being added: its questions show the answers kept so far.
   const open = addingAnswers(c, scope, host);
@@ -1709,7 +1721,7 @@ export function installedCharts(host) {
     if (!c || c.id !== id) continue;
     // The system chart's runtime chart counts as there, as at its first install (ownRuntime): without it, the steps of
     // an installed system chart opened on "Install <its runtime chart> first", not proven, its setup long finished.
-    const have = ownRuntime(c, installed(scope === MACHINE ? DEFAULT_SPACE : scope));
+    const have = ownRuntime(c, installedToTheEnd(scope === MACHINE ? DEFAULT_SPACE : scope));
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
     out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), archive: archiveShown(id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiredSince(r, c, scope) } });
   }

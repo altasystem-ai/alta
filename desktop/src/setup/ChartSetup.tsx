@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { spaceClient, type AltaClient, type JourneyView } from "@altasystem/ui-core";
 import { SHIPPED, chartGuide, installGuide, installKey, requiresFirst, resumeGuide, stepGuide, type Session } from "../journey/session";
+import { systemSourceOf } from "../system/source";
 import { tr, textIn, type Lang } from "../i18n/strings";
 
 type JourneyEl = HTMLElement & {
@@ -30,16 +31,17 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
   useEffect(() => {
     let gone = false;
     setLost(undefined);
+    const source = systemSourceOf(session);
     if (step) {
       // The install quest of an instance of a space is served only when asked for as `<space>/<chart>`.
       // A part of the chart cannot be done before the charts it asks for: those not installed yet are played first.
-      const first = /^part-/.test(step) ? requiresFirst(session.client, chart, space) : Promise.resolve([]);
+      const first = /^part-/.test(step) ? requiresFirst(session.client, source, chart, space) : Promise.resolve([]);
       Promise.all([session.client.game(false, [installKey(chart, space)]), first]).then(
         ([g, f]) => { if (gone) return; const s = stepGuide(g, chart, step, space); if (s) setGuide(resumeGuide(s, f)); else setLost("missing"); },
         () => { if (!gone) setLost("unread"); });
       return () => { gone = true; };
     }
-    requiresFirst(session.client, chart).then(first => installGuide(chart, first)).then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
+    requiresFirst(session.client, source, chart).then(first => installGuide(chart, first)).then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
     return () => { gone = true; };
   }, [session, chart, step, space, tries]);
   const box = useRef<HTMLDivElement>(null);

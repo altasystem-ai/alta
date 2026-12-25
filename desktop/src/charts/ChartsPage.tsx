@@ -10,7 +10,7 @@
 // removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { accountsKept, addable, answeredRequires, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemDocument, type SystemSource, type ChartDetail, type ChartUpdatePlan } from "@altasystem/ui-core";
-import { installGuide, installKey, missingRequires, requiresFirst, type Session } from "../journey/session";
+import { installGuide, installKey, leftToInstall, missingRequires, requiresFirst, type Session } from "../journey/session";
 import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
 import { currentOf, keptSpace, PICK_SPACE, useCurrentSpace, type SpaceItem } from "../chrome/workspace";
 import { tr, type Lang } from "../i18n/strings";
@@ -146,7 +146,9 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
   useEffect(() => {
     let gone = false, el: SetupEl | undefined;
     (async () => {
-      const catalog: SpaceChart[] = into ? await into.charts() : await source.charts();
+      const [listed, left]: [SpaceChart[], ReadonlySet<string>] = await Promise.all([into ? into.charts() : source.charts(), source.system().catch(() => null).then(d => leftToInstall(d, into?.space))]);
+      // One agreed to whose install did not end is still to install: it comes first, as one never added.
+      const catalog = listed.map(x => (x.id !== chart && x.kind !== "system" && left.has(x.id) ? { ...x, installed: undefined } : x));
       const c = catalog.find(x => x.id === chart);
       if (gone) return;
       if (!c) { setMissing(true); return; }
@@ -168,7 +170,7 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       // In a space, each chart is asked as its instance (`<space>/<chart>`, a chart of the machine scope bare).
       const key = (id: string) => (into ? instanceKey(id, catalog.find(x => x.id === id)?.scope) : id);
       const requires = (g: unknown) => {
-        const of = (id: string) => (into ? requiresInSpace(g, id, into.space, catalog) : missingRequires(g, id));
+        const of = (id: string) => (into ? requiresInSpace(g, id, into.space, catalog) : missingRequires(g, id, undefined, left));
         // Those one answer asks for (the reMarkable's or the iPad's connector) are all known before it is given.
         const asked = answeredRequires(catalog, chart).map(r => r.id);
         const base = [...new Set([...of(chart), ...asked.flatMap(of)])].filter(id => !asked.includes(id));
@@ -450,7 +452,7 @@ function ChartUpdate({ session, lang, source, chart, space }: P & { chart: strin
       if (r.driving) { goTo(after); return; }
       const end = async () => { await client.chartDrive?.(chart, r.rewrite); goTo(after); };
       // A chart the new version requires, and that is not here yet, is installed first.
-      const first = await requiresFirst(client, chart).catch((): string[] => []);
+      const first = await requiresFirst(client, source, chart).catch((): string[] => []);
       if (!first.length) { await end(); return; }
       const j = document.createElement("alta-journey") as JourneyEl;
       j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
@@ -571,7 +573,7 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
       const r = await client.chartInstall?.({ id: chart, values: valuesWith(edit, picked) });
       if (!r) throw new Error("no install");
       // The answer may ask for another chart (the iPad's connector in place of the reMarkable's): it is installed first.
-      const first = await requiresFirst(client, chart).catch((): string[] => []);
+      const first = await requiresFirst(client, source, chart).catch((): string[] => []);
       const j = document.createElement("alta-journey") as JourneyEl;
       j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
       // The steps the setting writes again (an agent's files) hold already for the journey: the server runs them.
