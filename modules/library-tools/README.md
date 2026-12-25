@@ -1,6 +1,6 @@
 # library-tools: find a book and split it into chapters
 
-The package the module [`library`](../library/README.md) uses. Three commands:
+The package the module [`library`](../library/README.md) uses. Two commands:
 
 - `alta-library get "<title> <author>" --topic <topic>`: searches every enabled connector, takes the best free copy
   (public domain, open licence, or a file the owner dropped in the library's `inbox/`), skips link and stub pages,
@@ -20,7 +20,7 @@ Every output line starts with a marker (`CAND NEW SKIP CHOSEN NEEDS_PURCHASE BOR
 ## Install and check
 
 ```sh
-scripts/install.sh      # links the two commands, the dependencies when the machine's Python lacks them, the config
+scripts/install.sh      # links the two commands, the dependencies when the machine's Python lacks them, the config, the library folders
 scripts/check.sh        # read-only, offline
 tests/selftest.sh       # temp HOME, no network
 ```

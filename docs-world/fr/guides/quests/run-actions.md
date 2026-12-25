@@ -37,7 +37,7 @@ Donne aussi une vérification (`check`) à l'étape : elle est faite quand la v�
 
 <Step title="Laisse parler la carte de plan" id="card">
 
-Quand le joueur appuie sur le bouton de l'étape (**Voir ce que ça fait**), le jeu montre une carte de plan : ce qui va tourner, ce que ça change, et comment l'annuler. Rien ne tourne avant qu'il dise oui.
+Quand vient le tour de l'étape dans le panneau de quête, le jeu montre une carte de plan : ce qui va tourner, ce que ça change, et comment l'annuler. Son bouton nomme l'action (**Installe-le**, **Connecte-toi**…) ; rien ne tourne avant que le joueur appuie dessus.
 
 Chaque exécuteur déclare son annulation. Certains sont annulés par le jeu (une automatisation éteinte à nouveau, un réglage remis) ; d'autres montrent la commande qui les annule ; quelques-uns ne s'annulent pas, et la carte le dit.
 
@@ -115,7 +115,7 @@ ok   my-pack/quests.json (quests)
 
 <TryIt cmd="alta world dev my-pack">
 
-Ouvre l'adresse affichée, appuie sur <kbd>L</kbd> pour les quêtes, puis ouvre **Donne des outils à ton agent**. Chaque action montre **Voir ce que ça fait**, et dit que le jeu a été lancé sans ce droit : `alta world dev` ne change jamais ta machine.
+Ouvre l'adresse affichée, appuie sur <kbd>L</kbd> pour les quêtes, puis ouvre **Donne des outils à ton agent**. Appuie sur **Le faire dans le panneau de quête** : chaque action montre sa carte de plan, et dit que le jeu a été lancé sans ce droit. `alta world dev` ne change jamais ta machine.
 
 </TryIt>
 
@@ -133,7 +133,7 @@ Limites connues : certains exécuteurs de la liste sont déclarés mais pas enco
 ## Aller plus loin
 
 - [Exécuteurs](https://docs.altasystem.ai/fr/reference/standards/executors) : ce que chacun lance, ses arguments, son annulation.
-- [L'accord du joueur](/fr/concepts/consent) : rien n'agit avant que le joueur dise oui.
+- [L'accord du joueur](/fr/concepts/consent) : ce que montre la carte de plan, et qui peut l'accepter.
 - [Le jeu le fait, le joueur accepte](/fr/concepts/do-it) : champs, secrets et preuve.
 
 <NextSteps :items="[

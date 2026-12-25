@@ -31,8 +31,8 @@ judged before install: locality, services, capabilities, an audit status.
 The index does **not** replace the catalog. The catalog stays the single-version view a machine installs from
 (one entry per chart). `catalogOf(index, pins?)` (pure) derives a catalog from an index: for each chart, the pinned
 version if one is given, else the newest **installable** version (section 4); charts with no installable version are
-left out. Paid versions keep their amount and currency (from `pricing`); an official repository's charts get
-`origin: "alta"`, the others `origin: "community"` with their source.
+left out, and so is a chart whose pinned version is not installable. Paid versions keep their amount and currency (from
+`pricing`); the charts of an official publisher in an official repository get `origin: "alta"`, the others `origin: "community"` with their source.
 
 ## 2. Format
 
@@ -59,11 +59,13 @@ Index {
       localityRange?: { best, worst }              over every value choice
       localityCheck: "declared" | "linted" | "tested"
       services: [ { id, name, hosts, phase, required, account } ]
+      needs?: [ { id, kind, providers, local, optional?, sites? } ]   kind: a need kind of the chart; providers: those it
+                                                   may take; local: one of them runs on the machine
       capabilities: string[]
       risk?: "low" | "medium" | "high"             computed from the chart by `alta repo index` (riskOf), never declared
       support: Support                             copied from the chart (platform.md)
       resources?, requires?                        copied from the chart
-      audit: { status: "pass" | "review" | "warn" | "malicious" | "pending" | "error", at: ISO date, by: string }
+      audit: { status: "pass" | "review" | "warn" | "malicious" | "pending" | "error", at?: ISO date, by?: string }
       attestations?: [ { type: "publish" | "review" | "provenance", url: https URL, keyid?: string } ]
       changes?: Text
       withdrawn?: { at: ISO date, reason: Text }
@@ -104,7 +106,9 @@ fix on the errors page. The JSON schemas are `alta.index.schema.json` and `alta.
 - Every URL is https and carries no user name or password. (A test machine accepts `http://127.0.0.1` when
   `ALTA_TEST_HTTP=1` is set; nothing else.)
 - `price: "paid"` or any `pricing` is refused in an index whose `repo.tier` is `community`: paid charts are not open
-  yet. A paid version has a `pricing`; a free one has none.
+  yet. A paid version has a `pricing`; a free one has none. A `subscription` says its `interval`.
+- A chart id that starts with `alta-`, `core-`, `openclaw-`, `claude-` or `official-` is refused, unless its publisher
+  and the repository are `official`.
 - A version after the first of a chart needs `changes`.
 - The tier of a chart is the tier of its publisher; a publisher of tier `official` only in a repository of tier
   `official`.
@@ -189,8 +193,8 @@ shown with the version not installable, is not pulled by the update of the page,
 
 ## 8. Network
 
-The only network code of `alta` is `tools/cli/src/net.ts`, used by `alta repo update` and `alta pull` and by the
-commands that talk to the machine's own server. A remote GET:
+`alta repo update` and `alta pull` reach a repository through `tools/cli/src/net.ts`, which the commands that talk to
+the machine's own server use too. A remote GET:
 
 - https only (http only for `127.0.0.1` with `ALTA_TEST_HTTP=1`), no user name or password in an address;
 - no redirect to another host (at most 3 redirects, same host and scheme);
@@ -198,7 +202,8 @@ commands that talk to the machine's own server. A remote GET:
 - `If-None-Match` with the stored ETag;
 - the only identifying header is `User-Agent: alta-cli/<version>`; nothing about the person or the machine.
 
-No telemetry: no install counts, no update check. A machine talks to a repository only when its owner types
+These requests carry no telemetry: no install counts, no update check. (The usage telemetry of Alta is separate, and off
+until you turn it on.) A machine talks to a repository only when its owner types
 `alta repo update` or `alta pull`, or presses "Update the catalog" in the page of the machine (section 9a).
 
 ## 9. Pull
@@ -241,7 +246,8 @@ repo.json                          { id, title, url, tier, report, git? }: the i
 charts/<chart id>/                 a chart kept in the repository itself (small charts, official ones)
 sources/<chart id>.json            or a pointer: { git, commit, ref?, path?, sha256 } to the author's repository
 publishers/<publisher id>.json     { id, name, url?, tier, github: "<login>", keys: [...] }
-moderation.json                    review results and withdrawals: { "<id>@<version>": { audit?, withdrawn? } }
+moderation.json                    review results and withdrawals: { "<id>@<version>": { audit?, withdrawn? } },
+                                   and per chart: { "<id>": { deprecated?, replacedBy?, aliases? } }
 index.json, index.json.sig         generated on the main branch by CI only; a change that touches them is refused
 ```
 

@@ -229,8 +229,8 @@ A space block that a chart reads and no chart of the space declares is a line of
 which no chart of this space fills yet.") and a warning at install, not a refusal: the owner may write it.
 
 **Widening.** A new block, a new read or a new kind is a widening (alta-chart-0.1 §8, `knowledgeWidenings`): the
-consent again; so is a knowledge tool newly allowed (a `tool` widening). A wider `max` is not; a narrower one is
-refused while a text of the profile is longer.
+consent again; so is a knowledge tool newly allowed (a `tool` widening). Another `max` is not; a narrower one holds
+for the next text: a longer one already in the profile stays.
 
 **The consent**, one line per declaration (`knowledgeLines`): "Reads the profile of the space: offer, voice." / « Lit
 le profil de l'espace : offer, voice. »; "Can propose: How it speaks. Only the owner confirms." / « Peut proposer : Sa
@@ -421,7 +421,8 @@ data: an uninstall never takes it away).
 
 ```
 GET  /api/spaces/<space>/profile                      { blocks: { <key>: { title, scope, state, change?, rev,
-                                                         confirmed?, proposed?, declared: <chart id>[] } } }
+                                                         confirmed?, proposed?, declined?, declared: <chart id>[],
+                                                         max, hint?, ask?, reason? } } }
 POST /api/spaces/<space>/profile/<key>                { do: "confirm" | "write" | "decline" | "clear", rev, text? }
 GET  /api/spaces/<space>/documents?q=&kind=&about=&since=&by=&thread=&status=&n=&from=
                                                       { rows, total, next?, choices: { kinds, by } }: one page,
@@ -442,7 +443,8 @@ many ("20 of 45 shown" / « 20 sur 45 affichés »).
 
 A file is sent with `PUT`, as every file this server takes (a `POST` carries JSON only); its extension says what it
 is, `note` is the text of its document (searched, with its title). A refusal is `{ error, reason }`: `StaleRev`,
-`NothingProposed`, `NoBlock`, `BadText`, `BadDocument`, `BadLink`, `NeverConfirmed`, `FileTooLarge`, `SpaceFull`.
+`NothingProposed`, `NoBlock`, `BadText`, `BadDocument`, `BadLink`, `NeverConfirmed`, `FileTooLarge`, `SpaceFull`,
+`BadInput`, `NoDocument` and `NoFile` (404), `Demo` (403: a server started as a demo).
 A tool's refusal is `{ code, message }` with the same reasons, and `NoSpace` (the caller's token is of a chart of the
 machine scope: it has no space), `NoKnowledge`, `NotDeclared`, `EngineKind`, `NotReadable`, `TooManyProposals`,
 `TooManyDocuments`.

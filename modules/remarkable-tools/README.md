@@ -1,4 +1,4 @@
-# remarkable
+# remarkable-tools
 
 A reMarkable cloud toolkit built on [rmapi](https://github.com/ddvk/rmapi): a change watcher (`rm-watch.py`),
 annotation pull (`rm-pull-annotations.py`), clean redraws (`rm-redraw.py`), handwriting-style append
@@ -10,12 +10,13 @@ Standalone: no assistant platform, no fixed user paths. It reads its own config 
 
 ## Install
 
-Requirements: macOS or Linux, Python 3.9+ (`/usr/bin/python3`), zsh, and `rmapi` installed and paired with your
+Requirements: macOS (`rm-watch.py` reads rmapi's cache in `~/Library/Caches`), Python 3.9+ (`/usr/bin/python3`), zsh, and `rmapi` installed and paired with your
 reMarkable account. The redraw, append, new-notebook and annotation scripts also need a Python with `pymupdf`,
-`rmscene` and `rmc` (for example a venv at `~/.local/share/rmc-venv`).
+`rmscene` and `rmc`, in a venv at `~/.local/share/rmc-venv`: the scripts name that path.
 
 ```
-git clone https://gitlab.com/alta-system/packages/remarkable.git && cd remarkable
+git clone https://github.com/altasystem-ai/alta.git
+cd alta/modules/remarkable-tools
 scripts/install.sh --dry-run     # show what it would do
 scripts/install.sh               # link the rm-* commands into ~/.local/bin (or --link-dir DIR)
 scripts/check.sh                 # read-only, offline
@@ -64,7 +65,7 @@ Every command prints result lines starting with a marker (`OK`, `WARN`, `FAIL` o
 
 `zsh tests/selftest.sh`: offline, no tablet, no network. `rm-send.py selftest` against a fake rmapi in a temp dir
 (allowlist, no-overwrite, size and format checks, ledger, environment ignored), every script compiles, no fixed user
-path, and `install.sh` + `check.sh` in a temp HOME. CI (`.gitlab-ci.yml`) runs the linters and the selftest.
+path, and `install.sh` + `check.sh` in a temp HOME.
 
 ## Limits
 

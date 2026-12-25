@@ -25,7 +25,7 @@ La première récupère l'index du store et affiche le nombre de charts, suivi d
 |---|---|
 | **Store** | La liste publique des charts sur `registry.altasystem.ai`. Sur une machine, c'est le dépôt nommé `alta`. |
 | **Dépôt de charts** | Un endroit qui sert un index de charts en https. Chacun peut en héberger un ; le store en est un. |
-| **Le registre communautaire** | Le dépôt GitHub [`altasystem-ai/registry`](https://github.com/altasystem-ai/registry) qui alimente le store. Un chart y est listé par une pull request. |
+| **Le registre communautaire** | Le dépôt GitHub [`altasystem-ai/registry`](https://github.com/altasystem-ai/registry) qui alimente le store. Un chart y est listé par une pull request ; les charts d'Alta y sont listés aussi. |
 | **Index** | Le fichier qu'un dépôt de charts sert, `index.json` : chaque version de chaque chart, avec son empreinte, ce dont elle a besoin en ligne et son statut de relecture. |
 
 Tous les autres termes sont dans le [glossaire](/fr/reference/glossary).
@@ -73,7 +73,7 @@ Tout autre dépôt de charts marche de la même façon à partir de l'étape 3 :
 ## Où en est le store
 
 - **Le store est ouvert.** `alta` le connaît sous le nom de dépôt `alta`, avec la clé publique de son index intégrée. `alta repo update` refuse un index que cette clé n'a pas signé.
-- **Tous les charts du store sont gratuits.** Les charts payants ne sont pas ouverts : un dépôt de charts de niveau `community` ne peut pas en lister.
+- **Tous les charts du store sont gratuits.** Les charts payants ne sont pas ouverts.
 - **Publier, c'est une pull request** sur le registre communautaire. `alta publish` la prépare et n'envoie rien.
 - **Installer demande Alta OS.** `alta search`, `alta pull` et `alta chart inspect` tournent sur toute machine avec Node 20 ou plus récent ; `alta install` passe par le serveur d'Alta OS ([Installer un chart sur un Mac](/fr/start/first-install)).
 - **Aucun chart du store ne porte aujourd'hui la signature de son éditeur.** [`alta verify`](/fr/reference/cli/verify) vérifie qui a signé un index, ou un chart livré avec une attestation.

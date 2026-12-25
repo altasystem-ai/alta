@@ -169,6 +169,8 @@ alta install ./morning-brief --values values.json
 
 The `./` matters: a bare `morning-brief` is read as the id of a chart of the catalog, not as this folder. `alta install` prints the plan; with `--yes`, each part runs in order and its proofs are shown. `alta status morning-brief` then reads the state of the release.
 
+A sign-in that asks for a code, such as the pairing with a messaging service, stops the command: finish it in the app, then run the rest with `alta upgrade morning-brief --yes`, which keeps the parts already there.
+
 </Step>
 
 </Steps>

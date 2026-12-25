@@ -12,7 +12,7 @@ type: "reference"
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 
 [`tests/fakes/openclaw/openclaw`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/openclaw/openclaw) dispatches to `tests/fakes/openclaw/commands/<command>.mjs` (one file per command,
-loaded by name; a lot adds its own file). Provided: `agent.mjs` (reply `FAKE_OPENCLAW_REPLY`, else
+loaded by name). Among them: `agent.mjs` (reply `FAKE_OPENCLAW_REPLY`, else
 `"<agent> heard you (<n> characters)."`), `config.mjs` (`get`, `set`, `unset`, `--dry-run`, SecretRef builder;
 `FAKE_OPENCLAW_CONFIG`), `skills.mjs` (`list`, `install`; `FAKE_OPENCLAW_SKILLS`), `models.mjs`, `channels.mjs`
 (`list`, `add`, `login`, `remove`; `FAKE_OPENCLAW_CHANNELS`, `FAKE_OPENCLAW_GUIDED`), `secrets.mjs` (`store set|list|rm`;
@@ -23,8 +23,8 @@ makes `~/.openclaw/agents/<id>/agent/` and `sessions/`, and `delete --force`, wh
 agent's workspace folder and those two folders, leaving `~/.openclaw/agents/<id>/` empty, never outside the test's
 home; `FAKE_OPENCLAW_AGENT_NAME`), `update.mjs` (`status` only), `memory.mjs` (`search`, which needs `--agent` as on a Mac
 with several agents; `FAKE_OPENCLAW_MEMORY`). A fake that changes state keeps it in `$ALTA_USER_HOME/.fake-openclaw-*.json`,
-in the shapes OpenClaw 2026.12.2 prints. [`tests/fakes/bin/`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes/bin) holds `claude`, `brew`, `git`, `python3.13` and a link to the fake
-`openclaw`, all through `fake-bin.mjs`.
+in the shapes OpenClaw 2026.12.2 prints. [`tests/fakes/bin/`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes/bin) holds the other programs the
+server may run (`claude`, `codex`, `brew`, `git`, `python3.13`, …) and a link to the fake `openclaw`.
 
 The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a real account):
 
@@ -110,12 +110,16 @@ the content of stdin. Delays and failures: `FAKE_<BIN>_DELAY_MS`, `FAKE_<BIN>_<C
 
 [`tests/helpers/server.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/helpers/server.ts) (vitest): `sandboxEnv(home)`, `startServer(args, env)` on a free port, `calls(home)`.
 
-`playwright.config.ts`: two servers, each with its own temporary home and `ALTA_SANDBOX=1`, one worker:
+`playwright.config.ts`: five projects, one worker. Each of the four servers has its own temporary home and
+`ALTA_SANDBOX=1`; `ui` is the page library's harness alone (`ALTA_UI_PORT` moves it):
 
 | Project | Port | Flags | Specs |
 |---|---|---|---|
 | demo | 8799 | `--demo` (read only) | `*.spec.ts` |
 | write | 8798 | `--demo --allow-ask --allow-install --allow-setup --allow-forge`, fake programs | `*.write.spec.ts` |
+| ui | 8796 | none: the harness of `packages/ui`, no server of Alta | [`tests/ui/`](https://github.com/altasystem-ai/alta/tree/main/tests/ui) |
+| flows | 8797 | `--allow-flows --ui <the harness, built>` | [`tests/flows-live/`](https://github.com/altasystem-ai/alta/tree/main/tests/flows-live) |
+| setup | 8795 | `--allow-ask --allow-install --allow-setup --allow-flows --ui <Alta OS's page, built>`, a blank Mac | [`tests/setup-live/`](https://github.com/altasystem-ai/alta/tree/main/tests/setup-live) |
 
 The write server serves the content of the app it is built with, with the fixtures of [`tests/fixtures/`](https://github.com/altasystem-ai/alta/tree/main/tests/fixtures) and
 [`examples/signin/practice.fragment.json`](https://github.com/altasystem-ai/alta/blob/main/examples/signin/practice.fragment.json) added (`ALTA_BRANCHES`).

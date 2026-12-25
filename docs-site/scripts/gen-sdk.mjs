@@ -40,7 +40,7 @@ export const WORLD_PAGES = [
 
 const T = {
   en: { fns: "Functions", example: "Example", out: "Output", run: "Run it from a folder where the package is installed: `node example.mjs`.", see: "See also", note: "", node: "From `@altasystem/sdk/node` (reads the disk)." },
-  fr: { fns: "Fonctions", example: "Exemple", out: "Sortie", run: "Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.", see: "Voir aussi", note: "Les signatures et leurs descriptions sont en anglais, comme le code.", node: "Depuis `@altasystem/sdk/node` (lit le disque)." },
+  fr: { fns: "Fonctions", example: "Exemple", out: "Sortie", run: "À lancer depuis un dossier où le paquet est installé : `node example.mjs`.", see: "Voir aussi", note: "Les signatures et leurs descriptions sont en anglais, comme le code.", node: "Depuis `@altasystem/sdk/node` (lit le disque)." },
 };
 
 /** The signature and doc comment of an exported function or arrow constant of the SDK. */

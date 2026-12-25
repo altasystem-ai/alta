@@ -50,7 +50,7 @@ Parts run with `requires` first, then in the order of the list, one at a time on
 | `undo` | What it means |
 |---|---|
 | `"auto"` | the action knows its inverse |
-| `"archive"` | what the part created is moved to `~/.local/share/archive/<date>/<chart id>/`; nothing is deleted |
+| `"archive"` | what the part created is moved to `~/.local/share/archive/<date>/alta-charts/<chart id>/` (under `spaces/<space>/` for a space other than `default`); nothing is deleted |
 | `"command"` | a command the plan shows |
 | `"none"` | the plan says, before the yes, that it cannot be undone |
 

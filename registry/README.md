@@ -1,27 +1,30 @@
 # Alta community charts
 
 This repository lists charts that people outside Alta publish: agents, skills, quest packs and the like, each one a
-folder of data that Alta OS installs only after its owner says yes. It does not hold code that is run: a chart names
-what it needs from closed lists that Alta's own code defines, and the owner's machine checks it again before
-anything happens.
+folder with a `chart.json` that says what an agent needs. Installing a chart runs none of its files: it names actions
+from closed lists that Alta's own code defines, and the machine checks the chart again before it installs it.
 
 > **Alpha.** The marketplace is in alpha: this layout, the index format and the review process can still change.
 
 ## Use it
 
+`alta` knows this repository from the start, as the repository named `alta`, with the public key of its index:
+
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/altasystem-ai/registry/main/index-key.pub
-alta repo remove alta     # alta knows this catalogue by default, as "alta", without its key: add it again with it
-alta repo add alta https://registry.altasystem.ai/index.json --key index-key.pub
-alta repo update alta
-alta search notes
-alta pull note-keeper
-alta install note-keeper
+alta repo update alta       # fetch the index and check its signature
+alta search notes           # search it, offline
+alta pull note-keeper       # download one chart and check its digests against the index
+alta install note-keeper    # print the install plan; add --yes to run it (needs Alta OS running)
 ```
 
-`index-key.pub` is the public key of this repository's index ([MODERATION.md](MODERATION.md#the-index-key)). This
-version of `alta` stores the signature next to the index
-and says "signature present, not checked in this version"; it never says "verified" for it.
+`alta repo update` refuses an index whose signature is missing or does not hold, and keeps the one fetched before.
+Only when `alta repo list` no longer shows `alta`, add it again with the key
+([MODERATION.md](MODERATION.md#the-index-key)):
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/altasystem-ai/registry/main/index-key.pub
+alta repo add alta https://registry.altasystem.ai/index.json --key index-key.pub
+```
 
 Nothing talks to this repository unless you type `alta repo update` or `alta pull`. No install count, no telemetry.
 
@@ -29,7 +32,7 @@ Nothing talks to this repository unless you type `alta repo update` or `alta pul
 
 Every version in the index says where it comes from (a git address and a full commit), its tree digest, its licence,
 what it needs outside your machine (`locality` and its online services), what it may do on your machine
-(capabilities), and how far it was checked:
+(capabilities), a risk level computed from the chart, and how far it was checked:
 
 | Badge | Means | Backed by |
 |---|---|---|
@@ -39,7 +42,7 @@ what it needs outside your machine (`locality` and its online services), what it
 | Deprecated | replaced by another chart, or no longer kept | `deprecated`, `replacedBy` |
 
 Official charts, written by Alta, are in Alta's own repository, not here. No badge here says "safe": a check is a
-signal, and the boundary stays the consent step on your machine.
+signal, and what protects your machine is the closed lists every chart is held to.
 
 Audit statuses: `pass`, `warn` and `review` can be installed (`warn` and `review` are shown next to the version);
 `pending`, `error` and `malicious` cannot, and `alta pull` says why.
@@ -51,7 +54,7 @@ Audit statuses: `pass`, `warn` and `review` can be installed (`warn` and `review
 | `charts/<id>/` | a chart kept in this repository | its publisher, by pull request |
 | `sources/<id>.json` | a pointer to a chart kept in its publisher's repository: `{ git, commit, ref?, path?, sha256 }` | its publisher, by pull request |
 | `publishers/<id>.json` | a publisher: `{ id, name, url?, tier, github, keys? }` | the publisher adds it; a moderator sets the tier |
-| `moderation.json` | review decisions and withdrawals: `{ "<id>@<version>": { audit, withdrawn?, risk? }, "<id>": { deprecated?, replacedBy?, aliases? } }` | moderators |
+| `moderation.json` | review decisions and withdrawals: `{ "<id>@<version>": { audit?, withdrawn? }, "<id>": { deprecated?, replacedBy?, aliases? } }` | moderators |
 | `repo.json` | this repository's block of the index | moderators |
 | `CODEOWNERS` | who reviews what; one line per chart ties it to its publisher | moderators |
 | `tools/` | the checks the pull requests and the index run | moderators |

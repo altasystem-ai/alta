@@ -56,7 +56,6 @@ Three fields save the owner some typing:
 
 - `suggest` fills the field, and the question is still asked: the owner keeps the suggestion or types something else. Only a `text` value without `default` may have one.
 - `from` answers without asking, with what the machine already knows. The answer is shown with "change".
-
 - `ideas` proposes names of the machine under a `text`: `{ "folders": "remarkable" }` lists the folders of the tablet. Another name can still be typed.
 
 This value of the chart of Alta OS itself uses both:

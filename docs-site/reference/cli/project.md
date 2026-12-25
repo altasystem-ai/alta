@@ -31,9 +31,9 @@ alta project list --space <id> [--json] | add <id> --space <id> --title "<title>
 
 | Name | | Description |
 |---|---|---|
-| `list|add|rename|remove|ask` | **required** | list: each project of the space with its title, its folder and its charts. add: a new project (the server refuses an id the space has, a 33rd project, a folder that is not a git work tree, a link, the home folder or a hidden folder of it, one outside the home, and a folder inside or around another project's). rename: its title only; an id and a folder never change. remove: the plan (its charts to remove first); with --yes, it leaves the spaces file, refused while one of its charts is installed (InstancesLeft). Its folder stays as it is. ask: the plan card of the project's development team started on a request (the executor project.run: its coding tool runs in the project's folder as the owner, may change its code and run its commands, and spends the model of the owner's subscription), the owner's yes typed on a terminal or --yes, then the run followed to its end: the team's answer, whether it ends on a question, the git state after. The server must be started with --allow-projects; the team must be installed and generated in the project. |
+| `list\|add\|rename\|remove\|ask` | **required** | list: each project of the space with its title, its folder and its charts. add: a new project (the server refuses an id the space has, a 33rd project, a folder that is not a git work tree, a link, the home folder or a hidden folder of it, one outside the home, and a folder inside or around another project's). rename: its title only; an id and a folder never change. remove: the plan (its charts to remove first); with --yes, it leaves the spaces file, refused while one of its charts is installed (InstancesLeft). Its folder stays as it is. ask: the plan card of the project's development team started on a request (the executor project.run: its coding tool runs in the project's folder as the owner, may change its code and run its commands, and spends the model of the owner's subscription), the owner's yes typed on a terminal or --yes, then the run followed to its end: the team's answer, whether it ends on a question, the git state after. The server must be started with --allow-projects; the team must be installed and generated in the project. |
 | `id` | *optional* | add, rename, remove, ask: the project's id, 2 to 32 lower-case letters, digits and dashes, starting with a letter, with no -- (the reserved words of a space id are refused). |
-| `title|request` | *optional* | rename: the new title, one line, 1 to 60 characters. ask: the request, 1 to 4000 characters of plain text (or --file). |
+| `title\|request` | *optional* | rename: the new title, one line, 1 to 60 characters. ask: the request, 1 to 4000 characters of plain text (or --file). |
 
 </div>
 
@@ -81,7 +81,7 @@ alta project list --space <id> [--json] | add <id> --space <id> --title "<title>
 alta project list --space atelier-nord
 ```
 
-<p class="alta-api-caption is-note">Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 <p class="alta-api-caption">Add a project</p>
 
@@ -89,7 +89,7 @@ alta project list --space atelier-nord
 alta project add site --space atelier-nord --title "Site" --path ~/code/atelier-site
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 <p class="alta-api-caption">Rename it</p>
 
@@ -97,7 +97,7 @@ alta project add site --space atelier-nord --title "Site" --path ~/code/atelier-
 alta project rename site --space atelier-nord "Site vitrine"
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 <p class="alta-api-caption">What removing it does, nothing changed</p>
 
@@ -105,7 +105,7 @@ alta project rename site --space atelier-nord "Site vitrine"
 alta project remove site --space atelier-nord
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server: it prints the plan and changes nothing without <code>--yes</code>; with it, the changes are run and printed.</p>
 
 <p class="alta-api-caption">Remove it</p>
 
@@ -113,7 +113,7 @@ alta project remove site --space atelier-nord
 alta project remove site --space atelier-nord --yes
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server: it prints the plan and changes nothing without <code>--yes</code>; with it, the changes are run and printed.</p>
 
 <p class="alta-api-caption">Ask its development team</p>
 
@@ -121,7 +121,7 @@ alta project remove site --space atelier-nord --yes
 alta project ask site --space atelier-nord "Add a contact page"
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 <p class="alta-api-caption">A longer request, from a file</p>
 
@@ -129,7 +129,7 @@ alta project ask site --space atelier-nord "Add a contact page"
 alta project ask site --space atelier-nord --file request.md --yes
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 </template>
 </ToolTabs>
