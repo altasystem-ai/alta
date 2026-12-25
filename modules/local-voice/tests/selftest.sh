@@ -22,7 +22,7 @@ esac; exit 1" > $F/uv
 mkdir -p $T/tools/mlx-audio/bin
 # fake python of the engine: snapshot_download writes config.json and the shared file (kept when it is there) into local_dir (argv 4); counts downloads
 print -r -- "#!/bin/sh
-[ \"\$1\" = -I ] && shift; shift 2; echo \"\$1 \$2\" >> $T/dl.log; case \"\$3\" in /*) ;; *) echo \"relative local_dir \$3\" >&2; exit 9 ;; esac; mkdir -p \"\$3/speech_tokenizer\"; echo '{}' > \"\$3/config.json\"; f=\"\$3/speech_tokenizer/model.safetensors\"; [ -f \"\$f\" ] || { echo same > \"\$f\"; echo \"\$1\" >> $T/shared.log; }; exit 0" > $T/tools/mlx-audio/bin/python
+[ \"\$1\" = -I ] && shift; shift 2; [ -f $T/refuse ] && { echo 'Traceback (most recent call last):' >&2; echo \"httpx.HTTPStatusError: Client error '429 Too Many Requests' for url 'https://x.co/f?Signature=abc'\" >&2; exit 1; }; echo \"\$1 \$2\" >> $T/dl.log; case \"\$3\" in /*) ;; *) echo \"relative local_dir \$3\" >&2; exit 9 ;; esac; mkdir -p \"\$3/speech_tokenizer\"; echo '{}' > \"\$3/config.json\"; f=\"\$3/speech_tokenizer/model.safetensors\"; [ -f \"\$f\" ] || { echo same > \"\$f\"; echo \"\$1\" >> $T/shared.log; }; exit 0" > $T/tools/mlx-audio/bin/python
 # fake engine: writes <output_path>/<prefix>_000.wav and records its args
 print -r -- "#!/bin/sh
 echo \"\$*\" >> $T/gen.log; out=; pre=
@@ -42,11 +42,17 @@ V=$H/.local/share/alta/voice
 t "not Apple silicon: WARN, nothing installed, exit 0" eval 'out=$(env $ENVS ALTA_LV_PLATFORM=Linux/x86_64 zsh $ROOT/scripts/install.sh) && [[ $out == *WARN*"Apple silicon"* && ! -e $T/installed ]]'
 t "dry run writes nothing" eval 'out=$(inst --dry-run) && [[ $out == *"would run"* && ! -e $T/installed && ! -d $H/.local ]]'
 t "check fails before install" not chk
+touch $T/refuse
+t "a download refused: the reason is said, without the signed part of the address" eval 'out=$(inst --no-service); [[ $? -eq 1 && $out == *"FAIL model base"*"429 Too Many Requests"* && $out != *Signature* ]]'
+rm -f $T/refuse; rm -f $T/installed $T/uv.log $T/dl.log
 t "install: engine pinned, base + custom downloaded at their commits, design not" eval 'inst && grep -q "mlx-audio\[server\]==0.6.9" $T/uv.log && [[ $(wc -l < $T/dl.log) -eq 2 ]] && grep -q "0.6B-Base-8bit 50f45ef" $T/dl.log && ! grep -q VoiceDesign $T/dl.log'
 t "install: the file the models share is downloaded with the first one only, and is in both" eval '[[ $(wc -l < $T/shared.log) -eq 1 ]] && grep -q "0.6B-Base-8bit" $T/shared.log && [[ $(cat $H/.local/share/alta/models/tts/*/speech_tokenizer/model.safetensors | grep -c same) -eq 2 ]] && [[ -z $(find $H/.local/share/alta/models/tts -name "*.copy") ]]'
 t "install: SOURCE.md, the command linked, LaunchAgent on 127.0.0.1 loaded" eval 'grep -q "huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit/tree/50f45ef0047cde7e84c2ef04326acb8ada2436a7" $H/.local/share/alta/models/tts/SOURCE.md && [[ -L $H/.local/bin/local-voice ]] && grep -q "<string>127.0.0.1</string>" $H/Library/LaunchAgents/ai.altasystem.local-voice.plist && grep -q "<key>WorkingDirectory</key>" $H/Library/LaunchAgents/ai.altasystem.local-voice.plist && [[ -d $H/.local/share/alta/voice-server ]] && [[ -f $T/loaded ]]'
 t "install: a first voice, preset ryan, in French (onboarding language)" eval 'grep -q "\"detail\": \"ryan\"" $V/voice.json && grep -q "\"lang\": \"fr\"" $V/voice.json && grep -q "voice ryan" $T/gen.log && grep -q "c.est avec cette voix" $V/voice.json'
 t "install: local-tts voice block written (it had none)" eval 'grep -q "\"made_by\": \"local-voice\"" $H/.config/local-tts/config.json'
+: > $T/dl.log; : > $T/uv.log
+rm $H/.local/share/alta/models/tts/*Base*/.revision
+t "a model downloaded: its size, time and speed are said" eval 'out=$(inst) && [[ $out == *"downloaded the voice model base: "*" MB in "*" s ("*" MB/s)"* ]]'
 : > $T/dl.log; : > $T/uv.log
 t "install again: nothing downloaded, the voice kept" eval 'out=$(inst) && [[ ! -s $T/dl.log && ! -s $T/uv.log && $out == *"KEEP voice"* ]]'
 : > $T/lc.log

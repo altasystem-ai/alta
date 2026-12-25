@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "local-voice",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "kind": "module",
   "connects": {
     "kind": "machine"
