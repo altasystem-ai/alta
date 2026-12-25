@@ -1,8 +1,8 @@
-// Turns the recordings and the videos of the archive into text. The step `transcribe` does it on this machine
-// (whisper-cli and the model of the chart local-transcription), after taking the transcripts the owner left beside a
-// recording (from Plaud or any other app); the step `transcribe-cloud`, when ElevenLabs was chosen, sends the sound
-// there first, which tells the voices apart. A recording that cannot be read now waits for the next run; the step
-// stops taking new ones after its time, so a long archive is transcribed over several runs.
+// Turns the recordings and the videos of the archive into text. The step `transcribe` of the import does it on this
+// machine (whisper-cli and the model of the chart local-transcription), after taking the transcripts the owner left
+// beside a recording (from Plaud or any other app); the step `transcribe-cloud` of the flow transcribe-elevenlabs sends
+// the sound to ElevenLabs, which tells the voices apart. A recording that cannot be read now waits for the next run;
+// the step stops taking new ones after its time, so a long archive is transcribed over several runs.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { done, folder, localMissing, markdown, memoryHome, saveSource, sources, step, transcribeElevenLabs, transcribeLocal, writeJson, writeText } from "./lib.mjs";
