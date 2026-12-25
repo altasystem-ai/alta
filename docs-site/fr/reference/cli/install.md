@@ -10,7 +10,7 @@ description: "alta install: installs a chart through the machine's server: print
 
 # `alta install`
 
-Installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/`<id>`/ where the server reads it.
+Installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/`<id>`/ where the server reads it. An Agent Plugin (a folder with plugin.json, or the https address of its Git repository) is installed as a chart made for it.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 
@@ -22,7 +22,7 @@ Installs a chart through the machine's server: prints the plan; with --yes, runs
 <div class="alta-usage">
 
 ```text
-alta install <chart|folder> [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]
+alta install <chart|folder|address> [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]
 ```
 
 </div>
@@ -96,6 +96,14 @@ alta install morning-brief --values values.json --yes
 
 ```sh [Terminal]
 alta install ./morning-brief --yes
+```
+
+<p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>
+
+<p class="alta-api-caption">Install an Agent Plugin</p>
+
+```sh [Terminal]
+alta install https://git.example.org/someone/people --yes
 ```
 
 <p class="alta-api-caption is-note">Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.</p>

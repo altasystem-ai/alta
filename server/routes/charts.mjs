@@ -25,6 +25,9 @@
 //                                     chart is read from, as `alta repo list` names it: modules, agents, engine,
 //                                     ALTA_CHARTS, local, or a repository's name; `replaceable`:
 //                                     whether a copy of `alta install <folder>` would be read instead)
+//   POST /api/charts/plugin           { source, write? } → { id, version, title, left, risk, reasons, asks }   capability
+//                                     install: an Agent Plugin (a folder, a Git address) as the chart that installs it;
+//                                     `write` puts it with the owner's own charts (lib/plugin-add.mjs)
 //   POST /api/charts/install          { id, values?, grants?, replaceEdited? } → { ok, chart, version, revision, quest, rewrite? }
 //                                     capability install; `rewrite`: the steps to run again (new files); grants: the repairs the owner ticked in "Repairs I allow"
 //                                     (none by default); refused (409) when pinned, lower, or its agent files edited,
@@ -94,6 +97,7 @@ const FILE_TYPES = { ".png": "image/png", ".webp": "image/webp", ".opus": "audio
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release, releaseScope } from "../lib/charts.mjs";
 import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin, requiredLeft, update, updateDriven, updateDueCharts, updatesLeft, updatePlan, valuesNow } from "../lib/releases.mjs";
+import { addPlugin } from "../lib/plugin-add.mjs";
 import { freshen, servesPlan } from "../game.mjs";
 import { valueIdeas } from "../charts/value-ideas.mjs";
 import { driveAgreed, isDriven } from "../charts/auto-drive.mjs";
@@ -211,6 +215,7 @@ export default [
     return { chart: id, space: releaseScope(id, space) ?? space ?? null, current: release(id, space)?.revision ?? null, releases: history(id, space) };
   }) },
   { method: "POST", path: "/api/charts/template", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return template({ id: idOf(b), values: b.values ?? {}, bindings: b.bindings, localOnly: b.localOnly === true, space: spaceOf(b), partial: b.partial === true }, describeHost()); }) },
+  { method: "POST", path: "/api/charts/plugin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return addPlugin({ source: b.source, write: b.write === true }); }) },
   { method: "POST", path: "/api/charts/install", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await admit({ id: idOf(b), values: b.values ?? {}, grants: b.grants ?? [], replaceEdited: b.replaceEdited === true, bindings: b.bindings, localOnly: b.localOnly === true, space: spaceOf(b), without: b.without }, describeHost(), { drivable: servesPlan }); driveMembers(r); revised(idOf(b), spaceOf(b)); count("chart.installed", { locality: installedChart(idOf(b), r.space)?.chart?.locality }); return r; }) },
   // An install the owner agreed to goes on when its page goes away (charts/auto-drive.mjs): only an instance whose
   // consent was given (its release is recorded), and never for a removal under way.

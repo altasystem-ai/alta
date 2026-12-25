@@ -1,18 +1,18 @@
 ---
 title: Installer un plugin
 type: guide
-description: "Installer un Agent Plugin, ses skills et ses serveurs MCP, depuis un dossier ou une adresse Git, pour l'agent principal ou un autre, ou dans un chart."
+description: "Installer un Agent Plugin, ses skills et ses serveurs MCP, depuis un dossier ou une adresse Git, pour l'agent principal, ou dans un chart."
 ---
 
 # Installer un plugin
 
-Un [Agent Plugin](https://agent-plugins.org) est un dossier qui donne à un agent des skills et des serveurs MCP, dans un format ouvert que plusieurs logiciels lisent. À la fin de cette page, un plugin s'installe, pour l'agent principal ou pour un autre, et se met dans un chart.
+Un [Agent Plugin](https://agent-plugins.org) est un dossier qui donne à un agent des skills et des serveurs MCP, dans un format ouvert que plusieurs logiciels lisent. À la fin de cette page, un plugin s'installe pour l'agent principal, et se met dans un chart.
 
 ```sh [Terminal]
 alta install ./people
 ```
 
-`alta install` voit le `plugin.json` du dossier, écrit un chart autour du plugin et affiche le plan de ce chart. Rien n'a encore changé.
+`alta install` voit le `plugin.json` du dossier, range avec les charts locaux un chart fait pour le plugin, et affiche le plan de ce chart. Rien n'est encore donné à un agent.
 
 > **Alpha.** Alta lit les Agent Plugins 1.0.0 et 1.1.0. La façon de les installer peut encore changer.
 
@@ -40,25 +40,15 @@ Lire d'abord le risque et le réseau : ils disent quels programmes tournent sur 
 
 </Step>
 
-<Step title="Choisir l'agent" id="agent">
-
-Le plugin va à l'agent principal. Pour un autre, donner son id :
-
-```sh [Terminal]
-alta install ./people --agent notes
-```
-
-</Step>
-
 <Step title="L'installer" id="install">
 
 Lancer la même commande avec `--yes` :
 
 ```sh [Terminal]
-alta install ./people --agent notes --yes
+alta install ./people --yes
 ```
 
-Les skills sont donnés à l'agent, chaque serveur MCP est branché au runtime et ses outils sont permis à cet agent. Chaque partie est ensuite prouvée, comme pour [tout chart](/fr/charts/concepts/proofs).
+Les skills sont donnés à l'agent principal, chaque serveur MCP est branché au runtime et ses outils sont permis à cet agent. Chaque partie est ensuite prouvée, comme pour [tout chart](/fr/charts/concepts/proofs).
 
 </Step>
 
@@ -129,6 +119,7 @@ Un chart donne des plugins à ses propres agents. Copier le plugin, sans le chan
 |---|---|
 | `from` | où le plugin a été pris : `git`, `commit`, `path`, et `sha256`, l'empreinte de ses fichiers |
 | `versions` | la version de chaque paquet laissé ouvert : `npm:<paquet>` ou `pypi:<projet>` |
+| `names` | un autre nom ici pour un skill ou un serveur : `{ "servers": { "memory": "people-memory" } }` |
 | `asks` | les mots pour demander une variable, quand l'auteur ne les a pas écrits |
 | `when` | ne donner le plugin que tant qu'une [valeur](/fr/charts/concepts/values) tient |
 
@@ -159,7 +150,7 @@ alta lint people-notes
 
 Dans un chart, deux plugins peuvent avoir chacun un skill `search` ou un serveur `memory`. Les deux marchent : le premier garde son nom, le second devient `<plugin>-<nom>`, comme `people-memory`. Rien ne change dans les fichiers des plugins.
 
-Installé seul, chaque plugin est un chart à lui. Un serveur dont un autre chart a déjà enregistré le nom prend sa place, et le plan le dit. Pour utiliser les deux, mettre les deux plugins dans un seul chart.
+Installé seul, un plugin fait de même : un skill ou un serveur dont le nom est déjà pris par un autre chart devient `<chart>-<nom>`.
 
 <NextSteps :items="[
   { title: 'Publier un plugin', text: 'En écrire un qui s’installe ici et dans les autres logiciels qui lisent le format.', link: '/fr/marketplace/publish-a-plugin', kind: 'guide' },

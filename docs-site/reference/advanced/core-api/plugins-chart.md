@@ -10,7 +10,7 @@ outline: [2,3]
 
 A plugin installed alone is installed as a chart (docs/standards/alta-plugin-0.1.md §8): this one, written from what the plugin says of itself, with its files in `plugins/<name>/`. Everything a chart gets (the plan, the proofs, the removal) then holds for a plugin. Pure.
 
-**Standards that cite this file**: [alta.index/0.1: the chart repository index](/reference/advanced/specs/alta-index-0.1)
+**Standards that cite this file**: [alta.index/0.1: the chart repository index](/reference/advanced/specs/alta-index-0.1) · [alta-plugin-0.1: what Alta takes from an Agent Plugin](/reference/advanced/specs/alta-plugin-0.1)
 
 ## Exports
 
@@ -38,6 +38,8 @@ interface ChartOfPluginOptions {
   from?: PluginFrom;
   /** The versions fixed for the packages it leaves open. */
   versions?: Record<string, string>;
+  /** The names the main agent's skills and the machine's servers already have, for the chart of this id: the plugin's own go beside them. */
+  taken?: (chart: string) => { skills: ReadonlySet<string>; servers: ReadonlySet<string> };
   /** Is its publisher verified (alta-plugin-0.1 §4)? */
   verified?: boolean;
 }

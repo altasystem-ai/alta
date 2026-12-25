@@ -43,6 +43,8 @@ interface ChartPlugin {
   versions?: Record<string, string>;
   /** What to ask for its variables, as its author could say it (alta-plugin-0.1 §6). */
   asks?: Record<string, AskWords>;
+  /** Another name here for a skill (its folder) or a server (its id) of the plugin. */
+  names?: { skills?: Record<string, string>; servers?: Record<string, string> };
   when?: When;
 }
 ```
@@ -101,14 +103,20 @@ The agent a chart with none of its own gives its plugins to: the machine's main 
 const GUEST_AGENT = "main-agent"
 ```
 
+### `serverName` <Badge type="info" text="const" />
+
+The name of a plugin's server in a chart.
+
+```ts
+const serverName = (id: string): string => …
+```
+
 ### `ExpandOptions` <Badge type="info" text="interface" />
 
 ```ts
 interface ExpandOptions {
   /** Is its publisher verified? By default: the chart is Alta's own. */
   verified?: boolean;
-  /** Names already chosen on this machine, "<plugin>/skills/<slug>" or "<plugin>/servers/<id>" → name: kept as long as the chart is installed. */
-  names?: Record<string, string>;
 }
 ```
 

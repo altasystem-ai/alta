@@ -1,18 +1,18 @@
 ---
 title: Install a plugin
 type: guide
-description: "Install an Agent Plugin, its skills and its MCP servers, from a folder or a Git address, for the main agent or another one, or put it in a chart."
+description: "Install an Agent Plugin, its skills and its MCP servers, from a folder or a Git address, for the main agent, or put it in a chart."
 ---
 
 # Install a plugin
 
-An [Agent Plugin](https://agent-plugins.org) is a folder that gives an agent skills and MCP servers, in an open format that several programs read. By the end of this page, you can install one, for the main agent or for another, and put one in a chart of yours.
+An [Agent Plugin](https://agent-plugins.org) is a folder that gives an agent skills and MCP servers, in an open format that several programs read. By the end of this page, you can install one for the main agent, and put one in a chart of yours.
 
 ```sh [Terminal]
 alta install ./people
 ```
 
-`alta install` sees the `plugin.json` of the folder, writes a chart around the plugin and prints the plan of that chart. Nothing has changed yet.
+`alta install` sees the `plugin.json` of the folder, puts a chart made for the plugin with the local charts, and prints the plan of that chart. Nothing is given to an agent yet.
 
 > **Alpha.** Alta reads Agent Plugins 1.0.0 and 1.1.0. How it installs them can still change.
 
@@ -40,25 +40,15 @@ Read the risk and the network first: they say which programs run on the machine,
 
 </Step>
 
-<Step title="Choose the agent" id="agent">
-
-The plugin goes to the main agent. For another one, give its id:
-
-```sh [Terminal]
-alta install ./people --agent notes
-```
-
-</Step>
-
 <Step title="Install it" id="install">
 
 Run the same command with `--yes`:
 
 ```sh [Terminal]
-alta install ./people --agent notes --yes
+alta install ./people --yes
 ```
 
-The skills are given to the agent, each MCP server is connected to the runtime and its tools are allowed to that agent. Each part is then proven, as for [any chart](/charts/concepts/proofs).
+The skills are given to the main agent, each MCP server is connected to the runtime and its tools are allowed to that agent. Each part is then proven, as for [any chart](/charts/concepts/proofs).
 
 </Step>
 
@@ -129,6 +119,7 @@ A chart gives plugins to its own agents. Copy the plugin, unchanged, into `plugi
 |---|---|
 | `from` | where the plugin was taken: `git`, `commit`, `path`, and `sha256`, the digest of its files |
 | `versions` | the version of each package left open: `npm:<package>` or `pypi:<project>` |
+| `names` | another name here for a skill or a server: `{ "servers": { "memory": "people-memory" } }` |
 | `asks` | the words to ask for a variable with, when the author did not write them |
 | `when` | give the plugin only while a [value](/charts/concepts/values) holds |
 
@@ -159,7 +150,7 @@ alta lint people-notes
 
 In a chart, two plugins may both have a skill `search` or a server `memory`. Both work: the first keeps its name, the second becomes `<plugin>-<name>`, such as `people-memory`. Nothing changes in the files of the plugins.
 
-Installed alone, each plugin is a chart of its own. A server whose name another chart has already registered takes its place, and the plan says so. To use both, put the two plugins in one chart.
+Installed alone, a plugin does the same: a skill or a server whose name is already taken by another chart becomes `<chart>-<name>`.
 
 <NextSteps :items="[
   { title: 'Publish a plugin', text: 'Write one that installs here and in the other programs that read the format.', link: '/marketplace/publish-a-plugin', kind: 'guide' },
