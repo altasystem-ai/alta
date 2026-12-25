@@ -12,7 +12,7 @@ import { assertSandbox } from "./sandbox.mjs";
 import { lastJson, runProgram } from "../exec/proc.mjs";
 
 export const SCHEMA = "alta.automations/1";
-const TIMEOUT_MS = { check: 60_000, repair: 5 * 60_000 };
+const TIMEOUT_MS = { check: 60_000, allowed: 60_000, repair: 5 * 60_000 };
 
 /** { cmd, pre } of the engine's command, { cmd: null, missing } without its Python, or null when the engine is not here. */
 export function followCommand() {
@@ -28,7 +28,7 @@ export function followCommand() {
   return null;
 }
 
-/** @param {"check" | "repair"} mode @param {{ signal?: AbortSignal, patience?: number }} [opts] */
+/** @param {"check" | "allowed" | "repair"} mode @param {{ signal?: AbortSignal, patience?: number }} [opts] */
 export async function follow(mode, { signal, patience = 1 } = {}) {
   const c = followCommand();
   if (!c?.cmd) return { status: "error", error: c?.missing ? `${c.missing} is missing` : "the engine is not on this machine" };
@@ -38,11 +38,15 @@ export async function follow(mode, { signal, patience = 1 } = {}) {
   return j;
 }
 
-/** The two proofs of one round read one answer: a check is kept a few seconds, and forgotten by a repair. */
+/** The checks of one round read one answer of each kind: it is kept a few seconds, and forgotten by a repair. */
 const KEPT_MS = 10_000;
-let last = null;
-export function read(patience) {
-  if (!last || Date.now() - last.at > KEPT_MS) last = { at: Date.now(), answer: follow("check", { patience }) };
-  return last.answer;
+const last = new Map();
+/** @param {"check" | "allowed"} mode @param {number} [patience] */
+export function read(mode, patience) {
+  const had = last.get(mode);
+  if (had && Date.now() - had.at <= KEPT_MS) return had.answer;
+  const answer = follow(mode, { patience });
+  last.set(mode, { at: Date.now(), answer });
+  return answer;
 }
-export const forget = () => { last = null; };
+export const forget = () => last.clear();

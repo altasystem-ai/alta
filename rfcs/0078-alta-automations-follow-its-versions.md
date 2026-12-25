@@ -41,7 +41,8 @@ AI is another one. It never allows a command.
 
 An automation whose agent lacks a command keeps its earlier text, which goes with the earlier commands. The proof `allowed`
 has no repair, so the guard asks: the object is `degraded` with the reason `UpdateAsks`, and its todo is the step of the
-agents, with its plan card. Applying it adds the commands, then the text.
+agents, with its plan card: that step proves `allowed` too, so it is to do again until the agreement, and no automatic
+drive runs it for that. Applying it adds the commands, then the text.
 
 ## Compatibility
 

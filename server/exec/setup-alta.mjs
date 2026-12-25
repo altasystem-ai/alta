@@ -40,6 +40,7 @@ import { core } from "../lib/core.mjs";
 import { engineEnv } from "../lib/alta-os.mjs";
 import { layModules, modulesInstalled } from "../lib/module-files.mjs";
 import { trimmed } from "../lib/secrets.mjs";
+import { forget as forgetAutomations } from "../lib/automations-follow.mjs";
 
 const N = await core("charts/needs.ts");
 
@@ -303,6 +304,8 @@ const make = id => {
         if (sec.error) return { ok: false, part: a.part, error: sec.error };
         if (mode !== "apply" || !JOB_PARTS.includes(a.part)) {
           const r = await ex.apply(a, { signal, log, progress, stdin: sec.stdin });
+          // Its proof is read next: never an answer kept from before the agreement.
+          if (mode === "apply") forgetAutomations();
           // The agents it added get their topics in the owner's group, when there is one.
           if (mode === "apply" && a.part === "agents" && r.ok) {
             // Loaded here: an adapter runs this executor, and the topics act through the adapters.
