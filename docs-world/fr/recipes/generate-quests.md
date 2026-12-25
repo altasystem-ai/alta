@@ -42,6 +42,6 @@ Chaque ligne devient une quête avec une étape `check` : une [vérification bin
 - **Constructeurs.** `actionStep` et `humanStep` du SDK construisent des étapes valides qui font quelque chose ; `stepProblems` vérifie des étapes seules.
 
 <NextSteps :items="[
-  { title: 'Faire une étape qui le fait', text: 'Un exécuteur, une vérification et le oui du joueur.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Faire une étape qui le fait', text: 'Un exécuteur, ses champs et une vérification.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Exécuteurs', text: 'La liste fermée de ce qu’une étape peut lancer.', link: 'https://docs.altasystem.ai/fr/reference/standards/executors', kind: 'reference' },
 ]" />

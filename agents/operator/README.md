@@ -1,8 +1,9 @@
 # Operator (core) system agent template
 
-Rendered into the owner's `<owner>-operator` repo when the Operator agent is created (MANIFEST module
+Rendered into the agent's own workspace (`~/.openclaw/workspace-operator`) by the `agents` part of Alta OS (MANIFEST module
 `agent-operator`; hands `agents/operator/operator-act`). Holder of RUN (Fire, R-050): restores service through named runbook
-steps, never improves. Install order: these files, then the owner repo on top (its fillers in `agents/<id>/hooks.json` add to them; nothing is replaced silently).
+steps, never improves. The owner's fillers (`agents/operator/hooks.json` of the owner OS repo) add to these files; nothing is
+replaced silently.
 
 | Placeholder | Meaning | Default |
 |---|---|---|
@@ -18,12 +19,12 @@ steps, never improves. Install order: these files, then the owner repo on top (i
 The display name is fixed, `Operator (core)` (R-048: core agents are not renamed).
 
 Requirements: `agents/operator/operator-act` linked in `~/.local/bin`; the lifecycle module (`pulse.py` writes status.json, the
-anomaly list and the Operator activity budget, and wakes main when the Operator's run fails); `tools/alta-protocol/alta-protocol`
-(idle verdict, heavy jobs); the task board (Workboard); the Reviewer (core) writes the daily report that runbook
+anomaly list and the Operator activity budget, and wakes main when the Operator's run fails); the program `alta-protocol`
+(idle verdict, heavy jobs; not part of Alta OS); the task board (Workboard); the Reviewer (core) writes the daily report that runbook
 `audit-run-missed` looks for.
 
-`runbooks/` holds the seven runbooks (installed as a copied folder, `[link] files`). `automation/` holds the job
-definition (a proposal: `alta-bootstrap` step 6 creates it disabled; main exports it into the OS repo's
+`runbooks/` holds the seven runbooks (installed as a copied folder, `[link] files`). `automation/` holds the two job
+definitions (`alta-bootstrap` agent step 6 creates them disabled; main exports them into the OS repo's
 `automations/` with `scripts/sync/export-automations.sh`):
 - `pulse-anomaly.json` + `pulse-anomaly.trigger.js` + `pulse-anomaly.message.md`: every 5 min, condition trigger on
   `operator-act anomalies --json`, fires only on a new anomaly (6 h dedupe), no model call otherwise; anomalies about
@@ -40,13 +41,16 @@ definition (a proposal: `alta-bootstrap` step 6 creates it disabled; main export
   are refused; work that exists only on this Mac (uncommitted, unpushed, no remote) needs the owner's yes. Config:
   `disk` key of the lifecycle config (`window`, `ask_min_mb`, `max_ask_items`, `extra_caches`, `repo_roots`).
 
-Creation steps (main, after the owner's go; `alta-bootstrap` runs the same eight steps):
-1. `agent-sync.sh --init <owner>-operator --id operator --display "Operator (core)"`, copy these files over the
-   scaffold, fill the placeholders, commit in that local repo (no remote without the owner's go).
-2. Create `~/.openclaw/workspace-operator`, then `agent-sync.sh operator`.
-3. Add the OpenClaw agent entry from the team chart `agents/chart.json` (name, identity, model, tools) and the two exec allowlist entries.
-4. Bind a Telegram topic to `agent:operator:main`; create the automation for agent `operator`, disabled.
-5. `agent-check.sh operator`, `operator-act selftest`, `alta-os-check --live`; then enable the automation.
+Creation: the `agents` part of Alta OS (`alta-step agents apply`), or for this agent alone
+`alta-bootstrap apply --part agents --agent operator`. Its eight steps:
+1. render these files, then the owner's fillers, into the workspace;
+2. link `operator-act` in `~/.local/bin`;
+3. add the Gateway entry from the team chart `agents/chart.json` (name, identity, model, tools);
+4. add the allowlist entries of `exec-approvals.json` (`allow`) to the exec approvals store;
+5. bind a Telegram topic to `agent:operator:main` (skipped when there is no group);
+6. create the two automations of `automation/`, disabled (the `modules` part turns every automation on once);
+7. run the posture probe (an allowed command runs, any other is refused);
+8. check that the owner's model decision (`operator-model`) is there.
 
 **Mandatory install step: the exec approvals floor** (`../EXEC-APPROVALS-FLOOR.md`). Security `allowlist`, ask
 `off`, askFallback `deny` on both layers (agent entry and host approvals). The allowlist holds `operator-act` only.

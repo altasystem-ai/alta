@@ -12,7 +12,7 @@ type: "reference"
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 
 [`tests/fakes/openclaw/openclaw`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/openclaw/openclaw) dispatches to `tests/fakes/openclaw/commands/<command>.mjs` (one file per command,
-loaded by name; a lot adds its own file). Provided: `agent.mjs` (reply `FAKE_OPENCLAW_REPLY`, else
+loaded by name). Among them: `agent.mjs` (reply `FAKE_OPENCLAW_REPLY`, else
 `"<agent> heard you (<n> characters)."`), `config.mjs` (`get`, `set`, `unset`, `--dry-run`, SecretRef builder;
 `FAKE_OPENCLAW_CONFIG`), `skills.mjs` (`list`, `install`; `FAKE_OPENCLAW_SKILLS`), `models.mjs`, `channels.mjs`
 (`list`, `add`, `login`, `remove`; `FAKE_OPENCLAW_CHANNELS`, `FAKE_OPENCLAW_GUIDED`), `secrets.mjs` (`store set|list|rm`;
@@ -24,8 +24,8 @@ agent's workspace folder and those two folders, leaving `~/.openclaw/agents/<id>
 home; `FAKE_OPENCLAW_AGENT_NAME`), `update.mjs` (`status` only), `memory.mjs` (`search`, which needs `--agent` as on a Mac
 with several agents; `FAKE_OPENCLAW_MEMORY`). `FAKE_OPENCLAW_UNREAD=<config path or MCP server>` gives that one read no answer: the words of
 the state's lock, the same in JSON (`FAKE_OPENCLAW_UNREAD_AS=json`) or nothing printed (`silent`). A fake that changes state keeps it in `$ALTA_USER_HOME/.fake-openclaw-*.json`,
-in the shapes OpenClaw 2026.12.2 prints. [`tests/fakes/bin/`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes/bin) holds `claude`, `brew`, `git`, `python3.13` and a link to the fake
-`openclaw`, all through `fake-bin.mjs`.
+in the shapes OpenClaw 2026.12.2 prints. [`tests/fakes/bin/`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes/bin) holds the other programs the
+server may run (`claude`, `codex`, `brew`, `git`, `python3.13`, …) and a link to the fake `openclaw`.
 
 The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a real account):
 
@@ -88,7 +88,14 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   The fake `gbrain` answers `config get <key>` from the same file (exit 1 when unset; a `_api_key` printed redacted).
 - `plaud` ([`tests/fakes/bin/plaud`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/plaud), Plaud's own program): the account of `$HOME/.plaud-fake.json`; without that file it is
   not signed in. `recordings list`, `recordings get <id>` and `recordings content <id> --content-id <id>`, in pages; every
-  other command is refused with `[UNSUPPORTED]`, as the real one does with the owner's sign-in.
+  other command is refused with `[UNSUPPORTED]`, as the real one does with the owner's sign-in. The sign-in (the tool
+  `plaud`): `login` writes an account with no recording only with `FAKE_PLAUD_LOGIN=1` (a test asked for it), and fails
+  otherwise, as the real one where no browser opens; `logout` removes the account. The home is `$ALTA_USER_HOME` when
+  set, else `$HOME`.
+- `npm` ([`tests/fakes/npm/npm`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/npm/npm), a folder a test adds to `ALTA_BIN_PATH`): `install -g … @plaud-ai/cli@<version>`
+  downloads nothing: it prints npm's last line and links the fake `plaud` in `$ALTA_USER_HOME/.fake-npm/bin`;
+  `uninstall -g @plaud-ai/cli` removes the link; `FAKE_NPM_FAIL=install` fails as an unreachable registry. `install …
+  openclaw@<version>` sets the fake OpenClaw's version.
 - `alta-knowledge-meaning` (a space's search by meaning, alta-knowledge-0.1 §4): `on <space> <provider>`, `off`,
   `status`, `index` (stdin `{ put, forget }`), `search [--n N]` (stdin the query), its state in
   `$ALTA_USER_HOME/.fake-knowledge-meaning.json`. Meaning is played with a few words that mean the same (pastry and
@@ -111,12 +118,16 @@ the content of stdin. Delays and failures: `FAKE_<BIN>_DELAY_MS`, `FAKE_<BIN>_<C
 
 [`tests/helpers/server.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/helpers/server.ts) (vitest): `sandboxEnv(home)`, `startServer(args, env)` on a free port, `calls(home)`.
 
-`playwright.config.ts`: two servers, each with its own temporary home and `ALTA_SANDBOX=1`, one worker:
+`playwright.config.ts`: five projects, one worker. Each of the four servers has its own temporary home and
+`ALTA_SANDBOX=1`; `ui` is the page library's harness alone (`ALTA_UI_PORT` moves it):
 
 | Project | Port | Flags | Specs |
 |---|---|---|---|
 | demo | 8799 | `--demo` (read only) | `*.spec.ts` |
 | write | 8798 | `--demo --allow-ask --allow-install --allow-setup --allow-forge`, fake programs | `*.write.spec.ts` |
+| ui | 8796 | none: the harness of `packages/ui`, no server of Alta | [`tests/ui/`](https://github.com/altasystem-ai/alta/tree/main/tests/ui) |
+| flows | 8797 | `--allow-flows --ui <the harness, built>` | [`tests/flows-live/`](https://github.com/altasystem-ai/alta/tree/main/tests/flows-live) |
+| setup | 8795 | `--allow-ask --allow-install --allow-setup --allow-flows --ui <Alta OS's page, built>`, a blank Mac | [`tests/setup-live/`](https://github.com/altasystem-ai/alta/tree/main/tests/setup-live) |
 
 The write server serves the content of the app it is built with, with the fixtures of [`tests/fixtures/`](https://github.com/altasystem-ai/alta/tree/main/tests/fixtures) and
 [`examples/signin/practice.fragment.json`](https://github.com/altasystem-ai/alta/blob/main/examples/signin/practice.fragment.json) added (`ALTA_BRANCHES`).

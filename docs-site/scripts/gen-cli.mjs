@@ -20,10 +20,16 @@ const T = {
     install: "[Install it](/start/install), then run `alta help`. `alta help <command>` (or `alta <command> --help`) prints one command with its arguments, options and examples; `alta help --json` prints them all, for an agent or a script.",
     cmd: "Command", what: "What it does", reserved: "Reserved for a later version (they exit with code 3):", standards: "Standards it reads", kind: "Kind", current: "Current", all: "Accepted",
     noOut: "Starts a server and prints the address to open; stop it with Ctrl+C. The [quickstart](/quickstart) shows it.",
-    noServer: "Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.",
+    noServer: "Talks to the machine's server and prints what it answers.",
+    noServerPlan: "Talks to the machine's server: it prints the plan and changes nothing without `--yes`; with it, the changes are run and printed.",
     noServerRead: "Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.",
-    noNet: "Reaches the repository's address (the only commands that use the network): it prints what it fetched and checked.",
     noServerFlow: "Talks to the machine's server (its flows API, /api/flows/…): it prints what the server answers.",
+    noNet: "Reaches the repository's address: it prints what it fetched and checked.",
+    noFiles: "Reads the files and the keys named, on this machine; nothing is sent.",
+    noRepoAdd: "Records the address and the key on this machine; `alta repo update` then fetches the index.",
+    noRecords: "Reads this machine's records of the release, without the server.",
+    noDrop: "Needs a chart installed from a folder: it moves the copy to the archive and prints where.",
+    noTelemetry: "Reads or writes the choice kept on this machine; nothing is sent.",
     sdk: f => `The same from TypeScript, with <code>${f}</code> from <code>@altasystem/sdk</code>; run it with <code>node example.mjs</code>.`,
     codes: { 0: "ok", 1: "problems found", 2: "bad usage", 3: "not in this version" }, mcp: "The author MCP server: [MCP setup](/reference/mcp/setup).", note: "",
     group: links => `An app's commands, in its own docs: ${links}.`,
@@ -36,10 +42,16 @@ const T = {
     install: "[L'installer](/fr/start/install), puis lancer `alta help`. `alta help <commande>` (ou `alta <commande> --help`) affiche une commande avec ses arguments, ses options et ses exemples ; `alta help --json` les affiche toutes, pour un agent ou un script.",
     cmd: "Commande", what: "Ce qu'elle fait", reserved: "Réservées pour une version suivante (elles sortent avec le code 3) :", standards: "Standards lus", kind: "Sorte", current: "Actuel", all: "Acceptés",
     noOut: "Démarre un serveur et affiche l'adresse à ouvrir ; arrête-le avec Ctrl+C. Le [démarrage rapide](/fr/quickstart) le montre.",
-    noServer: "Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.",
+    noServer: "Parle au serveur de la machine et affiche ce qu'il répond.",
+    noServerPlan: "Parle au serveur de la machine : affiche le plan et ne change rien sans `--yes` ; avec, les changements sont lancés et affichés.",
     noServerRead: "Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.",
-    noNet: "Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.",
     noServerFlow: "Parle au serveur de la machine (son API des flows, /api/flows/…) : affiche ce que le serveur répond.",
+    noNet: "Contacte l'adresse du dépôt : affiche ce qui a été récupéré et vérifié.",
+    noFiles: "Lit les fichiers et les clés nommés, sur cette machine ; rien n'est envoyé.",
+    noRepoAdd: "Note l'adresse et la clé sur cette machine ; `alta repo update` récupère ensuite l'index.",
+    noRecords: "Lit les traces de la release gardées sur cette machine, sans le serveur.",
+    noDrop: "Demande un chart installé depuis un dossier : déplace la copie dans l'archive et affiche où.",
+    noTelemetry: "Lit ou écrit le choix gardé sur cette machine ; rien n'est envoyé.",
     sdk: f => `La même chose en TypeScript, avec <code>${f}</code> de <code>@altasystem/sdk</code> ; à lancer avec <code>node example.mjs</code>.`,
     codes: { 0: "ok", 1: "problèmes trouvés", 2: "mauvais usage", 3: "pas dans cette version" }, mcp: "Le serveur MCP auteur : [installation du MCP](/fr/reference/mcp/setup).",
     note: "Les descriptions et les sorties sont en anglais, comme la CLI.",
@@ -61,7 +73,18 @@ const SEE_TEXT = { "/quickstart": ["Quickstart", "Démarrage rapide"], "/referen
   "/charts/guides/ship-flows": ["Ship flows and triggers", "Livrer des flows et des déclencheurs"],
   "/runtimes/": ["Runtimes", "Runtimes"], "/runtimes/write-an-adapter": ["Write an adapter", "Écrire un adaptateur"], "/runtimes/reference": ["Adapter reference", "La référence alta.runtime/0.1"] };
 
-const cell = s => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ").replace(/(?<!`)<[^>\s]+>(?!`)/g, m => `\`${m}\``);
+/** What an example that is not replayed says in place of its output: the key of a sentence of T. The first line that fits. */
+const NOTES = [
+  [/^alta chart drop /, "noDrop"], [/^alta status --history /, "noRecords"], [/^alta repo add /, "noRepoAdd"],
+  [/^alta (verify|attest) /, "noFiles"], [/^alta telemetry /, "noTelemetry"], [/^alta (repo update|pull) /, "noNet"],
+  [/^alta flow /, "noServerFlow"], [/^alta (status|space list)\b/, "noServerRead"],
+  [/^alta (install|upgrade|rollback|uninstall|space remove|system bind|project remove) /, "noServerPlan"],
+  [/^alta world dev /, "noOut"], [/./, "noServer"],
+];
+const noteOf = (t, e) => t[NOTES.find(([re]) => re.test(e.command))[1]].replace(/`([^`]+)`/g, "<code>$1</code>");
+
+/** A text in a cell of a table: its pipes escaped; a placeholder (`<id>`), with the path or the name around it, as code. */
+const cell = s => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ").split(/(`[^`]*`)/).map((x, i) => (i % 2 ? x : x.replace(/(?:[\w~./@:-]*<[^>\s][^>]*>)+(?:[\w~./@:-]*[\w/])?/g, m => `\`${m}\``))).join("");
 /** A command's page name: `world new` -> `world-new`. */
 const slug = c => c.verb.replace(/ /g, "-");
 /** The commands whose page is in the CLI reference of the global space (the author MCP has its own section). */
@@ -81,7 +104,7 @@ export function replay(help) {
   try {
     const outs = {};
     for (const c of help.commands.filter(c => own(help, c) || ofSpace(help, c, "world"))) for (const e of c.examples) {
-      if (e.server || e.network || /^alta world dev \S+$/.test(e.command)) continue; // a server or a repository: not replayed
+      if (e.server || e.network || /^alta (world dev \S+$|chart drop )/.test(e.command)) continue; // a server, a repository or an installed chart: not replayed
       const r = alta(e.command.split(" ").slice(1), dir);
       outs[e.command] = { code: r.code, out: r.out.split(real + "/").join("").split(dir + "/").join("").replace(/\/(private\/)?(var\/folders|tmp)\/[^\s]+/g, "<temporary folder>").replace(/\n+$/, "") };
     }
@@ -109,7 +132,7 @@ function commandPage(help, c, outs, lang) {
   out.push('<div class="alta-api">', '<div class="alta-api-text">\n');
   out.push(`## ${t.usage} {#usage}\n`, '<div class="alta-usage">\n', "```text", c.usage, "```\n", "</div>\n");
   if (c.args.length) out.push(`## ${t.args} {#arguments}\n`, '<div class="alta-params">\n', `| ${t.name} | | ${t.desc} |`, "|---|---|---|",
-    ...c.args.map(a => `| \`${a.name}\` | ${a.required ? `**${t.req}**` : `*${t.opt}*`} | ${cell(a.description)} |`), "", "</div>\n");
+    ...c.args.map(a => `| \`${cell(a.name)}\` | ${a.required ? `**${t.req}**` : `*${t.opt}*`} | ${cell(a.description)} |`), "", "</div>\n");
   if (c.options.length) out.push(`## ${t.options} {#options}\n`, '<div class="alta-params">\n', `| ${t.name} | ${t.type} | ${t.def} | ${t.desc} |`, "|---|---|---|---|",
     ...c.options.map(o => `| \`--${o.name}\` | *${o.type}* | ${o.default !== undefined ? `*${t.def}: ${/[<>]/.test(o.default) ? `\`${o.default}\`` : cell(o.default)}*` : ""} | ${cell(o.description)} |`), "", "</div>\n");
   out.push(`## ${t.exit} {#exit-codes}\n`, '<div class="alta-params is-compact">\n', `| ${t.name} | ${t.desc} |`, "|---|---|", ...help.exitCodes.map(x => `| \`${x.code}\` | ${t.codes[x.code] ?? x.meaning} |`), "", "</div>\n");
@@ -118,7 +141,7 @@ function commandPage(help, c, outs, lang) {
   const example = e => {
     const r = outs[e.command], lines = [`<p class="alta-api-caption">${e.title}</p>\n`, "```sh [Terminal]", e.command, "```\n"];
     if (r) lines.push(`\`\`\`${/^[{[]/.test(r.out) ? "json" : "text"} [${t.out}${r.code ? ` · exit ${r.code}` : ""}]`, r.out || "(nothing)", "```\n");
-    else lines.push(`<p class="alta-api-caption is-note">${e.server && c.verb === "flow" ? t.noServerFlow : e.server === "read" ? t.noServerRead : e.server ? t.noServer : e.network ? t.noNet : t.noOut}</p>\n`);
+    else lines.push(`<p class="alta-api-caption is-note">${noteOf(t, e)}</p>\n`);
     return lines;
   };
   const json = c.examples.filter(e => / --json\b/.test(e.command)), cli = c.examples.filter(e => !json.includes(e));

@@ -137,7 +137,7 @@ folder:
 what is wrong; a missing or malformed file fails the step that wrote it (`itemsError`: `<step instance> wrote no
 valid items.json under <name>`), so the owner is never asked to choose among nothing. It is the file of a list a
 step's `each` runs over (alta-flow-0.1 §4, `listItems`), with the same grammar; a pick adds its bounds (1 to 50 items,
-each with a title).
+each with a title) and takes no other key in an item than `id`, `title` and `file`.
 
 The answer is `{ picked: [<id>], comment? }`. `pickProblem` refuses an unknown or repeated id, fewer than `min`, more
 than `max` (default 0 and all the items). With a `verdict`, keeping nothing is a no: the comment is required, and
@@ -286,7 +286,7 @@ a second) and every minute (a run saved by another process, a digest whose time 
    closes as `gone` (or `done` for a todo) by the engine;
 2. builds the queue from them and the queue it wrote last, closing an item with the answer noted for it
    (`~/.local/state/alta/decisions/answered.jsonl`: `{ id, outcome, by, agreement?, picked?, at }`, written by the
-   flows route, `alta-flow answer` and the agreements, taken by the build; a note whose item is still open waits for
+   flows route, `alta-flow answer`, the owner's gestures on a block and the agreements, taken by the build; a note whose item is still open waits for
    the next build, a day at most);
 3. applies the agreements: each due agreement answers its step yes through the same path as the owner's answer, with
    `by: "agreement"`, and the queue is built again without that step, so its item opens and closes in the same build;

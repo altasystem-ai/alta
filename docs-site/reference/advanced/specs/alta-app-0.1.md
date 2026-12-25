@@ -15,10 +15,10 @@ messages), [`scripts/apps-compose.mjs`](https://github.com/altasystem-ai/alta/bl
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
 
-Alta OS has one desktop app. Its own pages are Setup, System and Flows. An **app for Alta OS** adds pages of its own
-next to them: a folder with a manifest and a static page, built into the Alta OS app, listed by the server, served on
-the same origin under `/apps/<app id>/`, and shown in a frame of Alta OS's page. An app is never a second engine: it
-reads the machine and acts on it through the routes of Alta OS, with the same plan cards and the same agreement.
+Alta OS has one desktop app. Its own pages are Setup, Home, Spaces, Sessions, Automations, Charts, Flows, System and
+a few more. An **app for Alta OS** adds pages of its own next to them: a folder with a manifest and a static page, built
+into the Alta OS app, listed by the server, served on the same origin under `/apps/<app id>/`, and shown in a frame of
+Alta OS's page. An app is never a second engine: it reads the machine and acts on it through the routes of Alta OS, with the same plan cards and the same agreement.
 
 ## 1. The folder
 

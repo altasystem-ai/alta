@@ -13,7 +13,8 @@ dependency, no network, no disk.
 npm install @altasystem/sdk
 ```
 
-Node 20 or later, ES modules only. The TypeScript types are in the package.
+Node 20 or later, ES modules only. The TypeScript types are in the package; they need `"moduleResolution": "bundler"` in
+`tsconfig.json`.
 
 ## Example
 
@@ -34,7 +35,7 @@ console.log(bad.ok, bad.problems[0].rule); // false, and the rule that failed
 console.log(formatProblem(bad.problems[0]));
 ```
 
-Saved as `example.mjs` and run with `node example.mjs`, version 0.11.0 prints:
+Saved as `example.mjs` and run with `node example.mjs`, it prints:
 
 ```text
 true

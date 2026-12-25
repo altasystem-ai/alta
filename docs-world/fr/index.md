@@ -26,7 +26,7 @@ description: Écris des quêtes que le jeu sait prouver, puis des mondes autour.
 <div class="alta-section-head"><h2 id="guides-title">Pour commencer</h2><a class="alta-more" href="/fr/guides/">Tous les guides →</a></div>
 <div class="alta-guides">
 <a class="alta-guide" href="/fr/guides/quests/create-pack"><span class="alta-guide-title">Écrire des quêtes</span><span class="alta-guide-text">Un pack de quêtes que le joueur suit, avec des étapes que le jeu peut prouver.</span></a>
-<a class="alta-guide" href="/fr/guides/quests/do-it-step"><span class="alta-guide-title">Faire une étape qui le fait</span><span class="alta-guide-text">Demander, agir après le oui du joueur, puis le prouver par une vérification.</span></a>
+<a class="alta-guide" href="/fr/guides/quests/do-it-step"><span class="alta-guide-title">Faire une étape qui le fait</span><span class="alta-guide-text">Demander ce qu'il faut, agir, puis le prouver par une vérification.</span></a>
 <a class="alta-guide" href="/fr/guides/universes/create"><span class="alta-guide-title">Créer un univers</span><span class="alta-guide-text">Renommer et repeindre tout le jeu : mots, couleurs, images.</span></a>
 <a class="alta-guide" href="/fr/concepts/"><span class="alta-guide-title">Concepts</span><span class="alta-guide-text">Le modèle du monde, les quêtes et les preuves, l'accord du joueur.</span></a>
 <a class="alta-guide" href="/fr/recipes/"><span class="alta-guide-title">Recettes</span><span class="alta-guide-text">Quêtes générées, traduites et quotidiennes, une étape par système.</span></a>

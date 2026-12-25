@@ -95,8 +95,7 @@ business hub are not read: the owner gives an export (document kind `ai-measurem
   format has no OAuth sign-in for an MCP server).
 - Lovable publishes only through its API, which needs a Business plan; on another plan, the owner publishes from the
   Lovable editor.
-- No setting publishes an article or puts an ad online without the owner: the owner's pick is always asked (the
-  brief's "publish directly" and "not paused" settings are left out on purpose).
+- No setting publishes an article or puts an ad online without the owner: the owner's pick is always asked.
 - The flows start on schedules and events, which needs Inngest (module `flows-inngest`).
 
 ## Tests

@@ -56,7 +56,8 @@ the work back. A flow names no runtime and no engine:
   scripts/…            the programs of script steps (.mjs, .js, .py, .sh) and the files they import
 ```
 
-JSON, UTF-8, no comments; `"$comment"` is allowed on every object and ignored. Paths are relative, with `/`, never `..`.
+JSON, UTF-8, no comments; `"$comment"` is allowed, and ignored, on the flow, an input, a
+trigger, a service, a step, an event of `emits` and a `phone`; nowhere else. Paths are relative, with `/`, never `..`.
 
 ## 3. The flow
 
@@ -248,8 +249,9 @@ reads names and writes names; the engine never looks inside what they write.
   At most 100 items (a list with none is a list too); each `id` matches `^[a-z][a-z0-9-]{0,31}$` (it names a folder of the run:
   `work/<name>@<id>/`), each once; `title` is one line of 120 characters at most, shown to people in place of the id;
   `file`, optional, a relative path of that folder (the rules of a file view, §12). A pick reads the same file
-  (§5.4), with its own bounds on top: 1 to 50 items, each with a title.
-  An item may carry other keys (an author, a year): they are the flow's own, read by its steps, never by the engine.
+  (§5.4), with its own bounds on top: 1 to 50 items, each with a title, and no other key.
+  An item of a list no pick reads may carry other keys (an author, a year): they are the flow's own, read by its steps,
+  never by the engine.
   A step done without that file, or with a file that is not such a list, failed (a retry, or a round more, may write
   it right). The run keeps the list in `lists` (§6); until it is written, the steps of its items have no instance and
   what comes after them waits. An empty list, or a list whose step was skipped, gives them no instance: what comes
@@ -384,7 +386,8 @@ them, or lacks a capability of `needs`, cannot run the step.
 
 **Through Claude Code** (`ALTA_FLOW_AGENTS=claude`, no runtime needed). The engine runs `claude -p` in the run's
 folder, the message on standard input, its tools limited to the step's `tools` (`fs.read` → `Read`, `Glob`, `Grep`;
-`fs.write` → `Write`; `fs.edit` → `Edit`; `shell.run` → `Bash`; `web.fetch`, `web.search`). The agent is the one of
+`fs.write` → `Write`; `fs.edit` and `fs.patch` → `Edit`; `shell.run` → `Bash`; `web.fetch`, `web.search`; a step that
+lists none has `fs.read` and `fs.write`). The agent is the one of
 the flow's chart, read from the copy of the chart the run's flow carries (§7): its `files` come first in the message,
 under `# Who you are: <id>` and one `## <file>` heading each, then `---`, then the message above. Its model is the
 model its need pins (`"need:<id>"` with `model`) or its own (`{ "id": "provider/model" }`), given as `--model`; an
@@ -442,9 +445,9 @@ its last round's files in place, to start from them; leaving them untouched is n
 
 **A refusal.** A step that will not do its work (it is not allowed to, the request is not its own to carry out) ends
 with `{"refused": "why"}` instead. The step fails at once with that reason and `refused: true`, and is never tried
-again, whatever its `retry`: asking again does not change a no. Its `error` is `<instance> refused: <why>`, and the run's
-(an agent's refusal adds `(whole answer: logs/<file>)`, the agent's full answer kept in the run's `logs/`, §7), and the
-event `agent.refused` says it (alta-event-0.1 §2).
+again, whatever its `retry`: asking again does not change a no. Its `error` is that reason (an agent's
+refusal adds `(whole answer: logs/<file>)`, the agent's full answer kept in the run's `logs/`, §7), the run's is
+`<instance> refused: <why>`, and the event `agent.refused` says it (alta-event-0.1 §2).
 
 ### 5.4 A human step
 
@@ -475,7 +478,7 @@ Run {
   state: "running" | "asking" | "done" | "failed" | "cancelled"
   engine?: string                        the engine that moves it; another never touches it
   steps: { <step>[@<item>]: StepRun }
-  lists?: { <name>: { id, title? }[] }   the lists its steps wrote (§4), once written: the items, in their order
+  lists?: { <name>: { id, title?, file? }[] }   the lists its steps wrote (§4), once written: the items, in their order
   skills?: { name, skill, revision }[]   the skills the engine kept when the run ended done (§3): the name written,
                                          the skill's name in the store, the revision it became
   cause?: { event, id, depth, events? }  the event that started it, when no person did (§3.1); events: how many, in a batch
@@ -558,6 +561,7 @@ runs/<run id>/logs/                    the output of each script and agent, mode
                                        (the message sent, the script's input or the agent's message, then the output, the reply or the error)
 inngest.env                            written by the module flows-inngest (§8.2): Inngest's address and its two keys, mode 600
 flows/<flow id>/                       the flows the owner added (`alta-flow add`): a copy of each flow's folder, with its .chart/
+spaces/<space>/<flow id>/              the same for the flows of a space other than default
 replaced/<key>/<random>/               the flow a part `flow.add` took the place of, kept for the undo of that part
 uploads/<random>/<name>                files a page sent to the server (§12), given then as inputs or answers
 approvals.json                         the flows whose scripts the owner agreed to run, file by file (sha256), per flow
@@ -580,7 +584,7 @@ the local engine refuse it with one line per missing secret, its service and whe
 missing after the start still fails its step with the same words.
 
 **The flows on the machine.** `alta-flow add <folder>` copies a flow's folder into `flows/<id>/` (it replaces the flow
-of the same id; symbolic links and dot files are left out; the ids `runs` and `uploads` are kept for the API's paths),
+of the same id; symbolic links and dot files are left out; the ids `runs`, `uploads` and `spaces` are kept for the API's paths),
 `alta-flow remove <id>` takes it off (its runs stay), `alta-flow list` lists them. Every command that takes a folder
 takes the id of a flow of the machine too. A run still copies the flow it starts with.
 
@@ -730,7 +734,7 @@ a script that calls a sandbox as a service (§3).
 
 `alta-flow` (`node server/flows/cli.mjs`): `add <folder>`, `remove <id>`, `list`, `check <folder | id>`,
 `approve <folder | id>`, `start <folder | id> name=value… [--title "<a few words>"] [--engine local|inngest]` (without `--engine`: §8.2),
-`status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>" | --pick <id,id> ["<comment>"]`, `retry <run>`,
+`status [run [--watch]]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>" | --pick <id,id> ["<comment>"]`, `retry <run> [--flow <folder | id>]`,
 `cancel <run>`, `resume`. A choices or files input takes `name=a,b`.
 
 `alta flow` (the CLI, through the machine's server and the routes of §12) names a flow by its key: its id, or
@@ -748,18 +752,19 @@ prints names the flow by its key, so it can be typed as printed.
 
 ## 11. Validator
 
-`checkFlow(flow, { files?, agents? })`: every message ends with its rule id, `(flow.<rule>)`; the rules and their fixes
+`checkFlow(flow, { files?, agents?, blocks? })`: every message ends with its rule id, `(flow.<rule>)`; the rules and their fixes
 are in `packages/sdk/src/rules.ts` (errors page of the docs). `alta lint flow.json` reads it like any content file.
 A pick says what it keeps (`flow.pick`: `items` naming what an earlier step writes, `min` not above `max`, a
 `writes`; `items` and `pick` on a pick only); `agreeable` is on a review whose next steps spend no paid service
 (`flow.agreeable`).
-`flowWarnings`: no chart or folder given, a title without French, an agent or script step without timeout, no outputs.
+`flowWarnings`: no chart or folder given, a step's title without French, an agent or script step without timeout, no outputs.
 
 ## 12. Over HTTP: the flows API
 
 The server ([`server/routes/flows.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/flows.mjs)) serves the flows of the machine and their runs to a page, under `/api/flows`,
 behind its token and its exact Host and Origin checks. JSON; an error is `{ error, reason? }` with 404 (unknown flow or
-run), 400 (bad input, with `problems: string[]`), 403 (`turned off`), 409 (a state that does not allow it). Reading
+run), 400 (bad input, with `problems: string[]`), 403 (`turned off`), 409 (a state that does not allow it),
+413 (an upload too large), 502 (Inngest did not take it). Reading
 never needs a capability; every action needs **`flows`**, given when the server starts (`--allow-flows`).
 
 ```
@@ -779,11 +784,14 @@ POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { r
                                          this flow yet (a few seconds after it is added or approved); nothing started
                                          or { error: "secret not set", secrets: FlowSecret[], problems, place }: a secret
                                          its script steps need is not set on the machine (§7); nothing started
+                                         or { error: "waits for blocks", reason: "BlocksWaiting", lines, problems }: a
+                                         block of the space it requires is not confirmed; nothing started
 PUT  /api/flows/uploads/<file name>      the file as it is, streamed to uploads/<random>/<name>, ≤ 8 GB → 201 { path, size }
 POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, picked? } → { run: RunSummary };
                                          400 for a `by` in the body: who answered is the server's to say
 POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
-POST /api/flows/runs/<run>/retry         → { run: RunSummary }: a failed run goes on from where it failed; 409 when it did not fail
+POST /api/flows/runs/<run>/retry         → { run: RunSummary }: a failed run goes on from where it failed; 409 when no step failed, or while
+                                         other steps still run
 POST /api/flows/<id>/approve             { files } as /digests gave them → { unapproved: [] }; 409 { error, files } when the folder
                                          changed since: `files` are its digests now
 ```

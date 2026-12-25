@@ -11,9 +11,11 @@ Code: [`core/install/alta-os.ts`](/reference/advanced/core-api/install-alta-os) 
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 
-One script for the Mac (native, no Docker) and the cloud image (its Dockerfile runs it). Decision P2: nothing
-chains by itself; each part is a separate, idempotent command, and an app's steps run them in order with the
-owner's agreement.
+The contract of one script for the Mac (native, no Docker) and the cloud image: nothing chains by itself; each part is
+a separate, idempotent command, and an app's steps run them in order with the owner's agreement. No script of this
+repository speaks it yet: Alta OS installs its parts with the engine's own command,
+`engine/scripts/install/alta-step <part> plan|apply|check --json` (`engine/STEPS.md`), which the
+executors `setup.alta-plan`, `setup.alta-apply` and `setup.alta-check` run ([runs-routes-checks](runs-routes-checks)). The parts are the same.
 
 ```
 install.sh <part> plan|apply|check --target macos|docker --json
@@ -28,6 +30,4 @@ Outputs (JSON on stdout, schema `alta.install/0.1`):
 - `apply`: `{ part, target, ok, did[], skipped[], error? }`, a failed apply says why.
 
 Never a secret in argv, env or output (`checkInstallOutput` refuses anything that looks like one). Signing in to
-an LLM is the `llm.signin` executor, not this script. An app calls it through `setup.alta-plan`,
-`setup.alta-apply`, `setup.alta-check` (macOS and Linux); `installArgs(part, verb, target)` builds the argv.
-The script itself belongs to the engine (lot A); D1 and D2 call it on the Mac, H1 in the image.
+an LLM is the `signin.cli` executor, not this script. `installArgs(part, verb, target)` builds the argv.

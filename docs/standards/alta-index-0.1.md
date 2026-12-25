@@ -3,7 +3,7 @@
 Code: `core/charts/index-format.ts` (types, `checkIndex`, `installable`, `searchIndex`, `catalogOf`),
 `core/charts/repos.ts` (`alta.repos/0.1`, `checkRepos`, `checkRepoUrl`), `tools/cli/src/{repos,search,pull,net,index-build}.ts`
 (the commands), `server/lib/market.mjs` and `server/routes/market.mjs` (what the machine's server lists). Tests:
-`tests/index-format.test.ts`, `tests/cli-repos.test.ts`, `tests/market-api.test.ts`. Fixture and template:
+`tests/index-format.test.ts`, `tests/index-plugin.test.ts`, `tests/cli-repos.test.ts`, `tests/market-api.test.ts`. Fixture and template:
 `examples/charts-repo/`.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
@@ -24,8 +24,8 @@ judged before install: locality, services, capabilities, an audit status.
 The index does **not** replace the catalog. The catalog stays the single-version view a machine installs from
 (one entry per chart). `catalogOf(index, pins?)` (pure) derives a catalog from an index: for each chart, the pinned
 version if one is given, else the newest **installable** version (section 4); charts with no installable version are
-left out. Paid versions keep their amount and currency (from `pricing`); an official repository's charts get
-`origin: "alta"`, the others `origin: "community"` with their source.
+left out, and so is a chart whose pinned version is not installable. Paid versions keep their amount and currency (from
+`pricing`); the charts of an official publisher in an official repository get `origin: "alta"`, the others `origin: "community"` with their source.
 
 ## 2. Format
 
@@ -52,11 +52,17 @@ Index {
       localityRange?: { best, worst }              over every value choice
       localityCheck: "declared" | "linted" | "tested"
       services: [ { id, name, hosts, phase, required, account } ]
+      needs?: [ { id, kind, providers, local, optional?, sites? } ]   kind: a need kind of the chart; providers: those it
+                                                   may take; local: one of them runs on the machine
+      plugin?: {                                    only on a chart that is one Agent Plugin (section 2a)
+        skills: string[], servers: string[]
+        left: [ { what: "manifest" | "skill" | "mcp" | "server" | "hooks" | "extension" | "other", name, msg: Text } ]
+      }
       capabilities: string[]
-      risk?: "low" | "medium" | "high"             computed from the chart by `alta repo index` (riskOf), never declared
+      risk?: "low" | "medium" | "high" | "critical"  computed from the chart by `alta repo index` (riskOf), never declared
       support: Support                             copied from the chart (platform.md)
       resources?, requires?                        copied from the chart
-      audit: { status: "pass" | "review" | "warn" | "malicious" | "pending" | "error", at: ISO date, by: string }
+      audit: { status: "pass" | "review" | "warn" | "malicious" | "pending" | "error", at?: ISO date, by?: string }
       attestations?: [ { type: "publish" | "review" | "provenance", url: https URL, keyid?: string } ]
       changes?: Text
       withdrawn?: { at: ISO date, reason: Text }
@@ -82,11 +88,26 @@ values. A content chart (data only, alta-chart §3) is `local`, `linted`, by con
 `locality` is "not declared" (`localityCheck: declared`, no `locality`): it is shown that way and never matches a
 locality filter.
 
+`services`, `needs`, `capabilities`, `locality` and `risk` are those of the chart **with its plugins**
+([alta-chart-0.1](alta-chart-0.1.md) §10b): the address of a plugin's MCP server is a service of the version.
+
+## 2a. A plugin
+
+A chart that is one [Agent Plugin](alta-plugin-0.1.md) and nothing else (kind `skill`, one entry in `plugins`, no
+skill, server, agent or part of its own) says so in each version, in `plugin`:
+
+- `skills` and `servers`: what Alta takes, by the names they have in the plugin;
+- `left`: what Alta leaves out, each with what it is, its name and one sentence in English and in French
+  ([alta-plugin-0.1](alta-plugin-0.1.md) §2).
+
+`alta repo index` writes it from the plugin's files; nobody declares it. A page that lists charts shows a plugin as
+such, and shows what is left out. A chart that gives plugins to agents of its own is a chart: it has no `plugin`.
+
 ## 3. Rules (`checkIndex`)
 
 `checkIndex` returns plain problem strings, like `checkCatalog`. `alta lint` reads an `index.json` (and a machine's
 `repos.json`, `alta.repos/0.1`) like any content file: each problem gets its rule (`index.schema`, `index.repo`,
-`index.publisher`, `index.version`, `index.digest`, `index.locality`, `index.audit`…, and `repos.*`), its field and its
+`index.publisher`, `index.version`, `index.digest`, `index.locality`, `index.plugin`, `index.audit`…, and `repos.*`), its field and its
 fix on the errors page. The JSON schemas are `alta.index.schema.json` and `alta.repos.schema.json`.
 
 - `schema` is `alta.index/0.1`; `generatedAt` an ISO date; `repo` complete, its `url` and `report` https.
@@ -97,8 +118,11 @@ fix on the errors page. The JSON schemas are `alta.index.schema.json` and `alta.
 - Every URL is https and carries no user name or password. (A test machine accepts `http://127.0.0.1` when
   `ALTA_TEST_HTTP=1` is set; nothing else.)
 - `price: "paid"` or any `pricing` is refused in an index whose `repo.tier` is `community`: paid charts are not open
-  yet. A paid version has a `pricing`; a free one has none.
+  yet. A paid version has a `pricing`; a free one has none. A `subscription` says its `interval`.
+- A chart id that starts with `alta-`, `core-`, `openclaw-`, `claude-` or `official-` is refused, unless its publisher
+  and the repository are `official`.
 - A version after the first of a chart needs `changes`.
+- `plugin` only on a chart of kind `skill`, with its three lists; each thing left out has its sentence in `en` and `fr`.
 - The tier of a chart is the tier of its publisher; a publisher of tier `official` only in a repository of tier
   `official`.
 - Closed values: `kind` (the chart kinds), `locality`, `localityCheck`, `risk`, `audit.status`, `pricing.model`,
@@ -123,13 +147,14 @@ install: the hole of installing while a scan is still running is closed by const
 
 ## 5. Search (`searchIndex`)
 
-`searchIndex(index, { words?, locality?, kind?, tier?, free?, fits? })` (pure) returns one hit per chart, with its
+`searchIndex(index, { words?, locality?, kind?, tier?, plugin?, free?, fits? })` (pure) returns one hit per chart, with its
 newest version, the newest installable version, and the reason when none is installable. Filters:
 
 - `words`: every word is found in the id, the title, the summary (English or French) or the keywords;
 - `locality`: `local` matches a chart whose newest version says `local`, or whose `localityRange.best` is `local`
   (shown as "local possible"); `local-first` matches `local-first` (or a range whose best is `local-first`); `cloud`
   matches `cloud`. A chart that does not declare it matches no locality filter;
+- `plugin`: `true` keeps the plugins (the newest version has `plugin`), `false` the other charts;
 - `kind`, `tier` (the publisher's), `free` (price `free`), `fits` (a `Host`: `supports` of [platform](platform.md)).
 
 ## 6. Signature
@@ -182,8 +207,8 @@ shown with the version not installable, is not pulled by the update of the page,
 
 ## 8. Network
 
-The only network code of `alta` is `tools/cli/src/net.ts`, used by `alta repo update` and `alta pull` and by the
-commands that talk to the machine's own server. A remote GET:
+`alta repo update` and `alta pull` reach a repository through `tools/cli/src/net.ts`, which the commands that talk to
+the machine's own server use too. A remote GET:
 
 - https only (http only for `127.0.0.1` with `ALTA_TEST_HTTP=1`), no user name or password in an address;
 - no redirect to another host (at most 3 redirects, same host and scheme);
@@ -191,7 +216,8 @@ commands that talk to the machine's own server. A remote GET:
 - `If-None-Match` with the stored ETag;
 - the only identifying header is `User-Agent: alta-cli/<version>`; nothing about the person or the machine.
 
-No telemetry: no install counts, no update check. A machine talks to a repository only when its owner types
+These requests carry no telemetry: no install counts, no update check. (The usage telemetry of Alta is separate, and off
+until you turn it on.) A machine talks to a repository only when its owner types
 `alta repo update` or `alta pull`, or presses "Update the catalog" in the page of the machine (section 9a).
 
 ## 9. Pull
@@ -233,8 +259,10 @@ The layout a charts repository follows (template: `examples/charts-repo/`):
 repo.json                          { id, title, url, tier, report, git? }: the index's repo block
 charts/<chart id>/                 a chart kept in the repository itself (small charts, official ones)
 sources/<chart id>.json            or a pointer: { git, commit, ref?, path?, sha256 } to the author's repository
+                                   (for a plugin alone, also versions?, changes?)
 publishers/<publisher id>.json     { id, name, url?, tier, github: "<login>", keys: [...] }
-moderation.json                    review results and withdrawals: { "<id>@<version>": { audit?, withdrawn? } }
+moderation.json                    review results and withdrawals: { "<id>@<version>": { audit?, withdrawn? } },
+                                   and per chart: { "<id>": { deprecated?, replacedBy?, aliases? } }
 index.json, index.json.sig         generated on the main branch by CI only; a change that touches them is refused
 ```
 
@@ -244,6 +272,14 @@ builds `index.json` from such a folder:
 - a chart of `charts/<id>/` gets its source from `repo.json`'s `git` and `--commit`; a pointer of `sources/<id>.json`
   is read from `--checkouts <dir>/<id>/` (the content at that commit, cloned by the CI beforehand) and its tree digest
   must equal the pointer's `sha256`;
+- a folder that holds a `plugin.json` and no `chart.json` is an Agent Plugin alone: the chart listed is the one Alta
+  makes of a plugin (`chartOfPlugin`, `core/plugins/chart.ts`), with the plugin's files unchanged in `plugins/plugin/`.
+  Its id is the plugin's name (`plugin-<name>` when a chart could not have it), which is the name of the folder or of
+  the pointer; its publisher is the plugin's `author.name` as an id. `digest` and `archive` are those of that chart;
+  `sha256` of the pointer stays the digest of the plugin's own files. The pointer may add what the plugin cannot say:
+  `versions`, the exact version of each package it leaves open, and `changes`, what changed (en and fr). A link that
+  leaves the plugin's folder is refused. With `--previous`, a plugin of `charts/<id>/` that did not change keeps the
+  commit it was listed at, and so its digest;
 - `--archives <base url>` writes the deterministic archive of each chart next to the index and records its URL,
   sha256 and size;
 - the chart's publisher is its `publisher.id` if it has one, else its `author`;

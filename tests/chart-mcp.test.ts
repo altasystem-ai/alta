@@ -164,7 +164,7 @@ describe("mcp.add and mcp.remove through OpenClaw (fake)", () => {
     const n0 = calls(HOME).length;
     const p = await e.plan("mcp.add", { chart: "issue-scout", server: "github" });
     expect(calls(HOME).slice(n0).filter(c => c.bin === "openclaw").map(c => c.argv.slice(0, 2).join(" "))).toEqual(["mcp show"]);
-    expect(p.card.body.en).toMatch(/OpenClaw starts it on this machine: .*npx -y @modelcontextprotocol\/server-github@2025\.4\.8/);
+    expect(p.card.body.en).toMatch(/OpenClaw starts it on this machine: .*npx -y --prefer-offline @modelcontextprotocol\/server-github@2025\.4\.8/);
     expect(p.card.body.en).toMatch(/goes to ~\/\.openclaw\/\.env/);
     // without the token, nothing is saved
     const r0 = await e.run(p.planId, { agree: true, wait: true });
@@ -180,7 +180,7 @@ describe("mcp.add and mcp.remove through OpenClaw (fake)", () => {
     // the token is in no argv, no journal, no result; the config holds a reference
     expect(JSON.stringify(calls(HOME))).not.toContain(TOKEN);
     expect(JSON.stringify(r)).not.toContain(TOKEN);
-    expect(servers().github).toMatchObject({ args: ["-y", "@modelcontextprotocol/server-github@2025.4.8"], env: { GITHUB_PERSONAL_ACCESS_TOKEN: "${ALTA_MCP_GITHUB_GITHUB_PERSONAL_ACCESS_TOKEN}" } });
+    expect(servers().github).toMatchObject({ args: ["-y", "--prefer-offline", "@modelcontextprotocol/server-github@2025.4.8"], env: { GITHUB_PERSONAL_ACCESS_TOKEN: "${ALTA_MCP_GITHUB_GITHUB_PERSONAL_ACCESS_TOKEN}" } });
     expect(readFileSync(envFile, "utf8")).toContain(`ALTA_MCP_GITHUB_GITHUB_PERSONAL_ACCESS_TOKEN=${TOKEN}\n`);
     expect(statSync(envFile).mode & 0o777).toBe(0o600);
     expect(await check()).toBe("pass");
@@ -264,7 +264,7 @@ describe("mcp.add and mcp.remove through OpenClaw (fake)", () => {
     const { default: add, downloadOf } = await import("../server/exec/mcp-add.mjs" as any);
     // The same package specification as the line the runtime starts, so npx and uvx find it again; nothing of it is started.
     expect(downloadOf({ command: "/b/npx", args: ["-y", "@a/x@1.0.0", "serve"] })).toEqual({ package: "@a/x@1.0.0", args: ["-y", "--package", "@a/x@1.0.0", "--", "node", "-e", "0"] });
-    expect(downloadOf({ command: "/b/npx", args: ["-y", "--package", "@a/x@1.0.0", "run-x"] })).toMatchObject({ package: "@a/x@1.0.0" });
+    expect(downloadOf({ command: "/b/npx", args: ["-y", "--prefer-offline", "--package", "@a/x@1.0.0", "run-x"] })).toMatchObject({ package: "@a/x@1.0.0" });
     expect(downloadOf({ command: "/b/uvx", args: ["x==1.0.0"] })).toEqual({ package: "x==1.0.0", args: ["--from", "x==1.0.0", "python", "-c", "0"] });
     expect(downloadOf({ command: "/b/uvx", args: ["--from", "x==1.0.0", "run-x"] })).toMatchObject({ package: "x==1.0.0" });
     expect(downloadOf({ command: "/b/other", args: [] })).toBeNull();

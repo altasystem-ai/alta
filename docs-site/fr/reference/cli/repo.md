@@ -22,7 +22,7 @@ Where this machine installs charts from: its folders and the repositories you ad
 <div class="alta-usage">
 
 ```text
-alta repo list | add <name> <url> [--key <file>] [--insecure-unsigned] | remove <name> | update [<name>] | index <folder> [--out <file>] [--archives <url>] [--checkouts <dir>] [--commit <sha>] [--previous <file>] | sign <index.json> --key <private key file> [--out <file>] | search [<words>] [--json]
+alta repo list | add <name> <url> [--key <file>] [--insecure-unsigned] | remove <name> | update [<name>] | index <folder> [--out <file>] [--archives <url>] [--checkouts <dir>] [--commit <sha>] [--previous <file>] | sign <index.json> --key <private key file> [--out <file>] | search [<words>] [the options of alta search]
 ```
 
 </div>
@@ -33,7 +33,7 @@ alta repo list | add <name> <url> [--key <file>] [--insecure-unsigned] | remove 
 
 | Nom | | Description |
 |---|---|---|
-| `list|add|remove|update|index|sign|search` | **requis** | list: the local folders and the repositories added, with the date of their last update. add: record a repository (fetches nothing). remove: forget it (its cache goes to the archive). update: fetch the index of one repository or all, and check its signature with the key given to add. index: build the index of a charts repository folder (for its maintainers). sign: write index.json.sig with the repository's private key (for its maintainers). search: the same as alta search. |
+| `list\|add\|remove\|update\|index\|sign\|search` | **requis** | list: the local folders and the repositories added, with the date of their last update. add: record a repository (fetches nothing). remove: forget it (its cache goes to the archive). update: fetch the index of one repository or all, and check its signature with the key given to add. index: build the index of a charts repository folder (for its maintainers). sign: write index.json.sig with the repository's private key (for its maintainers). search: the same as alta search. |
 | `name` | *facultatif* | add, remove, update: the repository's name, lower-case letters, digits and dashes. |
 | `url` | *facultatif* | add: the https address of its index.json (no user name or password in it). |
 
@@ -47,7 +47,7 @@ alta repo list | add <name> <url> [--key <file>] [--insecure-unsigned] | remove 
 |---|---|---|---|
 | `--key` | *string* |  | add: a file holding the repository's Ed25519 public key; every index is checked against it. sign: the file of the private key (or ALTA_SIGNING_KEY_FILE), readable by its owner only. |
 | `--insecure-unsigned` | *flag* |  | add: accept its index without a signature; a warning is printed at every use. |
-| `--out` | *string* | *Défaut: `<folder>/index.json`* | index: where to write the index. sign: where to write the signature (default `<index.json>`.sig). |
+| `--out` | *string* | *Défaut: `<folder>/index.json`* | index: where to write the index. sign: where to write the signature (default `<index.json>.sig`). |
 | `--archives` | *string* |  | index: the https address the archives will be served from; writes them next to the index. |
 | `--checkouts` | *string* |  | index: a folder holding, per chart of sources/, its content at the pointed commit. |
 | `--commit` | *string* |  | index: the full commit of the repository, for the charts kept in it. |
@@ -103,7 +103,7 @@ alta             - charts  https://registry.altasystem.ai/index.json  never upda
 alta repo add community https://charts.example.org/index.json --key community.pub
 ```
 
-<p class="alta-api-caption is-note">Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.</p>
+<p class="alta-api-caption is-note">Note l'adresse et la clé sur cette machine ; <code>alta repo update</code> récupère ensuite l'index.</p>
 
 <p class="alta-api-caption">Fetch its index</p>
 
@@ -111,7 +111,7 @@ alta repo add community https://charts.example.org/index.json --key community.pu
 alta repo update community
 ```
 
-<p class="alta-api-caption is-note">Contacte l'adresse du dépôt (les seules commandes qui utilisent le réseau) : affiche ce qu'elle a récupéré et vérifié.</p>
+<p class="alta-api-caption is-note">Contacte l'adresse du dépôt : affiche ce qui a été récupéré et vérifié.</p>
 
 <p class="alta-api-caption">Find a chart</p>
 
@@ -122,7 +122,7 @@ alta repo search brief
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 briefing                 0.8.6      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
-people-digest            0.3.1      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
+people-digest            0.3.2      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
 ```
 
 </template>

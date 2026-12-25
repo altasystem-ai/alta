@@ -94,7 +94,7 @@ Dans un fork du registre communautaire, ajouter :
 | `sources/morning-brief.json` | Le pointeur. Le nom du fichier est l'`id` du chart. |
 | `publishers/<id d'éditeur>.json` | La première fois seulement : l'`id` que le chart nomme dans `publisher`, un `name`, `"tier": "community"` et `github`, l'identifiant GitHub qui ouvre la pull request. |
 
-Ouvrir ensuite la pull request : son modèle demande la sortie de `alta lint --strict` et celle de `alta package`. Un petit chart peut aussi vivre dans le registre communautaire lui-même, dans `charts/<id du chart>/`, sans pointeur.
+Ouvrir ensuite la pull request : son modèle demande la sortie de `alta lint --strict` et celle de `alta publish`. Un petit chart peut aussi vivre dans le registre communautaire lui-même, dans `charts/<id du chart>/`, sans pointeur.
 
 </Step>
 
@@ -109,7 +109,7 @@ Les vérifications tournent sur chaque pull request, sans aucun secret. Les quat
 | Ce qui peut changer | La pull request touche le chart ou le fichier d'un autre éditeur, l'index ou les fichiers propres au registre ; une version publiée change sans nouvelle `version` ; l'`id` est réservé ou a déjà servi |
 | Lint | `alta lint --strict` signale une erreur ou un avertissement |
 | Empreinte | Le dossier au `commit` n'a pas l'empreinte du pointeur |
-| Types de fichiers | Un fichier n'est ni du texte (`.md`, `.txt`, `.json`, `LICENSE`, `NOTICE`) ni une image (`.png`, `.webp`, `.jpg`), ou il est exécutable, un lien, une archive ou caché |
+| Types de fichiers | Un fichier n'est ni du texte (`.md`, `.txt`, `.json`, `LICENSE`, `NOTICE`, `COPYING`) ni une image (`.png`, `.webp`, `.jpg`, `.jpeg`), ou il est exécutable, un lien, une archive ou caché |
 | Audit du texte | Jamais : il lit chaque fichier texte et donne `pass`, `warn` ou `review` |
 
 Les identifiants réservés commencent par `alta-`, `core-`, `openclaw-`, `claude-` ou `official-`. Avec `review`, un modérateur lit les fichiers avant de fusionner, et la version reste `pending` (listée, pas installable) tant que le modérateur n'a pas inscrit sa décision. [Comment les charts sont relus](/fr/marketplace/review) dit ce que veut dire chaque statut.

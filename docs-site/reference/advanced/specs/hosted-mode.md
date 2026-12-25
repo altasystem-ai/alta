@@ -13,8 +13,8 @@ Status: **alpha**. This format can still change before its 1.0; a change follows
 
 ## Modes ([`server/lib/mode.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/mode.mjs))
 
-One switch: `--hosted` or `ALTA_MODE=hosted`. No other "cloud" branch outside [`server/routes/host.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/host.mjs) and
-[`client/features/hosted/`](https://github.com/altasystem-ai/alta/tree/main/client/features/hosted).
+One switch: `--hosted` or `ALTA_MODE=hosted`. The server reads it in one place (`HOSTED`), and only what a hosted
+machine cannot or must not do depends on it.
 
 | | Local | Hosted |
 |---|---|---|
@@ -37,7 +37,7 @@ which adds the VM's own secret; in local mode they send nothing):
 
 | Route | What |
 |---|---|
-| `GET /api/host` | `{ mode, tier, endsAt, energy }`: the end of a free machine and the LLM energy left |
+| `GET /api/host` | `{ mode, tier, endsAt, energy }`: the end of a free machine and the LLM energy left. `{ mode: "local" }` in local mode, and on a hosted machine without a host agent (`ALTA_LEASE_URL`) |
 | `POST /api/host/events` | `{ type, value?, detail? }`: the funnel, no content; the types are the served app's (its routes name them) |
 | `GET /api/host/plans` | the paid plans a free machine can become (sizes, monthly prices, what each runs) |
 | `POST /api/host/checkout` | `{ plan }` → `{ url }`: the payment provider's page for this machine. The card is typed there only, never in the app; the machine becomes paid only by the provider's signed webhook, on the same VM (bigger, no end). |
@@ -54,7 +54,7 @@ are ignored.
 ## Capabilities ([`server/lib/caps.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/caps.mjs))
 
 `ask`, `install`, `setup`, `forge`, `pay`, `repair`, `flows`, `projects` (a project's team started on a request, `project.run`; never on a hosted machine), `phone-files` (a phone linked to adb and files put in its gallery, `phone.link` and `phone.push`, RFC 0036 §7; never on a hosted machine), turned on by `--allow-<cap>`. Hosted opens `ask` and `install` by default
-(`--no-ask`, `--no-install` to close). `pay` stays off everywhere until decision P3. `GET /api/runs` gives each executor's `capOn`.
+(`--no-ask`, `--no-install` to close). No executor needs `pay` today. `GET /api/runs` gives each executor's `capOn`.
 A route or executor whose capability is off answers 403 `{ error: "turned off", cap, flag }` (`turnedOff` of
 [`server/lib/caps.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/caps.mjs); `flag` is the one to use), never a word of "this version cannot" (runs-routes-checks.md, "Run
 engine").

@@ -82,6 +82,7 @@ infinitive ("Lancer la commande"), descriptions impersonal ("La commande affiche
 | sign-in | login, log in | connexion |
 | catalog | catalogue | catalogue |
 | chart (an Agent Chart), module (a built-in chart) | plugin, add-on | un chart, un module |
+| plugin (an Agent Plugin: skills and MCP servers in the open format) | extension, add-on; "plugin" for a chart | un plugin |
 | store (the public listing of charts, at `registry.altasystem.ai`) | marketplace (in prose; the addresses under `/marketplace/` stay), market place | store |
 | charts repository, repository (what anyone can host) | registry (in prose, except in `registry.altasystem.ai` and "the community registry", the GitHub repository that feeds the store) | dépôt de charts, dépôt |
 | owner (of the machine) | user, admin | propriétaire, la personne |

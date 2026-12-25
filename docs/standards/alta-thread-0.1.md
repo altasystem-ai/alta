@@ -80,7 +80,7 @@ The answer carries the kind (`task` when a task is named) and the limits the thr
 task's own `timeout` when it has one (`limitsOf` fills the defaults).
 
 **Only a chart installed in a space declares threads**: a chart whose scope is `space` (`chartScope`,
-[alta-spaces-0.1](alta-spaces-0.1.md)): kinds `agent` and `team` by default, a chart that says `space.scope: "space"`;
+[alta-spaces-0.1](alta-spaces-0.1.md)): kinds `agent`, `team` and `bundle` by default, a chart that says `space.scope: "space"`;
 never a system, runtime, package or skill chart, nor an agent or team chart that lists `services` or `hooks` without
 saying its scope.
 
@@ -253,7 +253,7 @@ messages need), never as a demo: otherwise `thread.open` is refused (`TurnedOff`
   seconds of grace) closes it as `expired`.
 - **The closing message.** When a thread closes, the opener gets one last message with the result (its files copied
   to `<work>/threads/<thread id>/result/`); its answer is kept in `turns/close.md`. It gets none when it closed the
-  thread itself (`done` or `refused`), when the owner stopped it, or while the space is paused.
+  thread itself (`done` or `refused`), when it closed as `stopped` (by the owner, an agent of it removed, the daily cap of messages reached), or while the space is paused.
 - **The depth.** A thread opened by an agent while the engine waits for its answer to a turn of another thread is that
   thread's child (`parent`, `depth` one more), and its chain is the agents of the threads above it.
 - **Stop, pause, removal.** Stopping closes a waiting thread as `stopped` and drops the answer of the turn in flight.
@@ -262,7 +262,8 @@ messages need), never as a demo: otherwise `thread.open` is refused (`TurnedOff`
 - **The archive.** A closed thread older than 90 days goes to `~/.local/share/archive/<date>/spaces/<space>/threads/`.
 
 A refusal of `thread.open` or `thread.read` is `{ code, message }`: a reason of `mayTalk` (§1), or `TurnedOff`,
-`NoSpace` (the caller's token is of a chart of the machine scope: it has no space), `NoInstance`, `NoAgent`,
+`NoSpace` (the caller's token is of a chart of the machine scope: it has no space), `NotAllowed` (the agent does not
+allow the tool), `NoInstance`, `NoAgent`,
 `AgentAmbiguous` (several agents of the instance allow the tool: say which with `as`),
 `BadTo`, `NoPeer` (no agent of the space is `to`), `LeadIdle` (`to` is a role the machine's main agent holds in the
 space, and no instance gives it its work: its directing is off, RFC 0032; nothing is sent to it), `PeerAmbiguous` (`to` names several agents that would answer),

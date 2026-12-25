@@ -31,7 +31,7 @@ alta runtime list [--json] | new <id> | test <id> [--live] [--json]
 
 | Name | | Description |
 |---|---|---|
-| `list|new|test` | **required** | list: the adapters of the registry, the level of each capability (native, assisted, none), what they provide, and whether each runtime's chart is installed on this machine (read from its release records, offline). new: write a skeleton adapter in runtimes/`<id>`/ of the current folder: its manifest with every capability none, adapter.mjs whose verbs answer "not yet" (describe and detect excepted), a test and its runtime chart; an id already taken is refused. test: run the conformance charts (hello, clock, drill) against an adapter: lint, required capabilities, degradation and binding on its manifest, and the expected result of each; with ALTA_SANDBOX=1, a temporary ALTA_USER_HOME and the fakes, its code too. |
+| `list\|new\|test` | **required** | list: the adapters of the registry, the level of each capability (native, assisted, none), what they provide, and whether each runtime's chart is installed on this machine (read from its release records, offline). new: write a skeleton adapter in `runtimes/<id>/` of the current folder: its manifest with every capability none, adapter.mjs whose verbs answer "not yet" (describe and detect excepted), a test and its runtime chart; an id already taken is refused. test: run the conformance charts (hello, clock, drill) against an adapter: lint, required capabilities, degradation and binding on its manifest, and the expected result of each; with ALTA_SANDBOX=1, a temporary ALTA_USER_HOME and the fakes, its code too. |
 | `id` | *optional* | new, test: the adapter's id, 2 to 32 lower-case letters, digits and dashes. |
 
 </div>
@@ -134,7 +134,7 @@ alta runtime new my-runtime
 ```text [Output]
 created runtimes/my-runtime/runtime.json, runtimes/my-runtime/adapter.mjs, runtimes/my-runtime/adapter.test.mjs, runtimes/my-runtime/runtime-my-runtime/chart.json
 next: fill runtime.json honestly (a capability it cannot enforce stays "none"), write detect, then each verb's plan first;
-      `alta runtime test my-runtime` runs the conformance charts; add the manifest to core/runtimes/registry.ts when it passes
+      `alta runtime test my-runtime` runs the conformance charts; when it passes, `npm run runtimes:gen` adds the adapter to the registry
 ```
 
 <p class="alta-api-caption">The skeleton is honest: every chart is blocked</p>

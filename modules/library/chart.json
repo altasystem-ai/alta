@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "library",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "kind": "module",
   "title": {
     "en": "Library",
