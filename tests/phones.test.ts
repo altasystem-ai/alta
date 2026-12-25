@@ -382,8 +382,28 @@ describe("a step's phone.files and phone.node.item (flow.phone)", () => {
   it("a file's name on the phone: the run's id first, only safe characters, a video or a picture", () => {
     expect(PH.phoneFileName("20261215-ab", "My clip (final).mp4")).toBe("20261215-ab-My_clip_final_.mp4");
     expect(PH.phoneFileName("r", "notes.txt")).toBeNull();
+    // A long name keeps the run's id: two runs never write the same file.
+    const long = PH.phoneFileName("20261215-ab", `${"x".repeat(180)}.mp4`)!;
+    expect(long).toMatch(/^20261215-ab-x+\.mp4$/);
+    expect(long).toHaveLength(120);
     expect(PH.linksOf({ format: PH.ADB_LINKS_FORMAT, phones: { "fake-phone-1": { serial: "fake-serial-1" } } })).toMatchObject({ phones: { "fake-phone-1": { serial: "fake-serial-1" } } });
     expect(PH.linksOf({ format: PH.ADB_LINKS_FORMAT, phones: { "fake-phone-1": { serial: "-s; rm" } } })).toHaveProperty("problem");
+  });
+});
+
+describe("the files of one step (server/phones/adb.mjs phoneFiles)", () => {
+  it("never two files under one name: the second is numbered, whatever the script, the folder or the capitals", () => {
+    const dir = mkdtempSync(join(tmpdir(), "alta-phone-files-"));
+    const names = (...list: string[]) => adb.phoneFiles(list.map(n => {
+      const f = join(dir, n);
+      mkdirSync(join(f, ".."), { recursive: true });
+      writeFileSync(f, n);
+      return f;
+    }), "r1").files.map((f: any) => f.name);
+    expect(names("東京.mp4", "大阪.mp4", "京都.mp4")).toEqual(["r1-_.mp4", "r1-_-2.mp4", "r1-_-3.mp4"]);
+    expect(names("a/clip.mp4", "b/clip.mp4")).toEqual(["r1-clip.mp4", "r1-clip-2.mp4"]);
+    expect(names("c/Clip.mp4", "d/clip.MP4")).toEqual(["r1-Clip.mp4", "r1-clip-2.MP4"]);
+    expect(names("e/clip-2.mp4", "e/clip.mp4", "f/clip.mp4")).toEqual(["r1-clip-2.mp4", "r1-clip.mp4", "r1-clip-3.mp4"]);
   });
 });
 
@@ -427,6 +447,22 @@ describe("the executors phone.link and phone.push (capability phone-files)", () 
     expect(JSON.parse(readFileSync(join(HOME, ".fake-openclaw-phone.json"), "utf8")).gallery).toEqual([r.name]);
     await pushEx.undo({}, { state: kept });
     expect(JSON.parse(readFileSync(join(HOME, ".fake-openclaw-phone.json"), "utf8")).gallery).toEqual([]);
+  });
+  it("push through the runs engine: a file of the home, written ~/, is planned, put on the phone and undone", async () => {
+    const { createEngine } = await import("../server/runs/engine.mjs" as any);
+    writeFileSync(adb.linksFile(), JSON.stringify({ format: PH.ADB_LINKS_FORMAT, phones: { "fake-phone-1": { serial: "fake-serial-1", at: "" } } }));
+    mkdirSync(join(HOME, "Movies"), { recursive: true });
+    writeFileSync(join(HOME, "Movies", "clip.mp4"), "fake video");
+    const gallery = () => JSON.parse(readFileSync(join(HOME, ".fake-openclaw-phone.json"), "utf8")).gallery;
+    const e = createEngine({ caps: { "phone-files": true }, host: { os: "macos", arch: "arm64", mode: "local", has: ["gui"] } });
+    const p = await e.plan("phone.push", { phone: "fake-phone-1", file: "~/Movies/clip.mp4" });
+    expect(p.card.blocked).toBeUndefined();
+    const r = await e.run(p.planId, { agree: true, wait: true });
+    expect(r).toMatchObject({ state: "ok", undo: { available: true } });
+    expect(gallery()).toEqual([r.result.name]);
+    expect(await e.undo(r.id, { wait: true })).toMatchObject({ state: "ok" });
+    expect(gallery()).toEqual([]);
+    for (const file of ["~/../clip.mp4", "~/notes.txt", "relative.mp4"]) await expect(e.plan("phone.push", { phone: "fake-phone-1", file })).rejects.toMatchObject({ status: 400 });
   });
 });
 

@@ -312,6 +312,15 @@ by a cancel ends in an error: the run stays cancelled), is ignored.
 function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now: string): Run
 ```
 
+### `askedAgain` <Badge type="info" text="function" />
+
+Is this instance asked again after a no? It was sent back itself, or a person's no is behind the work it is about (a
+comment on a step before it). A standing agreement never answers it (alta-decisions-0.1 §3).
+
+```ts
+function askedAgain(flow: Flow, run: Run, key: string): boolean
+```
+
 ### `cancel` <Badge type="info" text="function" />
 
 The person stops a run.

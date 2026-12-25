@@ -22,7 +22,8 @@ keeps the size of a value, never the value; `FAKE_OPENCLAW_SECRETS_ECHO` prints 
 makes `~/.openclaw/agents/<id>/agent/` and `sessions/`, and `delete --force`, which, as the real one, deletes the
 agent's workspace folder and those two folders, leaving `~/.openclaw/agents/<id>/` empty, never outside the test's
 home; `FAKE_OPENCLAW_AGENT_NAME`), `update.mjs` (`status` only), `memory.mjs` (`search`, which needs `--agent` as on a Mac
-with several agents; `FAKE_OPENCLAW_MEMORY`). A fake that changes state keeps it in `$ALTA_USER_HOME/.fake-openclaw-*.json`,
+with several agents; `FAKE_OPENCLAW_MEMORY`). `FAKE_OPENCLAW_UNREAD=<config path or MCP server>` gives that one read no answer: the words of
+the state's lock, the same in JSON (`FAKE_OPENCLAW_UNREAD_AS=json`) or nothing printed (`silent`). A fake that changes state keeps it in `$ALTA_USER_HOME/.fake-openclaw-*.json`,
 in the shapes OpenClaw 2026.12.2 prints. [`tests/fakes/bin/`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes/bin) holds the other programs the
 server may run (`claude`, `codex`, `brew`, `git`, `python3.13`, …) and a link to the fake `openclaw`.
 

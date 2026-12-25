@@ -117,4 +117,13 @@ describe("one topic per agent in the owner's group", () => {
     await topics.run({ channel: "telegram" }, {});
     expect(Object.keys(T.state.chats[chat].topics)).toHaveLength(before + 1);
   });
+  it("undo of a run played again on a group already set up: the group stays the owner's, in OpenClaw and in Alta", async () => {
+    let kept: any;
+    expect((await topics.run({ channel: "telegram" }, { keep: (x: any) => { kept = x; } })).ok).toBe(true);
+    expect(kept.before).toBeTruthy();
+    expect((await topics.undo({ channel: "telegram" }, { state: kept })).ok).toBe(true);
+    expect(Object.keys(config()).some(k => k.includes(chat))).toBe(true);
+    expect(groupOn("telegram", home)).toBe(chat);
+    expect(telegramChat(home)).toBe(chat);
+  });
 });

@@ -91,6 +91,8 @@ export interface Grant {
   chart: string;
   /** The space of the instance the grant allows a repair of (RFC 0020 §11); absent for a chart of the machine scope. */
   space?: string;
+  /** The project of a project instance (RFC 0029 §3), always with its space. */
+  project?: string;
   repair: string;
   kind: RepairKind;
   /** sha256 of grantSubject(chart, repair): a new version that changes the repair or its target voids it. */
@@ -122,16 +124,17 @@ export function checkGrants(g: unknown): string[] {
     const at = `grants[${i}]`;
     if (!x || typeof x !== "object") { p.push(`${at}: an object`); return; }
     const r = x as Record<string, unknown>;
-    for (const k of Object.keys(r)) if (!["id", "chart", "space", "repair", "kind", "digest", "grantedAt", "expiresAt"].includes(k)) p.push(`${at}: unknown key ${k}`);
+    for (const k of Object.keys(r)) if (!["id", "chart", "space", "project", "repair", "kind", "digest", "grantedAt", "expiresAt"].includes(k)) p.push(`${at}: unknown key ${k}`);
     if (!GRANT_ID.test(String(r.id))) p.push(`${at}.id: g_ and letters or digits`);
     if (!CHART_ID.test(String(r.chart))) p.push(`${at}.chart: a chart id`);
     if (r.space !== undefined && !isSpaceId(r.space)) p.push(`${at}.space: a space id (absent for a chart of the machine scope)`);
+    if (r.project !== undefined && (!isSpaceId(r.project) || r.space === undefined)) p.push(`${at}.project: a project id, with its space`);
     if (!REPAIR_ID.test(String(r.repair))) p.push(`${at}.repair: a repair id`);
     if (!grantable(r.kind)) p.push(`${at}.kind: ${String(r.kind)} cannot be granted (${REPAIR_KINDS.filter(k => k.grant === "yes").map(k => k.kind).join(", ")})`);
     if (!SHA256.test(String(r.digest))) p.push(`${at}.digest: a sha256`);
     if (typeof r.grantedAt !== "string" || Number.isNaN(Date.parse(r.grantedAt))) p.push(`${at}.grantedAt: a date`);
     if (r.expiresAt !== undefined && r.expiresAt !== null) p.push(`${at}.expiresAt: null (a grant lasts until it is revoked)`);
-    const key = `${r.space === undefined ? "" : `${String(r.space)}/`}${r.chart}/${r.repair}`;
+    const key = `${r.space === undefined ? "" : `${String(r.space)}/`}${r.chart}${r.project === undefined ? "" : `@${String(r.project)}`}/${r.repair}`;
     if (seen.has(key)) p.push(`${at}: ${key} is granted twice`);
     seen.add(key);
   });
@@ -172,9 +175,9 @@ export function grantSubject(chart: ChartLike, repairId: string): string | null 
   return canonical({ chart: chart.id, repair: decl, target });
 }
 
-/** The grants of the instances of one scope (a space id, or `machine` for the grants with no `space`). */
-export const grantsOfScope = <G extends Pick<GrantsFile, "grants">>(g: G, scope: string): G =>
-  ({ ...g, grants: g.grants.filter(x => (x.space ?? "machine") === scope) });
+/** The grants of the instances of one scope (a space id, or `machine` for the grants with no `space`), or of one `project` of that space. */
+export const grantsOfScope = <G extends Pick<GrantsFile, "grants">>(g: G, scope: string, project?: string): G =>
+  ({ ...g, grants: g.grants.filter(x => (x.space ?? "machine") === scope && x.project === project) });
 
 /** The owner's grant for this repair of this chart, if it still holds (same kind, same digest, grantable). */
 export function grantFor(grants: Pick<GrantsFile, "grants">, chartId: string, repair: Repair, digest: string | undefined): Grant | undefined {

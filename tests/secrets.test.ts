@@ -146,6 +146,11 @@ describe("the secrets of an agreement", () => {
     expect(a.every((x: number) => x === 0)).toBe(true);
     expect(new SecretHolder().scrub("abc")).toBe("abc");
   });
+
+  it("the holder: a value made of the mask's own bullets is masked too, and the masking ends", () => {
+    for (const v of ["••", "•••", "••••••"]) expect(new SecretHolder([["token", Buffer.from(v)]]).scrub(`refused: ${v}.`)).toMatch(/^refused: •+\.$/);
+    expect(new SecretHolder([["token", Buffer.from("abcd")]]).scrub("abcd, abcdabcd")).toBe("•••, ••••••");
+  });
 });
 
 describe("every executor that waits on ctx.secret, through the engine", () => {
@@ -218,7 +223,7 @@ describe("the agreement over HTTP", () => {
     expect(calls(s.home).find(c => c.argv[0] === "secrets")).toMatchObject({ stdinBytes: TOKEN.length });
     const save = await (await fetch(`${s.base}/api/save`, { headers: H(s) })).text();
     expect(save).not.toContain("S3CR3T");
-    expect(readFileSync(join(s.home, ".local/share/alta/world/logs/runs.jsonl"), "utf8")).toContain(id);
+    expect(readFileSync(join(s.home, ".local/share/alta/world-demo/logs/runs.jsonl"), "utf8")).toContain(id);
     expect(filesWith(s.home, "S3CR3T")).toEqual([]);
     expect(s.out()).not.toContain("S3CR3T");
     // A secret in a plan, or in a URL: refused.

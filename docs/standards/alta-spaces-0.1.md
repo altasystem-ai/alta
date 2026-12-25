@@ -295,7 +295,9 @@ is registered once **per instance** whose agents allow one of its tools, by the 
   chart of the machine scope gets one too: its calls carry no space, and the tools of a space refuse it.
 - **What is checked before a message is read**: the peer and the Host are this machine's loopback and the server's
   port, no `Origin`, `Authorization: Bearer <token>` of an instance (else 401) whose chart is installed (else 403), a JSON body of
-  1 MiB at most. `GET` and `DELETE` answer 405: no stream, no session. A demo server serves none.
+  1 MiB at most. `GET` and `DELETE` answer 405: no stream, no session. A request is
+  answered with or without an `initialize` before it: an agent connected before a restart of the server, or before a
+  change of its chart's tools, goes on without connecting again. A demo server serves none.
 - **Which tools.** A tool is listed and answers only when an agent of the instance allows it (`mcp.alta.<tool>`, or
   the Alta tool it gives). Every argument is checked against the tool's schema; every text that leaves is cleaned of
   secrets.

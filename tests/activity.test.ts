@@ -120,6 +120,27 @@ describe("the document", () => {
   });
 });
 
+describe("a message held back", () => {
+  it("is not counted: the space's cap is left to the messages an agent got", () => {
+    const at = "2026-12-14T10:00:00.000Z", settings = { perAgent: 5, perSpace: 20 };
+    const events: ActivityEvent[] = [];
+    for (let i = 0; i < 20; i++) {
+      const step = { agent: "watch", via: "flow", chart: "shop", run: "r1", flow: "f", step: "s", item: `i${i}`, attempt: 1 };
+      events.push(ev("agent.asked", at, step, "bakery"));
+      const c = capCheck(events, { space: "bakery", agent: "shop/watch", now: at, settings, counted: true });
+      if (!c.ok) events.push(ev("agent.capped", at, { ...step, cap: c.cap, over: c.over, used: c.used }, "bakery"));
+    }
+    expect(messagesOn(events, { space: "bakery", day: "2026-12-14" })).toEqual({ perAgent: { "shop/watch": 5 }, total: 5 });
+    expect(capCheck(events, { space: "bakery", agent: "shop/director", now: at, settings })).toMatchObject({ ok: true, used: 0 });
+    const doc = buildActivity(events, { space: "bakery", day: "2026-12-14", at, settings });
+    expect(doc.cap).toMatchObject({ used: 5, reached: false });
+    expect(doc.agents[0]).toMatchObject({ messages: 5, asked: 5, capped: true });
+    // The same step tried again and given counts.
+    events.push(ev("agent.asked", at, { agent: "watch", via: "flow", chart: "shop", run: "r1", flow: "f", step: "s", item: "i19", attempt: 2 }, "bakery"));
+    expect(messagesOn(events, { space: "bakery", day: "2026-12-14" }).total).toBe(6);
+  });
+});
+
 describe("the engine holds a message back", () => {
   const today = () => new Date().toISOString();
 
@@ -130,12 +151,12 @@ describe("the engine holds a message back", () => {
     let reached = 0;
     const dir = mkdtempSync(join(tmpdir(), "alta-activity-run-"));
     const r = await doAgent({ via: async () => { reached++; return { ok: true, reply: "done" }; }, chart: "mm", step: { id: "draft", agent: "writer" },
-      input: { dir, space: "default", run: "r1", flow: { id: "f", version: "1.0.0" } }, text: "Write.", parse: (t: string) => ({ ok: true, reply: t }) });
+      input: { dir, space: "default", run: "r1", item: "page-1", flow: { id: "f", version: "1.0.0" } }, attempt: 2, text: "Write.", parse: (t: string) => ({ ok: true, reply: t }) });
     expect(reached).toBe(0);
     expect(r).toMatchObject({ ok: false, final: true });
     expect(r.error).toContain("mm/writer reached its cap of 2 messages today in the space default");
     const capped = journalNames().at(-1);
-    expect(capped).toMatchObject({ name: "agent.capped", space: "default", source: "activity", data: { agent: "writer", chart: "mm", via: "flow", cap: 2, over: "agent", used: 2, run: "r1", flow: "f", step: "draft" } });
+    expect(capped).toMatchObject({ name: "agent.capped", space: "default", source: "activity", data: { agent: "writer", chart: "mm", via: "flow", cap: 2, over: "agent", used: 2, run: "r1", flow: "f", step: "draft", item: "page-1", attempt: 2 } });
     expect(checkEvent(capped)).toEqual([]);
     // Under the cap, the agent is reached.
     writeFileSync(join(HOME, ".config/alta/system.toml"), "[activity]\nper_agent = 3\n");

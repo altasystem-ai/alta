@@ -4,7 +4,7 @@
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { installPlan } from "../core/charts/plan";
 import { ROOT } from "./helpers/server";
 
@@ -114,6 +114,39 @@ describe("workflow.remove", () => {
     // Nothing left: run again, nothing stopped.
     expect((await ex.probe({ id: "local-voice" })).services).toEqual([]);
   });
+
+  it("takes out its entry whole when it is the last one and the file has no final newline", async () => {
+    const ex = (await import("../server/exec/workflow-remove.mjs" as any)).default;
+    const file = join(HOME, "core/MANIFEST.yaml"), before = "layer: owner\nmodules:\n  mine:\n    kind: owner\n";
+    mkdirSync(join(HOME, "core"), { recursive: true });
+    for (const end of ["", "\n", "\n\n"]) {
+      writeFileSync(file, `${before}  briefing:\n    kind: workflow\n    source: "alta-system/workflows/briefing"\n    check:\n      - "~/x/check.sh"${end}`);
+      expect(await ex.run({ id: "briefing" })).toMatchObject({ ok: true, manifest: true });
+      expect(readFileSync(file, "utf8")).toBe(before);
+    }
+  });
+
+  it("a service that does not stop fails the removal, its file left in place; one not loaded is archived", async () => {
+    vi.resetModules();
+    vi.doMock("node:os", async original => { const os: any = await original(); return { ...os, platform: () => "darwin", default: { ...os, platform: () => "darwin" } }; });
+    const label = "ai.altasystem.local-voice", agents = join(HOME, "Library/LaunchAgents"), plist = join(agents, `${label}.plist`);
+    try {
+      const ex = (await import("../server/exec/workflow-remove.mjs" as any)).default;
+      mkdirSync(agents, { recursive: true });
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(plist, "<plist/>");
+      symlinkSync(join(ROOT, "modules/local-voice/x"), join(bin, "local-voice-x"));
+      writeFileSync(join(HOME, ".fake-launchd.json"), JSON.stringify({ loaded: [label] }));
+      process.env.FAKE_LAUNCHCTL_FAIL = "bootout";
+      expect(await ex.run({ id: "local-voice" })).toEqual({ ok: false, error: expect.stringContaining(`the service ${label} did not stop`) });
+      expect(existsSync(plist)).toBe(true);
+      expect(await ex.probe({ id: "local-voice" })).toMatchObject({ services: [label], links: ["local-voice-x"] });
+      delete process.env.FAKE_LAUNCHCTL_FAIL;
+      writeFileSync(join(HOME, ".fake-launchd.json"), JSON.stringify({ loaded: [] }));
+      expect(await ex.run({ id: "local-voice" })).toMatchObject({ ok: true, archived: { services: [label], links: ["local-voice-x"] } });
+      expect(existsSync(plist)).toBe(false);
+    } finally { delete process.env.FAKE_LAUNCHCTL_FAIL; vi.doUnmock("node:os"); vi.resetModules(); }
+  }, 30_000);
 
   it("its card, through the runs engine, says how to undo it: add the chart again", async () => {
     const { createEngine } = await import("../server/runs/engine.mjs" as any);

@@ -6,11 +6,15 @@
 import { join, resolve } from "node:path";
 import { answerOf, answerProblem, doStep, F, keepAnswer, R, settled } from "./execute.mjs";
 import { claudeProblems, secretProblems } from "./doers.mjs";
-import { chartAgentIds, libraryDir, loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlow, saveRun, unapproved, listRuns } from "./store.mjs";
+import { chartAgentIds, heldElsewhere, holdRun, libraryDir, loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlow, saveRun, unapproved, listRuns } from "./store.mjs";
 import { flowWaitLines, waitingBlocks } from "../knowledge/requires.mjs";
 import { flowSpace } from "../lib/charts.mjs";
 
 const now = () => new Date().toISOString();
+/** The longest a timer waits (beyond, it would fire at once): the loop then looks again. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+/** How often a run another process moves is looked at again, to go on with it if that process stops. */
+const HELD_LOOK_MS = 10_000;
 
 /** Problems that keep a flow folder from running here: the flow's rules, then the scripts the owner has not approved. */
 export function flowProblems(folder) {
@@ -72,7 +76,9 @@ export function createLocalEngine({ agents } = {}) {
     // The run leaves the table in the same breath as its loop ends: an answer given right after starts a new loop.
     let over = false;
     const p = (async () => {
+      let letGo = () => {};
       try {
+        letGo = holdRun(id);
         const { flow, dir: flowDir } = runFlow(id);
         const dir = runDir(id);
         const inflight = new Map();
@@ -113,7 +119,7 @@ export function createLocalEngine({ agents } = {}) {
             const next = await Promise.race([
               ...inflight.values(),
               ...[...held].map(at => whenFree(at).then(() => null)),
-              new Promise(res => { nudges.set(id, () => res(null)); if (wait !== null) timer = setTimeout(() => res(null), Math.max(10, wait)); }),
+              new Promise(res => { nudges.set(id, () => res(null)); if (wait !== null) timer = setTimeout(() => res(null), Math.min(MAX_TIMER_MS, Math.max(10, wait))); }),
             ]);
             clearTimeout(timer);
             if (!next) continue;
@@ -130,7 +136,7 @@ export function createLocalEngine({ agents } = {}) {
         console.error(`flows: the run ${id} stopped: ${why}`);
         controllers.get(id)?.abort();
         try { const run = loadRun(id); if (run) saveRun(R.stop(run, why, now())); } catch { /* it cannot be written either: said above */ }
-      } finally { over = true; controllers.delete(id); nudges.delete(id); loops.delete(id); }
+      } finally { over = true; letGo(); controllers.delete(id); nudges.delete(id); loops.delete(id); }
     })();
     if (!over) loops.set(id, p);
     return p;
@@ -198,14 +204,22 @@ export function createLocalEngine({ agents } = {}) {
     },
     get: id => loadRun(id),
     list: () => listRuns(),
-    /** Picks up the runs a stopped process left: a running step goes back to waiting, then the loop goes on. */
-    resume() {
-      for (const run of listRuns()) {
-        if (["done", "failed", "cancelled"].includes(run.state) || (run.engine ?? "local") !== "local") continue;
+    /**
+     * Picks up the runs a stopped process left: a running step goes back to waiting, then the loop goes on. A run
+     * another process moves (a terminal, a server about to stop) is left to it, and looked at again until it lets go.
+     */
+    resume(ids = listRuns().map(r => r.id)) {
+      const held = [];
+      for (const id of ids) {
+        const run = loadRun(id);
+        if (!run || ["done", "failed", "cancelled"].includes(run.state) || (run.engine ?? "local") !== "local") continue;
+        if (heldElsewhere(id)) { held.push(id); continue; }
+        if (loops.has(id)) continue;   // moved here since (an answer)
         const steps = Object.fromEntries(Object.entries(run.steps).map(([k, x]) => [k, x.state === "running" ? { ...x, state: "waiting" } : x]));
         saveRun({ ...run, steps });
-        loop(run.id);
+        loop(id);
       }
+      if (held.length) setTimeout(() => this.resume(held), HELD_LOOK_MS).unref();
     },
     /** The runs with a step held for blocks look at the profile again (a block changed). */
     wakeHeld() {

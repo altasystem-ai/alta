@@ -39,7 +39,7 @@ switch universe: the same state, drawn as an ocean, a galaxy or a fantasy realm.
 steps need your explicit yes), but the server only runs actions that change your machine when you start it with
 the matching flag (`--allow-install`, `--allow-setup`, ...), and even then each run waits for your agreement.
 `./play.sh` turns on one capability, `--allow-ask` (the game may send a prepared message to your agents); start it
-with `--no-ask` to turn that off too.
+with `--no-ask` to turn that off too. With `--demo`, every action stays off, whatever the flags.
 
 ## Write for the game
 

@@ -77,11 +77,19 @@ export const dayOf = (iso: string, tz?: string): string => localTime(iso, tz).da
 const inScope = (e: ActivityEvent, space: string | undefined) => (space === undefined ? e.space === undefined : e.space === space);
 const onDay = (e: ActivityEvent, day: string, tz?: string) => typeof e.at === "string" && Number.isFinite(Date.parse(e.at)) && localTime(e.at, tz).day === day;
 
+/** The step of a run a flow's event is about, one try of it: what `agent.asked` and the `agent.capped` that held it share. */
+const tryOf = (e: ActivityEvent) => (str(e.data.run) ? JSON.stringify([e.data.run, e.data.step, e.data.item, e.data.attempt]) : undefined);
+/** The events without the `agent.asked` of a step whose message was held back: it is said when the step begins, and no agent got it. */
+function given(events: readonly ActivityEvent[]): readonly ActivityEvent[] {
+  const held = new Set(events.filter(e => e.name === "agent.capped").map(tryOf).filter((k): k is string => k !== undefined));
+  return held.size ? events.filter(e => { const t = tryOf(e); return e.name !== "agent.asked" || t === undefined || !held.has(t); }) : events;
+}
+
 /** The messages of a scope on a day: per agent, and the whole scope. */
 export function messagesOn(events: readonly ActivityEvent[], { space, day, tz }: { space?: string; day: string; tz?: string }): { perAgent: Record<string, number>; total: number } {
   const perAgent: Record<string, number> = {};
   let total = 0;
-  for (const e of events) {
+  for (const e of given(events)) {
     if (!inScope(e, space) || !onDay(e, day, tz)) continue;
     const m = messageTo(e);
     if (!m) continue;
@@ -166,7 +174,7 @@ function agentOf(e: ActivityEvent): string | undefined {
 export function buildActivity(events: readonly ActivityEvent[], { space, day, tz = "UTC", at, settings, team = [], flowCharts = {} }:
   { space?: string; day: string; tz?: string; at: string; settings?: CapSettings; team?: readonly string[]; flowCharts?: Record<string, string> }): Activity {
   const s = capSettings(settings);
-  const mine = events.filter(e => inScope(e, space) && onDay(e, day, tz));
+  const mine = given(events).filter(e => inScope(e, space) && onDay(e, day, tz));
   // A run's events name its flow only: its chart is the one the agents' and decisions' events of that flow name.
   const charted: Record<string, string> = { ...flowCharts };
   for (const e of mine) { const f = str(e.data.flow), c = str(e.data.chart); if (f && c && !charted[f]) charted[f] = c; }

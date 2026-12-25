@@ -53,7 +53,7 @@ export default async function channel(k, env, via = "") {
     if (r.busy) return { status: "unverifiable", detail: `openclaw config get cron.delivery did not answer${via}` };
     let d = null;
     try { d = JSON.parse(r.out); } catch { /* not JSON */ }
-    if ((!r.ok && !r.out?.trim()) || d?.ok === false) return { status: "fail", detail: `OpenClaw has no default destination yet: automatic messages do not go to ${id}${via}` };
+    if (d?.ok === false) return { status: "fail", detail: `OpenClaw has no default destination yet: automatic messages do not go to ${id}${via}` };
     if (!d || typeof d !== "object") return { status: "unverifiable", detail: `openclaw config get cron.delivery did not answer${via}` };
     if (d.channel !== id || typeof d.to !== "string" || !d.to) return { status: "fail", detail: `OpenClaw sends its automatic messages ${typeof d.channel === "string" ? `to ${d.channel}` : "nowhere set"}, not to ${id}${via}` };
     // WhatsApp's own destination is the number linked now, never another one (exec/channel-default.mjs).
