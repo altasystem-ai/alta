@@ -10,13 +10,13 @@
 // gestures are the route's (POST …/documents/<id> { do }): confirm, take back, mark out of date, remove (after a
 // second yes). The server's refusal is shown as written; in the example every gesture is disabled.
 import { useEffect, useMemo, useState } from "react";
-import { AltaError, type DocumentGesture, type DocumentView } from "@altasystem/ui-core";
+import { AltaError, kindTitle, type DocumentGesture, type DocumentView } from "@altasystem/ui-core";
 import { spacesHash } from "../chrome/pages";
 import type { Lang } from "../i18n/strings";
 import type { SpaceProps } from "./props";
 import { t, type Key } from "./strings-knowledge";
 import { knowledgeSourceOf } from "./knowledge-source";
-import { dayOf, MarkdownText, Refused, StatusMark, useSend, whoWords } from "./knowledge-parts";
+import { blockTitle, dayOf, MarkdownText, Refused, StatusMark, useSend, whoWords } from "./knowledge-parts";
 import "./knowledge.css";
 
 const DOC_ID = /^d-[0-9]{8}-[a-z0-9]{6}$/;
@@ -53,7 +53,7 @@ export function KnowledgeDocument({ lang, doc, source, space, example, go, refre
   if (failed !== undefined) return <section className="kn kn-doc">{back}<p className="notice" role="alert">{t(lang, "doc.failed", { error: failed instanceof AltaError ? failed.code : String(failed) })}</p></section>;
   if (!view) return <section className="kn kn-doc">{back}<p aria-busy="true">{t(lang, "doc.loading")}</p></section>;
   const h = view.header;
-  const ref = (x: string) => (DOC_ID.test(x) ? <a className="link" href={docLink(x)}>{x}</a> : <span>{x}</span>);
+  const ref = (x: string) => (DOC_ID.test(x) ? <a className="link" href={docLink(x)}>{x}</a> : <span>{blockTitle(x, view.titles, lang)}</span>);
   return (
     <article className="kn kn-doc" data-doc={h.id} data-status={view.status} aria-labelledby="kn-doc-title">
       {back}
@@ -63,13 +63,13 @@ export function KnowledgeDocument({ lang, doc, source, space, example, go, refre
         <StatusMark lang={lang} status={view.status} confirmed={h.confirmed} />
       </header>
       <dl className="spaces-rows kn-doc-rows">
-        <div><dt>{t(lang, "doc.written")}</dt><dd data-part="who">{whoWords(h, lang)} · {dayOf(h.at, lang)}</dd></div>
-        <div><dt>{t(lang, "doc.kind")}</dt><dd data-part="kind">{h.kind}</dd></div>
+        <div><dt>{t(lang, "doc.written")}</dt><dd data-part="who">{whoWords(h, view.titles, lang)} · {dayOf(h.at, lang)}</dd></div>
+        <div><dt>{t(lang, "doc.kind")}</dt><dd data-part="kind">{kindTitle(h.kind, view.titles, lang)}</dd></div>
         <div><dt>{t(lang, "doc.state")}</dt><dd data-part="status">{t(lang, `doc.status.${view.status}`)} · {h.confirmed ? t(lang, "doc.confirmed") : t(lang, "doc.notConfirmed")}</dd></div>
-        {h.about?.length ? <div><dt>{t(lang, "doc.about")}</dt><dd data-part="about">{h.about.join(", ")}</dd></div> : null}
+        {h.about?.length ? <div><dt>{t(lang, "doc.about")}</dt><dd data-part="about">{h.about.map(k => blockTitle(k, view.titles, lang)).join(", ")}</dd></div> : null}
         {h.supersedes && <div><dt>{t(lang, "doc.supersedes")}</dt><dd data-part="supersedes">{ref(h.supersedes)}</dd></div>}
         {h.disputes && <div><dt>{t(lang, "doc.disputes")}</dt><dd data-part="disputes">{ref(h.disputes)}</dd></div>}
-        {h.thread && <div><dt>{t(lang, "doc.thread")}</dt><dd><a className="link" href={spacesHash({ view: "space", space: space.id, tab: "threads", thread: h.thread })}>{h.thread}</a></dd></div>}
+        {h.thread && <div><dt>{t(lang, "doc.thread")}</dt><dd><a className="link" href={spacesHash({ view: "space", space: space.id, tab: "threads", thread: h.thread })}>{t(lang, "doc.threadOpen")}</a></dd></div>}
         {h.run && <div><dt>{t(lang, "doc.run")}</dt><dd>{h.run}</dd></div>}
         <div><dt>{t(lang, "doc.id")}</dt><dd className="kn-mono">{h.id}</dd></div>
         {h.file && <div><dt>{t(lang, "doc.file")}</dt><dd><button type="button" className="spaces-link" onClick={openFile} disabled={busy || example}>{t(lang, "doc.fileOpen")}</button> <span className="kn-muted kn-mono">{h.file.slice(6)}</span></dd></div>}
