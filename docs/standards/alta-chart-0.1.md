@@ -1973,8 +1973,8 @@ name says that name in its `SKILL.md`.
 its skills itself.
 
 **What a server finds.** A server the runtime starts gets `PLUGIN_ROOT` (the plugin's folder in the installed version)
-and `PLUGIN_DATA` (`~/.local/share/alta/plugins/<space>/<chart>/<name>/`, made before it starts and kept from one
-version to the next) in its environment, and in its arguments, variables and folder.
+and `PLUGIN_DATA` (`~/.local/share/alta/plugins/<space>/<chart>/<name>/`, made before it starts, kept from one
+version to the next, and moved to the archive when the chart is removed) in its environment, and in its arguments, variables and folder.
 
 **What is refused.** A plugin that brings a program of its own is refused, unless the chart is Alta's own
 (`chart.plugin-refused`, alta-plugin-0.1 §4); then the risk of the chart is `critical` (`risk.plugin-program`). What Alta

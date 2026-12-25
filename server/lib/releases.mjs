@@ -50,6 +50,7 @@ import { consentPeers } from "../threads/index.mjs";
 import { releaseChart, releaseFolder } from "./release-folder.mjs";
 import { forgetPersonalized } from "../charts/personalize.mjs";
 import { beforePathOf, preferencesPathOf } from "../runtimes/render-input.mjs";
+import { pluginsDataDir } from "../runtimes/mcp-input.mjs";
 
 const C = await core("charts/chart.ts");
 const P = await core("charts/plan.ts");
@@ -1648,6 +1649,7 @@ export function forget(id, space) {
   const wishes = join(HOME, preferencesPathOf({ ...r, space: scope }));
   for (const [f, sub] of [[wishes, ""], [beforePathOf(wishes), "/before"]]) for (const x of [f, f.replace(/\.md$/, ".blocks")]) archivePath(x, archSub(id, scope) + sub);
   forgetPersonalized(id, scope);
+  archivePath(pluginsDataDir(scope, id), `${archSub(id, scope)}/plugins`);   // what its plugins' servers wrote
   if (scope === MACHINE) unlayRemoved(id);   // the engine's folder holds the version Alta OS carries again
   return { ok: true, chart: id, space: scope };
 }

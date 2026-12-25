@@ -55,7 +55,9 @@ function retiredServer(c, server, scope) {
 }
 
 /** Where a plugin of an installed chart keeps what it writes, from one version to the next (Agent Plugins, `PLUGIN_DATA`). */
-export const pluginDataDir = (scope, chart, plugin, home = HOME) => join(home, ".local/share/alta/plugins", scope, chart, plugin);
+export const pluginDataDir = (scope, chart, plugin, home = HOME) => join(pluginsDataDir(scope, chart, home), plugin);
+/** The folder that holds those of a chart's plugins: it goes to the archive when the chart is removed. */
+export const pluginsDataDir = (scope, chart, home = HOME) => join(home, ".local/share/alta/plugins", scope, chart);
 
 /**
  * The command of a plugin's server as it runs: `${PLUGIN_ROOT}` and `${PLUGIN_DATA}` replaced once, the two given in its
