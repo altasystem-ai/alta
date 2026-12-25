@@ -33,7 +33,7 @@ export function StoppedRepairs({ doc, lang, token }: { doc: SystemDocument; lang
   if (!rows.length) return null;
   const w = (k: Parameters<typeof stoppedWords>[1], v?: Record<string, string>) => stoppedWords(lang, k, v);
   return (
-    <section className="system-section" aria-label={w("title")}>
+    <section className="system-section system-stopped" aria-label={w("title")}>
       <h2 className="system-sec">{w("title")}</h2>
       <ul className="system-todo" data-part="stopped-repairs">
         {rows.map(s => {
