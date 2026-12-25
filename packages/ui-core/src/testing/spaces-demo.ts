@@ -13,14 +13,15 @@ import type { SystemDocument } from "../../../../core/system/document";
 import { queueOfSpace } from "../../../../core/decisions/queue";
 import { AltaError } from "../client";
 import { pageOf } from "../../../../core/knowledge/search";
-import type { Decisions, DocumentPage, DocumentQuery, DocumentRow, DocumentView, Project, ProjectContext, ProjectFolderEntry, SpaceProfile, SpacesSource, Thread, ThreadView, ThreadsList } from "../flows/spaces";
+import type { Decisions, DocumentPage, DocumentQuery, DocumentRow, DocumentView, KnowledgeTitles, Project, ProjectContext, ProjectFolderEntry, SpaceProfile, SpacesSource, Thread, ThreadView, ThreadsList } from "../flows/spaces";
 
 /** The demo machine's queue of decisions, as `alta --demo` serves it. */
 export const DEMO_DECISIONS = queue as unknown as Decisions;
 /** The threads of the example space, newest first, and the words of their turns. */
 export const DEMO_THREADS = threadsFile as unknown as { threads: Thread[]; turns: Record<string, ThreadView["turns"]> };
 /** The knowledge of the example space as the routes answer it. */
-export const DEMO_KNOWLEDGE = knowledge as unknown as { space: string; profile: SpaceProfile; rows: DocumentRow[]; documents: Record<string, DocumentView> };
+export const DEMO_KNOWLEDGE = knowledge as unknown as { space: string; profile: SpaceProfile; rows: DocumentRow[]; documents: Record<string, Omit<DocumentView, "titles">> };
+const NO_TITLES: KnowledgeTitles = { kinds: {}, charts: {}, agents: {}, blocks: {} };
 /** The projects of the example space, with their folder (RFC 0029 §2). */
 export const DEMO_PROJECTS = projectsFile as unknown as {
   space: string; projects: Project[];
@@ -55,13 +56,13 @@ export function spacesDemo(o: { delay?: number; lang?: () => "en" | "fr" } = {})
   const known = (space: string) => (system as unknown as SystemDocument).spaces.some(s => s.id === space);
   // One page of the example space's documents, as GET …/documents answers it (its filters, `n` and `from`).
   const demoPage = (space: string, q: DocumentQuery): DocumentPage => {
-    if (space !== DEMO_KNOWLEDGE.space) return known(space) ? { rows: [], total: 0, choices: { kinds: [], by: [] } } : noSpace(space);
+    if (space !== DEMO_KNOWLEDGE.space) return known(space) ? { rows: [], total: 0, choices: { kinds: [], by: [] }, titles: NO_TITLES } : noSpace(space);
     const all = DEMO_KNOWLEDGE.rows;
     const found = all.filter(r => (!q.kind || r.kind === q.kind) && (!q.about || (r.about ?? []).includes(q.about)) && (q.status ? r.status === q.status : r.status !== "replaced")
       && (!q.by || r.by === q.by) && (!q.thread || r.thread === q.thread)
       && (!q.q || `${r.title} ${r.excerpt}`.toLowerCase().includes(q.q.toLowerCase())));
     const sorted = (xs: string[]) => [...new Set(xs)].sort();
-    return { ...pageOf(found, q), choices: { kinds: sorted(all.map(r => r.kind)), by: sorted(all.map(r => r.by)) } };
+    return { ...pageOf(found, q), choices: { kinds: sorted(all.map(r => r.kind)), by: sorted(all.map(r => r.by)) }, titles: DEMO_KNOWLEDGE.profile.titles };
   };
   return {
     system: () => wait(() => ({ ...(system as unknown as SystemDocument), at: new Date().toISOString() })),
@@ -85,13 +86,13 @@ export function spacesDemo(o: { delay?: number; lang?: () => "en" | "fr" } = {})
     }),
     projectFolder: (space, project, dir = "") => wait(() => { contextOf(space, project); return { dir, entries: DEMO_PROJECTS.folders[project]?.[dir] ?? [] }; }),
     addProject: off, renameProject: off, removeProjectPlan: off, removeProject: off,
-    profile: space => wait(() => (space === DEMO_KNOWLEDGE.space ? DEMO_KNOWLEDGE.profile : known(space) ? { space, blocks: {} } : noSpace(space))),
+    profile: space => wait(() => (space === DEMO_KNOWLEDGE.space ? DEMO_KNOWLEDGE.profile : known(space) ? { space, blocks: {}, titles: NO_TITLES } : noSpace(space))),
     documents: (space, q = {}) => wait(() => demoPage(space, q).rows),
     documentPage: (space, q = {}) => wait(() => demoPage(space, q)),
     document: (space, id) => wait(() => {
       const d = space === DEMO_KNOWLEDGE.space ? DEMO_KNOWLEDGE.documents[id] : undefined;
       if (!d) throw new AltaError(404, `no document ${id}`, undefined, "NoDocument");
-      return d;
+      return { ...d, titles: DEMO_KNOWLEDGE.profile.titles };
     }),
     threads: (space, t = {}): Promise<ThreadsList> => wait(() => {
       const all = DEMO_THREADS.threads.filter(x => x.space === space);

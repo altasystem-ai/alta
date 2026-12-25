@@ -119,7 +119,7 @@
         "rev": 2,
         "declined": {
           "at": "2026-12-12T09:00:00Z",
-          "by": "director"
+          "by": "team-lead"
         },
         "declared": [
           "team-lead"
@@ -200,6 +200,124 @@
           "fr": "Où est gardée la source du site (un dossier git sur cette machine), où vont ses articles, et est-ce un projet Lovable (quelle branche, quel projet) ?"
         }
       }
+    },
+    "titles": {
+      "kinds": {
+        "owner.note": {
+          "en": "Note",
+          "fr": "Note"
+        },
+        "owner.file": {
+          "en": "File",
+          "fr": "Fichier"
+        },
+        "owner.said": {
+          "en": "Words of the owner",
+          "fr": "Paroles du propriétaire"
+        },
+        "thread.result": {
+          "en": "Result",
+          "fr": "Résultat"
+        },
+        "team-lead.weekly-report": {
+          "en": "Weekly report",
+          "fr": "Rapport de la semaine"
+        },
+        "team-lead.decision-note": {
+          "en": "Decision note",
+          "fr": "Note de décision"
+        },
+        "team-lead.handover": {
+          "en": "Work handed over",
+          "fr": "Travail confié"
+        },
+        "marketing-machine.week": {
+          "en": "Marketing, the part of the week",
+          "fr": "Marketing, la part de la semaine"
+        },
+        "marketing-machine.seo-audit": {
+          "en": "Site audit",
+          "fr": "Audit du site"
+        },
+        "marketing-machine.article": {
+          "en": "Article",
+          "fr": "Article"
+        },
+        "marketing-machine.ai-visibility": {
+          "en": "Visibility in AI answers",
+          "fr": "Visibilité dans les réponses des IA"
+        },
+        "marketing-machine.ai-measurement": {
+          "en": "AI visibility, the engines' own figures",
+          "fr": "Visibilité IA, les chiffres des moteurs"
+        },
+        "marketing-machine.ads-review": {
+          "en": "Ads review",
+          "fr": "Revue des pubs"
+        },
+        "marketing-machine.ad-draft": {
+          "en": "Prepared ad",
+          "fr": "Pub préparée"
+        }
+      },
+      "charts": {
+        "team-lead": {
+          "en": "Lead of a workspace",
+          "fr": "Direction d'un espace de travail"
+        },
+        "marketing-machine": {
+          "en": "Marketing",
+          "fr": "Marketing"
+        }
+      },
+      "agents": {
+        "team-lead/director": {
+          "en": "Ada",
+          "fr": "Ada"
+        },
+        "marketing-machine/marketer": {
+          "en": "Iris",
+          "fr": "Iris"
+        },
+        "marketing-machine/ads-analyst": {
+          "en": "Ads analyst",
+          "fr": "Analyste des pubs"
+        }
+      },
+      "blocks": {
+        "offer": {
+          "en": "Offer",
+          "fr": "Offre"
+        },
+        "audience": {
+          "en": "Audience",
+          "fr": "Cible"
+        },
+        "positioning": {
+          "en": "Positioning",
+          "fr": "Positionnement"
+        },
+        "goals": {
+          "en": "Goals",
+          "fr": "Objectifs"
+        },
+        "voice": {
+          "en": "Voice and rules",
+          "fr": "Style et règles"
+        },
+        "material": {
+          "en": "Material",
+          "fr": "Matière"
+        },
+        "marketing-machine/budget": {
+          "en": "Budget and ad account",
+          "fr": "Budget et compte publicitaire"
+        },
+        "marketing-machine/site": {
+          "en": "The site",
+          "fr": "Le site"
+        }
+      }
     }
   },
   "rows": [
@@ -227,7 +345,7 @@
         "offer"
       ],
       "bytes": 231,
-      "excerpt": "# Why sourdough keeps longer A slow rise gives the crumb its acidity, and the acidity keeps the bread fresh for three to four days. The article explains the method of the bakery, the flour it uses, and how to keep a loaf at home.",
+      "excerpt": "Why sourdough keeps longer A slow rise gives the crumb its acidity, and the acidity keeps the bread fresh for three to four days. The article explains the method of the bakery, the flour it uses, and how to keep a loaf at home.",
       "status": "current"
     },
     {
@@ -243,7 +361,7 @@
         "audience"
       ],
       "bytes": 231,
-      "excerpt": "# Prepared ad: brunch box, December Audience: families within 5 km. Text: the Sunday brunch box, ordered by Friday noon. 6 € a day until 21 December. Created paused in the ad account: it goes online only when the owner says so.",
+      "excerpt": "Prepared ad: brunch box, December Audience: families within 5 km. Text: the Sunday brunch box, ordered by Friday noon. 6 € a day until 21 December. Created paused in the ad account: it goes online only when the owner says so.",
       "status": "current"
     },
     {
@@ -258,7 +376,7 @@
         "offer"
       ],
       "bytes": 304,
-      "excerpt": "# Site audit, week 51 14 pages of the site read with the Search Console export of the last 28 days. Six fixes are proposed, the first ones on pages between position 9 and 14: the title of the home page, the description of the brunch box page. Nothing is written to the site before the owner keeps th…",
+      "excerpt": "Site audit, week 51 14 pages of the site read with the Search Console export of the last 28 days. Six fixes are proposed, the first ones on pages between position 9 and 14: the title of the home page, the description of the brunch box page. Nothing is written to the site before the owner keeps them.",
       "status": "current"
     },
     {
@@ -290,22 +408,22 @@
         "positioning"
       ],
       "bytes": 250,
-      "excerpt": "# Visibility in AI answers, week 50 20 questions asked to three assistants. 5 answers out of 60 name the bakery, up from 3 the week before. No answer names the brunch box yet: a page that answers \"where to order a brunch box for Sunday\" would help.",
+      "excerpt": "Visibility in AI answers, week 50 20 questions asked to three assistants. 5 answers out of 60 name the bakery, up from 3 the week before. No answer names the brunch box yet: a page that answers \"where to order a brunch box for Sunday\" would help.",
       "status": "current"
     },
     {
       "id": "d-20261208-p5m1sv",
-      "title": "Social media figures, week 49",
-      "kind": "marketing-machine.social-performance",
+      "title": "Ads review, week 49",
+      "kind": "marketing-machine.ads-review",
       "by": "marketing-machine",
-      "agent": "marketer",
+      "agent": "ads-analyst",
       "at": "2026-12-08T10:30:00Z",
       "confirmed": false,
       "about": [
         "audience"
       ],
-      "bytes": 235,
-      "excerpt": "# Social media figures, week 49 Instagram: 4 posts, 2,140 views. The video of the oven at 6 in the morning made two thirds of them. TikTok: 1 post, 860 views. To try next week: another short video of the bread coming out of the oven.",
+      "bytes": 232,
+      "excerpt": "Ads review, week 49 The ad for the brunch box: 2,140 views, 38 clicks, 6 orders. Two thirds of the clicks came from families, on Saturday morning. To try next week: the same ad, shown on Friday evening and Saturday morning only.",
       "status": "current"
     },
     {
@@ -437,11 +555,11 @@
       "header": {
         "schema": "alta.document/0.1",
         "id": "d-20261208-p5m1sv",
-        "title": "Social media figures, week 49",
-        "kind": "marketing-machine.social-performance",
+        "title": "Ads review, week 49",
+        "kind": "marketing-machine.ads-review",
         "source": "agent",
         "by": "marketing-machine",
-        "agent": "marketer",
+        "agent": "ads-analyst",
         "at": "2026-12-08T10:30:00Z",
         "confirmed": false,
         "about": [
@@ -449,7 +567,7 @@
         ]
       },
       "status": "current",
-      "body": "# Social media figures, week 49\n\nInstagram: 4 posts, 2,140 views. The video of the oven at 6 in the morning made two thirds of them. TikTok: 1 post,\n860 views. To try next week: another short video of the bread coming out of the oven.\n"
+      "body": "# Ads review, week 49\n\nThe ad for the brunch box: 2,140 views, 38 clicks, 6 orders. Two thirds of the clicks came from families, on Saturday\nmorning. To try next week: the same ad, shown on Friday evening and Saturday morning only.\n"
     },
     "d-20261207-w1r8ka": {
       "header": {

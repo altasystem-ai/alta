@@ -121,7 +121,7 @@ function BlockHere(p: Loaded & { inSpace: string; block: string }) {
   if (!b) return <p>{t(p.lang, "block")}</p>;
   return (
     <BlockRow lang={p.lang} space={p.inSpace} block={b} writes={knowledgeSourceOf(p.spaces)} example={p.spaces.mode() === "demo"}
-      titles={{}} disputed={[]} held={[]} changed={() => { setN(x => x + 1); p.reload(); }} />
+      names={profile!.titles} titles={{}} disputed={[]} held={[]} changed={() => { setN(x => x + 1); p.reload(); }} />
   );
 }
 
