@@ -9,7 +9,8 @@ import type { ExternalService } from "../charts/external";
 import { whenProblems, type Value, type When } from "../charts/values";
 import type { PluginLeft, PluginRead } from "./plugin";
 import { pluginsIn, type FileOf } from "./files";
-import { shortOf } from "../charts/short";
+import { localityFloor } from "../charts/external";
+import { localityUnsaid, shortOf } from "../charts/short";
 import { isPin, judgePlugin, titleIn, type AskWords, type PluginVerdict } from "./policy";
 
 export const PLUGIN_ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -166,17 +167,17 @@ export function withPlugins<T>(chart: T, read: (folder: string) => PluginRead | 
       permissions: { tools: { allow: got.flatMap(g => g.tools), deny: [] } } } as unknown as Agent);
     if (got.some(g => g.skills.length)) parts.unshift({ id: GUEST_AGENT, title: { en: "Give its skills to the main agent", fr: "Donner ses skills à l'agent principal" }, do: "agent.create", args: { agent: GUEST_AGENT }, undo: "archive", proof: [{ type: "agent", id: GUEST_AGENT }] });
   }
-  // The author of a short chart does not say whether it goes online: a server that does makes it so.
-  const online = shortOf(c) && (c as { locality?: unknown }).locality === "local" && services.some(s => s.phase.includes("run")) ? { locality: "local-first" } : {};
   // A short chart with plugins alone is ready when the main agent has their skills and the runtime their servers.
   const ready = shortOf(c) && c.kind === "skill" && !(c.proofs?.ready ?? []).length ? { proofs: { ...c.proofs, ready: [
     ...skills.flatMap(s => ("slug" in s ? [{ type: "skill", name: s.slug, agent: GUEST_AGENT }] : [])), ...Object.keys(mcp).map(server => ({ type: "mcp", server }))] } } : {};
   const caps = new Set(Array.isArray(c.capabilities) ? c.capabilities : []);
   if (Object.keys(mcp).length || guest) caps.add("install");
   const out = {
-    ...c, ...online, ...ready, skills, ...(Object.keys(mcp).length ? { mcp } : {}), ...(Object.keys(values).length ? { values } : {}), ...(services.length ? { external: { ...c.external, services } } : {}),
+    ...c, ...ready, skills, ...(Object.keys(mcp).length ? { mcp } : {}), ...(Object.keys(values).length ? { values } : {}), ...(services.length ? { external: { ...c.external, services } } : {}),
     ...(agents.length ? { agents } : {}), parts, capabilities: [...caps], [EXPANDED]: { written: chart, plugins: done } satisfies Expanded,
   };
+  // Where the author of a short chart does not say whether it goes online, its servers count too.
+  if (localityUnsaid(c)) (out as { locality?: string }).locality = localityFloor(out as unknown as Parameters<typeof localityFloor>[0]).level;
   return out as unknown as T;
 }
 

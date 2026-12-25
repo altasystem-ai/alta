@@ -239,7 +239,7 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   const own = ext[ENGINE_EXTENSION] ?? {}, shop = ext[STORE_EXTENSION] ?? {}, made = ext[OUTPUT_EXTENSION] ?? {}, name = String(c.name);
   const title = both((c.displayName ?? name) as Said), about = both(c.description as Said);
   const written = (c.agent ? { [name]: c.agent } : c.agents ?? {}) as Record<string, Agent>;
-  const plugins = folder?.plugins ?? Object.keys(isObj(c.plugins) ? c.plugins : {}), needs = { ...(c.needs as Record<string, Need> | undefined) };
+  const plugins = folder?.plugins ?? Object.keys(isObj(c.plugins) ? c.plugins : {}), needs: Record<string, Need> = { ...Object.fromEntries(Object.values(written).map(a => [a.model ?? "model", {}])), ...(c.needs as Record<string, Need> | undefined) };
   const steps = list(own.parts as Json[] | undefined), first = steps.filter(p => !p.last).map(p => String(p.id));
   const parts: Json[] = [], ready: Json[] = [], alive: Json[] = [], repairs: Json[] = [];
 
@@ -247,7 +247,6 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   const agents = Object.entries(written).map(([id, a]) => {
     const { files, tools: otherTools, exec, when, ...more } = moreAgents[id] ?? {};
     const model = a.model ?? "model", channel = a.channel === false ? undefined : a.channel ?? (needs.channel ? "channel" : undefined);
-    needs[model] ??= {};
     const deny = a.deny ?? [], tools = [...new Set(["fs.read", ...(channel ? ["channel.send"] : []), ...(a.tools ?? []), ...list(otherTools as string[] | undefined)])].filter(t => !deny.includes(t));
     const via = channel && `need:${needId(channel)}`, uses = a.plugins ?? plugins;
     parts.push({ id: agentStep(id), do: "agent.create", args: { agent: id }, requires: [...first, `need:${needId(model)}`, ...(channel && !needs[channel].optional ? [via] : [])], undo: "archive", ...(when ? { when } : {}), proof: [{ type: "agent", id }] });
@@ -294,7 +293,7 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   const declared = (isObj(c.plugins) ? c.plugins : {}) as Record<string, Json>, words = (o: Json) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === "label" || k === "hint" ? both(v as Said) : v]));
   const pluginsOut = Object.fromEntries(plugins.map(p => { const { when, asks, ...d } = declared[p] ?? {}; return [p, { ...d, ...(isObj(asks) ? { asks: Object.fromEntries(Object.entries(asks).map(([n, a]) => [n, isObj(a) ? words(a) : a])) } : {}), ...cond(when as Cond | undefined), ...(own.plugins as Record<string, Json> | undefined)?.[p] }]; }));
 
-  const { parts: _parts, proofs, repairs: moreRepairs, needs: moreNeeds, values: _values, agents: _agents, automations: _automations, plugins: _plugins, ...rest } = own;
+  const { parts: _parts, proofs, repairs: moreRepairs, needs: moreNeeds, values: _values, agents: _agents, automations: _automations, plugins: _plugins, steps: madeBy, ...rest } = own;
   const proven = (proofs ?? {}) as Record<string, Json[]>;
   const platforms = list((c.platforms as string[] | undefined) ?? ["macos", "linux"]);
   const chart: Json = {
@@ -309,6 +308,12 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   for (const [id, n] of Object.entries((moreNeeds ?? {}) as Record<string, Json>)) needsOut[needId(id)] = { ...needsOut[needId(id)], ...n };
   put("needs", needsOut); put("values", values); put("plugins", pluginsOut); put("agents", agents); put("automations", automations);
   if (chart.kind === "content" && !proven.ready) ready.push({ type: "chart", id: name });
+  // `steps: "none"`: the engine's installer creates what the chart names, which is only read here.
+  if (madeBy === "none") {
+    parts.length = 0; repairs.length = 0;
+    alive.splice(0, alive.length, ...agents.map(a => ({ id: cut(`${a.id}-present`), title: { en: `${a.name.en} is there`, fr: `${a.name.fr} est là` }, check: { type: "agent", id: a.id }, every: "1h" })));
+    ready.splice(0, ready.length, ...ready.filter(p => p.type === "agent"));
+  }
   chart.parts = [...steps.filter(p => !p.last), ...parts, ...steps.filter(p => p.last).map(({ last: _, ...p }) => p)];
   chart.proofs = { ...(proven.installed ? { installed: proven.installed } : {}), ready: [...ready, ...(proven.ready ?? [])], ...(alive.length || proven.alive ? { alive: [...alive, ...(proven.alive ?? [])] } : {}) };
   if (chart.status) { delete chart.parts; delete chart.proofs; }
@@ -323,6 +328,11 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
 const SHORT = Symbol.for("alta.short");
 /** What the author wrote, and its problems, when a chart comes from the short format. */
 export const shortOf = (c: unknown): { written: Json; problems: ShortProblem[] } | undefined => (isObj(c) ? (c as { [SHORT]?: { written: Json; problems: ShortProblem[] } })[SHORT] : undefined);
+/** Whether the level of a short chart was worked out here, its author having said nothing of it. */
+export function localityUnsaid(c: unknown): boolean {
+  const written = shortOf(c)?.written, ext = isObj(written?.extensions) ? written.extensions[ENGINE_EXTENSION] : undefined;
+  return !!written && !(isObj(ext) && "locality" in ext) && isObj(c) && "locality" in c;
+}
 /** Reads a chart.json of the short format. With a problem, only its name and its version are given: nothing can be done with it. */
 export function fromShort(c: Json, folder?: ShortFolder): Json {
   const problems = shortProblems(c, folder);

@@ -2904,16 +2904,6 @@
      "uid": "core.team",
      "from": {
       "chart": "core-agents",
-      "parts": [
-       "agent-guardian",
-       "agent-operator",
-       "agent-reviewer",
-       "agent-architect",
-       "auto-guardian-night-plan",
-       "auto-reviewer-daily",
-       "auto-reviewer-weekly",
-       "auto-reviewer-monthly"
-      ],
       "needs": [
        "mind",
        "channel"

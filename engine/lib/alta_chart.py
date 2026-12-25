@@ -144,7 +144,7 @@ def expand(c, folder=None):
            "origin": "community", "support": {"platforms": [{"os": o} for o in systems], "hosted": "ok" if "linux" in systems else "no"}}
     out.update(ext.get("ai.altasystem.store") or {})
     out.update(ext.get("ai.altasystem.output") or {})
-    out.update({k: v for k, v in own.items() if k not in ("proofs", "repairs", "parts")})
+    out.update({k: v for k, v in own.items() if k not in ("proofs", "repairs", "parts", "steps")})
     if c.get("repository"):
         out["repository"] = c["repository"]
     out.update({"agents": agents, "automations": _automations(c, own, agents[0]["id"] if agents else None), "values": _values(c, own), "needs": needs, "plugins": plugins})

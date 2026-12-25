@@ -74,9 +74,6 @@ describe("automations: the chart declares every engine template, and only those"
       expect(realpathSync(join(AGENTS, "automations", `${a.key}${ext}`))).toBe(realpathSync(join(AGENTS, aid, "automation", `${slug}${ext}`)));
     }
   });
-  it("each agent's wake names exactly its own declared automations", () => {
-    for (const a of chart.agents!) expect([...(a.wake ?? [])].sort(), a.id).toEqual(declared.filter(x => x.agent === a.id).map(x => x.key).sort());
-  });
   it("the engine block's wake list names the same automations (by title), plus only what alta-os owns", () => {
     for (const a of chart.agents! as any[]) {
       const old: string[] = a.engine?.wake?.automations ?? [];

@@ -17,6 +17,7 @@ const ENGINE = extension("What the engine Alta OS does beyond the core.", {
   automations: byId("Added to an automation of the core, by its id; or an automation started by a program."),
   values: byId("Added to a question of the core, by its id."),
   plugins: { ...byId("Added to a plugin, by its folder."), additionalProperties: { type: "object", properties: { share: { enum: ["space"], description: "Its servers are registered once per space, their secrets asked once." } }, additionalProperties: false } },
+  steps: { const: "none", description: "The engine's own installer creates what the chart names: no step is worked out, it is only read." },
   parts: { type: "array", description: "Steps of its own, before those of the core.", items: { ...PART, properties: { ...PART.properties, last: { type: "boolean", description: "It comes after the steps of the core." } } } },
   proofs: { ...PROOFS, required: undefined },
 });
