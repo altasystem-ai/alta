@@ -32,14 +32,19 @@ const last = r => ((r.err.trim() || r.out.trim()).split("\n").pop() ?? String(r.
 
 // gbrain sends a search that names no source to the only source it finds with a folder, when none is chosen as the
 // brain's default: adding the memory's source would then take every such search away from what the brain held. So the
-// default is read first, and set to the brain's own (`default`) when nothing is chosen. A default already chosen stays.
+// default is read first, and when nothing is chosen, the source gbrain uses today is set. A default already chosen stays.
 const chosen = run(gbrain, ["config", "get", "sources.default"], { timeout: 60_000 });
-let pinned = false;
+let pinned;
 if (chosen.code !== 0) {
   if (!/not found/i.test(chosen.err)) fail(`gbrain did not say which source is its default, so nothing was indexed: ${last(chosen)}`);
-  const pin = run(gbrain, ["sources", "default", "default"], { timeout: 60_000 });
-  if (pin.code !== 0) fail(`gbrain did not keep its own source as the default, so nothing was indexed: ${last(pin)}`);
-  pinned = true;
+  // Asked from the root of the disk: a folder could name a source of its own.
+  const today = run(gbrain, ["sources", "current", "--json"], { timeout: 60_000, cwd: "/" });
+  let used;
+  try { used = JSON.parse(today.out).source_id; } catch { /* said below */ }
+  if (typeof used !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(used)) fail(`gbrain did not say which source it uses, so nothing was indexed: ${last(today)}`);
+  const pin = run(gbrain, ["sources", "default", used], { timeout: 60_000 });
+  if (pin.code !== 0) fail(`gbrain did not keep the source ${used} as the default, so nothing was indexed: ${last(pin)}`);
+  pinned = used;
 }
 
 const listed = run(gbrain, ["sources", "list", "--json"], { timeout: 60_000 });
@@ -48,7 +53,8 @@ try { known = (JSON.parse(listed.out).sources ?? []).find(x => x.id === source);
 if (known?.archived) fail(`The source ${source} of the brain is archived: nothing was indexed. To take it back: gbrain sources restore ${source}`);
 if (known && known.local_path !== home) fail(`The source ${source} of the brain is the folder ${known.local_path}, not ${home}: nothing was indexed.`);
 if (!known) {
-  const added = run(gbrain, ["sources", "add", source, "--path", home, "--name", space === "default" ? "Alta Memory" : `Alta Memory (${space})`, space === "default" ? "--federated" : "--no-federated", "--json"], { timeout: 10 * 60_000 });
+  // --force: the folder may be in a git repository that does not hold it (a home kept in git), which gbrain refuses.
+  const added = run(gbrain, ["sources", "add", source, "--path", home, "--name", space === "default" ? "Alta Memory" : `Alta Memory (${space})`, space === "default" ? "--federated" : "--no-federated", "--force", "--json"], { timeout: 10 * 60_000 });
   if (added.code !== 0) fail(`gbrain did not add the source ${source}, so nothing was indexed: ${last(added)}`);
 }
 const counts = {};
@@ -61,5 +67,5 @@ for (const part of ["raw", "wiki"]) {
   for (const l of r.out.trim().split("\n").reverse()) { try { j = JSON.parse(l); break; } catch { /* a line of progress */ } }
   counts[part] = Object.fromEntries(Object.entries(j).filter(([, v]) => typeof v === "number").slice(0, 12));
 }
-writeJson(join(out, "indexed.json"), { source, counts, pinned });
-done(`indexed in the source ${source}: ${Object.entries(counts).map(([k, c]) => `${k} ${c.imported ?? 0} imported, ${c.skipped ?? 0} unchanged`).join("; ")}${pinned ? "; the brain's own source was set as its default" : ""}`);
+writeJson(join(out, "indexed.json"), { source, counts, ...(pinned ? { pinned } : {}) });
+done(`indexed in the source ${source}: ${Object.entries(counts).map(([k, c]) => `${k} ${c.imported ?? 0} imported, ${c.skipped ?? 0} unchanged`).join("; ")}${pinned ? `; the brain's default source was set to ${pinned}, the one it used` : ""}`);
