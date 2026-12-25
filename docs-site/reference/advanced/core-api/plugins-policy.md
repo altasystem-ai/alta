@@ -93,7 +93,7 @@ server? } }`. `server`: the one that takes it, when `mcp.json` does not name the
 one. A chart says the same of a plugin it holds. An entry that is not of this shape is left out.
 
 ```ts
-interface AskWords { label: Said; hint?: Said; secret?: boolean; optional?: boolean; server?: string }
+interface AskWords { label?: Said; hint?: Said; secret?: boolean; optional?: boolean; server?: string }
 ```
 
 ### `askWords` <Badge type="info" text="function" />

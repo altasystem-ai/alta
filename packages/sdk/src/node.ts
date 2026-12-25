@@ -3,6 +3,8 @@ import { closeSync, lstatSync, openSync, readdirSync, readFileSync, readSync, re
 import { homedir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { env } from "node:process";
+import { withPlugins } from "../../../core/plugins/expand";
+import { pluginsIn } from "../../../core/plugins/files";
 import { HEAD_BYTES, runs } from "../../../core/plugins/plugin";
 import { excluded, pack, treeDigest, type PackFile, type Packed } from "./pack";
 
@@ -59,6 +61,18 @@ export function readChartFolder(dir: string): Record<string, { size: number; tex
   };
   walk(dir);
   return out;
+}
+
+/** A chart with what its plugins bring (alta-chart §10b), from the files of its folder or its archive. */
+export function chartWithPlugins<T>(chart: T, files: PackFile[]): T {
+  const text = (b: Uint8Array) => (b.length <= 1024 * 1024 && !b.includes(0) ? { text: new TextDecoder().decode(b) } : {});
+  return withPlugins(chart, pluginsIn(Object.fromEntries(files.filter(f => f.path.startsWith("plugins/")).map(f => [f.path, { size: f.bytes.length, ...text(f.bytes), ...(runs(f.path, f.bytes.subarray(0, HEAD_BYTES)) ? { runs: true } : {}) }]))));
+}
+/** The chart of a folder, with what its plugins bring; undefined when its chart.json cannot be read. */
+export function readChart(dir: string): Record<string, unknown> | undefined {
+  let c;
+  try { c = JSON.parse(readFileSync(join(dir, "chart.json"), "utf8")); } catch { return undefined; }
+  return c && typeof c === "object" ? (c.plugins ? chartWithPlugins(c, readTree(dir)) : c) : undefined;
 }
 
 /** The digest (alta.tree/1) of each plugin folder of a chart (`plugins/<name>/`), by name. */

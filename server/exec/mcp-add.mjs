@@ -5,7 +5,7 @@
 // what was there and takes the secrets it wrote away.
 //
 // The package of a server from npm or PyPI is downloaded here first, with the same npx or uvx the runtime will start:
-// a runtime gives a server's first start a short time (OpenClaw: 30 s), stops it in the middle of a slow download, and
+// a runtime gives a server's first start a short time (30 s), stops it in the middle of a slow download, and
 // npm then keeps a half-written folder that makes every later start fail. A package that cannot be downloaded stops the
 // step: no server is registered.
 

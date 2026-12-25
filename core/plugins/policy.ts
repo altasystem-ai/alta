@@ -91,10 +91,10 @@ const VARIABLE = /^[A-Z][A-Z0-9_]{0,63}$/;
  * server? } }`. `server`: the one that takes it, when `mcp.json` does not name the variable; not needed when the plugin has
  * one. A chart says the same of a plugin it holds. An entry that is not of this shape is left out.
  */
-export interface AskWords { label: Said; hint?: Said; secret?: boolean; optional?: boolean; server?: string }
+export interface AskWords { label?: Said; hint?: Said; secret?: boolean; optional?: boolean; server?: string }
 export function askWords(asks: unknown): Record<string, AskWords> {
   return Object.fromEntries(Object.entries(isObj(asks) ? asks : {}).flatMap(([name, a]) =>
-    (VARIABLE.test(name) && !envDenied(name) && isObj(a) && said(a.label) && (a.hint === undefined || said(a.hint))
+    (VARIABLE.test(name) && !envDenied(name) && isObj(a) && (a.label === undefined || said(a.label)) && (a.hint === undefined || said(a.hint))
       && [a.secret, a.optional].every(b => b === undefined || typeof b === "boolean") && (a.server === undefined || typeof a.server === "string") ? [[name, a as unknown as AskWords]] : [])));
 }
 
