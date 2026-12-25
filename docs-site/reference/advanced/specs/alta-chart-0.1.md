@@ -1029,7 +1029,7 @@ With `signin.cli`, the arguments are those of the sign-in standard ([`core/runs/
 
 | Argument | Values |
 |---|---|
-| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `rmapi`, `practice`) |
+| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `rmapi`, `plaud`, `practice`) |
 | `flow` | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser`; default: the tool's first link flow |
 | `hosts` | required for the four link flows: a comma list of hosts, each one a host of the tool's own row |
 

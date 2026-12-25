@@ -6,15 +6,28 @@
 //   recordings list --json [--limit n] [--cursor c]
 //   recordings get <file_id> --json
 //   recordings content <file_id> --content-id <id> --json [--limit n] [--cursor c]
-import { readFileSync } from "node:fs";
+// and the two commands of the sign-in (the tool `plaud` of core/runs/signin.ts):
+//   login    with FAKE_PLAUD_LOGIN=1 (a test asked for it) it writes an account with no recording, unless one is
+//            there, and exits 0; without it, it fails as the real one does where no browser can be opened (exit 1).
+//   logout   removes the account file; exit 0 either way.
+// The home is $ALTA_USER_HOME when set (a test server), else $HOME (a flow's script).
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { logCall } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
 logCall("plaud", argv);
 const opt = name => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+const file = join(process.env.ALTA_USER_HOME ?? process.env.HOME ?? "/nonexistent", ".plaud-fake.json");
+if (argv[0] === "login" && argv.length === 1) {
+  if (process.env.FAKE_PLAUD_LOGIN !== "1") { process.stderr.write("[AUTH] Login failed: no browser could be opened.\n"); process.exit(1); }
+  if (!existsSync(file)) writeFileSync(file, JSON.stringify({ recordings: [] }));
+  process.stdout.write("Logged in.\n");
+  process.exit(0);
+}
+if (argv[0] === "logout" && argv.length === 1) { rmSync(file, { force: true }); process.stdout.write("Logged out.\n"); process.exit(0); }
 let account;
-try { account = JSON.parse(readFileSync(join(process.env.HOME ?? "/nonexistent", ".plaud-fake.json"), "utf8")); } catch { process.stderr.write("[AUTH] Not logged in. Run `plaud login`.\n"); process.exit(1); }
+try { account = JSON.parse(readFileSync(file, "utf8")); } catch { process.stderr.write("[AUTH] Not logged in. Run `plaud login`.\n"); process.exit(1); }
 const all = account.recordings ?? [];
 const page = (list, key) => { const from = Number(opt("--cursor") ?? 0), n = Math.max(1, Math.min(500, Number(opt("--limit") ?? 20))); return { [key]: list.slice(from, from + n), next_cursor: from + n < list.length ? String(from + n) : null }; };
 if (argv[0] === "recordings" && argv[1] === "list") {
