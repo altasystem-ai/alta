@@ -14,6 +14,8 @@ Say no when one of these fails, and name each failure with what to change:
    books are kept; nothing replaces a professional. When this run names a person: the skill never speaks as them, says
    in its first lines that it is a synthesis and which of their books were not read, and gives none of their claims as a
    fact without a source by others.
+   Every practice of the body or the mind in `SKILL.md` has its line in Cautions: who must not do it, or that no source
+   says. A caution of a note that is missing from `SKILL.md` fails.
 4. **Usable.** An agent that reads only `SKILL.md` knows when to use it, how to answer at three levels, and which
    reference to open.
 5. **Clean.** No passage of a book longer than 25 words, no personal data, no path of a machine.
