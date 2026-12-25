@@ -142,3 +142,18 @@ test.describe("the automations without a server", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test("one paused because the AI of the machine is too slow says so, in the list and on its page", async ({ page }) => {
+  await page.route(/\/api\/automations(\?|\/)/, async route => {
+    const res = await route.fetch(), j = await res.json();
+    for (const a of j.automations ?? [j.automation]) if (a?.state === "off") Object.assign(a, { paused: "slow-ai", mine: false });
+    await route.fulfill({ response: res, json: j });
+  });
+  await at(page, `t=${SERVERS.demo.token}`, "automations");
+  const off = page.locator('[data-group="off"]');
+  await expect(off.locator("p[data-part=paused]")).toContainText("the AI of this machine is too slow");
+  await expect(off.locator(".automation-tag[data-part=paused]").first()).toHaveText("AI too slow");
+  await off.locator(".automations-title a").first().click();
+  await expect(page.locator("p[data-part=paused]")).toContainText("Paused by Alta");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});

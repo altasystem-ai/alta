@@ -52,6 +52,7 @@ export function AutomationOne({ lang, source, id }: { lang: Lang; source: Automa
           <div>
             <h1>{a.title}</h1>
             <p className="automation-sub">{whenWords(a.when, lang, zone)}{!a.mine ? <span className="automation-tag">{a.chart ? t(lang, "chart", { chart: a.chart }) : t(lang, "system")}</span> : null}</p>
+            {a.paused && <p className="automation-sub" data-part="paused">{t(lang, `paused.${a.paused}` as const)}</p>}
           </div>
           <div className="automation-acts">
             <span className="automation-state"><Switch row={a} lang={lang} source={source} onRefused={setRefused} /><span>{t(lang, a.state === "on" ? "state.on" : a.state === "off" ? "state.off" : "state.unknown")}</span></span>
