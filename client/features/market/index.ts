@@ -3,8 +3,6 @@
 // downloaded from the game: a chart that is not on this machine shows the `alta pull` command to copy. "Install" asks
 // for the install quest of a pulled chart (POST /api/charts/install, capability install), then opens that quest: every
 // change on the machine is then a step with its plan card and the player's yes.
-//
-// For tests: window.__market { M }.
 
 import { registerWindowTab, type App, type Feature } from "../../app/registry";
 import { poll } from "../../app/engine";
@@ -84,6 +82,5 @@ export const feature: Feature = {
       },
     });
     app.bus.on("lang", () => redraw(app, a));
-    (window as any).__market = { M };
   },
 };

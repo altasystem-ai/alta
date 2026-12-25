@@ -116,10 +116,3 @@ export function levelUp(label: string, n: number) {
     b.remove();
   });
 }
-
-/** A step ticked: a small burst where it is. */
-export function stepDone(el: Element | null) {
-  if (!el) return;
-  const r = el.getBoundingClientRect();
-  burst(r.left + 12, r.top + 14, 18);
-}
