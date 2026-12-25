@@ -1,5 +1,46 @@
 # @altasystem/sdk
 
+## 0.13.0
+
+### Minor Changes
+
+- 6342753: - `<alta-plan-card>` shows what a person does in the service first (`todo` of the plan card, RFC 0052), one step at a time, and sees each one done by itself.
+  - An action whose turn has not come names the one it waits for and starts by itself; "Try again" starts the action again.
+  - `channel.topics` makes a Telegram group with one topic per agent.
+  - A channel has no direction any more: `connects.directions` is for a source only (`read`, `send`). `spaces[].channels`, `SpacesSource.channel` and `alta space channel` are removed.
+- 28f7178: A channel whose bot answers while nobody is paired on it yet says so: the row of the machine's document carries `waits: "pairing"`, and the list of connections reads "Bot connected, phone to pair" with "Resume", in place of "Not connected".
+- f42333e: `client.checkSecrets(target, secretsFrom)` asks the service whether a typed token is good before the agreement: nothing changes, and the secret field stays filled for `agree`.
+  An accepted Slack bot token also lists the persons of its workspace (`people`), for the page to ask who talks with the agents.
+  
+  `channel.connect` takes `owner` for Slack (the person who talks with the agents, no pairing code), and `channel.rooms` makes a private channel per agent in Slack too.
+- 06c0ac8: Discord connects in three steps: create the application, paste its token, add the bot to a server. The run turns on Message Content and lets the application's owner in, with no pairing code; the new executor `channel.rooms` makes one private channel per agent, an agent added later included. A plan card may carry `waits`, `choices`, `pairs`, `on` and `notice`: what a person still does elsewhere, asked again until it is done.
+- 004b29c: An install line of a guide may download before its turn (`ahead`, RFC 0072), beside the line being installed: each line shows its own progress. A module may declare a `download` script, run by the new executor `module.download`.
+- 808594a: A chart asks the passwords and keys its flows need at install: the sign-in `flow.secret`, proven by the check `flow-secret`. `alta lint` refuses a chart whose flow needs a secret no sign-in asks.
+- 366dff7: The install follows the agent chosen in the setup: with Hermes, Alta OS installs it, gives it the memory and its rules, watches it and starts it again. Hermes stays announced (Soon) on the first screen until that install was played on a Mac. A guide may grey a choice an earlier answer rules out (`off` of an ask, RFC 0065). A need is only bound to a provider the machine's runtime `provides`. The system chart may repair a runtime with `runtime.recover`.
+- 37040a0: A value and a field of the kind `time`: an hour picked, never typed (RFC 0059). A text value proposes names of the machine (`ideas`), a preview has a file per language (RFC 0060), and values are asked on one screen (`groups`, RFC 0055). `alta chart` starts an automation with an hour of the kind `time`. The page of a chart shows its settings under their groups, the advanced ones apart, and leaves out those another answer makes useless.
+- bb3dcc9: The install says how far each line is, the download of the agent's own AI included: it stands on the line that waits for it, and no line announces it again for later. An install line of a guide takes `models` (the local AI model by the machine's memory) and `there` (its words when nothing is left to download), RFC 0067; `onMachine(rows, memory, holds)` applies them.
+- 8aafc6e: A choice value of a chart may ask a need in the chart's own words (`needs.<id>.from: "$<value>"`, RFC 0064, rule `chart.need-from`). ElevenLabs is a provider of `speech`.
+- c4c9ad3: An edition of a chart's `output` says where its pages start and what their titles are: `sections[].page`, true or a title (RFC 0063). The preferences of a chart hold up to 12,000 characters, measured as they are kept.
+- f7a48cc: A step of a flow that joins the items of a list may go on without the ones that failed (`"partial": true`, RFC 0061): it is told which are missing and why, and the run ends done with their errors kept.
+- deafd0a: A chart is personalised in a conversation once it is installed: `personalize { about, agent? }` (RFC 0056, rule `chart.personalize`), and the client's `chartPreferences`, `chartPreferencesSave` and `chartPersonalize`. A chart declares what it makes in blocks the engine lays out: `output`, and an automation's `edition` (RFC 0057, rule `chart.output`).
+- 0c2a25e: The need kind `rerank` says who ranks what the memory's search finds (`memory-order`, `voyage-rerank`), with its check; an ask of a guide can be drawn as a `switch`, and `<alta-setup>` offers to continue without an optional key.
+- caac970: An install line may be in the background (`background`, RFC 0051): nothing waits for it. `<alta-setup>` stays on the install until every other line is done, then says how far the background is (`rest`, the event `alta-setup-rest`), so a page opens the app and lets it go on behind. `readyOf()` reads it. An install agreed to is kept in the server's save and goes on by itself when the app is opened again. This replaces `screens.ready`. `saves` names what a machine may have already, left out of the time and of the size.
+- 6da785d: A todo of the machine's document whose last run failed carries `message`, what the program said when it stopped. System shows it under the todo, so the list says why a step did not install.
+- 60d69b3: `channel.topics` accepts `whatsapp`: a community with one group per agent, made on the linked number, `agents` naming those that get one. A new action, `channel.read`, gives the main agent access to the owner's own WhatsApp messages, kept on their machine, or takes it back and deletes the copies. An item of a plan card may have an `id`, for a page that lets the owner choose among them.
+- c120182: WhatsApp is linked closed: the contacts and the groups get no answer and no pairing code, and only the number's chat with itself reaches the main agent. The run of `channel.connect` says its parts for WhatsApp, and `runtime.bind` accepts `whatsapp` as the default channel: automatic messages go to the linked number's chat with itself.
+- 4cf3d2c: A section of an `output` says where it is shown (`sections.<id>.renderings`, RFC 0068): sources on the page and not said aloud.
+
+### Patch Changes
+
+- 37040a0: A chart is added when the add is confirmed: the questions keep their answers, and leaving before the end leaves nothing installed (`<alta-setup adding>`, `chartConsent(id, { adding })`, `chart { id, adding }`).
+- 25e8d43: The password or key of a flow is kept for one space: another space is asked for its own, and the check `flow-secret` reads the secrets file every engine reads, never the environment of the server.
+- 7fbcb79: A flow has one owner: two installed charts never ship the same flow id in one space.
+- 37040a0: `connector.connect` takes `services: "send"` (sending mail from the Google account, asked apart from reading it), and the `account` check the scope `gmail_send`. A chart required for one answer brings the charts it requires itself with that answer only.
+- 7e55a06: An agent whose need asks for a strong model, the default, thinks with the model the machine is set on when it is one of the provider picked, and follows that setting. The Claude models of the tiers are Sonnet 5.6 and Opus 5.6.
+- 9671511: A check that fails may say `reason: "outdated"`: what is there works and an update is due. The guard brings it at once and never counts it as a breakdown.
+- a32f3e1: `chart.part-os`: an optional sign-in that runs on some of the chart's systems only is no longer a warning, since the chart already works without it. The fix of `chart.threads-outward` says what clears it: the outward tools go to an agent of the chart that answers no thread.
+- b376e19: The message of a chart's automation reaches the agent whole, up to 16000 characters (it was cut at 4000 without a word); `alta lint` refuses a longer one.
+
 ## 0.12.0
 
 ### Minor Changes
