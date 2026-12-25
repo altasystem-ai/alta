@@ -213,6 +213,10 @@ export function releaseTodos(r: TodoRelease): Todo[] {
     add(step, stop ?? (step?.startsWith("signin-") ? "SigninMissing" : o.reason), stop ? "person" : askedNeeds(chart, proofId), o.id);
   }
 
+  // A sign-in of the chart's own that is not done (RFC 0069).
+  for (const { o, at } of objects)
+    if (at!.kind === "connection" && o.reason === "SigninMissing") add(at!.local, "SigninMissing", "person", o.id);
+
   // 2. A difference: the part that creates the object, or the need of a connection with no provider.
   for (const { o, at } of objects) {
     if (o.sync !== "out-of-sync" || !SYNC_TODO.includes(String(o.reason))) continue;
