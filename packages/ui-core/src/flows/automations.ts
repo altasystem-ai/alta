@@ -11,6 +11,7 @@
 // Below the source: what a page needs to say a time (the shape of a `when`, the week of a day in the machine's zone,
 // the cells of a week). Pure: the words are the page's.
 import { callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
+import { cronNumbers } from "../../../../core/automations/cron";
 import { parseCron, times, type AutomationRow, type RunRow, type When } from "../../../../core/automations/automation";
 
 export type { AutomationRow, RunRow, When } from "../../../../core/automations/automation";
@@ -107,6 +108,47 @@ export function shapeOf(when: When): WhenShape {
   if (!NUM.test(f[1]!)) return { kind: "cron", cron: when.cron };
   const days = [...c.week].sort((a, b) => a - b);
   return { kind: "daily", hour: Number(f[1]), minute, ...(f[4] === "*" || days.length === 7 ? {} : { days }) };
+}
+/** An hour and a minute of the day. */
+type Clock = [hour: number, minute: number];
+/** What a cron expression says, ready for words: its days (each absent when it says any), then its times. */
+export interface CronShape {
+  /** Days of the week (0 Sunday … 6 Saturday), days of the month, months (1 to 12). With days of both kinds, either runs it. */
+  week?: number[]; dates?: number[]; months?: number[];
+  times:
+    | { kind: "at"; at: Clock[] }
+    | { kind: "everyM"; n: number; from?: Clock; to?: Clock; /** Only in these hours. */ hours?: number[] }
+    | { kind: "everyH"; n: number; from: Clock; to: Clock }
+    | { kind: "minutes"; minutes: number[]; hours?: number[] };
+}
+/** At most this many times of a day are listed one by one. */
+const LISTED = 4;
+/** The step of a list of at least three numbers as far apart from one another, else 0. */
+const stepOf = (xs: number[]): number => (xs.length > 2 && xs.every((x, i) => i === 0 || x - xs[i - 1]! === xs[1]! - xs[0]!) ? xs[1]! - xs[0]! : 0);
+/** The shape of a cron expression of five fields, or null when it cannot be read. */
+export function cronWordsOf(expr: string): CronShape | null {
+  const c = parseCron(cronNumbers(expr.trim().replace(/\s+/g, " ")));
+  if (!c) return null;
+  const sorted = (s: Set<number>) => [...s].sort((a, b) => a - b);
+  const M = sorted(c.minute), H = sorted(c.hour), allDay = H.length === 24;
+  const first: Clock = [H[0]!, M[0]!], last: Clock = [H[H.length - 1]!, M[M.length - 1]!];
+  const n = stepOf(M), whole = n > 0 && 60 % n === 0 && M.length === 60 / n;   // the same step from one hour to the next
+  const inARow = H.length === 1 || last[0] - first[0] === H.length - 1;
+  const hours = allDay ? {} : { hours: H };
+  const times: CronShape["times"] =
+    M.length * H.length <= LISTED ? { kind: "at", at: H.flatMap(h => M.map((m): Clock => [h, m])) }
+    : whole && allDay ? { kind: "everyM", n }
+    : n > 0 && (H.length === 1 || (whole && inARow)) ? { kind: "everyM", n, from: first, to: last }
+    : whole ? { kind: "everyM", n, hours: H }
+    : M.length === 1 && stepOf(H) ? { kind: "everyH", n: stepOf(H), from: first, to: last }
+    : M.length === 1 ? { kind: "at", at: H.map((h): Clock => [h, M[0]!]) }
+    : { kind: "minutes", minutes: M, ...hours };
+  return {
+    ...(c.week.size < 7 && !c.anyWeek ? { week: sorted(c.week) } : {}),
+    ...(c.day.size < 31 && !c.anyDay ? { dates: sorted(c.day) } : {}),
+    ...(c.month.size < 12 ? { months: sorted(c.month) } : {}),
+    times,
+  };
 }
 /** The `when` of a shape; a cron one is read in `tz` (the machine's zone). */
 export function whenOfShape(s: WhenShape, tz?: string): When {
