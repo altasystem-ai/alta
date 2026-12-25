@@ -1,10 +1,10 @@
 {
   "schema": "alta.chart/0.1",
   "id": "library-tools",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "changes": {
-    "en": "Learns from open-access books, web pages and talks, reads a web page whole, and keeps a book only when it is the one asked for.",
-    "fr": "Apprend à partir de livres en accès libre, de pages web et de conférences, lit une page web en entier, et ne garde un livre que si c'est celui demandé."
+    "en": "Learns from open-access books, web pages and talks, reads a web page whole, and keeps a book only when it is the one asked for. A file of the owner is found by its title alone.",
+    "fr": "Apprend à partir de livres en accès libre, de pages web et de conférences, lit une page web en entier, et ne garde un livre que si c'est celui demandé. Un fichier du propriétaire est trouvé par son seul titre."
   },
   "kind": "package",
   "title": {
