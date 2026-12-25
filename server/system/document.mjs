@@ -494,6 +494,15 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     // A channel as an account: every sign-in passes, its pairing included (RFC 0041 §6).
     signedIn: id => SI.accountSignedIn(id, signinReadings),
     toPair: id => SI.channelToPair(id, signinReadings),
+    // A channel no chart is bound to: the system chart carries its proof (withHeldChannels, core/charts/bindings.ts).
+    held: id => {
+      const proof = (system?.chart?.proofs?.alive ?? []).find(p => p.id === `need-${id}`);
+      if (!proof) return undefined;
+      const k = SP.guardKey(S.releaseScope(system.raw ?? system.chart, system.record), system.record.chart, proof.id);
+      const h = proofHealth(proof, entries[k], rows.get(k), atMs);
+      // Not read yet (the channel was just connected): its sign-ins hold, no health is said.
+      return !h.readAt ? undefined : { health: h.status, ...(h.reason ? { reason: h.reason } : {}) };
+    },
     // Each account's logins (RFC 0039 §1): the runtime's answer to `accounts`, in the owner's order.
     accounts: id => (logins?.[id] ? AC.accountsOf(logins[id], accountsFile, id, at) : undefined),
   });

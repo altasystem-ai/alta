@@ -17,6 +17,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { values } from "./config.mjs";
+import { stopped } from "../lib/channel-stop.mjs";
 import { installed as plugins } from "./plugins.mjs";
 
 const LABELS = { telegram: "Telegram", whatsapp: "WhatsApp", slack: "Slack", discord: "Discord" };
@@ -63,7 +64,8 @@ export default async ({ argv, env }) => {
       ...(id === "whatsapp" ? { linked: waLinked(env), running: waLinked(env), connected: waLinked(env) && env.FAKE_OPENCLAW_WA_DOWN !== "1", ...(waLinked(env) ? { self: { e164: env.FAKE_OPENCLAW_WA_SELF ?? "+15550100001", jid: null } } : {}) } : { running: true }),
       // --probe asks the service with the token. FAKE_OPENCLAW_TOKEN_BAD=1: a token well formed and false;
       // =net: the service is not reached (OpenClaw 2026.12.10: status null, the fetch error).
-      ...(id !== "whatsapp" && argv.includes("--probe") ? { probe: env.FAKE_OPENCLAW_TOKEN_BAD === "1" ? { ok: false, status: 401, error: "Unauthorized" } : env.FAKE_OPENCLAW_TOKEN_BAD === "net" ? { ok: false, status: null, error: "fetch failed" } : { ok: true, status: null, error: null } } : {}) }))]));
+      ...(id !== "whatsapp" && argv.includes("--probe") ? { probe: env.FAKE_OPENCLAW_TOKEN_BAD === "1" ? { ok: false, status: 401, error: "Unauthorized" } : env.FAKE_OPENCLAW_TOKEN_BAD === "net" ? { ok: false, status: null, error: "fetch failed" } : { ok: true, status: null, error: null } } : {}),
+      ...stopped(env, id) }))]));
     return { stdout: JSON.stringify({ channelOrder: ids, channelAccounts }) + "\n" };
   }
   if (!channel || !LABELS[channel]) return { code: 1, stderr: "fake openclaw: unknown channel\n" };

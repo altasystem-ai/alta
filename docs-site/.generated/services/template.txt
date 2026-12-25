@@ -29,7 +29,8 @@ proofs:
   model
   agent morning-brief
 repairs (policy auto, the default):
+  Fixed without asking, and reported:
+  - Reconnect Telegram
   Always asked:
   - Sign in to Claude again: a person must act.
-  - Reconnect Telegram: a person must act.
   - Pair Telegram again: a person must act.
