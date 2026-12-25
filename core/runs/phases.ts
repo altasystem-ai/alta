@@ -130,6 +130,9 @@ export const MODEL_PULL_PHASES: readonly TablePhase[] = [
   phase("verify", "Checking the download", "Vérification du téléchargement", 1),
 ];
 
+/** The `download` script of a module: its "downloading <what>: N%" lines. */
+export const MODULE_DOWNLOAD_PHASES: readonly TablePhase[] = [phase("download", "Downloading", "Téléchargement", 1)];
+
 /**
  * The runtime through its adapter (alta-runtime §3): its program installed or brought into range, then its service
  * started (the default runtime: the engine's R6, then R9; Hermes: its own installer, then its gateway).

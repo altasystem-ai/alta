@@ -1,4 +1,4 @@
-# RFC 0072: A program that comes from npm (`pkg.install`, kind `npm`), and the sign-in tool `plaud`
+# RFC 0073: A program that comes from npm (`pkg.install`, kind `npm`), and the sign-in tool `plaud`
 
 | | |
 |---|---|

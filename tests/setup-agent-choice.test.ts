@@ -3,16 +3,21 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
+import { hermesOpen } from "./helpers/hermes-open";
 import { sandboxEnv } from "./helpers/server";
 
+// Hermes is announced, not open yet: the server is run from a copy where it can be chosen.
 const FAKES = join(import.meta.dirname, "fakes", "hermes"), home = mkdtempSync(join(tmpdir(), "alta-agent-choice-"));
+const APP = hermesOpen(join(home, "app"));
 Object.assign(process.env, sandboxEnv(home, { ALTA_HERMES: join(FAKES, "hermes"), ALTA_HERMES_INSTALLER: join(FAKES, "install") }));
-const R = await import("../server/lib/releases.mjs" as any);
-const RT = await import("../server/runtimes/index.mjs" as any);
-const { release } = await import("../server/lib/charts.mjs" as any);
-const { connectionInputs } = await import("../server/system/document.mjs" as any);
-const { partItems, partWords } = await import("../server/exec/alta.mjs" as any);
+const from = (file: string) => import(/* @vite-ignore */ pathToFileURL(join(APP, file)).href);
+const R = await from("server/lib/releases.mjs");
+const RT = await from("server/runtimes/index.mjs");
+const { release } = await from("server/lib/charts.mjs");
+const { connectionInputs } = await from("server/system/document.mjs");
+const { partItems, partWords } = await from("server/exec/alta.mjs");
 const { PROVIDERS } = await import("../core/charts/needs");
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 

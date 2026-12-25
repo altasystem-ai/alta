@@ -39,4 +39,5 @@ The audio brief is asked for by two values: `audio-channel` (Telegram, WhatsApp,
 
 Needs the module remarkable (rmapi), ipad or email, where the briefs go, Chrome, claude (connectors). Optional tools: health-watch, people-digest,
 plaud (the official command, signed in: `plaud-recent.py` lists the recent recordings; when Plaud fails or has none, the
-brief says nothing of it and the reason is in `~/.local/share/briefing/hooks.log`). The sunrise line is part of this module (`sunrise.py`, value `sunrise-node`).
+brief says nothing of it and the reason is in `~/.local/share/briefing/hooks.log`). What a program answers goes in the inputs only when it
+succeeded; its complaints stay in `errors.log` beside them. The sunrise line is part of this module (`sunrise.py`, value `sunrise-node`).

@@ -1,4 +1,4 @@
-// Plaud's own command line as the standard declares it (RFC 0072): the package `plaud` of pkg.install, of kind `npm`
+// Plaud's own command line as the standard declares it (RFC 0073): the package `plaud` of pkg.install, of kind `npm`
 // (a pinned version from the npm registry), and the sign-in tool `plaud` of signin.cli (its own browser flow in a
 // Terminal window, `plaud logout` before another account). With the fakes only: a fake npm that links the fake plaud
 // into the test home, a fake `open` that plays the Terminal window. Nothing is installed and no account is reached.

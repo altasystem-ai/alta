@@ -40,7 +40,7 @@ const result = await locked(home, () => {
   for (const g of Array.isArray(proposal.entities) ? proposal.entities : []) {
     const keys = (Array.isArray(g?.names) ? g.names : []).map(norm).filter(k => byKey.has(k) && !taken.has(k));
     if (!keys.length) continue;
-    const into = typeof g.into === "string" && all[g.into] ? all[g.into] : undefined;
+    const into = typeof g.into === "string" && Object.hasOwn(all, g.into) ? all[g.into] : undefined;
     if (!into && (typeof g.title !== "string" || !g.title.trim() || !KINDS.includes(g.kind))) { wrong.push(`a group with no title or kind was left out: ${keys[0]}`); continue; }
     const e = into ?? (all[entityId(all, g.title)] = { id: entityId(all, g.title), kind: g.kind, title: line(g.title, 80), about: line(g.about, 240), names: [] });
     e.names = [...new Set([...e.names, ...keys, norm(e.title)])];

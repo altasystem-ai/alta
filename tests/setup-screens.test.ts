@@ -293,8 +293,7 @@ describe("a value made from another one, an option announced", () => {
   });
   it("an option that is `soon` is no answer", () => {
     expect(answerProblems(values, "agent", "openclaw")).toEqual([]);
-    expect(answerProblems(values, "agent", "hermes")).toEqual([]);
-    expect(answerProblems(values, "agent", "nanoclaw").length).toBeGreaterThan(0);
+    for (const x of ["hermes", "nanoclaw", "zeroclaw"]) expect(answerProblems(values, "agent", x).length, x).toBeGreaterThan(0);
   });
 });
 

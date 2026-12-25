@@ -78,20 +78,26 @@
   const lang = location.hash === "#fr" ? "fr" : location.hash === "#en" ? "en" : (D.language === "fr" ? "fr" : "en");
   document.documentElement.lang = lang;
   const W = {
-    en: { graph: "Graph", timeline: "Timeline", questions: "Questions", import: "Import", search: "Search the memory", play: "Replay", stop: "Stop", all: "to today",
+    en: { graph: "Graph", timeline: "Timeline", questions: "Questions", import: "Sources", search: "Search the memory", play: "Replay", stop: "Stop", all: "to today",
       idea: "Ideas", project: "Projects", person: "People", experience: "Experiences", book: "Books",
       one: { idea: "Idea", project: "Project", person: "Person", experience: "Experience", book: "Book" },
       today: "Today", evolution: "How it changed", path: "Its path", linked: "Linked to", moments: "moments", from: "from", to: "to", close: "Close",
       more: "earlier and later moments are in the page of the wiki", page: "Page", source: { chatgpt: "ChatGPT conversation", claude: "Claude conversation", audio: "Recording", video: "Video", photo: "Photo of a note", note: "Note" },
       noQuestions: "No question waits for an answer.", questionsLead: "These names are kept out of the pages until their question is answered, in the decisions of the workspace.",
-      sources: "sources kept", read: "sources read", pages: "pages", waiting: "questions waiting", updated: "Written on", empty: "The memory holds no page yet. The first import writes them.", nothing: "Nothing matches." },
-    fr: { graph: "Graphe", timeline: "Chronologie", questions: "Questions", import: "Import", search: "Chercher dans la mémoire", play: "Rejouer", stop: "Arrêter", all: "jusqu'à aujourd'hui",
+      sources: "sources kept", read: "sources read", pages: "pages", waiting: "questions waiting", updated: "Written on", empty: "The memory holds no page yet. The first import writes them.", nothing: "Nothing matches.",
+      followed: "Followed hour by hour", followLead: "What is new in these sources enters the memory by itself. The flow “Follow the sources of the memory” chooses them.", noFollow: "No source is followed yet: the flow “Follow the sources of the memory” starts it. Until then, the memory grows with each import of a folder.",
+      follow: { plaud: "Recordings of the Plaud account", "claude-code": "Sessions of Claude Code on this machine", inbox: "The inbox folder of the memory" },
+      on: "followed", off: "not followed", looked: "last look", arrived: "last arrival", never: "nothing arrived yet", taken: "taken", wait: "waiting", imported: "In the memory" },
+    fr: { graph: "Graphe", timeline: "Chronologie", questions: "Questions", import: "Sources", search: "Chercher dans la mémoire", play: "Rejouer", stop: "Arrêter", all: "jusqu'à aujourd'hui",
       idea: "Idées", project: "Projets", person: "Personnes", experience: "Expériences", book: "Livres",
       one: { idea: "Idée", project: "Projet", person: "Personne", experience: "Expérience", book: "Livre" },
       today: "Aujourd'hui", evolution: "Son évolution", path: "Son cheminement", linked: "En lien avec", moments: "moments", from: "du", to: "au", close: "Fermer",
       more: "les autres moments sont dans la page du wiki", page: "Page", source: { chatgpt: "Conversation ChatGPT", claude: "Conversation Claude", audio: "Enregistrement", video: "Vidéo", photo: "Photo d'une note", note: "Note" },
       noQuestions: "Aucune question n'attend de réponse.", questionsLead: "Ces noms restent hors des pages tant que leur question n'a pas de réponse, dans les décisions de l'espace de travail.",
-      sources: "sources gardées", read: "sources lues", pages: "pages", waiting: "questions en attente", updated: "Écrit le", empty: "La mémoire n'a pas encore de page. Le premier import les écrit.", nothing: "Rien ne correspond." },
+      sources: "sources gardées", read: "sources lues", pages: "pages", waiting: "questions en attente", updated: "Écrit le", empty: "La mémoire n'a pas encore de page. Le premier import les écrit.", nothing: "Rien ne correspond.",
+      followed: "Suivi heure par heure", followLead: "Ce qui est nouveau dans ces sources entre seul dans la mémoire. Le flow « Suivre les sources de la mémoire » les choisit.", noFollow: "Aucune source n'est encore suivie : le flow « Suivre les sources de la mémoire » le lance. D'ici là, la mémoire grandit à chaque import d'un dossier.",
+      follow: { plaud: "Enregistrements du compte Plaud", "claude-code": "Sessions de Claude Code sur cette machine", inbox: "Le dossier inbox de la mémoire" },
+      on: "suivi", off: "non suivi", looked: "dernier passage", arrived: "dernière arrivée", never: "rien d'arrivé pour l'instant", taken: "pris", wait: "en attente", imported: "Dans la mémoire" },
   }[lang];
   const KINDS = ["idea", "project", "person", "experience", "book"];
   const COLOR = { idea: "#7aa8ff", project: "#3fe0b0", person: "#ffb45e", experience: "#d58bff", book: "#ff7f9c" };
@@ -206,7 +212,7 @@
       ctx.fillStyle = "#eef0fa"; ctx.fillText(n.title, n.sx, n.sy + n.hit + 12);
     }
     ctx.globalAlpha = 1;
-    if (state.playing && performance.now() > state.playing) { if (state.until >= days.length - 1) stopPlay(); else { setUntil(state.until + Math.max(1, Math.round(days.length / 140))); state.playing = performance.now() + 90; } }
+    if (state.playing && performance.now() > state.playing) { if (state.until >= days.length - 1) stopPlay(); else { setUntil(state.until + Math.max(1, Math.round(days.length / 140))); state.playing = performance.now() + Math.max(90, Math.min(700, 9000 / days.length)); } }
     if (!still || heat > .02 || dragging || state.picked || state.playing) requestAnimationFrame(draw); else idle = true;
   }
   let idle = false;
@@ -301,7 +307,13 @@
       box.append(el("p", { class: "meta", text: qs.length ? W.questionsLead : W.noQuestions }));
       for (const q of qs) box.append(el("div", { class: "question" }, el("b", { text: q[0] }), el("div", { class: "meta", text: q[1] || "" })));
     } else {
-      const c = D.counts || {};
+      const c = D.counts || {}, f = D.follow || [];
+      box.append(el("h2", { text: W.followed }), el("p", { class: "meta", text: f.length ? W.followLead : W.noFollow }));
+      for (const [id, on, looked, arrived, taken, wait, problem] of f) {
+        const facts = [on ? W.on : W.off, looked && `${W.looked} ${stamp(looked)}`, on && (arrived ? `${W.arrived} ${stamp(arrived)}` : W.never), taken ? `${taken} ${W.taken}` : "", wait ? `${wait} ${W.wait}` : ""].filter(Boolean).join(" · ");
+        box.append(el("div", { class: "question" }, el("b", {}, el("span", { class: "dot", style: `color:${on ? "#5eead4" : "#6b7280"}` }), ` ${W.follow[id] || id}`), el("div", { class: "meta", text: facts }), problem ? el("div", { class: "meta", style: "color:#fca5a5", text: problem }) : ""));
+      }
+      box.append(el("h2", { text: W.imported }));
       box.append(el("div", { class: "stat" }, ...[[c.sources, W.sources], [c.read, W.read], [c.pages, W.pages], [c.questions, W.waiting]].map(([n, t]) => el("div", {}, el("b", { text: String(n ?? 0) }), t))));
       box.append(el("div", { class: "stat" }, ...Object.entries(c.kinds || {}).map(([k, n]) => el("div", {}, el("b", { text: String(n) }), W.source[k] || k))));
       if (D.at) box.append(el("p", { class: "meta", text: `${W.updated} ${stamp(D.at)}` }));
