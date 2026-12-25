@@ -99,7 +99,7 @@ the agent is not: that takes a stronger model. The three charts written again we
 
 What the engine would have to learn, seen by the prototype:
 
-- keeping an agent to the tools named of an MCP server (today it gives them all);
+- keeping an agent to the tools named of an MCP server (done on the branch `charts-to-plugins`, with the same rule as the core);
 - a check that counts from the run that was due (today: "ran in the last N hours", blind to nights and weekends);
 - keeping the file tools in the agent's folder.
 
@@ -109,6 +109,9 @@ What the engine would have to learn, seen by the prototype:
 2. Do sign-ins to an account stay out of the core? A chart then reaches an account through an MCP server only.
 3. Should a need take a `when`? Today a channel wanted only after a "yes" is an optional need.
 4. Does `agent.send` belong in the core? On Hermes it goes through Alta's own server, not through Hermes.
+
+5. The branch `charts-to-plugins` adds `names` and `share` to a plugin of a chart. `share` is about spaces and goes with the
+   engine's extension; does `names` (another name for a skill or a server) belong in the core?
 
 ## Changes during comment
 
