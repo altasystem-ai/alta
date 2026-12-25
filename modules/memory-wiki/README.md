@@ -72,6 +72,20 @@ the agent `reviewer` and the flow `review-claims`, started by a person:
   added with `found: "review"`. `confirmed` and `refuted` stay the owner's words.
 - Coded and tried on the fakes; not yet played on a real machine.
 
+## The owner's word, and the measure
+
+The flow `check-claims`, started by a person, shows a few claims (10, 20 or 40) with their quote and the one they are
+attributed to: first what is kept as the owner's own decisions, commitments and preferences, then what a second
+reading disputed, then a fair sample of the rest.
+
+- A claim kept is `confirmed`, a claim left is `refuted`. Only this flow writes these two words, and no later reading
+  changes them. A claim settled is not shown again.
+- Each answer is a measured point. `state/measure.json` (`memory-wiki.measure/1`) counts, of the claims the owner
+  settled, how many were right (`asked`, `right`): for all, for the owner's decisions (`owner`), by what the second
+  reading had said (`agreed`, `disputed`, `unreviewed`), and by basis (`said`, `interpreted`).
+- The measure holds counts only, never a claim's words.
+- Coded and tried on the fakes; not yet played on a real machine.
+
 ## What is read in a day
 
 Reading uses the model of the agents. The import takes a choice, `daily` (about 6, 20, 60, 100 or 200 hours of
