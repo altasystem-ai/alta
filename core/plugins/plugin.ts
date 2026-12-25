@@ -80,7 +80,7 @@ const TEXTS = ["version", "description", "homepage", "repository", "license"] as
 const TEXTS_11 = ["displayName", "privacyPolicyUrl", "termsOfServiceUrl"] as const;
 
 /** What a skill may hold and stay a skill of text: what an agent reads or looks at. Anything else counts as a program. */
-const READ_ONLY = /\.(md|markdown|mdx|txt|rst|json|jsonl|ya?ml|toml|csv|tsv|xml|html?|css|svg|tmpl|j2|pdf|png|jpe?g|gif|webp|ttf|otf|woff2?)$/i;
+const READ_ONLY = /\.(md|markdown|mdx|txt|rst|json|jsonl|ya?ml|toml|csv|tsv|xml|html?|css|svg|tmpl|j2|pdf|png|jpe?g|gif|webp|ttf|otf|woff2?|drawio|sig|asc)$/i;
 const READ_ONLY_NAMES = /^(LICEN[CS]E|NOTICE|README|CHANGELOG|AUTHORS|COPYING|\.gitignore|\.gitkeep)$/i;
 /** Could a program run this file? By its name, and by a first line that names an interpreter. */
 export const isProgram = (e: PluginEntry): boolean => {
@@ -145,7 +145,7 @@ function readServer(id: string, s: unknown, spec: PluginSpec, at: Map<string, Pl
 }
 
 /** Folders and files of the plugins of one program only: named so that nobody expects them to be used. */
-const NATIVE = [".claude-plugin", ".codex-plugin", ".cursor-plugin", "openclaw.plugin.json", "plugin.yaml", "plugin.yml", ".mcp.json", "agents", "commands", "hooks"];
+const NATIVE = /^(\.[a-z]+-plugin|[a-z]+\.plugin\.json|plugin\.ya?ml|\.mcp\.json|agents|commands|hooks)$/;
 
 /** The plugin of a folder. `ok: false`: the folder is not a plugin Alta can read, and why. */
 export function readPlugin(entries: PluginEntry[]): PluginRead {
@@ -227,7 +227,7 @@ export function readPlugin(entries: PluginEntry[]): PluginRead {
   const roots = new Set(entries.map(e => e.path.split("/")[0]));
   const spaces = new Set([...Object.keys(ext), ...[...roots].filter(r => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(r) && at.get(r)?.kind === "dir")]);
   for (const ns of spaces) if (ns !== PLUGIN_NAMESPACE) leave("extension", ns, "ignored", `What it says to ${q(ns)} is for another program.`, `Ce qu'il dit à ${q(ns)} est pour un autre logiciel.`);
-  for (const n of NATIVE) if (roots.has(n)) leave("other", n, "ignored", `${n} is not part of the open format: it is not used.`, `${n} ne fait pas partie du format ouvert : ce n'est pas utilisé.`);
+  for (const n of [...roots].sort()) if (NATIVE.test(n)) leave("other", n, "ignored", `${n} is not part of the open format: it is not used.`, `${n} ne fait pas partie du format ouvert : ce n'est pas utilisé.`);
 
   const has = (k: string) => (typeof m[k] === "string" && texts.includes(k) ? { [k]: m[k] as string } : {});
   const icon = at.get(PLUGIN_ICON);
