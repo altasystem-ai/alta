@@ -1,7 +1,7 @@
 // The words of the pages of automations (AutomationsPage.tsx and its parts), in English and French with the same
 // keys, nobody addressed (see ../spaces/words.ts), and how a time is said: when an automation runs, an instant in the
 // machine's zone, how long a run took. desktop/tests/automations.test.ts checks them.
-import { isWeekdays, dayIn, dayPlus, shapeOf, type When } from "@altasystem/ui-core";
+import { cronWordsOf, isWeekdays, dayIn, dayPlus, shapeOf, type CronShape, type When } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import { wordsOf } from "../spaces/words";
 
@@ -59,6 +59,21 @@ const EN = {
   "when.everyD": "Every {n} days",
   "when.once": "Once, {date}",
   "when.cron": "Schedule {cron}",
+  "cron.all": "{days}, {times}",
+  "cron.everyDay": "Every day",
+  "cron.weekdays": "Weekdays",
+  "cron.dates": "Day {days} of every month",
+  "cron.either": "{dates} and {week}",
+  "cron.months": "{days} ({months})",
+  "cron.at": "at {times}",
+  "cron.stepM": "every {n} min",
+  "cron.stepM1": "every minute",
+  "cron.stepH": "every {n} h",
+  "cron.stepH1": "every hour",
+  "cron.span": "{every} from {from} to {to}",
+  "cron.everyMAt": "{every} in the hours of {hours}",
+  "cron.minutes": "at minutes {minutes} of every hour",
+  "cron.minutesAt": "at minutes {minutes} in the hours of {hours}",
   "when.unknown": "Time not known",
   "day.today": "Today",
   "day.tomorrow": "Tomorrow",
@@ -195,6 +210,21 @@ const FR: Record<keyof typeof EN, string> = {
   "when.everyD": "Tous les {n} jours",
   "when.once": "Une fois, {date}",
   "when.cron": "Horaire {cron}",
+  "cron.all": "{days}, {times}",
+  "cron.everyDay": "Chaque jour",
+  "cron.weekdays": "En semaine",
+  "cron.dates": "Le {days} de chaque mois",
+  "cron.either": "{dates} et {week}",
+  "cron.months": "{days} ({months})",
+  "cron.at": "à {times}",
+  "cron.stepM": "toutes les {n} min",
+  "cron.stepM1": "chaque minute",
+  "cron.stepH": "toutes les {n} h",
+  "cron.stepH1": "chaque heure",
+  "cron.span": "{every} de {from} à {to}",
+  "cron.everyMAt": "{every} dans les heures de {hours}",
+  "cron.minutes": "aux minutes {minutes} de chaque heure",
+  "cron.minutesAt": "aux minutes {minutes} dans les heures de {hours}",
   "when.unknown": "Horaire inconnu",
   "day.today": "Aujourd'hui",
   "day.tomorrow": "Demain",
@@ -325,7 +355,24 @@ function shapeWords(when: When, lang: Lang, zone?: string): string {
   if (s.kind === "monthly") return t(lang, "when.monthly", { day: s.day, time: clockOf(s.hour, s.minute, lang) });
   if (s.kind === "every") return t(lang, s.unit === "m" ? "when.everyM" : s.unit === "h" ? "when.everyH" : "when.everyD", { n: s.n });
   if (s.kind === "once") return t(lang, "when.once", { date: momentWords(s.at, Date.now(), lang, zone) });
-  return t(lang, "when.cron", { cron: s.cron });
+  const c = cronWordsOf(s.cron);
+  return c ? cronWords(c, lang) : t(lang, "when.cron", { cron: s.cron });
+}
+
+/** Any other cron expression, in words: the days, then the times (`Every day, every 5 min from 9:30 PM to 9:55 PM`). */
+function cronWords(c: CronShape, lang: Lang): string {
+  const list = (xs: string[]) => new Intl.ListFormat(lang, { type: "conjunction", style: "long" }).format(xs);
+  const clocks = (xs: [number, number][]) => list(xs.map(([h, m]) => clockOf(h, m, lang)));
+  const week = c.week && (isWeekdays(c.week) ? t(lang, "cron.weekdays") : capital(list([...c.week].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => dayName(d, lang)))));
+  const dates = c.dates && t(lang, "cron.dates", { days: list(c.dates.map(String)) });
+  let days = dates && week ? t(lang, "cron.either", { dates, week: lang === "fr" ? week.charAt(0).toLowerCase() + week.slice(1) : week }) : dates || week || t(lang, "cron.everyDay");
+  if (c.months) days = t(lang, "cron.months", { days, months: list(c.months.map(m => new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, m - 1, 1))))) });
+  const x = c.times, hours = "hours" in x && x.hours ? clocks(x.hours.map(h => [h, 0])) : "";
+  const every = "n" in x ? t(lang, x.kind === "everyH" ? (x.n === 1 ? "cron.stepH1" : "cron.stepH") : x.n === 1 ? "cron.stepM1" : "cron.stepM", { n: x.n }) : "";
+  const times = x.kind === "at" ? t(lang, "cron.at", { times: clocks(x.at) })
+    : x.kind !== "minutes" ? (x.from && x.to ? t(lang, "cron.span", { every, from: clockOf(...x.from, lang), to: clockOf(...x.to, lang) }) : hours ? t(lang, "cron.everyMAt", { every, hours }) : every)
+    : t(lang, hours ? "cron.minutesAt" : "cron.minutes", { minutes: list(x.minutes.map(String)), hours });
+  return t(lang, "cron.all", { days, times });
 }
 
 /** A day (`YYYY-MM-DD`) in words: `Mon, Dec 21`. */

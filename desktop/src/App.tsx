@@ -159,7 +159,7 @@ export function App({ session }: { session: Session }) {
         {first ? null : waits ? <main className="main" aria-busy="true" />
           : page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
           : page === "system" ? <SystemFrame session={session} lang={lang} setLang={setLang} route={systemRoute} system={system} source={systemSource} reload={reloadSystem} go={go} rest={rest} />
-          : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} />
+          : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} reload={reloadSystem} />
           : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} spaces={system.state === "ready" ? Object.fromEntries((system.doc.spaces ?? []).map(x => [x.id, x.title])) : undefined} />
           : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} system={system} reload={reloadSystem} />
           : page === "home" && (setUp || !decided) ? <HomePage lang={lang} sessions={sessionsSource} spaces={spacesSource} system={system} space={space} rows={sessionRows} queue={queue} />

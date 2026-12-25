@@ -14,7 +14,6 @@ import { readSave } from "../save.mjs";
 import { engine } from "../runs/index.mjs";
 import { NEEDS } from "../exec/alta.mjs";
 import { partTag } from "../charts/conditions.mjs";
-import { refreshSoon } from "../system/refresh.mjs";
 import { startRemoval } from "../charts/removal.mjs";
 import { installedChart } from "../lib/charts.mjs";
 import { consent, isAdding } from "../lib/releases.mjs";
@@ -119,7 +118,7 @@ export default [
       return engine.run(b?.planId, {
         agree: b?.agree, executor: b?.executor, secrets: b?.secrets, way: b?.way,
         // Only once the engine takes the agreement: a plan expired or refused begins no removal.
-        ...(removal ? { agreed: async () => { await startRemoval(removal.id, removal.space); removals.delete(b.planId); refreshSoon(); } } : {}),
+        ...(removal ? { agreed: async () => { await startRemoval(removal.id, removal.space); removals.delete(b.planId); } } : {}),
       });
     }, "agreement"),
   },
