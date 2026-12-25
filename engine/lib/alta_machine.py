@@ -27,7 +27,6 @@ import os
 import re
 import select
 import shutil
-import socket
 import signal
 import subprocess
 import sys
@@ -37,6 +36,7 @@ import time
 import unicodedata
 
 import alta_platform as P
+import alta_brain_server as BS
 import alta_ollama as OL
 import alta_runtime as RT
 
@@ -1869,20 +1869,11 @@ def r13_onepassword(m):
 
 # ------------------------------------------------------------------ the machine phase inside plan / apply / check
 def memory_answers(m):
-    """The memory's server takes a connection on 127.0.0.1:3131, waited for (ALTA_GBRAIN_WAIT seconds, 60): loaded is not
-    enough, a server that stops as it starts is loaded too. False after a FAIL. A container runs it later."""
-    if getattr(P, "CONTAINER", False):
+    """The memory's server answers, waited for. False after a FAIL."""
+    if BS.wait(say=m.out.say):
         return True
-    end = time.time() + float(env("ALTA_GBRAIN_WAIT", "60") or 60)
-    while True:
-        try:
-            socket.create_connection(("127.0.0.1", 3131), timeout=3).close()
-            return True
-        except OSError:
-            if time.time() >= end:
-                m.out.fail("the memory's server does not answer on 127.0.0.1:3131: run this step again")
-                return False
-            time.sleep(1)
+    m.out.fail(BS.NO_ANSWER)
+    return False
 
 
 def g1_memory_gateway(m):
