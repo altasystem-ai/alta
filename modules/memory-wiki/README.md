@@ -112,13 +112,15 @@ most a subject, within a quarter of what a day may read. A source is marked once
 - The import reads them after everything that was never read, with the subjects named to the reader (`focus`).
 - What was kept of the source stays, and only what the reading says of these subjects is added: a mention that names
   one of them, a claim the reader marks as about one of them (`about`), kept with `found: "reread"`. A claim that says
-  a kept one again (the same sentence, or quoted words inside a quote already kept or holding one) is left out. A claim
-  kept before is never changed, with what a second reading and the owner said of it.
+  a kept one again (the same sentence, or quoted words inside a quote already kept or holding one) is left out, and so
+  is a claim with no quote found in the source; the reader is given the claims already kept (`kept`) and asked not to
+  say them again. A claim kept before is never changed, with what a second reading and the owner said of it.
 - A second reading takes such a source again for the added claims only.
 - A source that was itself read again does not make a subject move: one look does not start the next.
 - Played with a real model on a trial memory (0.6.4): the sources chosen were the right ones and nothing kept was
-  lost, but 7 additions in 10 said again what was kept; 0.6.5 keeps the reading to the subjects. That version is coded
-  and tried on the fakes.
+  lost, but 7 additions in 10 said again what was kept. With 0.6.5, which keeps the reading to the subjects, the same
+  trial added 19 claims in place of 96, 8 of them still said again. 0.6.7 (no claim without a quote, the kept claims
+  shown to the reader) is coded and tried on the fakes.
 
 ## What is read in a day
 

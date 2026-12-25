@@ -7,6 +7,8 @@ What is given, in the folder `lots`:
   What it says of anything else is already kept: read it whole, and say only what it says of these subjects, by any
   name. Its `summary` is one sentence, its `mentions` name only these subjects (the title of `focus`, exactly), and
   each of its `claims` is about one of them and carries `about`: that title. A claim about anything else is left out.
+  `kept` lists the claims already kept of this source: a claim that says one of them again, in the same words or in
+  others, with the same quote or another, is left out. Each claim given carries a `quote`; one with no quote is not kept.
   Say only what the source says: a subject it does not speak of gets nothing, and the lists may be empty.
 - `<lot id>/<file>`: the source itself. A conversation, a note or a transcript is a text; a source of kind `photo` is a
   picture of a handwritten or printed note.

@@ -5,7 +5,7 @@
 // a run: the other sources wait for the next one.
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { budget, done, entities, extOf, folder, memoryHome, momentsOf, partsOf, readJsonOr, run, sources, step, tool, writeJson, writeText } from "./lib.mjs";
+import { budget, claims, done, entities, extOf, folder, memoryHome, momentsOf, partsOf, readJsonOr, run, sources, step, tool, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.lots);
@@ -33,7 +33,7 @@ for (const s of texts) {
     const body = many ? `[Part ${i + 1} of ${parts.length} of this source; the other parts are read on their own.]\n\n${text}` : text;
     if (lot && (lot.sources.length >= MAX_SOURCES || lot.chars + body.length > MAX_CHARS)) close();
     lot ??= { sources: [], chars: 0, files: [] };
-    lot.sources.push({ id, kind: s.kind, title: many ? `${s.title} (${i + 1}/${parts.length})` : s.title, date: s.created, dated: s.dated, file: `${id}.md`, ...(many ? { of: s.id, part: i + 1, parts: parts.length } : {}), ...(s.reread?.for?.length ? { focus: s.reread.for } : {}) });
+    lot.sources.push({ id, kind: s.kind, title: many ? `${s.title} (${i + 1}/${parts.length})` : s.title, date: s.created, dated: s.dated, file: `${id}.md`, ...(many ? { of: s.id, part: i + 1, parts: parts.length } : {}), ...(s.reread?.for?.length ? { focus: s.reread.for, kept: claims(home, s.id).map(c => c.text) } : {}) });
     lot.files.push([`${id}.md`, body]);
     lot.chars += body.length;
   });

@@ -66,7 +66,9 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
       mentions, at: now() });
     // The claims of the reading, each with its origin as the scripts could check it (memory-wiki.claim/1).
     const reader = { model: parts[0].model || "unknown", brief: BRIEF_VERSION };
-    const found = keptClaims(id, turns, said.claims, reader);
+    // Of a source read again, a claim is added only with words of the source: one with no quote found says again, in
+    // other words, what was understood before.
+    const found = keptClaims(id, turns, said.claims, reader).filter(c => !before || c.quote);
     const kept0 = before ? readJsonOr(join(home, "state/claims", `${id}.json`), undefined) : undefined;
     // Read again: every claim kept stays as it is, with what a second reading and the owner said of it; what is new
     // about the subjects is added, never what says a kept claim again.
