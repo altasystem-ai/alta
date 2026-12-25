@@ -1699,6 +1699,7 @@ output?: {
     ask?:      string                                what to write there, for the model, in English
     max?:      1..30                                 the most items (default 8)
     maxChars?: 20..6000                              the most characters (default 1200), for text and callout
+    renderings?: a list among `renderings`           where it is shown; absent: everywhere (RFC 0068)
   } }
   editions: { <id>: {                                1 to 8: morning, evening
     title:       Text

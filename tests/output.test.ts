@@ -30,6 +30,7 @@ describe("output", () => {
     ["output.sections.reads.maxChars", o => { o.sections.reads.maxChars = 100; }],
     ["output.sections.idea.max", o => { o.sections.idea.max = 2; }],
     ["output.sections.idea.template", o => { o.sections.idea.template = "<b>"; }],
+    ["output.sections.idea.renderings", o => { o.sections.idea.renderings = ["speech"]; }],
     ["output.sections.Big", o => { o.sections.Big = o.sections.idea; }],
     ["output.editions.daily.sections", o => { o.editions.daily.sections.push("weather"); }],
     ["output.editions.daily.required", o => { o.editions.daily.required = ["weather"]; }],

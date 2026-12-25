@@ -76,6 +76,8 @@ interface OutputSection {
   max?: number;
   /** The most characters (1200), for a type that holds one text. */
   maxChars?: number;
+  /** Where the section is shown. Absent: every rendering of the edition. */
+  renderings?: Rendering[];
 }
 ```
 

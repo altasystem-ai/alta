@@ -312,6 +312,8 @@ def start(c, name):
         if s["script"]:
             continue
         limit = f"{s['max']} items at most" if s["max"] else f"{s['maxChars']} characters at most"
+        if "speech" in e["renderings"] and "speech" not in s["renderings"]:
+            limit += ", not said aloud: no `say`"
         print(f"  \"{s['id']}\" ({s['title']}): {(s['ask'].rstrip('.') + '. ') if s['ask'] else ''}{limit}. {O.SHAPES[s['type']]}")
     ready = [s["title"] for s in e["sections"] if s["script"]]
     if ready:

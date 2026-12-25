@@ -26,6 +26,8 @@ export interface OutputSection {
   max?: number;
   /** The most characters (1200), for a type that holds one text. */
   maxChars?: number;
+  /** Where the section is shown. Absent: every rendering of the edition. */
+  renderings?: Rendering[];
 }
 export interface OutputEdition {
   title: T2;
@@ -54,7 +56,7 @@ export interface Output {
 export const OUTPUT_KEYS = {
   output: ["$comment", "renderings", "page", "sections", "editions", "cut", "custom", "renamed"],
   outputPage: ["size", "maxPages", "theme", "density"],
-  outputSection: ["$comment", "type", "title", "ask", "max", "maxChars"],
+  outputSection: ["$comment", "type", "title", "ask", "max", "maxChars", "renderings"],
   outputEdition: ["$comment", "title", "sections", "required", "renderings"],
   outputCustom: ["max", "types", "maxItems"],
 } as const;
@@ -114,7 +116,7 @@ export function outputProblems(c: { kind?: unknown; output?: unknown; automation
   for (const [id, s] of Object.entries(sections)) {
     const at = `output.sections.${id}`;
     if (!OUTPUT_ID.test(id)) say(at, "an id is small letters, digits and dashes, 32 at most");
-    if (!isObj(s)) { say(at, "{ type, title, ask?, max?, maxChars? }"); continue; }
+    if (!isObj(s)) { say(at, "{ type, title, ask?, max?, maxChars?, renderings? }"); continue; }
     known(s, OUTPUT_KEYS.outputSection, at);
     if (!(BLOCK_TYPES as readonly unknown[]).includes(s.type)) { say(`${at}.type`, `one of ${BLOCK_TYPES.join(", ")}`); continue; }
     if (!isText(s.title)) say(`${at}.title`, "{ en, fr }, 60 characters at most");
@@ -122,6 +124,7 @@ export function outputProblems(c: { kind?: unknown; output?: unknown; automation
     const one = ONE_TEXT.includes(s.type as string);
     if (s.max !== undefined && (one || !whole(s.max, 1, OUTPUT_LIMITS.items))) say(`${at}.max`, one ? `a section of type ${s.type} has no items: give \`maxChars\`` : `1 to ${OUTPUT_LIMITS.items} items`);
     if (s.maxChars !== undefined && (!one || !whole(s.maxChars, 20, OUTPUT_LIMITS.chars))) say(`${at}.maxChars`, one ? `20 to ${OUTPUT_LIMITS.chars} characters` : `a section of type ${s.type} holds items: give \`max\``);
+    if (s.renderings !== undefined && !listOf(s.renderings, renderings)) say(`${at}.renderings`, "a list among `output.renderings`");
   }
 
   const editions = isObj(o.editions) ? o.editions : {}, names = Object.keys(editions);

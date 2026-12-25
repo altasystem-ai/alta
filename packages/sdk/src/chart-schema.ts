@@ -298,6 +298,7 @@ export const CHART_ROOT: Schema = {
         ask: d("What to write there, for the model, in English.", str({ minLength: 1, maxLength: OUTPUT_LIMITS.ask })),
         max: d("The most items (default 8), for a type that holds items.", { type: "integer", minimum: 1, maximum: OUTPUT_LIMITS.items }),
         maxChars: d("The most characters (default 1200), for `text` and `callout`.", { type: "integer", minimum: 20, maximum: OUTPUT_LIMITS.chars }),
+        renderings: d("Where it is shown (absent: everywhere): sources on the page and not said aloud, `[\"page\", \"message\"]`.", arr({ enum: [...RENDERINGS] }, { minItems: 1, uniqueItems: true })),
       }, ["type", "title"]) }),
       editions: d(`The versions it makes, 1 to ${OUTPUT_LIMITS.editions}, by id (\`morning\`, \`evening\`).`, { type: "object", propertyNames: { pattern: OUTPUT_ID.source }, minProperties: 1, maxProperties: OUTPUT_LIMITS.editions, additionalProperties: obj({
         title: text("Its title"),

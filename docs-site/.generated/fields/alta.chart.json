@@ -3007,6 +3007,20 @@
      "bounds": "20 to 6000"
     },
     {
+     "name": "output.sections.<id>.renderings",
+     "anchor": "chart-output-sections-renderings",
+     "depth": 2,
+     "type": "enum[]",
+     "required": false,
+     "description": "Where it is shown (absent: everywhere): sources on the page and not said aloud, `[\"page\", \"message\"]`.",
+     "values": [
+      "page",
+      "message",
+      "speech"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
      "name": "output.editions",
      "anchor": "chart-output-editions",
      "depth": 1,
