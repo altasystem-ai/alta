@@ -5,7 +5,7 @@
 import { cpSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { core } from "../../../server/lib/core.mjs";
-import { bilingual, cronGap, MARKS, minutesOf, needKind, TOOLS } from "./reader.mjs";
+import { bilingual, choiceOf, cronGap, MARKS, minutesOf, needKind, TOOLS } from "./reader.mjs";
 
 const { EXECUTORS } = await core("runs/executors.ts");
 const { repairKind } = await core("charts/repairs.ts");
@@ -58,9 +58,16 @@ function render(text, read, answers, language = "en") {
     if (MARKS.includes(m)) return m === "owner" ? "{{owner_display}}" : `{{${m}}}`;
     const id = m.slice("answers.".length), v = answers[id], q = read.questions[id];
     if (v === undefined) return "";
-    return q.type === "choice" ? bilingual(q.choices[v])[language] ?? String(v) : q.type === "boolean" ? (v ? "yes" : "no") : String(v);
+    return q.type === "choice" ? bilingual(choiceOf(q.choices[v]).label)[language] ?? String(v) : q.type === "boolean" ? (v ? "yes" : "no") : String(v);
   });
 }
+
+/** The choices as today's format writes them: the default is the one recommended; `soon`, announced and not yet there. */
+const choicesOf = (q, soon = {}) => [
+  ...Object.entries(q.choices).map(([id, c]) => { const { label, hint } = choiceOf(c); return { id, label: bilingual(label), ...(hint ? { hint: bilingual(hint) } : {}), ...(q.default === id ? { recommended: true } : {}) }; }),
+  ...Object.entries(soon).map(([id, label]) => ({ id, label: bilingual(label), soon: true })),
+];
+const rulesOf = ({ soon: _, ...rules } = {}) => rules;
 
 /** `{ chart, files }`: chart.json of today's format, and the texts it names. `answers`: put in the texts. */
 export function expand(read, { answers = {}, language } = {}) {
@@ -111,7 +118,7 @@ export function expand(read, { answers = {}, language } = {}) {
 
   const needs = Object.fromEntries(Object.entries(read.needs).map(([id, n]) => [needId(id), { ...(id in KIND ? {} : { kind: KIND[needKind(id)] }), ...(n.why ? { why: bilingual(n.why) } : {}), ...(n.features ? { features: n.features } : {}), ...(n.strength ? { tier: n.strength } : {}), ...(n.optional ? { optional: true } : {}) }]));
   for (const id of Object.keys(needs)) if (needs[id].kind === undefined || needs[id].kind === "channel") { if (needs[id].optional !== true && id.startsWith("channel")) ready.push({ type: "need", id }); }
-  const values = Object.fromEntries(Object.entries(read.questions).map(([k, q]) => [k, { kind: q.type, label: bilingual(q.ask), ...(q.hint ? { hint: bilingual(q.hint) } : {}), ...(q.choices ? { choices: Object.entries(q.choices).map(([id, l]) => ({ id, label: bilingual(l) })) } : {}), ...(answers[k] ?? q.default) !== undefined ? { default: answers[k] ?? q.default } : {}, ...(q.optional ? { required: false } : {}), ...cond(q.when), ...own.values?.[k] }]));
+  const values = Object.fromEntries(Object.entries(read.questions).map(([k, q]) => [k, { kind: q.type, label: bilingual(q.ask), ...(q.hint ? { hint: bilingual(q.hint) } : {}), ...(q.choices ? { choices: choicesOf(q, own.values?.[k]?.soon) } : {}), ...(answers[k] ?? q.default) !== undefined ? { default: answers[k] ?? q.default } : {}, ...(q.optional ? { required: false } : {}), ...cond(q.when), ...rulesOf(own.values?.[k]) }]));
   const pluginsOut = Object.fromEntries(plugins.map(p => { const d = c.plugins?.[p] ?? {}; return [p, { ...(d.from ? { from: d.from } : {}), ...(d.versions ? { versions: d.versions } : {}), ...(d.asks ? { asks: Object.fromEntries(Object.entries(d.asks).map(([n, a]) => [n, { ...a, label: bilingual(a.label), ...(a.hint ? { hint: bilingual(a.hint) } : {}) }])) } : {}), ...cond(d.when) }]; }));
 
   const chart = {

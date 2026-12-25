@@ -69,6 +69,9 @@ export function cronGap(line) {
   return gap || 1440 * 366;
 }
 
+/** The words of a choice, and the sentence under it: a choice is a text, or `{ label, hint? }`. */
+export const choiceOf = c => (isObj(c) && "label" in c ? c : { label: c });
+
 /** Reads a chart folder: `{ ok, problems, warnings, chart, agents, plugins, texts }`. */
 export function readChart(folder, { trustPrograms = false } = {}) {
   const dir = resolve(folder), problems = [], warnings = [];
@@ -129,7 +132,11 @@ export function readChart(folder, { trustPrograms = false } = {}) {
     text(q.ask, `${at}.ask`, true); text(q.hint, `${at}.hint`); bool(q.optional, `${at}.optional`); when(q.when, `${at}.when`, k);
     if (!TYPES.includes(q.type)) say("question", `${at}.type`, `one of ${TYPES.join(", ")}`);
     if (q.type === "choice" ? !isObj(q.choices) || Object.keys(q.choices).length < 2 : q.choices !== undefined) say("question", `${at}.choices`, `with "type": "choice" only: { "<id>": "its words", … }, two or more`);
-    else if (q.choices) for (const [i, t] of Object.entries(q.choices)) { id(i, `${at}.choices.${i}`); text(t, `${at}.choices.${i}`, true); }
+    else if (q.choices) for (const [i, t] of Object.entries(q.choices)) {
+      const here = `${at}.choices.${i}`, { label, hint, ...rest } = choiceOf(t);
+      id(i, here); text(label, here, true); text(hint, `${here}.hint`);
+      for (const x of Object.keys(rest)) say("unknown-field", `${here}.${x}`, `a choice is a text, or { label, hint? }`);
+    }
     if (q.default !== undefined && TYPES.includes(q.type) && !allowed(q, q.default)) say("question", `${at}.default`, `not an answer of type ${q.type}`);
   });
   const marks = (s, at) => {

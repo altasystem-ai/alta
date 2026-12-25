@@ -86,7 +86,7 @@ proves that the short format says enough; it is not yet an engine that reads it.
 |---|---|---|---|
 | `clock` | 2,479 bytes | 723 bytes | the automation is no longer optional on a program with no schedules |
 | `doctor` | 6,625 bytes | 3,179 bytes | nothing; two details of the engine stay in an extension |
-| `briefing` | 30,196 bytes | 29,843 bytes, of which 5,494 are the core | the sentence under each choice, the choice announced as "soon" |
+| `briefing` | 30,196 bytes | 32,367 bytes, of which 7,849 are the core | nothing |
 
 `briefing` does not get shorter. It is a module of the engine: scripts, sign-ins, hooks, a page layout. Its core part can be
 read by anyone, and it cannot be installed elsewhere.

@@ -39,7 +39,7 @@ Three fields add to an object of the core, by its id:
 |---|---|
 | `agents.<id>` | `role`, `domain`, `emoji`, `threads`, `watch`, `instance`, `engine` |
 | `automations.<id>` | `edition` |
-| `values.<question>` | `pattern`, `min`, `max`, `from` (an answer known already), `ideas`, `suggest` |
+| `values.<question>` | `pattern`, `min`, `max`, `from` (an answer known already), `ideas`, `suggest`, `soon` (choices announced and not there yet, `{ <id>: text }`) |
 
 ## How the two join
 

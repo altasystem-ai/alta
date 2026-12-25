@@ -26,16 +26,34 @@
       "type": "choice",
       "choices": {
         "remarkable": {
-          "en": "reMarkable",
-          "fr": "reMarkable"
+          "label": {
+            "en": "reMarkable",
+            "fr": "reMarkable"
+          },
+          "hint": {
+            "en": "An A5 page on the tablet; handwritten notes on it are read back.",
+            "fr": "Une page A5 sur la tablette ; les notes manuscrites sont relues."
+          }
         },
         "ipad": {
-          "en": "iPad",
-          "fr": "iPad"
+          "label": {
+            "en": "iPad",
+            "fr": "iPad"
+          },
+          "hint": {
+            "en": "A PDF through iCloud Drive.",
+            "fr": "Un PDF par iCloud Drive."
+          }
         },
         "email": {
-          "en": "Email",
-          "fr": "Email"
+          "label": {
+            "en": "Email",
+            "fr": "Email"
+          },
+          "hint": {
+            "en": "A PDF sent to one address, from the connected Google account.",
+            "fr": "Un PDF envoyé à une seule adresse, depuis le compte Google branché."
+          }
         }
       },
       "default": "remarkable"
@@ -90,24 +108,54 @@
       "type": "choice",
       "choices": {
         "none": {
-          "en": "No audio brief",
-          "fr": "Pas de brief audio"
+          "label": {
+            "en": "No audio brief",
+            "fr": "Pas de brief audio"
+          },
+          "hint": {
+            "en": "The written brief only.",
+            "fr": "Le brief écrit seulement."
+          }
         },
         "telegram": {
-          "en": "Telegram",
-          "fr": "Telegram"
+          "label": {
+            "en": "Telegram",
+            "fr": "Telegram"
+          },
+          "hint": {
+            "en": "A voice message from the bot of this machine.",
+            "fr": "Un message vocal du bot de cette machine."
+          }
         },
         "whatsapp": {
-          "en": "WhatsApp",
-          "fr": "WhatsApp"
+          "label": {
+            "en": "WhatsApp",
+            "fr": "WhatsApp"
+          },
+          "hint": {
+            "en": "A voice message in the chat with oneself.",
+            "fr": "Un message vocal dans la discussion avec soi-même."
+          }
         },
         "slack": {
-          "en": "Slack",
-          "fr": "Slack"
+          "label": {
+            "en": "Slack",
+            "fr": "Slack"
+          },
+          "hint": {
+            "en": "An audio file in a direct message.",
+            "fr": "Un fichier audio en message direct."
+          }
         },
         "discord": {
-          "en": "Discord",
-          "fr": "Discord"
+          "label": {
+            "en": "Discord",
+            "fr": "Discord"
+          },
+          "hint": {
+            "en": "A voice message in a direct message.",
+            "fr": "Un message vocal en message direct."
+          }
         }
       },
       "default": "none"
@@ -120,18 +168,37 @@
       "type": "choice",
       "choices": {
         "local": {
-          "en": "A voice on this Mac",
-          "fr": "Une voix sur ce Mac"
+          "label": {
+            "en": "A voice on this Mac",
+            "fr": "Une voix sur ce Mac"
+          },
+          "hint": {
+            "en": "Free. The text stays on this Mac.",
+            "fr": "Gratuit. Le texte reste sur ce Mac."
+          }
         },
         "openai": {
-          "en": "OpenAI",
-          "fr": "OpenAI"
+          "label": {
+            "en": "OpenAI",
+            "fr": "OpenAI"
+          },
+          "hint": {
+            "en": "Nothing to download. A paid key, billed by use; the text goes to OpenAI.",
+            "fr": "Rien à télécharger. Une clé payante, facturée à l'usage ; le texte part chez OpenAI."
+          }
         },
         "elevenlabs": {
-          "en": "ElevenLabs",
-          "fr": "ElevenLabs"
+          "label": {
+            "en": "ElevenLabs",
+            "fr": "ElevenLabs"
+          },
+          "hint": {
+            "en": "Nothing to download. A key of its API, billed by use; the text goes to ElevenLabs.",
+            "fr": "Rien à télécharger. Une clé de son API, facturée à l'usage ; le texte part chez ElevenLabs."
+          }
         }
       },
+      "default": "local",
       "when": {
         "audio-channel": [
           "telegram",
@@ -433,6 +500,14 @@
         ]
       },
       "values": {
+        "delivery-target": {
+          "soon": {
+            "kindle": {
+              "en": "Kindle",
+              "fr": "Kindle"
+            }
+          }
+        },
         "journal-folder": {
           "pattern": "^/[^\\n\"]{0,80}$",
           "ideas": {

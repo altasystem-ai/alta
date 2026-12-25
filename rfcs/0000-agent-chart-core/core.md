@@ -352,7 +352,7 @@ What the person chooses. A question is asked when the chart is installed, and th
 | `ask` | text | the question; required |
 | `type` | `text`, `number`, `boolean`, `time`, `choice` | required |
 | `hint` | text | a sentence of help |
-| `choices` | `{ <id>: text }` | for `choice`: two or more; the answer is the id |
+| `choices` | `{ <id>: text }` or `{ <id>: { label, hint? } }` | for `choice`: two or more; the answer is the id. `hint` is a sentence of help shown under that choice |
 | `default` | a value of the type | the answer proposed |
 | `optional` | boolean | may be left empty; `false` by default |
 | `when` | Condition | asked only then. The question it depends on cannot have a `when` |

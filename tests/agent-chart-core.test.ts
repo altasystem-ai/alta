@@ -76,6 +76,16 @@ describe("the short core of Agent Chart", () => {
     expect(takeAnswers(r.questions, { hour: "25:00" }).missing).toHaveLength(1);
   });
 
+  it("keeps the sentence under each choice, and everything Briefs asks today", () => {
+    const { chart } = expand(readChart(join(work, "briefing")));
+    const today = JSON.parse(readFileSync(join(RFC, "../../modules/briefing/chart.json"), "utf8"));
+    for (const k of ["delivery-target", "audio-channel", "audio"]) {
+      const said = (c: any) => c.values[k].choices.map((x: any) => ({ id: x.id, label: x.label, hint: x.hint, soon: x.soon }));
+      expect(said(chart)).toEqual(said(today));
+    }
+    expect(readChart(changed("meeting-hours", c => { c.questions.style = { ask: "Which?", type: "choice", choices: { a: { label: "A", help: "x" }, b: "B" } }; })).problems.map((p: { at: string }) => p.at)).toEqual(["questions.style.choices.a.help"]);
+  });
+
   it("knows the longest wait of a cron line: a weekend, a month", () => {
     expect(cronGap("*/30 8-17 * * 1-5")).toBe(((24 - 17.5) + 48 + 8) * 60);
     expect(cronGap("0 9 1 * *")).toBe(31 * 1440);
