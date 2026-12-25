@@ -1,0 +1,37 @@
+{
+  "$comment": "Before a long import, a few recordings are transcribed by each engine and the transcripts are compared by an agent: on this machine (whisper), by ElevenLabs when it is chosen (it tells voices apart), and the transcripts the owner made in another app such as Plaud, given with the samples. No engine is chosen by this flow: the import asks at its start.",
+  "schema": "alta.flow/0.1",
+  "id": "compare-transcripts",
+  "version": "0.1.0",
+  "title": { "en": "Compare the transcriptions", "fr": "Comparer les transcriptions" },
+  "summary": {
+    "en": "Transcribes a few recordings with each engine, then compares the texts: the words, the proper names, the voices, what was not said. Ends with the engine that suits one voice and the one that suits several.",
+    "fr": "Transcrit quelques enregistrements avec chaque moteur, puis compare les textes : les mots, les noms propres, les voix, ce qui n'a pas été dit. Finit par le moteur qui convient à une voix et celui qui convient à plusieurs."
+  },
+  "chart": "memory-wiki",
+  "inputs": {
+    "samples": { "kind": "files", "accept": ["mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "mp4", "mov", "m4v", "webm"], "label": { "en": "A few recordings", "fr": "Quelques enregistrements" },
+      "hint": { "en": "Two to five, a few minutes each, as different as the archive: one voice, several voices, a noisy place.", "fr": "Deux à cinq, de quelques minutes chacun, aussi variés que l'archive : une voix, plusieurs voix, un lieu bruyant." } },
+    "transcripts": { "kind": "files", "required": false, "accept": ["txt", "srt", "vtt", "md"], "label": { "en": "Transcripts made elsewhere", "fr": "Transcriptions faites ailleurs" },
+      "hint": { "en": "Exported from Plaud or another app, each with the name of its recording.", "fr": "Exportées de Plaud ou d'une autre app, chacune au nom de son enregistrement." } },
+    "cloud": { "kind": "choice", "required": false, "label": { "en": "Also try ElevenLabs", "fr": "Essayer aussi ElevenLabs" },
+      "hint": { "en": "The sound of the samples goes to ElevenLabs, billed by the hour.", "fr": "Le son des extraits part chez ElevenLabs, facturé à l'heure." },
+      "choices": [ { "id": "elevenlabs", "label": { "en": "Yes", "fr": "Oui" } } ] }
+  },
+  "services": [
+    { "id": "elevenlabs", "title": { "en": "ElevenLabs (speech to text)", "fr": "ElevenLabs (transcription)" }, "hosts": ["api.elevenlabs.io"], "data": ["media"],
+      "secret": "ELEVENLABS_API_KEY", "spends": "service", "limit": { "atOnce": 1 } }
+  ],
+  "steps": [
+    { "id": "local", "title": { "en": "Transcribe on this machine", "fr": "Transcrire sur cette machine" }, "by": "script", "run": "scripts/samples.mjs",
+      "reads": ["samples"], "writes": ["local"], "spends": "none", "timeout": "3h" },
+    { "id": "elevenlabs", "title": { "en": "Transcribe with ElevenLabs", "fr": "Transcrire avec ElevenLabs" }, "by": "script", "run": "scripts/samples.mjs", "service": "elevenlabs",
+      "when": { "input": "cloud", "is": "given" }, "reads": ["samples"], "writes": ["elevenlabs"], "spends": "service", "timeout": "1h", "retry": { "times": 1, "wait": "1m" } },
+    { "id": "given", "title": { "en": "Take the transcripts made elsewhere", "fr": "Prendre les transcriptions faites ailleurs" }, "by": "script", "run": "scripts/samples.mjs",
+      "when": { "input": "transcripts", "is": "given" }, "reads": ["samples", "transcripts"], "writes": ["given"], "spends": "none", "timeout": "10m" },
+    { "id": "judge", "title": { "en": "Compare the transcripts", "fr": "Comparer les transcriptions" }, "by": "agent", "agent": "archivist", "brief": "briefs/judge.md",
+      "after": ["local", "elevenlabs", "given"], "reads": ["local", "elevenlabs", "given"], "writes": ["report"], "tools": ["fs.read", "fs.write"], "spends": "model",
+      "timeout": "1h", "retry": { "times": 1, "wait": "2m" } }
+  ],
+  "outputs": ["report"]
+}
