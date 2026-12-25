@@ -2,7 +2,7 @@
   "$comment": "The owner's memory as a wiki: every conversation, recording, video, photo and note is kept as it came (raw/), read, and written into one page per idea, project, person, experience and book, with its path moment by moment and its sources. Three flows: import-sources (the import), answer-questions (the names the owner settles, asked once), compare-transcripts (which speech to text suits the owner's recordings). The folder ~/Alta Memory is the owner's: plain Markdown, readable without Alta.",
   "schema": "alta.chart/0.1",
   "id": "memory-wiki",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "kind": "agent",
   "title": { "en": "Memory wiki", "fr": "Wiki de la mémoire" },
   "summary": {
@@ -46,12 +46,13 @@
   "events": [
     { "name": "questions.asked", "title": { "en": "Names of the memory wait for the owner's word", "fr": "Des noms de la mémoire attendent le mot du propriétaire" }, "needs": ["count"] }
   ],
-  "flows": ["flows/import-sources", "flows/answer-questions", "flows/compare-transcripts"],
+  "flows": ["flows/import-sources", "flows/answer-questions", "flows/compare-transcripts", "flows/transcribe-elevenlabs"],
   "parts": [
     { "id": "agent", "do": "agent.create", "args": { "agent": "archivist" }, "requires": ["need:mind"], "undo": "archive", "proof": [{ "type": "agent", "id": "archivist" }] },
     { "id": "flow-import-sources", "do": "flow.add", "args": { "flow": "import-sources" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "import-sources" }] },
     { "id": "flow-answer-questions", "do": "flow.add", "args": { "flow": "answer-questions" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "answer-questions" }] },
-    { "id": "flow-compare-transcripts", "do": "flow.add", "args": { "flow": "compare-transcripts" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "compare-transcripts" }] }
+    { "id": "flow-compare-transcripts", "do": "flow.add", "args": { "flow": "compare-transcripts" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "compare-transcripts" }] },
+    { "id": "flow-transcribe-elevenlabs", "do": "flow.add", "args": { "flow": "transcribe-elevenlabs" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "transcribe-elevenlabs" }] }
   ],
   "proofs": { "installed": [{ "type": "agent", "id": "archivist" }], "ready": [{ "type": "agent", "id": "archivist" }, { "type": "flow", "id": "import-sources" }] }
 }

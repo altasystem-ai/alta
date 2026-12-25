@@ -1,0 +1,151 @@
+// Keeps every new source of the folder in the memory's archive (raw/), as it came: each conversation of a ChatGPT or
+// Claude export as one text, each recording, video, photo and note as its own file, each with a record that says where
+// it comes from, the day it is about and the day it was archived. A source already kept is recognised (the id of a
+// conversation, the content of a file) and left alone; a conversation that went on since is written again. The folder
+// is only read: nothing in it is moved or changed.
+import { createHash } from "node:crypto";
+import { closeSync, constants, copyFileSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync } from "node:fs";
+import { basename, extname, join } from "node:path";
+import { chatgptMessages, claudeMessages, eachOfArray } from "./exports.mjs";
+import {
+  AUDIO, NOTE, PHOTO, VIDEO, dayOf, done, extOf, fail, folder, line, markdown, memoryHome, now, ownerFolder, run, saveSource, sha, sources, step, tool, writeJson, writeText,
+} from "./lib.mjs";
+
+const input = step();
+const out = folder(input.writes.archive);
+const home = folder(memoryHome(input));
+const inbox = folder(join(home, "inbox"));
+const given = typeof input.inputs?.folder === "string" && input.inputs.folder.trim() ? ownerFolder(input.inputs.folder, "folder to import") : { path: inbox };
+if (given.why) fail(given.why);
+
+const known = new Map(sources(home).map(s => [s.id, s]));
+const added = {}, problems = [];
+let same = 0;
+const count = kind => { added[kind] = (added[kind] ?? 0) + 1; };
+
+/** The files of the folder, six levels deep at most; no hidden file, no link. */
+function files(dir, depth = 6, acc = []) {
+  let entries = [];
+  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return acc; }
+  for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (e.name.startsWith(".") || e.isSymbolicLink()) continue;
+    const p = join(dir, e.name);
+    if (e.isDirectory() && depth > 0) files(p, depth - 1, acc);
+    else if (e.isFile()) acc.push(p);
+  }
+  return acc;
+}
+
+/** The SHA-256 of a file, read by pieces: a video of several gigabytes is never held whole. */
+function fileSha(path) {
+  const h = createHash("sha256"), buf = Buffer.alloc(4 * 1024 * 1024), fd = openSync(path, "r");
+  try { for (let n; (n = readSync(fd, buf, 0, buf.length, null)) > 0;) h.update(buf.subarray(0, n)); } finally { closeSync(fd); }
+  return h.digest("hex");
+}
+
+/** One conversation of an export, kept: its text and its record. */
+function keepConversation(c, origin) {
+  const kind = c.mapping ? "chatgpt" : Array.isArray(c.chat_messages) ? "claude" : undefined;
+  if (!kind) return;
+  const key = String(c.conversation_id ?? c.id ?? c.uuid ?? "");
+  const messages = kind === "chatgpt" ? chatgptMessages(c) : claudeMessages(c);
+  if (!key || !messages.length) return;
+  const created = dayOf(c.create_time ?? c.created_at) ?? messages.find(m => m.at)?.at;
+  if (!created) { problems.push(`${origin}: a conversation with no date was left out`); return; }
+  const updated = String(c.update_time ?? c.updated_at ?? "");
+  const id = `${kind}-${sha(key).slice(0, 10)}`;
+  const before = known.get(id);
+  if (before && before.updated === updated) { same++; return; }
+  const title = line(c.title ?? c.name ?? "", 120) || line(messages[0].text, 60);
+  const other = kind === "chatgpt" ? "ChatGPT" : "Claude";
+  let day = "";
+  const body = [`# ${title}`, ""];
+  for (const m of messages) {
+    if (m.at && m.at !== day) { day = m.at; body.push(`## ${day}`, ""); }
+    body.push(`**${m.who === "human" ? "Me" : other}:** ${m.text}`, "");
+  }
+  const text = `raw/${kind}/${created.slice(0, 4)}/${id}.md`;
+  writeText(join(home, text), markdown({ title, type: "source", source: kind, date: created, id }, body.join("\n")));
+  const record = { schema: "memory-wiki.source/1", id, kind, title, created, dated: "source", archived: before?.archived ?? now(), origin, key, updated, text, chars: body.join("\n").length, state: "texted" };
+  saveSource(home, record);
+  known.set(id, record);
+  count(kind);
+}
+
+/** The export a conversations.json is, kept conversation by conversation. */
+function keepExport(json, origin) {
+  const r = eachOfArray(json, c => keepConversation(c, origin));
+  if (r.bad) problems.push(`${origin}: ${r.bad} conversations could not be read`);
+}
+
+/** The day a file is about: a date in its name, else what the recording says of itself, else the day the file changed. */
+function dayOfFile(path, kind) {
+  const m = basename(path).match(/(20\d{2}|19\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])/);
+  if (m && dayOf(`${m[1]}-${m[2]}-${m[3]}`)) return { created: `${m[1]}-${m[2]}-${m[3]}`, dated: "source" };
+  const ffprobe = (kind === "audio" || kind === "video") && tool("ffprobe");
+  if (ffprobe) {
+    const r = run(ffprobe, ["-v", "error", "-print_format", "json", "-show_format", path], { timeout: 120_000 });
+    try { const d = dayOf(JSON.parse(r.out).format?.tags?.creation_time); if (d) return { created: d, dated: "source" }; } catch { /* below */ }
+  }
+  return { created: dayOf(statSync(path).mtimeMs) ?? now().slice(0, 10), dated: "file" };
+}
+
+/** A recording, a video, a photo or a note, kept: a copy of the file, and its record. */
+function keepFile(path, kind, beside) {
+  const digest = fileSha(path), id = `${kind}-${digest.slice(0, 10)}`;
+  if (known.has(id)) { same++; return; }
+  const { created, dated } = dayOfFile(path, kind), dir = `raw/${kind}/${created.slice(0, 4)}`, ext = extOf(path);
+  folder(join(home, dir));
+  const title = line(basename(path, extname(path)).replace(/[_-]+/g, " "), 120);
+  const record = { schema: "memory-wiki.source/1", id, kind, title, created, dated, archived: now(), origin: path, sha256: digest, state: "archived" };
+  if (kind === "note") {
+    const body = readFileSync(path, "utf8").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+    if (!body) return;
+    record.text = `${dir}/${id}.md`;
+    record.chars = body.length;
+    record.state = "texted";
+    writeText(join(home, record.text), markdown({ title, type: "source", source: kind, date: created, id }, body));
+  } else {
+    record.file = `${dir}/${id}.${ext}`;
+    // A clone where the disk can make one (APFS): a video kept twice takes its place once.
+    copyFileSync(path, join(home, record.file), constants.COPYFILE_FICLONE);
+    if (beside) { record.beside = `${dir}/${id}.beside${extname(beside) || ".txt"}`; copyFileSync(beside, join(home, record.beside)); }
+  }
+  saveSource(home, record);
+  known.set(id, record);
+  count(kind);
+}
+
+const all = files(given.path);
+const media = new Set(all.filter(p => AUDIO.has(extOf(p)) || VIDEO.has(extOf(p))).map(p => p.slice(0, p.length - extname(p).length)));
+/** A text beside a recording, with the same name, is its transcript, not a note. */
+const besideOf = p => { const base = p.slice(0, p.length - extname(p).length); return [".plaud.txt", ".txt", ".srt", ".vtt", ".md"].map(e => `${base}${e}`).find(f => existsSync(f)); };
+const isBeside = p => media.has(p.slice(0, p.length - extname(p).length).replace(/\.plaud$/, ""));
+
+for (const p of all) {
+  const ext = extOf(p), name = basename(p);
+  try {
+    if (ext === "zip") {
+      const unzip = tool("unzip");
+      if (!unzip) { problems.push(`${name}: unzip is not installed, the export was left out`); continue; }
+      const list = run(unzip, ["-Z1", p], { timeout: 120_000 });
+      const inside = list.out.split("\n").map(l => l.trim()).find(l => l === "conversations.json" || l.endsWith("/conversations.json"));
+      if (!inside) { problems.push(`${name}: not an export of conversations (no conversations.json)`); continue; }
+      const dir = folder(join(out, `unzipped-${sha(p).slice(0, 8)}`));
+      const r = run(unzip, ["-o", "-q", "-j", p, inside, "-d", dir], { timeout: 30 * 60_000 });
+      if (r.code !== 0) { problems.push(`${name}: could not be opened`); continue; }
+      keepExport(join(dir, "conversations.json"), name);
+      rmSync(dir, { recursive: true, force: true });
+    } else if (name === "conversations.json") keepExport(p, name);
+    else if (AUDIO.has(ext)) keepFile(p, "audio", besideOf(p));
+    else if (VIDEO.has(ext)) keepFile(p, "video", besideOf(p));
+    else if (PHOTO.has(ext)) keepFile(p, "photo");
+    else if (NOTE.has(ext) && !isBeside(p) && lstatSync(p).size <= 2 * 1024 * 1024) keepFile(p, "note");
+  } catch (e) {
+    problems.push(`${name}: ${e.code ?? e.name}`);
+  }
+}
+
+const total = Object.values(added).reduce((a, b) => a + b, 0);
+writeJson(join(out, "archive.json"), { folder: given.path, added, same, problems: problems.slice(0, 200), at: now() });
+done(`${total} new sources (${Object.entries(added).map(([k, n]) => `${n} ${k}`).join(", ") || "none"}), ${same} already kept${problems.length ? `, ${problems.length} left out` : ""}`);

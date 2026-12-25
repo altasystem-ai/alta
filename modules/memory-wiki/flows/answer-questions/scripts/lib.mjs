@@ -41,9 +41,12 @@ export function done(note) {
 
 // ---- Programs ----
 
+/** Where programs of the machine live besides the PATH a step is given: the owner's own, Bun's (gbrain), Homebrew's. */
+const MORE_BINS = () => [join(homedir(), ".local/bin"), join(homedir(), ".bun/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
+
 /** Where a program is: the PATH first, then the places Homebrew and the owner's own bin put it (an engine's PATH is short). */
 export function tool(name) {
-  const dirs = [...String(process.env.PATH ?? "").split(delimiter).filter(Boolean), join(homedir(), ".local/bin"), join(homedir(), ".bun/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
+  const dirs = [...String(process.env.PATH ?? "").split(delimiter).filter(Boolean), ...MORE_BINS()];
   for (const d of dirs) {
     const p = join(d, name);
     try { if (statSync(p).isFile()) return p; } catch { /* next */ }
@@ -55,7 +58,8 @@ export function tool(name) {
 export function run(bin, args, { timeout = 30 * 60_000, cwd, maxBuffer = 64 * 1024 * 1024 } = {}) {
   const r = spawnSync(bin, args, {
     encoding: "utf8", maxBuffer, timeout, cwd,
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: "C" },
+    // A program may start another by name (gbrain starts bun): the folders where `tool` looks are on its PATH too.
+    env: { PATH: [...new Set([...String(process.env.PATH ?? "").split(delimiter).filter(Boolean), ...MORE_BINS()])].join(delimiter), HOME: process.env.HOME, LANG: "C" },
   });
   if (r.error) return { code: 127, out: "", err: `${bin} did not run (${r.error.code ?? r.error.message})` };
   return { code: r.status ?? 1, out: r.stdout ?? "", err: r.stderr ?? "" };
@@ -292,10 +296,10 @@ export function synthesisProblems(x) {
 const WORDS = {
   en: { today: "Today", evolution: "How it changed", path: "The path", links: "Linked", sources: "Sources", changed: "What changes", undated: "date of the file, not of what is said", index: "Memory", once: "Mentioned once", timeline: "Timeline", log: "Log",
     idea: "Ideas", project: "Projects", person: "People", experience: "Experiences", book: "Books", waits: "A question about this name waits for an answer; its page is not written yet.",
-    first: "First mention", last: "Last mention", moments: "moments", added: "sources read", pages: "pages" },
+    first: "First mention", last: "Last mention", moment: "moment", moments: "moments", added: "sources read", pages: "pages" },
   fr: { today: "Aujourd'hui", evolution: "Comment cela a évolué", path: "Cheminement", links: "Liens", sources: "Sources", changed: "Ce qui change", undated: "date du fichier, pas de ce qui est dit", index: "Mémoire", once: "Mentionné une fois", timeline: "Chronologie", log: "Journal",
     idea: "Idées", project: "Projets", person: "Personnes", experience: "Expériences", book: "Livres", waits: "Une question sur ce nom attend une réponse ; sa page n'est pas encore écrite.",
-    first: "Première mention", last: "Dernière mention", moments: "moments", added: "sources lues", pages: "pages" },
+    first: "Première mention", last: "Dernière mention", moment: "moment", moments: "moments", added: "sources lues", pages: "pages" },
 };
 const SOURCE_WORDS = { en: { chatgpt: "ChatGPT conversation", claude: "Claude conversation", audio: "Audio note", video: "Video", photo: "Photo of a note", note: "Note" },
   fr: { chatgpt: "Conversation ChatGPT", claude: "Conversation Claude", audio: "Note audio", video: "Vidéo", photo: "Photo de note", note: "Note" } };
@@ -353,7 +357,7 @@ export function writeWiki(home, lang) {
   for (const kind of KINDS) {
     const of = paged.filter(e => e.kind === kind).sort((a, b) => (moments[b.id].length - moments[a.id].length) || a.title.localeCompare(b.title));
     if (!of.length) continue;
-    index.push(`## ${w[kind]}`, "", ...of.map(e => `- [${e.title}](${relative("wiki", pagePath(e))}): ${moments[e.id].length} ${w.moments}, ${moments[e.id][0].date} → ${moments[e.id].at(-1).date}`), "");
+    index.push(`## ${w[kind]}`, "", ...of.map(e => `- [${e.title}](${relative("wiki", pagePath(e))}): ${moments[e.id].length} ${moments[e.id].length === 1 ? w.moment : w.moments}, ${moments[e.id][0].date} → ${moments[e.id].at(-1).date}`), "");
   }
   const once = Object.values(all).filter(e => !e.held && !pagedIds.has(e.id) && (moments[e.id] ?? []).length === 1).sort((a, b) => a.title.localeCompare(b.title));
   if (once.length) index.push(`## ${w.once}`, "", once.map(e => e.title).join(" · "), "");
