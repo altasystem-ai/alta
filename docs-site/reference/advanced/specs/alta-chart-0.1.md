@@ -2378,7 +2378,8 @@ round shows them as they are after it (alta-system-1 §3b).
 ### Routes
 
 All behind the server's token and exact Host and Origin checks. None needs a capability: a grant does nothing until
-`--allow-repair` is on.
+`--allow-repair` is on. A demo (`--demo`) answers 403 `{ error: "turned off", demo: true }` to all of them: the grants,
+the policy and the journal are the real machine's.
 
 | Route | Does |
 |---|---|

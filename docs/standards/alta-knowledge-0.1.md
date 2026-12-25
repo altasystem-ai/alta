@@ -434,7 +434,8 @@ rows at a time and offers the next 20 ("Show 20 more" / « Afficher 20 de plus �
 many ("20 of 45 shown" / « 20 sur 45 affichés »).
 
 A file is sent with `PUT`, as every file this server takes (a `POST` carries JSON only); its extension says what it
-is, `note` is the text of its document (searched, with its title). A refusal is `{ error, reason }`: `StaleRev`,
+is, `note` is the text of its document (searched, with its title). `<name>` is the file's own name, encoded
+(`encodeURIComponent`), 200 characters at most: spaces, accents and parentheses are kept, a `/` or a `\` is refused. A refusal is `{ error, reason }`: `StaleRev`,
 `NothingProposed`, `NoBlock`, `BadText`, `BadDocument`, `BadLink`, `NeverConfirmed`, `FileTooLarge`, `SpaceFull`.
 A tool's refusal is `{ code, message }` with the same reasons, and `NoSpace` (the caller's token is of a chart of the
 machine scope: it has no space), `NoKnowledge`, `NotDeclared`, `EngineKind`, `NotReadable`, `TooManyProposals`,

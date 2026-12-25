@@ -329,7 +329,8 @@ Proposal: RFC 0036 (`rfcs/0036-phones.md`). An agent step may drive **one phone*
   `.webm`, `.jpg`, `.jpeg`, `.png`, `.webp`; 1 to 4, 4 GB each at most) in the phone's gallery, each with two
   commands of constant argv: `adb -s SERIAL push FILE /sdcard/Movies/Alta/RUN-NAME`, then
   `adb -s SERIAL shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/Alta/RUN-NAME`
-  (the media scan, so that the apps' pickers see it). What it
+  (the media scan, so that the apps' pickers see it). `NAME` keeps letters, digits, dots, dashes and underscores only;
+  when two files of the step come to one name, the second is numbered (`clip-2.mp4`). What it
   puts is what the owner agreed, as for `covers` (`flow.phone`), on a phone the owner linked to adb on this machine
   (the executor `phone.link`, capability `phone-files`, a plan card): a phone not linked, a file that is not a video
   or a picture, or adb that fails, fails the step before the agent is asked. The lease names the files as they are on

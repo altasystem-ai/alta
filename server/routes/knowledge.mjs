@@ -45,6 +45,13 @@ async function rawBody(req, limit) {
   return Buffer.concat(parts);
 }
 
+/** The name of a file sent in a path, decoded, or null: one name, never a path. */
+function fileName(encoded) {
+  let name;
+  try { name = decodeURIComponent(encoded); } catch { return null; }
+  return /^[^/\\\0-\x1f\x7f]{1,200}$/.test(name) ? name : null;
+}
+
 async function gesture(req, res, space, key) {
   const store = storeOf(space);
   if (!store) return noSpace(res, space);
@@ -83,10 +90,13 @@ export default [
     if (store.readOnly) return demoRefusal(res);
     return answer(res, ownerNote(store, await readBody(req, D.BODY_MAX.max + 16 * 1024)), 201);
   } },
-  { method: "PUT", path: "/api/spaces/:space/files/:name", handler: async (req, res, url, { space, name }) => {
+  // A prefix: the name is the owner's own (spaces, accents, parentheses), sent encoded; it is never a path of the machine.
+  { method: "PUT", path: "/api/spaces/:space/files/", prefix: true, handler: async (req, res, url, { space }) => {
     const store = storeOf(space);
     if (!store) return noSpace(res, space);
     if (store.readOnly) return demoRefusal(res);
+    const name = fileName(url.pathname.slice(`/api/spaces/${space}/files/`.length));
+    if (!name) return send(res, 400, { error: "the file name: encoded, no /, no \\, 200 characters at most", reason: "BadInput" });
     const bytes = await rawBody(req, D.SPACE_LIMITS.file);
     return answer(res, ownerFile(store, { name, title: url.searchParams.get("title") ?? undefined, note: url.searchParams.get("note") ?? "", bytes }), 201);
   } },

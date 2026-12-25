@@ -14,21 +14,27 @@
 //                             §7); a flow's step puts files only on a phone linked this way
 //
 // Hosted mode opens `ask` and `install` by default (the VM is the player's own, disposable): `--no-ask` and
-// `--no-install` close them. The plan card and the player's agreement stay required for every run.
+// `--no-install` close them. A demo has none, whatever its flags (play.sh and the Mac app give some to every server they
+// start): what it shows is invented, what an action would reach is the owner's. The sandbox keeps them for the tests,
+// whose programs are all fakes. The plan card and the player's agreement stay required for every run.
 
-import { flag } from "./args.mjs";
+import { DEMO, flag } from "./args.mjs";
 import { HOSTED } from "./mode.mjs";
+import { SANDBOX } from "./sandbox.mjs";
 
 export const CAP_NAMES = ["ask", "setup", "install", "forge", "pay", "repair", "flows", "projects", "phone-files"];
-const on = name => flag(`--allow-${name}`) || (HOSTED && (name === "ask" || name === "install") && !flag(`--no-${name}`));
+/** The capabilities of a server started so: `has(flag)` says whether a flag was given. */
+export const capsOf = ({ demo, sandbox, hosted, has }) => Object.freeze(Object.fromEntries(CAP_NAMES.map(n => [n,
+  (!demo || sandbox) && (has(`--allow-${n}`) || (hosted && (n === "ask" || n === "install") && !has(`--no-${n}`)))])));
 
-export const CAPS = Object.freeze(Object.fromEntries(CAP_NAMES.map(n => [n, on(n)])));
+export const CAPS = capsOf({ demo: DEMO, sandbox: SANDBOX, hosted: HOSTED, has: flag });
 export const ALLOW_ASK = CAPS.ask;
 
 /**
  * The answer to a request whose capability is off: 403 `{ error: "turned off", cap, flag }`. The word `turned off`
  * says the owner of this server turned the action off (it was started without the flag), never that this server or
- * this version cannot do it (404 `not in this version`, 409 `unsupported`): the page says so in its own words.
+ * this version cannot do it (404 `not in this version`, 409 `unsupported`): the page says so in its own words. A demo
+ * says `demo: true` and no flag: none would turn it on.
  */
 export const TURNED_OFF = "turned off";
-export const turnedOff = cap => ({ error: TURNED_OFF, cap, flag: `--allow-${cap}` });
+export const turnedOff = cap => ({ error: TURNED_OFF, cap, ...(DEMO && !SANDBOX ? { demo: true } : { flag: `--allow-${cap}` }) });

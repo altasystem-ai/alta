@@ -386,6 +386,18 @@ describe("the routes", () => {
     const id = (await put.json()).id;
     expect(await (await fetch(`${srv.base}/api/spaces/atelier/documents/${id}?file=1`, { headers: T })).text()).toBe("a plan");
   });
+  it("a file keeps the name its owner gave it: spaces, accents, parentheses; a path or a broken name is refused", async () => {
+    const put = async (name: string) => {
+      const r = await fetch(`${srv.base}/api/spaces/atelier/files/${name}`, { method: "PUT", headers: { ...T, Origin: srv.base, "Content-Type": "text/plain" }, body: "some text" });
+      return { status: r.status, body: await r.json() };
+    };
+    for (const [name, title] of [["Compte rendu.txt", "Compte rendu"], ["été.md", "été"], ["report (1).txt", "report (1)"], ["100 % sûr.txt", "100 % sûr"]]) {
+      const r = await put(encodeURIComponent(name));
+      expect(r.status, name).toBe(201);
+      expect((await call2("GET", `/api/spaces/atelier/documents/${r.body.id}`)).body.header.title).toBe(title);
+    }
+    for (const bad of ["", "%", "a%2Fb.txt", "a%5Cb.txt", "a%00.txt", "a/b.txt"]) expect(await put(bad), bad).toMatchObject({ status: 400, body: { reason: "BadInput" } });
+  });
 });
 
 describe("the demo", () => {

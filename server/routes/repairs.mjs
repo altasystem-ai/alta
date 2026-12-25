@@ -18,8 +18,11 @@
 //   POST /api/repairs/pause  {} → { ok, paused: true }              "Pause automatic repairs"
 //   POST /api/repairs/resume {} → { ok, paused: false }
 //   POST /api/repairs/seen   {} → { ok, upTo? }                   the owner saw the inbox: one `told` line, where "inbox"
+//
+// In demo (`--demo`), every route answers 403 { error: "turned off", demo: true }: these are the real machine's.
 
 import { readBody, send } from "../http.mjs";
+import { DEMO } from "../lib/args.mjs";
 import { instances } from "../lib/charts.mjs";
 import { grantRepair, readGrants, readPolicy, repairsOf, revokeRepair, setPaused, setPolicy, switchView } from "../charts/grants.mjs";
 import { scopeWhere } from "../projects/scope.mjs";
@@ -27,6 +30,7 @@ import { ledger, ledgerLines } from "../charts/guard.mjs";
 import { inbox, markSeen } from "../charts/tell.mjs";
 
 const reply = async (res, fn) => {
+  if (DEMO) return send(res, 403, { error: "turned off", demo: true });
   try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
 };
 const ID = /^[a-z][a-z0-9-]{0,40}$/;
