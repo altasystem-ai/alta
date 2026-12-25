@@ -510,7 +510,18 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, "alta-memory": { ...kept["alta-memory"], archived: true } }));
     const archived = play("import-sources", "index.mjs", "index", { writes: ["indexed"] });
     expect([archived.code, archived.last]).toEqual([1, expect.stringMatching(/is archived: nothing was indexed.*gbrain sources restore alta-memory$/)]);
+    // The memory of another space: taken back as searched by name only; one that is searched with the rest is not written into.
+    const trialId = Object.keys(kept).find(k => k.startsWith("alta-memory-trial"))!;
+    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, [trialId]: { ...kept[trialId], archived: true } }));
+    const said = (x: { stdout: string; stderr: string }) => `${x.stdout}\n${x.stderr}`;
+    expect(said(index("trial"))).toContain(`gbrain sources restore ${trialId} --no-federate`);
+    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, [trialId]: { ...kept[trialId], federated: true } }));
+    expect(said(index("trial"))).toMatch(/is searched with the rest of the brain.*nothing was indexed\./);
     writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify(kept));
+    // A brain that searches by words only: the pages are imported for the words, and the note says so.
+    writeFileSync(join(home, ".gbrain-fake-keyword-only"), "");
+    expect(play("import-sources", "index.mjs", "index", { writes: ["indexed"] }).note).toMatch(/; this brain searches by words only$/);
+    spawnSync("rm", ["-f", join(home, ".gbrain-fake-keyword-only")]);
     // gbrain is a program of Bun: it starts `bun` by name, from a folder the step's PATH does not hold.
     const bun = join(home, ".bun/bin");
     put(join(bun, "bun"), "#!/bin/sh\necho '{\"imported\": 3, \"skipped\": 1}'\n");

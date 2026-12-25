@@ -212,7 +212,7 @@
       ctx.fillStyle = "#eef0fa"; ctx.fillText(n.title, n.sx, n.sy + n.hit + 12);
     }
     ctx.globalAlpha = 1;
-    if (state.playing && performance.now() > state.playing) { if (state.until >= days.length - 1) stopPlay(); else { setUntil(state.until + Math.max(1, Math.round(days.length / 140))); state.playing = performance.now() + 90; } }
+    if (state.playing && performance.now() > state.playing) { if (state.until >= days.length - 1) stopPlay(); else { setUntil(state.until + Math.max(1, Math.round(days.length / 140))); state.playing = performance.now() + Math.max(90, Math.min(700, 9000 / days.length)); } }
     if (!still || heat > .02 || dragging || state.picked || state.playing) requestAnimationFrame(draw); else idle = true;
   }
   let idle = false;
