@@ -256,13 +256,14 @@ the runtime's `.env` are moved, never opened).
 - `check` (the step's proof, also the server check `fresh`): passes only with a marker: a backup's (its folder holds
   a manifest) or the clean-start note. So it passes right after apply or the base and stays passed once the new
   install recreates the runtime's home. Without it, `drift`: rule `active` with what is active (an install
-  LaunchAgent file, OpenClaw state in the runtime's home, `~/.config/alta/system.toml` unless it sets only `target`
-  (the machine's name the game server writes), a part marker in
+  LaunchAgent file, OpenClaw state in the runtime's home, `~/.config/alta/system.toml` unless it sets only the game
+  server's own keys, `target` and `server_dir`, a part marker in
   `~/.local/state/alta/steps`), or rule `unmarked` on a clean machine not noted yet (the server's check says `unverifiable` then: neither passed nor failed,
   so the game offers the fresh start first only when a previous install is found). Files only, no program.
 - `restore <backup>` (the undo; the backup's folder name or path): sets aside first, into `<backup>/replaced-<time>/`,
   whatever a newer install made (the same stop, dump and rename, `gbrain_replaced_<time>`, and moves), then moves
-  every item back, renames the database back, and `launchctl bootstrap`s the services that ran before. The newer
+  every item back (a folder moved whole whose place now holds children apply never moves, such as `~/.openclaw/bin` or
+  `server.json`: entry by entry, beside them), renames the database back, and `launchctl bootstrap`s the services that ran before. The newer
   state carries its marker away, so `check` reads the old install again.
 
 Environment (tests): `ALTA_FRESH_BACKUPS`, `ALTA_FRESH_LAUNCHCTL`, `ALTA_FRESH_OPENCLAW`, `ALTA_FRESH_OSASCRIPT`,
