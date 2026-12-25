@@ -34,6 +34,7 @@ read:
 | `flows/answer-questions/` | starts on the event `chart.memory-wiki.questions.asked`. A name the agent is not sure of (two names that may be one person, one name used for several things over the years) is held out of the pages and shown to the owner as a statement to keep or to leave. Each answer is kept as a rule and applied at every later import: a question is asked once. An import never waits for an answer |
 | `flows/transcribe-elevenlabs/` | started by a person who has an ElevenLabs key, before an import of the same folder: the recordings and videos are archived and put into words by ElevenLabs, each voice told apart. A flow of its own because a flow's secret is asked when a run starts: the import needs none |
 | `flows/compare-transcripts/` | started by a person with a few recordings (the Plaud account's transcripts of the same recordings are read when Plaud is connected; transcripts made elsewhere can be given too): each engine writes its text, and the agent marks them (words, names, voices told apart, times) and says which one to use for one voice and for several |
+| `flows/follow-sources/` | starts every hour (on Inngest), or by a person who chooses the sources to follow: the recordings of the Plaud account, the sessions of Claude Code on this machine; the inbox folder is always followed. What is new is written as a note in `inbox/` (`inbox/plaud/`, `inbox/claude-code/`) and the event `chart.memory-wiki.sources.arrived` starts `import-sources` on the inbox. Nothing is taken twice (`state/follow.json`). |
 
 ## The page of the memory
 
@@ -44,6 +45,19 @@ card of a page with what it is today, how it changed and its path moment by mome
 moment month by month, the questions that wait, and the state of the import. The page is one file that asks nothing of
 the network. A memory too large for one page (512 KB) is shown by its pages with the most moments and the start and
 the end of each path; the wiki holds everything.
+
+## Sources followed hour by hour
+
+- **The inbox folder** (`~/Alta Memory/inbox`): a file dropped there enters the memory within the hour.
+- **Plaud**: each recording of the account whose transcript is ready becomes a note, with its voices and its day.
+  Plaud's program is connected once (below, Recordings). A recording Plaud has not finished waits for the next hour.
+- **Claude Code**: each session of this machine (`~/.claude/projects`) becomes one note a day, once the day is over:
+  what was typed and what Claude answered. The output of the tools, the thinking and the side conversations are left
+  out; what looks like a key or a token is replaced by `[secret]`. A day with fewer than two typed messages is left out.
+- **A conversation of ChatGPT or of Claude (the app)** has no way to be followed: their export is dropped in the inbox
+  from time to time, and only what is new in it is read.
+- The page of the memory lists them under Sources: followed or not, the last look, the last arrival, what waits.
+- Coded and tried on the fakes; not yet played on a real machine.
 
 ## Recordings
 

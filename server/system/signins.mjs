@@ -89,7 +89,7 @@ const checkKey = c => (c?.type === "signin" ? `signin:${c.tool ?? c.mind}` : c?.
  * The executors that connect something or sign in, and those that change the runtime every channel answers through
  * (`runtime.link`, `runtime.update`, …): what was read before one of their runs says nothing any more.
  */
-const SIGNS = /^(channel|signin|llm|connector|browser|runtime)\./;
+const SIGNS = /^((channel|signin|llm|connector|browser|runtime)\.|flow\.secret$)/;
 /**
  * Notes that a run that signs in, connects or changes the runtime ended well now (the owner's or the guard's): every reading made before it is read again at the next
  * document, whatever its age (`changed`), and the next reading that passes for the account it signed in dates from it.
@@ -102,13 +102,16 @@ export function noteSignedIn(executor, args, { now = Date.now(), home = HOME } =
 }
 /**
  * The machine's own sign-ins a run that signs in or connects stands for, as a filter of `signinTargets`: a channel's
- * (`channel.*` with its `channel`), every channel's (`runtime.*`), or the account `signedProofOf` names. Null for any other run. What the System
+ * (`channel.*` with its `channel`), every channel's (`runtime.*`), the secret of a flow (`flow.secret`), or the account
+ * `signedProofOf` names. Null for any other run. What the System
  * pages show as connected is read from these alone, so they are read at once after the run (refresh.mjs
  * refreshSignedIn), before the slower reading of every other one.
  */
 export function signinsOfRun(executor, args) {
   if (!SIGNS.test(String(executor))) return null;
   if (String(executor).startsWith("runtime.")) return tg => tg.space === "machine" && !tg.chart && tg.check?.type === "channel";
+  // A secret of a flow: every chart of its space that asks it.
+  if (executor === "flow.secret") return tg => tg.check?.type === "flow-secret" && tg.check.name === args?.name && (tg.space === "machine" ? "default" : tg.space) === (args?.space ?? "default");
   const channel = String(executor).startsWith("channel.") && typeof args?.channel === "string" ? args.channel : null;
   const p = channel ? null : signedProofOf(executor, args);
   if (!channel && !p) return null;

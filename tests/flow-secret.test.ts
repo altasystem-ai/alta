@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { installPlan } from "../core/charts/plan";
 import { sandboxEnv } from "./helpers/server";
 
 const home = mkdtempSync(join(tmpdir(), "alta-flow-secret-"));
@@ -11,10 +12,11 @@ Object.assign(process.env, sandboxEnv(home), { ALTA_FLOWS_HOME: join(home, "flow
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { runCheck } = await import("../server/checks/index.mjs" as any);
 const { secretValue, secretsFile } = await import("../server/flows/doers.mjs" as any);
+const { signinsOfRun } = await import("../server/system/signins.mjs" as any);
 const engine = createEngine({ caps: { setup: true }, host: { os: "macos", mode: "local", has: ["terminal", "browser", "keychain", "gui"] } });
 const args = { name: "SMTP_PASSWORD", label: "Email (SMTP)" };
-const give = async (value: string) => {
-  const p = await engine.plan("flow.secret", args);
+const give = async (value: string, given: Record<string, string> = args) => {
+  const p = await engine.plan("flow.secret", given);
   const r = await engine.run(p.planId, { agree: true, secrets: { key: value } });
   let v = engine.get(r.id);
   for (let i = 0; i < 100 && v.state === "running"; i++) { await new Promise(x => setTimeout(x, 20)); v = engine.get(r.id); }
@@ -52,8 +54,44 @@ describe("a secret a flow needs", () => {
     await expect(engine.plan("flow.secret", { ...args, name: "ALTA_TOKEN" })).rejects.toThrow();
     await expect(engine.plan("flow.secret", { ...args, key: "typed" })).rejects.toThrow(/secret-in-args/);
   });
-  it("set in the server's environment, which comes first: the card says to change it there", async () => {
-    process.env.LOVABLE_API_KEY = "x";
-    try { expect((await engine.plan("flow.secret", { name: "LOVABLE_API_KEY", label: "Lovable" })).card.blocked.en).toMatch(/environment/); } finally { delete process.env.LOVABLE_API_KEY; }
+  it("a variable of the server's environment proves nothing for the worker: still asked, and what is typed comes first", async () => {
+    process.env.LOVABLE_API_KEY = "of-the-server";
+    try {
+      expect((await check("LOVABLE_API_KEY")).status).toBe("fail");
+      const { card } = await engine.plan("flow.secret", { name: "LOVABLE_API_KEY", label: "Lovable" });
+      expect([card.blocked, card.already]).toEqual([undefined, undefined]);
+      writeFileSync(secretsFile(), "LOVABLE_API_KEY=typed\n", { mode: 0o600 });
+      expect(secretValue("LOVABLE_API_KEY")).toBe("typed");
+    } finally { delete process.env.LOVABLE_API_KEY; }
+  });
+  it("each space has its own: another one is asked for it, and changing it changes nothing elsewhere", async () => {
+    writeFileSync(secretsFile(), "SMTP_PASSWORD=mine\n", { mode: 0o600 });
+    const inShop = { type: "flow-secret", name: "SMTP_PASSWORD", space: "shop" };
+    expect((await runCheck(inShop)).status).toBe("fail");
+    expect(secretValue("SMTP_PASSWORD", "shop")).toBeUndefined();
+    await give("of-the-shop", { ...args, space: "shop" });
+    expect((await runCheck(inShop)).status).toBe("pass");
+    expect([secretValue("SMTP_PASSWORD"), secretValue("SMTP_PASSWORD", "shop")]).toEqual(["mine", "of-the-shop"]);
+    expect(statSync(secretsFile("shop")).mode & 0o777).toBe(0o600);
+  });
+  it("a word that is no space id is refused, never kept for `default`", async () => {
+    for (const space of ["a--b", "a-"]) await expect(engine.plan("flow.secret", { ...args, space })).rejects.toThrow(/bad arguments/);
+  });
+  it("the plan: asked for its space, required when one mission requires it, said to stay at the removal", () => {
+    const chart = JSON.parse(readFileSync("modules/sales/chart.json", "utf8")), own = chart.signins[Object.keys(chart.signins)[0]];
+    const signins = { first: { ...own, optional: true }, second: { ...own, optional: undefined } };
+    const plan = installPlan({ ...chart, signins }, { space: "shop" });
+    const asked = plan.install.steps.filter((s: any) => s.run?.do === "flow.secret") as any[];
+    expect(asked.map(s => [s.id, !!s.optional, s.run.args.space, s.check.space])).toEqual([["signin-second", false, "shop", "shop"]]);
+    expect(plan.remove.summary.en).toContain("(SMTP_PASSWORD)");
+    // A mission not chosen never asked its own: the removal does not name it.
+    const values = { ...chart.values, extra: { kind: "boolean", label: { en: "Extra", fr: "Extra" }, default: false } };
+    const off = installPlan({ ...chart, values, signins: { extra: { ...own, when: { value: "extra", is: [true] } } } });
+    expect(off.remove.summary.en).not.toContain("SMTP_PASSWORD");
+  });
+  it("read again as soon as it is typed, in its own space only", () => {
+    const only = signinsOfRun("flow.secret", { ...args, space: "shop" }), of = (space: string, name = "SMTP_PASSWORD") => only({ space, chart: "sales", check: { type: "flow-secret", name } });
+    expect([of("shop"), of("default"), of("machine"), of("shop", "OTHER_KEY")]).toEqual([true, false, false, false]);
+    expect(signinsOfRun("flow.secret", args)({ space: "machine", chart: "sales", check: { type: "flow-secret", name: "SMTP_PASSWORD" } })).toBe(true);
   });
 });

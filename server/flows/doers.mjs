@@ -5,11 +5,13 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { CHART_COPY, chartCopy, chartFolder, flowsHome } from "./store.mjs";
+import { CHART_COPY, chartCopy, chartFolder, flowsHome, isSpace, spacesFlowsHome } from "./store.mjs";
+import { core } from "../lib/core.mjs";
 import { holdBack } from "../activity/activity.mjs";
 import { onEnded, stopChild } from "../lib/child.mjs";
 import { limitEnd } from "../lib/limit.mjs";
 
+const { engineSecret } = await core("flows/flow.ts");
 const MAX_OUT = 1024 * 1024;
 /**
  * What a failed program said, in one line: from its last error line when it has one (a Node stack ends with the
@@ -30,16 +32,18 @@ export function interpreter(path) {
   return null;
 }
 
-/** The flows' secrets, NAME=value lines, mode 600. */
-export const secretsFile = () => join(flowsHome(), "secrets.env");
+/**
+ * The secrets of the flows of a space, NAME=value lines, mode 600: `<flows home>/secrets.env` for the machine and
+ * `default`, `<flows home>/spaces/<space>/secrets.env` for another space, whose flows never use another's.
+ */
+export const secretsFile = space => (isSpace(space) && space !== "default" ? join(spacesFlowsHome(), space, "secrets.env") : join(flowsHome(), "secrets.env"));
 
-/** The value of a secret a service names: the runner's environment, else `<flows home>/secrets.env` (NAME=value lines, 0600). */
-export function secretValue(name) {
+/** The value a space's secrets file holds for a name: what every engine reads, the worker's too. */
+function kept(name, space) {
   // The engine's own variables (ALTA_*, INNGEST_*: the page's token, the host's key) never go to a step, whatever the
   // flow says (core/flows/flow.ts `engineSecret`; the check refuses such a flow before it runs).
-  if (!name || /^(ALTA_|INNGEST_)/.test(name)) return undefined;
-  if (process.env[name]) return process.env[name];
-  const file = secretsFile();
+  if (!name || engineSecret(name)) return undefined;
+  const file = secretsFile(space);
   if (!existsSync(file)) return undefined;
   for (const line of readFileSync(file, "utf8").split("\n")) {
     const m = /^\s*([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
@@ -48,34 +52,37 @@ export function secretValue(name) {
   return undefined;
 }
 
-/** Where a secret is set: "environment" (the engine's, which comes first), "file", or false. Never the value. */
-export const secretSet = name => (secretValue(name) ? (process.env[name] ? "environment" : "file") : false);
+/** The value of a secret a service names, for a flow of `space`: its secrets file, else the environment of the engine that runs the step. */
+export const secretValue = (name, space) => kept(name, space) ?? (name && !engineSecret(name) ? process.env[name] || undefined : undefined);
+
+/** Whether a secret is in the space's secrets file. This process's environment says nothing of the worker's: it is not looked at. */
+export const secretKept = (name, space) => !!kept(name, space);
 
 /** Where a secret goes when it is not in the engine's environment (shown to the owner: the default path with `~`). */
-export const secretsPlace = () => {
-  const file = secretsFile();
+export const secretsPlace = space => {
+  const file = secretsFile(space);
   const home = process.env.HOME;
   return home && file.startsWith(home + "/") ? `~${file.slice(home.length)}` : file;
 };
 
 /**
  * The secrets a flow's steps need (alta-flow §7): one per service that names a `secret` and that a script step uses, with
- * whether it is set here (this process's environment, else `secrets.env`). Never the value.
+ * whether it is set here (its space's secrets file, else this process's environment). Never the value.
  */
-export function flowSecrets(flow) {
+export function flowSecrets(flow, space) {
   const used = new Set((flow.steps ?? []).filter(s => s.by === "script").map(s => s.service).filter(Boolean));
   const out = [];
   for (const sv of flow.services ?? []) {
     if (!sv.secret || !used.has(sv.id) || out.some(x => x.name === sv.secret)) continue;
-    out.push({ name: sv.secret, service: sv.id, set: !!secretValue(sv.secret) });
+    out.push({ name: sv.secret, service: sv.id, set: !!secretValue(sv.secret, space) });
   }
   return out;
 }
 
 /** Why a run of the flow cannot start for want of a secret, one line per missing secret (empty: none missing). */
-export function secretProblems(flow) {
-  return flowSecrets(flow).filter(x => !x.set).map(x =>
-    `the secret ${x.name} (service ${x.service}) is not set: add a line ${x.name}=<value> to ${secretsPlace()} (mode 600), or set it in the engine's environment`);
+export function secretProblems(flow, space) {
+  return flowSecrets(flow, space).filter(x => !x.set).map(x =>
+    `the secret ${x.name} (service ${x.service}) is not set: add a line ${x.name}=<value> to ${secretsPlace(space)} (mode 600), or set it in the engine's environment`);
 }
 
 /** Runs a child with a constant argv, the text on standard input, a time limit; keeps its output in `log`. */
@@ -123,8 +130,8 @@ export async function doScript({ flowDir, step, secret, input, timeoutMs, parse,
     // In the Mac app the server's own program is the app (Electron): it runs a script as Node only when told so.
     ...(exe === process.execPath && process.versions.electron ? { ELECTRON_RUN_AS_NODE: "1" } : {}) };
   if (secret) {
-    const v = secretValue(secret);
-    if (!v) return { ok: false, final: true, error: `the secret ${secret} is not set: add a line ${secret}=<value> to ${secretsPlace()} (mode 600), or set it in the engine's environment` };
+    const v = secretValue(secret, input.space);
+    if (!v) return { ok: false, final: true, error: `the secret ${secret} is not set: add a line ${secret}=<value> to ${secretsPlace(input.space)} (mode 600), or set it in the engine's environment` };
     env[secret] = v;
   }
   const r = await runChild([exe, path], { cwd: input.dir, env, stdin: JSON.stringify(input), timeoutMs, log: logFile(input.dir, input, "script"), signal });

@@ -317,6 +317,8 @@ export const fr: Record<StringKey, string> = {
   "setup.row.done": "Installé",
   "setup.row.connected": "Connecté",
   "setup.row.now": "En cours",
+  "setup.row.downloading": "Téléchargement",
+  "setup.row.downloaded": "Téléchargé",
   "setup.row.stopped": "Arrêté",
   "setup.row.after": "Ensuite, en arrière-plan",
   "setup.wait.dialog": "Le système demande le mot de passe de l'ordinateur, dans sa propre fenêtre.",

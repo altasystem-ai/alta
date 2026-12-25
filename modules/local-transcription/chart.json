@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "local-transcription",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "kind": "module",
   "connects": { "kind": "machine" },
   "title": {
@@ -77,6 +77,7 @@
     "scripts": {
       "macos": {
         "install": "scripts/install.sh",
+          "download": "scripts/install.sh",
         "check": "scripts/check.sh",
         "checkArgs": [
           "--install-only"

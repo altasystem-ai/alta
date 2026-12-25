@@ -8,7 +8,7 @@ type: "reference"
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-plugin-0.1.md"><code>docs/standards/alta-plugin-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
 Status: **alpha**. Code: [`core/plugins/plugin.ts`](/reference/advanced/core-api/plugins-plugin) (the pure reader), [`core/plugins/policy.ts`](/reference/advanced/core-api/plugins-policy) (what it may do),
-[`server/lib/plugin-files.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/plugin-files.mjs) (the files on disk), [`server/lib/registry.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/registry.mjs) (the version of a package). RFC 0072.
+[`server/lib/plugin-files.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/plugin-files.mjs) (the files on disk), [`server/lib/registry.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/registry.mjs) (the version of a package). RFC 0073.
 
 [Agent Plugins](https://agent-plugins.org) is an open format, kept by several companies, for a
 folder that gives an agent skills and MCP servers. A plugin has no agent, no schedule, no need, no proof and no repair:

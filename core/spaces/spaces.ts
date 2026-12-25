@@ -496,7 +496,7 @@ export function runtimeCheck<K extends { type?: unknown }>(scope: string | undef
   // A flow an instance added is kept under its key `<space>--<flow>` (RFC 0020 §7).
   if (x.type === "flow") return { ...x, id: named(x.id) };
   // A check that reads an instance's record reads the one of this space (its result is keyed apart from default's).
-  if (x.type === "chart" || x.type === "need" || x.type === "alta-mcp") return (x as { space?: unknown }).space === undefined ? { ...x, space: scope } : k;
+  if (x.type === "chart" || x.type === "need" || x.type === "alta-mcp" || x.type === "flow-secret") return (x as { space?: unknown }).space === undefined ? { ...x, space: scope } : k;
   if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => runtimeCheck(scope, c)) };
   return k;
 }

@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/plugins/expand.ts"><code>core/plugins/expand.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0072), turned into what a chart is made of: each skill given to the agents that name the plugin, each MCP server a server of the chart, each thing it asks a value or a secret, each address a service. Everything after (the plan, the proofs, the repairs, the removal) reads the chart so expanded, and knows no plugin. Pure: the caller reads the folders ([`server/lib/plugin-files.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/plugin-files.mjs), `packages/sdk/src/node.ts`).
+The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0073), turned into what a chart is made of: each skill given to the agents that name the plugin, each MCP server a server of the chart, each thing it asks a value or a secret, each address a service. Everything after (the plan, the proofs, the repairs, the removal) reads the chart so expanded, and knows no plugin. Pure: the caller reads the folders ([`server/lib/plugin-files.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/plugin-files.mjs), `packages/sdk/src/node.ts`).
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 

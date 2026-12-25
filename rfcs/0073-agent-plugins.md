@@ -1,4 +1,4 @@
-# RFC 0072: Agent Plugins in a chart, and a plugin installed alone
+# RFC 0073: Agent Plugins in a chart, and a plugin installed alone
 
 | | |
 |---|---|

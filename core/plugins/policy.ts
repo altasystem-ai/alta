@@ -1,4 +1,4 @@
-// What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0072): how each of its MCP servers would run,
+// What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0073): how each of its MCP servers would run,
 // what has to be fixed or asked before, and what only a verified plugin may bring. The rule is the same for a plugin
 // of a chart and for one installed alone. Pure: the versions are looked up by server/lib/registry.mjs.
 
