@@ -1,0 +1,34 @@
+{
+  "$comment": "The questions an import could not settle (one name for several things, several names for one thing) are asked once, as statements the owner keeps or leaves. A script lists them, the owner answers, a script applies the answers and keeps them as rules, an agent writes the synthesis of the pages they made, and the wiki is written and indexed again. Started by the event the import says when it has new questions, or by hand.",
+  "schema": "alta.flow/0.1",
+  "id": "answer-questions",
+  "version": "0.1.0",
+  "title": { "en": "Settle the names of the memory", "fr": "Trancher les noms de la mémoire" },
+  "summary": {
+    "en": "Asks the questions the import kept: whether two names are one thing, whether one name is several. The answers are applied to the pages and kept, so each question is asked once.",
+    "fr": "Pose les questions que l'import a gardées : si deux noms désignent une même chose, si un nom en désigne plusieurs. Les réponses sont appliquées aux pages et gardées, donc chaque question est posée une fois."
+  },
+  "chart": "memory-wiki",
+  "inputs": {},
+  "on": [{ "event": "chart.memory-wiki.questions.asked", "quiet": "60s" }],
+  "services": [
+    { "id": "agents-model", "title": { "en": "The agents' model", "fr": "Le modèle des agents" }, "hosts": ["api.anthropic.com"], "data": ["prompts", "files"],
+      "spends": "model", "limit": { "atOnce": 4 } }
+  ],
+  "steps": [
+    { "id": "collect", "title": { "en": "List the questions", "fr": "Lister les questions" }, "by": "script", "run": "scripts/collect.mjs",
+      "writes": ["questions"], "spends": "none", "timeout": "10m" },
+    { "id": "ask", "title": { "en": "Keep the statements that are true", "fr": "Garder les affirmations vraies" }, "by": "human", "ask": "pick", "items": "questions", "pick": { "min": 0 },
+      "brief": "briefs/ask.md", "after": ["collect"], "reads": ["questions"], "writes": ["answers"] },
+    { "id": "settle", "title": { "en": "Apply the answers", "fr": "Appliquer les réponses" }, "by": "script", "run": "scripts/settle.mjs",
+      "after": ["ask"], "reads": ["questions", "answers"], "writes": ["held"], "spends": "none", "timeout": "30m" },
+    { "id": "synthesize", "title": { "en": "Write the synthesis of the page", "fr": "Écrire la synthèse de la page" }, "by": "agent", "agent": "archivist", "brief": "briefs/synthesize.md", "service": "agents-model",
+      "after": ["settle"], "each": "held", "reads": ["held"], "writes": ["synthesis"], "tools": ["fs.read", "fs.write"], "spends": "model",
+      "timeout": "30m", "retry": { "times": 1, "wait": "2m" } },
+    { "id": "publish", "title": { "en": "Write the wiki", "fr": "Écrire le wiki" }, "by": "script", "run": "scripts/publish.mjs",
+      "after": ["synthesize"], "partial": true, "reads": ["held", "synthesis"], "writes": ["published"], "spends": "none", "timeout": "1h" },
+    { "id": "index", "title": { "en": "Index it in the memory of the machine", "fr": "Indexer dans la mémoire de la machine" }, "by": "script", "run": "scripts/index.mjs",
+      "after": ["publish"], "writes": ["indexed"], "spends": "none", "timeout": "5h", "retry": { "times": 1, "wait": "5m" } }
+  ],
+  "outputs": ["published", "indexed"]
+}

@@ -76,6 +76,7 @@ An agent chart (kind `agent`) is installed by the owner's server, once per space
 | [`team-lead`](team-lead/README.md) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`) for the weekly report and the questions to the owner. The lead of a space (`space.roles.lead`) |
 | [`marketing-machine`](marketing-machine/README.md) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space (`space.requires: ["lead"]`); for each mission turned on, its accounts (Search Console, Meta, the AI assistants' keys, a site to write to) |
 | [`social-media`](social-media/README.md) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space (`space.requires: ["lead"]`); an Android phone per account (RFC 0036), linked to the machine with adb (`--allow-phone-files`); for the daily report and watch, a Meta token and YouTube keys; `local-transcription` for the hooks |
+| [`memory-wiki`](memory-wiki/README.md) | coded, not tried on a real machine | a mind; the flows of Alta OS with Inngest (`flows-inngest`); the memory part of Alta OS (gbrain) for the index; `unzip`, and `ffmpeg` for recordings; `local-transcription` or an ElevenLabs key to put recordings into words |
 
 `draft` means listed but refused by `alta-bootstrap` until its dependencies are released.
 

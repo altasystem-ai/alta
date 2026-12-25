@@ -68,7 +68,7 @@ describe("Alta's own charts", () => {
     expect(errors).toEqual([]);
   });
   it("sixteen modules, one the engine installs as a part of its own, a project chart, two charts of a space, the agent charts, a chart announced, the core agents and alta-os; the packages renamed so no id is used twice", () => {
-    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-architecture", "alta-os", "briefing", "core-agents", "cto", "doctor", "email", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-transcription", "local-tts", "local-voice", "marketing-machine", "memory-upkeep", "notion", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sales", "social-media", "spirit-guide", "team-lead", "video-editor"]);
+    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-architecture", "alta-os", "briefing", "core-agents", "cto", "doctor", "email", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-transcription", "local-tts", "local-voice", "marketing-machine", "memory-upkeep", "memory-wiki", "notion", "people-digest", "remarkable", "remarkable-tools", "rhythms", "sales", "social-media", "spirit-guide", "team-lead", "video-editor"]);
     expect(charts.filter(x => x.c.status === "soon").map(x => x.c.id).sort()).toEqual(["notion"]);
   });
   it("the workflows a step may install are the module charts that are ready with scripts of their own (a project chart is installed per project by the server, memory-upkeep is a part of the engine)", () => {
