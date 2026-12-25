@@ -2,7 +2,7 @@
   "$comment": "The sales member of a space: one agent, Milo, that finds companies that fit the offer in OpenStreetMap, reads their public site for signals and the person to write to, checks each address, writes a short first email and its follow-ups, sends the ones the owner keeps from the owner's own mailbox within a daily limit, and sorts the replies. Who was written to, who answered and who asked to stop are read from the runs of its flows on the machine, never from an agent's word.",
   "schema": "alta.chart/0.1",
   "id": "sales",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "kind": "agent",
   "title": {
     "en": "Sales",
@@ -90,8 +90,8 @@
         "id": "google",
         "name": "Gmail, read only",
         "purpose": {
-          "en": "Reads the replies to the emails sent, through the machine's Google connection (the chart google), read only. Without it, replies are not sorted and follow-ups still stop for an address that asked.",
-          "fr": "Lit les réponses aux emails envoyés, par la connexion Google de la machine (le chart google), en lecture seule. Sans elle, les réponses ne sont pas triées et les relances s'arrêtent quand même pour une adresse qui l'a demandé."
+          "en": "Reads the replies to the emails sent, through the machine's Google connection (the chart google), read only. Without it, replies are not sorted and no follow-up leaves, since nobody can say who answered.",
+          "fr": "Lit les réponses aux emails envoyés, par la connexion Google de la machine (le chart google), en lecture seule. Sans elle, les réponses ne sont pas triées et aucune relance ne part, puisque rien ne dit qui a répondu."
         },
         "homepage": "https://developers.google.com/gmail/api",
         "hosts": [
@@ -118,12 +118,12 @@
     ],
     "notes": {
       "macos": {
-        "en": "Sending needs the company's address and an app password of its provider; reading the replies needs the chart google connected to the same Gmail address.",
-        "fr": "L'envoi demande l'adresse de l'entreprise et un mot de passe d'application de son fournisseur ; la lecture des réponses demande le chart google connecté à la même adresse Gmail."
+        "en": "Sending needs the company's address and an app password of its provider; reading the replies, and so sending follow-ups, needs the chart google connected to the same Gmail address.",
+        "fr": "L'envoi demande l'adresse de l'entreprise et un mot de passe d'application de son fournisseur ; la lecture des réponses, et donc l'envoi des relances, demande le chart google connecté à la même adresse Gmail."
       },
       "linux": {
-        "en": "Sending needs the company's address and an app password of its provider. Replies are read through the chart google, macOS only: on Linux they are not sorted.",
-        "fr": "L'envoi demande l'adresse de l'entreprise et un mot de passe d'application de son fournisseur. Les réponses sont lues par le chart google, macOS seulement : sous Linux elles ne sont pas triées."
+        "en": "Sending needs the company's address and an app password of its provider. Replies are read through the chart google, macOS only: on Linux they are not sorted and only first emails leave.",
+        "fr": "L'envoi demande l'adresse de l'entreprise et un mot de passe d'application de son fournisseur. Les réponses sont lues par le chart google, macOS seulement : sous Linux elles ne sont pas triées et seuls les premiers emails partent."
       }
     }
   },
@@ -164,8 +164,8 @@
         "fr": "Réponses : deux fois par jour"
       },
       "hint": {
-        "en": "Reads the replies in Gmail at 09:30 and 16:30 on weekdays, sorts them and says which ones wait for the owner.",
-        "fr": "Lit les réponses dans Gmail à 09:30 et 16:30 les jours de semaine, les trie et dit lesquelles attendent le propriétaire."
+        "en": "Reads the replies in Gmail at 07:30 and 16:30 on weekdays, sorts them and says which ones wait for the owner. Turned off, no follow-up leaves.",
+        "fr": "Lit les réponses dans Gmail à 07:30 et 16:30 les jours de semaine, les trie et dit lesquelles attendent le propriétaire. Désactivé, aucune relance ne part."
       },
       "default": true
     }

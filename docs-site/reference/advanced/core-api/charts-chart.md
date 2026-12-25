@@ -372,6 +372,14 @@ const chartPrivacy = (c: { privacy?: unknown }): ChartPrivacy => …
 function privacyFindings(text: string, keywords: readonly RegExp[] = []): string[]
 ```
 
+### `SECRET_FILE` <Badge type="info" text="const" />
+
+A file whose name says it holds secrets: `.env` (never its `.env.example`), a private key, a key store.
+
+```ts
+const SECRET_FILE = /(^|\/)(\.env(?!\.(example|sample|template)$)(\.[^/]*)?|\.netrc|\.npmrc|\.pypirc|id_(rsa|dsa|ecdsa|ed25519)|[^/]+\.(pem| …
+```
+
 ### `CHART_CATEGORIES` <Badge type="info" text="const" />
 
 Categories a chart may be listed under (closed, at most 3 per chart).

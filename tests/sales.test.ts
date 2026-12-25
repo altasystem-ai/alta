@@ -85,7 +85,8 @@ describe("the guard rails held outside the agent's words", () => {
     const steps = flowOf("outreach").steps;
     expect(steps.filter((s: any) => (s.tools ?? []).includes("web.fetch")).map((s: any) => s.id)).toEqual(["research"]);
     for (const f of FLOWS) for (const s of flowOf(f).steps) expect(s.tools ?? [], `${f}.${s.id}`).not.toContain("channel.send");
-    expect(steps.find((s: any) => s.id === "choose")).toMatchObject({ by: "human", ask: "pick", items: "drafts", after: ["write"] });
+    expect(steps.find((s: any) => s.id === "choose")).toMatchObject({ by: "human", ask: "pick", items: "drafts", after: ["layout"] });
+    expect(steps.find((s: any) => s.id === "layout")).toMatchObject({ by: "script", after: ["write"], reads: ["written", "todo"], writes: ["drafts"] });
     expect(steps.find((s: any) => s.id === "send")).toMatchObject({ by: "script", service: "mailbox", after: ["choose"], reads: ["drafts", "todo", "kept"] });
   });
   it("the mail servers the script accepts are exactly the hosts the service names", async () => {
@@ -186,7 +187,7 @@ describe("check: the addresses that may be written to, and the follow-ups due", 
       { to: "carl@third.fr", lead: "c3", company: "Third", step: 2, subject: "Re: hello", messageId: "<m4@me.fr>", at: daysAgo(6) },
       { to: "dora@fourth.fr", lead: "c4", company: "Fourth", step: 1, subject: "x", messageId: "<m5@me.fr>", at: daysAgo(2) },
     ] } } }, space);
-    pastRun("replies", daysAgo(1), { inbox: { "replies.json": { replies: [{ id: "r1", from: "bob@second.fr", stop: false }, { id: "r2", from: "stop@nine.fr", stop: true }] } } }, space);
+    pastRun("replies", daysAgo(0.5), { inbox: { "replies.json": { replies: [{ id: "r1", from: "bob@second.fr", stop: false }, { id: "r2", from: "stop@nine.fr", stop: true }] } } }, space);
     const i = input("outreach", { reads: {
       companies: folderWith({ "companies.json": { companies: [{ id: "c10", name: "Ten", website: "https://ten.fr" }, { id: "c11", name: "Eleven", website: "https://eleven.fr" }, { id: "c12", name: "Nine", website: "https://nine.fr" }, { id: "c13", name: "Nomail", website: "https://nomail.fr" }, { id: "c14", name: "First again", website: "https://first.fr" }] } }),
       leads: folderWith({ "leads.json": { leads: [
@@ -260,6 +261,61 @@ function runAsync(script: string, payload: unknown, env: Record<string, string>)
   });
 }
 
+describe("follow-ups wait for the replies", () => {
+  /** An email sent 5 days ago, then a reading of the replies (or none): what check lists today. */
+  function followUps(space: string, reading: { at: string; why?: string; replies?: unknown[] } | null) {
+    pastRun("outreach", daysAgo(5), { sent: { "sent.json": { from: "me@co.fr", sent: [{ to: "contact@martin.fr", step: 1, subject: "Hello", at: daysAgo(5) }] } } }, space);
+    if (reading) pastRun("replies", reading.at, { inbox: { "replies.json": { replies: [], ...reading } } }, space);
+    const i = input("outreach", { reads: { leads: folderWith({ "leads.json": { leads: [] } }) }, writes: ["todo"] });
+    i.json.space = space;
+    const r = spawnSync(process.execPath, [join(MODULE, "flows/outreach/scripts/check.mjs")], { input: JSON.stringify(i.json), encoding: "utf8", env: { PATH: process.env.PATH, HOME } });
+    return { said: r.stdout.trim().split("\n").pop()!, to: json(join(i.writes.todo, "todo.json")).followUps.map((f: any) => f.to) };
+  }
+  it("none is due while the replies were never read, could not be read, or were read more than a day ago", () => {
+    expect(followUps("read-never", null)).toEqual({ to: [], said: expect.stringMatching(/1 follow-up held back: the replies were never read/) });
+    expect(followUps("read-failed", { at: daysAgo(0.1), why: "Google is not connected" }).to).toEqual([]);
+    expect(followUps("read-old", { at: daysAgo(4) })).toEqual({ to: [], said: expect.stringMatching(/not read in the last 24 hours/) });
+    expect(followUps("read-now", { at: daysAgo(0.1) }).to).toEqual(["contact@martin.fr"]);
+  });
+  it("an answer from another address of the company counts for the one written to", () => {
+    expect(followUps("read-other", { at: daysAgo(0.1), replies: [{ id: "1", from: "claire@martin.fr", to: ["contact@martin.fr"], stop: true }] }).to).toEqual([]);
+  });
+});
+
+describe("layout: the owner reads the email that leaves", () => {
+  const written = (emails: unknown[]) => folderWith({ "written.json": { sender: { name: "Me", company: "Co", address: "me@co.fr", host: "smtp.gmail.com", postal: "1 rue X", language: "en" }, emails } });
+  const todo = folderWith({ "todo.json": { fresh: [{ to: "anna@first.fr", company: "First" }], followUps: [{ to: "bob@second.fr", company: "Second", step: 2, subject: "your shop", inReplyTo: "<m@co.fr>" }] } });
+  it("one item per email, its file the address, the subject, the text and the footer send will use", async () => {
+    const r = runStep("outreach", "layout.mjs", { reads: { todo, written: written([
+      { id: "x", to: "Anna@First.fr", subject: "your new shop", body: "Hello Anna." }, { to: "bob@second.fr", subject: "URGENT", body: "One more word." },
+      { to: "eve@evil.example", subject: "x", body: "y" }, { to: "anna@first.fr", subject: "again", body: "y" },
+    ]) }, writes: ["drafts"] });
+    expect(r.code, r.last).toBe(0);
+    const items = json(join(r.writes.drafts, "items.json"));
+    expect(itemsProblems(items)).toEqual([]);
+    expect(items.items).toEqual([{ id: "e1", title: "First · first email", file: "e1.txt" }, { id: "e2", title: "Second · follow-up 2", file: "e2.txt" }]);
+    expect(json(join(r.writes.drafts, "drafts.json")).left.map((x: any) => x.why)).toEqual(["an address the step check did not accept today", "a second email to the same address"]);
+    // What leaves is what the files say.
+    pastRun("replies", daysAgo(0.1), { inbox: { "replies.json": { replies: [] } } }, "layout-space");
+    const smtp = await fakeSmtp("p");
+    const i = input("outreach", { reads: { drafts: r.writes.drafts, todo, kept: folderWith({ "picked.json": { picked: items.items } }) }, writes: ["sent"] });
+    i.json.space = "layout-space";
+    const sent = await runAsync(join(MODULE, "flows/outreach/scripts/send.mjs"), i.json, { SMTP_PASSWORD: "p", ALTA_SANDBOX: "1", ALTA_SALES_SMTP_FAKE: `127.0.0.1:${smtp.port}` });
+    smtp.close();
+    expect(sent.code, sent.last).toBe(0);
+    expect(smtp.got).toHaveLength(2);
+    for (const [k, m] of smtp.got.entries()) {
+      const [head, ...text] = readFileSync(join(r.writes.drafts, `e${k + 1}.txt`), "utf8").split("\n\n");
+      expect(head).toBe(`From: me@co.fr\nTo: ${m.to}\nSubject: ${/^Subject: (.*)$/m.exec(m.data)![1]}`);
+      expect(m.data.slice(m.data.indexOf("\n\n") + 2).trimEnd()).toBe(text.join("\n\n").trimEnd());
+    }
+  });
+  it("nothing that may leave fails the step, so the owner is never asked to choose among nothing", () => {
+    const r = runStep("outreach", "layout.mjs", { reads: { todo, written: written([{ to: "eve@evil.example", subject: "x", body: "y" }]) }, writes: ["drafts"] });
+    expect([r.code, r.last]).toEqual([1, "No email to show: an address the step check did not accept today."]);
+  });
+});
+
 describe("send: only the emails kept, to the addresses checked, with the footer, within the day's number", () => {
   const SEND = join(MODULE, "flows/outreach/scripts/send.mjs");
   const sender = { name: "Léa Roux", company: "Maison Lune", address: "lea@maison-lune.fr", host: "smtp.gmail.com", postal: "3 rue des Lilas, 69001 Lyon", perDay: 2, language: "fr" };
@@ -267,6 +323,7 @@ describe("send: only the emails kept, to the addresses checked, with the footer,
     const smtp = await fakeSmtp("app-pass-1");
     const space = "send-space";
     pastRun("outreach", daysAgo(0), { sent: { "sent.json": { sent: [{ to: "zed@z.fr", step: 1, at: new Date().toISOString(), subject: "x" }] } } }, space);
+    pastRun("replies", daysAgo(0.1), { inbox: { "replies.json": { replies: [] } } }, space);
     const i = input("outreach", { reads: {
       drafts: folderWith({ "drafts.json": { sender, emails: [
         { id: "e1", to: "claire@ten.fr", step: 1, subject: "votre atelier à Lyon", body: "Bonjour Claire,\n.une ligne qui commence par un point\nMerci" },
@@ -370,8 +427,58 @@ esac
     expect(itemsProblems(items)).toEqual([]);
     expect(items.items).toHaveLength(1);
     const args = readFileSync(join(HOME, "alta-google.args"), "utf8");
-    expect(args).toMatch(/^mail --query newer_than:3d -in:sent \{from:anna@first\.fr from:bob@second\.fr from:gone@third\.fr\} --max 25 --json$/m);
+    expect(args).toMatch(/^mail --query newer_than:3d -in:sent \{from:first\.fr from:second\.fr from:third\.fr\} --max 25 --json$/m);
     expect(args).not.toMatch(/send|draft|--write/);
+  });
+  /** One reading over a fake Gmail that holds `box` and honours from:, subject: and newer_than:, 25 messages at most. */
+  function inbox(space: string, box: { from: string; subject?: string; snippet?: string; age?: number }[], o: { sent?: [string, string][]; email?: string; days?: number } = {}) {
+    const days = o.days ?? 5, sent = o.sent ?? [["contact@martin.fr", "your workshop"]];
+    pastRun("outreach", daysAgo(days), { sent: { "sent.json": { from: "me@co.fr", sent: sent.map(([to, subject]) => ({ to, subject, step: 1, at: daysAgo(days) })) } } }, space);
+    const bin = join(HOME, `gmail-${++n}`);
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, "alta-google"), `#!${process.execPath}
+const a = process.argv.slice(2), box = ${JSON.stringify(box.map((m, k) => ({ id: `g${k}`, subject: "", snippet: "", age: 1, ...m })))};
+if (a[0] === "status") { console.log(JSON.stringify({ connected: true, email: ${JSON.stringify(o.email ?? "me@co.fr")} })); process.exit(0); }
+const q = a[a.indexOf("--query") + 1], age = Number(/newer_than:(\\d+)d/.exec(q)[1]);
+const from = [...q.matchAll(/from:([^\\s}]+)/g)].map(m => m[1]), about = [...q.matchAll(/subject:"([^"]*)"/g)].map(m => m[1]);
+console.log(JSON.stringify(box.filter(m => m.age <= age && (from.some(f => m.from.includes(f)) || about.some(s => m.subject.toLowerCase().includes(s)))).slice(0, 25)));
+`, { mode: 0o755 });
+    const i = input("replies", { writes: ["inbox"] });
+    i.json.space = space;
+    const r = spawnSync(process.execPath, [join(MODULE, "flows/replies/scripts/inbox.mjs")], { input: JSON.stringify(i.json), encoding: "utf8", env: { PATH: `${bin}:${process.env.PATH}`, HOME } });
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    return json(join(i.writes.inbox, "replies.json"));
+  }
+  const brief = (r: any) => r.replies.map((x: any) => [x.from, x.to, x.stop]);
+  it("a person of the company, or the same subject from anywhere, answers for the address written to; a stranger at a public provider does not", () => {
+    const sent: [string, string][] = [["contact@martin.fr", "your workshop"], ["bob@gmail.com", "your bakery"]];
+    const r = inbox("who-answers", [
+      { from: "Claire <claire@martin.fr>", subject: "Bonjour", snippet: "STOP, ne plus nous contacter" }, { from: "Claire <claire.m@gmail.com>", subject: "RE: Your workshop", snippet: "Call me" },
+      { from: "other@gmail.com", subject: "Holidays", snippet: "hello" }, { from: "news@x.fr", subject: "your workshop", snippet: "an advert" },
+    ], { sent });
+    expect(brief(r)).toEqual([["claire@martin.fr", ["contact@martin.fr"], true], ["claire.m@gmail.com", ["contact@martin.fr"], false]]);
+  });
+  it("the reading goes back to the last one that worked, however long ago", () => {
+    pastRun("replies", daysAgo(8), { inbox: { "replies.json": { replies: [] } } }, "long-off");
+    pastRun("replies", daysAgo(1), { inbox: { "replies.json": { replies: [], why: "Google is not connected" } } }, "long-off");
+    expect(brief(inbox("long-off", [{ from: "contact@martin.fr", snippet: "STOP", age: 6 }], { days: 9 }))).toEqual([["contact@martin.fr", ["contact@martin.fr"], true]]);
+  });
+  it("a full answer is read in parts, so that a stop is not hidden behind other messages", () => {
+    const many = Array.from({ length: 30 }, () => ({ from: "bot@busy.fr", subject: "x", snippet: "hello" }));
+    const r = inbox("many", [...many, { from: "anna@first.fr", snippet: "stop" }], { sent: [["info@busy.fr", "a"], ["anna@first.fr", "b"]] });
+    expect(brief(r).at(-1)).toEqual(["anna@first.fr", ["anna@first.fr"], true]);
+  });
+  it("another mailbox than the one the emails left from is not a reading of the replies", () => {
+    expect(inbox("other-box", [], { email: "perso@gmail.com" }).why).toBe("the emails left from me@co.fr, and Google is connected to perso@gmail.com");
+  });
+  it("the word stop is a stop when it is the reply, not when it is in a sentence or in the email quoted under it", () => {
+    const said: [string, string, boolean][] = [
+      ["Re: your workshop", "STOP", true], ["stop", "", true], ["Re: your workshop", "Bonjour, stop merci.", true], ["Re: your workshop", "Hello, we have enough of these, please stop writing to us at this address", true],
+      ["Re: your workshop", "Yes, very interested! Could you stop by our shop on Tuesday?", false],
+      ["Re: your workshop", "Yes, tell me more. On Mon, 3 Mar 2026, Me <me@co.fr> wrote: Not the right moment? A reply with \"stop\"", false],
+    ];
+    for (const [k, [subject, snippet, stop]] of said.entries()) expect([snippet, inbox(`stop-${k}`, [{ from: "contact@martin.fr", subject, snippet }]).replies[0].stop]).toEqual([snippet, stop]);
+    expect(inbox("stop-subject", [{ from: "contact@martin.fr", subject: "Re: stop the paper", snippet: "Interested in the offer, please call me on Monday" }], { sent: [["contact@martin.fr", "stop the paper"]] }).replies[0].stop).toBe(false);
   });
   it("without alta-google, nothing to sort and the reason said", () => {
     const space = "inbox-none";

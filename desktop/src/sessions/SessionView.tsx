@@ -120,7 +120,8 @@ export function SessionView({ lang, source, id, made: within }: { lang: Lang; so
     const words = text;
     if (!words.trim() || busy === "send") return;
     setText(""); atEnd.current = true;
-    if (!(await sendText(words))) setText(words);
+    // Refused: the words come back, before what was typed meanwhile.
+    if (!(await sendText(words))) setText(t => (t.trim() ? `${words}\n\n${t}` : words));
   };
   // The panel of what the session makes: there when it has a plan, a folder under git, or files it wrote.
   const made = !within && (!!live.plan?.length || !!s.git || writtenPaths(live.items).length > 0);

@@ -124,9 +124,10 @@ export interface CheckResult {
   /**
    * Why it fails, as a word: "not-installed", the program is missing (a renderer says it to the owner in their
    * language); "outdated", what is there works and waits for the version Alta ships: an update, not a breakdown
-   * (the guard's incident, alta-chart §13).
+   * (the guard's incident, alta-chart §13); "stopped", a channel that is set up and signed in, and that does not run
+   * (its sign-in still holds: nobody signs in again for it).
    */
-  reason?: "not-installed" | "outdated";
+  reason?: "not-installed" | "outdated" | "stopped";
   /** Until when a session is kept, as the check read it (the check `browser`, RFC 0038 §2): an ISO date, never a value of the session. */
   expires?: string;
   /**

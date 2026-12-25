@@ -52,7 +52,9 @@ the permissions the runtime gives that agent; the plan card of `skill.give` name
 
 A flow names in `skills` the folders its steps write ([alta-flow-0.1](alta-flow-0.1.md) §3). When a run ends `done`,
 the engine keeps each one as the next revision of the skill its `SKILL.md` names; that revision becomes `current`
-unless the owner pinned one. No step, script or agent writes the store.
+unless the owner pinned one. No step, script or agent writes the store. The files are kept as the flow wrote them, but for
+one thing: a plain `description` that holds a colon and a space, which a strict YAML reader refuses with the whole front
+matter, is kept between double quotes, its words unchanged.
 
 **What an agent learns on its own.** Some runtimes let an agent write skills for itself while it works. The runtime says
 that one changed (the fact `skill.changed`, [alta-runtime-0.1](alta-runtime-0.1.md) §3.7) and where it is (the verb

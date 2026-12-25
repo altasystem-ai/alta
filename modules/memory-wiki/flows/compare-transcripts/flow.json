@@ -2,7 +2,7 @@
   "$comment": "Before a long import, a few recordings are transcribed by each engine and the transcripts are compared by an agent: on this machine (whisper), by ElevenLabs when it is chosen (it tells voices apart), and the transcripts the owner made in another app such as Plaud, given with the samples. No engine is chosen by this flow: the import asks at its start.",
   "schema": "alta.flow/0.1",
   "id": "compare-transcripts",
-  "version": "0.3.2",
+  "version": "0.3.4",
   "title": { "en": "Compare the transcriptions", "fr": "Comparer les transcriptions" },
   "summary": {
     "en": "Transcribes a few recordings with each engine, then compares the texts: the words, the proper names, the voices, what was not said. Ends with the engine that suits one voice and the one that suits several.",
