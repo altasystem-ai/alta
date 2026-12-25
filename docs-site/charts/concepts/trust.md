@@ -8,28 +8,28 @@ description: "What a chart may ask of a machine and what it never can: closed li
 
 Trust in a chart rests on what the format cannot express, not on who wrote it. A chart is data: it can only name actions, checks and tools that Alta OS already knows, and everything it asks for is shown on the first step of an install, before anything changes.
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/agents/0/permissions -->
+<!-- example: examples/chart-agent/issue-scout/chart.json#/agents/scout -->
 ```json [chart.json: what the agent may do]
 (drawn from the example)
 ```
 
-`allow` is the whole list of tools this agent may use, and `deny` always wins.
+`tools` is the whole list of tools this agent may use, beyond its own files and its plugins, and `deny` always wins.
 
 ## Origin and source
 
-- `origin: "alta"` marks Alta's own charts. `origin: "community"` charts come from any git repository and never say `verified` themselves (<ErrorRef id="chart.community-verified" />).
-- A community chart must carry a `source` (<ErrorRef id="chart.community-source" />): the repository, one full commit of 40 hexadecimal characters, and the tree digest `alta package` prints. Never a branch.
+- A chart never says where it comes from, who published it or that it was reviewed: a file cannot vouch for itself. The library says it, for each chart: the repository, one full commit of 40 hexadecimal characters, and the digest of the folder. Never a branch.
+- `"origin": "alta"`, in the engine's extension, is kept for Alta's own charts.
 - The release records the chart's digest: a changed file is a different chart.
 
 ## Personal or shareable
 
-A chart is personal until it says `"privacy": "shareable"`: it stays in a private repository, and `alta package --public` refuses it. A shareable chart is read whole and refused when it holds a secret, a token, a path in a home folder, an e-mail address or a word of the author's private list. See [Share an agent](/charts/guides/share).
+A chart is personal until its store extension says `"privacy": "shareable"`: it stays in a private repository, and `alta package --public` refuses it. A shareable chart is read whole and refused when it holds a secret, a token, a path in a home folder, an e-mail address or a word of the author's private list. See [Share an agent](/charts/guides/share).
 
 ## Capabilities and permissions
 
-- **Capabilities** are what the owner's server must allow: `install`, `setup`, `ask`. The list must equal what the actions named by the chart need, nothing missing and nothing extra (<ErrorRef id="chart.capabilities" />). A server started without one shows the chart as `Blocked`, with the reason `CapabilityOff`.
-- **Permissions** are what each agent may do: the tools it may use or never use, the channels it may write on. Tools have one name on every runtime (`fs.read`, `channel.send`, `mcp.<server>.<tool>`); a runtime's own tool name is refused (<ErrorRef id="chart.tool" />).
-- **A community chart runs no program of its own.** `exec.mode` is `deny` unless the chart is Alta's (<ErrorRef id="chart.exec-alta" />), and five tools are never in its `allow`: `shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use` and `computer.use` (<ErrorRef id="chart.tools-floor" />).
+- **Capabilities** are what the owner's server must allow: `install`, `setup`, `ask`. They are worked out from the steps of the chart, never written. A server started without one shows the chart as `Blocked`, with the reason `CapabilityOff`.
+- **Permissions** are what each agent may do: the tools it may use or never use, and whether it writes on the channel. Tools have one name on every runtime (`fs.read`, `channel.send`, `mcp.<server>.<tool>`); a runtime's own tool name is refused (<ErrorRef id="chart.core" />).
+- **A community chart runs no program of its own.** No program is allowed one by one unless the chart is Alta's (<ErrorRef id="chart.exec-alta" />), and five tools are never in its `tools`: `shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use` and `computer.use` (<ErrorRef id="chart.tools-floor" />).
 
 ## The risk level
 
@@ -57,5 +57,5 @@ The full list of rules is on [the errors page](/reference/errors); each one link
 <NextSteps :items="[
   { title: 'Locality and online services', text: 'What leaves the machine, and what lint can prove.', link: '/charts/concepts/locality', kind: 'concept' },
   { title: 'Publish a chart', text: 'Pin a commit and list it in a repository.', link: '/marketplace/publish', kind: 'guide' },
-  { title: 'Every field of chart.json', text: 'origin, source, capabilities, permissions.', link: '/reference/standards/chart', kind: 'reference' },
+  { title: 'Every field of chart.json', text: 'The generated field reference.', link: '/reference/standards/chart', kind: 'reference' },
 ]" />

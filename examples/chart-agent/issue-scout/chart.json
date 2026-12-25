@@ -73,22 +73,7 @@
             "version": ">=0.1.0 <1.0.0"
           }
         ]
-      },
-      "proofs": {
-        "installed": [
-          {
-            "type": "mcp",
-            "server": "github"
-          }
-        ],
-        "ready": [
-          {
-            "type": "mcp",
-            "server": "github"
-          }
-        ]
-      },
-      "locality": "cloud"
+      }
     }
   }
 }

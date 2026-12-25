@@ -372,6 +372,12 @@ export function localityFloor(c: ChartLike, o: { values?: Record<string, unknown
   return { level, reasons };
 }
 
+/** The level of a chart whose author did not say it: its floor, and the services it lists, with its default answers. */
+export function localityWorkedOut(c: ChartLike): Locality {
+  const chosen = withDefaults(c.values, {});
+  return maxLevel(localityFloor(c).level, servicesLevel(servicesOf(c).filter(s => holds(s.when, chosen))));
+}
+
 /** The level of one release, from the values its owner chose: its floor, and the declared services that apply. */
 export function localityOf(c: ChartLike, values: Record<string, unknown> = {}, executors?: readonly ExecutorInfo[]): Locality {
   const chosen = withDefaults(c.values, values);

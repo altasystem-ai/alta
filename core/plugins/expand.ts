@@ -9,7 +9,7 @@ import type { ExternalService } from "../charts/external";
 import { whenProblems, type Value, type When } from "../charts/values";
 import type { PluginLeft, PluginRead } from "./plugin";
 import { pluginsIn, type FileOf } from "./files";
-import { localityFloor } from "../charts/external";
+import { localityWorkedOut } from "../charts/external";
 import { localityUnsaid, shortOf } from "../charts/short";
 import { isPin, judgePlugin, titleIn, type AskWords, type PluginVerdict } from "./policy";
 
@@ -177,7 +177,7 @@ export function withPlugins<T>(chart: T, read: (folder: string) => PluginRead | 
     ...(agents.length ? { agents } : {}), parts, capabilities: [...caps], [EXPANDED]: { written: chart, plugins: done } satisfies Expanded,
   };
   // Where the author of a short chart does not say whether it goes online, its servers count too.
-  if (localityUnsaid(c)) (out as { locality?: string }).locality = localityFloor(out as unknown as Parameters<typeof localityFloor>[0]).level;
+  if (localityUnsaid(c)) (out as { locality?: string }).locality = localityWorkedOut(out as unknown as Parameters<typeof localityWorkedOut>[0]);
   return out as unknown as T;
 }
 

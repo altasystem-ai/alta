@@ -6,14 +6,16 @@ description: "The charts a chart builds on, with version ranges; one version ins
 
 # Dependencies
 
-A dependency is a chart that must be on the machine before this one: the base system, a module an agent uses. A chart lists them in `requires` with version ranges, so an install knows what to put in place first and what it must not replace.
+A dependency is a chart that must be on the machine before this one: the base system, a module an agent uses. Most charts have none: a chart carries its skills and its MCP servers in its own folder. The others list them in the engine's extension, in `requires.charts`, with version ranges, so an install knows what to put in place first and what it must not replace.
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/requires -->
-```json [chart.json: requires]
+The `requires` at the root of `chart.json` is another thing: the list of the extensions the chart cannot work without.
+
+<!-- example: examples/chart-agent/morning-brief/chart.json#/extensions/ai.altasystem.engine/requires -->
+```json [chart.json: extensions → ai.altasystem.engine → requires]
 (drawn from the example)
 ```
 
-## The rules of `requires`
+## The rules of `requires.charts`
 
 - **A range** is one comparator or several separated by a space, and all must hold: `>=0.1.0 <1.0.0`, `^0.5.0` (same major), `~0.5.0` (same minor). There is no `||`, no `*` and no `x` (<ErrorRef id="chart.range" />).
 - **What is installed is kept.** An installed version that satisfies the range stays. Otherwise the highest version of the catalog that satisfies it is proposed first, as its own install with its own plan.
@@ -23,7 +25,7 @@ A dependency is a chart that must be on the machine before this one: the base sy
 - **Optional** requirements (`"optional": true`) are offered, never forced.
 - **A required chart cannot be removed** while a chart that requires it is installed.
 
-`requires` has two other keys:
+The same `requires` has two other keys:
 
 | Key | What it constrains |
 |---|---|
@@ -32,9 +34,9 @@ A dependency is a chart that must be on the machine before this one: the base sy
 
 ## One owner per service
 
-A service is a long-running program on a port (a local model server, for example). Exactly one chart **owns** it, declares it in `services`, and may restart it. Another chart that needs it lists it in `uses` and may only read its proof. Two programs fighting for one port is how a machine breaks silently: the rule makes the owner explicit.
+A service is a long-running program on a port (a local model server, for example). Exactly one chart **owns** it, declares it in `services` of the engine's extension, and may restart it. Another chart that needs it lists it in `uses` and may only read its proof. Two programs fighting for one port is how a machine breaks silently: the rule makes the owner explicit.
 
-<!-- example: docs-site/.generated/charts/alta-os.json#/services -->
+<!-- example: docs-site/.generated/charts/alta-os.json#/extensions/ai.altasystem.engine/services -->
 ```json [alta-os chart.json: services]
 (drawn from the CLI)
 ```

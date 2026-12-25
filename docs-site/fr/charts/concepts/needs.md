@@ -1,89 +1,98 @@
 ---
 title: Besoins
 type: concept
-description: "Un chart dit qu'il a besoin d'un esprit, d'un canal ou d'un navigateur au lieu de nommer Claude, Telegram ou Chrome. Le propriétaire lie chaque sorte une fois."
+description: "Un chart dit qu'il a besoin d'un modèle, d'un canal ou d'un navigateur au lieu de nommer Claude, Telegram ou Chrome. Le propriétaire lie chaque sorte une fois."
 ---
 
 # Besoins
 
-Un chart dit ce dont il a **besoin**, un esprit pour penser, un canal pour écrire à son propriétaire, un navigateur connecté à quelques sites, au lieu de nommer Claude, Telegram ou Chrome. Le propriétaire lie chaque sorte une fois, quand il prépare sa machine, et chaque chart qu'il installe reprend ce choix. L'agent ne nomme jamais son fournisseur : il pense avec `"need:mind"`, et le moteur fait le lien.
+Un chart dit ce dont il a **besoin**, un modèle pour penser, un canal pour écrire à son propriétaire, un navigateur connecté à quelques sites, au lieu de nommer Claude, Telegram ou Chrome. Le propriétaire lie chaque sorte une fois, quand il prépare sa machine, et chaque chart qu'il installe reprend ce choix.
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/needs -->
 ```json [chart.json : needs]
 (drawn from the example)
 ```
 
-## Avant et après
+Cet agent a besoin d'un canal qui peut écrire en premier. Il pense aussi avec un modèle, comme tout agent : un chart n'écrit ce besoin que pour en dire plus. Un propriétaire dont la machine pense avec un modèle local installe le chart sans aucune connexion.
 
-Le même point du matin, écrit avec ses fournisseurs à la main :
+## Les deux besoins du format
 
-```json [avant]
-"values": { "mind": { "kind": "choice", "choices": [{ "id": "claude", … }, { "id": "local", … }] } },
-"signins": { "claude": { "use": "signin.cli", … }, "telegram": { … }, "telegram-pairing": { … } },
-"external": { "services": [{ "id": "claude", … }, { "id": "telegram", … }] },
-"agents": [{ "model": { "from": "$mind" }, "channel": { "kind": "telegram" }, … }],
-"parts": [{ "id": "agent", "requires": ["signin:claude", "signin:telegram"], … }]
+| Besoin | Ce que c'est |
+|---|---|
+| `model` | le modèle de langage avec lequel l'agent pense |
+| `channel` | une messagerie où le propriétaire et l'agent s'écrivent |
+
+| Champ | Ce qu'il dit |
+|---|---|
+| `why` | pourquoi, en une phrase ; le moteur en a une pour chaque sorte |
+| `features` | ce que le fournisseur doit offrir. Un modèle : `tools`, `vision`, `long-context`, `json`. Un canal : `push` (il peut écrire en premier), `reply`, `files`, `voice`, `buttons` |
+| `strength` | un modèle seulement : `light`, `mid`, `strong` (par défaut) ou `strongest`. L'agent reçoit cette force du fournisseur que le propriétaire choisit, jamais un modèle par son nom |
+| `optional` | le chart marche sans : un besoin optionnel ne demande aucune connexion à lui seul |
+
+`{}` est large : n'importe quel fournisseur de cette sorte, et le choix du propriétaire est repris. Un deuxième besoin d'une sorte prend un mot après un tiret, et un agent nomme celui qu'il utilise :
+
+```json
+"needs": { "model-fast": { "strength": "light" }, "channel-alerts": {} },
+"agents": {
+  "sorter": { "instructions": "sorter.md", "model": "model-fast" },
+  "watcher": { "instructions": "watcher.md", "channel": "channel-alerts" }
+}
 ```
 
-Avec des besoins :
+Un agent d'un chart qui a besoin d'un canal peut y écrire, sans rien de plus à dire.
 
-```json [après]
-"needs": { "mind": {}, "channel": { "features": ["push"] } },
-"agents": [{ "model": "need:mind", "channel": "need:channel", … }],
-"parts": [{ "id": "agent", "requires": ["need:mind", "need:channel"], … }]
-```
+## Les autres besoins, avec l'extension du moteur
 
-Le chart est plus court, et un propriétaire dont la machine pense avec un modèle sur sa machine l'installe sans aucune connexion.
+`extensions["ai.altasystem.engine"].needs` a les sortes que le format n'a pas : `browser`, `embeddings`, `rerank` (qui classe ce que la recherche de la mémoire trouve), `database`, `speech` (une voix qui lit à voix haute) et `transcription` (les messages vocaux transformés en texte).
 
-## Écrire un besoin
+- **Un navigateur nomme ses sites** : `"browser": { "sites": ["mail.google.com"] }`, les noms d'hôte où l'agent doit être connecté, huit au plus (<ErrorRef id="chart.need-sites" />). Chacun est une étape de connexion que fait le propriétaire et un service en ligne sur l'étape d'accord ([Connecter un agent à un site](/fr/charts/guides/browser-signin)). Ses capacités : `downloads`, `uploads`, `headful` (une fenêtre sur l'écran du propriétaire).
+- **Une base de données** peut demander la capacité `vector`.
 
-- **La sorte vient du nom.** `mind`, `channel`, `browser`, `embeddings`, `rerank` (qui classe ce que la recherche de la mémoire trouve), `database`, `speech` (une voix qui lit à voix haute) et `transcription` (les messages vocaux transformés en texte) sont leur propre sorte ; `mind-deep` ou `channel-alerts` prennent la sorte de leur premier mot. `"kind"` ne s'écrit que pour un nom libre : `"notify": { "kind": "channel" }`.
-- **`{}` (ou `true`) est large** : n'importe quel fournisseur de cette sorte, et le choix du propriétaire est repris.
-- **Contraint** : `accept` liste les fournisseurs permis, `features` ce que le fournisseur doit offrir. Un esprit : `tools`, `vision`, `long-context`, `json`. Un canal : `push` (il peut écrire en premier), `reply`, `files`, `voice`, `buttons`. Un navigateur : `downloads`, `uploads`, `headful` (une fenêtre sur l'écran du propriétaire). Une base de données : `vector`.
-- **Un navigateur nomme ses sites** : `"browser": { "sites": ["mail.google.com"] }`, les noms d'hôte où l'agent doit être connecté, huit au plus (<ErrorRef id="chart.need-sites" />). Chacun est une étape de connexion que fait le propriétaire et un service en ligne sur l'étape d'accord ([Connecter un agent à un site](/fr/charts/guides/browser-signin)).
-- **Épinglé** : `model` met un esprit sur un seul modèle, comme `"anthropic/claude-sonnet-5-5"`. Il exclut `accept`.
-- **Un niveau** : `tier` dit de quelle force de modèle un agent a besoin, jamais lequel : `light`, `mid`, `strong` (par défaut) ou `strongest`. L'agent reçoit ce niveau du fournisseur que le propriétaire choisit (pour `strong`, le modèle déjà réglé sur la machine quand il est de ce fournisseur) ; une équipe donne à chaque agent son propre besoin d'esprit (`"mind-reviewer": { "tier": "strong" }`, `"mind-developer": { "tier": "mid" }`). Jamais avec `model` (<ErrorRef id="chart.need-tier" />).
-- `why` est facultatif : le moteur a une phrase pour chaque sorte. `optional: true` quand le chart marche sans : un besoin optionnel ne demande aucune connexion à lui seul. `reuse: "ask"` demande à chaque fois, même quand le propriétaire a un choix par défaut.
-- **`prefer` recommande, `default` décide.** `prefer` ordonne les fournisseurs quand le propriétaire doit choisir. `default` nomme un fournisseur qui est lié sans question quand le propriétaire n'a pas de choix par défaut de cette sorte.
+Le même endroit ajoute à un besoin du format, par son id :
 
-Laisser les valeurs par défaut de côté : pas de `"reuse": "owner"`, pas de `"optional": false`. Lint en avertit (<ErrorRef id="chart.need-default" />).
+- `accept` liste les fournisseurs permis. `prefer` les ordonne quand le propriétaire doit choisir : il recommande. `default` décide : il nomme un fournisseur lié sans question quand le propriétaire n'a pas de choix par défaut de cette sorte.
+- `model` le met sur un seul modèle, comme `"anthropic/claude-sonnet-5-5"`. Il exclut `accept` et `strength`.
+- `reuse: "ask"` demande à chaque fois, même quand le propriétaire a un choix par défaut.
 
 ### Demandé avec les mots du chart
 
-Un besoin pose sa question avec les mots du moteur. Quand la question appartient au chart (« Un brief audio aussi ? »), l'écrire comme une valeur à choix et nommer cette valeur dans le besoin :
+Un besoin pose sa question avec les mots du moteur. Quand la question appartient au chart (« Un brief audio aussi ? »), l'écrire comme une question et nommer cette question dans le besoin :
 
 ```json
-"values": { "audio-channel": { "kind": "choice", "label": { "en": "An audio brief too?", "fr": "Un brief audio aussi ?" }, "default": "none",
-  "choices": [ { "id": "none", "label": { "en": "No audio brief", "fr": "Pas de brief audio" } },
-               { "id": "telegram", "label": { "en": "Telegram", "fr": "Telegram" } } ] } },
-"needs": { "channel": { "from": "$audio-channel" } }
+"questions": {
+  "audio-channel": {
+    "ask": "An audio brief too?", "type": "choice", "default": "none",
+    "choices": { "none": "No audio brief", "telegram": "Telegram" }
+  }
+},
+"extensions": {
+  "ai.altasystem.engine": { "needs": { "channel": { "from": "$audio-channel" } } }
+}
 ```
 
-Chaque choix est `none` ou un fournisseur de la table ci-dessous. Le fournisseur choisi apporte ses connexions et son service en ligne ; les autres n'apportent rien. La réponse est une valeur : elle se lit `$audio-channel`. Cela vaut pour un canal, une voix, une transcription et des embeddings (<ErrorRef id="chart.need-from" />).
+Chaque choix est `none` ou un fournisseur de la table ci-dessous. Le fournisseur choisi apporte ses connexions et son service en ligne ; les autres n'apportent rien. La réponse se lit `$audio-channel`. Cela vaut pour un canal, une voix, une transcription et des embeddings (<ErrorRef id="chart.need-from" />).
 
-## Où un besoin est nommé
+## Nommer un besoin
 
-Toujours la chaîne entière `"need:<id>"` :
+Un agent nomme son modèle et son canal par leur id : `"model": "model-fast"`. Dans l'extension du moteur, un besoin est la chaîne entière `"need:<id>"`, et le modèle s'y appelle `mind` :
 
 | Où | Veut dire |
 |---|---|
-| `agents[].model` | l'agent pense avec cet esprit |
-| `agents[].channel`, `permissions.channels` | l'agent écrit sur ce canal |
-| `parts[].requires` | la partie attend que le fournisseur soit connecté |
+| `parts[].requires` : `"need:channel"` | l'étape attend que le fournisseur soit connecté |
 | une preuve `{ "type": "need", "id": "channel" }` | la vérification propre au fournisseur : Claude connecté, Telegram appairé |
-| `"when": { "need": "mind", "is": ["local"] }` | seulement quand ce besoin est lié à l'un de ces fournisseurs |
+| `"when": { "need": "mind", "is": ["local"] }` | seulement quand le modèle est lié à l'un de ces fournisseurs |
 
-Une valeur ne choisit jamais un fournisseur. Un choix « Claude ou local ? » est un besoin ; lint le dit (<ErrorRef id="chart.need-instead" />).
+Une question ne choisit jamais un fournisseur. Un choix « Claude ou local ? » est un besoin ; lint le dit (<ErrorRef id="chart.need-instead" />).
 
 ## Les fournisseurs
 
 | Fournisseur | Sorte | Sur la machine | Compte |
 |---|---|---|---|
-| `claude` | esprit | non : ce qui est demandé part chez Claude | un abonnement Claude payant |
-| `codex` | esprit | non : ce qui est demandé part chez ChatGPT | un abonnement ChatGPT payant |
-| `gemini` | esprit | non : les demandes partent vers l'API Gemini | une clé de l'API Gemini payante |
-| `antigravity` | esprit | non : les demandes partent vers Google Antigravity | un compte Google, connecté avec la ligne de commande Antigravity de Google |
-| `local` | esprit | oui ; il faut 16 Go de mémoire et 10 Go de disque | aucun |
+| `claude` | modèle | non : ce qui est demandé part chez Claude | un abonnement Claude payant |
+| `codex` | modèle | non : ce qui est demandé part chez ChatGPT | un abonnement ChatGPT payant |
+| `gemini` | modèle | non : les demandes partent vers l'API Gemini | une clé de l'API Gemini payante |
+| `antigravity` | modèle | non : les demandes partent vers Google Antigravity | un compte Google, connecté avec la ligne de commande Antigravity de Google |
+| `local` | modèle | oui ; il faut 16 Go de mémoire et 10 Go de disque | aucun |
 | `telegram` | canal | non : les messages passent par Telegram | un compte Telegram gratuit |
 | `whatsapp` | canal | non : les messages passent par WhatsApp | un numéro WhatsApp, relié par un QR code |
 | `slack` | canal | non : les messages passent par Slack | un espace Slack et une app créée dedans (deux jetons) |
@@ -114,7 +123,7 @@ Cette table est fermée : un chart ne peut pas ajouter de fournisseur. Chaque fo
 Pour chaque besoin, la première règle qui s'applique :
 
 1. Seulement les fournisseurs qui conviennent : la bonne sorte, dans `accept`, avec les `features`, que cette machine peut faire tourner, le propre Chrome du propriétaire seulement s'il l'a activé, et seulement les locaux si le propriétaire a choisi « 100 % local ».
-2. Aucun ne convient : le chart est grisé avec la raison (« Demande un esprit avec vision ; aucun ne peut. »), jamais caché. Un besoin optionnel est laissé de côté à la place.
+2. Aucun ne convient : le chart est grisé avec la raison, jamais caché. Un besoin optionnel est laissé de côté à la place.
 3. Un seul convient : il est pris ; le propriétaire le connecte s'il le faut.
 4. Le choix du propriétaire convient : il est pris, sans question. À défaut, le `default` du chart est pris de la même façon.
 5. Un autre fournisseur déjà connecté convient : il est proposé, une question.
@@ -131,7 +140,7 @@ La reprise n'est jamais silencieuse. La première étape de chaque installation 
 
 ## Le runtime
 
-Les sortes `agent` et `team` ont aussi besoin d'un **runtime**, le programme qui garde leurs agents en vie. Il n'est jamais nommé : le runtime du propriétaire est réutilisé comme son esprit, et `alta template` le dit en une ligne (`runtime: Morning Brief will run on OpenClaw (openclaw)`). Écrit, `needs.runtime` ne fait que restreindre le choix : `{ "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }`. Ce que le chart demande au runtime est calculé depuis ce qu'il nomme : voir [Runtimes](/fr/runtimes/).
+Les sortes `agent` et `team` ont aussi besoin d'un **runtime**, le programme qui garde leurs agents en vie. Il n'est jamais nommé : le runtime du propriétaire est réutilisé comme son modèle, et `alta template` le dit en une ligne (`runtime: Morning Brief will run on OpenClaw (openclaw)`). Écrit dans l'extension du moteur, `needs.runtime` ne fait que restreindre le choix : `{ "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }`. Ce que le chart demande au runtime est calculé depuis ce qu'il nomme : voir [Runtimes](/fr/runtimes/).
 
 ## Localité et risque
 

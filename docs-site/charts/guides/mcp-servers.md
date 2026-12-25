@@ -8,7 +8,7 @@ description: "Give a chart's agents an MCP server with an Agent Plugin: the inst
 
 By the end of this page, an agent chart holds a plugin with one MCP server, its agent may call two of the server's tools, `alta lint` accepts the chart, and the plan shows the step that connects the server.
 
-A chart gives its agents MCP servers with an [Agent Plugin](/marketplace/install-a-plugin): a folder with a `plugin.json` and an `mcp.json`, in an open format that other programs read too. Each server is installed the way every part is: a plan card, the owner's agreement, a proof. Removing the chart takes it away. Nothing is registered by hand.
+A chart gives its agents MCP servers with an [Agent Plugin](/marketplace/install-a-plugin): a folder with a `plugin.json` and an `mcp.json`, in an open format that other programs read too. Installing the chart connects the server to the runtime and checks that it answers; removing the chart takes it away. Nothing is registered by hand.
 
 <Prereqs time="15 minutes">
 
@@ -26,9 +26,9 @@ alta chart new issue-scout --kind agent
 mkdir -p issue-scout/plugins/github
 ```
 
-The first command writes `issue-scout/chart.json`, a `README.md` and the agent's two files. The second makes the folder of the plugin. A complete chart built this way is in the repository, at `examples/chart-agent/issue-scout`: the files and the blocks below are drawn from it.
+The first command writes `issue-scout/chart.json`, a `README.md` and the agent's instructions. The second makes the folder of the plugin. A complete chart built this way is in the repository, at `examples/chart-agent/issue-scout`: the files and the blocks below are drawn from it.
 
-Does the server already come in a plugin? Copy its folder there, unchanged, and go to [Give the plugin to the agent](#agent).
+Does the server already come in a plugin? Copy its folder there, unchanged, and go to [Check that the agent has it](#agent).
 
 </Step>
 
@@ -47,7 +47,7 @@ Does the server already come in a plugin? Copy its folder there, unchanged, and 
 | a package of PyPI | `"type": "stdio"`, `"command": "uvx"`, `"args": ["<project>==1.2.3"]` | starts it on the machine |
 | an online server | `"type": "streamable-http"` (`"sse"` for an older one), `"url": "https://…"` | connects to it |
 
-Write the exact version. A range is refused (<ErrorRef id="chart.plugin-refused" />). With no version, the chart must give it in `plugins.<name>.versions` (<ErrorRef id="chart.plugin-version" />). A program of the plugin's own, such as a script in its folder, is refused too: see [What is refused](/marketplace/install-a-plugin#refused).
+Write the exact version. A range is refused (<ErrorRef id="chart.plugin-refused" />). With no version, the chart must give it in `plugins.<folder>.versions` (<ErrorRef id="chart.plugin-version" />). A program of the plugin's own, such as a script in its folder, is refused too: see [What is refused](/marketplace/install-a-plugin#refused).
 
 </Step>
 
@@ -64,61 +64,43 @@ Another program that reads the format ignores `extensions`: the same folder inst
 
 </Step>
 
-<Step title="Give the plugin to the agent" id="agent">
+<Step title="Check that the agent has it" id="agent">
 
-In `chart.json`, declare the plugin. The name is the one of its folder under `plugins/`:
-
-<!-- example: examples/chart-agent/issue-scout/chart.json#/plugins -->
-```json [issue-scout/chart.json: plugins]
-(drawn from the example)
-```
-
-Then name it in the agent, next to `"model"`:
-
-```json [issue-scout/chart.json: agents[0].plugins]
-"plugins": ["github"]
-```
+There is nothing to write in `chart.json`: a plugin is found by being there, and the agent gets its servers.
 
 ```sh [Terminal]
 alta lint issue-scout
 ```
 
-The first line starts with `ok`. A plugin that no agent gets, or whose folder is missing, is an error (<ErrorRef id="chart.plugin" />).
-
-</Step>
-
-<Step title="Declare what the server reaches" id="network">
-
-The download of the package is already declared: Alta reads it in the plugin. What the package itself calls is written nowhere but in its code, so the chart says it. Add `external`, with the API the server calls, the account it needs and what leaves the machine:
-
-<!-- example: examples/chart-agent/issue-scout/chart.json#/external -->
-```json [issue-scout/chart.json: external]
-(drawn from the example)
-```
-
-The agent does not work without GitHub: change `"locality"` from `"local-first"` to `"cloud"`. Then check again:
-
-```sh [Terminal]
-alta lint issue-scout
-```
-
-The first line starts with `ok` and the last one counts `0 errors`. With `local-first` left in place, lint answers <ErrorRef id="chart.locality-first" />: a service is required at run time.
+The first line starts with `ok`. In a chart with several `agents`, each one gets every plugin, unless it lists its own with `"plugins": ["github"]`.
 
 </Step>
 
 <Step title="Keep only the tools it needs" id="tools">
 
-An agent gets every tool of the servers of its plugins. As soon as its `allow` names one tool of a server, it gets the ones it names and no other. In the agent's `permissions.tools`, replace the `allow` list. Leave `deny` as it is:
+An agent gets every tool of the servers of its plugins. As soon as its `tools` name one tool of a server, it gets the ones it names and no other:
 
-```json [issue-scout/chart.json: agents[0].permissions.tools]
-"allow": ["mcp.github.list_issues", "mcp.github.get_issue"]
+```json [issue-scout/chart.json: agent]
+"agent": {
+  "instructions": "AGENTS.md",
+  "tools": ["mcp.github.list_issues", "mcp.github.get_issue"]
+}
 ```
 
-```sh [Terminal]
-alta lint issue-scout
+A tool is written `mcp.<server>.<tool>`, with the name of the server in `mcp.json`. `alta lint` does not know the tools of a server: copy their names from its documentation. A server that no plugin of the chart brings is a warning (<ErrorRef id="chart.mcp-tool" />).
+
+</Step>
+
+<Step title="Say what the server reaches" id="network">
+
+The download of the package is already declared: Alta reads it in the plugin. What the package itself calls is written nowhere but in its code, so the chart says it, in the engine's extension: the address the server calls, the account it needs and what leaves the machine.
+
+<!-- example: examples/chart-agent/issue-scout/chart.json#/extensions/ai.altasystem.engine/external -->
+```json [chart.json: extensions → ai.altasystem.engine → external]
+(drawn from the example)
 ```
 
-Still `ok`. A tool is written `mcp.<server>.<tool>`, with the name of the server in `mcp.json`. `alta lint` does not know the tools of a server: copy their names from its documentation. A server that no plugin of the chart brings is a warning (<ErrorRef id="chart.mcp-tool" />).
+An extension the chart cannot work without is also named at the root: `"requires": ["ai.altasystem.engine"]`. Then check again: the first line starts with `ok`.
 
 </Step>
 
@@ -134,10 +116,10 @@ Nothing is installed. Four sections of the plan show the server:
 |---|---|
 | `risk:` | `Risk: high`: a server from a package registry runs its code on the machine. An online server counts as `medium` |
 | `network:` | `GitHub`, with what leaves the machine, and `npm`, with the words `Only to install.` |
-| `parts:` | the generated part `mcp-github`, which runs `mcp.add` before `agent` and is undone by `mcp.remove` |
+| `parts:` | the step `mcp-github`, which runs `mcp.add` before the agent is created and is undone by `mcp.remove` |
 | `proofs:` | `mcp`, listed first |
 
-The part runs `mcp.add`, whose capability is `install`: the skeleton already lists it. After the install, the server is read again every hour, and a failure offers its step again.
+After the install, the server is read again every hour, and a failure offers its step again.
 
 `alta template issue-scout --consent` prints the text of the consent step. It counts `1 MCP server` and has one line per server, with where it runs, where it comes from and what it asks for.
 
@@ -159,13 +141,24 @@ Never write a key or a token in `mcp.json`. Leave its place open with `${NAME}`,
 (drawn from the example)
 ```
 
-At install, the server's step asks for the secret in a password field. It goes to the owner's own server, then to the runtime's own secret store: never into the chart, a value, the runtime's config or a log. The removal takes away the secrets the chart's server wrote.
+At install, the server's step asks for the secret in a password field. It goes to the owner's own server, then to the runtime's own secret store: never into the chart, an answer, the runtime's config or a log. The removal takes away the secrets the chart's server wrote.
 
-A name with `KEY`, `TOKEN`, `SECRET` or `PASSWORD`, or a value after `Bearer`, is a secret. Any other name, such as `REGION`, becomes a [value](/charts/concepts/values) of the chart, asked as plain text; `"secret": true` in its entry of `asks` makes it a secret, and `"optional": true` lets the owner leave it empty.
+A name with `KEY`, `TOKEN`, `SECRET` or `PASSWORD`, or a value after `Bearer`, is a secret. Any other name, such as `REGION`, becomes a [question](/charts/concepts/values) of the chart, asked as plain text; `"secret": true` in its entry of `asks` makes it a secret, and `"optional": true` lets the owner leave it empty.
+
+The plugin was made by someone else, and says nothing of what it asks? Its files stay unchanged: the chart gives the words, with the exact version of the package when it is left open.
+
+```json [chart.json: plugins]
+"plugins": {
+  "search": {
+    "versions": { "npm:@example/search-mcp": "2.1.0" },
+    "asks": { "SEARCH_API_KEY": { "label": "A key of the search service", "secret": true } }
+  }
+}
+```
 
 ## An online server is declared for you {#online}
 
-The address of an online server becomes a service of `external`, with its host and general words. To say more, such as the kind of account or what leaves the machine, write that service in the chart with the id `plugin-<server>`: it takes the place of the generated one. `examples/chart-team/support-desk` does it for Linear.
+The address of an online server becomes a service of the consent step, with its host and general words. To say more, such as the kind of account or what leaves the machine, write that service in `external` with the id `plugin-<server>`: it takes the place of the generated one. `examples/chart-team/support-desk` does it for Linear.
 
 ## If alta lint refuses the chart
 
@@ -173,11 +166,10 @@ The address of an online server becomes a service of `external`, with its host a
 
 | Rule | What it found | Fix |
 |---|---|---|
-| <ErrorRef id="chart.plugin" /> | the folder `plugins/<name>/` is missing or is not a plugin, or no agent gets it | put the files there; add the name to `agents[].plugins` |
-| <ErrorRef id="chart.plugin-version" /> | the version of a package is left open | write it in `mcp.json`, or in `plugins.<name>.versions` for a plugin made by someone else |
+| <ErrorRef id="chart.plugin" /> | the folder `plugins/<name>/` is missing or is not a plugin, or no agent gets it | put the files there; correct the name in `plugins` |
+| <ErrorRef id="chart.plugin-version" /> | the version of a package is left open | write it in `mcp.json`, or in `plugins.<folder>.versions` for a plugin made by someone else |
 | <ErrorRef id="chart.plugin-refused" /> | a range of versions, or a program of the plugin's own | write an exact version; use a published package or an online server |
 | <ErrorRef id="chart.plugin-left" /> | a server is left out: an unknown field, or an address that is not `https` | read the message, then correct `mcp.json` |
-| <ErrorRef id="chart.locality-first" /> | `local-first`, and a service is required at run time | `"locality": "cloud"`, or `"required": false` on the service |
 | <ErrorRef id="chart.mcp-tool" /> | an agent names a tool of a server the chart does not have | correct the name of the server, or add the plugin that brings it |
 
 <NextSteps :items="[

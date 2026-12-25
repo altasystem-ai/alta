@@ -6,7 +6,7 @@
 
 import { TOOL_IDS } from "../runtimes/tools";
 import { EXECUTORS } from "../runs/executors";
-import { localityFloor } from "./external";
+import { localityWorkedOut } from "./external";
 import { RENDER_NAMES } from "./marks";
 import { repairKind } from "./repairs";
 
@@ -319,7 +319,7 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   // The rights its steps need of the server, and whether it goes online.
   const uses = [...((chart.parts ?? []) as Json[]).map(p => p.do), ...Object.values((chart.signins ?? {}) as Record<string, Json>).map(s => s.use), ...((chart.repairs ?? []) as Json[]).map(r => repairKind(r.kind)?.executor)];
   chart.capabilities = [...new Set(uses.map(u => EXECUTORS.find(e => e.id === u)?.cap).filter(Boolean))];
-  if (chart.kind !== "content" && chart.kind !== "bundle") chart.locality ??= localityFloor(chart as Parameters<typeof localityFloor>[0]).level;
+  if (chart.kind !== "content" && chart.kind !== "bundle") chart.locality ??= localityWorkedOut(chart as Parameters<typeof localityWorkedOut>[0]);
   return chart;
 }
 
