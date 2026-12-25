@@ -2,7 +2,7 @@
   "$comment": "The owner's memory as a wiki: every conversation, recording, video, photo and note is kept as it came (raw/), read, and written into one page per idea, project, person, experience and book, with its path moment by moment and its sources. Three flows: import-sources (the import), answer-questions (the names the owner settles, asked once), compare-transcripts (which speech to text suits the owner's recordings). The folder ~/Alta Memory is the owner's: plain Markdown, readable without Alta.",
   "schema": "alta.chart/0.1",
   "id": "memory-wiki",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "kind": "agent",
   "title": { "en": "Memory wiki", "fr": "Wiki de la mémoire" },
   "summary": {
@@ -39,6 +39,15 @@
   "requires": { "charts": [{ "id": "alta-os", "version": ">=0.5.0" }, { "id": "flows-inngest", "version": "^0.5.0" }] },
   "capabilities": ["install", "setup"],
   "needs": { "mind": { "features": ["tools"] } },
+  "values": {
+    "plaud": { "$comment": "Optional, off by default: the owner says Plaud's own program is connected (the README says how). It gates only the alive proof plaud-program; the flows read the account whenever the program is connected.",
+      "kind": "boolean", "default": false,
+      "label": { "en": "Plaud's program is connected on this machine", "fr": "Le programme de Plaud est connecté sur cette machine" },
+      "hint": {
+        "en": "Optional: the memory works without it. Plaud's own program (plaud, the package @plaud-ai/cli) reads the transcripts Plaud already made of the recordings of the account. To install it, in a terminal: npm install -g @plaud-ai/cli. To connect it, once: plaud login. A page of Plaud opens in the browser and asks to allow the program; Plaud shows \"Unverified application\" there, for its own program too. What is allowed: reading every recording and every transcript of the account. The memory sends nothing to Plaud. The session is kept by Plaud's program in ~/.plaud, nowhere in the memory; plaud logout ends it. Once this is ticked, the machine watches that the program is still installed. The transcripts are read whenever the program is connected, ticked or not.",
+        "fr": "Facultatif : la mémoire fonctionne sans. Le programme de Plaud (plaud, le paquet @plaud-ai/cli) lit les transcriptions que Plaud a déjà faites des enregistrements du compte. Pour l'installer, dans un terminal : npm install -g @plaud-ai/cli. Pour le connecter, une fois : plaud login. Une page de Plaud s'ouvre dans le navigateur et demande d'autoriser le programme ; Plaud y affiche « Unverified application » (application non vérifiée), même pour son propre programme. Ce qui est autorisé : lire tous les enregistrements et toutes les transcriptions du compte. La mémoire n'envoie rien à Plaud. La session est gardée par le programme de Plaud dans ~/.plaud, nulle part dans la mémoire ; plaud logout y met fin. Une fois la case cochée, la machine vérifie que le programme est toujours installé. Les transcriptions sont lues dès que le programme est connecté, case cochée ou non."
+      } }
+  },
   "signins": {
     "elevenlabs": { "use": "flow.secret", "args": { "name": "ELEVENLABS_API_KEY", "label": "ElevenLabs" }, "proof": { "type": "flow-secret", "name": "ELEVENLABS_API_KEY" }, "optional": true,
       "why": { "en": "An ElevenLabs key, paid by use: the recordings sent there are transcribed and the voices told apart. Without it nothing is sent there.", "fr": "Une clé ElevenLabs, payée à l'usage : les enregistrements qui y sont envoyés sont transcrits et les voix séparées. Sans elle, rien n'y est envoyé." } }
@@ -60,5 +69,8 @@
     { "id": "flow-compare-transcripts", "do": "flow.add", "args": { "flow": "compare-transcripts" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "compare-transcripts" }] },
     { "id": "flow-transcribe-elevenlabs", "do": "flow.add", "args": { "flow": "transcribe-elevenlabs" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "flow", "id": "transcribe-elevenlabs" }] }
   ],
-  "proofs": { "installed": [{ "type": "agent", "id": "archivist" }], "ready": [{ "type": "agent", "id": "archivist" }, { "type": "flow", "id": "import-sources" }] }
+  "proofs": { "installed": [{ "type": "agent", "id": "archivist" }], "ready": [{ "type": "agent", "id": "archivist" }, { "type": "flow", "id": "import-sources" }],
+    "alive": [
+      { "id": "plaud-program", "title": { "en": "Plaud's program is installed", "fr": "Le programme de Plaud est installé" }, "check": { "type": "bin", "name": "plaud" }, "every": "1h", "when": { "value": "plaud", "is": [true] } }
+    ] }
 }

@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { Script } from "node:vm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chartProblems, type Chart } from "../core/charts/chart";
+import { holds } from "../core/charts/values";
 import "../core/os/extension";
 import { checkFlow, type Flow } from "../core/flows/flow";
 import { readChartFolder } from "../packages/sdk/src/node";
@@ -81,6 +82,30 @@ describe("the guard rails", () => {
     for (const id of ["import-sources", "answer-questions"]) expect((flowOf(id).services ?? []).filter(s => s.secret), id).toEqual([]);
     expect(flowOf("import-sources").steps.map(s => s.id)).not.toContain("transcribe-cloud");
     expect(script("import-sources", "lib.mjs")).toMatch(/"-vn"[^\n]*small\]/);
+  });
+  it("Plaud is optional: no part and no sign-in waits for it, and its program is watched only once the owner says it is connected", () => {
+    // Nothing of the install names Plaud: the memory is added and proven ready without it.
+    expect(JSON.stringify([c.parts, c.signins, c.proofs.installed, c.proofs.ready, c.requires])).not.toMatch(/plaud/i);
+    expect(c.values.plaud).toMatchObject({ kind: "boolean", default: false });
+    // The proof is read only: the program is looked up (the fake of tests/fakes/bin in a test), never run.
+    const watch = c.proofs.alive.filter((a: any) => /plaud/.test(JSON.stringify(a)));
+    expect(watch).toEqual([expect.objectContaining({ id: "plaud-program", check: { type: "bin", name: "plaud" }, when: { value: "plaud", is: [true] } })]);
+    expect(existsSync(join(ROOT, "tests/fakes/bin/plaud"))).toBe(true);
+    expect(holds(watch[0].when, { plaud: false })).toBe(false);
+    expect(holds(watch[0].when, {})).toBe(false);
+    expect(holds(watch[0].when, { plaud: true })).toBe(true);
+  });
+  it("what connecting Plaud means is said in both languages: the program, Plaud's warning, what is allowed, where the session is, how it ends", () => {
+    const { en, fr } = c.values.plaud.hint;
+    for (const t of [en, fr]) for (const w of ["@plaud-ai/cli", "npm install -g @plaud-ai/cli", "plaud login", "Unverified application", "~/.plaud", "plaud logout"]) expect(t, w).toContain(w);
+    expect(en).toMatch(/Optional: the memory works without it/);
+    expect(fr).toMatch(/Facultatif : la mémoire fonctionne sans/);
+    expect(en).toMatch(/reading every recording and every transcript of the account/);
+    expect(fr).toMatch(/lire tous les enregistrements et toutes les transcriptions du compte/);
+    expect(en).toMatch(/The memory sends nothing to Plaud/);
+    expect(fr).toMatch(/La mémoire n'envoie rien à Plaud/);
+    // The service row says the same of what leaves the machine: nothing.
+    expect(c.external.services.find((s: any) => s.id === "plaud")).toMatchObject({ data: [], phase: ["run"] });
   });
   it("one lot that fails does not stop the others (partial joins)", () => {
     const steps = flowOf("import-sources").steps;

@@ -50,16 +50,37 @@ the end of each path; the wiki holds everything.
   it is: this is the way for an app that transcribes but has no interface for programs.
 - From the Plaud account, when Plaud's own program is connected: a recording Plaud already transcribed (made with a
   Plaud device, or dropped in the import page of Plaud's site) is found in the account by its name and its length, and
-  its transcript is taken with its voices and times. Nothing is sent to Plaud by the flow. To connect it, once:
-  `npm install -g @plaud-ai/cli`, then `plaud login`: a page of Plaud opens in the browser and asks to allow the
-  program (Plaud shows "Unverified application" for its own program too). What is allowed is reading every recording
-  of the account; `plaud logout` takes it back. Two recordings of the account with the same name and length are not
-  told apart: neither is taken.
+  its transcript is taken with its voices and times. Nothing is sent to Plaud by the flow. Two recordings of the
+  account with the same name and length are not told apart: neither is taken. See [Connecting Plaud](#connecting-plaud).
 - On the machine: `whisper-cli` and the model of the chart `local-transcription`. Nothing leaves the machine; voices
   are not told apart.
 - ElevenLabs, with the flow `transcribe-elevenlabs`: only the sound is sent (a small file made with ffmpeg; a
   video's picture stays on the machine), the voices are told apart, and the key is the flow's secret
   `ELEVENLABS_API_KEY`, read by the engine and never written anywhere.
+
+## Connecting Plaud
+
+Optional: the memory is added and works without it. The same words are on the chart's setting "Plaud's program is
+connected on this machine", in English and in French.
+
+1. **What it is.** `plaud` is Plaud's own program for a terminal (the npm package `@plaud-ai/cli`, published by
+   Plaud). The memory runs three of its commands, all of which only read: `recordings list`, `recordings get` and
+   `recordings content`.
+2. **Install it**, in a terminal: `npm install -g @plaud-ai/cli` (Node and npm are needed).
+3. **Connect it**, once: `plaud login`. A page of Plaud opens in the browser and asks to allow the program. Plaud
+   shows "Unverified application" on that page, for its own program too.
+4. **What is allowed**: reading every recording and every transcript of the account. The memory sends nothing to
+   Plaud: no sound, no text, no page.
+5. **Where the session is kept**: by Plaud's program, in `~/.plaud`. The memory keeps no key and no session of Plaud.
+6. **End it**: `plaud logout`. The next import then says "Plaud is not connected (plaud login)" and goes on with the
+   other ways above.
+7. **Have it watched** (optional): tick the setting "Plaud's program is connected on this machine". The machine then
+   checks, read only, that the program is still installed (the proof `plaud-program`: the program is looked up, never
+   run). The transcripts are read whenever the program is connected, with the setting ticked or not.
+
+The install and the sign-in are typed by the owner: the standard has no executor that installs an npm package and
+`plaud` is not a tool of the sign-in table, so the chart offers neither as a step, and its proof says "installed",
+not "connected".
 
 ## Limits of this version
 
