@@ -30,17 +30,20 @@ export default {
   async probe(a, env) { await readNames(); return r.probe(a, env); },
   async run(a, ctx) {
     await readNames();
+    const group = groupOn(a.channel);
     const { chat, ...res } = await r.run(a, ctx);
     if (!res.ok) return res;
     // The chat id stays out of what the page reads; the undo needs it.
-    ctx?.keep?.({ chat, before: res.before });
+    ctx?.keep?.({ chat, before: res.before, group });
     delete res.before;
     if (chat) keepGroup(a.channel, chat);
     return res;
   },
   async undo(a, ctx = {}) {
     const res = await r.undo(a, { ...ctx, result: { ok: true, ...(ctx.state ?? {}) } });
-    if (res?.ok) keepGroup(a.channel, null);
+    // Alta's record goes back with the runtime's: the group kept before the run, unless it just left the runtime.
+    const { chat, before, group } = ctx.state ?? {};
+    if (res?.ok && chat && groupOn(a.channel) === String(chat)) keepGroup(a.channel, group && (before || group !== String(chat)) ? group : null);
     return res;
   },
 };
