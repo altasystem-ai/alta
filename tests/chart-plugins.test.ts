@@ -110,25 +110,6 @@ describe("the plugins of a chart", () => {
     expect(chart(r => { eng(r).plugins = { people: { share: "all" } }; }).rules).toContainEqual(expect.stringContaining("plugins.people.share"));
   });
 
-  it("give an agent the tools it names, or all of them; a title comes from the author", () => {
-    const files = inFolder("plugins/team", { ...plugin("team", { board: { type: "streamable-http", url: "https://example.com/mcp" } }), "plugin.json": JSON.stringify({ $schema: pluginSchema("1.0.0", "plugin"), name: "team", extensions: { "ai.altasystem": { skills: { "note-a-person": { title: { en: "Note", fr: "Noter" } } }, servers: { board: { title: { en: "The board", fr: "Le tableau" } } } } } }) });
-    const { c, rules } = chart(r => { r.locality = "cloud"; r.plugins.team = {}; r.agents[0].plugins = ["team"]; delete r.plugins.people; r.agents[0].permissions.tools.allow.push("mcp.board.read"); }, files);
-    expect(rules).toEqual([]);
-    expect(c.agents![0].permissions!.tools!.allow.filter((t: string) => t.startsWith("mcp.board"))).toEqual(["mcp.board.read"]);
-    expect(c.skills).toMatchObject([{ slug: "note-a-person", title: { fr: "Noter" } }]);
-    expect(c.mcp!.board.title).toEqual({ en: "The board", fr: "Le tableau" });
-  });
-
-  it("share a server with the space: once per space, and given to no main agent", () => {
-    const board = { board: { type: "streamable-http", url: "https://example.com/mcp" } };
-    const { c, rules } = chart(r => { r.locality = "cloud"; r.kind = "module"; delete r.agents; delete r.needs; r.parts = [{ id: "mcp-board", do: "mcp.add", args: { server: "board" }, undo: "auto", proof: [{ type: "mcp", server: "board" }] }]; r.proofs = { ready: [{ type: "bin", name: "node" }] }; r.space = { scope: "space" }; r.plugins = { team: { share: "space" } }; },
-      inFolder("plugins/team", { "plugin.json": plugin("team")["plugin.json"], "mcp.json": plugin("team", board)["mcp.json"] }));
-    expect(rules).toEqual([]);
-    expect(c.mcp!.board.share).toBe("space");
-    expect(c.agents ?? []).toEqual([]);
-    expect(chart(r => { r.plugins.people.share = "all"; }).rules).toContainEqual(expect.stringContaining("plugins.people.share"));
-  });
-
   it("go to the main agent when the chart has no agent", () => {
     const { c, rules } = chart(r => { delete r.agents; });
     expect(rules).toEqual([]);

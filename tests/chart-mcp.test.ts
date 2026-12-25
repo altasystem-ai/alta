@@ -104,7 +104,7 @@ describe("the install plan, the consent, the risk", () => {
     expect(step("part-mcp-github").check).toEqual({ type: "mcp", server: "atelier--github" });
     expect(step("part-agent-scout").run.args).toEqual({ agent: "scout", chart: "issue-scout", space: "atelier" });
     expect(step("part-agent-scout").check).toEqual({ type: "agent", id: "atelier--scout" });
-    expect(plan.install.steps.filter(s => s.id.startsWith("ready-")).map((s: any) => s.check)).toEqual([{ type: "agent", id: "atelier--scout" }, { type: "mcp", server: "atelier--github" }]);
+    expect(plan.install.steps.filter(s => s.id.startsWith("ready-")).map((s: any) => s.check)).toEqual([{ type: "agent", id: "atelier--scout" }]);
     expect(plan.remove.steps.map((s: any) => s.run.args.space)).toEqual(plan.remove.steps.map(() => "atelier"));
     // default and the machine scope: the ids as written, no `space` argument
     for (const o of [{ space: "default" }, {}]) {

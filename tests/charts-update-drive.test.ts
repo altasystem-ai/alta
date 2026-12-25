@@ -39,7 +39,7 @@ beforeAll(async () => {
   AD = await import("../server/charts/auto-drive.mjs" as any);
   const C = await import("../server/charts/conditions.mjs" as any);
   const { createEngine } = await import("../server/runs/engine.mjs" as any);
-  engine = createEngine({ caps: { install: true }, host: mac, onStart: (r: any) => C.partStarted(r.tag), onEnd: (r: any) => { if (r.tag?.undo) C.undoEnded(r.tag, r); else if (r.tag) void C.partEnded(r.tag, r); } });
+  engine = createEngine({ caps: { install: true, setup: true }, host: mac, onStart: (r: any) => C.partStarted(r.tag), onEnd: (r: any) => { if (r.tag?.undo) C.undoEnded(r.tag, r); else if (r.tag) void C.partEnded(r.tag, r); } });
   put("1.0.0", ["alpha", "gamma", "beta"]);
   await R.consent({ id }, mac);
   await AD.driveAgreed(id, { run: engine });
@@ -52,7 +52,7 @@ describe("an update driven by the server", () => {
     writeFileSync(join(ws, "MEMORY.md"), "No nuts.\n");
     put("1.1.0", ["alpha", "gamma", "beta"], "One more line.\n");
     expect((await update()).ran).toContain("part-agent-alpha");
-    expect(readFileSync(join(ws, "SOUL.md"), "utf8")).toContain("One more line");
+    expect(readFileSync(join(ws, "AGENTS.md"), "utf8")).toContain("One more line");
     expect(existsSync(join(ws, "MEMORY.md"))).toBe(true);
   }, 60000);
 

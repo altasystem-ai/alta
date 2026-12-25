@@ -50,7 +50,7 @@ describe("lint: chart.need-tier", () => {
     expect(rules({ mind: { model: "google/gemini-4-argon" }, channel: {} })).toEqual([]);
   });
   it("has its rule, fix and errors-page anchor, and the schema knows the field", () => {
-    expect(ruleInfo("chart.need-tier")).toMatchObject({ standard: "chart", fix: expect.stringContaining("tier") });
+    expect(ruleInfo("chart.need-tier")).toMatchObject({ standard: "chart", fix: expect.stringContaining("strength") });
     const o = (CHART_DEFS.need as any).anyOf.find((x: any) => x.type === "object");
     expect(o.properties.tier.enum).toEqual([...MIND_TIERS]);
     const errorsPage = readFileSync(join(ROOT, "docs-site/reference/errors.md"), "utf8");
