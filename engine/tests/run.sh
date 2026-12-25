@@ -3,8 +3,11 @@
 #
 # Sandbox: the whole run gets a temporary HOME (each test also builds its own temp HOME and fake binaries: brew,
 # openclaw, launchctl, glab, gbrain, docker...). No network, no sudo, nothing installed, no live OpenClaw, no LaunchAgent.
-# As a guard, the real ~/.openclaw/openclaw.json, ~/Library/LaunchAgents and ~/.config/alta are fingerprinted before
-# and after: any change fails the run.
+# As a guard, no test may write in the real ~/.openclaw, ~/Library/LaunchAgents or ~/.config/alta. On macOS the system
+# itself enforces it (sandbox-exec): a program of a test that writes there is killed at once, so its own test fails and
+# is named, and the Alta OS or the OpenClaw of the same Mac can go on writing there meanwhile. The guard is tried first on
+# a folder of the run, and the run fails when it does not hold. Elsewhere the three are fingerprinted before and after,
+# and any change fails the run.
 #
 # usage: zsh engine/tests/run.sh [--quick | --selftest PARTS] [--only WORD]
 #   --quick skips the long bootstrap selftest; --only runs the tests whose label contains WORD
@@ -41,6 +44,26 @@ fingerprint() {
     ls -lR "$REAL_HOME/.config/alta" 2>/dev/null; } | shasum | cut -c1-16
 }
 before=$(fingerprint)
+GUARD=()   # what each test runs under
+if [[ $OSTYPE == darwin* ]]; then
+  mkdir -p $T/guarded
+  # ps is set-user-id: the system refuses it inside a sandbox, so it alone runs outside (it writes nothing)
+  cat > $T/guard.sb <<'SB'
+(version 1)
+(allow default)
+(deny file-write* (subpath (param "OPENCLAW")) (subpath (param "AGENTS")) (subpath (param "ALTA")) (subpath (param "PROBE"))
+  (with send-signal SIGKILL))
+(allow process-exec (literal "/bin/ps") (with no-sandbox))
+SB
+  GUARD=(/usr/bin/sandbox-exec -D OPENCLAW=${${:-$REAL_HOME/.openclaw}:A} -D AGENTS=${${:-$REAL_HOME/Library/LaunchAgents}:A}
+    -D ALTA=${${:-$REAL_HOME/.config/alta}:A} -D PROBE=${${:-$T/guarded}:A} -f $T/guard.sb)
+  # 137 = killed by the guard, not a write merely refused, which a test could pass over
+  said=$($GUARD /usr/bin/touch $T/free 2>&1); free=$?
+  said+=$($GUARD /usr/bin/touch $T/guarded/x 2>&1); held=$?
+  if (( free != 0 || held != 137 )) || [[ -e $T/guarded/x ]]; then
+    print -r -- "FAIL sandbox guard: it does not hold on this Mac (a free write: exit $free, a guarded one: exit $held) ${said:0:400}"; exit 1
+  fi
+fi
 export HOME=$T/home; mkdir -p $HOME
 # The XDG folders follow the temporary HOME too: a CI runner sets XDG_CONFIG_HOME to the real ~/.config.
 unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
@@ -52,7 +75,7 @@ git config --global init.defaultBranch main
 
 # a fixture owner core (what agents apply seeds at O3), for the tests that read owner content (overlays, decisions)
 OWNER=$T/owner-core
-$PY -I $E/scripts/install/alta-bootstrap seed-core --slug testowner --os-repo $OWNER >/dev/null 2>&1 \
+$GUARD $PY -I $E/scripts/install/alta-bootstrap seed-core --slug testowner --os-repo $OWNER >/dev/null 2>&1 \
   || { print "FAIL fixture: alta-bootstrap seed-core"; exit 1; }
 WITH_OWNER=(env ALTA_OS_REPO=$OWNER ALTA_OWNER=testowner)
 
@@ -72,7 +95,7 @@ run() {   # [--timeout SECONDS] label, command...
   # the timeout marker is the test's own: a watchdog that outlives its test can never fail the next one
   local out rc pid wd left t0=$SECONDS log=$T/test.out mark=$T/test.$(( ++ntest )).timeout
   print -r -- "...  $label"
-  ( cd $T && exec $NEWPGRP "$@" ) >$log 2>&1 </dev/null &
+  ( cd $T && exec $NEWPGRP $GUARD "$@" ) >$log 2>&1 </dev/null &
   pid=$!
   ( exec $NEWPGRP zsh -fc 'sleep $1 && : > $2 && kill -TERM -$3 && sleep 5 && kill -KILL -$3' watchdog $limit $mark $pid ) >/dev/null 2>&1 &
   wd=$!
@@ -151,7 +174,10 @@ selftest_part services "S3 store, add-on supabase, S5 galaxy against fakes"
 selftest_part full "fresh-HOME apply --with external-drive-ingest"
 
 after=$(fingerprint)
-if [[ $before != $after ]]; then fail+=("sandbox guard"); print "FAIL sandbox guard: the real ~/.openclaw, ~/Library/LaunchAgents or ~/.config/alta changed"
+if (( ${#GUARD} )); then
+  print "PASS sandbox guard: no test can write in the real ~/.openclaw, ~/Library/LaunchAgents or ~/.config/alta"
+  [[ $before == $after ]] || print "     (they changed meanwhile: another program of this Mac wrote there)"
+elif [[ $before != $after ]]; then fail+=("sandbox guard"); print "FAIL sandbox guard: the real ~/.openclaw, ~/Library/LaunchAgents or ~/.config/alta changed"
 else print "PASS sandbox guard: nothing real changed"; fi
 print "== engine tests: ${#pass} passed, ${#fail} failed${fail:+ (${(j:, :)fail})}"
 (( ${#fail} == 0 ))
