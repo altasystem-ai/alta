@@ -39,6 +39,7 @@ import { ownerSetup } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
 import { engineEnv } from "../lib/alta-os.mjs";
 import { layModules, modulesInstalled } from "../lib/module-files.mjs";
+import { trimmed } from "../lib/secrets.mjs";
 
 const N = await core("charts/needs.ts");
 
@@ -103,7 +104,6 @@ export const SECRET_ARGS = {
   telegram_token: { part: "agents", name: () => "TELEGRAM_BOT_TOKEN" },
 };
 const plain = b => b >= 0x21 && b <= 0x7e && b !== 0x22 && b !== 0x5c;   // no space, quote or backslash: JSON as is
-const isSpace = b => b === 0x20 || b === 0x09 || b === 0x0a || b === 0x0d;
 
 /**
  * The secrets of the run for this part as JSON lines (a Buffer, built without any string of the value), or null; the
@@ -117,10 +117,7 @@ export function secretLines(a, ctx) {
     const buf = Buffer.isBuffer(raw) ? raw : Buffer.from(String(raw), "utf8");
     taken.push(buf);
     if (spec.part !== a.part) continue;
-    let st = 0, e = buf.length;
-    while (st < e && isSpace(buf[st])) st++;
-    while (e > st && isSpace(buf[e - 1])) e--;
-    const v = buf.subarray(st, e);
+    const v = trimmed(buf);
     if (v.length < 8 || v.length > 4096 || !v.every(plain)) return { taken, error: `${arg}: this does not look like a key (one line of letters, digits and signs)` };
     parts.push(Buffer.from(`{"name":"${spec.name(a)}","value":"`), v, Buffer.from(`"}\n`));
   }

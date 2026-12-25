@@ -42,14 +42,14 @@ export function inviteUrl(id, server) {
  * @param {string} method
  * @param {string} path
  * @param {any} [body]
- * @param {{ signal?: AbortSignal, timeout?: number }} [opts]
+ * @param {{ signal?: AbortSignal }} [opts]
  * @returns {Promise<{ ok: boolean, status: number, json: any, code?: number }>}
  */
-export async function dc(token, method, path, body, { signal, timeout = 20000 } = {}) {
+export async function dc(token, method, path, body, { signal } = {}) {
   const at = base();
   if (!at) return { ok: false, status: 0, json: null };
   for (let i = 0; ; i++) {
-    const ctl = AbortSignal.any([AbortSignal.timeout(timeout), ...(signal ? [signal] : [])]);
+    const ctl = AbortSignal.any([AbortSignal.timeout(20000), ...(signal ? [signal] : [])]);
     try {
       const r = await fetch(`${at}/api/v10${path}`, { method, signal: ctl,
         headers: { authorization: `Bot ${token.toString("utf8")}`, ...(body === undefined ? {} : { "content-type": "application/json" }) },
