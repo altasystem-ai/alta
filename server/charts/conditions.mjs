@@ -113,8 +113,8 @@ export function partStarted(tag) {
  * it opened). Resolves once the condition is written (after the job's end, the window's end and the proof). `check(k)`: reads a proof (tests give a fake); the server's checks by
  * default.
  * @param {any} tag
- * @param {{ state?: string, job?: any, error?: string | null }} [end]
- * @param {{ check?: (k: any) => any }} [opts]
+ * @param {{ state?: string, job?: any, error?: string | null, result?: any }} [end]
+ * @param {{ check?: (k: any) => any, open?: (id: any) => boolean | undefined, pollMs?: number, waitMs?: number }} [opts]
  */
 export async function partEnded(tag, { state, job, error, result } = {}, { check, open = windowOpen, pollMs = WINDOW_POLL_MS, waitMs = WINDOW_WAIT_MS } = {}) {
   if (!tag?.chart) return null;
