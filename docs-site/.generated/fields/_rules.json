@@ -329,6 +329,13 @@
   "anchor": "check-disk"
  },
  {
+  "id": "check.automations",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "An `automations` check must say what it reads: `state`, `current` or `allowed`.",
+  "anchor": "check-automations"
+ },
+ {
   "id": "check.database",
   "standard": "steps",
   "space": "protocol",

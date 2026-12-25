@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "alta-os",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "displayName": {
     "en": "Alta OS",
     "fr": "Alta OS"
@@ -1009,6 +1009,47 @@
             "part": "agents"
           },
           {
+            "id": "automations-current",
+            "title": {
+              "en": "Alta's automations",
+              "fr": "Les automatisations d'Alta"
+            },
+            "when": {
+              "value": "agent",
+              "is": [
+                "openclaw"
+              ]
+            },
+            "check": {
+              "type": "automations",
+              "state": "current"
+            },
+            "every": "1h",
+            "repair": [
+              "follow-automations"
+            ],
+            "part": "agents"
+          },
+          {
+            "id": "automations-allowed",
+            "title": {
+              "en": "The commands of Alta's agents",
+              "fr": "Les commandes des agents d'Alta"
+            },
+            "when": {
+              "value": "agent",
+              "is": [
+                "openclaw"
+              ]
+            },
+            "check": {
+              "type": "automations",
+              "state": "allowed"
+            },
+            "every": "1h",
+            "part": "agents"
+          },
+          {
             "id": "runtime-link",
             "title": {
               "en": "What happens in the agents' runtime",
@@ -1175,6 +1216,15 @@
           "title": {
             "en": "Put Alta's rules back in the agent's instructions",
             "fr": "Remettre les règles d'Alta dans les consignes de l'agent"
+          },
+          "suggest": true
+        },
+        {
+          "id": "follow-automations",
+          "kind": "automations.follow",
+          "title": {
+            "en": "Give Alta's automations their new text",
+            "fr": "Donner leur nouveau texte aux automatisations d'Alta"
           },
           "suggest": true
         },

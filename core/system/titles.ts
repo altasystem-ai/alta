@@ -35,6 +35,7 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   memory: ["", "upkeep"],
   database: ["", "feature"],
   disk: [""],
+  automations: ["", "allowed"],
   "alta-mcp": [""],
   project: [""], "project-kit": [""],
   instructions: [""],
@@ -64,6 +65,7 @@ export function checkVariant(c: CheckLike): string {
     case "account": return has("scope") ? "scope" : "";
     case "backup": return join(has("maxAgeHours") && "age", c.restoreTested === true && "restored");
     case "chart": return has("version") ? "version" : "";
+    case "automations": return c.state === "allowed" ? "allowed" : "";
     case "runtime": return c.state === "alive" ? "alive" : "";
     case "alert": return has("provider") ? "provider" : "";
     case "memory": return has("upkeep") ? "upkeep" : "";

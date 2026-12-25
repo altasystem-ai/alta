@@ -88,6 +88,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`runtime.rollback`](#runtime-rollback) | Puts the runtime back to the last version that worked, when it stopped answering after a new version (its adapter does it; data that version cannot read is replaced by the copy made while it worked, and kept aside). A repair a grant may run; the system chart or a runtime chart only. | carte de plan | macos, linux | oui |
 | [`runtime.settings`](#runtime-settings) | Puts back the last settings of the runtime that worked, when it can no longer read its own (its adapter does it; the broken file is kept aside, and nothing is done while the settings are read). A repair a grant may run; the system chart or a runtime chart only. | carte de plan | macos, linux | oui |
 | [`disk.clean`](#disk-clean) | Frees disk space now, as the engine does at night: old temporary files, package caches, build products and old logs, each path vetted first. Never a document, a backup, a model or a memory. A repair a grant may run; the system chart only. | carte de plan | macos, linux | oui |
+| [`automations.follow`](#automations-follow) | Gives the engine's own automations the text of its templates after an update: only those nobody changed, on or off as they were. One whose agent would need a command it is not allowed waits for the owner. A repair a grant may run; the system chart only. | carte de plan | macos, linux | oui |
 | [`runtime.install`](#runtime-install) | Installs the runtime agents run on, with its adapter (alta-runtime), with progress; nothing to do when it is already there and healthy. | carte de plan | macos, linux | oui |
 | [`runtime.update`](#runtime-update) | Updates the runtime to a version in the range its chart asks, with its adapter, with progress. | carte de plan | macos, linux | oui |
 | [`runtime.read`](#runtime-read) | Shows a summary read from the runtime (updates, memory). Changes nothing: no card. | aucune (un clic) | macos, linux | oui |
@@ -1244,6 +1245,18 @@ Aucun argument : écrire `"args": {}`.
 
 ```json
 "run":  { "do": "disk.clean", "args": { }}
+```
+
+## `automations.follow` {#automations-follow}
+
+Gives the engine's own automations the text of its templates after an update: only those nobody changed, on or off as they were. One whose agent would need a command it is not allowed waits for the owner. A repair a grant may run; the system chart only.
+
+Aucun argument : écrire `"args": {}`.
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "automations.follow", "args": { }}
 ```
 
 ## `runtime.install` {#runtime-install}

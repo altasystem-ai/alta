@@ -1,0 +1,29 @@
+{
+  "$comment": "The owner says of a few claims whether they are true as written and said by the one named. A script chooses them (what is kept as the owner's own decisions first, then what the second reading disputed, then a fair sample of the rest); the owner keeps the true ones; a script writes the owner's word on each claim (confirmed, refuted) and counts the measure of the memory. Only this flow makes a claim confirmed or refuted.",
+  "schema": "alta.flow/0.1",
+  "id": "check-claims",
+  "version": "0.1.0",
+  "title": { "en": "Say which claims of the memory are true", "fr": "Dire quelles affirmations de la mémoire sont vraies" },
+  "summary": {
+    "en": "Shows a few claims of the memory with their quote and who is said to have said them. The true ones are kept, the others left. Each answer stays on its claim, and the share of right claims is counted.",
+    "fr": "Montre quelques affirmations de la mémoire avec leur citation et celui à qui elles sont attribuées. Les vraies sont gardées, les autres laissées. Chaque réponse reste sur son affirmation, et la part d'affirmations justes est comptée."
+  },
+  "chart": "memory-wiki",
+  "inputs": {
+    "count": { "kind": "choice", "required": false, "label": { "en": "How many claims are shown", "fr": "Combien d'affirmations sont montrées" },
+      "choices": [
+        { "id": "c10", "label": { "en": "10", "fr": "10" } },
+        { "id": "c20", "label": { "en": "20", "fr": "20" } },
+        { "id": "c40", "label": { "en": "40", "fr": "40" } }
+      ] }
+  },
+  "steps": [
+    { "id": "sample", "title": { "en": "Choose the claims", "fr": "Choisir les affirmations" }, "by": "script", "run": "scripts/sample.mjs",
+      "writes": ["shown"], "spends": "none", "timeout": "10m" },
+    { "id": "ask", "title": { "en": "Keep the claims that are true", "fr": "Garder les affirmations vraies" }, "by": "human", "ask": "pick", "items": "shown", "pick": { "min": 0 },
+      "brief": "briefs/ask.md", "after": ["sample"], "reads": ["shown"], "writes": ["answers"] },
+    { "id": "settle", "title": { "en": "Keep the answers and count", "fr": "Garder les réponses et compter" }, "by": "script", "run": "scripts/settle.mjs",
+      "after": ["ask"], "reads": ["shown", "answers"], "writes": ["measure"], "spends": "none", "timeout": "10m" }
+  ],
+  "outputs": ["measure"]
+}

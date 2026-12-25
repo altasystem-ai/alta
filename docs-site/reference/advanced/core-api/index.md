@@ -98,7 +98,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/skills/view.ts`](./skills-view) | 5 | The skills made on this machine as one space sees them (docs/standards/alta-skill-0.1.md §5): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
 | [`core/spaces/spaces.ts`](./spaces-spaces) | 83 | alta.spaces/0.1: |
-| [`core/steps/checks.ts`](./steps-checks) | 35 | Checks, the proofs of a step or a chart, and the closed list of their types. |
+| [`core/steps/checks.ts`](./steps-checks) | 36 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
 | [`core/system/accounts.ts`](./system-accounts) | 17 | The accounts of a provider (RFC 0039 §1, alta-system-1 §3b): |

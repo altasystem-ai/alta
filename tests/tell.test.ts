@@ -32,7 +32,7 @@ function setup(language: string) {
 }
 
 describe("telling", () => {
-  const fail = async (c: any) => ({ status: ["database", "instructions", "disk"].includes(c?.type) || ["openclaw", "memory"].includes(c?.id) ? "pass" : "fail" });
+  const fail = async (c: any) => ({ status: ["database", "instructions", "automations", "disk"].includes(c?.type) || ["openclaw", "memory"].includes(c?.id) ? "pass" : "fail" });
   const pass = async () => ({ status: "pass" });
   const ollamaOnly = (ok: boolean) => async (c: any) => (c?.type === "service" || JSON.stringify(c).includes("ollama") ? { status: ok ? "pass" : "fail" } : { status: "pass" });
   const ran: string[] = [];

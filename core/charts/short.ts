@@ -280,7 +280,7 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   for (const [k] of autos) if (alive.some(x => (x.repair as string[] | undefined)?.includes(again(k)))) repairs.push({ id: again(k), kind: "automation.rerun", args: { key: keyOf(k) } });
   if (!agents.length) ready.push(...automations.slice(0, autos.length).filter(a => !a.when).map(a => ({ type: "automation", key: a.key, enabled: true })));
 
-  const needsOut = Object.fromEntries(Object.entries(needs).map(([id, n]) => [needId(id), { ...(id === "model" || id === "channel" ? {} : { kind: kindOf(id) === "model" ? "mind" : "channel" }), ...(n.why ? { why: both(n.why) } : {}), ...(n.features ? { features: n.features } : {}), ...(n.strength ? { tier: n.strength } : {}), ...(n.optional ? { optional: true } : {}) }]));
+  const needsOut = Object.fromEntries(Object.entries(needs).map(([id, n]) => [needId(id), { ...(n.why ? { why: both(n.why) } : {}), ...(n.features ? { features: n.features } : {}), ...(n.strength ? { tier: n.strength } : {}), ...(n.optional ? { optional: true } : {}) }]));
   for (const [id, n] of Object.entries(needs)) if (kindOf(id) === "channel" && !n.optional) ready.push({ type: "need", id });
 
   const rules = (own.values ?? {}) as Record<string, Json>;

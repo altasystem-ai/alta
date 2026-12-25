@@ -33,6 +33,7 @@ export const TABLE = {
   part: "part.mjs",             // a part of the Alta install is applied (the engine's marker, engine/STEPS.md §4)
   fresh: "fresh.mjs",           // no previous install is active, or it was set aside (engine/STEPS.md §7)
   instructions: "instructions.mjs", // the engine's rules are in the main agent's instructions file (engine alta-instructions)
+  automations: "automations.mjs", // the engine's own automations against its templates
   disk: "disk.mjs",             // the owner's disk has room left
   // Agent Charts (docs/standards/alta-chart-extensions-0.2.md §19):
   flow: "flow.mjs",

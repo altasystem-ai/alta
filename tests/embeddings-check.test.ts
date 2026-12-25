@@ -50,7 +50,7 @@ describe("the check embeddings { provider }", () => {
     const x = expandChart(chart, bind(chart, {}));
     expect(x.models).toEqual([MODEL]);
     expect(x.proofs.alive.find((p: any) => p.id === "need-ollama")).toMatchObject({ check: { type: "embeddings", provider: "ollama" }, repair: ["need-ollama-pull", "need-ollama-restart"] });
-    expect(chart.proofs.alive.map((p: any) => p.id)).toEqual(["disk-free", "ollama-up", "ollama-up-mind", "memory-up", "openclaw-up", "agent-instructions", "runtime-link", "hermes-up", "hermes-instructions", "hermes-link"]);
+    expect(chart.proofs.alive.map((p: any) => p.id)).toEqual(["disk-free", "ollama-up", "ollama-up-mind", "memory-up", "openclaw-up", "agent-instructions", "automations-current", "automations-allowed", "runtime-link", "hermes-up", "hermes-instructions", "hermes-link"]);
     expect(CHEAP_CHECKS).toContain("embeddings");
     expect(checkProblems("x", { type: "embeddings", provider: "ollama" })).toEqual([]);
     expect(checkProblems("x", { type: "embeddings", provider: "openai" })).toEqual([]);

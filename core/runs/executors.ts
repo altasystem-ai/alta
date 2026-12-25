@@ -491,6 +491,8 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "runtime.settings", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
   // disk.clean: the engine's nightly cleanup, now: old temporary files, caches and logs, each path vetted.
   { id: "disk.clean", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "disk" }, undo: "none", repair: "auto", args: {} },
+  // automations.follow: the engine's own automations nobody changed take the text of its templates (RFC 0078).
+  { id: "automations.follow", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
   // The runtime's update status, or a search of its memory with a fixed query: shows a summary, changes nothing.
   // The runtime itself (alta-runtime §3): installed or updated by its adapter, from the runtime's own installer.
   ...(["runtime.install", "runtime.update"] as const).map(id => ({ id, cap: "install" as const, os: MAC_LINUX, hosted: true, writes: true, net: "install" as const,

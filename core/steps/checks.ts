@@ -29,6 +29,8 @@ export interface Check { type: string; [k: string]: unknown }
 // (the memory's search is ranked by that provider: the setting says so, and its key is there).
 // memory {provider?, upkeep?} (gbrain is installed, holds a brain and has its models: what the part's marker cannot say).
 // The engine's rules: instructions {} (every block of the engine's templates is in the main agent's instructions file).
+// The engine's automations: automations {state: current | allowed} (they have the text of the engine's templates; their agents
+// may run the commands their chart names).
 
 /** Permissions of the runtime's app on this Mac a `permission` check reads. */
 export const PERMISSIONS = ["microphone", "speech", "accessibility", "screen", "notifications", "camera", "location"] as const;
@@ -39,6 +41,8 @@ export const ACCOUNT_SCOPES: Readonly<Record<string, readonly string[]>> = { goo
  * runtime sends the messages no conversation asked for, automations and alerts, to the person paired on that channel).
  */
 export const CHANNEL_STATES = ["configured", "paired", "default"] as const;
+/** What an `automations` check reads (RFC 0078). */
+export const AUTOMATIONS_STATES = ["current", "allowed"] as const;
 /** The id of a step of a chart's removal (core/charts/plan.ts: `undo-<part id>`, `undo-uses-<server>`), as `chart { id, undone }` names it. */
 export const UNDO_STEP = /^undo-[a-z0-9][a-z0-9-]{0,63}$/;
 /** A program name of a `bin` check (found by the server's lib/bins.mjs). */
@@ -116,6 +120,8 @@ export const CHECK_TYPE_IDS = [
   "instructions",
   // The owner's disk has room left (server/checks/disk.mjs, RFC 0074).
   "disk",
+  // The engine's own automations against its templates (server/checks/automations.mjs, RFC 0078).
+  "automations",
 ] as const;
 
 /** Result of one check, as the server returns it. Never carries a value read from the machine. */
@@ -201,6 +207,9 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "backup":
       if (c.restoreTested === true) return fx("The restore test has not passed yet. Run it with its step above,", "Le test de restauration n'est pas encore passé. Le lancer avec son étape au-dessus,");
       return fx("No recent backup yet. Run a backup with its step above,", "Pas de sauvegarde récente. En lancer une avec son étape au-dessus,");
+    case "automations": return c.state === "allowed"
+      ? fx("A new version of Alta's agents needs one more command. It waits for an agreement: run the agents step above again,", "Une nouvelle version des agents d'Alta a besoin d'une commande de plus. Elle attend un accord : relancer l'étape des agents au-dessus,")
+      : fx("Some of Alta's automations have the text of an earlier version. The guard updates them by itself,", "Des automatisations d'Alta ont le texte d'une version précédente. La garde les met à jour toute seule,");
     case "disk": return fx("The disk is almost full, and programs stop when they can write nothing. Empty the bin or remove large files,", "Le disque est presque plein, et les programmes s'arrêtent quand ils ne peuvent plus écrire. Vider la corbeille ou retirer de gros fichiers,");
     case "browser": return fx("The agent's browser keeps no session for this site, or it ended. Sign in again with its step above,", "Le navigateur de l'agent ne garde pas de session pour ce site, ou elle a pris fin. Se reconnecter avec son étape au-dessus,");
     case "channel": return fx("The channel is not connected yet. Do its connection step above again,", "Le canal n'est pas encore branché. Refaire son étape de connexion au-dessus,");
@@ -342,6 +351,7 @@ export function checkProblems(at: string, c: Check): string[] {
   }
   if (c.type === "backup" && ((c.maxAgeHours !== undefined && !(typeof c.maxAgeHours === "number" && c.maxAgeHours > 0 && c.maxAgeHours <= 24 * 366))
     || (c.restoreTested !== undefined && c.restoreTested !== true))) p.push(`${at}: backup check takes maxAgeHours (hours, more than 0) and restoreTested (true)`);
+  if (c.type === "automations" && !(AUTOMATIONS_STATES as readonly unknown[]).includes(c.state)) p.push(`${at}: automations check needs state ${AUTOMATIONS_STATES.join(" or ")}`);
   if (c.type === "disk" && !(typeof c.minFreeGb === "number" && c.minFreeGb > 0 && c.minFreeGb <= 1000)) p.push(`${at}: disk check needs minFreeGb: gigabytes, more than 0 and 1000 at most`);
   if (c.type === "host" && c.mode !== "local" && c.mode !== "hosted") p.push(`${at}: host check needs mode local or hosted`);
   if (c.type === "part" && !(INSTALL_PARTS as readonly unknown[]).includes(c.id)) p.push(`${at}: part check needs id ${INSTALL_PARTS.join(", ")}`);

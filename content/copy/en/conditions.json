@@ -28,6 +28,7 @@
  "condition.reason.RepairGaveUp": "The repair was tried and did not work: it now waits for an answer.",
  "condition.reason.RepairFlapping": "It keeps breaking: repairs stopped, it waits for an answer.",
  "condition.reason.RepairsPaused": "Repairs are paused on this machine.",
+ "condition.reason.UpdateAsks": "An update asks for one more permission: it waits for an agreement.",
  "condition.reason.ApplyFailed": "It did not install.",
  "condition.reason.JobFailed": "The work in the background stopped.",
  "condition.reason.EngineSilent": "The install engine did not answer.",

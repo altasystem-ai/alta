@@ -1,6 +1,7 @@
 # memory-wiki: years of conversations, notes and recordings, kept as a wiki
 
-An agent chart (`kind: "agent"`, installed once per space): one agent, `archivist`, and five flows that turn what a
+A team chart (`kind: "team"`, installed once per space): the agent `archivist`, a second one, `reviewer`, when the memory
+is given a second AI, and six flows that turn what a
 person kept over the years (ChatGPT and Claude exports, notes, photos of handwritten pages, voice recordings, videos)
 into a memory with two parts: `raw/`, where every source is kept once, as it came, with its day; and `wiki/`, one page
 per idea, project, person, experience and book, that tells how it changed over time, each moment with its date and a
@@ -54,6 +55,50 @@ the exact words, and where they are in the source. The scripts decide, not the a
 - In a page, "Today" and "How it changed" are marked as written by an AI, and each quote of the path says whose words
   it is.
 - A long source is read whole, in parts.
+- Coded and tried on the fakes; not yet played on a real machine.
+
+## A second reading
+
+The chart asks, as an option, for a second AI (the need `mind-second`: another provider than the first). With it comes
+the agent `reviewer` and the flow `review-claims`, started by a person:
+
+- `pick` takes the sources whose claims no other model reviewed yet, the oldest first, within what the day may read,
+  and gives each one whole with its claims (not who read them).
+- `review`: the reviewer reads each source again and gives one verdict per claim: `agreed`, or `disputed` with why
+  (`not-said`, `more-than-quote`, `wrong-speaker`, `wrong-kind`, `wrong-date`, `other`), and what matters that no claim
+  says (`missed`).
+- `settle` keeps each verdict with its claim (`reviews`) and sets `review` to `agreed` or `disputed`. A verdict by the
+  model that read the source counts for nothing. What was missed is checked against the source like any claim, then
+  added with `found: "review"`; the same words of the same speaker as a disputed claim, said otherwise, are kept on
+  that claim as `proposed`. `confirmed` and `refuted` stay the owner's words.
+- Coded and tried on the fakes; not yet played on a real machine.
+
+## The owner's word, and the measure
+
+The flow `check-claims`, started by a person, shows a few claims (10, 20 or 40) with their quote and the one they are
+attributed to: first what is kept as the owner's own decisions, commitments and preferences, then what a second
+reading disputed, then a fair sample of the rest.
+
+- A claim kept is `confirmed`, a claim left is `refuted`. Only this flow writes these two words, and no later reading
+  changes them. A claim settled is not shown again.
+- Each answer is a measured point. `state/measure.json` (`memory-wiki.measure/1`) counts, of the claims the owner
+  settled, how many were right (`asked`, `right`): for all, for the owner's decisions (`owner`), by what the second
+  reading had said (`agreed`, `disputed`, `unreviewed`), and by basis (`said`, `interpreted`).
+- The measure holds counts only, never a claim's words.
+- Coded and tried on the fakes; not yet played on a real machine.
+
+## The owner's word, and the measure
+
+The flow `check-claims`, started by a person, shows a few claims (10, 20 or 40) with their quote and the one they are
+attributed to: first what is kept as the owner's own decisions, commitments and preferences, then what a second
+reading disputed, then a fair sample of the rest.
+
+- A claim kept is `confirmed`, a claim left is `refuted`. Only this flow writes these two words, and no later reading
+  changes them. A claim settled is not shown again.
+- Each answer is a measured point. `state/measure.json` (`memory-wiki.measure/1`) counts, of the claims the owner
+  settled, how many were right (`asked`, `right`): for all, for the owner's decisions (`owner`), by what the second
+  reading had said (`agreed`, `disputed`, `unreviewed`), and by basis (`said`, `interpreted`).
+- The measure holds counts only, never a claim's words.
 - Coded and tried on the fakes; not yet played on a real machine.
 
 ## What is read in a day

@@ -311,6 +311,12 @@ A `disk` check must say how much room is left at least: `minFreeGb`, in gigabyte
 
 **Réparer :** Write `"check": { "type": "disk", "minFreeGb": 5 }`.
 
+### `check.automations` {#check-automations}
+
+An `automations` check must say what it reads: `state`, `current` or `allowed`.
+
+**Réparer :** Write `"check": { "type": "automations", "state": "current" }`.
+
 ### `check.database` {#check-database}
 
 A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name.
@@ -1253,7 +1259,7 @@ No reference machine the chart supports can meet its resources.
 
 Unknown repair kind, or a malformed repair.
 
-**Réparer :** Use a kind of the closed list: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, runtime.settings, disk.clean, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.
+**Réparer :** Use a kind of the closed list: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, runtime.settings, disk.clean, automations.follow, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.
 
 ### `repair.target` {#repair-target}
 

@@ -129,7 +129,7 @@ def expand(c, folder=None):
     needs = {}
     for k, n in (c.get("needs") or {}).items():
         n = {"tier" if x == "strength" else x: _both(y) if x == "why" else y for x, y in n.items()}
-        needs["mind" + k[5:] if k.split("-")[0] == "model" else k] = {**({} if k in ("model", "channel") else {"kind": "mind" if k.split("-")[0] == "model" else "channel"}), **n}
+        needs["mind" + k[5:] if k.split("-")[0] == "model" else k] = dict(n)
     for k, n in (own.get("needs") or {}).items():
         k = "mind" + k[5:] if k.split("-")[0] == "model" else k
         needs[k] = {**(needs.get(k) or {}), **n}

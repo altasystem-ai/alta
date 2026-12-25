@@ -59,13 +59,18 @@ function retiredServer(c, server, scope) {
 export const pluginDataDir = (scope, chart, plugin, home = HOME) => join(pluginsDataDir(scope, chart, home), plugin);
 /** The folder that holds those of a chart's plugins: it goes to the archive when the chart is removed. */
 export const pluginsDataDir = (scope, chart, home = HOME) => join(home, ".local/share/alta/plugins", scope, chart);
+/**
+ * Where a plugin's server the space shares (`share: "space"`) keeps what it writes: the space's, not the folder of the
+ * chart that registered it, which may be removed first. It goes to the archive with the last instance that has it.
+ */
+export const sharedDataDir = (scope, server, home = HOME) => pluginDataDir(scope, ".shared", server, home);
 
 /**
  * The command of a plugin's server as it runs: `${PLUGIN_ROOT}` and `${PLUGIN_DATA}` replaced once, the two given in its
- * environment, a program of its own (`./…`) by its whole path (alta-plugin-0.1 §5).
+ * environment, a program of its own (`./…`) by its whole path (alta-plugin-0.1 §5). `shared`: the server's id when it is the space's.
  */
-function ofPlugin(run, plugin, c, scope) {
-  const root = realpathSync(join(c.folder, "plugins", plugin)), data = pluginDataDir(scope, c.release.chart ?? c.raw.id, plugin);
+function ofPlugin(run, plugin, c, scope, shared) {
+  const root = realpathSync(join(c.folder, "plugins", plugin)), data = shared ? sharedDataDir(scope, shared) : pluginDataDir(scope, c.release.chart ?? c.raw.id, plugin);
   const put = v => (typeof v === "string" ? v.replace(/\$\{PLUGIN_(ROOT|DATA)\}/g, (_, k) => (k === "ROOT" ? root : data)) : v);
   const at = v => { const x = put(v); return x.startsWith("./") ? join(root, x) : x; };
   return {
@@ -113,5 +118,5 @@ export function mcpInput({ chart, server, space, state } = {}) {
     ? { command: program("npx"), args: ["-y", "--prefer-offline", ...(spec.bin ? ["--package", `${spec.package}@${spec.version}`, spec.bin] : [`${spec.package}@${spec.version}`]), ...spec.args] }
     : spec.way === "pypi" ? { command: program("uvx"), args: [...(spec.bin ? ["--from", `${spec.package}==${spec.version}`, spec.bin] : [`${spec.package}==${spec.version}`]), ...spec.args] }
       : { command: spec.program, args: spec.args, ...(spec.cwd ? { cwd: spec.cwd } : {}) };
-  return { ...out, stdio: spec.plugin ? ofPlugin({ ...run, env: spec.env }, spec.plugin, c, scope0) : { ...run, env: spec.env } };
+  return { ...out, stdio: spec.plugin ? ofPlugin({ ...run, env: spec.env }, spec.plugin, c, scope0, shared ? server : undefined) : { ...run, env: spec.env } };
 }

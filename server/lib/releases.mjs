@@ -50,7 +50,7 @@ import { consentPeers } from "../threads/index.mjs";
 import { releaseChart, releaseFolder } from "./release-folder.mjs";
 import { forgetPersonalized } from "../charts/personalize.mjs";
 import { beforePathOf, preferencesPathOf, renderInput } from "../runtimes/render-input.mjs";
-import { pluginsDataDir } from "../runtimes/mcp-input.mjs";
+import { pluginsDataDir, sharedDataDir } from "../runtimes/mcp-input.mjs";
 
 const C = await core("charts/chart.ts");
 const X = await core("plugins/expand.ts");
@@ -1746,6 +1746,12 @@ export function forget(id, space) {
   for (const [f, sub] of [[wishes, ""], [beforePathOf(wishes), "/before"]]) for (const x of [f, f.replace(/\.md$/, ".blocks")]) archivePath(x, archSub(id, scope) + sub);
   forgetPersonalized(id, scope);
   archivePath(pluginsDataDir(scope, id), `${archSub(id, scope)}/plugins`);   // what its plugins' servers wrote
+  // A server of the space: what it wrote goes with the last instance that declares or uses it, as the server does.
+  if (c) {
+    const others = otherReleases(id, scope), keep = OWN.sharedWith(c, others);
+    const last = Object.entries(c.mcp ?? {}).filter(([k, s]) => s?.share === "space" && !keep[`mcp:${k}`]).map(([k]) => k);
+    for (const k of [...last, ...OWN.usedLast(c, others)]) archivePath(sharedDataDir(scope, k), `${archSub(id, scope)}/plugins/.shared`);
+  }
   if (scope === MACHINE) unlayRemoved(id);   // the engine's folder holds the version Alta OS carries again
   return { ok: true, chart: id, space: scope };
 }

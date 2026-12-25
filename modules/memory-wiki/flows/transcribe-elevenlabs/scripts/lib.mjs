@@ -313,6 +313,32 @@ export function turnsOf(text, { ownerVoice, author } = {}) {
   return [{ speaker: author === "owner" ? "owner" : "unknown", at: "1", words: norm(body) }];
 }
 
+/**
+ * The turns of a source the memory keeps, with what the owner said of it: the voice named as theirs in this recording
+ * or in every one (state/voices.json), a note the import was told the owner wrote, a photo of a page.
+ */
+export function turnsOfSource(home, record, voices = readJsonOr(join(home, "state/voices.json"), {})) {
+  return turnsOf(readFileSync(join(home, record.text), "utf8"), { ownerVoice: [voices[record.id]?.owner, ...(Array.isArray(voices["*"]?.owner) ? voices["*"].owner : [])], author: record.kind === "photo" ? "owner" : record.author });
+}
+
+/** A long text in parts of `max` characters at most, each cut at the end of a line and every one read: nothing of a source is left out. */
+export function partsOf(body, max) {
+  if (body.length <= max) return [body];
+  const parts = [];
+  let part = "";
+  for (const l of body.split("\n")) {
+    // A line longer than a part (a text with no line break) is cut where it must.
+    for (let rest = l; rest.length > 0 || rest === l; rest = rest.slice(max)) {
+      const piece = rest.slice(0, max);
+      if (part && part.length + piece.length + 1 > max) { parts.push(part); part = ""; }
+      part += (part ? "\n" : "") + piece;
+      if (rest.length <= max) break;
+    }
+  }
+  if (part.trim()) parts.push(part);
+  return parts;
+}
+
 /** The turn that holds a quote, word for word (an ellipsis may join two passages of the same turn), among the turns of these speakers. */
 export function turnOfQuote(turns, quote, speakers) {
   const parts = String(quote ?? "").split(/…|\.{3}/).map(norm).filter(Boolean);
@@ -364,6 +390,107 @@ export function keptClaims(source, turns, claims, reader) {
       reader, review: "none" });
   }
   return out;
+}
+
+// ---- A second reading (memory-wiki.review/1) ----
+// Another model than the one that read a source says, claim by claim, whether the source says it. It decides nothing
+// alone: a claim both agree on is `agreed`, the other is `disputed` and waits for a third word. What it found that the
+// first reading missed goes through the same check of the quote as any claim.
+
+export const REVIEW_VERSION = "review/1";
+export const VERDICTS = ["agreed", "disputed"];
+/** Why a claim is disputed. */
+export const DISPUTES = ["not-said", "more-than-quote", "wrong-speaker", "wrong-kind", "wrong-date", "other"];
+
+/** What one source's review must look like; the reasons it does not. */
+export function reviewProblems(x) {
+  const p = [];
+  if (!x || typeof x !== "object") return ["not an object"];
+  if (typeof x.id !== "string") p.push("id is missing");
+  if (!Array.isArray(x.verdicts)) return [...p, "verdicts is not a list"];
+  x.verdicts.forEach((v, i) => {
+    if (typeof v?.claim !== "string") p.push(`verdicts[${i}].claim is missing`);
+    if (!VERDICTS.includes(v?.verdict)) p.push(`verdicts[${i}].verdict is not one of ${VERDICTS.join(", ")}`);
+    if (v?.verdict === "disputed" && !DISPUTES.includes(v?.why)) p.push(`verdicts[${i}].why is not one of ${DISPUTES.join(", ")}`);
+  });
+  if (x.missed !== undefined) {
+    if (!Array.isArray(x.missed)) p.push("missed is not a list");
+    else { if (x.missed.length > 20) p.push("more than 20 missed claims"); x.missed.forEach((c, i) => p.push(...claimProblems(c, i))); }
+  }
+  return p;
+}
+
+/** Two names of a model are the same reader when they are the same words, whatever the case and the signs. */
+const sameReader = (a, b) => norm(a ?? "") !== "" && norm(a ?? "") === norm(b ?? "");
+
+/**
+ * The claims of a source after a second reading: each verdict is kept with who gave it (`reviews`), and `review`
+ * becomes `agreed` or `disputed` when the reviewer is another model than the reader, and the owner did not settle it
+ * (`confirmed`, `refuted`); a claim already disputed stays so. What the reviewer found (`missed`, already checked
+ * against the source) is added with `found: "review"`; when it is the same words of the same speaker as a claim
+ * the reviewer disputes, it is kept on that claim as `proposed`. Returns `{ claims, agreed, disputed, added, proposed, same }`.
+ */
+export function reviewedClaims(list, verdicts, missed, reviewer) {
+  const by = new Map(verdicts.map(v => [v.claim, v]));
+  let agreed = 0, disputed = 0, same = 0;
+  const out = list.map(c => {
+    const v = by.get(c.id);
+    if (!v) return c;
+    const mine = sameReader(c.reader?.model, reviewer.model);
+    if (mine) same++;
+    const reviews = [...(c.reviews ?? []), { by: reviewer.model, verdict: v.verdict, ...(v.verdict === "disputed" ? { why: v.why } : {}), ...(v.note ? { note: line(v.note, 300) } : {}) }];
+    const settled = c.review === "confirmed" || c.review === "refuted" || c.review === "disputed";
+    const review = mine || settled ? c.review : v.verdict;
+    if (!mine && !settled) { if (v.verdict === "agreed") agreed++; else disputed++; }
+    return { ...c, reviews, review };
+  });
+  // The same words of the same speaker, said otherwise: the reviewer's version of a claim it disputes. It is kept
+  // beside the claim (`proposed`), which stays as the first reader wrote it until a third word settles it.
+  const at = new Map(out.map((c, i) => [c.id, i]));
+  let proposed = 0;
+  const more = [];
+  for (const c of missed) {
+    const i = at.get(c.id);
+    if (i === undefined) { more.push({ ...c, found: "review" }); continue; }
+    const first = out[i], v = by.get(first.id);
+    if (v?.verdict !== "disputed" || sameReader(first.reader?.model, reviewer.model) || first.review === "confirmed" || first.review === "refuted") continue;
+    out[i] = { ...first, proposed: { by: reviewer.model, text: c.text, kind: c.kind, ...(c.date ? { date: c.date } : {}) } };
+    proposed++;
+  }
+  return { claims: [...out, ...more], agreed, disputed, added: more.length, proposed, same };
+}
+
+// ---- The owner's word on a claim, and the measure it gives (memory-wiki.measure/1) ----
+// Only the owner makes a claim `confirmed` or `refuted`. Each word is also one measured point: of the claims the owner
+// looked at, how many were right, counted for the whole and for what matters most (what is kept as the owner's own
+// decision, commitment or preference), and by what the second reading had said of them.
+
+/** A claim kept as the owner's own decision, commitment or preference. */
+export const ownerDecision = c => c.speaker === "owner" && ["decision", "commitment", "preference"].includes(c.kind);
+
+/** Every claims file of the memory: `[{ id, file, claims }]`. */
+export function claimFiles(home) {
+  const dir = join(home, "state/claims");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter(f => f.endsWith(".json")).sort().map(f => ({ id: f.slice(0, -5), file: readJsonOr(join(dir, f), undefined) }))
+    .filter(x => x.file?.schema === "memory-wiki.claims/1" && Array.isArray(x.file.claims)).map(x => ({ ...x, claims: x.file.claims }));
+}
+
+/**
+ * The measure of the memory, from the claims the owner settled: `{ all, owner, agreed, disputed, unreviewed, said,
+ * interpreted }`, each `{ asked, right }`. `owner`: the claims kept as the owner's decisions; `agreed`, `disputed`,
+ * `unreviewed`: by what the second reading had said before the owner's word.
+ */
+export function measureOf(home) {
+  const groups = ["all", "owner", "agreed", "disputed", "unreviewed", "said", "interpreted"];
+  const m = Object.fromEntries(groups.map(g => [g, { asked: 0, right: 0 }]));
+  for (const f of claimFiles(home)) for (const c of f.claims) {
+    if (c.review !== "confirmed" && c.review !== "refuted") continue;
+    const before = (c.reviews ?? []).filter(r => r.by !== "owner").at(-1)?.verdict;
+    const into = ["all", ...(ownerDecision(c) ? ["owner"] : []), before === "agreed" ? "agreed" : before === "disputed" ? "disputed" : "unreviewed", c.basis === "stated" ? "said" : "interpreted"];
+    for (const g of into) { m[g].asked++; if (c.review === "confirmed") m[g].right++; }
+  }
+  return m;
 }
 
 /** The claims kept of one source (state/claims/<id>.json), or none. */

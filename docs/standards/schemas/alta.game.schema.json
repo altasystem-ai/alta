@@ -329,6 +329,7 @@
                     "project-kit",
                     "instructions",
                     "disk",
+                    "automations",
                     "entity",
                     "world",
                     "mission",
@@ -585,6 +586,33 @@
                       "restoreTested": {
                         "const": true,
                         "description": "`true`: a restore of the backup must also have been tested."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "automations"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "state"
+                    ],
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "current",
+                          "allowed"
+                        ],
+                        "description": "What the channel must have: `configured` (it has an account, the default), `paired` (someone was paired through Alta and no pairing request waits) or `default` (the runtime sends the messages no conversation asked for, automations and alerts, to the person paired there).",
+                        "default": "configured"
                       }
                     }
                   }
@@ -1406,6 +1434,7 @@
                         "runtime.rollback",
                         "runtime.settings",
                         "disk.clean",
+                        "automations.follow",
                         "runtime.install",
                         "runtime.update",
                         "runtime.read"
@@ -1512,6 +1541,7 @@
                                 "runtime.rollback",
                                 "runtime.settings",
                                 "disk.clean",
+                                "automations.follow",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"
@@ -1616,6 +1646,7 @@
                                 "runtime.rollback",
                                 "runtime.settings",
                                 "disk.clean",
+                                "automations.follow",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"
@@ -1720,6 +1751,7 @@
                                 "runtime.rollback",
                                 "runtime.settings",
                                 "disk.clean",
+                                "automations.follow",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"
