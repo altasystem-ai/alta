@@ -16,6 +16,7 @@ import { forgetReads, sharingReads } from "./checks/run.mjs";
 import { forget as forgetModels } from "./checks/model.mjs";
 import { forget as forgetChannels } from "./checks/channel.mjs";
 import { forget as forgetNodes } from "./checks/permission.mjs";
+import { forget as forgetSkills } from "./checks/skill.mjs";
 import { sources } from "./sources.mjs";
 import { catalogInstall, fromChart, installed, installedCharts } from "./lib/releases.mjs";
 import { core } from "./lib/core.mjs";
@@ -119,7 +120,7 @@ export function freshen(written = false, { reads = true } = {}) {
   if (!written && !readsKept && Date.now() - freshAt <= 2000) return;
   freshAt = Date.now(); checkGen++; before = new Map([...before, ...results]); results = new Map(); running = new Map();
   readsKept = !reads;
-  if (reads) { forgetReads(); forgetModels(); forgetChannels(); forgetNodes(); }
+  if (reads) { forgetReads(); forgetModels(); forgetChannels(); forgetNodes(); forgetSkills(); }
 }
 
 /** One check's result: kept, shared with the same check running, or read now. */
