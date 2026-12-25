@@ -286,6 +286,20 @@ describe("the guard loop, under auto (the default)", () => {
     expect(systemDoc().repair).toBe("ask");
   });
 
+  it("the owner asks for it again: the guard runs it at its next round, and flapping counts from there", async () => {
+    systemToml(`target = "${TARGET}"\nrepair = "auto"\n`);
+    const count = () => ran.filter(r => r === "restart-ollama").length, before = count();
+    expect(row(await round(T + 65 * M), "ollama-up")).toMatchObject({ decision: "ask" });
+    expect(count()).toBe(before);
+    guard.ledger({ marker: "DONE", chart: "alta-os", repair: "restart-ollama", result: "again" }, T + 66 * M);
+    expect(row(await round(T + 70 * M), "ollama-up")).toMatchObject({ decision: "run", result: "ran" });
+    expect(guardState().objects[proofObject("ollama-up")].reason).toBeUndefined();
+    expect(guardState().incidents.filter((i: any) => i.proof === "ollama-up")).toEqual([]);
+    // Once: the attempts of the incident count again from this run.
+    await round(T + 75 * M); await round(T + 80 * M);
+    expect(row(await round(T + 85 * M), "ollama-up")).toMatchObject({ decision: "give-up" });
+  });
+
   it("a policy that cannot be read is ask: one WARN line in the journal, not repeated while unchanged", async () => {
     const policyLines = () => ledger().filter(l => l.reason === "policy");
     systemToml(`target = "${TARGET}"\nrepair = "off"\n`);
@@ -378,6 +392,10 @@ describe("through the server and alta repairs", () => {
     expect(r.out).toMatch(/automatic repairs are off on this machine: allow_repair = true/);
     expect((await cli("repairs", "grant", "alta-os", "nope")).code).toBe(1);
     expect((await cli("repairs", "revoke", "alta-os", "need-ollama-pull")).code).toBe(0);
+    r = await cli("repairs", "again", "alta-os", "restart-ollama");
+    expect(r.code, r.err).toBe(0);
+    expect(ledger().at(-1)).toMatchObject({ result: "again", chart: "alta-os", repair: "restart-ollama" });
+    expect((await cli("repairs", "again", "alta-os", "nope")).code).toBe(1);
     expect((await cli("repairs", "pause")).out).toMatch(/paused/);
     expect((await (await fetch(`${base}/api/repairs`, { headers: H })).json()).paused).toBe(true);
     expect((await cli("repairs", "resume")).code).toBe(0);
