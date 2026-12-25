@@ -157,7 +157,7 @@
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const x = p.x - cam.x, y = p.y - cam.y, z = p.z - cam.z;
     const x1 = x * cy - z * sy, z1 = x * sy + z * cy, y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-    const dist = (state.picked ? Math.min(reach * 2.3 + 60, 420) : reach * 2.3 + 60) / zoom, depth = z2 + dist;
+    const dist = (state.picked ? Math.min(reach * 2.1 + 24, 420) : reach * 2.1 + 24) / zoom, depth = z2 + dist;
     out.s = depth > 8 ? (Math.min(w, h) * .9) / depth : 0; out.sx = w / 2 + x1 * out.s; out.sy = h / 2 + y1 * out.s; out.depth = depth;
   }
   const order = nodes.slice(), tmp = {};
@@ -190,7 +190,7 @@
       const dim = lit ? !lit.has(n) : !!state.query && !n.match, size = Math.max(3, n.r * n.s * 5.2) * (n === focus ? 1.5 : 1);
       ctx.globalAlpha = dim ? .13 : Math.min(1, .5 + n.s * .9);
       ctx.drawImage(sprites[n.kind] || sprites.star, n.sx - size / 2, n.sy - size / 2, size, size);
-      n.hit = Math.max(9, size * .3);
+      n.hit = Math.max(14, size * .34);
     }
     ctx.globalCompositeOperation = "source-over"; ctx.textAlign = "center";
     // The names: the thing looked at first, then the largest on screen; a name that would cover another is left out.
@@ -210,8 +210,10 @@
     if (!still || heat > .02 || dragging || state.picked || state.playing) requestAnimationFrame(draw); else idle = true;
   }
   let idle = false;
+  // The time of the last writing, in the hour of this machine.
+  function when(at) { const d = new Date(at); return isNaN(d) ? String(at) : d.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" }); }
   const wake = () => { if (idle) { idle = false; requestAnimationFrame(draw); } };
-  function at(x, y) { let best = null, d = 1e9; for (const n of nodes) { if (!n.on || !n.s) continue; const q = Math.hypot(n.sx - x, n.sy - y); if (q < n.hit + 4 && q < d) { best = n; d = q; } } return best; }
+  function at(x, y) { let best = null, d = 1e9; for (const n of nodes) { if (!n.on || !n.s) continue; const q = Math.hypot(n.sx - x, n.sy - y); if (q < n.hit + 8 && q < d) { best = n; d = q; } } return best; }
   canvas.addEventListener("pointerdown", e => { dragging = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); canvas.classList.add("drag"); wake(); });
   canvas.addEventListener("pointermove", e => {
     if (dragging) { const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y; dragging.moved += Math.abs(dx) + Math.abs(dy); yaw += dx * .006; pitch = Math.max(-1.4, Math.min(1.4, pitch + dy * .006)); dragging.x = e.clientX; dragging.y = e.clientY; }
@@ -302,7 +304,7 @@
       const c = D.counts || {};
       box.append(el("div", { class: "stat" }, ...[[c.sources, W.sources], [c.read, W.read], [c.pages, W.pages], [c.questions, W.waiting]].map(([n, t]) => el("div", {}, el("b", { text: String(n ?? 0) }), t))));
       box.append(el("div", { class: "stat" }, ...Object.entries(c.kinds || {}).map(([k, n]) => el("div", {}, el("b", { text: String(n) }), W.source[k] || k))));
-      if (D.at) box.append(el("p", { class: "meta", text: `${W.updated} ${String(D.at).slice(0, 16).replace("T", " ")}` }));
+      if (D.at) box.append(el("p", { class: "meta", text: `${W.updated} ${when(D.at)}` }));
     }
   }
   function show(tab) {
