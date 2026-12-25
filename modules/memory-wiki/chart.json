@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -221,7 +221,8 @@
         "flows/transcribe-elevenlabs",
         "flows/follow-sources",
         "flows/review-claims",
-        "flows/check-claims"
+        "flows/check-claims",
+        "flows/reread-topics"
       ],
       "needs": {
         "model-second": {
@@ -341,6 +342,24 @@
             {
               "type": "flow",
               "id": "check-claims"
+            }
+          ],
+          "last": true
+        },
+        {
+          "id": "flow-reread-topics",
+          "do": "flow.add",
+          "args": {
+            "flow": "reread-topics"
+          },
+          "requires": [
+            "flow-import-sources"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "reread-topics"
             }
           ],
           "last": true

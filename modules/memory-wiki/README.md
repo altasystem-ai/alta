@@ -102,6 +102,21 @@ reading disputed, then a fair sample of the rest.
 - The measure holds counts only, never a claim's words.
 - Coded and tried on the fakes; not yet played on a real machine.
 
+## The subjects that moved are read again
+
+Every night (and when a person starts it), the flow `reread-topics` looks at the subjects that moved: the pages that
+gained something from a source read since the last look. For each one, the older sources whose text holds one of its
+names and that gave its page nothing are marked to be read again (`reread` in their record), the newest first, 10 at
+most a subject, within a quarter of what a day may read. A source is marked once for a subject (`state/reread.json`).
+
+- The import reads them after everything that was never read, with the subjects named to the reader (`focus`).
+- What was kept of the source stays: a mention is added when it names something new, or quotes words not quoted
+  before; a claim is added with `found: "reread"`. A claim kept before is never changed, with what a second reading and
+  the owner said of it.
+- A second reading takes such a source again for the added claims only.
+- A source that was itself read again does not make a subject move: one look does not start the next.
+- Coded and tried on the fakes; not yet played on a real machine.
+
 ## What is read in a day
 
 Reading uses the model of the agents. The import takes a choice, `daily` (about 6, 20, 60, 100 or 200 hours of

@@ -32,7 +32,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/listing.ts`](./charts-listing) | 6 | What a catalog shows of a chart before it is added (RFC 0019): |
 | [`core/charts/marks.ts`](./charts-marks) | 4 | The marks the engine fills in the texts of a chart. |
 | [`core/charts/mcp.ts`](./charts-mcp) | 41 | The MCP servers of a chart (docs/standards/alta-chart-extensions-0.2.md §10a): |
-| [`core/charts/needs.ts`](./charts-needs) | 74 | Needs of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md, "Needs"): |
+| [`core/charts/needs.ts`](./charts-needs) | 75 | Needs of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md, "Needs"): |
 | [`core/charts/output.ts`](./charts-output) | 17 | What a chart makes (`output`, docs/standards/alta-chart-extensions-0.2.md §9b, RFC 0057): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-extensions-0.2.md, "One owner per object"): |

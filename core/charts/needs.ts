@@ -776,6 +776,17 @@ export function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: read
 }
 
 /**
+ * The host as something already answered sees it: what its providers were found with counts as found. The Postgres an
+ * installed chart keeps its data in may be stopped or too busy to answer when the machine is read; it stays the answer,
+ * and its own proof says what is wrong. Never another provider in its place without a question.
+ */
+export function hostHolding<H extends Host | undefined>(host: H, answered: Readonly<Record<string, unknown>> | undefined): H {
+  const held = Object.values(answered ?? {}).flatMap(p => (typeof p === "string" ? provider(p)?.found ?? [] : []));
+  if (!host || !held.length) return host;
+  return { ...host, found: [...new Set([...(host.found ?? []), ...held])] } as H;
+}
+
+/**
  * The providers this machine is only too small for: they fit but for their `resources`. A need step keeps them in view,
  * greyed with what is missing (RFC 0018); nothing ever binds them.
  */

@@ -265,6 +265,7 @@ export function machineKeys() {
  */
 export function releaseBindings(chart, r, host) {
   const kept = r?.bindings ?? {};
+  host = N.hostHolding(host, kept);
   if (chart?.kind !== "system") return N.bind(chart, ownerSetup({ picked: kept, except: chart?.id, space: r?.space }), host);
 
   const own = Object.values(kept).filter(x => typeof x === "string");

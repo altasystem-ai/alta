@@ -136,7 +136,6 @@ if (main) {
   }
 }
 function listening() {
-  void refreshFound();   // what is already on this machine (a Postgres), read once now: lib/found.mjs
   // The logins of each account the runtime holds, read once now: the page shows them without waiting for a guard round.
   if (!DEMO) void import("./system/document.mjs").then(m => m.readAccountsAtStart()).catch(() => {});
   // `--port 0`: the system picked a free port; Host checks and the link use the real one.
@@ -208,6 +207,8 @@ function listening() {
 // `--port kept` (the Mac app, play.sh; never hosted): the port this machine keeps (lib/port.mjs), so the address of Alta's
 // tools each agent's runtime holds stays valid. Taken: the server stops and says so (to the app over IPC too).
 if (main && !GUARD) {
+  // What is already on this machine (a Postgres), read before the first page asks: lib/found.mjs. Three seconds at most.
+  await Promise.race([refreshFound(), new Promise(go => setTimeout(go, 3000))]);
   if (PORT_KEPT && !HOSTED) {
     listenKept(server, BIND, HOME, { write: !DEMO }).then(listening, e => {
       console.error(`Alta server not started: ${e.message}`);

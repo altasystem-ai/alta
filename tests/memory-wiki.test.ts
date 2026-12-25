@@ -26,7 +26,7 @@ import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/memory-wiki");
-const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims", "check-claims"];
+const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims", "check-claims", "reread-topics"];
 const chart = () => chartAt(join(MODULE, "chart.json")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const script = (flow: string, name: string) => readFileSync(join(MODULE, "flows", flow, "scripts", name), "utf8");
@@ -979,5 +979,80 @@ describe("the owner's word: a claim kept is confirmed, a claim left is refuted, 
     put(join(work, "answers/picked.json"), { picked: [], left: [] });
     stepOf(home, work, "settle.mjs", "settle", { reads: { shown: sample.out.shown, answers: join(work, "answers") }, writes: ["measure"] });
     expect(JSON.parse(readFileSync(join(memory, "state/measure.json"), "utf8")).all).toEqual({ asked: 5, right: 3 });
+  });
+});
+
+describe("the subjects that moved: older sources that name them are read again, and nothing kept is lost", () => {
+  const stepOf = (home: string, work: string, flow: string, file: string, id: string, io: { reads?: Record<string, unknown>; writes: string[]; inputs?: Record<string, string> }) => {
+    const writes = Object.fromEntries(io.writes.map(n => [n, join(work, `${id}-${n}`)]));
+    const r = spawnSync(process.execPath, [join(MODULE, "flows", flow, "scripts", file)], { encoding: "utf8", cwd: work, timeout: 30_000,
+      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0004", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: io.inputs ?? {}, reads: io.reads ?? {}, writes, comments: [], dir: work }),
+      env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
+    const last = r.stdout.trim().split("\n").pop() ?? "";
+    let note = "";
+    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    return { code: r.status, note, last: last + r.stderr, out: writes };
+  };
+  it("pick marks them once, lots names the subject, gather adds to what was kept, the second reading takes the added claims only", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { keptClaims, turnsOf } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-reread-")), memory = join(home, "Alta Memory"), work = join(home, "work");
+    const put = (p: string, v: unknown) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof v === "string" ? v : JSON.stringify(v)); };
+    const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+    mkdirSync(work, { recursive: true });
+    const long = "2020-01-01T00:00:00.000Z", today = new Date().toISOString();
+    const source = (id: string, year: string, text: string, extracted: string, mentions: unknown[]) => {
+      put(join(memory, `raw/note/${year}/${id}.md`), text);
+      put(join(memory, `raw/note/${year}/${id}.json`), { schema: "memory-wiki.source/1", id, kind: "note", title: id, created: `${year}-06-01`, dated: "source", text: `raw/note/${year}/${id}.md`, chars: text.length, state: "extracted", extracted });
+      put(join(memory, `state/extractions/${id}.json`), { schema: "memory-wiki.extraction/1", id, summary: `About ${id}.`, mentions, at: extracted });
+    };
+    const old = "# A call\n\n[00:00] Speaker 1: Marc read the chapter.\n[00:05] Speaker 2: We move the Atlas launch to May.\n[00:09] Speaker 1: Atlas needs a new name too.\n";
+    source("note-old1", "2023", old, long, [{ name: "Marc", kind: "person", said: "Read the chapter." }]);
+    source("note-old2", "2023", "# Another\n\nNothing of that subject here.\n", long, []);
+    source("note-new1", "2026", "# Today\n\nAtlas ships this week.\n", today, [{ name: "Atlas", kind: "project", said: "Ships this week." }]);
+    put(join(memory, "state/entities.json"), { schema: "memory-wiki.entities/1", entities: { "project-atlas": { id: "project-atlas", kind: "project", title: "Atlas", about: "", names: ["atlas"] } } });
+    const first = keptClaims("note-old1", turnsOf(old), [{ text: "Marc read the chapter.", kind: "event", speaker: "unknown", basis: "stated", quote: "Marc read the chapter" }], { model: "first model-1", brief: "extract/2" });
+    put(join(memory, "state/claims/note-old1.json"), { schema: "memory-wiki.claims/1", source: "note-old1", reader: { model: "first model-1", brief: "extract/2" },
+      claims: [{ ...first[0], review: "confirmed", reviews: [{ by: "Second Model 2", verdict: "agreed" }, { by: "owner", verdict: "confirmed" }] }], reviews: [{ model: "Second Model 2", brief: "review/1", at: long }] });
+
+    const pick = stepOf(home, work, "reread-topics", "pick.mjs", "pick", { writes: ["picked"] });
+    expect(pick.code, pick.last).toBe(0);
+    expect(pick.note).toMatch(/^1 subjects moved, 1 older sources to read again for 1 of them; the import was not asked for/);
+    const rec = () => json(join(memory, "raw/note/2023/note-old1.json"));
+    expect([rec().state, rec().reread.for]).toEqual(["texted", ["Atlas"]]);
+    expect(json(join(memory, "raw/note/2023/note-old2.json")).state).toBe("extracted");
+    expect(json(join(memory, "state/reread.json")).done).toEqual({ "project-atlas": ["note-old1"] });
+    // What was kept of the source is still there while it waits.
+    expect(json(join(memory, "state/extractions/note-old1.json")).mentions).toHaveLength(1);
+
+    const lots = stepOf(home, work, "import-sources", "lots.mjs", "lots", { writes: ["lots"] });
+    expect(lots.code, lots.last).toBe(0);
+    expect(json(join(lots.out.lots, "lot-001/lot.json")).sources.map((x: any) => [x.id, x.focus])).toEqual([["note-old1", ["Atlas"]]]);
+
+    put(join(work, "agent/lot-001/extract.json"), { reader: { model: "first model-1" }, sources: [{ id: "note-old1", summary: "Another summary.", mentions: [
+      { name: "Marc", kind: "person", said: "He read the chapter, said otherwise." },
+      { name: "Atlas", kind: "project", said: "The launch moves to May.", quote: "We move the Atlas launch to May" }],
+      claims: [{ text: "Marc read the chapter, said otherwise.", kind: "event", speaker: "unknown", basis: "stated", quote: "Marc read the chapter" },
+        { text: "The Atlas launch moves to May.", kind: "decision", speaker: "unknown", basis: "stated", quote: "We move the Atlas launch to May" }] }] });
+    const gather = stepOf(home, work, "import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots: lots.out.lots, extracted: { "lot-001": join(work, "agent/lot-001") } } });
+    expect(gather.code, gather.last).toBe(0);
+    expect(gather.note).toMatch(/^1 sources read, 1 claims kept with their origin/);
+    const x = json(join(memory, "state/extractions/note-old1.json"));
+    expect(x.summary).toBe("About note-old1.");
+    expect(x.mentions.map((m: any) => [m.name, m.said])).toEqual([["Marc", "Read the chapter."], ["Atlas", "The launch moves to May."]]);
+    const claims = json(join(memory, "state/claims/note-old1.json"));
+    expect(claims.claims.map((c: any) => [c.text, c.review, c.found ?? ""])).toEqual([["Marc read the chapter.", "confirmed", ""], ["The Atlas launch moves to May.", "none", "reread"]]);
+    expect(claims.reviews).toHaveLength(1);
+    expect(rec().state).toBe("extracted");
+
+    // The second reading takes the source again, for the added claim only.
+    const again = stepOf(home, work, "review-claims", "pick.mjs", "review", { writes: ["lots"] });
+    expect(again.code, again.last).toBe(0);
+    expect(json(join(again.out.lots, "lot-001/note-old1.claims.json")).claims.map((c: any) => c.text)).toEqual(["The Atlas launch moves to May."]);
+
+    // Marked once for a subject, and a source read again does not make a subject move.
+    const second = stepOf(home, work, "reread-topics", "pick.mjs", "pick2", { writes: ["picked"] });
+    expect(second.note).toMatch(/^0 subjects moved, 0 older sources/);
+    rmSync(home, { recursive: true, force: true });
   });
 });

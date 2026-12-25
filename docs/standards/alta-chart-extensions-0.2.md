@@ -696,6 +696,10 @@ only, so nothing leaves it and no service is generated.
   what is known of it (`Host.facts`: `port`, `version`, `by`, what installed it): "PostgreSQL 18, installed with
   Homebrew, on port 5432". Never a path, a user or what it holds.
 
+What was found counts when the owner chooses. An installed chart keeps the provider its release records: a Postgres that
+is stopped, or too busy to answer when the machine is read, is still its database, never replaced by the other one
+without a question; its proof says that it does not answer.
+
 With no Postgres found, `postgres-own` is the one candidate and is bound with no question (rule 3). With one found,
 the consent step asks (rule 6), `postgres-own` first unless the need says `prefer`; the owner's answer becomes their
 default of the kind (the engine's answers key `database`: `own` or `existing`), which the next chart reuses (rule 4).
@@ -2821,7 +2825,8 @@ The machine's server reads each chart id from one folder (`pickPlace`, `core/cha
 1. the folder of who works on it: `~/.local/share/alta/charts/local/<id>/` (the copy `alta install <folder>` and
    `alta upgrade <folder>` make after `alta lint` passes: the files `alta package` takes, replaced each time), then the
    folders of `ALTA_CHARTS`. A chart Alta OS carries is worked on this way, with no new version of the app;
-   `alta chart drop <id>` puts the copy in the archive;
+   `alta chart drop <id>` puts the copy in the archive. An install or an upgrade refused before its revision is
+   recorded leaves no copy: the one it made is taken back, and the one before it returns;
 2. else Alta's own chart: the higher version of the one Alta OS carries (`modules/`, `agents/`, `engine/`,
    `announced/`) and the one pulled from a repository whose index is signed with Alta's key
    ([alta-index-0.1](alta-index-0.1.md) §7a). At the same version, the carried one; a chart only announced gives way;
