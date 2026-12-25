@@ -3,9 +3,11 @@ Read the sources of one lot of the owner's memory, and say what each one is abou
 What is given, in the folder `lots`:
 
 - `<lot id>/lot.json`: the sources of the lot, each with its `id`, `kind`, `title`, `date` and `file`. A source with
-  `focus` (titles of pages of `known.json`) was read before and is read again because these subjects moved since: read
-  it whole as any source, and look with care at what it says of them, by any name. Say only what the source says:
-  a subject it does not speak of gets nothing.
+  `focus` (titles of pages of `known.json`) was read before and is read again because these subjects moved since.
+  What it says of anything else is already kept: read it whole, and say only what it says of these subjects, by any
+  name. Its `summary` is one sentence, its `mentions` name only these subjects (the title of `focus`, exactly), and
+  each of its `claims` is about one of them and carries `about`: that title. A claim about anything else is left out.
+  Say only what the source says: a subject it does not speak of gets nothing, and the lists may be empty.
 - `<lot id>/<file>`: the source itself. A conversation, a note or a transcript is a text; a source of kind `photo` is a
   picture of a handwritten or printed note.
 - `known.json`: the pages the memory already has (title, kind, a line about each).

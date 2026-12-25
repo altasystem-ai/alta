@@ -1031,9 +1031,14 @@ describe("the subjects that moved: older sources that name them are read again, 
 
     put(join(work, "agent/lot-001/extract.json"), { reader: { model: "first model-1" }, sources: [{ id: "note-old1", summary: "Another summary.", mentions: [
       { name: "Marc", kind: "person", said: "He read the chapter, said otherwise." },
-      { name: "Atlas", kind: "project", said: "The launch moves to May.", quote: "We move the Atlas launch to May" }],
+      { name: "Atlas", kind: "project", said: "The launch moves to May.", quote: "We move the Atlas launch to May" },
+      { name: "Naming", kind: "idea", said: "Another subject, not asked for." }],
       claims: [{ text: "Marc read the chapter, said otherwise.", kind: "event", speaker: "unknown", basis: "stated", quote: "Marc read the chapter" },
-        { text: "The Atlas launch moves to May.", kind: "decision", speaker: "unknown", basis: "stated", quote: "We move the Atlas launch to May" }] }] });
+        // About the subject, but the words are inside a quote already kept: said again, left out.
+        { text: "Marc read it.", kind: "event", speaker: "unknown", basis: "stated", quote: "read the chapter", about: "Atlas" },
+        // Not marked as about the subject: left out.
+        { text: "Atlas needs a new name.", kind: "belief", speaker: "unknown", basis: "stated", quote: "Atlas needs a new name too" },
+        { text: "The Atlas launch moves to May.", kind: "decision", speaker: "unknown", basis: "stated", quote: "We move the Atlas launch to May", about: "atlas" }] }] });
     const gather = stepOf(home, work, "import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots: lots.out.lots, extracted: { "lot-001": join(work, "agent/lot-001") } } });
     expect(gather.code, gather.last).toBe(0);
     expect(gather.note).toMatch(/^1 sources read, 1 claims kept with their origin/);

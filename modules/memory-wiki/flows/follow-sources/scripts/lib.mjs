@@ -252,6 +252,29 @@ export function addedMentions(before, read) {
   return [...before, ...more];
 }
 
+/**
+ * The claims a source read again adds to the ones kept (`old`): only the ones the reader says are about a subject the
+ * source is read again for (`about` in the reading, see `focusOf`), and never one that says again what is kept: the
+ * same words quoted, words inside a quote kept or holding one, or the same sentence.
+ */
+export function addedClaims(old, found) {
+  const ids = new Set(old.map(c => c.id)), quotes = old.filter(c => c.quote).map(c => norm(c.quote)), texts = new Set(old.map(c => norm(c.text)));
+  const more = [];
+  for (const c of found) {
+    const q = c.quote ? norm(c.quote) : "", t = norm(c.text);
+    if (ids.has(c.id) || texts.has(t) || (q && quotes.some(o => o.includes(q) || q.includes(o)))) continue;
+    ids.add(c.id); texts.add(t); if (q) quotes.push(q);
+    more.push({ ...c, found: "reread" });
+  }
+  return more;
+}
+
+/** What a reading says of the subjects a source is read again for: the mentions that name one, the claims `about` one. */
+export function focusOf(focus, read) {
+  const titles = new Set((focus ?? []).map(norm));
+  return { mentions: (read.mentions ?? []).filter(m => titles.has(norm(m.name))), claims: (read.claims ?? []).filter(c => titles.has(norm(c.about))) };
+}
+
 /** What one source's reading must look like; the reasons it does not. */
 export function extractionProblems(x) {
   const p = [];
@@ -283,7 +306,7 @@ export function extractionProblems(x) {
 
 export const CLAIM_KINDS = ["decision", "commitment", "preference", "belief", "fact", "event", "idea"];
 export const SPEAKERS = ["owner", "person", "assistant", "unknown"];
-export const BRIEF_VERSION = "extract/2";
+export const BRIEF_VERSION = "extract/3";
 
 /**
  * The turns of a source's text: `[{ speaker: "owner" | "assistant" | "unknown", voice?, at, words }]`. A conversation
