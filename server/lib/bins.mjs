@@ -34,7 +34,9 @@ const executable = p => { try { accessSync(p, constants.X_OK); return statSync(p
 const found = new Map();
 /** Full path of a program, or its bare name when it is nowhere (running it then fails as it did before). */
 export function bin(name) {
-  if (found.has(name)) return found.get(name);
+  const kept = found.get(name);
+  if (kept && executable(kept)) return kept;
+  found.delete(name);   // removed since: looked for again, never said to be there
   for (const dir of BIN_PATH) {
     const p = join(dir, name);
     // In the test sandbox (ALTA_SANDBOX=1) a program outside tests/fakes/ throws instead of running.
