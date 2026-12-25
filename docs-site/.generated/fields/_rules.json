@@ -612,7 +612,7 @@
   "id": "chart.privacy-secret",
   "standard": "chart",
   "space": "protocol",
-  "summary": "A shareable chart holds something that looks like a secret (a key, a password, a token).",
+  "summary": "A shareable chart holds something that looks like a secret (a key, a password, a token), or a file of secrets (`.env`, `.npmrc`, a private key, a key store).",
   "anchor": "chart-privacy-secret"
  },
  {
