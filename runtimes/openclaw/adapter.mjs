@@ -102,7 +102,7 @@ import identityCheck, { identityName } from "./checks/identity.mjs";
 import mcpCheck from "./checks/mcp.mjs";
 import modelCheck, { forget as forgetModels, lastModel, LOCAL_PROVIDERS, verdict } from "./checks/model.mjs";
 import permissionCheck, { forget as forgetNodes, KEYS, macNode } from "./checks/permission.mjs";
-import skillCheck, { skillLister } from "./checks/skill.mjs";
+import skillCheck, { forget as forgetSkills, skillLister } from "./checks/skill.mjs";
 import transcriptionCheck from "./checks/transcription.mjs";
 import browserCheck from "./checks/browser.mjs";
 import * as identityMd from "./lib/identity-md.mjs";
@@ -394,7 +394,7 @@ const helpers = {
   /** The main agent's name shown in the game, read from the runtime's files. */
   identityName, identityMd,
   lastModel, verdict, LOCAL_PROVIDERS, skillLister, checkToken, macNode, KEYS,
-  forget: { channel: forgetChannels, model: forgetModels, permission: forgetNodes },
+  forget: { channel: forgetChannels, model: forgetModels, permission: forgetNodes, skill: forgetSkills },
   program,
   /** Transcription of a recording by the runtime (voice.hear): argv, command, providers(), transcribe(), leaves(). */
   transcriber,

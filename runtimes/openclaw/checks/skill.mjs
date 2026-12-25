@@ -16,20 +16,25 @@ export default async function skill(k, env) {
   return names.has(String(k.name)) ? { status: "pass", detail: `skill ${k.name} installed${of}` } : { status: "fail", detail: `skill ${k.name} not installed${of}` };
 }
 
+/** Bumped by `forget`: a list read before it is never served after it (a run that wrote may have added a skill). */
+let gen = 0;
+/** The next check reads OpenClaw's skills again. */
+export function forget() { gen++; }
+
 /** `openclaw`: the program, or a function that finds it (lib/bins.mjs). The lister takes the agent (default main). */
 export function skillLister(openclaw) {
   const cache = new Map();
   return async (agent = "main") => {
     const id = AGENT.test(String(agent)) ? String(agent) : "main";
-    const hit = cache.get(id);
-    if (hit && Date.now() - hit.at < 60000) return hit.names;
+    const hit = cache.get(id), asked = gen;
+    if (hit && hit.gen === gen && Date.now() - hit.at < 60000) return hit.names;
     const r = await ask(typeof openclaw === "function" ? openclaw() : openclaw, ["skills", "list", "--agent", id, "--json"], 15000);
     if (!r.ok) return null;
     try {
       const j = JSON.parse(r.out);
       const arr = Array.isArray(j) ? j : j.skills ?? [];
       const names = new Set(arr.map(s => s.name ?? s.id).filter(Boolean));
-      cache.set(id, { names, at: Date.now() });
+      cache.set(id, { names, at: Date.now(), gen: asked });
       return names;
     } catch { return null; }
   };

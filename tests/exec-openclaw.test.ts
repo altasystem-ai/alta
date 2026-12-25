@@ -333,6 +333,18 @@ describe("skill.install", () => {
     const { skillLister } = await import("../server/checks/skill.mjs" as any);
     expect((await runCheck({ type: "skill", name: "weather" }, { ...checkEnv, skills: skillLister(checkEnv.openclaw) })).status).toBe("pass");
   });
+
+  it("the skills read just before a run are not served after it: the proof sees what the run installed", async () => {
+    const { skillLister } = await import("../server/checks/skill.mjs" as any);
+    const { freshen } = await import("../server/game.mjs" as any);
+    const env = { ...checkEnv, skills: skillLister(checkEnv.openclaw) }, check = () => runCheck({ type: "skill", name: "tides" }, env);
+    expect((await check()).status).toBe("fail");
+    const { r } = await planAndRun("skill.install", { ref: "@alta/tides" });
+    expect(r.state).toBe("ok");
+    expect((await check()).status, "kept for a minute, as nothing dropped it").toBe("fail");
+    freshen(true);   // what the server does when a run that wrote ends (server/runs/index.mjs)
+    expect((await check()).status).toBe("pass");
+  });
 });
 
 describe("automation.enable, automation.disable, automation.run", () => {
