@@ -29,6 +29,12 @@ t "install: the model downloaded, checked, with its SOURCE.md" sh -c "$(print -r
 t "check after install: no FAIL" chk
 t "check --install-only: no FAIL" chk --install-only
 t "rerun: nothing downloaded again" sh -c "$(print -r -- env $ENVS zsh $ROOT/scripts/install.sh) | grep -q 'KEEP voice model'"
+mv $M $T/model.kept
+print -r -- 'zmodload zsh/system; zsystem flock $1; print held > $2; sleep 3; mv $3 $4' > $T/holder.zsh
+zsh $T/holder.zsh $M.lock $T/held $T/model.kept $M & while [[ ! -e $T/held ]]; do sleep 0.1; done
+waited() { local o=$(env $ENVS ALTA_DOWNLOAD_POLL=1 zsh $ROOT/scripts/install.sh); [[ $o == *"downloading the voice model: "*KEEP* && $o != *DOWNLOAD* ]]; }
+t "a download already going is waited for, never started twice" waited
+wait
 rm ${M:h}/SOURCE.md
 t "a model already there without SOURCE.md gets one" sh -c "$(print -r -- env $ENVS zsh $ROOT/scripts/install.sh) | grep -q WROTE && [ -f ${M:h}/SOURCE.md ]"
 print 'changed' >> $M

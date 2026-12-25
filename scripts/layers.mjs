@@ -21,7 +21,7 @@ export const RANK = { protocol: 1, engine: 2, apps: 3 };
  * World's onboarding format until that format moves to the engine, rfcs/0017 §9) and the build and docs scripts.
  */
 export const LAYERS = {
-  protocol: ["core/steps", "core/charts", "core/platform", "core/runs", "core/runtimes", "core/flows", "core/events", "core/spaces", "core/projects", "core/knowledge", "core/threads", "core/skills", "core/phones", "core/sessions", "core/dashboards", "core/automations", "core/agents"],
+  protocol: ["core/steps", "core/charts", "core/platform", "core/runs", "core/runtimes", "core/flows", "core/events", "core/spaces", "core/projects", "core/knowledge", "core/threads", "core/skills", "core/phones", "core/sessions", "core/dashboards", "core/automations", "core/agents", "core/plugins"],
   engine: ["core/system", "core/install", "core/telemetry", "core/apps", "core/os", "server", "tools/cli", "core/decisions", "core/activity"],
   apps: [
     "core/quests", "core/cinematics", "core/universe", "core/onboarding", "core/missions", "core/worldmodel", "core/world", "core/layout",

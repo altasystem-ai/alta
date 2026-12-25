@@ -195,9 +195,10 @@ export function onMachine(rows: readonly RowView[], memory?: number, holds: read
   });
 }
 
-/** A line's estimates on this machine: what it has already (`saves`, `host.holds`) is neither downloaded nor waited for. */
-export function planOf(row: InstallRow, holds: readonly string[] = []): { mb: number; minutes: number } {
-  const mb = row.size ?? 0, saved = Math.min(mb, (row.saves ?? []).filter(x => holds.includes(x.has)).reduce((n, x) => n + x.size, 0));
+/** A line's estimates on this machine: what it has already (`saves`, `host.holds`) is neither downloaded nor waited for,
+ * nor is the part of it already downloaded before its turn (`ahead`, 0 to 1). */
+export function planOf(row: InstallRow, holds: readonly string[] = [], ahead = 0): { mb: number; minutes: number } {
+  const mb = row.size ?? 0, there = Math.min(mb, (row.saves ?? []).filter(x => holds.includes(x.has)).reduce((n, x) => n + x.size, 0)), saved = there + (mb - there) * ahead;
   return { mb: mb - saved, minutes: Math.max(0.5, (row.minutes ?? 1) - saved / PLANNED_SPEED) };
 }
 /** What is left to download and to wait, from the lines on and not done (the guide's estimates). */
@@ -231,7 +232,7 @@ export interface TimedNow { at: number; /** It waits for the person: that time s
 
 /** What was downloaded, in MB, and the minutes it took. */
 export interface NetworkSeen { mb: number; minutes: number }
-export type InstallClock = ((rows: readonly TimedRow[], now: TimedNow) => number) & { seen(): NetworkSeen };
+export type InstallClock = ((rows: readonly TimedRow[], now: TimedNow) => number) & { seen(): NetworkSeen; /** The network's speed as it is known now, in MB a minute. */ speed(): number };
 
 /** The network a guide's estimates suppose, in MB a minute: the rest of a line's minutes is its own work. */
 const PLANNED_SPEED = 600;
@@ -248,6 +249,7 @@ export function installClock(was: NetworkSeen = { mb: 0, minutes: 0 }): InstallC
   let first: { mb: number; work: number } | undefined, last: number | undefined, active = 0, shown: number | undefined, pace: Pace | undefined;
   const workOf = (r: TimedRow) => Math.max(0, r.minutes - r.mb / PLANNED_SPEED);
   let seen = was;
+  const speed = () => (seen.mb + TRUST_MB) / (seen.minutes + TRUST_MB / PLANNED_SPEED);
   const clock = (rows: readonly TimedRow[], now: TimedNow) => {
     const mb = rows.reduce((n, r) => n + r.gone * r.mb, 0), work = rows.reduce((n, r) => n + r.gone * workOf(r), 0);
     first ??= { mb, work };
@@ -257,8 +259,7 @@ export function installClock(was: NetworkSeen = { mb: 0, minutes: 0 }): InstallC
     if (now.waits && shown !== undefined) return Math.max(1, Math.round(shown));
     const seenMb = Math.max(0, mb - first.mb), onNetwork = Math.max(seenMb / PLANNED_SPEED, active - Math.max(0, work - first.work));
     seen = { mb: was.mb + seenMb, minutes: was.minutes + onNetwork };
-    const speed = (seen.mb + TRUST_MB) / (seen.minutes + TRUST_MB / PLANNED_SPEED);
-    const whole = (r: TimedRow) => workOf(r) + r.mb / speed;
+    const whole = (r: TimedRow) => workOf(r) + r.mb / speed();
     const { run } = now, part = Math.max(0, Math.min(1, (run?.percent ?? 0) / 100));
     let measured: number | undefined;
     if (run && run.percent) {
@@ -278,7 +279,7 @@ export function installClock(was: NetworkSeen = { mb: 0, minutes: 0 }): InstallC
     shown = shown === undefined ? left : left + (Math.max(0, shown - dt) - left) * Math.exp(-dt / (left < shown ? FOLLOW_DOWN : FOLLOW));
     return Math.max(1, Math.round(shown));
   };
-  return Object.assign(clock, { seen: () => seen });
+  return Object.assign(clock, { seen: () => seen, speed });
 }
 /** What an install has seen of the network, kept with it in the save (`answers.network.<chart>`: "<MB> <minutes>"). */
 export const networkText = (s: NetworkSeen): string => `${Math.round(s.mb)} ${Math.round(s.minutes * 10) / 10}`;

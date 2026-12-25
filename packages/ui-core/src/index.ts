@@ -32,6 +32,8 @@ export {
 export type { GameAnswer, JourneyE, JourneyOptions, JourneyS, JourneyState, JourneyStep, JourneyStepState, JourneyStoreOptions, JourneyView, JourneyX, SaveAnswer } from "./flows/journey";
 export { ROW_STATES, SETUP_PHASES, answersOf, broughtBy, cardOf, fieldOf, givenAnswer, installClock, leftOut, networkSeen, networkText, nextOf, onMachine, proposed, questionsOf, planOf, runMinutesLeft, readyOf, refOfStep, rowsOf, screensOf, weightOf } from "./flows/screens";
 export type { Asked, AskedScreen, GuideScreens, InstallClock, InstallRow, MadeCard, NetworkSeen, Pace, QuestionScreen, RowView, ScreenAsk, SetupPhase, TimedNow, TimedRow } from "./flows/screens";
+export { AHEAD_SPEED, aheadOf, followAhead } from "./flows/ahead";
+export type { AheadS } from "./flows/ahead";
 export { RAIL, RAIL_SIZES, SHEET_DETENTS, clampWidth, railMachine, railRead, railSaved, railWidth } from "./flows/rail";
 export type { RailE, RailS, RailSize, SheetDetent } from "./flows/rail";
 export {
@@ -123,4 +125,4 @@ export { qrMatrix, qrSvgPath } from "./qr";
 export type { QrEcl } from "./qr";
 
 /** The package version: 0.MINOR follows the chart standard's 0.MINOR. */
-export const VERSION = "0.6.0";
+export const VERSION = "0.7.0";

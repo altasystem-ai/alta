@@ -7,6 +7,7 @@ empty or a whole one.
    more ends the reading.
 3. automations_on(): with a page missing, no automation is turned on and the install marker is not written.
 4. gbrain_into_gateway(): a .env that is there and cannot be read is never written over.
+5. h3_packages() and h4_apps(): the apps are downloaded beside the formulas, and waited for before one is installed.
 Temp HOME only, no network, no program of the machine is run.
 Usage: python3 engine/tests/test_machine_reads.py
 """
@@ -14,6 +15,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -89,5 +91,42 @@ t("gbrain_into_gateway: a .env that cannot be read is left as it is",
   open(envf, "rb").read() == b"OTHER_KEY=\xff\xfe\n" and any("could not read" in w for w in o.warnings), o.warnings)
 
 shutil.rmtree(TMP, ignore_errors=True)
+# 5 · the apps are downloaded while the formulas are installed, and waited for before the first one is installed
+os.makedirs(TMP, exist_ok=True)
+brew, calls = os.path.join(TMP, "brew"), os.path.join(TMP, "brew.calls")
+with open(brew, "w") as f:
+    f.write(f"""#!/bin/sh
+case "$1" in
+  list) [ -f "{TMP}/there.$3" ]; exit ;;
+  fetch) echo "fetch starts" >> "{calls}"; sleep 1; echo "fetch ends $*" >> "{calls}"; exit "${{FETCH_RC:-0}}" ;;
+  install) for x; do :; done; touch "{TMP}/there.$x"; echo "install $x" >> "{calls}"; exit 0 ;;
+esac
+exit 1
+""")
+os.chmod(brew, 0o755)
+os.environ["ALTA_BOOTSTRAP_BREW"] = brew
+M.P.DESKTOP_APPS, M.FORMULAE, M.P.EXTRA_FORMULAE = True, ("jq",), ()
+M.P.pkg_installed = lambda n, cask=False: subprocess.run([brew, "list", "--cask" if cask else "--formula", n]).returncode == 0
+M.P.pkg_install = lambda n, cask=False, timeout=None, quiet=True: (subprocess.run([brew, "install", n]).returncode == 0, 0)
+M.chosen_apps = lambda: ["obsidian"]
+for rc in ("0", "1"):
+    os.environ["FETCH_RC"] = rc
+    for x in ("jq", "obsidian"):
+        if os.path.exists(os.path.join(TMP, "there." + x)):
+            os.remove(os.path.join(TMP, "there." + x))
+    open(calls, "w").close()
+    m = M.Machine("apply", out(), non_interactive=True)
+    M.h3_packages(m)
+    M.h4_apps(m)
+    lines = open(calls).read().splitlines()
+    t(f"the apps' download goes on beside the formulas and ends before the first app is installed (download exit {rc})",
+      sorted(lines[:2]) == ["fetch starts", "install jq"] and lines[2:] == ["fetch ends fetch --cask --quiet obsidian", "install obsidian"], lines)
+m = M.Machine("apply", out(), non_interactive=True)
+open(calls, "w").close()
+M.h3_packages(m)
+M.h4_apps(m)
+t("everything there: nothing downloaded", open(calls).read() == "")
+shutil.rmtree(TMP, ignore_errors=True)
+
 print(f"machine reads: {len(passed)} passed, {len(failed)} failed")
 sys.exit(1 if failed else 0)

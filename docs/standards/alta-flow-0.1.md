@@ -545,14 +545,15 @@ approvals.json                         the flows whose scripts the owner agreed 
                                        its yes for the machine's copy
 secrets.env                            NAME=value, 0600: the services' secrets when not in the environment
                                        (written by hand, or by a chart's sign-in `flow.secret`)
+spaces/<space>/secrets.env             the same for the flows of a space other than default: they never use another's
 ```
 
 **The engine's own variables are never a secret of a flow.** A `secret` that starts with `ALTA_` or `INNGEST_` (the
 page's token, the host's key, the Inngest keys) is refused by the check (`flow.service-secret`), and the engine never
 gives one to a step, whatever the flow says.
 
-**Secrets are checked at start.** A script step whose service names a `secret` gets it from the engine's
-environment, else from `secrets.env` (a line `NAME=value`, mode 600). A run of a flow whose secret is in neither (the
+**Secrets are checked at start.** A script step whose service names a `secret` gets it from the
+`secrets.env` of its run's space (a line `NAME=value`, mode 600), else from the engine's environment. A run of a flow whose secret is in neither (the
 starting process's environment, or the file, which every engine reads) does not start: the command line, the API and
 the local engine refuse it with one line per missing secret, its service and where to put it. A secret that went
 missing after the start still fails its step with the same words.
