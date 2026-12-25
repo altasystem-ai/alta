@@ -27,10 +27,24 @@ describe("what is found on the machine", () => {
     expect(await F.isPostgres(pgN)).toBe(true);
     expect(await F.isPostgres(pgS)).toBe(true);
     expect(await F.isPostgres(web)).toBe(false);
-    expect(await F.isPostgres(mute, 150)).toBe(false);
+    expect(await F.isPostgres(mute, 50)).toBeNull();   // silence says nothing
     const closed = await listen(null);
     await new Promise(r => servers.pop()!.close(r));
     expect(await F.isPostgres(closed)).toBe(false);
+  });
+
+  it("one silence is not an absence: an answer read late counts, and a Postgres known before stays while it says nothing", async () => {
+    const F = await import("../server/lib/found.mjs");
+    const slow = await new Promise<number>(resolve => {
+      const s = createServer(c => { c.on("error", () => {}); c.once("data", () => setTimeout(() => c.write("N"), 250)); });
+      servers.push(s);
+      s.listen(0, "127.0.0.1", () => resolve((s.address() as { port: number }).port));
+    });
+    expect(await F.isPostgres(slow, 150)).toBe(true);
+    const home = mkdtempSync(join(tmpdir(), "alta-found-")), ask = (answer: boolean | null, known: number[]) => F.postgresPorts({ home, first: 5432, last: 5432, known, probe: async () => answer });
+    expect(await ask(null, [5432])).toEqual([5432]);
+    expect(await ask(null, [])).toEqual([]);
+    expect(await ask(false, [5432])).toEqual([]);   // nothing listens there any more
   });
 
   it("leaves Alta's own Postgres out: its port is in the address file, else in its service file", async () => {

@@ -75,10 +75,21 @@ class Channel(BaseChannel):
             base = os.path.basename(p)
             conf = 1.0 if isbn and (digits in isbns or digits in base) else (0.0 if isbn else score(query, base, title, author))
             if conf >= 0.5:
-                res.append(cand(self.name, os.path.relpath(p, self.folder()), title or base, author,
-                                fmt=os.path.splitext(p)[1][1:].lower(), licence="user-supplied copy",
-                                url=p, confidence=conf, downloadable=True))
+                res.append(self.described(p, title, author, conf))
         return res
+
+    def described(self, p, title, author, confidence):
+        return cand(self.name, os.path.relpath(p, self.folder()), title or os.path.basename(p), author,
+                    fmt=os.path.splitext(p)[1][1:].lower(), licence="user-supplied copy",
+                    url=p, confidence=confidence, downloadable=True)
+
+    def from_id(self, ref):
+        """The file an id names, read from the folder itself: no search has to come first."""
+        p = next((p for p in self.files() if os.path.relpath(p, self.folder()) == ref.split(":", 1)[1]), None)
+        if not p:
+            return None
+        title, author, _isbns = file_meta(p)
+        return self.described(p, title, author, 1.0)
 
     def fetch(self, c, dest):
         p = os.path.realpath(os.path.join(self.folder(), c["id"].split(":", 1)[1]))

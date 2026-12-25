@@ -688,6 +688,10 @@ only, so nothing leaves it and no service is generated.
   what is known of it (`Host.facts`: `port`, `version`, `by`, what installed it): "PostgreSQL 18, installed with
   Homebrew, on port 5432". Never a path, a user or what it holds.
 
+What was found counts when the owner chooses. An installed chart keeps the provider its release records: a Postgres that
+is stopped, or too busy to answer when the machine is read, is still its database, never replaced by the other one
+without a question; its proof says that it does not answer.
+
 With no Postgres found, `postgres-own` is the one candidate and is bound with no question (rule 3). With one found,
 the consent step asks (rule 6), `postgres-own` first unless the need says `prefer`; the owner's answer becomes their
 default of the kind (the engine's answers key `database`: `own` or `existing`), which the next chart reuses (rule 4).

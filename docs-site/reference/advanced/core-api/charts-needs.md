@@ -607,6 +607,16 @@ Rule 1 for one need: the candidates that also fit this machine and the owner's p
 function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = [], going: Beside = {}): Provider[]
 ```
 
+### `hostHolding` <Badge type="info" text="function" />
+
+The host as something already answered sees it: what its providers were found with counts as found. The Postgres an
+installed chart keeps its data in may be stopped or too busy to answer when the machine is read; it stays the answer,
+and its own proof says what is wrong. Never another provider in its place without a question.
+
+```ts
+function hostHolding<H extends Host | undefined>(host: H, answered: Readonly<Record<string, unknown>> | undefined): H
+```
+
 ### `tooBig` <Badge type="info" text="function" />
 
 The providers this machine is only too small for: they fit but for their `resources`. A need step keeps them in view,

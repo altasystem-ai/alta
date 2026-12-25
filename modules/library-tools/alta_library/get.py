@@ -12,11 +12,11 @@ alta-library get "<title> <author>"|<isbn>|<candidate-id>|oa:<url> --topic T [--
    Its _sources/<slug>/ is removed only if this run created it; an existing source is never deleted.
 4. Write books/<slug>/book.yaml. Paid or lending-only books are reported (NEEDS_PURCHASE / BORROW), never bought.
 Exit 0 ok, 1 error, 2 no downloadable copy found."""
-import atexit, contextlib, io, json, os, re, shutil, subprocess, sys, tempfile
+import atexit, contextlib, io, json, os, re, shlex, shutil, subprocess, sys, tempfile
 
 import yaml
 
-from library_fetch.channels.base import DRM_EXTS, is_isbn, main_title, same_book, words
+from library_fetch.channels.base import DRM_EXTS, is_isbn, main_title, same_book, words, TITLE_BREAK
 
 from alta_library import extract
 from alta_library.paths import LIBRARY, fetch_argv
@@ -47,6 +47,11 @@ def is_drm(c):
     return str(c.get("format", "")).lower() in DRM_FORMATS
 
 
+def is_own(c):
+    """A file the owner put in the inbox: its address is a path of this machine."""
+    return os.path.isabs(c.get("url") or "")
+
+
 def is_asked(c, query, title, author):
     """With no --title, the query mixes the title and the author: the candidate's own title must be in it, and with its
     author it must cover most of it."""
@@ -55,6 +60,11 @@ def is_asked(c, query, title, author):
     if title:
         return same_book(c, title, author)
     q, name = words(query), re.sub(r"\.(epub|pdf|docx|txt)$", "", c.get("title") or "", flags=re.I)
+    parts = [words(p) for p in re.split(TITLE_BREAK, name) if words(p)]
+    if is_own(c) and len(parts) > 1:
+        # "Author - Title.txt", or the reverse: nothing says which part is the title. One part must be asked for whole, and
+        # no word asked may be missing from the name: another book of the same author is never taken for this one.
+        return any(p <= q for p in parts) and q <= words(name) | words(c.get("author"))
     head, all_of_it = words(main_title(name)), words(name) | words(c.get("author"))
     return bool(head) and head <= q and len(q & all_of_it) >= 0.6 * len(q)
 
@@ -142,11 +152,10 @@ def main(argv):
                 cands = json.load(f).get("candidates", [])
         except (OSError, ValueError):
             cands = []
-        others = len(cands)
-        cands = [c for c in cands if is_asked(c, query, opts.get("title"), opts.get("author"))]
-        others -= len(cands)
+        kept = [c for c in cands if is_asked(c, query, opts.get("title"), opts.get("author"))]
+        others, cands = [c for c in cands if c not in kept], kept
         if others:
-            print(f"SKIP {others} results are other texts, not this book")
+            print(f"SKIP {len(others)} results are other texts, not this book")
         tries = rank(cands)[:3]
         if not tries:
             drm_only = [c for c in cands if is_free(c) and is_drm(c)]
@@ -158,6 +167,8 @@ def main(argv):
                     print(f"NEEDS_PURCHASE {c['id']} | {c.get('title')} / {c.get('author')} | {p.get('amount')} {p.get('currency')}")
                 elif "lending" in (c.get("licence") or "") or "lending" in (c.get("note") or ""):
                     print(f"BORROW {c['id']} | {c.get('title')} / {c.get('author')} | borrow manually")
+            for c in [c for c in others if is_own(c)][:3]:
+                print(f"NEXT if this file of the inbox is the book: alta-library get {shlex.quote(c['id'])} --topic {topic}")
             owned = ("a DRM-free copy (EPUB/PDF/TXT) is needed for notes" if drm_only
                      else "owned copy: drop it in inbox/ and retry")
             print(f"FAIL no downloadable copy of '{query}' (paid: ask the owner to approve `library-fetch buy <id> "
@@ -210,7 +221,7 @@ def main(argv):
             with open(os.path.join(LIBRARY, "books", slug, "book.yaml"), encoding="utf-8") as f:
                 if not str((yaml.safe_load(f) or {}).get("author") or "").strip():
                     print(f"WARN {slug}: the source records no author, books/{slug}/book.yaml has author ''")
-                    print(f"NEXT set it: alta-library get {c['id']} --topic {topic} --slug {slug} --author \"<name>\" "
+                    print(f"NEXT set it: alta-library get {shlex.quote(c['id'])} --topic {topic} --slug {slug} --author \"<name>\" "
                           f"(keeps the fetched source), or edit author: in books/{slug}/book.yaml")
         if opts.get("no-extract"):
             print(f"OK {slug} fetched ({words} words), extraction skipped")

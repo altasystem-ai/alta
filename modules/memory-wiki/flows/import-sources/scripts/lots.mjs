@@ -16,7 +16,9 @@ const MAX_LOTS = 100, MAX_SOURCES = 30, MAX_CHARS = 120_000, MAX_SOURCE = 40_000
 const today = budget(home, input);
 let left = today.left;
 
-const pending = sources(home).filter(s => s.state !== "extracted" && (s.text || s.kind === "photo")).sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
+// What was never read comes first; a source marked to be read again for a subject (`reread`) comes after.
+const again = s => (s.reread && s.text ? 1 : 0);
+const pending = sources(home).filter(s => s.state !== "extracted" && (s.text || s.kind === "photo")).sort((a, b) => again(a) - again(b) || a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
 const texts = pending.filter(s => s.text), photos = pending.filter(s => !s.text && s.kind === "photo");
 
 const lots = [];
@@ -31,7 +33,7 @@ for (const s of texts) {
     const body = many ? `[Part ${i + 1} of ${parts.length} of this source; the other parts are read on their own.]\n\n${text}` : text;
     if (lot && (lot.sources.length >= MAX_SOURCES || lot.chars + body.length > MAX_CHARS)) close();
     lot ??= { sources: [], chars: 0, files: [] };
-    lot.sources.push({ id, kind: s.kind, title: many ? `${s.title} (${i + 1}/${parts.length})` : s.title, date: s.created, dated: s.dated, file: `${id}.md`, ...(many ? { of: s.id, part: i + 1, parts: parts.length } : {}) });
+    lot.sources.push({ id, kind: s.kind, title: many ? `${s.title} (${i + 1}/${parts.length})` : s.title, date: s.created, dated: s.dated, file: `${id}.md`, ...(many ? { of: s.id, part: i + 1, parts: parts.length } : {}), ...(s.reread?.for?.length ? { focus: s.reread.for } : {}) });
     lot.files.push([`${id}.md`, body]);
     lot.chars += body.length;
   });

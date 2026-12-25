@@ -17,8 +17,11 @@ const waiting = [];
 for (const s of sources(home).filter(s => s.state === "extracted" && s.text).sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id))) {
   const kept = readJsonOr(join(home, "state/claims", `${s.id}.json`), undefined);
   if (kept?.schema !== "memory-wiki.claims/1" || !Array.isArray(kept.claims) || !kept.claims.length) continue;
-  if (Array.isArray(kept.reviews) && kept.reviews.length) continue;
-  waiting.push({ s, kept });
+  // Reviewed already: taken again only for the claims a later reading of the source added (`found: "reread"`).
+  const reviewed = Array.isArray(kept.reviews) && kept.reviews.length > 0;
+  const due = reviewed ? kept.claims.filter(c => c.found === "reread" && !c.reviews?.length) : kept.claims;
+  if (!due.length) continue;
+  waiting.push({ s, kept: { ...kept, claims: due } });
 }
 
 const lots = [];

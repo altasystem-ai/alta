@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "external-drive-ingest",
-  "version": "0.2.6",
+  "version": "0.2.7",
+  "changes": {
+    "en": "A card plugged in while another is being read has its turn too, and the drive's trash and hidden files are left out.",
+    "fr": "Une carte branchée pendant la lecture d'une autre passe aussi, et la corbeille et les fichiers cachés du disque sont laissés de côté."
+  },
   "kind": "module",
   "connects": { "kind": "source", "directions": ["read"] },
   "title": {

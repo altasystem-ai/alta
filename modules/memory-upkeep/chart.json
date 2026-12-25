@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "memory-upkeep",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "changes": {
+    "en": "Said to be ready only once the memory really is kept up, not when its service is merely installed.",
+    "fr": "Annoncé prêt seulement quand la mémoire est vraiment entretenue, pas quand son service est seulement installé."
+  },
   "kind": "module",
   "title": {
     "en": "Memory upkeep",
