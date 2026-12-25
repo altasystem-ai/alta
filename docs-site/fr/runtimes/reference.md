@@ -84,14 +84,14 @@ Niveaux : `native` (le runtime le fait), `assisted` (l'adaptateur le fait pour l
 
 | Règle | Dit |
 |---|---|
-| `runtime.schema` | `schema` vaut `alta.runtime/0.1` ; `title` en anglais et en français ; `local` un booléen ; `installHosts`, `settings`, `extension` bien formés |
+| `runtime.schema` | `schema` vaut `alta.runtime/0.1` ; `title` en anglais et en français ; `local` un booléen ; `installHosts`, `bin`, `settings`, `extension` bien formés |
 | `runtime.id` | un id mal formé, ou `chart` n'est pas `runtime-<id>` |
 | `runtime.version` | `adapter` n'est pas du semver, ou `runtime` n'est pas une plage |
 | `runtime.hosts` | `hosts` n'est pas un bloc de support |
 | `runtime.capabilities` | une capacité manquante ou inconnue, ou un niveau qui n'est pas `native`, `assisted` ou `none` |
 | `runtime.provides` | un fournisseur qui n'est pas de sa sorte |
 | `runtime.repairs` | une sorte de réparation hors de la liste fermée |
-| `runtime.tools` | `map` nomme un outil qui n'est pas un outil Alta, ou une unité qui n'est pas un mot ; `always` nomme un outil qui n'est pas interne |
+| `runtime.tools` | `map` nomme un outil qui n'est pas un outil Alta, ou une unité qui n'est pas un mot ; `always` nomme un outil qui n'est pas interne ; `mcp` n'a pas `{server}` ou pas `{tool}` |
 | `runtime.home` | `home` n'est pas un dossier (absolu ou sous `~/`) ; `profile.home` n'a pas `{profile}` ; `profile.env` n'est pas un nom de variable |
 | `runtime.unknown-key` | une clé que l'objet n'a pas |
 
@@ -116,7 +116,7 @@ Le niveau de `permissions.tools` en découle : `native` quand chaque unité donn
 
 ## Les verbes {#verbs}
 
-Un adaptateur répond à douze verbes, et à vingt-deux dont il peut se passer : `observe`, `mcp.set`, les trois verbes des téléphones (`phones`, `phone.see`, `phone.act`), qui vont avec la capacité `phones`, les deux verbes des comptes (`accounts`, `account.set`), qui vont avec la capacité `accounts`, les sept verbes de session (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), tous ou aucun, les quatre verbes d'automatisation (`automation.list`, `automation.runs`, `automation.write`, `automation.remove`), tous ou aucun, les trois qui écoutent le runtime (`events` et `limits.set`, les deux ou aucun, et `skill.learned`), et `runtime.keep`, qui va avec la réparation `runtime.rollback`.
+Un adaptateur répond à douze verbes, et à vingt-quatre dont il peut se passer : `observe`, `mcp.set`, les trois verbes des téléphones (`phones`, `phone.see`, `phone.act`), qui vont avec la capacité `phones`, les deux verbes des comptes (`accounts`, `account.set`), qui vont avec la capacité `accounts`, les sept verbes de session (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), tous ou aucun, les quatre verbes d'automatisation (`automation.list`, `automation.runs`, `automation.write`, `automation.remove`), tous ou aucun, les trois qui écoutent le runtime (`events` et `limits.set`, les deux ou aucun, et `skill.learned`), les deux qui cherchent les compétences publiques (`skill.find`, `skill.read`), les deux ou aucun, et `runtime.keep`, qui va avec la réparation `runtime.rollback`.
 
 Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.stringify(x))` sans changer. Un verbe qui écrit a trois modes, comme une partie : `plan` (lit l'état réel, rend la carte de plan, n'écrit rien), `apply` (après l'accord du propriétaire), `check` (lit, rend des preuves).
 
@@ -131,7 +131,7 @@ Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.st
 | `locate` | non | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }` : où le runtime garde son état et, avec un agent, où sont le dossier propre de l'agent, son dossier de travail et chacun de ses fichiers de chart, en chemins absolus |
 | `bind` | oui | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, primary?, agent?, args? }` ; un secret seulement dans `ctx.secrets` ; `primary: true` fait d'un esprit le modèle par défaut du runtime | pareil |
 | `automation.set` | oui | `{ chart, agent, key, state: "on" \| "off" \| "once", owner? }` (l'agent, car un runtime peut garder ses horaires par agent) | pareil |
-| `check` | non | `{ type, … }` une vérification de la liste fermée | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
+| `check` | non | `{ type, … }` une vérification de la liste fermée | `{ status: "pass" \| "fail" \| "unverifiable", detail, reason? }` ; `reason: "outdated"` sur un `fail` : ce qui est là marche, dans une autre version que celle qu'Alta livre |
 | `repair` | oui | `{ kind, args }` une sorte de réparation de ses `repairs` | plan, apply, check |
 | `send` | oui | `{ agent, text, session?, timeoutMs? }` (le texte va sur l'entrée standard du runtime, jamais dans ses arguments ; `session` nomme une des sessions de l'agent ; `timeoutMs` est le temps d'attente de l'émetteur, 3 minutes s'il est absent) | `{ ok, reply?, error?, running? }` |
 | `mcp.set` | oui | un serveur MCP d'un chart installé, résolu par le serveur ; `state: "off"` le retire ; un secret seulement dans `ctx.secrets`. Un adaptateur peut s'en passer : il ne peut alors brancher aucun serveur MCP | plan, apply, check |
@@ -167,7 +167,18 @@ Un fait ne contient aucun mot d'une conversation, aucune commande et aucun texte
 
 ### Le verbe d'une version qui marchait
 
-`runtime.keep` prend `{}` et répond `{ ok: true, kept, version? }` : l'adaptateur copie les données du runtime une fois par jour tant qu'il marche, et à chaque nouvelle version. La réparation `runtime.rollback` se sert de cette copie pour revenir à la version qui marchait, quand une nouvelle ne répond plus. Le gardien de la machine appelle ce verbe, et aucune capacité ne va avec ([la spécification, §3.9](/fr/reference/advanced/specs/alta-runtime-0.1)).
+`runtime.keep` prend `{}` et répond `{ ok: true, kept, version? }` : l'adaptateur copie les données du runtime une fois par jour tant qu'il marche, et à chaque nouvelle version. La réparation `runtime.rollback` se sert de cette copie pour revenir à la version qui marchait, quand une nouvelle ne répond plus. Le gardien de la machine appelle ce verbe, et aucune capacité ne va avec ([la spécification, §3.9](/reference/advanced/specs/alta-runtime-0.1)).
+
+### Les verbes des compétences publiques
+
+Ces deux verbes lisent le registre public de compétences du runtime. Ils n'installent rien, ne vont avec aucune capacité, et seul le serveur les appelle. OpenClaw y répond depuis ClawHub ; Hermes s'en passe.
+
+| Verbe | Entrée | Sortie |
+|---|---|---|
+| `skill.find` | `{ words }`, 80 caractères au plus | `{ from, skills: [{ ref, title, summary }] }` : le nom du registre, et 8 compétences au plus |
+| `skill.read` | `{ ref }`, une `ref` de `skill.find` | `{ ref, version, by, page, check: { ok, words }, files, texts? }` : `check`, ce que le registre dit de cette version ; `files`, le nom de chaque fichier ; `texts`, ceux de texte |
+
+Un échec est `{ error, code }`. Un adaptateur répond aux deux ou à aucun ([la spécification, §3.10](/reference/advanced/specs/alta-runtime-0.1)).
 
 ### Verbes de session
 
@@ -178,7 +189,7 @@ Une session est une conversation avec un agent, gardée par le runtime. Le propr
 | `session.list` | `session/list` | `{ cursor? }` | `{ sessions, next? }` : une page, la plus récente d'abord ; chaque session `{ id, agent?, title?, at?, cwd? }` |
 | `session.new` | `session/new` | `{ agent, cwd }` | `{ session, modes? }` ; la session est tenue ouverte |
 | `session.load` | `session/load` | `{ session, cwd }` | `{ modes? }` ; la session est tenue ouverte, son historique arrive en mises à jour |
-| `session.prompt` | `session/prompt` | `{ session, text }` | `{ stop }` quand le tour finit |
+| `session.prompt` | `session/prompt` | `{ session, text, context? }` ; `context`, ce que le serveur dit à l'agent avant les mots du propriétaire | `{ stop }` quand le tour finit |
 | `session.mode` | `session/set_mode` | `{ session, mode }` | `{}` |
 | `session.cancel` | `session/cancel` | `{ session }` | `{}` |
 | `session.close` | `session/close` | `{ session }` | `{}` |
@@ -193,12 +204,12 @@ Une automatisation est ce qu'un agent fait seul, à une heure que le runtime gar
 
 | Verbe | Entrée | Sortie |
 |---|---|---|
-| `automation.list` | `{}` | `{ automations }` : chaque automatisation du runtime, chacune `{ key, agent?, owner?, title?, when?, text?, state, next?, lastRun?, running?, deliver? }` |
+| `automation.list` | `{}` | `{ automations }` : chaque automatisation du runtime, chacune `{ key, agent?, owner?, title?, when?, text?, state, next?, lastRun?, running?, deliver?, fixed? }` |
 | `automation.runs` | `{ key, n? }` | `{ runs }`, le plus récent d'abord ; chaque lancement `{ at, status, ms?, summary?, session? }` |
 | `automation.write` | `{ key?, agent, title, when, text, deliver?, owner? }` | `{ key }` : créée (sans `key`) ou modifiée (`key`) |
 | `automation.remove` | `{ key, owner? }` | `{}` |
 
-`when` est `{ cron, tz? }` (cinq champs), `{ every }` (`30m`, `2h`, `1d`) ou `{ at }` (une heure ISO). `key` est le nom que `observe` donne à la même automatisation, et `owner` son étiquette de propriétaire quand un chart l'a faite : `automation.write` avec une `key` et `automation.remove` refusent une telle automatisation avec `code: "ChartOwned"`, sauf si l'entrée porte l'`owner` du même chart, du même espace et du même projet : le serveur crée, modifie et supprime ainsi une automatisation qu'un chart déclare pour un projet. L'étiquette est alors écrite avec l'automatisation. Un échec est `{ error, code }`.
+`when` est `{ cron, tz? }` (cinq champs), `{ every }` (`30m`, `2h`, `1d`) ou `{ at }` (une heure ISO). `key` est le nom que `observe` donne à la même automatisation, et `owner` son étiquette de propriétaire quand un chart l'a faite : `automation.write` avec une `key` et `automation.remove` refusent une telle automatisation avec `code: "ChartOwned"`, sauf si l'entrée porte l'`owner` du même chart, du même espace et du même projet : le serveur crée, modifie et supprime ainsi une automatisation qu'un chart déclare pour un projet. L'étiquette est alors écrite avec l'automatisation. Celle qui a `fixed: true` est déclarée par autre chose que le propriétaire ou un chart : elle est refusée avec le même code. Un échec est `{ error, code }`.
 
 Ces verbes ne sont appelés que par le serveur. Un adaptateur répond aux quatre ou à aucun : s'il en manque un, le serveur dit que le runtime ne liste aucune automatisation ([la spécification, §3.6](/reference/advanced/specs/alta-runtime-0.1)).
 
@@ -211,6 +222,8 @@ RenderInput {
   name?: Text                                   the agent's name
   files: { path, text }[]                       its chart files, render marks replaced, paths relative to its workspace
   model?: string                                the model id its mind resolves to; absent, the runtime's default
+  modelDefault?: true                           with `model`: the runtime's own default model wins when it is one of the
+                                                same provider
   tools?: { allow: AltaTool[], deny: AltaTool[] } Alta tools, never a runtime's own names; absent when the chart
                                                 gives the agent no permissions
   exec?: { mode: "allowlist" | "ask" | "full", programs?: string[] }
@@ -243,19 +256,23 @@ Tout adaptateur est **idempotent** (`apply` deux fois vaut `apply` une fois), **
 | `skill.install` | `agent.render` avec `skills` seulement |
 | `skill.give` | `agent.render` avec `skills: [{ id, dir }]` seulement : une compétence faite sur la machine |
 | `agent.render-main` | `agent.render { agent: "main", name }` : seulement le nom de l'agent principal du runtime |
-| `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` |
+| `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` ; pour une automatisation d'un projet ou de l'agent principal, `automation.enable` est `automation.write` et `automation.disable` est `automation.remove` |
 | `runtime.bind { kind, provider, primary? }` | `bind { kind, provider, primary }` |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
 | `channel.group` | `bind { kind: "channel", provider, args: { group, agent, … } }` : un groupe aiguillé vers un agent |
+| `channel.topics`, `channel.rooms`, `channel.read` | `bind { kind: "channel", provider, args }`, avec `topics: true`, `rooms: true` ou `read: true` dans `args` |
+| `browser.signin` | `bind { kind: "browser", provider: "agent-chrome", args: { site } }` |
+| `account.add`, `account.order`, `account.remove` | `account.set` |
 | `transcription.connect` | `bind { kind: "transcription", provider: "local" }` |
 | `agent.message` | `send` |
-| `mcp.add`, `mcp.remove` | `mcp.set` (`state: "off"` pour le retrait) |
+| `mcp.add`, `mcp.remove`, `alta.connect`, `alta.disconnect` | `mcp.set` (`state: "off"` pour le retrait) |
 | `runtime.config-set`, `runtime.read` | les aides propres de l'adaptateur : les `settings` de son manifeste ; lecture seule |
 | réparations `service.restart` du runtime, `runtime.recover`, `runtime.rollback`, `runtime.settings`, `runtime.link`, `channel.reconnect` | `repair` |
-| vérifications `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
-| vérifications `file-exists`, `file-contains` sur les fichiers d'un agent (`agent:<id>/<path>`) | `locate`, puis le serveur lit le fichier |
+| vérifications `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp`, `browser` | `check` |
+| vérification `automation` | `observe` : le serveur lit sa liste d'automatisations |
+| vérification `file` sur les fichiers d'un agent (`agent:<id>/<path>`) | `locate`, puis le serveur lit le fichier |
 
-Le runtime lié est celui de la release du chart (`runtime: { id, version, adapter, target }` dans son enregistrement) ; hors d'un chart, celui de la machine : celui enregistré pour la machine, sinon le premier du registre qui est installé, sinon le premier du registre. Aucun runtime n'est écrit dans le code comme défaut. Une vérification à laquelle l'adaptateur lié ne répond pas est `unverifiable`, jamais `pass`. Aucun exécuteur ni aucune vérification n'est aiguillé vers `observe` : le serveur l'appelle lui-même.
+Le runtime lié est celui de la release du chart (`runtime: { id, version, adapter, target }` dans son enregistrement) ; hors d'un chart, celui de la machine : celui enregistré pour la machine, sinon le premier du registre qui est installé, sinon le premier du registre. Aucun runtime n'est écrit dans le code comme défaut. Une vérification à laquelle l'adaptateur lié ne répond pas est `unverifiable`, jamais `pass`. Aucun exécuteur n'est aiguillé vers `observe` : le serveur l'appelle lui-même.
 
 ## Le chart de runtime {#runtime-chart}
 

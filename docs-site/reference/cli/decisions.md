@@ -31,8 +31,8 @@ alta decisions [--space <id>] [--json] | later <id> <1d…7d> | notify [--per-da
 
 | Name | | Description |
 |---|---|---|
-| `later|notify` | *optional* | Absent: the open items, oldest first, grouped by space, then what closed in the last 7 days and the budget. later: put one item aside (its id from the list) for 1d to 7d: no reminder before. notify: the budget of messages outside the apps, or set it with its options (only [notify] of ~/.config/alta/system.toml changes). |
-| `id` | *optional* | later: the item's id, as the list shows it (step:`<run>`:`<key>`, todo:`<instance>`:`<step>`, block:`<space>`:`<key>`). |
+| `later\|notify` | *optional* | Absent: the open items, oldest first, grouped by space, then what closed in the last 7 days and the budget. later: put one item aside (its id from the list) for 1d to 7d: no reminder before. notify: the budget of messages outside the apps, or set it with its options (only [notify] of ~/.config/alta/system.toml changes). |
+| `id` | *optional* | later: the item's id, as the list shows it (`step:<run>:<key>`, `todo:<instance>:<step>`, `block:<space>:<key>`). |
 
 </div>
 
@@ -78,7 +78,7 @@ alta decisions [--space <id>] [--json] | later <id> <1d…7d> | notify [--per-da
 alta decisions
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 <p class="alta-api-caption">One space only</p>
 
@@ -86,7 +86,7 @@ alta decisions
 alta decisions --space acme
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 <p class="alta-api-caption">At most two messages a day</p>
 
@@ -94,7 +94,7 @@ alta decisions --space acme
 alta decisions notify --per-day 2
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server and prints what it answers.</p>
 
 </template>
 </ToolTabs>

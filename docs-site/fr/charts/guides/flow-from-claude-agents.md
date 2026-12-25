@@ -139,6 +139,8 @@ Lire le script qui enchaîne les appels, et écrire une étape par appel. Trois 
 }
 ```
 
+`translate-b` et `translate-c` manquent dans cet extrait : chacune est `translate-a` avec son propre `id`, son `agent` et son `writes` (`draft-b`, `draft-c`). `alta lint` refuse `pick` tant qu'elles n'y sont pas.
+
 - **Une étape faite par un agent** (`"by": "agent"`). Le moteur envoie à l'agent le brief, puis la liste de ce qu'il lit et les dossiers où écrire, en chemins absolus. L'agent doit laisser un fichier dans chaque dossier de `writes`, et finir sa réponse par une ligne de JSON : `{"note": "…"}`, ou `{"verdict": "yes"}` / `{"verdict": "no", "comment": "…"}` quand l'étape a un `verdict`.
   Un brief dit quoi faire et nomme les fichiers : ce que l'étape lit est un dossier par nom, et l'étape suivante doit savoir quel fichier ouvrir.
 
@@ -213,7 +215,20 @@ Le service est déclaré deux fois : dans `services` de `flow.json` (ce que l'é
 ]
 ```
 
-La partie `flow.add` vient après les parties qui créent les agents que le flow utilise. La suite dans [Livrer des flows et des déclencheurs](/fr/charts/guides/ship-flows).
+La partie `flow.add` vient après les parties qui créent les agents que le flow utilise.
+
+Chaque secret du flow demande aussi une connexion, `flow.secret`, pour que le propriétaire donne la clé à l'installation du chart. Sans elle, `alta lint` répond <ErrorRef id="chart.flow-secret" />. Le service dans `external.services` la nomme avec `"signin": "heygen"`.
+
+```json [chart.json]
+"capabilities": ["install", "setup"],
+"signins": {
+  "heygen": { "use": "flow.secret", "args": { "name": "HEYGEN_API_KEY", "label": "HeyGen" },
+    "proof": { "type": "flow-secret", "name": "HEYGEN_API_KEY" },
+    "why": { "en": "A HeyGen API key, paid by use: the avatar and its voice are generated there.", "fr": "Une clé d'API HeyGen, payée à l'usage : l'avatar et sa voix y sont générés." } }
+}
+```
+
+La suite dans [Livrer des flows et des déclencheurs](/fr/charts/guides/ship-flows).
 
 ## 6. Vérifier et installer
 
@@ -224,7 +239,7 @@ alta install ./course-localization-crew --yes
 alta status course-localization-crew
 ```
 
-`alta lint` lit le chart et son flow : chaque étape nomme un agent du chart, un brief ou un script qui existe, et ce qu'elle lit est écrit par une étape ou donné en entrée. `alta install` crée les agents et ajoute le flow à la machine avec ses scripts, tels que le plan les montre.
+`alta lint` lit le chart et son flow : chaque étape nomme un agent du chart, un brief ou un script qui existe, et ce qu'elle lit est écrit par une étape ou donné en entrée. `alta install` crée les agents et ajoute le flow à la machine avec ses scripts, tels que le plan les montre. La commande ne prend pas la clé : elle s'arrête à la connexion `heygen` quand la clé n'est pas encore sur la machine. Donner la clé dans l'app, puis lancer `alta upgrade course-localization-crew --yes`.
 
 ## 7. Lancer un run et le suivre
 
@@ -235,7 +250,7 @@ alta flow start course-localization languages=en,nl-be script=./lesson-1.md --ti
 alta flow status <run> --watch
 ```
 
-`alta flow start` affiche l'id du run. Une entrée fichier prend un chemin ; une entrée à choix prend `a,b`. Le run avance sur Inngest : chaque étape est tentée, gardée et montrée dans l'interface d'Inngest, dont `alta flow status` affiche l'adresse. Dans l'app Alta OS, la page **Flows** montre le même flow, ses runs, le graphe de ses étapes et ce qui attend une personne.
+`alta flow start` affiche l'id du run. Une entrée fichier prend un chemin ; une entrée à choix prend `a,b`. L'exemple du dépôt exige aussi `video=` et `scorm=` : `alta flow show` liste les entrées. Le run avance sur Inngest : chaque étape est tentée, gardée et montrée dans l'interface d'Inngest, dont `alta flow status` affiche l'adresse. Dans l'app Alta OS, la page **Flows** montre le même flow, ses runs, le graphe de ses étapes et ce qui attend une personne.
 
 Quand une étape attend une personne, `alta flow status` dit laquelle, et la commande qui y répond :
 
@@ -291,7 +306,7 @@ Ce que reçoit Claude Code :
 
 - **Un appel par étape.** Chaque étape d'agent est un `claude -p` dans le dossier du run, avec les seuls outils de l'étape et aucun réglage, serveur MCP ou hook du Claude Code de la machine. Ses outils de fichiers restent dans le dossier du run.
 - **L'agent du chart.** Son `SOUL.md` et son `AGENTS.md` passent en tête du message. Ses outils sont les `tools` de l'étape (fichiers, shell et web) : un outil d'un serveur MCP n'est pas donné à Claude Code, et `check` refuse une telle étape.
-- **Son modèle.** Celui que son besoin épingle, un modèle `anthropic/`. `check` refuse un agent épinglé à un autre fournisseur : Claude Code ne fait tourner que des modèles Claude.
+- **Son modèle.** Celui que son besoin épingle, un modèle `anthropic/`. `check` refuse un agent épinglé à un autre fournisseur : Claude Code ne fait tourner que des modèles Claude. Un besoin qui n'a qu'un `tier` n'épingle rien : l'agent tourne alors sur le modèle par défaut de Claude Code.
 - **Un petit environnement.** Seulement ce qui sert à joindre son modèle : `ANTHROPIC_*`, les `CLAUDE_*` de sa connexion, de son fournisseur et de ses limites, le proxy, et d'autres avec `ALTA_FLOW_AGENT_ENV=NAME,…`. Une clé de service ou un jeton de la machine n'atteint jamais un agent.
 - **Une limite.** Les étapes d'agent de l'exemple nomment le service `claude`, dont le `limit.atOnce` de 4 garde au plus quatre `claude -p` en même temps sur tous les runs, donc dix langues ne lancent jamais trente agents d'un coup.
 
@@ -321,7 +336,7 @@ alta lint course-localization-crew
 alta upgrade ./course-localization-crew --yes
 ```
 
-La mise à niveau réécrit les agents dont les fichiers ont changé, et remplace le flow sur la machine ; son plan marque chaque partie gardée, changée, nouvelle ou retirée. Une partie que la nouvelle version n'a plus est listée, pas défaite : `alta uninstall` puis `alta install` la retire. Un run déjà lancé garde le flow avec lequel il a démarré ; le run suivant prend le nouveau.
+La mise à niveau réécrit les agents dont les fichiers ont changé, et remplace le flow sur la machine ; son plan marque chaque partie gardée, changée, nouvelle ou retirée. Ce qu'avait fait une partie que la nouvelle version n'a plus est retiré par la mise à niveau, avec une étape à elle ; une partie qui ne peut pas être défaite reste, et le plan le dit. Un run déjà lancé garde le flow avec lequel il a démarré ; le run suivant prend le nouveau.
 
 Sans Alta OS, la commande du moteur fait la même chose, depuis le clone, dans cet ordre (le flow servi ne s'arrête jamais) :
 

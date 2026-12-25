@@ -323,7 +323,7 @@ Prepares the whole machine, in a Terminal window the owner watches.
 
 Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Progression** oui
 
@@ -882,7 +882,7 @@ Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal w
 
 Records a few seconds in the card and says what it heard; keeps nothing.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** non · **Annuler** – · **Capacité** `ask` (`--allow-ask`) · **Systèmes** macos · **Besoins** audio
 
@@ -1176,7 +1176,7 @@ Starts a chat channel again when it gave up after an outage, with the account it
 
 Recovers the runtime when it is stuck (its adapter's own safety checks, else it changes nothing). A repair a grant may run; a runtime chart or the system chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -1188,7 +1188,7 @@ Aucun argument : écris `"args": {}`.
 
 Puts the engine's rules back in the main agent's instructions file: a missing or differing block of the engine's templates, the file from the runtime's own template when absent; the previous text is copied first; a hand-written section or broken markers are left to a person. A repair a grant may run; the system chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -1200,7 +1200,7 @@ Aucun argument : écris `"args": {}`.
 
 Puts the engine's own plugin in the runtime, or its current version (its adapter does it, the runtime keeps running): the runtime then tells the engine what happens in it and holds the cap of messages between agents. A repair a grant may run; the system chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -1212,7 +1212,7 @@ Aucun argument : écris `"args": {}`.
 
 Puts the runtime back to the last version that worked, when it stopped answering after a new version (its adapter does it; data that version cannot read is replaced by the copy made while it worked, and kept aside). A repair a grant may run; the system chart or a runtime chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -1224,7 +1224,7 @@ Aucun argument : écris `"args": {}`.
 
 Puts back the last settings of the runtime that worked, when it can no longer read its own (its adapter does it; the broken file is kept aside, and nothing is done while the settings are read). A repair a grant may run; the system chart or a runtime chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -1236,7 +1236,7 @@ Aucun argument : écris `"args": {}`.
 
 Frees disk space now, as the engine does at night: old temporary files, package caches, build products and old logs, each path vetted first. Never a document, a backup, a model or a memory. A repair a grant may run; the system chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 

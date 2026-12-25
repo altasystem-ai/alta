@@ -1,7 +1,7 @@
 ---
 title: Ce que fait un chart
 type: guide
-description: "Déclarer en quelques lignes les rubriques d'un brief, d'une sélection ou d'un rapport. Un modèle les remplit, Alta les met en page, en message ou en texte à dire, et le propriétaire ajoute ce qui manque."
+description: "Déclarer les rubriques d'un brief ou d'un rapport. Un modèle les remplit, et Alta en fait une page, un message ou un texte à dire, que le propriétaire adapte."
 ---
 
 # Ce que fait un chart
@@ -14,6 +14,7 @@ Un chart qui envoie un simple message n'a pas besoin de cette page.
 
 - La commande `alta` : [Installer la CLI](/fr/start/install).
 - Un chart avec une automatisation : [Automatisations](/fr/charts/guides/automations). Ici, c'est `reading-digest`.
+- Pour l'essayer depuis son dossier : une machine avec Alta OS ([Installer Alta OS](/fr/start/alta-os)), qui a la commande `alta-output`. Écrire le chart et lancer `alta lint` n'en demandent pas.
 
 </Prereqs>
 
@@ -79,3 +80,8 @@ Il peut aussi demander quelque chose d'imprévu, le prix d'une monnaie en haut d
 Les rubriques changent librement dans une nouvelle version. Pour en renommer une, ajouter `"renamed": { "<ancien id>": "<nouvel id>" }` : ce que les propriétaires ont choisi suit. Ce qui n'existe plus est mis de côté, et la sélection se fait comme d'habitude.
 
 Toutes les règles : [Output](/reference/advanced/specs/alta-chart-0.1#_9b-output) dans le standard.
+
+<NextSteps :items="[
+  { title: 'Personnaliser un chart', text: 'La conversation où le propriétaire dit ce qu’il attend.', link: '/fr/charts/guides/personalise', kind: 'guide' },
+  { title: 'Automatisations', text: 'Quand la sélection se fait, et ce qui lui est demandé.', link: '/fr/charts/guides/automations', kind: 'guide' },
+]" />

@@ -21,9 +21,11 @@ Under the machine's policy `auto` (the default, `alta repairs policy`) the guard
 
 Signing in again, pairing a device, applying a part again or anything that asks for more rights can never be allowed in advance.
 
+One thing comes back without a declared repair. Under `auto`, when a skill or an automation a part created is missing, the guard applies that part again by itself, once in 24 hours. An automation that calls a model is asked instead, and so is anything that was changed rather than removed.
+
 ## A grant
 
-- **Explicit.** One box per repair, unticked, on the install plan or later with `alta repairs grant <chart> <repair>`. Every box starts unticked, Alta's own charts included. A chart's `suggest` only adds the words "suggested by the author".
+- **Explicit.** One repair at a time, with `alta repairs grant <chart> <repair>`. Nothing is granted at the start, Alta's own charts included. A chart's `suggest` only says that its author advises the grant: it gives nothing.
 - **Scoped.** One repair of one chart. If a new version changes that repair or its target, the grant is void and the owner is told.
 - **Safe kinds only.** Only a repair of the class `safe` may be granted. Under `auto` it already runs by itself, so a grant matters under `ask`.
 - **Never expires** until the owner revokes it: `alta repairs revoke <chart> <repair>`. `alta repairs pause` stops every automatic repair at once; `alta repairs resume` starts them again.
@@ -33,16 +35,16 @@ Signing in again, pairing a device, applying a part again or anything that asks 
 ## One incident
 
 1. The proof fails, `grace` times in a row: an incident opens.
-2. The first allowed repair of the proof's list (safe under `auto`, granted under `ask`) runs at once; if the proof still fails, again 1 minute later, then 5 minutes after that.
+2. The first allowed repair of the proof's list (safe under `auto`, granted under `ask`) runs at once. If the proof still fails, it runs again after 1 minute at least, then after 5 more minutes at least: the guard decides at its rounds, every five minutes.
 3. Then the next repair of the list, the same way.
 4. The proof passes: the incident closes. Only the proof decides, never the program's exit code.
-5. Nothing left to try: the guard gives up. The journal says `gave-up`, the proof is shown degraded with the reason `RepairGaveUp`, and the owner is asked once. Nothing more is tried in that incident.
+5. Nothing left to try: the guard gives up. The journal says `gave-up`, the proof is shown degraded with the reason `RepairGaveUp`, and the owner is asked once. Nothing more is tried in that incident, unless the owner asks for it with `alta repairs again <chart> <repair>`.
 
 Three limits stop automatic repairs until the owner looks:
 
 | Limit | Value |
 |---|---|
-| Daily cap | 6 runs of one repair of one chart in 24 hours; 3 for `runtime.settings` and `disk.clean`, 1 for `automation.rerun` |
+| Daily cap | 6 runs of one repair of one chart in 24 hours; 3 for `runtime.settings` and `disk.clean`, 2 for `runtime.rollback`, 1 for `automation.rerun` |
 | Flapping | 3 incidents of the same proof in 24 hours: that proof is no longer repaired automatically (`RepairFlapping`) |
 | Circuit breaker | 20 automatic runs on the machine in 24 hours: every automatic repair is paused (`RepairsPaused`) |
 

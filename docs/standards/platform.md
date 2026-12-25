@@ -13,6 +13,10 @@ interface Support { platforms: Platform[]; hosted?: "ok" | "limited" | "no"; nee
 interface Host { os: OS; arch: Arch; version?: string; mode: "local" | "hosted"; has: Need[];
   tier?: "free" | "paid";   // hosted only: the trial or a kept machine; absent = unknown
   axis?: string;             // the marketing axis the machine was opened from
+  arm?: string; item?: string;   // hosted only: the experiment arm, the store item the machine opens on
+  found?: Found[];           // what was found on this machine (closed list, `FOUND`)
+  facts?: Partial<Record<Found, FoundFacts>>;   // the port, the version and the origin of each thing found
+  holds?: string[];          // the programs and local models already there: not downloaded again
   machine?: Measured }       // what the server measured: cores, memory, free disk, GPU (resources.md)
 type HostCond = "local" | "hosted" | "hosted-free" | "hosted-paid";
 ```

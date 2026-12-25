@@ -52,6 +52,7 @@ The owner sees a plan card that names the database and the Postgres it goes in, 
 
 - The name is a lowercase letter, then letters, digits or `_`, 31 characters at most.
 - The executor asks for the capability `setup`: add it to `capabilities`, or `alta lint` reports <ErrorRef id="chart.capabilities" />.
+- It does not run on a hosted machine. In a chart made with `alta chart new`, remove `"hosted": "ok"` from `support`, or `alta lint` reports <ErrorRef id="chart.part-os" />.
 
 </Step>
 

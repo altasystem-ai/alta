@@ -52,9 +52,9 @@ The tier is the publisher's, not the chart's: a publisher earns `verified` once,
 
 | Badge | In the store |
 |---|---|
-| Official | None: the store is a community repository. Alta's own charts come with Alta OS. |
+| Official | Alta's own charts. They come with Alta OS, and the store lists them too, so a new version of one reaches a machine without a new version of Alta OS. |
 | Verified | Not shown on any version: the index carries no signed review. A publisher asks for the `verified` tier in an issue of the community registry, and a moderator checks who they are. |
-| Community | Every chart listed. |
+| Community | Every other chart listed. |
 | Withdrawn, Deprecated | Set by a moderator, with the reason. |
 
 The rules are in the registry's [MODERATION.md](https://github.com/altasystem-ai/registry/blob/main/MODERATION.md).
