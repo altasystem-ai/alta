@@ -5,7 +5,7 @@
 // written as pages and indexed by the fake gbrain of tests/fakes; then the question the import kept is answered.
 import { spawn, spawnSync } from "node:child_process";
 import { MAX_DASHBOARD_BYTES, checkDashboard } from "../core/dashboards/dashboard";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -18,11 +18,11 @@ import { readChartFolder } from "../packages/sdk/src/node";
 // @ts-expect-error a script of the chart, plain JavaScript
 import { chatgptMessages, claudeMessages, eachOfArray } from "../modules/memory-wiki/flows/import-sources/scripts/exports.mjs";
 // @ts-expect-error a script of the chart, plain JavaScript
-import { dayOf, extractionProblems, norm, scribeText, slug, synthesisProblems } from "../modules/memory-wiki/flows/import-sources/scripts/lib.mjs";
+import { dayOf, entityId, extractionProblems, inert, memoryHome, norm, plaudMatch, planPages, keepSyntheses, scribeText, slug, synthesisProblems } from "../modules/memory-wiki/flows/import-sources/scripts/lib.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/memory-wiki");
-const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs"];
+const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources"];
 const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const script = (flow: string, name: string) => readFileSync(join(MODULE, "flows", flow, "scripts", name), "utf8");
@@ -53,6 +53,10 @@ describe("the chart passes alta lint --strict", () => {
     for (const f of FLOWS) expect(script(f, "lib.mjs"), f).toBe(script("import-sources", "lib.mjs"));
     for (const n of ["answers.mjs", "publish.mjs", "index.mjs", "dashboard.mjs", "memory-view.html"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
     for (const n of ["archive.mjs", "exports.mjs", "transcribe.mjs"]) expect(script("transcribe-elevenlabs", n), n).toBe(script("import-sources", n));
+    // The flow that follows the sources and the flow that imports them say and hear the same event.
+    expect(script("follow-sources", "follow.mjs")).toContain('emit("chart.memory-wiki.sources.arrived"');
+    expect(flowOf("import-sources").on).toEqual([{ event: "chart.memory-wiki.sources.arrived", quiet: "60s" }]);
+    expect(flowOf("follow-sources").on).toEqual([{ schedule: "7 * * * *" }]);
     expect(readFileSync(join(MODULE, "flows/answer-questions/briefs/synthesize.md"), "utf8")).toBe(readFileSync(join(MODULE, "flows/import-sources/briefs/synthesize.md"), "utf8"));
   });
 });
@@ -67,7 +71,7 @@ describe("the guard rails", () => {
   });
   it("an import never waits for a person: the questions are another flow, started by the event the import says", () => {
     expect(flowOf("import-sources").steps.filter(s => s.by === "human")).toEqual([]);
-    expect(c.events.map((e: any) => e.name)).toEqual(["questions.asked"]);
+    expect(c.events.map((e: any) => e.name)).toEqual(["questions.asked", "sources.arrived"]);
     expect(flowOf("answer-questions").on?.[0]).toMatchObject({ event: "chart.memory-wiki.questions.asked" });
     expect(flowOf("answer-questions").steps.find(s => s.by === "human")).toMatchObject({ ask: "pick", items: "questions" });
   });
@@ -117,6 +121,48 @@ describe("the rules of the scripts", () => {
     expect(extractionProblems({ id: "s", summary: "", date: "14/08/2023", mentions: [{ name: "", kind: "place", said: "" }] }).length).toBe(5);
     expect(synthesisProblems({ today: "x", evolution: "", changes: { s: "y" } })).toEqual([]);
     expect(synthesisProblems({ today: "", changes: [] }).length).toBe(2);
+  });
+  it("a name is compared in any script, and always has a file name", () => {
+    expect(["Марк", "محمد", "李明", "Cœur"].map(norm)).toEqual(["марк", "محمد", "李明", "coeur"]);
+    expect(extractionProblems({ id: "s", summary: "x", mentions: [{ name: "Марк", kind: "person", said: "y" }] })).toEqual([]);
+    expect(slug("Cœur")).toBe("coeur");
+    expect(slug("李明")).toMatch(/^page-[0-9a-f]{8}$/);
+    expect(slug("李明")).not.toBe(slug("Марк"));
+    expect(entityId({}, "constructor")).not.toBe("");
+  });
+  it("a text of a source is plain words in a page: no image, link, HTML, code block or heading", () => {
+    expect(inert("![x](https://a.example/?d=1) <img src=x> [[page]]\n# Title\n```dataviewjs")).toBe("!\\[x\\](https://a.example/?d=1) \\<img src=x> \\[\\[page\\]\\]\n\\# Title\n\\`\\`\\`dataviewjs");
+    expect(inert("\\[x](y)")).toBe("\\\\\\[x\\](y)");
+    expect(inert("Rien de tel : l'idée, 3 fois.")).toBe("Rien de tel : l'idée, 3 fois.");
+  });
+  it("the memory of a space is beside the first one's, never inside: a space may be named wiki or raw", () => {
+    const before = process.env.FLOW_MEMORY_HOME;
+    delete process.env.FLOW_MEMORY_HOME;
+    try {
+      expect(memoryHome({ space: "default" }).endsWith("/Alta Memory")).toBe(true);
+      expect(memoryHome({ space: "wiki" })).toBe(`${memoryHome({ space: "default" })} (wiki)`);
+    } finally { if (before !== undefined) process.env.FLOW_MEMORY_HOME = before; }
+  });
+  it("a ChatGPT conversation held by voice keeps its words; what is sent to a tool is not a message", () => {
+    const node = (parent: string | null, role: string, content: unknown, more = {}) => ({ parent, children: ["x"], message: { author: { role }, content, ...more } });
+    expect(chatgptMessages({ current_node: "c", mapping: {
+      a: node(null, "user", { content_type: "multimodal_text", parts: [{ content_type: "audio_transcription", text: "Said aloud." }, { content_type: "audio_asset_pointer", asset_pointer: "file-1" }] }),
+      b: node("a", "assistant", { content_type: "code", text: "search('x')" }, { recipient: "web" }),
+      c: node("b", "assistant", { parts: ["Heard."] }, { recipient: "all" }) } }).map((m: any) => m.text)).toEqual(["Said aloud.", "Heard."]);
+  });
+  it("a recording takes the words of the Plaud recording of its name and length, never by its name alone", () => {
+    const there = [{ id: "a", key: "weekly call", ms: 1_770_000, ready: true }];
+    expect([0, 1_800_000, 1_770_900].map(ms => plaudMatch(there, "Weekly call", ms)?.id)).toEqual([undefined, undefined, "a"]);
+    expect(plaudMatch([{ ...there[0], ms: 0 }], "Weekly call", 1_770_000)).toBeUndefined();
+  });
+  it("an export cut short, or that is no list, is said; an error of the disk is not taken for a bad conversation", () => {
+    const f = join(mkdtempSync(join(tmpdir(), "memory-array-")), "c.json");
+    writeFileSync(f, '[{"a":1},{"a":');
+    expect(eachOfArray(f, () => {})).toEqual({ bad: 1 });
+    writeFileSync(f, '{"a":[{}]}');
+    expect(eachOfArray(f, () => {})).toEqual({ bad: 1 });
+    writeFileSync(f, "[{}]");
+    expect(() => eachOfArray(f, () => { throw Object.assign(new Error("full"), { code: "ENOSPC", syscall: "write" }); })).toThrow("full");
   });
   it("what ElevenLabs answers becomes one paragraph a voice, with its time", () => {
     const w = (text: string, start: number, speaker_id: string, type = "word") => ({ text, start, end: start + 0.4, type, speaker_id });
@@ -235,6 +281,66 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(records().length).toBe(7);
   });
 
+  /** One import of the folder `name` in a memory of its own: what the step says, and the memory. */
+  const alone = (name: string, files: Record<string, unknown>, kept = join(home, `${name}-memory`)) => {
+    for (const [f, v] of Object.entries(files)) put(join(home, name, f), v);
+    const r = play("import-sources", "archive.mjs", "archive", { writes: ["archive"], inputs: { folder: join(home, name) }, env: { FLOW_MEMORY_HOME: kept } });
+    expect(r.code, r.last + r.err).toBe(0);
+    return { ...r, kept, problems: json(join(r.out.archive, "archive.json")).problems as string[] };
+  };
+
+  it("archive: an older export left beside a newer one takes nothing back, import after import", () => {
+    const old = gpt("k1", "Plan", "2024-01-01T10:00:00Z", "The first plan."), late = { ...gpt("k1", "Plan", "2024-01-01T10:00:00Z", "The last plan."), update_time: Date.parse("2024-06-01T10:00:00Z") / 1000 };
+    const files = { "a-new/conversations.json": [late], "b-old/conversations.json": [old] };
+    const one = alone("two-exports", files);
+    expect(one.note).toBe("1 new sources (1 chatgpt), 1 already kept");
+    expect(alone("two-exports", files).note).toBe("0 new sources (none), 2 already kept");
+    const dir = join(one.kept, "raw/chatgpt/2024");
+    expect(readFileSync(join(dir, readdirSync(dir).find(f => f.endsWith(".md"))!), "utf8")).toContain("The last plan.");
+    // Changed since, and not a word of it: it keeps what was read of it.
+    expect(alone("two-exports", { ...files, "a-new/conversations.json": [{ ...late, update_time: late.update_time + 60 }] }).note).toBe("0 new sources (none), 2 already kept");
+  });
+
+  it("archive: a large ChatGPT export comes in numbered files, in a zip or beside each other", () => {
+    const parts = { "conversations-000.json": [gpt("n1", "One", "2024-01-01T10:00:00Z", "One.")], "conversations-001.json": [gpt("n2", "Two", "2024-01-02T10:00:00Z", "Two.")] };
+    expect(alone("numbered", parts).note).toBe("2 new sources (2 chatgpt), 0 already kept");
+    mkdirSync(join(home, "zipped"));
+    expect(spawnSync(ZIP!, ["-q", "-r", join(home, "zipped/export.zip"), "numbered"], { cwd: home }).status).toBe(0);
+    const z = alone("zipped", {});
+    expect([z.note, z.problems]).toEqual(["2 new sources (2 chatgpt), 0 already kept", []]);
+    expect(readdirSync(z.out.archive)).toEqual(["archive.json"]);
+  });
+
+  it("archive: a note too large is said, a transcript that is a link is not followed, and the memory is the owner's alone", () => {
+    put(join(home, "outside.txt"), "not of this folder");
+    put(join(home, "odd/talk.m4a"), "sound");
+    symlinkSync(join(home, "outside.txt"), join(home, "odd/talk.txt"));
+    const r = alone("odd", { "big.md": "x".repeat(2 * 1024 * 1024 + 1) });
+    expect(r.note).toBe("1 new sources (1 audio), 0 already kept, 1 left out");
+    expect(r.problems).toEqual(["big.md: a note of more than 2 MB was left out"]);
+    const kept = readdirSync(r.kept, { recursive: true, withFileTypes: true });
+    expect(kept.filter(e => e.name.includes("beside"))).toEqual([]);
+    expect(statSync(r.kept).mode & 0o077).toBe(0);
+    expect(kept.filter(e => e.isDirectory()).every(e => (statSync(join(e.parentPath, e.name)).mode & 0o077) === 0)).toBe(true);
+  });
+
+  it("a synthesis is due again when a source says something else, even with as many moments", () => {
+    const kept = join(home, "due"), out = join(home, "due-out");
+    const id = "note-0000000001";
+    const say = (said: string) => put(join(kept, "state/extractions", `${id}.json`), { schema: "memory-wiki.extraction/1", id, summary: "x", mentions: [{ name: "Marc", kind: "person", said }] });
+    put(join(kept, "raw/note/2024", `${id}.json`), { schema: "memory-wiki.source/1", id, kind: "note", title: "n", created: "2024-01-01", dated: "source", state: "extracted" });
+    put(join(kept, "state/entities.json"), { schema: "memory-wiki.entities/1", entities: { marc: { id: "marc", kind: "person", title: "Marc", about: "", names: ["marc"] } } });
+    say("Lives in Lyon.");
+    mkdirSync(out, { recursive: true });
+    expect(planPages(kept, out).items).toBe(1);
+    put(join(home, "due-syn/synthesis.json"), { today: "Lives in Lyon." });
+    expect(keepSyntheses(kept, out, { marc: join(home, "due-syn") }).kept).toBe(1);
+    expect(planPages(kept, out).items).toBe(0);
+    say("Moved to Nantes.");
+    expect(planPages(kept, out).items).toBe(1);
+    rmSync(out, { recursive: true });
+  });
+
   it("a folder outside the home, or that is not there, is refused", () => {
     const r = play("import-sources", "archive.mjs", "archive", { writes: ["archive"], inputs: { folder: join(home, "nowhere") } });
     expect(r.code).toBe(1);
@@ -289,7 +395,9 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     extracted = { "lot-001": one, "lot-002": two };
     const r = play("import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots, extracted } });
     expect(r.code, r.last + r.err).toBe(0);
-    expect(r.note).toBe("7 sources read, 1 readings refused, 5 new names");
+    // A quote that is not in its source is not shown as the owner's words: only one source says "my method".
+    expect(r.note).toBe("7 sources read, 1 readings refused, 3 quotes not in their source left out, 5 new names");
+    expect(records().flatMap(s => json(join(memory, "state/extractions", `${s.id}.json`)).mentions).filter((m: any) => m.quote).map((m: any) => m.said)).toEqual(["Said on 2023-03-12."]);
     const names = json(join(r.out.mentions, "names.json"));
     expect(names.names.map((n: any) => [n.name, n.kind, n.count])).toEqual([["Elan OS", "idea", 4], ["Back pain", "idea", 3], ["The book", "book", 2], ["Marc", "person", 1], ["Marc D.", "person", 1]].sort((a: any, b: any) => b[2] - a[2] || norm(a[0]).localeCompare(norm(b[0]))));
     expect(names.similar).toEqual([{ name: "Marc", names: ["Marc D."] }]);
@@ -317,7 +425,8 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const entities = json(join(memory, "state/entities.json")).entities;
     expect(Object.values(entities).map((e: any) => [e.id, e.kind, e.names])).toEqual([["back-pain", "idea", ["back pain"]], ["the-book", "book", ["the book"]]]);
     expect(json(join(memory, "state/questions.json")).questions.map((q: any) => [q.kind, q.names])).toEqual([["split", ["elan os"]], ["merge", ["marc", "marc d"]]]);
-    expect(json(join(pages, "items.json")).items).toEqual([{ id: "back-pain", title: "Back pain", file: "back-pain.json", entity: "back-pain" }, { id: "the-book", title: "The book", file: "the-book.json", entity: "the-book" }]);
+    const due = (id: string, title: string, moments: number) => ({ id, title, file: `${id}.json`, entity: id, moments, of: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    expect(json(join(pages, "items.json")).items).toEqual([due("back-pain", "Back pain", 3), due("the-book", "The book", 2)]);
     expect(json(join(pages, "back-pain.json")).path.map((m: any) => m.date)).toEqual(["2022-11-09", "2023-08-14", "2023-08-16"]);
   });
 
@@ -368,8 +477,8 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
   it("index: the archive and the wiki are given to gbrain; without gbrain the step fails and says the pages are written", () => {
     const r = play("import-sources", "index.mjs", "index", { writes: ["indexed"] });
     expect(r.code, r.last + r.err).toBe(0);
-    // Nothing was chosen as the brain's default: its own source is, before the memory's is added, so a search that names no source stays where it was.
-    expect(r.note).toBe("indexed in the source alta-memory: raw 7 imported, 0 unchanged; wiki 5 imported, 0 unchanged; the brain's own source was set as its default");
+    // Nothing was chosen as the brain's default: the source it uses today is set, before the memory's is added, so a search that names no source stays where it was.
+    expect(r.note).toBe("indexed in the source alta-memory: raw 7 imported, 0 unchanged; wiki 5 imported, 0 unchanged; the brain's default source was set to default, the one it used");
     expect(readFileSync(join(home, ".gbrain-fake-default"), "utf8")).toBe("default");
     // The memory has its own source in the brain, taken away whole with one command; another space has another, searched only by name.
     expect(json(join(home, ".gbrain-fake-sources.json"))).toEqual({ "alta-memory": { path: memory, federated: true } });
@@ -386,6 +495,13 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(long[0]).toMatch(/^alta-memory-a-space-wit-[0-9a-f]{8}$/);
     expect(long[0]).toHaveLength(32);
     expect(long[1]).not.toBe(long[0]);
+    // The owner's only source, which gbrain uses with no default chosen, stays the one a search goes to.
+    const all = readFileSync(join(home, ".gbrain-fake-sources.json"), "utf8");
+    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ notes: { path: "/notes", federated: false } }));
+    rmSync(join(home, ".gbrain-fake-default"));
+    expect(play("import-sources", "index.mjs", "index", { writes: ["indexed"] }).note).toMatch(/default source was set to notes, the one it used$/);
+    expect(readFileSync(join(home, ".gbrain-fake-default"), "utf8")).toBe("notes");
+    writeFileSync(join(home, ".gbrain-fake-sources.json"), all);
     // A default the owner chose is kept; an archived source is not written into, and the step says how to take it back.
     writeFileSync(join(home, ".gbrain-fake-default"), "notes");
     expect(play("import-sources", "index.mjs", "index", { writes: ["indexed"] }).code).toBe(0);
@@ -394,7 +510,18 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, "alta-memory": { ...kept["alta-memory"], archived: true } }));
     const archived = play("import-sources", "index.mjs", "index", { writes: ["indexed"] });
     expect([archived.code, archived.last]).toEqual([1, expect.stringMatching(/is archived: nothing was indexed.*gbrain sources restore alta-memory$/)]);
+    // The memory of another space: taken back as searched by name only; one that is searched with the rest is not written into.
+    const trialId = Object.keys(kept).find(k => k.startsWith("alta-memory-trial"))!;
+    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, [trialId]: { ...kept[trialId], archived: true } }));
+    const said = (x: { stdout: string; stderr: string }) => `${x.stdout}\n${x.stderr}`;
+    expect(said(index("trial"))).toContain(`gbrain sources restore ${trialId} --no-federate`);
+    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, [trialId]: { ...kept[trialId], federated: true } }));
+    expect(said(index("trial"))).toMatch(/is searched with the rest of the brain.*nothing was indexed\./);
     writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify(kept));
+    // A brain that searches by words only: the pages are imported for the words, and the note says so.
+    writeFileSync(join(home, ".gbrain-fake-keyword-only"), "");
+    expect(play("import-sources", "index.mjs", "index", { writes: ["indexed"] }).note).toMatch(/; this brain searches by words only$/);
+    spawnSync("rm", ["-f", join(home, ".gbrain-fake-keyword-only")]);
     // gbrain is a program of Bun: it starts `bun` by name, from a folder the step's PATH does not hold.
     const bun = join(home, ".bun/bin");
     put(join(bun, "bun"), "#!/bin/sh\necho '{\"imported\": 3, \"skipped\": 1}'\n");
@@ -501,6 +628,66 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // Two recordings of the account with the same name and length, or one of another length: not this file's.
     expect(records().filter(s => s.title.startsWith("2024 09 1")).map(s => s.state)).toEqual(["archived", "archived"]);
     spawnSync("rm", ["-f", join(home, ".plaud-fake.json")]);
+  });
+
+  it("follow-sources: what is new in the Plaud account and in the sessions of Claude Code becomes notes of the inbox, once", () => {
+    const state = () => json(join(memory, "state/follow.json")).sources;
+    const inbox = (dir: string) => { try { return readdirSync(join(memory, "inbox", dir)).sort(); } catch { return []; } };
+    const projects = join(home, "claude-projects");
+    const env = { FLOW_CLAUDE_PROJECTS: projects };
+    // Started by the hour before anyone chose: only the inbox is followed, nothing is read elsewhere.
+    put(join(home, ".plaud-fake.json"), { recordings: [
+      { file_id: "f_walk", name: "Walk: with/Claire", duration_ms: 125000, created_at_ms: Date.parse("2024-06-01T10:00:00"), file_task_status: 1, items: [{ start_time: 0, end_time: 900, content: "Bonjour Claire.", speaker: "Speaker 1" }, { start_time: 1000, end_time: 1500, content: "Bonjour.", speaker: "Speaker 2" }] },
+      { file_id: "f_busy", name: "Not ready", duration_ms: 60000, created_at_ms: Date.parse("2024-06-02T10:00:00"), file_task_status: 0 },
+      { file_id: "f_mute", name: "Silence", duration_ms: 60000, created_at_ms: Date.parse("2024-06-03T10:00:00"), file_task_status: 1, items: [] }] });
+    const at = (day: string, hour: string) => `${day}T${hour}:00.000`;
+    const say = (type: string, content: unknown, time: string, more = {}) => JSON.stringify({ type, timestamp: new Date(time).toISOString(), cwd: "/Users/someone/code/garden", sessionId: "s1", message: { role: type, content }, ...more });
+    const typed = "I want the plan of the garden to show the beds by season, and the path to the well. ".repeat(3);
+    put(join(projects, "-Users-someone-code-garden/0a1b2c3d-session.jsonl"), [
+      say("user", typed, at("2025-02-03", "10:00")),
+      say("assistant", [{ type: "thinking", thinking: "hidden" }, { type: "text", text: "Here is the plan." }, { type: "tool_use", name: "Bash", input: { command: "ls" } }], at("2025-02-03", "10:01")),
+      say("user", [{ type: "tool_result", content: "TOOL OUTPUT" }], at("2025-02-03", "10:02")),
+      say("user", "<command-name>/clear</command-name>", at("2025-02-03", "10:03")),
+      say("user", "a side talk", at("2025-02-03", "10:04"), { isSidechain: true }),
+      say("user", "Use the key sk-abcdefghijklmnopqrstuvwx and token=abcdefgh12345678 for the weather.", at("2025-02-03", "10:05")),
+      say("user", "ok", at("2025-02-04", "09:00")),
+      "not json",
+      say("user", "Still going today.", new Date().toISOString()),
+    ].join("\n"));
+    const first = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env });
+    expect(first.code, first.last + first.err).toBe(0);
+    expect(first.note).toMatch(/^0 recordings of Plaud, 0 days of Claude Code sessions.* \(only the inbox is followed\)/);
+    expect([state().plaud.on, state()["claude-code"].on, state().inbox.on]).toEqual([false, false, true]);
+    expect(inbox("plaud").concat(inbox("claude-code"))).toEqual([]);
+    // A person chooses both: the ready recording and the finished day with enough typed become notes.
+    const chosen = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env, inputs: { sources: ["plaud", "claude-code"] } });
+    expect(chosen.code, chosen.last + chosen.err).toBe(0);
+    expect(chosen.note).toMatch(/^1 recordings of Plaud, 1 days of Claude Code sessions, the inbox changed; the import was not asked for: /);
+    expect(inbox("plaud")).toEqual([expect.stringMatching(/^2024-06-01 Walk with Claire [0-9a-f]{6}\.md$/)]);
+    const walk = readFileSync(join(memory, "inbox/plaud", inbox("plaud")[0]), "utf8");
+    expect(walk).toContain("# Walk: with/Claire\n\nA recording of 2024-06-01, 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: Bonjour Claire.\n[00:01] Speaker 2: Bonjour.");
+    expect(inbox("claude-code")).toEqual(["2025-02-03 garden 0a1b2c3d.md"]);
+    const session = readFileSync(join(memory, "inbox/claude-code/2025-02-03 garden 0a1b2c3d.md"), "utf8");
+    expect(session).toContain("**Me:** I want the plan of the garden");
+    expect(session).toContain("**Claude:** Here is the plan.");
+    expect(session).toContain("Use the key [secret] and token=[secret] for the weather.");
+    for (const never of ["hidden", "TOOL OUTPUT", "command-name", "a side talk", "sk-abc", "abcdefgh12345678", "Still going today"]) expect(session, never).not.toContain(never);
+    expect(state().plaud).toMatchObject({ on: true, kept: 1, waiting: 1 });
+    expect(state()["claude-code"]).toMatchObject({ on: true, waiting: 0 });
+    // The next hour, with nothing chosen again: the choice is kept, nothing is written twice, nothing is announced.
+    const again = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env });
+    expect(again.note).toBe("0 recordings of Plaud, 0 days of Claude Code sessions");
+    expect([inbox("plaud").length, inbox("claude-code").length]).toEqual([1, 1]);
+    // A file dropped in the inbox is an arrival; Plaud signed out is said, and the rest goes on.
+    put(join(memory, "inbox/a note of the day.md"), "A thought.");
+    spawnSync("rm", ["-f", join(home, ".plaud-fake.json")]);
+    const dropped = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env });
+    expect(dropped.note).toMatch(/^0 recordings of Plaud, 0 days of Claude Code sessions, the inbox changed; the import was not asked for: .*; plaud: Plaud is not connected \(plaud login\)$/);
+    // The page of the memory shows them.
+    expect(play("import-sources", "publish.mjs", "publish", { writes: ["published"], reads: {} }).code).toBe(0);
+    const page = readFileSync(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/dashboards/memory.html"), "utf8");
+    expect(JSON.parse(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/.exec(page)![1]).follow.map((f: unknown[]) => [f[0], f[1], f[6]])).toEqual([["plaud", true, "Plaud is not connected (plaud login)"], ["claude-code", true, ""], ["inbox", true, ""]]);
+    spawnSync("rm", ["-rf", join(memory, "inbox/plaud"), join(memory, "inbox/claude-code"), join(memory, "inbox/a note of the day.md"), join(memory, "state/follow.json")]);
   });
 
   it.skipIf(!FFMPEG)("compare-transcripts: each engine writes one text a sample, and says why when it cannot", async () => {

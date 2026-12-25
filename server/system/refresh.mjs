@@ -69,10 +69,18 @@ export function refreshSystem(now, { cached = false } = {}) {
 
 /** @type {NodeJS.Timeout | null} */
 let soonTimer = null;
-/** A fresh write in the background, once for a burst: calls within `ms` of the first are coalesced into one. */
+let reading = Promise.resolve();
+/**
+ * A fresh write in the background, once for a burst: calls within `ms` of the first are coalesced into one. The sign-ins
+ * are read before the write, one reading at a time: they take a minute or more on a machine with many, and a request
+ * that waits for the document (a sign-in just made, being checked) never waits for them.
+ */
 export function refreshSoon(ms = 1000) {
   if (soonTimer) return;
-  soonTimer = setTimeout(() => { soonTimer = null; refreshSystem(); }, ms);
+  soonTimer = setTimeout(() => {
+    soonTimer = null;
+    reading = reading.then(() => readSignins(installedReleases(), { carries: connectionInputs().carries })).then(() => {}, () => {}).then(() => { refreshSystem(); });
+  }, ms);
   soonTimer.unref?.();
 }
 

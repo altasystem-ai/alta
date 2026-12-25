@@ -287,7 +287,7 @@ async function resume(m) {
   };
   await until(stays, 40 * 60_000, "its install left on the way does not end, and the page of Briefs shows nothing to resume");
   if (ready(m, "briefing", BRIEFS)) {
-    if (!ready(m, chosen)) throw new Error(`Briefs is installed without the ${tablet()}`);
+    if (!ready(m, chosen)) throw new Error(`Briefs is installed without the ${tablet()}: ${JSON.stringify(record(m, chosen).conditions?.["part-install"] ?? "no record of it")}`);
     return "left after its first answer, it goes on from there; left while it installs, it ends with no page open";
   }
   const says = (await row.first().innerText()).replace(/\s+/g, " ");

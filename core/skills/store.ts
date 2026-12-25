@@ -45,15 +45,35 @@ export interface SkillDoc {
 
 const MAKER = ["flow", "run", "runtime", "agent", "space"] as const;
 
-/** The front matter of a SKILL.md: its `name` and `description`, read as plain `key: value` lines; null when there is none. */
+/** One key of a front matter, as YAML writes a text: plain or quoted, on one line or several, or a block (`>`, `|`). */
+function frontField(front: string, key: string): string | undefined {
+  const lines = front.split(/\r?\n/);
+  const i = lines.findIndex(l => l.startsWith(`${key}:`) && /^(\s|$)/.test(l.slice(key.length + 1)));
+  if (i < 0) return undefined;
+  const first = lines[i].slice(key.length + 1).trim();
+  const more: string[] = [];
+  for (const l of lines.slice(i + 1)) { if (l.trim() && !/^\s/.test(l)) break; more.push(l); }
+  const block = /^([>|])[+-]?\d?[+-]?(\s+#.*)?$/.exec(first);
+  // Folded, a line break is a space and an empty line is a break.
+  const fold = (ls: string[]) => ls.map(l => l.trim()).join("\n").replace(/\n+/g, m => (m.length === 1 ? " " : m.slice(1))).trim();
+  let v: string;
+  if (block?.[1] === "|") {
+    const pad = Math.min(...more.filter(l => l.trim()).map(l => /^\s*/.exec(l)![0].length));
+    v = more.map(l => l.slice(pad)).join("\n").trim();
+  } else if (block) v = fold(more);
+  else {
+    v = fold([first, ...more]);
+    if (/^"/.test(v)) v = /^"((?:[^"\\]|\\.)*)"/s.exec(v)?.[1].replace(/\\(["\\/nt])/g, (_, c: string) => (c === "n" ? "\n" : c === "t" ? "\t" : c)) ?? v;
+    else if (/^'/.test(v)) v = /^'((?:[^']|'')*)'/s.exec(v)?.[1].replace(/''/g, "'") ?? v;
+    else v = v.replace(/(^|\s)#.*$/s, "").trim();
+  }
+  return v || undefined;
+}
+
+/** The front matter of a SKILL.md: its `name` and `description`; null when there is none. */
 export function skillFront(text: string): { name?: string; description?: string } | null {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(String(text ?? ""));
-  if (!m) return null;
-  const field = (k: string) => {
-    const v = new RegExp(`^${k}:[ \\t]*(.+)$`, "m").exec(m[1])?.[1]?.trim();
-    return v === undefined ? undefined : v.replace(/^(["'])(.*)\1$/, "$2");
-  };
-  return { name: field("name"), description: field("description") };
+  const m = /^\ufeff?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/.exec(String(text ?? ""));
+  return m ? { name: frontField(m[1], "name"), description: frontField(m[1], "description") } : null;
 }
 
 /**

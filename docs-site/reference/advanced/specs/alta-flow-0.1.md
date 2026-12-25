@@ -267,6 +267,9 @@ reads names and writes names; the engine never looks inside what they write.
 - **An account at its limit.** When what an agent thinks with says that its account is at a limit until a time, nothing
   of the work went wrong: the instance goes back to `waiting` with `until`, and begins again at that time, by itself. It is
   not a failed try, whatever `retry` says, and `error` holds what was said. The other steps go on.
+- **A service out of reach.** When what an agent thinks with says that its service cannot be reached (the Internet is cut),
+  the same holds: the instance goes back to `waiting`, with `until` five minutes later, as many times as it takes. It is
+  said in `error`, and the run is stopped like any other.
 - **A failure holds back only what waits for it.** An instance that fails for good leaves the steps after it waiting;
   everything else goes on: the other items, the other branches, and the people asked still answer. The run's `error`
   names the first failure at once; the run becomes `failed` when nothing else runs, can start or waits for a person.
@@ -479,7 +482,7 @@ StepRun {
   step, item?, state: "waiting" | "running" | "asking" | "done" | "skipped" | "failed"
   round, tries, attempt                  attempt: how many times it began; an engine names each attempt by it
   comments: { round, from, text, at }[], verdict?, note?, error?, startedAt?, endedAt?
-  until?: string                         waiting for the limit of the agents' account to end (§4)
+  until?: string                         waiting for the agents' account or service (§4)
   refused?: true                         the step said it will not do the work (§5.3); `error` holds why
   by?: "owner" | "cli" | "agreement"     a human step: who answered it, set by the server from where the answer
                                          came (the page, the command line, a standing agreement); absent in a run
@@ -552,14 +555,15 @@ approvals.json                         the flows whose scripts the owner agreed 
                                        its yes for the machine's copy
 secrets.env                            NAME=value, 0600: the services' secrets when not in the environment
                                        (written by hand, or by a chart's sign-in `flow.secret`)
+spaces/<space>/secrets.env             the same for the flows of a space other than default: they never use another's
 ```
 
 **The engine's own variables are never a secret of a flow.** A `secret` that starts with `ALTA_` or `INNGEST_` (the
 page's token, the host's key, the Inngest keys) is refused by the check (`flow.service-secret`), and the engine never
 gives one to a step, whatever the flow says.
 
-**Secrets are checked at start.** A script step whose service names a `secret` gets it from the engine's
-environment, else from `secrets.env` (a line `NAME=value`, mode 600). A run of a flow whose secret is in neither (the
+**Secrets are checked at start.** A script step whose service names a `secret` gets it from the
+`secrets.env` of its run's space (a line `NAME=value`, mode 600), else from the engine's environment. A run of a flow whose secret is in neither (the
 starting process's environment, or the file, which every engine reads) does not start: the command line, the API and
 the local engine refuse it with one line per missing secret, its service and where to put it. A secret that went
 missing after the start still fails its step with the same words.

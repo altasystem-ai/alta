@@ -143,7 +143,7 @@ export function createLocalEngine({ agents } = {}) {
       const problems = flowProblems(folder);
       if (problems.length) throw new Error(problems.join("\n"));
       const { flow } = readFlowFolder(folder);
-      const missing = secretProblems(flow);
+      const missing = secretProblems(flow, space ?? flowSpace(flow, folder));
       if (missing.length) throw new Error(missing.join("\n"));
       // A flow whose `requires` does not hold does not start: one line per block (alta-knowledge-0.1 §7).
       // The run's space: the one given, else the space of the instance that added the flow (RFC 0020 §7).

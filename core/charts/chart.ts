@@ -181,7 +181,7 @@ export interface Service { id: string; label: PerOS<string>; port?: number; prot
 export interface Hook { kind: (typeof HOOK_KINDS)[number]; contract: 1; doc: string; args?: unknown; pattern?: string; default?: unknown; target?: string; field?: string; maxLines?: number; timeoutS?: number; heading?: string; when?: "render" }
 export type Package =
   | { type: "chart" }
-  | { type: "alta-module"; scripts: PerOS<{ install: string; check: string; checkArgs?: string[]; selftest?: string }>; module?: Record<string, unknown> }
+  | { type: "alta-module"; scripts: PerOS<{ install: string; check: string; checkArgs?: string[]; selftest?: string; download?: string }>; module?: Record<string, unknown> }
   | { type: "skill"; ref: string; version: string; sha256: string }
   | { type: "data" };
 /** At most this many files in a part's `downloads`. */
@@ -476,7 +476,7 @@ function pathsOf(c: Chart): [string, string][] {
   const pk = c.package;
   if (pk?.type === "alta-module" && isObj(pk.scripts)) {
     const rows = isPerOSTable(pk.scripts) && !("install" in pk.scripts) ? Object.entries(pk.scripts) : [["*", pk.scripts]];
-    for (const [os, s] of rows as [string, Record<string, unknown>][]) for (const k of ["install", "check", "selftest"]) if (s?.[k] !== undefined) out.push([`package.scripts${os === "*" ? "" : `.${os}`}.${k}`, String(s[k])]);
+    for (const [os, s] of rows as [string, Record<string, unknown>][]) for (const k of ["install", "check", "selftest", "download"]) if (s?.[k] !== undefined) out.push([`package.scripts${os === "*" ? "" : `.${os}`}.${k}`, String(s[k])]);
   }
   return out;
 }
