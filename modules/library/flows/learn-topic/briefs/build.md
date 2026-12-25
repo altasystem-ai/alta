@@ -15,8 +15,8 @@ Write in the folder `skill`:
 
 ```markdown
 ---
-name: <the subject as an id: lower case, letters, digits and dashes>
-description: <when an agent uses this skill, one sentence, 200 characters at most>
+name: <`slug` in `known.json`, exactly>
+description: "<when an agent uses this skill, one sentence, 200 characters at most, between these double quotes>"
 ---
 
 # <The subject>

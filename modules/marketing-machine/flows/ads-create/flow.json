@@ -2,7 +2,7 @@
   "$comment": "An ad is prepared from a prepared-ad document (the event ad.drafted, or a start by a person), created PAUSED in the Meta ad account, and put online only when the owner keeps it in the pick, by a script step after it, and only on an account whose spending limit is set. The agent itself has no tool that reaches Meta.",
   "schema": "alta.flow/0.1",
   "id": "ads-create",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": { "en": "Prepare a Meta ad, paused", "fr": "Préparer une pub Meta, en pause" },
   "summary": {
     "en": "Creates a prepared ad paused in the Meta ad account; it goes online only when the owner keeps it, on an account with a spending limit.",

@@ -214,11 +214,11 @@ def main(argv):
                           f"(keeps the fetched source), or edit author: in books/{slug}/book.yaml")
         if opts.get("no-extract"):
             print(f"OK {slug} fetched ({words} words), extraction skipped")
-        elif os.path.isfile(os.path.join(LIBRARY, "books", slug, "chapters", "INDEX.md")):
+        elif os.path.isfile(os.path.join(LIBRARY, "books", slug, "chapters", "INDEX.md")) and not opts.get("force"):
             print(f"SKIP books/{slug}/chapters exists (alta-library extract ... --force to redo)")
             print(f"OK {slug} fetched")
         else:
-            code, xout, (nch, words) = run_extract(fp, slug, minw, dry=False)
+            code, xout, (nch, words) = run_extract(fp, slug, minw, dry=False, force=bool(opts.get("force")))
             for line in xout.splitlines():
                 if line.startswith(("WARN", "ALERT", "FAIL")):
                     print(line)

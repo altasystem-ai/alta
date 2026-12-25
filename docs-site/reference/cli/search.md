@@ -80,8 +80,8 @@ alta search brief
 
 ```text [Output]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
-briefing                 0.8.6      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
-people-digest            0.3.2      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
+briefing                 0.8.7      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
+people-digest            0.3.3      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
 ```
 
 <p class="alta-api-caption">Charts that run with the network off</p>
@@ -93,9 +93,9 @@ alta search --locality local
 ```text [Output]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 cto                      0.2.0      agent       local           modules        The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.
-external-drive-ingest    0.2.5      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
+external-drive-ingest    0.2.6      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
 flows-inngest            0.5.0      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
-local-transcription      0.1.6      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
+local-transcription      0.1.7      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
 local-tts                0.2.3      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
 local-voice              0.1.13     module      local           modules        A voice made and spoken on this Mac (Qwen3-TTS): one of its own, one described in words, or the owner's.
 memory-upkeep            0.1.1      module      local           modules        The background service that sorts and links what the memory holds, with a model on this machine (5.2 GB) when the memory works locally.
@@ -145,50 +145,50 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "memory-wiki",
-      "version": "0.5.5",
+      "version": "0.5.6",
       "kind": "agent",
       "summary": "Years of conversations, recordings, videos, photos and notes become a wiki: one page per idea, project, person, experience and book, with how it changed over time and the source of every moment.",
       "title": "Memory wiki",
       "locality": "cloud",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.5.5"
+      "installableVersion": "0.5.6"
     },
     {
       "repo": "modules",
       "chart": "sales",
-      "version": "0.1.4",
+      "version": "0.2.0",
       "kind": "agent",
       "summary": "A sales member of a workspace: finds companies that fit the offer, reads their public site for a reason to write and the right person, writes short personal emails and their follow-ups, sends them from the company's own mailbox, and sorts the replies into what needs the owner.",
       "title": "Sales",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.4"
+      "installableVersion": "0.2.0"
     },
     {
       "repo": "modules",
       "chart": "social-media",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "kind": "agent",
       "summary": "A social media member of a workspace: publishes the videos the owner keeps on the company's accounts, from the Android phones that hold them, reads their figures and their hooks, watches the niche each morning and asks the video editor for the ideas the owner keeps.",
       "title": "Social media",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.3"
+      "installableVersion": "0.1.4"
     },
     {
       "repo": "modules",
       "chart": "spirit-guide",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "kind": "agent",
       "summary": "A guide to talk with about meditation, yoga, qigong and Joe Dispenza's work, which helps keep a daily practice and follows the cycles of the moon.",
       "title": "Spirit guide",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.4"
+      "installableVersion": "0.1.5"
     },
     {
       "repo": "modules",

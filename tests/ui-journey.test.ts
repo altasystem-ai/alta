@@ -158,7 +158,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   });
 });
 
-/** A fake server: GET /api/game and /api/save, POST /api/save, the runs routes. */
+/** A fake server: GET /api/game and /api/save, POST /api/save/changes, the runs routes. */
 function fakeServer(game: GameAnswer, save: SaveAnswer = {}) {
   const calls: { method: string; path: string; body?: unknown }[] = [];
   const state = { game, save };
@@ -167,7 +167,7 @@ function fakeServer(game: GameAnswer, save: SaveAnswer = {}) {
     calls.push({ method: init.method, path, body });
     if (path.startsWith("/api/game")) return { status: 200, json: state.game };
     if (path === "/api/save" && init.method === "GET") return { status: 200, json: state.save };
-    if (path === "/api/save") { state.save = body; return { status: 200, json: { ok: true } }; }
+    if (path === "/api/save/changes") { state.save = { ...state.save, answers: { ...state.save.answers, ...body.answers }, ...(body.seen ? { seen: { ...state.save.seen, ...body.seen } } : {}) }; return { status: 200, json: { ok: true } }; }
     if (path === "/api/runs/plan") return { status: 200, json: { planId: "p1", executor: "agent.render-main", card: {}, saves: { "wake.name": "Ada" } } };
     if (path === "/api/runs/run") return { status: 200, json: { id: "r1", executor: "voice.hear", state: "ok", result: { ok: true } } };
     if (path.startsWith("/api/runs/")) return { status: 200, json: { id: "r1", executor: "voice.hear", state: "ok", result: { ok: true } } };
@@ -344,7 +344,7 @@ describe("an account found connected is confirmed, for every chart (JourneyOptio
   const served = (checks: Record<string, unknown>): GameAnswer => ({ game: { schema: "alta.game/0.3", langs: ["en"], branches: [{ id: "core", version: "1", title: { en: "C" }, acts: [{ id: 0, title: { en: "A" } }], skills: [], quests: [{ id: "brief.install", uid: "core.brief.install", act: 0, title: { en: "Q" }, reward: { xp: 1 }, steps }] }] }, checks, proven: {}, host: local }) as never;
   const PAIRED = pass({ type: "signin", tool: "rmapi" }), READY = pass({ type: "module", id: "brief" });
   const store = (checks: Record<string, unknown>, confirm = true) => createJourneyStore({
-    client: { game: async () => served(checks), save: async () => ({ answers: {} }), storeSave: async () => ({ ok: true }) } as never, onboarding: QUEST.onboarding, confirm,
+    client: { game: async () => served(checks), save: async () => ({ answers: {} }), changeSave: async () => ({ ok: true }) } as never, onboarding: QUEST.onboarding, confirm,
   });
   const loaded = async (s: ReturnType<typeof store>) => { s.subscribe(() => {}); for (let i = 0; i < 50 && !s.get().view; i++) await new Promise(r => setTimeout(r, 5)); return s; };
   const of = (s: ReturnType<typeof store>) => s.get().view!.steps.map(x => [x.step, x.state, !!x.held]);
@@ -359,7 +359,7 @@ describe("an account found connected is confirmed, for every chart (JourneyOptio
     s.stop();
   });
   it("a setting changed in a chart already added: the account it already uses is not asked about again", async () => {
-    const client = { game: async () => served(PAIRED), save: async () => ({ answers: {} }), storeSave: async () => ({ ok: true }) } as never;
+    const client = { game: async () => served(PAIRED), save: async () => ({ answers: {} }), changeSave: async () => ({ ok: true }) } as never;
     expect(await accountsKept({ game: async () => served({}), save: async () => ({}) } as never, QUEST.onboarding, [])).toEqual([]);
     const kept = await accountsKept(client, QUEST.onboarding, []);
     expect(kept).toEqual(["brief/signin-remarkable"]);
