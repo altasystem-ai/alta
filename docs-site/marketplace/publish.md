@@ -94,7 +94,7 @@ In a fork of the community registry, add:
 | `sources/morning-brief.json` | The pointer. The file name is the chart's `id`. |
 | `publishers/<your id>.json` | The first time only: the `id` your chart names in `publisher`, a `name`, `"tier": "community"` and `github`, the GitHub handle that opens the pull request. |
 
-Then open the pull request: its template asks for the output of `alta lint --strict` and of `alta package`. A small chart can also live in the community registry itself, in `charts/<chart id>/`, with no pointer.
+Then open the pull request: its template asks for the output of `alta lint --strict` and of `alta publish`. A small chart can also live in the community registry itself, in `charts/<chart id>/`, with no pointer.
 
 </Step>
 
@@ -109,7 +109,7 @@ The checks run on every pull request, with no secret. The first four refuse the 
 | What may change | The pull request touches another publisher's chart or file, the index, or the registry's own files; a published version changes without a new `version`; the `id` is reserved or was used before |
 | Lint | `alta lint --strict` reports an error or a warning |
 | Digest | The folder at `commit` does not have the digest of the pointer |
-| File types | A file is not text (`.md`, `.txt`, `.json`, `LICENSE`, `NOTICE`) or an image (`.png`, `.webp`, `.jpg`), or is executable, a link, an archive or hidden |
+| File types | A file is not text (`.md`, `.txt`, `.json`, `LICENSE`, `NOTICE`, `COPYING`) or an image (`.png`, `.webp`, `.jpg`, `.jpeg`), or is executable, a link, an archive or hidden |
 | Text audit | Never: it reads every text file and gives `pass`, `warn` or `review` |
 
 Reserved ids start with `alta-`, `core-`, `openclaw-`, `claude-` or `official-`. With `review`, a moderator reads the files before merging, and the version stays `pending` (listed, not installable) until the moderator records a decision. [How charts are reviewed](/marketplace/review) lists what each status means.

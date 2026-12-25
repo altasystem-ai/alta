@@ -22,8 +22,8 @@ and is announced in the changelog.
 A **runtime** is the program that keeps agents alive on the machine: it holds their workspaces, runs their schedules,
 talks on their channels and enforces their tools. An Agent Chart ([alta-chart-0.1](alta-chart-0.1)) never names
 one. It says what it needs (agents, automations, a channel, a browser), and the **adapter** of the runtime the owner
-chose turns that into the runtime's own commands. Today there is one adapter, `openclaw`. Every other adapter plugs in
-the same way, with no change to any chart.
+chose turns that into the runtime's own commands. There are two adapters, `openclaw` and `hermes`. Every other adapter
+plugs in the same way, with no change to any chart.
 
 ## 1. Words
 
@@ -189,7 +189,7 @@ and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.
 `phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
 `account.set` (section 3.4), which go with the capability `accounts`; the seven session verbs (section 3.5), all of
 them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; `skill.learned` (section 3.8); `skill.find` with `skill.read` (section 3.10), both or none; and `runtime.keep` (section 3.9), which goes with the repair `runtime.rollback`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
-unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
+unchanged): today an adapter is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
 `apply` (after the owner's yes) and `check` (reads, returns proofs).
@@ -325,7 +325,7 @@ McpInput {
                                                 (alta-spaces-0.1 §5: its id, or `<space>--<id>` in a space other than
                                                 `default`, 30 characters at most); an instance's Alta server: `alta-<10 hex>`
   stdio?: { command, args: string[], env: { <NAME>: string | { secret: "<arg>" } } }
-                                                a server the runtime starts: npm `npx -y <package>@<version>`, PyPI
+                                                a server the runtime starts: npm `npx -y --prefer-offline <package>@<version>`, PyPI
                                                 `uvx <package>==<version>`; the absolute path found on the machine,
                                                 else the program's name
   http?:  { url, transport, headers: { <Name>: string | { secret: "<arg>", prefix?: "Bearer " } } }
@@ -1025,7 +1025,7 @@ written in the dispatcher).
 | `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `config.set { path, value }`, a path of `settings` of its manifest; read only |
 | repairs `service.restart` of the runtime, `runtime.recover`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `channel.reconnect` | `repair` |
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
-| checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
+| check `file` on an agent's file (`agent:<id>/<path>`) | `locate`, then the server looks whether the file exists |
 
 The checks `runtime { id, state?: "installed" \| "alive" \| "linked" }` and the others answer through the adapter; they keep
 their fields. `agent { id, server? }`: with `server` (an MCP server's runtime name, 30 characters at most), the
@@ -1099,7 +1099,7 @@ consent step.
 | `native` | installed as written |
 | `assisted` | installed; the consent step says "done by Alta for OpenClaw" |
 | `none`, and every source is optional | installed **without** that part, automation or need: the release's reason is `RuntimeDegraded`, the consent step lists what is left out |
-| `none`, and a source is required | `Blocked`, reason `RuntimeLacks`, the chart greyed with the sentence ("Needs schedules; Hermes cannot run them.") |
+| `none`, and a source is required | `Blocked`, reason `RuntimeLacks`, the chart greyed with the sentence ("Needs a phone driven by an agent; Hermes cannot reach a phone.") |
 
 The answer is `{ state: "ok" | "degraded" | "blocked", caps: [{ cap, level, result, sources }], leftOut, reasons }`:
 `assisted` keeps the state `ok`, `leftOut` lists the fields of the chart installed without (`automations[0]`), and

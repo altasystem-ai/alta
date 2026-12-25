@@ -214,7 +214,7 @@ interface ExecutorInfo {
 Packages `pkg.install` knows (the formula of each lives in its file, server/exec/pkg-install.mjs).
 
 ```ts
-const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"] as const
+const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli", "plaud"] as const
 ```
 
 ### `WORKFLOWS` <Badge type="info" text="const" />

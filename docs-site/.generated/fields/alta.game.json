@@ -337,6 +337,7 @@
       "postgres",
       "wacli",
       "rmapi",
+      "plaud",
       "practice"
      ],
      "when": "when `type` is `signin`"

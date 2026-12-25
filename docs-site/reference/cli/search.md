@@ -96,10 +96,10 @@ cto                      0.2.0      agent       local           modules        T
 external-drive-ingest    0.2.6      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
 flows-inngest            0.5.0      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
 local-transcription      0.1.6      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
-local-tts                0.2.2      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
-local-voice              0.1.12     module      local           modules        A voice made and spoken on this Mac (Qwen3-TTS): one of its own, one described in words, or the owner's.
+local-tts                0.2.3      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
+local-voice              0.1.13     module      local           modules        A voice made and spoken on this Mac (Qwen3-TTS): one of its own, one described in words, or the owner's.
 memory-upkeep            0.1.0      module      local           modules        The background service that sorts and links what the memory holds, with a model on this machine (5.2 GB) when the memory works locally.
-rhythms                  0.1.2      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
+rhythms                  0.1.3      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
 team-lead                0.2.0      agent       local           modules        The lead agent of a workspace: it holds the profile of the workspace with the owner, hands work to the other agents of the workspace, and writes the weekly report.
 video-editor             0.1.2      agent       local           modules        A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.
 alta-os                  0.11.0     system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the tools, the memory, the agents, the map and the modules, each a part to plan, apply and check.
@@ -145,14 +145,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "memory-wiki",
-      "version": "0.5.2",
+      "version": "0.5.4",
       "kind": "agent",
       "summary": "Years of conversations, recordings, videos, photos and notes become a wiki: one page per idea, project, person, experience and book, with how it changed over time and the source of every moment.",
       "title": "Memory wiki",
       "locality": "cloud",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.5.2"
+      "installableVersion": "0.5.4"
     },
     {
       "repo": "modules",

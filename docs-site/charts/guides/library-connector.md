@@ -235,7 +235,7 @@ mkdir -p ~/.config/alta/library-channels.d
 install -m 600 ~/connector-dev/channels/wolne_lektury.py ~/.config/alta/library-channels.d/
 ```
 
-Then add `wolne_lektury` to the `enabled` list of `~/.config/alta/library-channels.yaml`, and run `library-fetch check`. These two commands come with the module: `alta install library`.
+Then add `wolne_lektury` to the `enabled` list of `~/.config/alta/library-channels.yaml`, and run `library-fetch check`. The commands `library-fetch` and `alta-library` come with the module: `alta install library --yes`.
 
 ## Ask an agent to write it {#prompt}
 

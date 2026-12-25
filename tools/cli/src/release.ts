@@ -29,7 +29,7 @@ import { REF_HOSTS, REF_HOST_IDS, type RefHostId } from "../../../core/platform/
 import { readChart, readChartFolder } from "../../../packages/sdk/src/node";
 import { repoRoot } from "./repo";
 import { server, type Server } from "./net";
-import { copyLocal, copyProblem, folderHint, isFolderArg, LOCAL_REPO, readFolderArg } from "./local";
+import { addPlugin, copyLocal, copyProblem, folderHint, isFolderArg, LOCAL_REPO, pluginArg, readFolderArg } from "./local";
 import { machinePaths, remoteRows, repoAdd, repoRemove, repoUpdate } from "./repos";
 import { repoIndex } from "./index-build";
 import { search } from "./search";
@@ -538,7 +538,12 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   if (!v.values) { io.err(v.error!); return 2; }
   const verb = o.upgrade ? "upgrade" : "install";
   let id = arg, copied: string | undefined;
-  if (isFolderArg(arg, io.cwd)) {
+  const plugin = pluginArg(arg, io.cwd);
+  if (plugin) {
+    const c = await addPlugin(plugin, s, io);
+    if (typeof c === "number") return c;
+    id = c.id; copied = c.digest;
+  } else if (isFolderArg(arg, io.cwd)) {
     const c = await copyLocal(arg, s, io);
     if (typeof c === "number") return c;
     id = c.id; copied = c.digest;

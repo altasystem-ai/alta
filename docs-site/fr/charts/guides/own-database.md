@@ -52,6 +52,7 @@ Le propriétaire voit une carte de plan qui nomme la base et le Postgres où ell
 
 - Le nom est une lettre minuscule, puis des lettres, des chiffres ou `_`, 31 caractères au plus.
 - L'exécuteur demande la capacité `setup` : l'ajouter à `capabilities`, sinon `alta lint` signale <ErrorRef id="chart.capabilities" />.
+- Il ne tourne pas sur une machine hébergée. Dans un chart créé avec `alta chart new`, retirer `"hosted": "ok"` de `support`, sinon `alta lint` signale <ErrorRef id="chart.part-os" />.
 
 </Step>
 

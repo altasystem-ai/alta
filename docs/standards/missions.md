@@ -1,7 +1,7 @@
 # Missions (sending an agent)
 
-Code: `core/missions/missions.ts`. Tests: `tests/contracts.test.ts`. Lot M builds the route
-(`server/routes/missions.mjs`, capability `ask`, already in the route table) and the feature.
+Code: `core/missions/missions.ts`. Tests: `tests/contracts.test.ts`. Route:
+`server/routes/missions.mjs` (capability `ask`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 

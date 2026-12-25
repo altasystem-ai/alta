@@ -78,7 +78,7 @@ The chart's line starts with `ok` and the last line counts `0 errors`. Otherwise
 | <ErrorRef id="os.view" /> | a tab holds an unknown field, an id used twice, or not 1 to 6 sections |
 | <ErrorRef id="os.extension" /> | `extensions["alta.os"]` holds a key other than `views`, or not 1 to 6 tabs |
 
-A chart whose tabs break a rule still installs, but its page shows its common tab only.
+A chart whose tabs break a rule is not installed: `alta install` stops and prints the same error.
 
 </Step>
 

@@ -29,7 +29,7 @@ export function downloadOf(stdio) {
   if (!stdio || !isAbsolute(stdio.command)) return null;
   const { args } = stdio;
   switch (basename(stdio.command)) {
-    case "npx": { const p = args[1] === "--package" ? args[2] : args[1]; return { package: p, args: ["-y", "--package", p, "--", "node", "-e", "0"] }; }
+    case "npx": { const [a, b] = args.filter(x => x !== "-y" && x !== "--prefer-offline"), p = a === "--package" ? b : a; return { package: p, args: ["-y", "--package", p, "--", "node", "-e", "0"] }; }
     case "uvx": { const p = args[0] === "--from" ? args[1] : args[0]; return { package: p, args: ["--from", p, "python", "-c", "0"] }; }
     default: return null;
   }

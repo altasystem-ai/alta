@@ -138,7 +138,7 @@ describe("alta runtime new", () => {
     expect(await adapter.verbs["agent.render"].plan({})).toEqual({ ok: false, error: "not yet" });
     expect(await adapter.verbs.send({})).toEqual({ ok: false, error: "not yet" });
     // Its own test passes.
-    const t = spawnSync(process.execPath, ["--test", dir], { encoding: "utf8" });
+    const t = spawnSync(process.execPath, ["--test", join(dir, "adapter.test.mjs")], { encoding: "utf8" });
     expect(t.status, t.stdout + t.stderr).toBe(0);
     // Taken: the folder, or an adapter of the registry.
     expect((await alta(["runtime", "new", "my-runtime"], d)).code).toBe(EXIT.problems);

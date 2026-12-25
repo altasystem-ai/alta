@@ -137,7 +137,7 @@ A paid connector returns candidates with a `price` and implements `purchase()`. 
 | **Re-quote the live price and abort if it exceeds `max_price`** | connector, inside `purchase()` |
 | Place **one** order, download **one** file into `dest` | connector |
 | Return `{"file", "order_id", "amount", "currency"}` | connector |
-| Warn if the receipt amount exceeds the cap; file it with `order_id` and `paid` in `source.json` | core |
+| Warn if the receipt amount exceeds `--max` or is in another currency; file it with `order_id` and `paid` in `source.json` | core |
 | **Human approval of every `library-fetch buy` command** | agent runtime (exec approval policy) |
 
 Approval belongs to the runtime. In OpenClaw, set the exec approval policy so that any command matching `library-fetch buy*` asks the owner, while `search`, `get` and `buy --dry-run` stay free. An agent may propose a buy with `--dry-run`. It must never complete one alone, even if it passes `--max` itself.

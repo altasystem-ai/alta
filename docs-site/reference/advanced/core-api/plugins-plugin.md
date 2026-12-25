@@ -163,12 +163,18 @@ interface Plugin {
 }
 ```
 
-### `PluginLeft` <Badge type="info" text="interface" />
+### `PLUGIN_LEFT` <Badge type="info" text="const" />
 
 Why something of the plugin is not taken: `invalid`, a mistake of its author; `ignored`, a thing Alta does not use.
 
 ```ts
-interface PluginLeft { what: "manifest" | "skill" | "mcp" | "server" | "hooks" | "extension" | "other"; name: string; why: "invalid" | "ignored"; msg: Said }
+const PLUGIN_LEFT = ["manifest", "skill", "mcp", "server", "hooks", "extension", "other"] as const
+```
+
+### `PluginLeft` <Badge type="info" text="interface" />
+
+```ts
+interface PluginLeft { what: (typeof PLUGIN_LEFT)[number]; name: string; why: "invalid" | "ignored"; msg: Said }
 ```
 
 ### `PluginRead` <Badge type="info" text="type" />

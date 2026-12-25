@@ -62,7 +62,7 @@ alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [-
                                   [--company] [--channel telegram|none] [--embeddings ollama|openai|voyage]
                                   [--rerank none|voyage]
                                   [--database own|existing] [--model local|claude|codex] [--slow keep]
-                                  [--untested-platform] [--secrets-stdin]
+                                  [--apps LIST] [--untested-platform] [--secrets-stdin]
 ```
 
 - `plan` reads the live state and says what apply would do. Writes nothing (no paid model call either).
@@ -184,18 +184,23 @@ Modules and agents today:
 | Module / agent | Systems | Arch | Needs | Why not elsewhere |
 |---|---|---|---|---|
 | briefing | macOS | any | - | Chrome headless path and tablet delivery are macOS; Linux not tried |
+| alta-architecture | macOS | any | - | installed into a project's folder (Python 3.9 or later, git); Linux not tried |
+| email | macOS | any | - | the Google access is in the macOS Keychain |
 | external-drive-ingest | macOS | any | local-device | diskutil, tmutil, launchd StartOnMount: macOS by design |
 | flows-inngest | macOS | any | - | three LaunchAgents; Linux candidate (systemd user services), never run there |
 | google | macOS | any | - | Linux candidate (no macOS call itself; its package keeps the token in the Keychain) |
 | ipad | macOS | any | local-device | iCloud Drive: macOS by design |
+| library | macOS | any | - | needs Python 3.10 or later and the flows of Alta OS; Linux not tried |
 | local-transcription | macOS | any | - | Linux candidate (whisper.cpp is built there by the tools part), never run there |
 | local-voice | macOS | arm64 | audio | MLX (Apple silicon only) |
+| memory-upkeep | macOS | any | - | installed by the part `upkeep` of `alta-step` |
 | people-digest | macOS | any | - | Linux candidate (stdlib Python + wacli), never run there |
 | rhythms | macOS | any | - | Linux candidate, never run there |
-| remarkable | macOS | any | - | needs the package remarkable |
-| package google (`google-tools`) | macOS | any | keychain | gog keeps the refresh token in the macOS Keychain |
-| package local-tts (`local-tts`) | macOS | arm64 | audio | MLX TTS server |
-| package remarkable (`remarkable-tools`) | macOS | any | - | rmapi + macOS `stat` + Homebrew |
+| remarkable | macOS | any | - | needs the package `remarkable-tools` |
+| package `google-tools` | macOS | any | keychain | gog keeps the refresh token in the macOS Keychain |
+| package `library-tools` | macOS | any | - | the commands also run on Linux; never installed there |
+| package `local-tts` | macOS | arm64 | audio | MLX TTS server |
+| package `remarkable-tools` | macOS | any | - | rmapi + macOS `stat` + Homebrew |
 | agents operator, reviewer, guardian, architect | macOS | any | - | launchd jobs; the Linux path is tested against fakes only |
 
 ## 6. Tests
@@ -210,6 +215,7 @@ inside `alta-bootstrap` are its `selftest`; the machine library is `engine/tests
 engine/scripts/install/alta-fresh-start plan|check [--json]
 engine/scripts/install/alta-fresh-start apply [--backup <name>] [--json]
 engine/scripts/install/alta-fresh-start restore <backup> [--json]
+engine/scripts/install/alta-fresh-start mark --by base|machine [--json]
 ```
 
 `plan` names the backup folder apply will make (`backup`: a free `<UTC time>` name, or the folder of a stopped run
@@ -229,7 +235,7 @@ What a previous install is (the inventory rule):
 | What | Where | apply |
 |---|---|---|
 | Services | `~/Library/LaunchAgents/ai.altasystem.*.plist`, `ai.openclaw.*.plist`, `com.gbrain.autopilot.plist`, and those labels loaded in `launchctl list` without a file | the OpenClaw app asked to quit (`osascript`, only when it runs), `openclaw gateway stop` (its own command, when there is an `ai.openclaw.*` service), then `launchctl bootout gui/<uid>/<label>` for each; a label still loaded afterwards stops the run |
-| The brain's database | the database `gbrain` of the Postgres on 127.0.0.1:5432 (the one the memory part creates; no other database is looked at) | `pg_dump -Fc` into `databases/gbrain.dump` (0600), then `ALTER DATABASE gbrain RENAME TO gbrain_before_fresh_<time>`: never dropped. A program the stopped services started may still hold it while it finishes (gbrain's jobs worker waits up to 30 s for its job): its sessions are ended and the rename tried again every 2 s, 60 s at most (`ALTA_FRESH_DB_WAIT`); past that, apply fails with Postgres's reason and the next apply resumes. Postgres installed but not answering: apply refuses before any change |
+| The brain's database | the database `gbrain` of the Postgres the memory part uses, on 127.0.0.1 at the port of the address file (`alta-database`), else 5432; no other database is looked at | `pg_dump -Fc` into `databases/gbrain.dump` (0600), then `ALTER DATABASE gbrain RENAME TO gbrain_before_fresh_<time>`: never dropped. A program the stopped services started may still hold it while it finishes (gbrain's jobs worker waits up to 30 s for its job): its sessions are ended and the rename tried again every 2 s, 60 s at most (`ALTA_FRESH_DB_WAIT`); past that, apply fails with Postgres's reason and the next apply resumes. Postgres installed but not answering: apply refuses before any change |
 | Folders | the runtime's home (`engine/lib/alta_runtime.py`: the folder `ALTA_RUNTIME_HOME` names, else `~/.openclaw`, or `~/.openclaw-<profile>` with `ALTA_RUNTIME_PROFILE`; all but the manifest's `bin`, where OpenClaw's own installer may put the program), `~/.config/alta`, `~/.local/state/alta` (the parts' markers), `~/.local/share/alta` (all but `secrets`: the owner's own keys, such as signing keys, that a new install does not make again; and the files of the app server that runs the command, `server.json` (its address and token, read by the CLI and the guard) and `world/` (its runs journal): they are the app's, not the install's), `~/.local/share/galaxy`, `~/.gbrain` | moved to `home/<same path>` in the backup; then the game server's own keys of the moved `system.toml`, `target` (the machine's name) and `world` (where the guard finds the game), are written back alone in a new `~/.config/alta/system.toml` (600), so the machine keeps its name and its guard |
 | LaunchAgent files | the plists above | moved to `home/Library/LaunchAgents/` |
 
