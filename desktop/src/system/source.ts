@@ -39,12 +39,15 @@ export function useSystemDoc(source: SystemSource, lang: Lang): { doc: SystemDoc
   const reload = useCallback(() => setTick(n => n + 1), []);
   useEffect(() => {
     let gone = false;
+    // The last document read stays; with none, why it is not read is said.
+    const failed = (error: string) => setDoc(was => (was.state === "loading" || was.state === "error" ? { state: "error", error } : was));
     source.system().then(d => {
       if (gone) return;
-      if (d === null) setDoc({ state: "unread" });
-      // A document the standard refuses is not read: the last one read stays.
-      else if (!checkSystem(d).length) setDoc({ state: "ready", doc: d, demo: source.mode?.() === "demo" });
-    }, e => { if (!gone) setDoc(was => (was.state === "loading" || was.state === "error" ? { state: "error", error: e instanceof AltaError ? e.code : String(e) } : was)); });
+      if (d === null) { setDoc({ state: "unread" }); return; }
+      const wrong = checkSystem(d);
+      if (wrong.length) failed(wrong[0]!);   // a document the standard refuses is not read
+      else setDoc({ state: "ready", doc: d, demo: source.mode?.() === "demo" });
+    }, e => { if (!gone) failed(e instanceof AltaError ? e.code : String(e)); });
     return () => { gone = true; };
   }, [source, tick]);
   useEffect(() => {

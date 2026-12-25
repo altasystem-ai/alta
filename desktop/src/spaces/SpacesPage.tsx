@@ -68,6 +68,9 @@ function useMachine(source: SpacesSource, doc: SystemDoc, reload: () => void) {
     return () => clearTimeout(t);
   }, [system, reload]);
   const refresh = useCallback(() => { const read = () => { setN(x => x + 1); reload(); }; read(); setTimeout(read, AGAIN_MS); }, [reload]);
+  // Opened after a gesture made elsewhere (a chart removed in Setup): what the window read before is read again.
+  const opened = useRef(doc.state !== "loading");
+  useEffect(() => { if (opened.current) { opened.current = false; refresh(); } }, [refresh]);
   return { system, queue, error: doc.state === "error" ? doc.error : undefined, notRead, refresh };
 }
 
