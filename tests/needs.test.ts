@@ -563,3 +563,41 @@ describe("part { id, inputs }: a part applied with the needs its arguments name"
     expect(agents("telegram")).toEqual({ type: "part", id: "agents", inputs: { channel: "telegram" } });
   });
 });
+
+describe("a need kept apart from another one (RFC 0078)", () => {
+  const two = (second: object = {}) => ({ needs: { mind: {}, "mind-second": { optional: true, apart: "mind", ...second } } });
+  const setup = (picked?: Record<string, string>) => ({ connected: ["claude", "codex"], owner: { mind: "claude" }, ...(picked ? { picked } : {}) });
+  it("optional: left out with no pick, whatever is connected; its candidates never hold the other's provider", () => {
+    const b = bind(two() as never, setup(), big);
+    expect(b.mind).toMatchObject({ provider: "claude", status: "bound" });
+    expect(b["mind-second"]).toMatchObject({ status: "skip", rule: 2 });
+    expect(b["mind-second"].candidates).toContain("codex");
+    expect(b["mind-second"].candidates).not.toContain("claude");
+    expect(bindingIds(b)).toEqual({ mind: "claude" });
+    // Without `apart`, the same need is bound by itself: the defect.
+    expect(bind({ needs: { mind: {}, "mind-second": { optional: true } } } as never, setup(), big)["mind-second"].status).not.toBe("skip");
+  });
+  it("picked: bound to the pick; the other's provider cannot be picked; the candidates follow the first need", () => {
+    expect(bind(two() as never, setup({ "mind-second": "codex" }), big)["mind-second"]).toMatchObject({ provider: "codex", status: "bound", rule: 0 });
+    expect(bind(two() as never, setup({ "mind-second": "claude" }), big)["mind-second"]).toMatchObject({ status: "skip" });
+    const swapped = bind(two() as never, setup({ mind: "codex" }), big);
+    expect(swapped.mind.provider).toBe("codex");
+    expect(swapped["mind-second"].candidates).toContain("claude");
+    expect(swapped["mind-second"].candidates).not.toContain("codex");
+    expect(bind(two() as never, setup({ "mind-second": "none" }), big)["mind-second"]).toMatchObject({ status: "skip", rule: 0 });
+  });
+  it("not optional: decided by the rules among the others", () => {
+    const b = bind({ needs: { mind: {}, "mind-second": { apart: "mind" } } } as never, setup(), big);
+    expect(b["mind-second"].provider).toBeDefined();
+    expect(b["mind-second"].provider).not.toBe(b.mind.provider);
+  });
+  it("lint: another need of the chart, of the same kind, kept apart from none", () => {
+    const c = (needs: unknown) => { const x = brief(); x.needs = { ...x.needs, ...(needs as object) }; return x; };
+    expect(errors(c({ "mind-second": { optional: true, apart: "mind" } }))).not.toContain("chart.need-apart");
+    expect(errors(c({ "mind-second": { optional: true, apart: "mind-second" } }))).toContain("chart.need-apart");
+    expect(errors(c({ "mind-second": { optional: true, apart: "nope" } }))).toContain("chart.need-apart");
+    expect(errors(c({ "mind-second": { optional: true, apart: "channel" } }))).toContain("chart.need-apart");
+    expect(errors(c({ "mind-second": { optional: true, apart: "mind" }, "mind-third": { optional: true, apart: "mind-second" } }))).toContain("chart.need-apart");
+    expect(errors(c({ "mind-second": { optional: true }, "mind-third": { apart: "mind-second" } }))).toContain("chart.need-apart");
+  });
+});

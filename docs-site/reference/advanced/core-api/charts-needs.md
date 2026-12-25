@@ -43,7 +43,7 @@ const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/
 ### `NEED_KEYS` <Badge type="info" text="const" />
 
 ```ts
-const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "tier", "features", "prefer", "default", "reuse", "optional", "sites", "from"] as const
+const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "tier", "features", "prefer", "default", "reuse", "optional", "apart", …
 ```
 
 ### `MIND_TIERS` <Badge type="info" text="const" />
@@ -149,6 +149,8 @@ interface Need {
   /** A candidate bound with no question when the owner has no default of the kind (rule 4b of `bind`, RFC 0005 §1). */
   default?: string;
   reuse?: "owner" | "ask";
+  /** Another need of the chart, of the same kind: this one never goes with the provider that one goes with (RFC 0078). */
+  apart?: string;
   optional?: boolean;
   /** A browser only: the sites where the agent must be signed in (host names, one sign-in step each). */
   sites?: string[];

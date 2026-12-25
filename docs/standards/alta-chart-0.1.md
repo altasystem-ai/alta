@@ -543,6 +543,7 @@ Need {
   default?: "<provider id>"         a candidate bound with no question when the owner has no default of the kind
   reuse?: "ask"                     ask each time, even when the owner has a default ("owner" is the default)
   optional?: true                   the chart works without it; it asks for no connection by itself (rule 2 below)
+  apart?: "<need id>"               another need of the chart, of the same kind: never the provider that one goes with
   sites?: string[]                  a browser only: the sites where the agent must be signed in (host names)
   from?: "$<value>"                 a choice value of the chart asks it (below); then only why and features
 }
@@ -858,6 +859,11 @@ first rule that applies:
    (`none`) first and recommended, then its candidates. The owner who ticks it picks a provider (rule 0), whose
    connection then comes like any pick's. An optional need always offers `none`; picked, the release keeps
    `bindings.<need>: "none"` and the need is left out whatever is connected (rule 0).
+   **A need kept apart** (`apart: "<need id>"`, RFC 0078) is decided after the need it names, and the provider that
+   one goes with is not one of its candidates: a second mind is never the first one's provider, neither bound nor
+   offered. An optional need kept apart is a second provider, so more data sent: it is bound only by the owner's pick
+   (rule 0). With no pick it is left out, unticked, whatever is connected ("Not used until a provider other than the
+   one of mind is chosen."), and its need step still offers its candidates.
 3. **One candidate** (pinned): bound when connected, else a connection step. An opt-in provider that is not the
    owner's default is asked instead (`choose`).
 4. **The owner's choice**: the owner's default of that kind is a candidate (and the need does not say `reuse: "ask"`):
@@ -2924,6 +2930,7 @@ object accepts.
 | `chart.need-from` | a need asked by a value (`from`) that names no choice value, an answer that is neither `none` nor a provider of the kind with its `features`, a kind other than channel, speech, transcription and embeddings, or a key that `from` excludes (section 4a) |
 | `chart.need-instead` | (warning) a value that picks a provider: declare a need |
 | `chart.need-default` | (warning) `reuse: "owner"` or `optional: false`, the defaults |
+| `chart.need-apart` | a need's `apart` that names no other need of the chart, a need of another kind, a need itself kept apart, or an optional need while this one is not |
 | `chart.need-default-provider` | a need's `default` that is not one of its candidates (its kind, inside `accept`), or `default` with `model` |
 | `chart.need-sites` | `sites` on a need that is not a browser; a site that is not a host name (scheme, port, path, address, wildcard, upper case), more than 8, or one listed twice; (warning) a browser need with no `sites` |
 | `chart.value-kind` | unknown value kind, or `secret` |
