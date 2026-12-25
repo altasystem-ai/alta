@@ -12,7 +12,7 @@ const lotsDir = input.reads.lots, read = input.reads.extracted ?? {};
 
 const { kept, refused, unquoted, claimed } = await locked(home, () => {
   const records = new Map(sources(home).map(s => [s.id, s]));
-  // The voice of a recording the owner said is theirs: { "<source id>": { "owner": "<voice as written>" } }.
+  // The voice of a recording the owner said is theirs: { "<source id>": { "owner": "<voice as written>" }, "*": { "owner": ["<a name the owner gave their own voice, in every recording>"] } }.
   const voices = readJsonOr(join(home, "state/voices.json"), {});
   let kept = 0, unquoted = 0, claimed = 0;
   const refused = [];
@@ -45,7 +45,8 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
       record.chars = text.length;
       writeText(join(home, record.text), markdown({ title: record.title, type: "source", source: "photo", date: first.date ?? record.created, id: record.id }, `# ${record.title}\n\n${text}`));
     }
-    const turns = turnsOf(readFileSync(join(home, record.text), "utf8"), typeof voices[id]?.owner === "string" ? voices[id].owner : undefined);
+    // Whose words a text is: the voice the owner named in a recording; a photo of a page, or a note the import was told the owner wrote.
+    const turns = turnsOf(readFileSync(join(home, record.text), "utf8"), { ownerVoice: [voices[id]?.owner, ...(Array.isArray(voices["*"]?.owner) ? voices["*"].owner : [])], author: record.kind === "photo" ? "owner" : record.author });
     const date = parts.map(p => p.s.date).find(Boolean);
     // A day the source itself states is better than the day its file changed.
     if (date && record.dated === "file") { record.said = date; }

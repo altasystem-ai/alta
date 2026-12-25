@@ -96,16 +96,19 @@ describe("the origin of a fact: what a reading claims is checked against the sou
       { text: "The owner prefers short texts.", kind: "preference", speaker: "owner", basis: "interpreted" },
       { text: "An agreement that was never said.", kind: "idea", speaker: "assistant", basis: "interpreted", accepts: { quote: "ok great" } },
     ], reader);
-    expect(c.map((x: any) => [x.speaker, x.basis, x.at ?? "", !!x.accepts])).toEqual([["owner", "stated", "1", false], ["assistant", "interpreted", "", false], ["assistant", "interpreted", "2", true], ["owner", "interpreted", "", false], ["assistant", "interpreted", "", false]]);
+    expect(c.map((x: any) => [x.speaker, x.basis, x.at ?? "", !!x.accepts])).toEqual([["owner", "stated", "1", false], ["assistant", "interpreted", "", false], ["assistant", "stated", "2", true], ["assistant", "interpreted", "", false], ["assistant", "interpreted", "", false]]);
     expect(c[2].accepts).toEqual({ quote: "Yes, do that for the newsletter", at: "3" });
     expect(c.every((x: any) => /^[0-9a-f]{16}$/.test(x.id) && x.review === "none" && x.reader === reader)).toBe(true);
     // A recording: a voice is unknown, alone or not, until the memory was told which one is the owner.
     const rec = "# A walk\n\nA recording of 2024-06-01, 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: I will call the bank on Monday.\n[00:05] Speaker 2: Good idea.\n[00:09] Speaker 2: I would wait.";
     const said = [{ text: "A call to the bank on Monday.", kind: "commitment", speaker: "owner", basis: "stated", quote: "I will call the bank on Monday" }, { text: "Waiting is advised.", kind: "idea", speaker: "person", person: "Claire", basis: "stated", quote: "Good idea … I would wait" }];
-    expect(keptClaims("note-1", turnsOf(rec), said, reader).map((x: any) => [x.speaker, x.basis, x.voice, x.at])).toEqual([["unknown", "interpreted", "Speaker 1", "00:00"], ["person", "stated", "Speaker 2", "00:05"]]);
-    expect(keptClaims("note-1", turnsOf(rec, "Speaker 1"), said, reader).map((x: any) => [x.speaker, x.basis])).toEqual([["owner", "stated"], ["person", "stated"]]);
-    // A note the owner wrote is one turn of the owner.
-    expect(keptClaims("note-2", turnsOf("I stop coffee in March."), [{ text: "No more coffee from March.", kind: "decision", speaker: "owner", basis: "stated", quote: "I stop coffee in March" }], reader)[0]).toMatchObject({ speaker: "owner", basis: "stated", kind: "decision" });
+    expect(keptClaims("note-1", turnsOf(rec), said, reader).map((x: any) => [x.speaker, x.basis, x.voice, x.at])).toEqual([["unknown", "stated", "Speaker 1", "00:00"], ["person", "stated", "Speaker 2", "00:05"]]);
+    expect(keptClaims("note-1", turnsOf(rec, { ownerVoice: [undefined, "Speaker 1"] }), said, reader).map((x: any) => [x.speaker, x.basis])).toEqual([["owner", "stated"], ["person", "stated"]]);
+    // The turn decides: a reader that names the owner's voice as another person is corrected.
+    expect(keptClaims("note-1", turnsOf(rec, { ownerVoice: "Speaker 2" }), said, reader).map((x: any) => [x.speaker, x.basis])).toEqual([["unknown", "stated"], ["owner", "stated"]]);
+    // A note is the owner's turn only when the memory was told the owner wrote it: an AI may have written a text.
+    expect(keptClaims("note-2", turnsOf("I stop coffee in March."), [{ text: "No more coffee from March.", kind: "decision", speaker: "owner", basis: "stated", quote: "I stop coffee in March" }], reader)[0]).toMatchObject({ speaker: "unknown", basis: "stated" });
+    expect(keptClaims("note-2", turnsOf("I stop coffee in March.", { author: "owner" }), [{ text: "No more coffee from March.", kind: "decision", speaker: "owner", basis: "stated", quote: "I stop coffee in March" }], reader)[0]).toMatchObject({ speaker: "owner", basis: "stated", kind: "decision" });
   });
 });
 
@@ -512,7 +515,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(r.code, r.last + r.err).toBe(0);
     expect(r.note).toBe("2 pages, 1 syntheses written");
     const page = readFileSync(join(memory, "wiki/ideas/back-pain.md"), "utf8");
-    expect(page).toMatch(/^---\ntitle: "Back pain"\ntype: "idea"\nfirst: "2022-11-09"\nlast: "2023-08-16"\nmoments: 3\n---\n\n# Back pain\n\nThe pain in the back, and how it stopped\.\n\n## Today\n\nThe pain stopped\.\n\n## How it changed\n/);
+    expect(page).toMatch(/^---\ntitle: "Back pain"\ntype: "idea"\nfirst: "2022-11-09"\nlast: "2023-08-16"\nmoments: 3\n---\n\n# Back pain\n\nThe pain in the back, and how it stopped\.\n\n## Today\n\n\*Written by an AI from the path below\. Only the quotes of the path are words that were said\.\*\n\nThe pain stopped\.\n\n## How it changed\n/);
     expect(page).toContain("### 2022-11-09\n\nHold on through the day.\n\n[Photo of a note, ");
     expect(page).toContain("**What changes.** The pain is gone for the first time.");
     expect(page).toMatch(/\[Note, 2023-08-14\]\(\.\.\/\.\.\/raw\/note\/2023\/note-[0-9a-f]{10}\.md\)/);
@@ -540,7 +543,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
 
     put(join(work, "agent/syn/back-pain/synthesis.json"), { today: "", changes: [] });
     expect(play("import-sources", "publish.mjs", "publish", { writes: ["published"], reads: { pages, synthesis: { "back-pain": join(work, "agent/syn/back-pain") } } }).note).toBe("2 pages, 0 syntheses written, 1 refused");
-    expect(readFileSync(join(memory, "wiki/ideas/back-pain.md"), "utf8")).toContain("## Today\n\nThe pain stopped.");
+    expect(readFileSync(join(memory, "wiki/ideas/back-pain.md"), "utf8")).toContain("## Today\n\n*Written by an AI from the path below. Only the quotes of the path are words that were said.*\n\nThe pain stopped.");
   });
 
   it("the page of the memory: its script is one a browser reads (no name declared twice, no cut line)", () => {

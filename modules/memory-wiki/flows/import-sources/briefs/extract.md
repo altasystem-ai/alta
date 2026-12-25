@@ -38,12 +38,12 @@ the owner said:
 
 - `text`: one claim, one sentence, in the language of the source.
 - `kind`: `decision`, `commitment`, `preference`, `belief`, `fact`, `event` or `idea`.
-- `speaker`: who says it. `owner`: the owner's own words (a turn marked **Me:** of a conversation, a note the owner
-  wrote). `assistant`: an AI's words (a turn of ChatGPT or Claude, a summary made by a machine, a text visibly written
-  by an AI). `person`: another person whose name the source gives; add `person` with that name as heard. `unknown`:
-  anyone else. **In a recording the voices are "Speaker 1", "Speaker 2"…, or one voice with no name: a voice is never
-  the owner by guess**, not even when it is alone or says "I"; it is `unknown`, unless `owner-notes.md` says which
-  voice of this recording is the owner.
+- `speaker`: who says it. `owner`: the owner's own words (a turn marked **Me:** of a conversation). `assistant`: an
+  AI's words (a turn of ChatGPT or Claude, a summary made by a machine, a text visibly written by an AI). `person`:
+  another person whose name the source gives (a voice of a recording that carries a name); add `person` with that
+  name as written. `unknown`: anyone else: a voice "Speaker 1", "Speaker 2"…, one voice with no name, a note that does
+  not say who wrote it. **A voice or a note is never the owner by guess**, not even when it is alone or says "I":
+  the script knows which voices and notes the owner said are theirs, and sets it.
 - `basis`: `stated` when the speaker says it in these words, with `quote`; `interpreted` when it is what is understood
   from the source, a summary, a deduction, or what the owner seems to think. In doubt: `interpreted`.
 - `quote`: required for `stated`: the exact words, copied from one turn of that speaker, 40 words at most.
