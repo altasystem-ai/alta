@@ -16,6 +16,8 @@ description: Keeping the sending address healthy, so that the emails reach the i
   site.
 - **Stops**: a reply with "stop" (or "unsubscribe", "désinscrire", "ne plus me contacter") ends every email to that
   address; the List-Unsubscribe header points to the same mailbox.
+- **Follow-ups wait for the replies**: none leaves while the replies of the last day are not read (the flow `replies`
+  off, Google not connected, or connected to another address than the sender's). Say it in the week's part.
 - **The law**: in the EU, writing to a company's published address about an offer that fits its activity is the
   usual ground (legitimate interest), with the sender named, a postal address and a way to stop in every email. The
   owner decides where to write; the flow keeps who was written to and who asked to stop.

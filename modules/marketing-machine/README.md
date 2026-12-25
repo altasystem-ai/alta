@@ -43,7 +43,9 @@ The ids `team-lead` publishes, which `tests/marketing-machine.test.ts` keeps:
 - **Threads**: it answers `role:lead`, with the tasks `article`, `page-fix` and `ad` (a plain question is an ask), and
   may open an ask with `role:lead`.
 - **Events**: `chart.marketing-machine.report.ready` (facts `week`, `file`), `audit.ready`, `article.drafted`,
-  `article.published`, `fixes.applied`, `site.published`, `ads.review-ready`, `ad.drafted`, `visibility.ready`.
+  `article.published` and `fixes.applied` (fact `to`: `synced` when the work was sent to the synced branch, `branch` when
+  it waits on a branch of the folder; never said when nothing was written), `site.published`, `ads.review-ready`,
+  `ad.drafted`, `visibility.ready`.
 
 ## Every write and every spend is a step
 
@@ -52,8 +54,8 @@ that reads Meta's ads MCP server, with read tools only (`risk.mcp-online`), answ
 never reach a tool that acts outside. What reaches outside is a script step of a flow, after a step the owner answers: the fixes and the
 articles the owner keeps are written on a branch of the site's git folder (a worktree of its own, the owner's checkout
 untouched); an ad is created paused and put online only when the owner keeps it, and only when what is left under the
-ad account's spending limit holds the most it may spend. The keys (Meta, Lovable, the AI assistants' APIs) are secrets
-of the flows' services, typed in the app, never in a file of the chart.
+ad account's spending limit holds the most it may spend, and the ads online together stay under the monthly budget. The
+keys (Meta, Lovable, the AI assistants' APIs) are secrets of the flows' services, typed in the app, never in a file of the chart.
 
 ## A site built with Lovable
 
@@ -63,9 +65,11 @@ synced branch and the Lovable project's id. With the branch named:
 
 1. `blog-daily` and `seo-audit` start their branch from the synced branch as the remote has it now, commit the kept
    work, and push it to that branch with the owner's own git credentials, never by force: a branch that moved in the
-   meantime refuses the push, the step fails and the commit stays on its local branch. Lovable shows the change.
+   meantime refuses the push, the step fails and the commit stays on its local branch
+   (the step taken up again starts from the branch as it is then, on a new local branch). Lovable shows the change.
 2. The site online does not change on a push. With the switch `lovable` on, `site-publish` starts on
-   `article.published` or `fixes.applied`, asks the owner (one item, "publish"), and only when it is kept calls
+   `article.published` or `fixes.applied` once the work was sent to the synced branch, asks the owner
+   (one item, "publish"), and only when it is kept calls
    `POST https://api.lovable.dev/v1/projects/<id>/publish` with a workspace API key (`LOVABLE_API_KEY`, Business
    plan), then follows the deployment until it ends.
 

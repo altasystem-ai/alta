@@ -2,7 +2,7 @@
   "$comment": "The social media member of a space: one agent, Sacha, that publishes the videos the owner keeps on the accounts the owner keeps, each from the Android phone that holds it, through the engine's guards (RFC 0036): the apps of the step, a budget of acts, the captions the owner read, and the video put on the phone by the engine. Figures are read through the networks' APIs where they exist (read only), else on the phone's statistics screens with no text typed; the watch reads public sources only.",
   "schema": "alta.chart/0.1",
   "id": "social-media",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "kind": "agent",
   "title": {
     "en": "Social media",
