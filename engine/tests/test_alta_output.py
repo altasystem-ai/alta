@@ -56,6 +56,18 @@ class Rules(unittest.TestCase):
         self.assertEqual([s["title"] for s in editions["morning"]["sections"]], ["Today (fr)", "News (fr)", "To do (fr)"])
         self.assertEqual(editions["evening"]["renderings"], ["message"])
 
+    def test_shown(self):
+        out = {**OUTPUT, "sections": {**OUTPUT["sections"], "news": {**OUTPUT["sections"]["news"], "renderings": ["page"]}}}
+        e = O.resolve(out, {}, "fr")[0]["morning"]
+        kept = [(s, {"items": [{"text": s["id"], "time": "09:00"}], "say": f"say {s['id']}"}) for s in e["sections"]]
+        self.assertEqual([s["id"] for s, _ in O.shown(kept, "page")], ["agenda", "news", "todo"])
+        for made in (O.message_text(e, kept, "today"), O.speech_text(e, kept)):
+            self.assertIn("todo", made); self.assertNotIn("news", made)
+
+    def test_french_signs(self):
+        self.assertEqual(O.esc("Quoi ? « Oui » : 5 % à 09:00 :)"), "Quoi\u00a0? «\u00a0Oui\u00a0»\u00a0: 5\u00a0% à 09:00\u00a0:)")
+        self.assertEqual(O.esc("run :help"), "run :help")
+
     def test_pages(self):
         out = {**OUTPUT, "editions": {"morning": {"title": T("Morning"), "sections": ["agenda", {"id": "news", "page": T("Papers")}, {"id": "todo", "page": True}]}}}
         opened = lambda h: [s["page"] for s in O.resolve(out, h, "fr")[0]["morning"]["sections"]]  # noqa: E731
@@ -72,9 +84,9 @@ class Rules(unittest.TestCase):
         self.assertIn("<h1>M</h1>", say("c")[0][0]); self.assertEqual(len(say("a", "d")), 2); self.assertEqual(say("a", "d")[1][0], "")
 
     def test_bold(self):
-        kept = [({"id": "a", "type": "list", "title": "A"}, {"items": [{"text": "**Ann** : 2 ** 3 <i>", "note": "to **do**"}]})]
+        kept = [({"id": "a", "type": "list", "title": "A", "renderings": O.RENDERINGS}, {"items": [{"text": "**Ann** : 2 ** 3 <i>", "note": "to **do**"}]})]
         page = O.block_html(*kept[0])
-        self.assertIn("<b>Ann</b> : 2 ** 3 &lt;i&gt;", page); self.assertIn("to <b>do</b>", page)
+        self.assertIn("<b>Ann</b>\u00a0: 2 ** 3 &lt;i&gt;", page); self.assertIn("to <b>do</b>", page)
         e = {"title": "M", "language": "en"}
         self.assertIn("- *Ann* : 2 ** 3 <i> (to *do*)", O.message_text(e, kept, "today")); self.assertIn("Ann : 2 ** 3", O.speech_text(e, kept)); self.assertNotIn("**Ann", O.speech_text(e, kept))
 

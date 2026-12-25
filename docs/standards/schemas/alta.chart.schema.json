@@ -744,6 +744,19 @@
                 "minimum": 20,
                 "maximum": 6000,
                 "description": "The most characters (default 1200), for `text` and `callout`."
+              },
+              "renderings": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "page",
+                    "message",
+                    "speech"
+                  ]
+                },
+                "minItems": 1,
+                "uniqueItems": true,
+                "description": "Where it is shown (absent: everywhere): sources on the page and not said aloud, `[\"page\", \"message\"]`."
               }
             },
             "required": [

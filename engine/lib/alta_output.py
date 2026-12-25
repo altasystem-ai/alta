@@ -204,7 +204,7 @@ def resolve(output, head, language="en"):
             seen.add(sid)
             sections.append({"id": sid, "type": d["type"], "title": title, "max": s.get("max", most_items) if d["type"] in ITEM else None,
                              "maxChars": d.get("maxChars", MAX_CHARS), "ask": words(d.get("ask"), "en"), "script": d.get("script"),
-                             "custom": bool(d.get("custom")), "page": top})
+                             "custom": bool(d.get("custom")), "page": top, "renderings": d.get("renderings") or list(output["renderings"])})
         missing = [r for r in base.get("required", []) if r not in seen]
         for r in missing:
             say(f"{r} cannot be left out of this edition", None, "sections")
@@ -347,8 +347,17 @@ def fill(edition, doc, folder, as_is=False):
 
 
 # ------------------------------------------------------------------ the renderings
+# French puts a space before these signs and inside its quotes: it never ends a line, so that no line starts with a sign.
+BEFORE, AFTER = re.compile(r" (?=[:;!?»%€](?:\W|$))"), re.compile(r"(?<=«) ")
+
+
 def esc(t):
-    return html.escape(str(t))
+    return html.escape(AFTER.sub("\u00a0", BEFORE.sub("\u00a0", str(t))))
+
+
+def shown(kept, rendering):
+    """The sections that go in a rendering."""
+    return [(s, d) for s, d in kept if rendering in s["renderings"]]
 
 
 BOLD = re.compile(r"\*\*(\S(?:[^*\n]*\S)?)\*\*")
@@ -445,7 +454,7 @@ def missing_end(text):
 
 def message_text(edition, kept, date):
     lines, colon = [f"*{edition['title']}*, {date}"], " :" if edition["language"] == "fr" else ":"
-    for s, d in kept:
+    for s, d in shown(kept, "message"):
         d = plain(d, r"*\1*")
         lines += ["", f"*{s['title']}*"]
         if s["type"] not in ITEM:
@@ -463,7 +472,7 @@ def speech_text(edition, kept):
         t = t.strip()
         return t if t[-1:] in ".!?…" else t + "."
     lines = [sentence(edition["title"])]
-    for s, d in kept:
+    for s, d in shown(kept, "speech"):
         d = plain(d)
         if d.get("say", "").strip():
             lines.append(d["say"].strip()); continue
@@ -522,6 +531,7 @@ def lay_out(output, edition, kept, date, theme, base, as_is=False):
     the last item of the first section that may lose one, in the chart's order (`cut`), then the owner's own sections; a
     section never loses its last item."""
     program, source, pdf = browser(), base + ".html", base + ".pdf"
+    kept = shown(kept, "page")
     data = {s["id"]: d for s, d in kept}
     order = [i for i in list(output.get("cut") or []) + [s["id"] for s, _ in kept if s["custom"]] if i in data]
     gone, notes = {}, []
