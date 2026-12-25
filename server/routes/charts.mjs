@@ -101,6 +101,7 @@ const FILE_TYPES = { ".png": "image/png", ".webp": "image/webp", ".opus": "audio
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release, releaseScope } from "../lib/charts.mjs";
 import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, pin, removalPlan, rollback, rollbackPlan, template, unpin, requiredLeft, update, updateDriven, updateDueCharts, updatesLeft, updatePlan, valuesNow } from "../lib/releases.mjs";
+import { readCatalogAlone } from "../lib/catalog-update.mjs";
 import { addPlugin } from "../lib/plugin-add.mjs";
 import { freshen, servesPlan } from "../game.mjs";
 import { valueIdeas } from "../charts/value-ideas.mjs";
@@ -154,21 +155,41 @@ async function driveUpdate(id, space, rewrite) {
   changed();
 }
 
+let round = null, roundAgain = false;
 /**
- * Automatic updates of the installed charts (releases.mjs updateDueCharts): with the install capability, a while after
- * the start and then every six hours. A chart whose updates are off is pinned, and left as it is.
+ * One round of the automatic updates of the installed charts (releases.mjs updateDueCharts). One at a time: asked while
+ * one runs, another follows it.
+ */
+export function updateCharts() {
+  if (round) { roundAgain = true; return round; }
+  round = (async () => {
+    do {
+      roundAgain = false;
+      try {
+        // An update the server had not finished when it stopped goes on: the owner agreed to it.
+        for (const u of updatesLeft()) if (!isDriven(u.id, u.space)) await driveUpdate(u.id, u.space, u.rewrite);
+        const rows = await updateDueCharts(describeHost(), { drivable: servesPlan });
+        for (const r of rows) console.log(`chart ${r.id}: ${r.ok ? `updated ${r.from} → ${r.to}` : `not updated to ${r.to} (${r.error})`}`);
+        if (rows.some(r => r.ok)) changed();
+        // The new revision asks nothing new: its steps run with the owner's earlier yes (charts/auto-drive.mjs).
+        for (const r of rows.filter(x => x.ok)) await driveUpdate(r.id, r.space, r.rewrite);
+      } catch (e) { console.error(`chart updates: ${e.message}`); }
+    } while (roundAgain);
+  })().finally(() => { round = null; });
+  return round;
+}
+
+/**
+ * Automatic updates of the installed charts: with the install capability, a while after the start and then every six
+ * hours. The catalog is read first (lib/catalog-update.mjs readCatalogAlone), so a version just published comes without
+ * a new version of the app. A chart whose updates are off is pinned, and left as it is.
  */
 export function startChartUpdates({ every = 6 * 60 * 60 * 1000, first = Number(process.env.ALTA_CHART_UPDATES_AFTER_MS) || 30_000 } = {}) {
   const run = async () => {
-    try {
-      // An update the server had not finished when it stopped goes on: the owner agreed to it.
-      for (const u of updatesLeft()) if (!isDriven(u.id, u.space)) await driveUpdate(u.id, u.space, u.rewrite);
-      const rows = await updateDueCharts(describeHost(), { drivable: servesPlan });
-      for (const r of rows) console.log(`chart ${r.id}: ${r.ok ? `updated ${r.from} → ${r.to}` : `not updated to ${r.to} (${r.error})`}`);
-      if (rows.some(r => r.ok)) changed();
-      // The new revision asks nothing new: its steps run with the owner's earlier yes (charts/auto-drive.mjs).
-      for (const r of rows.filter(x => x.ok)) await driveUpdate(r.id, r.space, r.rewrite);
-    } catch (e) { console.error(`chart updates: ${e.message}`); }
+    const end = await readCatalogAlone();
+    if (end?.state === "failed") console.error(`catalog: not read (${end.error}), read again at the next round`);
+    else if (end?.pulled) console.log(`catalog: ${end.pulled} chart(s) brought in`);
+    await updateCharts();
   };
   setTimeout(run, first).unref();
   setInterval(run, every).unref();

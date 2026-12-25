@@ -227,9 +227,10 @@ the machine's own server use too. A remote GET:
 - `If-None-Match` with the stored ETag;
 - the only identifying header is `User-Agent: alta-cli/<version>`; nothing about the person or the machine.
 
-These requests carry no telemetry: no install counts, no update check. (The usage telemetry of Alta is separate, and off
-until you turn it on.) A machine talks to a repository only when its owner types
-`alta repo update` or `alta pull`, or presses "Update the catalog" in the page of the machine (section 9a).
+These requests carry no telemetry: no install counts, and nothing that says which charts are installed (the server
+brings in every chart of the list, never the installed ones alone). (The usage telemetry of Alta is separate, and off
+until you turn it on.) A machine talks to a repository when its owner types `alta repo update` or `alta pull`, when they
+press "Update the catalog" in the page of the machine, and when its server reads the catalog by itself (section 9a).
 
 ## 9. Pull
 
@@ -253,7 +254,7 @@ Any failure leaves nothing behind.
 
 An owner without the `alta` command updates the catalog from the Charts page of the machine. The server carries the
 command (`tools/cli/bin/alta.mjs`; the Mac app runs its build, `tools/cli/dist/alta.js`) and runs it on the owner's
-press only, with a constant argv ([`server/lib/catalog-update.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/catalog-update.mjs)):
+press, with a constant argv ([`server/lib/catalog-update.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/catalog-update.mjs)):
 
 1. `alta repo update`: each repository's index, its signature checked (section 6);
 2. `alta pull <id>@<version> --repo <name>` for each chart of the cached indexes whose newest installable version is
@@ -263,7 +264,15 @@ press only, with a constant argv ([`server/lib/catalog-update.mjs`](https://gith
 how many charts are not pulled yet, the folders it writes) and the progress of an update (`state`: `idle`, `running`,
 `done`, `failed`). `POST /api/market/update` starts one (capability `install`; 409 while one runs). It writes only the
 files of section 7 (`~/.cache/alta/repos/`, `~/.local/share/alta/charts/<repo>/`) and installs nothing: a chart pulled
-is added from the catalog with its own agreement, like any other.
+is added from the catalog with its own agreement, like any other. The charts already installed then take their new
+version, by the rules of the automatic updates ([alta-chart-0.1](alta-chart-0.1) §14).
+
+**The server's own reading.** A server started with the `install` capability does the same by itself before each round
+of the automatic updates (a while after it starts, then every six hours), so that a chart's new version reaches the
+machine without a new version of the app. It reads one repository after the other (`alta repo update <name>`), and only
+the ones whose index is signed: a repository added with `--insecure-unsigned` is read when the owner asks. A repository
+that does not answer is read again at the next round, and nothing is shown as failed. `ALTA_UPDATES=off` in the server's
+environment turns it off, with the app's own check. A demo server never reads one.
 
 ## 10. A charts repository
 
