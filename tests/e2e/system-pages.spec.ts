@@ -319,3 +319,25 @@ test("the page of a chart says what is left to do on it, and resumes it", async 
   await expect(page.locator("#charts .charts-detail alta-chart-detail")).toBeVisible();
   await expect(page.locator("#charts .system-todo")).toHaveCount(0);
 });
+
+test("the switch of a chart's automatic updates: what the newer version waits for follows it", async ({ page }) => {
+  let pinned = true;
+  await page.route("**/api/system", async route => {
+    const doc = await (await route.fetch()).json();
+    for (const r of doc.releases) if (r.chart === "google") { if (pinned) r.pinned = true; else delete r.pinned; }
+    await route.fulfill({ json: doc });
+  });
+  await page.route("**/api/charts", async route => {
+    const list = await (await route.fetch()).json();
+    for (const c of list.charts) if (c.id === "google") Object.assign(c, { installed: "0.0.1", update: pinned ? "pinned" : "due" });
+    await route.fulfill({ json: list });
+  });
+  await page.route("**/api/charts/unpin", route => { pinned = false; return route.fulfill({ json: { ok: true, chart: "google", version: "0.0.1", pinned: false } }); });
+  await open(page, "#charts/google");
+  const newer = page.locator("#charts alta-chart-detail [data-update]");
+  await expect(newer).toHaveAttribute("data-update", "pinned");
+  await expect(page.locator("#charts alta-chart-detail").getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await page.locator("#charts alta-chart-detail").getByRole("switch").click();
+  await expect(newer).toHaveAttribute("data-update", "due");
+  await expect(newer.getByRole("button")).toBeVisible();
+});

@@ -348,8 +348,9 @@ export function catalog(host, space, demo) {
       ...(here ? { installed: here.version, ...(here.removing ? { removing: true } : {}) } : {}),
       // A newer version in the catalog than the one installed here (RFC 0031 §7): `pinned` while its automatic updates
       // are off, `asks` when it asks for more than the owner agreed to (it waits for their update), `due` until the next
-      // automatic update takes it.
-      ...(r && have[id] && !off && SV.isVersion(c.version) && SV.isVersion(r.version) && SV.compare(r.version, c.version) < 0 ? { update: r.pinned ? "pinned" : !demo && widerThan(r, c).length ? "asks" : "due" } : {}),
+      // automatic update takes it. A version this machine cannot take is not announced: a tool of other charts comes
+      // with them, and no update of it alone would ever run.
+      ...(r && have[id] && !off && P.installability(c, host).ok && SV.isVersion(c.version) && SV.isVersion(r.version) && SV.compare(r.version, c.version) < 0 ? { update: r.pinned ? "pinned" : !demo && widerThan(r, c).length ? "asks" : "due" } : {}),
       ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
