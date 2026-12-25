@@ -113,15 +113,15 @@ describe("the server installs a chart", () => {
     expect(rm.body).toMatchObject({ quest: "core.teaser-editor.remove", steps: 2, removing: false });
     const removing = () => JSON.parse(readFileSync(rel, "utf8")).removing;
     g = await (await fetch(`${base}/api/game?quest=core.teaser-editor.remove`, { headers: H })).json();
-    expect(quest(g, "core.teaser-editor.remove").steps.map((s: any) => s.id)).toEqual(["undo-watch", "undo-agent"]);
-    const planned = await post("/api/runs/plan", { quest: "core.teaser-editor.remove", step: "undo-watch", values: {} });
+    expect(quest(g, "core.teaser-editor.remove").steps.map((s: any) => s.id)).toEqual(["undo-auto-watch", "undo-agent-editor"]);
+    const planned = await post("/api/runs/plan", { quest: "core.teaser-editor.remove", step: "undo-auto-watch", values: {} });
     expect(planned.status, JSON.stringify(planned.body)).toBe(200);
     expect((await post("/api/runs/run", { planId: planned.body.planId, agree: false })).status).toBe(400);
     expect(removing()).toBeUndefined();
     g = await game();
     expect(quest(g, "core.teaser-editor.remove")).toBeUndefined();
     // Agreeing to its first step begins the removal.
-    expect((await runStep("core.teaser-editor.remove", "undo-watch")).state).toBe("ok");
+    expect((await runStep("core.teaser-editor.remove", "undo-auto-watch")).state).toBe("ok");
     expect(removing()).toBe(true);
     g = await game();
     expect(quest(g, "core.teaser-editor.remove").steps.map((s: any) => s.id)).toEqual(["undo-auto-watch", "undo-agent-editor"]);

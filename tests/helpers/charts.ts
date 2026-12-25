@@ -40,7 +40,7 @@ export function writeShape(dir: string, c: any, spaces?: number): any {
     const need = (x: unknown, k: string) => (typeof x === "string" && x !== `need:${k}` ? { [k === "mind" ? "model" : k]: x.replace("need:", "").replace(/^mind/, "model") } : {});
     agents[a.id] = { instructions: at, ...(a.name ? { displayName: a.name } : {}), ...(a.summary ? { description: a.summary } : {}), ...(core.length ? { tools: core } : {}),
       ...(allow.includes("fs.read") ? {} : { deny: ["fs.read"] }), ...need(a.model, "mind"), ...need(a.channel, "channel"), ...(a.plugins || c.skills ? { plugins: [...(a.plugins ?? []), ...new Set((c.skills ?? []).filter((s: any) => !s.plugin && a.skills?.includes(s.slug)).map(inside))] } : {}) };
-    engineAgents[a.id] = { ...(beside.length ? { files: beside } : {}), ...(more.length ? { tools: more } : {}), ...(a.permissions?.exec ? { exec: a.permissions.exec } : {}), ...without(a, "id", "name", "summary", "files", "model", "channel", "permissions", "plugins", "skills") };
+    engineAgents[a.id] = { ...(beside.length ? { files: beside.map((f: any) => f.beside ?? f) } : {}), ...(more.length ? { tools: more } : {}), ...(a.permissions?.exec ? { exec: a.permissions.exec } : {}), ...without(a, "id", "name", "summary", "files", "model", "channel", "permissions", "plugins", "skills") };
   }
   for (const [k, v] of Object.entries<any>(c.values ?? {})) {
     questions[k] = { ask: v.label ?? k, type: TYPES.includes(v.kind) ? v.kind : "text", ...without({ hint: v.hint, default: v.default ?? v.choices?.find((x: any) => x.recommended)?.id }), ...(v.required === false ? { optional: true } : {}),

@@ -16,20 +16,20 @@ alta lint my-agent
 alta template my-agent
 ```
 
-`alta lint` finit par `1 checked, 0 errors, 1 warning`, et `alta template` affiche le plan d'installation. Rien n'est installé.
+`alta lint` finit par `1 checked, 0 errors, 0 warnings`, et `alta template` affiche le plan d'installation. Rien n'est installé.
 
 ## Fichiers et champs
 
 | Helm | Agent Chart | Différence |
 |---|---|---|
 | `Chart.yaml` | `chart.json` | du JSON, un seul fichier |
-| `values.yaml` + schéma | `values` | typées, demandées à l'installation, jamais un secret |
-| templates | aucun | les valeurs sont référencées par nom ; la logique vit dans la liste fermée des exécuteurs |
-| `dependencies` | `requires.charts` | une seule version installée à la fois |
-| hooks, Jobs | `parts` | chacune planifie, applique, vérifie ; sa carte de plan vient avant son lancement |
-| sondes readiness / liveness | `proofs.ready` / `proofs.alive` | en lecture seule ; quand une preuve `alive` échoue, une réparation de classe `safe` tourne et est signalée, toute autre est demandée |
+| `values.yaml` + schéma | `questions` | typées, demandées à l'installation, jamais un secret |
+| templates | aucun | une réponse s'utilise par le nom de sa question ; les étapes sont déduites par le moteur |
+| `dependencies` | `requires.charts`, dans l'extension du moteur | une seule version installée à la fois |
+| hooks, Jobs | les étapes déduites, et `parts` dans l'extension du moteur | chacune planifie, applique, vérifie ; sa carte de plan vient avant son lancement |
+| sondes readiness / liveness | les preuves déduites, et `checks` | en lecture seule ; quand une vérification échoue, une réparation de classe `safe` tourne et est signalée, toute autre est demandée |
 | les contrôleurs réconcilient | la boucle de garde | ne lance que des réparations d'une liste fermée de sortes ; `alta repairs policy ask` la fait demander avant chacune |
-| RBAC | `capabilities`, `permissions` | montrées avant l'installation ; une version qui demande plus redemande |
+| RBAC | `tools`, `deny` | montrés avant l'installation ; une version qui demande plus redemande |
 | requests / limits | `resources` | des demandes seulement |
 
 ## Commandes
@@ -38,7 +38,7 @@ alta template my-agent
 |---|---|---|
 | `helm create` | `alta chart new` | un squelette par sorte : agent, team, module, skill, content |
 | `helm lint` | `alta lint` | les mêmes règles que le moteur |
-| `helm package` | `alta package` | affiche l'empreinte qu'un chart publié épingle |
+| `helm package` | `alta package` | affiche l'empreinte à laquelle une version publiée est épinglée |
 | `helm template` | `alta template` | affiche le plan d'installation, pas des fichiers rendus |
 | `helm install` / `upgrade` / `uninstall` | `alta install` / `alta upgrade` / `alta uninstall` | affiche le plan ; `--yes` le lance |
 | `helm list` / `status` | `alta status` | chaque release, comme installée ou non, en marche ou non |
@@ -54,15 +54,15 @@ alta template my-agent
 
 ## Ce qui diffère
 
-- **Un changement est d'abord un plan.** `alta install`, `upgrade`, `rollback` et `uninstall` affichent le plan ; avec `--yes`, chaque partie tourne dans l'ordre.
-- **Une étape est faite quand la machine le prouve**, pas quand un programme se termine : chaque partie qui écrit a une preuve en lecture seule.
-- **Les secrets ne passent jamais par le chart.** Une valeur n'est jamais un secret ; une clé est tapée à sa propre étape et va au programme qui en a besoin.
-- **Rien dans un chart ne tourne comme du code.** Une partie nomme un exécuteur d'une liste fermée qui vit dans le moteur.
+- **Un changement est d'abord un plan.** `alta install`, `upgrade`, `rollback` et `uninstall` affichent le plan ; avec `--yes`, chaque étape tourne dans l'ordre.
+- **Une étape est faite quand la machine le prouve**, pas quand un programme se termine : chaque étape qui écrit a une preuve en lecture seule.
+- **Les secrets ne passent jamais par le chart.** Une question ne demande jamais un secret ; une clé est tapée à sa propre étape et va au programme qui en a besoin.
+- **Rien dans un chart ne tourne comme du code.** Une étape nomme un exécuteur d'une liste fermée qui vit dans le moteur.
 
 Helm est un projet de la Cloud Native Computing Foundation ; Alta OS n'y est pas affilié.
 
 <NextSteps :items="[
   { title: 'Démarrage rapide', text: 'Créer, vérifier et empaqueter un premier chart.', link: '/fr/start/quickstart', kind: 'tutorial' },
-  { title: 'Anatomie d’un chart', text: 'Chaque section, sur une page.', link: '/fr/charts/concepts/anatomy', kind: 'concept' },
+  { title: 'Anatomie d’un chart', text: 'Chaque champ, sur une page.', link: '/fr/charts/concepts/anatomy', kind: 'concept' },
   { title: 'En venant de Kubernetes', text: 'Tout le système dans les mots de Kubernetes, et où la comparaison s’arrête.', link: '/fr/start/kubernetes', kind: 'concept' },
 ]" />

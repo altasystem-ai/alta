@@ -46,7 +46,7 @@ describe("alta install --yes prints a step's notice", () => {
 
 describe("alta install --yes goes on without an optional sign-in", () => {
   it("the key of sales' mailbox: left out and said, nothing planned, the install ends well", async () => {
-    const sales = JSON.parse(readFileSync(join(ROOT, "modules/sales/chart.json"), "utf8"));
+    const sales = chartAt(join(ROOT, "modules/sales/chart.json"));
     const signin = (installPlan(sales, { runtime: "openclaw", space: "atelier-nord" }).install.steps as any[]).find(x => x.id === "signin-mailbox");
     expect(signin).toMatchObject({ optional: true, run: { do: "flow.secret" } });
     const { s, uid } = server(false, signin);

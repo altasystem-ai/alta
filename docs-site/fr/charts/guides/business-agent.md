@@ -31,7 +31,7 @@ Cet agent marche sur un Mac à puce Apple, macOS 14 ou plus récent, et sur Linu
 
 <template #code>
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/support -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/extensions/ai.altasystem.engine/support -->
 ```json [teaser-editor/chart.json]
 (tiré de l'exemple)
 ```
@@ -41,9 +41,9 @@ Cet agent marche sur un Mac à puce Apple, macOS 14 ou plus récent, et sur Linu
 
 <Step title="Déclarer l'agent et son automatisation" id="agent">
 
-`agents` déclare l'agent lui-même : son nom, les fichiers de son dossier (`agents/editor/`), son esprit (un besoin que le propriétaire lie) et les outils qu'il peut ou ne peut pas utiliser. `automations` déclare ce qui le réveille : ici, toutes les 15 minutes, un message tiré d'un fichier du chart.
+`agents` déclare l'agent lui-même : son nom, les fichiers de ses instructions (dans `agents/editor/`) et les outils qu'il peut utiliser. Il réfléchit avec le modèle que le propriétaire a choisi. `automations` déclare ce qui le réveille : ici, toutes les 15 minutes, un prompt tiré d'un fichier du chart.
 
-Rien n'est encore créé : ce sont des déclarations dont les parties se servent.
+Le moteur déduit le reste : l'étape qui crée l'agent, celle qui allume l'automatisation, la façon d'annuler chacune, et les vérifications qui prouvent qu'elles tiennent.
 
 <template #code>
 
@@ -60,20 +60,20 @@ Rien n'est encore créé : ce sont des déclarations dont les parties se servent
 </template>
 </Step>
 
-<Step title="Donner à chaque partie une annulation et une preuve" id="parts">
+<Step title="Dire quoi surveiller, et ce que seul Alta OS connaît" id="parts">
 
-`parts` liste les étapes du plan, chacune un exécuteur de la [liste fermée](/fr/reference/standards/executors) : créer l'agent, puis allumer l'automatisation. Chaque partie dit comment elle s'annule (`archive` déplace l'agent dans l'archive ; rien n'est supprimé) et les vérifications en lecture seule qui prouvent qu'elle tient.
+`checks` dit ce que le chart surveille une fois installé : ici, que l'automatisation a bien tourné, avec une heure de retard au plus. Voir [Preuves](/fr/charts/concepts/proofs).
 
-`proofs` dit quand le chart est installé, prêt et toujours en vie. Voir [Preuves](/fr/charts/concepts/proofs).
+Ce que seul Alta OS connaît va dans son extension, `ai.altasystem.engine` : ici, le `role` de l'agent, qu'une app peut montrer.
 
 <template #code>
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/parts -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/extensions/ai.altasystem.engine/agents -->
 ```json [teaser-editor/chart.json]
 (tiré de l'exemple)
 ```
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/proofs -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/checks -->
 ```json [teaser-editor/chart.json]
 (tiré de l'exemple)
 ```

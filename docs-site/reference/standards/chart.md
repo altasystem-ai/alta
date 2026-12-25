@@ -11,13 +11,13 @@ An Agent Chart is what a person adds to their machine, from their own folder or 
 
 | | |
 |---|---|
-| **Standard** | `alta.chart/0.1` (a repository's index: `alta.index/0.1`; the list a machine installs from: `alta.catalog/0.2`; the right to use a paid chart: `alta.license/0.2`) |
+| **Standard** | `alta.chart/0.2` (a repository's index: `alta.index/0.1`; the list a machine installs from: `alta.catalog/0.2`; the right to use a paid chart: `alta.license/0.2`) |
 | **File** | `chart.json`, in a folder named after the chart's `id` |
 | **Create it** | `alta chart new morning-brief --kind agent` |
 | **Check it** | `alta lint morning-brief` |
 | **Share it** | `alta package morning-brief` (an archive and its digest) · `alta publish morning-brief` (the `source` block, from git) |
 | **JSON Schema** | [alta.chart.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.chart.schema.json) |
-| **Full specification** | [alta.chart/0.1](/reference/advanced/specs/alta-chart-0.2) |
+| **Full specification** | [alta.chart/0.2](/reference/advanced/specs/alta-chart-0.2) |
 
 ## Minimal example
 
@@ -192,7 +192,7 @@ Each rule `alta lint` applies to charts, with its section on the [errors page](/
 
 | Version | What it adds | Read by the engine |
 |---|---|---|
-| `alta.chart/0.1`, `alta.catalog/0.2`, `alta.license/0.2` | Charts as folders, provenance (`origin`, `source`), parts with their proof and undo, values, sign-ins, repairs; the catalog by chart folder and the right of use. Added since, optional: `locality`, `external`, `publisher`, `homepage`, `keywords`, `categories`, `icon`, `changes`, `previews`, `status: soon` | current |
+| `alta.chart/0.2`, `alta.catalog/0.2`, `alta.license/0.2` | Charts as folders, provenance (`origin`, `source`), parts with their proof and undo, values, sign-ins, repairs; the catalog by chart folder and the right of use. Added since, optional: `locality`, `external`, `publisher`, `homepage`, `keywords`, `categories`, `icon`, `changes`, `previews`, `status: soon` | current |
 
 ## Guides that use it
 

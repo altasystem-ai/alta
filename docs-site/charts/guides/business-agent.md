@@ -31,7 +31,7 @@ This agent works on a Mac with Apple silicon, macOS 14 or later, and on Linux. O
 
 <template #code>
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/support -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/extensions/ai.altasystem.engine/support -->
 ```json [teaser-editor/chart.json]
 (drawn from the example)
 ```
@@ -41,9 +41,9 @@ This agent works on a Mac with Apple silicon, macOS 14 or later, and on Linux. O
 
 <Step title="Declare the agent and its automation" id="agent">
 
-`agents` declares the agent itself: its name, the files of its folder (`agents/editor/`), its mind (a need the owner binds) and the tools it may and may not use. `automations` declares what wakes it up: here, every 15 minutes, a message from a file of the chart.
+`agents` declares the agent itself: its name, the files of its instructions (in `agents/editor/`) and the tools it may use. It thinks with the model the owner chose. `automations` declares what wakes it up: here, every 15 minutes, a prompt from a file of the chart.
 
-Nothing is created yet: these are declarations the parts use.
+The engine works out the rest: the step that creates the agent, the one that turns the automation on, how each is undone, and the checks that prove they hold.
 
 <template #code>
 
@@ -60,20 +60,20 @@ Nothing is created yet: these are declarations the parts use.
 </template>
 </Step>
 
-<Step title="Give each part an undo and a proof" id="parts">
+<Step title="Say what to watch, and what only Alta OS knows" id="parts">
 
-`parts` lists the steps of the plan, each an executor of the [closed list](/reference/standards/executors): create the agent, then turn on the automation. Each part says how it is undone (`archive` moves the agent to the archive; nothing is deleted) and the read-only checks that prove it holds.
+`checks` says what the chart watches once it is installed: here, that the automation did run, at most one hour late. See [Proofs](/charts/concepts/proofs).
 
-`proofs` says when the chart is installed, ready and still alive. See [Proofs](/charts/concepts/proofs).
+What only Alta OS knows goes in its extension, `ai.altasystem.engine`: here, the `role` of the agent, which an app may show.
 
 <template #code>
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/parts -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/extensions/ai.altasystem.engine/agents -->
 ```json [teaser-editor/chart.json]
 (drawn from the example)
 ```
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/proofs -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/checks -->
 ```json [teaser-editor/chart.json]
 (drawn from the example)
 ```

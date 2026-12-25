@@ -105,7 +105,7 @@ executors. The others:
 | `agent.create` | install | macOS, Linux | yes | yes | plan | archive | `chart` (an installed chart's id), `space`, `agent` (an agent of that chart, never `main`), `main` (boolean: the agent is the space's main one, RFC 0032). The install plan fills `chart`, `space` and `main` |
 | `agent.archive` | install | macOS, Linux | yes | yes | plan | none | `chart`, `space`, `agent`, `main`, as `agent.create` |
 | `flow.add`, `flow.remove` | install | macOS, Linux | yes | yes | plan | auto (add), none (remove) | `chart`, `space` (filled by the install plan), `flow` ([alta-flow-0.1](alta-flow-0.1.md) §7) |
-| `mcp.add`, `mcp.remove` | install | macOS, Linux | yes | yes | plan | auto (add), none (remove) | `chart`, `space` (filled by the install plan), `server`; add only: `secret1` to `secret4` (secrets, way `page`, in the order of the server's `secrets`; [alta-chart-0.1](alta-chart-0.1.md) §10a) |
+| `mcp.add`, `mcp.remove` | install | macOS, Linux | yes | yes | plan | auto (add), none (remove) | `chart`, `space` (filled by the install plan), `server`; add only: `secret1` to `secret4` (secrets, way `page`, in the order of the server's `secrets`; [alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §10a) |
 | `alta.connect`, `alta.disconnect` | install | macOS, Linux | yes | yes | plan | auto (connect), none (disconnect) | `chart`, `space` (filled by the install plan): the instance's own Alta server ([alta-spaces-0.1](alta-spaces-0.1.md) §8) |
 | `runtime.install`, `runtime.update` | install | macOS, Linux | yes | yes | plan (job) | command | `runtime`: hermes, openclaw |
 | `account.add` | setup | macOS, Linux | no | yes | plan | none | `provider`: claude, codex, gemini. One more account of a mind, signed in in a Terminal window (`needs: [terminal, gui]`; [alta-runtime-0.1](alta-runtime-0.1.md) §3.4) |
@@ -666,8 +666,8 @@ of the apps the server serves, which each app documents.
 | dashboards | `/api/dashboards` (GET): the dashboards the agents of a space made ([alta-dashboard-0.1](alta-dashboard-0.1.md)), read only. A dashboard's page is served outside this table, at `/dashboards/<space>/<id>/<key>`, for a frame | |
 | sessions | `/api/sessions` (GET, POST), `/api/sessions/<id>` (GET), `/api/sessions/<id>/send`, `/answer`, `/mode`, `/stop`, `/title`, `/close` (POST), `/api/sessions/<id>/events`, `/changes` (GET): [Sessions](#sessions) | ask for every POST but `/stop`, `/title` and `/close` |
 | automations | `/api/automations` (GET, POST), `/api/automations/<id>` (GET), `/api/automations/<id>/change`, `/state`, `/run`, `/remove` (POST): [Automations](#automations) | ask for the first POST, `/change` and `/run` |
-| charts | `/api/charts` and its paths: [alta-chart-0.1](alta-chart-0.1.md) | install to change something, ask for `/personalize` |
-| repairs | `/api/repairs` and its paths: [alta-chart-0.1](alta-chart-0.1.md) §13 | |
+| charts | `/api/charts` and its paths: [alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) | install to change something, ask for `/personalize` |
+| repairs | `/api/repairs` and its paths: [alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §13 | |
 | market | `/api/market` and its paths: [alta-index-0.1](alta-index-0.1.md) | install to update the repositories |
 | flows | `/api/flows` and its paths: [alta-flow-0.1](alta-flow-0.1.md) §12 | flows for every POST and PUT |
 | events | `/api/events`: [alta-event-0.1](alta-event-0.1.md) §6 | |

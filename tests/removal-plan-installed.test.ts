@@ -54,7 +54,7 @@ describe("the removal plan follows the release", () => {
 describe("the removal says what it leaves", () => {
   it("a part with no inverse is named as staying; a chart whose every part is undone says nothing", async () => {
     const { installPlan } = await import("../core/charts/plan");
-    const summary = (id: string) => installPlan(JSON.parse(readFileSync(join(ROOT, `modules/${id}/chart.json`), "utf8")), {}).remove.summary;
+    const summary = (id: string) => installPlan(chartAt(join(ROOT, `modules/${id}/chart.json`)), {}).remove.summary;
     expect(summary("local-transcription").en).toContain("Stays on this machine as it was set: Transcription on this machine.");
     expect(summary("local-transcription").fr).toContain("Reste sur cette machine tel que réglé : La transcription sur cette machine.");
     expect(summary("ipad").en).not.toContain("Stays on this machine");

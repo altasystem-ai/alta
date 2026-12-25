@@ -158,7 +158,7 @@ async function build(folder: string, o: BuildOptions, cwd: string, work: string)
     if (!r.ok) { p.push(`${c.where} does not pass alta lint:\n${formatCheck(r)}`); continue; }
     const pub = publisherOf(chart);
     if (!publishers[pub]) { p.push(`${c.where}: its publisher ${pub || "(none)"} has no file publishers/${pub}.json`); continue; }
-    // `origin: "alta"` lifts the rules of a community chart (alta-chart-0.1 §16): the author does not decide it.
+    // `origin: "alta"` lifts the rules of a community chart (alta-chart-extensions-0.2 §16): the author does not decide it.
     if (chart.origin === "alta" && !(repo.tier === "official" && publishers[pub].tier === "official")) { p.push(`${c.where}: origin "alta" is only for an official publisher of an official repository: say "origin": "community"`); continue; }
     const digest = treeDigest(c.files);
     let archive: IndexVersion["archive"];

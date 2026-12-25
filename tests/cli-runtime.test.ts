@@ -113,7 +113,7 @@ describe("alta lint: runs on", () => {
     const drill = chartAt(join(ROOT, "runtimes/conformance/drill/chart.json"));
     expect(runsOn(drill, [none]).line).toBe("runs on: none — Needs schedules; Plain cannot run them.");
     const clock = chartAt(join(ROOT, "runtimes/conformance/clock/chart.json"));
-    expect(runsOn(clock, [none]).line).toBe("runs on: plain (without automations[0])");
+    expect(runsOn(clock, [none]).line).toBe("runs on: plain (without automations.daily)");
     const rt = chartAt(join(ROOT, `runtimes/${FIRST}/runtime-${FIRST}/chart.json`));
     expect(runsOn(rt).line).toBe(`installs the runtime: ${FIRST}`);
   });

@@ -54,8 +54,9 @@ describe("the guard and the instances of the spaces", () => {
   it("a repair allowed for a project's instance is that instance's only, and the grants already given stay", async () => {
     const dir = join(HOME, "project-review"), src = join(ROOT, "examples/chart-module/project-review");
     cpSync(src, dir, { recursive: true });
-    const c = JSON.parse(readFileSync(join(src, "chart.json"), "utf8"));
-    writeFileSync(join(dir, "chart.json"), JSON.stringify({ ...c, models: ["qwen3:8b"], repairs: [{ id: "pull", kind: "model.pull", args: { model: "qwen3:8b" } }], proofs: { ...c.proofs, alive: [{ id: "model", check: { type: "project" }, repair: ["pull"] }] } }));
+    const c = JSON.parse(readFileSync(join(src, "chart.json"), "utf8")), engineExt = c.extensions["ai.altasystem.engine"];
+    Object.assign(engineExt, { models: ["qwen3:8b"], repairs: [{ id: "pull", kind: "model.pull", args: { model: "qwen3:8b" } }], proofs: { ...engineExt.proofs, alive: [{ id: "model", check: { type: "project" }, repair: ["pull"] }] } });
+    writeFileSync(join(dir, "chart.json"), JSON.stringify(c));
     for (const project of ["site", "shop"]) {
       const d = join(HOME, ".local/state/alta/spaces/atelier/projects", project, "charts/project-review");
       mkdirSync(d, { recursive: true });

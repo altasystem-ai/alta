@@ -28,7 +28,7 @@ alta lint social-posts
 
 An agent or team chart is installed in a space by default: each space gets its own instance, with its own values, its own sign-ins and its own agents. Every other kind is installed once per machine. Write the field when the default does not fit:
 
-```json [chart.json: space]
+```json [chart.json: extensions → ai.altasystem.engine → space]
 "space": { "scope": "machine" }
 ```
 
@@ -43,13 +43,13 @@ An agent or team chart is installed in a space by default: each space gets its o
 
 A role is a word your chart gives one of its agents in its space. `lead` is the only word with a meaning: the agent that speaks for the space to the owner. Any other word is yours, so that another chart can count on it. The value is the id of an agent of the chart, here `director`:
 
-```json [chart.json: space]
+```json [chart.json: extensions → ai.altasystem.engine → space]
 "space": { "roles": { "lead": "director" } }
 ```
 
 A chart that needs another chart's role in the same space says so in `requires`. It waits, greyed in the catalog, until a chart of the space holds that role:
 
-```json [chart.json: space]
+```json [chart.json: extensions → ai.altasystem.engine → space]
 "space": { "roles": { "marketing": "writer" }, "requires": ["lead"] }
 ```
 
@@ -66,8 +66,8 @@ Two things to know before choosing `lead`:
 
 The MCP servers of a plugin your chart declares with `"share": "space"` are registered once for the whole space, with their secrets asked once:
 
-<!-- example: examples/chart-agent/space-lead/chart.json#/plugins -->
-```json [chart.json: plugins]
+<!-- example: examples/chart-agent/space-lead/chart.json#/extensions/ai.altasystem.engine/plugins -->
+```json [chart.json: extensions → ai.altasystem.engine → plugins]
 (drawn from the example)
 ```
 
@@ -78,11 +78,11 @@ The MCP servers of a plugin your chart declares with `"share": "space"` are regi
 
 `plugin.json`, beside it, holds the words to ask for the key with: see [Install MCP servers](/charts/guides/mcp-servers#secrets).
 
-A server reached at an address is an online service: set `"locality": "cloud"`, or `alta lint` reports <ErrorRef id="chart.locality-floor" />. Its address is declared by itself; to say more about it, see [Declare online services](/charts/guides/declare-services).
+A server reached at an address is an online service. Its address is declared by itself; to say more about it, see [Declare online services](/charts/guides/declare-services).
 
 Another chart of the space uses the server with `uses`, and its agents name its tools (`mcp.posts.list_posts`) as if it had the plugin:
 
-```json [chart.json: space]
+```json [chart.json: extensions → ai.altasystem.engine → space]
 "space": { "uses": ["mcp:posts"] }
 ```
 
@@ -111,7 +111,7 @@ The agent that speaks for {{space_title}} to {{owner_display}}.
 alta lint social-posts
 ```
 
-The first line reads `ok   social-posts (chart)` and the last one counts `0 errors`. A chart made with `alta chart new` keeps one warning, `chart.source-placeholder`, until its `source` is filled. On an error, the line names the field and the rule, and the [errors page](/reference/errors) gives the fix.
+The first line reads `ok   social-posts (chart)` and the last one counts `0 errors`. On an error, the line names the field and the rule, and the [errors page](/reference/errors) gives the fix.
 
 </Step>
 

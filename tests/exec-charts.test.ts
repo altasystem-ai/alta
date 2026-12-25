@@ -128,12 +128,15 @@ describe("agent.create and agent.archive", () => {
 
   it("an agent already there keeps what it wrote: only the chart's own files and skills that change go to the archive", async () => {
     const skill = (id: string) => ({ slug: id, path: `skills/${id}` });
-    const chart = (files: string[], skills: string[]) => ({ ...WRITER, skills: skills.map(skill), agents: [{ ...WRITER.agents[0], files, skills }] });
+    // A text of the chart written as it is, beside the instructions (the engine's extension).
+    const beside = (file: string) => ({ beside: file });
+    const chart = (files: any[], skills: string[]) => ({ ...WRITER, skills: skills.map(skill), agents: [{ ...WRITER.agents[0], files, skills }] });
+    const SKILL = (id: string) => `---\nname: ${id}\ndescription: ${id}.\n---\n${id}\n`;
     const make = async () => { const e = engine(), p = await e.plan("agent.create", { chart: "writing-desk", agent: "writer" }); expect((await e.run(p.planId, { agree: true, wait: true })).state).toBe("ok"); return p.card; };
     const ws = join(home, ".openclaw/workspace-writer"), at = (f: string) => join(ws, f), text = (f: string) => readFileSync(at(f), "utf8");
     const archived = () => { const a = join(home, ".local/share/archive"); return readdirSync(a).flatMap(d => readdirSync(join(a, d, "openclaw")).filter(f => f.startsWith("workspace-writer.")).map(f => join(a, d, "openclaw", f))); };
-    const texts = { "agents/writer/AGENTS.md": "one\n", "agents/writer/SOUL.md": "Calm.\n", "agents/writer/TOOLS.md": "old tools\n", "skills/plan/SKILL.md": "plan\n", "skills/count/SKILL.md": "count\n" };
-    install("writing-desk", chart(["AGENTS.md", "SOUL.md", "TOOLS.md"], ["plan", "count"]), texts, { values: { model: "anthropic/claude-sonnet-4-6" } });
+    const texts = { "agents/writer/AGENTS.md": "one\n", "agents/writer/SOUL.md": "Calm.\n", "agents/writer/TOOLS.md": "old tools\n", "plugins/own/skills/plan/SKILL.md": SKILL("plan"), "plugins/own/skills/count/SKILL.md": SKILL("count") };
+    install("writing-desk", chart(["AGENTS.md", beside("SOUL.md"), beside("TOOLS.md")], ["plan", "count"]), texts, { values: { model: "anthropic/claude-sonnet-4-6" } });
     await make();
     writeFileSync(at("MEMORY.md"), "No nuts.\n");
     mkdirSync(at("memory")); writeFileSync(at("memory/2026-12-24.md"), "Booked the train.\n");
@@ -145,11 +148,13 @@ describe("agent.create and agent.archive", () => {
     // A new revision: a text changed, a file and a skill gone; the agent put a link where a text of the chart goes.
     const outside = join(home, "owner.txt"); writeFileSync(outside, "the owner's\n");
     rmSync(at("SOUL.md")); symlinkSync(outside, at("SOUL.md"));
-    install("writing-desk", chart(["AGENTS.md", "SOUL.md"], ["plan"]), { ...texts, "agents/writer/AGENTS.md": "two\n" }, { revision: 2, values: { model: "anthropic/claude-sonnet-4-6" } });
+    const { "plugins/own/skills/count/SKILL.md": _, ...still } = texts;
+    rmSync(join(home, "charts-src/writing-desk/plugins/own/skills/count"), { recursive: true });
+    install("writing-desk", chart(["AGENTS.md", beside("SOUL.md")], ["plan"]), { ...still, "agents/writer/AGENTS.md": "two\n" }, { revision: 2, values: { model: "anthropic/claude-sonnet-4-6" } });
     const card = await make();
     expect(card.body.en).toContain("What the agent wrote there, its memory and its notes, stays");
     expect([text("MEMORY.md"), text("memory/2026-12-24.md"), text("skills/own/SKILL.md")]).toEqual(["No nuts.\n", "Booked the train.\n", "its own\n"]);
-    expect([text("AGENTS.md"), text("SOUL.md"), text("skills/plan/SKILL.md")]).toEqual(["two\n", "Calm.\n", "plan\n"]);
+    expect([text("AGENTS.md"), text("SOUL.md"), text("skills/plan/SKILL.md")]).toEqual(["two\n", "Calm.\n", SKILL("plan")]);
     expect(readFileSync(outside, "utf8")).toBe("the owner's\n");
     expect([existsSync(at("TOOLS.md")), existsSync(at("skills/count"))]).toEqual([false, false]);
     const kept = archived().filter(f => !before.includes(f));

@@ -147,7 +147,7 @@ install: the hole of installing while a scan is still running is closed by const
 
 The machine's server asks it again of a chart already pulled, from the cached index of its repository: a version
 withdrawn or blocked since is listed as not installable, with the sentence above, and is refused at an install, an
-update and a rollback ([alta-chart-0.1](alta-chart-0.1.md) §16).
+update and a rollback ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §16).
 
 ## 5. Search (`searchIndex`)
 
@@ -258,7 +258,7 @@ how many charts are not pulled yet, the folders it writes) and the progress of a
 `done`, `failed`). `POST /api/market/update` starts one (capability `install`; 409 while one runs). It writes only the
 files of section 7 (`~/.cache/alta/repos/`, `~/.local/share/alta/charts/<repo>/`) and installs nothing: a chart pulled
 is added from the catalog with its own agreement, like any other. The charts already installed then take their new
-version, by the rules of the automatic updates ([alta-chart-0.1](alta-chart-0.1.md) §14).
+version, by the rules of the automatic updates ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §14).
 
 **The server's own reading.** A server started with the `install` capability does the same by itself before each round
 of the automatic updates (a while after it starts, then every six hours), so that a chart's new version reaches the

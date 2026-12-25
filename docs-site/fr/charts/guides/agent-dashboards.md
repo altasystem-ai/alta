@@ -24,11 +24,9 @@ Un **tableau de bord** est une page qu'un agent écrit pour montrer ce qu'il sui
 
 Un agent fait un tableau de bord avec les outils qu'il a déjà : il écrit deux fichiers. Dans `chart.json`, l'agent a le droit d'écrire dans son dossier de travail, et rien de plus n'est nécessaire :
 
-```json [reporter/chart.json : l'agent]
-"permissions": { "tools": { "allow": ["fs.read", "fs.write", "fs.edit"], "deny": ["shell.run", "web.browse", "channel.send"] } }
+```json [reporter/chart.json : agent]
+"tools": ["fs.write", "fs.edit"]
 ```
-
-Ces outils ne vont pas sur le réseau. Si rien d'autre dans le chart n'y va, comme dans le squelette de `alta chart new`, écrire `"locality": "local"` : avec `local-first`, `alta lint` répond <ErrorRef id="chart.locality-first" />.
 
 Aucun outil, aucune étape et aucun champ du chart n'est propre aux tableaux de bord.
 

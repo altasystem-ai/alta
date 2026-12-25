@@ -11,13 +11,13 @@ Un Agent Chart est ce qu'une personne ajoute à sa machine, depuis son propre do
 
 | | |
 |---|---|
-| **Standard** | `alta.chart/0.1` (l'index d'un dépôt : `alta.index/0.1` ; la liste depuis laquelle une machine installe : `alta.catalog/0.2` ; le droit d'utiliser un chart payant : `alta.license/0.2`) |
+| **Standard** | `alta.chart/0.2` (l'index d'un dépôt : `alta.index/0.1` ; la liste depuis laquelle une machine installe : `alta.catalog/0.2` ; le droit d'utiliser un chart payant : `alta.license/0.2`) |
 | **Fichier** | `chart.json`, dans un dossier qui porte l'`id` du chart |
 | **Le créer** | `alta chart new morning-brief --kind agent` |
 | **Le vérifier** | `alta lint morning-brief` |
 | **Le partager** | `alta package morning-brief` (une archive et son empreinte) · `alta publish morning-brief` (le bloc `source`, depuis git) |
 | **Schéma JSON** | [alta.chart.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.chart.schema.json) |
-| **Spécification complète** | [alta.chart/0.1](/reference/advanced/specs/alta-chart-0.2) |
+| **Spécification complète** | [alta.chart/0.2](/reference/advanced/specs/alta-chart-0.2) |
 
 ## Exemple minimal
 
@@ -192,7 +192,7 @@ Chaque règle qu'`alta lint` applique aux charts, avec sa section sur la [page d
 
 | Version | Ce qu'elle ajoute | Lue par le moteur |
 |---|---|---|
-| `alta.chart/0.1`, `alta.catalog/0.2`, `alta.license/0.2` | Les charts comme dossiers, la provenance (`origin`, `source`), les parties avec leur preuve et leur annulation, les valeurs, les connexions, les réparations ; le catalogue par dossier de chart et le droit d'utilisation. Ajoutés depuis, facultatifs : `locality`, `external`, `publisher`, `homepage`, `keywords`, `categories`, `icon`, `changes`, `previews`, `status: soon` | actuelle |
+| `alta.chart/0.2`, `alta.catalog/0.2`, `alta.license/0.2` | Les charts comme dossiers, la provenance (`origin`, `source`), les parties avec leur preuve et leur annulation, les valeurs, les connexions, les réparations ; le catalogue par dossier de chart et le droit d'utilisation. Ajoutés depuis, facultatifs : `locality`, `external`, `publisher`, `homepage`, `keywords`, `categories`, `icon`, `changes`, `previews`, `status: soon` | actuelle |
 
 ## Guides qui l'utilisent
 

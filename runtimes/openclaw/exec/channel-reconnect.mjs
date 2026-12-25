@@ -1,4 +1,4 @@
-// Repair channel.reconnect of OpenClaw (docs/standards/alta-chart-0.1.md §13, alta-runtime-0.1 §3.9): a channel that gave
+// Repair channel.reconnect of OpenClaw (docs/standards/alta-chart-extensions-0.2.md §13, alta-runtime-0.1 §3.9): a channel that gave
 // up after an outage of the network is started again, with the account it holds. Nothing is signed in or out.
 //
 //   openclaw channels status --channel <id> --probe --json                        which accounts stopped, and why

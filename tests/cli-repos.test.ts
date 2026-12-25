@@ -187,7 +187,7 @@ describe("a repository served on 127.0.0.1", () => {
   it("pull: a chart that says it is Alta's own, from a publisher that is not official, is refused and leaves nothing", async () => {
     const name = "/archives/night-reading-1.0.0.alta.tar";
     const good = files.get(name)!;
-    const theirs = pack(unpack(good).map(f => (f.path === "chart.json" ? { ...f, bytes: new TextEncoder().encode(JSON.stringify({ ...JSON.parse(new TextDecoder().decode(f.bytes)), origin: "alta" })) } : f)));
+    const theirs = pack(unpack(good).map(f => (f.path === "chart.json" ? { ...f, bytes: new TextEncoder().encode(JSON.stringify({ ...JSON.parse(new TextDecoder().decode(f.bytes)), extensions: { "ai.altasystem.engine": { origin: "alta" } } })) } : f)));
     const i = structuredClone(index);
     const v = i.charts["night-reading"].versions[0];
     v.digest = theirs.tree; v.archive!.sha256 = theirs.sha256; v.archive!.size = theirs.archive.length;
@@ -371,7 +371,7 @@ describe("alta repo index", () => {
     cpSync(FIXTURE, dir, { recursive: true });
     const file = join(dir, "charts/night-reading/chart.json"), c = JSON.parse(readFileSync(file, "utf8"));
     delete c.source;
-    writeFileSync(file, JSON.stringify({ ...c, origin: "alta" }));
+    writeFileSync(file, JSON.stringify({ ...c, extensions: { ...c.extensions, "ai.altasystem.engine": { ...c.extensions?.["ai.altasystem.engine"], origin: "alta" } } }));
     const r = await buildIndex(dir, { checkouts: join(FIXTURE, "checkouts"), commit: "3".repeat(40) }, ROOT);
     expect(r.index).toBeUndefined();
     expect(r.problems).toEqual([expect.stringMatching(/charts\/night-reading: origin "alta" is only for an official publisher/)]);

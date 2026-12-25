@@ -11,7 +11,7 @@ Le bloc `support` dit où un chart peut être installé : sur quels systèmes, s
 
 | | |
 |---|---|
-| **Standard** | un bloc de `alta.chart/0.1`, défini par le [standard des plateformes](/reference/advanced/specs/platform) |
+| **Standard** | un bloc de `alta.chart/0.2`, défini par le [standard des plateformes](/reference/advanced/specs/platform) |
 | **Où** | `support` d'un chart |
 | **Le vérifier** | `alta lint` sur le chart |
 
@@ -58,7 +58,7 @@ Chaque règle que `alta lint` applique à un bloc support, avec sa section sur l
 
 | Version | Ce qu'elle ajoute | Lue par le moteur |
 |---|---|---|
-| `alta.chart/0.1` | Le bloc `support` | oui |
+| `alta.chart/0.2` | Le bloc `support` | oui |
 
 ## Guides qui l'utilisent
 

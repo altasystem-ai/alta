@@ -6,13 +6,14 @@ import { delimiter, join } from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { checkProblems } from "../core/steps/checks";
+import { readJson } from "./helpers/charts";
 import { memoryThere } from "./fakes/lib/memory.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
 const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env, { ALTA_BIN_PATH: [env.ALTA_BIN_PATH, join(HOME, ".local", "bin")].join(delimiter) });
-const read = (f: string) => JSON.parse(readFileSync(join(ROOT, f), "utf8"));
+const read = (f: string) => readJson(join(ROOT, f));
 const CONFIG = join(HOME, ".gbrain", "config.json"), OLLAMA = join(HOME, ".fake-ollama.json");
 const drop = (key: string) => { const c = JSON.parse(readFileSync(CONFIG, "utf8")); delete c[key]; writeFileSync(CONFIG, JSON.stringify(c)); };
 

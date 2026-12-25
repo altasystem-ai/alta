@@ -212,7 +212,7 @@ describe("one installed in a project, on the fake runtime", () => {
   it("an update the server drives runs its steps in the project; a plan it does not serve is a stop, never an end", async () => {
     const AD = await import("../server/charts/auto-drive.mjs" as any);
     writeFileSync(join(REVIEW, "automations/weekly-review.message.md"), "Say what is late in {{project_title}}.\n");
-    const c = json(join(REVIEW, "chart.json"));
+    const c = writtenAt(REVIEW);
     writeFileSync(join(REVIEW, "chart.json"), JSON.stringify({ ...c, version: "0.3.0" }, null, 2));
     const row = (await R.updateDueCharts(mac, { drivable: G.servesPlan })).find((x: any) => x.id === "project-review");
     expect(row).toMatchObject({ ok: true, space: scope, rewrite: ["part-review"] });
