@@ -75,12 +75,13 @@ const questOf = (id, scope, what = "install") => { const { space, project } = sc
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 const sha = b => createHash("sha256").update(b).digest("hex");
+const { HEAD_BYTES, runs } = await core("plugins/plugin.ts");
 const TEXT_EXT = /\.(md|json|txt|toml|ya?ml|sh|py|js|mjs|ts)$/i;
 
 /** The files of a chart folder as checkChart takes them. */
 function filesOf(dir) {
   const out = {};
-  for (const f of tree(dir)) out[f.path] = f.bytes ? { size: f.bytes.length, ...(TEXT_EXT.test(f.path) && f.bytes.length <= 1 << 20 ? { text: f.bytes.toString("utf8") } : {}) } : { size: 0, escapes: true };
+  for (const f of tree(dir)) out[f.path] = f.bytes ? { size: f.bytes.length, ...(TEXT_EXT.test(f.path) && f.bytes.length <= 1 << 20 ? { text: f.bytes.toString("utf8") } : {}), ...(f.path.startsWith("plugins/") && runs(f.path, f.bytes.subarray(0, HEAD_BYTES)) ? { runs: true } : {}) } : { size: 0, escapes: true };
   return out;
 }
 

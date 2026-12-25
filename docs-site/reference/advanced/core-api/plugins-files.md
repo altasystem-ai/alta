@@ -19,7 +19,7 @@ The plugins of a chart, read from the chart's own files (docs/standards/alta-cha
 A file of the chart folder, as chart validation knows it (`ChartFile`).
 
 ```ts
-interface FileOf { size: number; text?: string; escapes?: boolean }
+interface FileOf { size: number; text?: string; escapes?: boolean; runs?: boolean }
 ```
 
 ### `pluginsIn` <Badge type="info" text="const" />

@@ -102,7 +102,11 @@ One path of the plugin's folder, as the disk shows it. A link that stays in the 
 leaves it, or points at nothing, is `outside` and never read. `text`: the content of a taken text file of 1 MB at most.
 
 ```ts
-interface PluginEntry { path: string; kind: "file" | "dir" | "outside" | "other"; bytes: number; text?: string }
+interface PluginEntry {
+  path: string; kind: "file" | "dir" | "outside" | "other"; bytes: number; text?: string;
+  /** Its first bytes are those of a program (`#!`, ELF, Mach-O, PE), or a file of text that is not text. Its name then says nothing. */
+  runs?: boolean;
+}
 ```
 
 ### `PluginSkill` <Badge type="info" text="interface" />
@@ -187,9 +191,25 @@ A skill's name in the Agent Skills format: 1 to 64, no dash at an end, no two da
 const PLUGIN_SKILL = /^(?!.*--)[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/
 ```
 
+### `HEAD_BYTES` <Badge type="info" text="const" />
+
+How many of a file's first bytes `runs` needs.
+
+```ts
+const HEAD_BYTES = 8192
+```
+
+### `runs` <Badge type="info" text="function" />
+
+Do these first bytes make a program of a file, whatever its name says: `#!`, ELF, Mach-O, PE, or a "text" that is not one?
+
+```ts
+function runs(path: string, head: Uint8Array): boolean
+```
+
 ### `isProgram` <Badge type="info" text="const" />
 
-Could a program run this file? By its name, and by a first line that names an interpreter.
+Could a program run this file? By its first bytes, then by its name.
 
 ```ts
 const isProgram = (e: PluginEntry): boolean => …

@@ -561,7 +561,11 @@ interface Chart {
 One file of the chart folder, as the caller read it: its size, its text when it is a text file, and whether it is a link that leaves the folder.
 
 ```ts
-interface ChartFile { size: number; text?: string; escapes?: boolean }
+interface ChartFile {
+  size: number; text?: string; escapes?: boolean;
+  /** A file of a plugin whose first bytes are those of a program (core/plugins/plugin.ts `runs`). */
+  runs?: boolean;
+}
 ```
 
 ### `ChartEnv` <Badge type="info" text="interface" />
