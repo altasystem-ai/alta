@@ -36,6 +36,26 @@ read:
 | `flows/compare-transcripts/` | started by a person with a few recordings (the Plaud account's transcripts of the same recordings are read when Plaud is connected; transcripts made elsewhere can be given too): each engine writes its text, and the agent marks them (words, names, voices told apart, times) and says which one to use for one voice and for several |
 | `flows/follow-sources/` | starts every hour (on Inngest), or by a person who chooses the sources to follow: the recordings of the Plaud account, the sessions of Claude Code on this machine; the inbox folder is always followed. What is new is written as a note in `inbox/` (`inbox/plaud/`, `inbox/claude-code/`) and the event `chart.memory-wiki.sources.arrived` starts `import-sources` on the inbox. Nothing is taken twice (`state/follow.json`). |
 
+## Who said what
+
+A reading keeps, for each source, what is affirmed in it (`state/claims/<id>.json`, `memory-wiki.claims/1`): one
+sentence each, with who says it (`owner`, `person`, `assistant`, `unknown`), whether it is `stated` or `interpreted`,
+the exact words, and where they are in the source. The scripts decide, not the agent:
+
+- A claim is `stated` only when its quote is found word for word in one turn of the source; whose turn it is says who
+  speaks. A quote found nowhere makes the claim an interpretation.
+- What is interpreted is the reader's (`assistant`), whoever it is about: a decision, a commitment or a preference is
+  the owner's only in the owner's own quoted words. What an AI proposed is the owner's only with the owner's words of
+  agreement (`accepts`).
+- In a recording a voice is the owner's only when `state/voices.json` says so: `{ "<source id>": { "owner": "<voice>" } }`
+  for one recording, `{ "*": { "owner": ["<name>"] } }` for a name the owner gave their own voice. It is never guessed.
+- A note is the owner's words only when the import is told the owner wrote every note of the folder (the input
+  `notes`); a photo of a handwritten page is. A text an AI wrote is never a source of the owner's words.
+- In a page, "Today" and "How it changed" are marked as written by an AI, and each quote of the path says whose words
+  it is.
+- A long source is read whole, in parts.
+- Coded and tried on the fakes; not yet played on a real machine.
+
 ## The page of the memory
 
 Each publication writes a dashboard (`alta-dashboard-0.1`, RFC 0069) in the folder of the chart's instance,
