@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "library-tools",
-  "version": "0.3.10",
+  "version": "0.3.11",
+  "changes": {
+    "en": "Learns from open-access books, web pages and talks, reads a web page whole, and keeps a book only when it is the one asked for.",
+    "fr": "Apprend à partir de livres en accès libre, de pages web et de conférences, lit une page web en entier, et ne garde un livre que si c'est celui demandé."
+  },
   "kind": "package",
   "title": {
     "en": "Library tools",

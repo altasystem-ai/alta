@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "remarkable-tools",
-  "version": "0.2.7",
+  "version": "0.2.8",
+  "changes": {
+    "en": "Handwriting stays on the page it was made on, even when pages were added or deleted on the tablet, and a page that holds typed text or a highlight is never replaced.",
+    "fr": "L'écriture reste sur la page où elle a été faite, même quand des pages ont été ajoutées ou supprimées sur la tablette, et une page qui contient du texte tapé ou un surlignage n'est jamais remplacée."
+  },
   "kind": "package",
   "title": {
     "en": "reMarkable tools",
