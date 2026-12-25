@@ -126,6 +126,11 @@ describe("the guard's round", () => {
     expect((await rounds(2, c => c.type === "database")).ran).toEqual(["need-postgres-own-restart"]);
     expect((await rounds(2, c => c.type === "disk", { hasWork: async () => true })).ran).toEqual(["clean-disk"]);
   });
+  it("a stopped Postgres of Alta's is seen in the next rounds, not an hour later", async () => {
+    const n: number[] = [];
+    await rounds(3, () => false, { check: async (c: any) => { if (c.type === "database") n.push(1); return { status: "pass" }; } });
+    expect(n).toHaveLength(3);
+  });
   it("OpenClaw down with broken settings: the settings first; settings that are read: the restart", async () => {
     put(CONFIG, "{"); put(`${CONFIG}.last-good`, GOOD);
     expect((await rounds(2, openclaw)).ran).toEqual(["settings-openclaw"]);

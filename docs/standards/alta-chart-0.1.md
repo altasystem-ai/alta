@@ -915,7 +915,8 @@ before the install plan is drawn. The chart on disk never holds it.
 - **Proofs**: `{ "type": "need", "id" }` becomes the provider's proof; with no proof (`inbox`), it is met.
 - **Agents**: `"need:<id>"` becomes the engine's model or channel of the bound provider.
 - **Alive proofs and repairs** of providers are carried **once per machine** by the chart `alta-os` (it needs a mind and
-  a channel): `need-<provider>`, every hour, with the provider's repairs. Another chart does not repeat them.
+  a channel): `need-<provider>`, every hour, with the provider's repairs; every 5 minutes for a provider that
+  runs as a service here (its repairs hold a `service.restart`: Ollama, Alta's own Postgres), read on the machine. Another chart does not repeat them.
 
 The release record keeps the bindings (`bindings: { <need id>: <provider id> }`, §14); an upgrade, a rollback and the
 guard read them back.
