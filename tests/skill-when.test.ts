@@ -10,6 +10,7 @@ import { agentSkills, chartProblems } from "../core/charts/chart";
 import { agentSkillChecks } from "../core/charts/plan";
 import { schemaFor, validateSchema } from "../packages/sdk/src/schemas";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt, writeShape, writtenAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "alta-skill-when-"));
@@ -17,7 +18,7 @@ const charts = mkdtempSync(join(tmpdir(), "alta-skill-when-charts-"));
 
 /** morning-brief with two skills of its own: `tea` always, `walks` only while the boolean value `walking` is on. */
 function chart(): any {
-  const c = JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/morning-brief/chart.json"), "utf8"));
+  const c = chartAt(join(ROOT, "examples/chart-agent/morning-brief/chart.json"));
   c.values = { ...c.values, walking: { kind: "boolean", label: { en: "Walks", fr: "Marches" }, default: false } };
   c.skills = [{ slug: "tea", path: "skills/tea" }, { slug: "walks", path: "skills/walks", when: { value: "walking", is: [true] } }];
   c.agents[0].skills = ["tea", "walks"];
@@ -25,7 +26,7 @@ function chart(): any {
 }
 const dir = join(charts, "morning-brief");
 cpSync(join(ROOT, "examples/chart-agent/morning-brief"), dir, { recursive: true });
-writeFileSync(join(dir, "chart.json"), JSON.stringify(chart(), null, 2));
+writeShape(dir, chart());
 for (const s of ["tea", "walks"]) { mkdirSync(join(dir, "skills", s), { recursive: true }); writeFileSync(join(dir, "skills", s, "SKILL.md"), `---\nname: ${s}\n---\n# ${s}\n`); }
 
 Object.assign(process.env, sandboxEnv(home, { ALTA_CHARTS: charts }));
@@ -35,9 +36,9 @@ const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal"
 const when = (c: unknown) => chartProblems(c as never).filter(p => p.rule === "chart.when").map(p => `${p.field}: ${p.msg}`);
 
 describe("the format", () => {
-  it("a skill of its own may carry a when on a value; the validator and the schema take it", () => {
+  it("a skill of its own may carry a when on a value; the validator and the schema take it, as a plugin with a when", () => {
     expect(chartProblems(chart()).filter(p => (p.severity ?? "error") === "error")).toEqual([]);
-    expect(validateSchema(schemaFor("alta.chart/0.2")!, chart())).toEqual([]);
+    expect(validateSchema(schemaFor("alta.chart/0.2")!, writtenAt(dir))).toEqual([]);
   });
   it("refuses a when on an unknown value, and a when on a pinned skill", () => {
     const c = chart();
@@ -63,15 +64,15 @@ describe("a skill whose when does not hold is not wanted", () => {
     expect(renderInput({ chart: "morning-brief", agent: "brief" }).skills.map((s: any) => s.id)).toEqual(["tea"]);
     // The same values: nothing to write again. The value turned on: the agent is written again, with the skill.
     expect(releases.template({ id: "morning-brief", values: { walking: false } }, mac).rewrite).toEqual([]);
-    expect(releases.template({ id: "morning-brief", values: { walking: true } }, mac).rewrite).toEqual(["part-agent"]);
+    expect(releases.template({ id: "morning-brief", values: { walking: true } }, mac).rewrite).toEqual(["part-agent-brief"]);
     await releases.admit({ id: "morning-brief", values: { walking: true } }, mac);
     expect(renderInput({ chart: "morning-brief", agent: "brief" }).skills.map((s: any) => s.id)).toEqual(["tea", "walks"]);
     // Turned off again: the agent is written again without it.
-    expect(releases.template({ id: "morning-brief", values: { walking: false } }, mac).rewrite).toEqual(["part-agent"]);
+    expect(releases.template({ id: "morning-brief", values: { walking: false } }, mac).rewrite).toEqual(["part-agent-brief"]);
   });
 
   it("marketing-machine: each mission's skill holds only while its mission is on", () => {
-    const c = JSON.parse(readFileSync(join(ROOT, "modules/marketing-machine/chart.json"), "utf8"));
+    const c = chartAt(join(ROOT, "modules/marketing-machine/chart.json"));
     const agent = c.agents[0].id;
     const off = Object.fromEntries(Object.entries(c.values).filter(([, v]: any) => v.kind === "boolean").map(([k]) => [k, false]));
     expect(agentSkills(c, agent, { ...off, "seo-audit": true })).toEqual(["seo-audit"]);

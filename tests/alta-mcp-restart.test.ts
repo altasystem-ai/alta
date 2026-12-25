@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { ROOT, sandboxEnv } from "./helpers/server";
-import { chartAt } from "./helpers/charts";
+import { chartAt, writeShape } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-mcp-restart-"));
 const ENV = sandboxEnv(HOME);
@@ -55,7 +55,7 @@ function setup() {
     { id: "default", title: "This machine", createdAt: "2026-12-14T10:00:00Z" }, { id: "essai", title: "Essai", createdAt: "2026-12-14T10:00:00Z" }] }));
   const folder = join(HOME, "charts", "essai-desk");
   cpSync(SOCIAL, folder, { recursive: true });
-  writeFileSync(join(folder, "chart.json"), JSON.stringify(team()));
+  writeShape(folder, team());
   const dir = join(HOME, ".local/state/alta/spaces/essai/charts/desk");
   mkdirSync(dir, { recursive: true });
   const ready = { state: "Ready", since: "2026-12-14T10:00:00Z" };

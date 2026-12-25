@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
+import { writeShape } from "./helpers/charts";
 
 const env = sandboxEnv();
 const HOME = env.ALTA_USER_HOME;
@@ -32,10 +33,10 @@ const READY = { state: "Ready", since: "2026-12-01T08:00:00Z" };
 
 function install() {
   const folder = mkdtempSync(join(tmpdir(), "chart-"));
-  writeFileSync(join(folder, "chart.json"), JSON.stringify(CHART));
+  writeShape(folder, CHART);
   const d = join(HOME, ".local/state/alta/charts/tidy-up");
   mkdirSync(d, { recursive: true });
-  writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "tidy-up", version: "1.0.0", revision: 2, digest: "x", values: {}, installedAt: "2026-12-01T08:00:00Z", conditions: { "part-agent": READY, "part-tidy": READY }, folder, render: {} }));
+  writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "tidy-up", version: "1.0.0", revision: 2, digest: "x", values: {}, installedAt: "2026-12-01T08:00:00Z", conditions: { "part-agent": READY, "part-tidy": READY }, folder, render: {}, bindings: { mind: "claude" } }));
   mkdirSync(join(HOME, ".config/alta"), { recursive: true });
   writeFileSync(join(HOME, ".config/alta/system.toml"), `target = "${TARGET}"\n`);
 }

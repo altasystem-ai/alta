@@ -554,7 +554,57 @@
             "id": "agents"
           }
         ],
+        "ready": [
+          {
+            "type": "agent",
+            "id": "guardian"
+          },
+          {
+            "type": "agent",
+            "id": "operator"
+          },
+          {
+            "type": "agent",
+            "id": "reviewer"
+          },
+          {
+            "type": "agent",
+            "id": "architect"
+          }
+        ],
         "alive": [
+          {
+            "id": "guardian-present",
+            "check": {
+              "type": "agent",
+              "id": "guardian"
+            },
+            "every": "1h"
+          },
+          {
+            "id": "operator-present",
+            "check": {
+              "type": "agent",
+              "id": "operator"
+            },
+            "every": "1h"
+          },
+          {
+            "id": "reviewer-present",
+            "check": {
+              "type": "agent",
+              "id": "reviewer"
+            },
+            "every": "1h"
+          },
+          {
+            "id": "architect-present",
+            "check": {
+              "type": "agent",
+              "id": "architect"
+            },
+            "every": "1h"
+          },
           {
             "id": "night-plan-ran",
             "check": {

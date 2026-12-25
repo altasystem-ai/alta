@@ -11,7 +11,7 @@ import { sandboxEnv } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
 import { compare } from "../core/charts/semver";
 import { chartProblems, rootFolder } from "../core/charts/chart";
-import { chartAt } from "./helpers/charts";
+import { chartAt, writeShape } from "./helpers/charts";
 
 const env = sandboxEnv();
 Object.assign(process.env, env);
@@ -20,7 +20,7 @@ const ROOT = join(__dirname, "..");
 /** An installed release of `chart` (its chart file written in a folder of its own), bound to `bindings`. */
 function installed(chart: Record<string, unknown>, bindings: Record<string, string>) {
   const folder = mkdtempSync(join(tmpdir(), "chart-"));
-  writeFileSync(join(folder, "chart.json"), JSON.stringify(chart));
+  writeShape(folder, chart);
   const d = join(env.ALTA_USER_HOME, ".local/state/alta/charts", String(chart.id));
   mkdirSync(d, { recursive: true });
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: chart.id, version: "1.0.0", revision: 1, values: {}, installedAt: "2026-12-01T08:00:00Z", conditions: {}, folder, bindings }));

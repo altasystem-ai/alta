@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
 import { nextCondition, PART_CONDITION_KEY } from "../core/charts/conditions";
+import { writeShape } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
@@ -34,7 +35,7 @@ const rel = () => JSON.parse(readFileSync(relFile, "utf8"));
 
 function install(extra: Record<string, unknown> = {}) {
   const folder = mkdtempSync(join(tmpdir(), "chart-"));
-  writeFileSync(join(folder, "chart.json"), JSON.stringify(CHART));
+  writeShape(folder, CHART);
   mkdirSync(join(relFile, ".."), { recursive: true });
   writeFileSync(relFile, JSON.stringify({ chart: "night-desk", version: "1.0.0", revision: 1, digest: "x", values: {}, installedAt: "2026-12-01T08:00:00Z", conditions: {}, folder, render: {}, bindings: { mind: "claude" }, reason: "install", ...extra }));
 }
@@ -233,27 +234,27 @@ describe("the run engine tags a part step's run: through the server, with the fa
       expect((await post("/api/charts/answer", { id: "teaser-editor", value: "rushes", answer: "~/Movies/Alta/inbox" })).status).toBe(200);
       expect((await post("/api/charts/answer", { id: "teaser-editor", need: "mind", provider: "claude" })).status).toBe(200);
     };
-    const p = await post("/api/runs/plan", { quest: "core.teaser-editor.install", step: "part-agent", values: {} });
+    const p = await post("/api/runs/plan", { quest: "core.teaser-editor.install", step: "part-agent-editor", values: {} });
     expect(p.status, JSON.stringify(p.body)).toBe(200);
     expect(existsSync(releaseFile(senv.ALTA_USER_HOME, "teaser-editor"))).toBe(false);
     await add();
     expect((await post("/api/runs/run", { planId: p.body.planId, agree: true })).status).toBe(200);
-    const c = await settle(x => x["part-agent"] && x["part-agent"].state !== "Running");
-    expect(c["part-agent"]).toEqual({ state: "Ready", since: expect.any(String) });
+    const c = await settle(x => x["part-agent-editor"] && x["part-agent-editor"].state !== "Running");
+    expect(c["part-agent-editor"]).toEqual({ state: "Ready", since: expect.any(String) });
   }, 30_000);
   it("the consent writes no condition; the part's run writes Running, then its proof says Ready", async () => {
     expect((await post("/api/charts/consent", { id: "teaser-editor" })).status).toBe(200);
     expect((await post("/api/charts/answer", { id: "teaser-editor", value: "rushes", answer: "~/Movies/Alta/inbox" })).status).toBe(200);
     expect((await post("/api/charts/answer", { id: "teaser-editor", need: "mind", provider: "claude" })).status).toBe(200);
     expect(conds()).toEqual({});
-    const p = await post("/api/runs/plan", { quest: "core.teaser-editor.install", step: "part-agent", values: {} });
+    const p = await post("/api/runs/plan", { quest: "core.teaser-editor.install", step: "part-agent-editor", values: {} });
     expect(p.status, JSON.stringify(p.body)).toBe(200);
     // A plan alone writes nothing.
     expect(conds()).toEqual({});
     const r = await post("/api/runs/run", { planId: p.body.planId, agree: true });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
-    const c = await settle(x => x["part-agent"] && x["part-agent"].state !== "Running");
-    expect(c["part-agent"]).toEqual({ state: "Ready", since: expect.any(String) });
-    expect(Object.keys(c)).toEqual(["part-agent"]);
+    const c = await settle(x => x["part-agent-editor"] && x["part-agent-editor"].state !== "Running");
+    expect(c["part-agent-editor"]).toEqual({ state: "Ready", since: expect.any(String) });
+    expect(Object.keys(c)).toEqual(["part-agent-editor"]);
   }, 30_000);
 });

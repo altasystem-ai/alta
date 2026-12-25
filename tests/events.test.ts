@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { checkEvent, checkEventData, EVENT_NAMES, EVENTS, eventMatches, isEventName } from "../core/events/events";
 import { checkFlow } from "../core/flows/flow";
 import { fromEvent, fromEvents, parseAnswer, settle, startRun, begin } from "../core/flows/run";
-import { chartAt } from "./helpers/charts";
+import { chartAt, writeShape } from "./helpers/charts";
 
 const CLI = join(__dirname, "../server/events/cli.mjs");
 const KEYS = ["ALTA_FLOWS_HOME", "ALTA_EVENTS_HOME", "ALTA_EVENTS", "INNGEST_EVENT_KEY", "INNGEST_BASE_URL", "INNGEST_DEV"];
@@ -392,7 +392,7 @@ describe("events a chart declares (alta-chart-0.1 §9, events)", () => {
     // the chart is installed: its release names its folder
     const folder = join(home, "charts/shop-team");
     mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, "chart.json"), JSON.stringify(chart()));
+    writeShape(folder, chart());
     mkdirSync(join(home, ".local/state/alta/charts/shop-team"), { recursive: true });
     writeFileSync(join(home, ".local/state/alta/charts/shop-team/release.json"), JSON.stringify({ chart: "shop-team", version: "0.1.0", folder }));
     const said = cli("emit", "chart.shop-team.order.paid", "order=o-12", "total=30", "--source", "shop-team", "--json");
@@ -419,7 +419,7 @@ describe("saying an event from code: the route and the SDK", () => {
     const home = env.ALTA_USER_HOME;
     const folder = join(home, "charts/shop-team");
     mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, "chart.json"), JSON.stringify(chart()));
+    writeShape(folder, chart());
     mkdirSync(join(home, ".local/state/alta/charts/shop-team"), { recursive: true });
     writeFileSync(join(home, ".local/state/alta/charts/shop-team/release.json"), JSON.stringify({ chart: "shop-team", version: "0.1.0", folder }));
     const s = await launchServer([], { env, home });
@@ -506,7 +506,7 @@ describe("a step says an event when it is done (emits)", () => {
     // the chart that declares the event is installed on this machine
     const cf = join(MACHINE, "charts/shop-team");
     mkdirSync(cf, { recursive: true });
-    writeFileSync(join(cf, "chart.json"), JSON.stringify(chart()));
+    writeShape(cf, chart());
     mkdirSync(join(MACHINE, ".local/state/alta/charts/shop-team"), { recursive: true });
     writeFileSync(join(MACHINE, ".local/state/alta/charts/shop-team/release.json"), JSON.stringify({ chart: "shop-team", version: "0.1.0", folder: cf }));
     const emits = [{ event: "chart.shop-team.order.paid", data: { order: { from: "topic" }, total: 30 } }, { event: "chart.shop-team.order.lost" }, { event: "custom.small.done", data: { kind: "draft" } }];

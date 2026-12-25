@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
+import { writeShape } from "./helpers/charts";
 
 const home = mkdtempSync(join(tmpdir(), "world-exec-charts-"));
 const env0 = sandboxEnv(home);
@@ -27,7 +28,7 @@ const state = join(home, ".local/state/alta");
 function install(id: string, chart: any, files: Record<string, string>, release: any = {}) {
   const folder = join(home, "charts-src", id);
   for (const [p, text] of Object.entries(files)) { mkdirSync(join(folder, p, ".."), { recursive: true }); writeFileSync(join(folder, p), text); }
-  writeFileSync(join(folder, "chart.json"), JSON.stringify(chart));
+  writeShape(folder, chart);
   mkdirSync(join(state, "charts", id), { recursive: true });
   writeFileSync(join(state, "charts", id, "release.json"), JSON.stringify({ chart: id, version: chart.version, digest: "0".repeat(64), values: {}, installedAt: "2026-12-01T00:00:00Z", conditions: {}, folder, ...release }));
 }
@@ -90,8 +91,8 @@ describe("agent.create and agent.archive", () => {
   });
 
   it("creates the agent from the installed chart, renders its files, and archives on undo", async () => {
-    install("writing-desk", WRITER, { "agents/writer/AGENTS.md": "Home is {{home}}. Owner: {{owner_display}}. Keep {{unknown_mark}}.\n", "agents/writer/SOUL.md": "Calm.\n" },
-      { values: { model: "anthropic/claude-sonnet-4-6" }, render: { owner_display: "Sam" } });
+    install("writing-desk", WRITER, { "agents/writer/AGENTS.md": "Home is {{home}}. Owner: {{owner_display}}.\n", "agents/writer/SOUL.md": "Calm.\n" },
+      { bindings: { mind: "claude" }, render: { owner_display: "Sam" } });
     const old = join(home, ".openclaw/workspace-writer");
     mkdirSync(old, { recursive: true }); writeFileSync(join(old, "NOTES.md"), "mine\n");
     expect(await check({ type: "agent", id: "writer" })).toBe("fail");
@@ -99,7 +100,7 @@ describe("agent.create and agent.archive", () => {
     const e = engine();
     const n0 = calls(home).length;
     const p = await e.plan("agent.create", { chart: "writing-desk", agent: "writer" });
-    expect(calls(home).slice(n0).every(c => c.argv.slice(0, 2).join(" ") === "agents list")).toBe(true);
+    expect([...new Set(calls(home).slice(n0).map(c => `${c.bin} ${c.argv.slice(0, 2).join(" ")}`))]).toEqual(["openclaw models status", "openclaw agents list"]);
     expect(p.card.title.en).toBe("Create the agent Writer");
     expect(p.card.undo.how).toBe("archive");
     const r = await e.run(p.planId, { agree: true, wait: true });
@@ -111,7 +112,7 @@ describe("agent.create and agent.archive", () => {
     expect(ran).toContainEqual(["config", "set", "agents.entries.writer.tools", JSON.stringify({ allow: ["read", "write"], deny: ["exec"], fs: { workspaceOnly: true }, agentToAgent: { send: [] } }), "--strict-json"]);
     expect(ran).toContainEqual(["config", "set", "agents.entries.writer.subagents", JSON.stringify({ allowAgents: ["writer"] }), "--strict-json"]);
     const text = readFileSync(join(home, ".openclaw/workspace-writer/AGENTS.md"), "utf8");
-    expect(text).toBe(`Home is ${home}. Owner: Sam. Keep {{unknown_mark}}.\n`);
+    expect(text).toBe(`Home is ${home}. Owner: Sam.\n`);
     expect(existsSync(join(home, ".openclaw/workspace-writer/NOTES.md"))).toBe(false);
     const archive = join(home, ".local/share/archive");
     const kept = readdirSync(archive).flatMap(d => readdirSync(join(archive, d, "openclaw")).map(f => join(archive, d, "openclaw", f)));

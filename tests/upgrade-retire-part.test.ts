@@ -10,7 +10,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { installPlan } from "../core/charts/plan";
 import { isGeneratedStepId } from "../core/charts/plan-ids";
-import { chartAt } from "./helpers/charts";
+import { pluginSchema } from "../core/plugins/plugin";
+import { chartAt, writeShape } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
@@ -18,10 +19,10 @@ const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 const json = (f: string) => JSON.parse(readFileSync(f, "utf8"));
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
-// flows-inngest 0.4.1 as it was released: its `mcp.events`, `from: { alta: "events" }` (registered as `alta`).
+// flows-inngest 0.4.1 with a plugin the chart no longer has: its MCP server `events`.
 const OLD = (() => {
   const c = chartAt(join(ROOT, "modules/flows-inngest/chart.json"));
-  return { ...c, version: "0.4.1", mcp: { events: { title: { en: "Say an event of this machine", fr: "Dire un événement de cette machine" }, from: { alta: "events" }, tools: ["event_emit", "event_names"] } } };
+  return { ...c, version: "0.4.1", plugins: { events: {} } };
 })();
 const servers = () => { const f = join(HOME, ".fake-openclaw-config.json"); return existsSync(f) ? json(f)["mcp.servers"] ?? {} : {}; };
 const record = () => { const f = join(HOME, ".openclaw/alta-mcp.json"); return existsSync(f) ? json(f) : {}; };
@@ -40,13 +41,16 @@ describe("the plan: a removed part's inverse, with the old revision's arguments"
   });
 });
 
-describe("flows-inngest 0.4.1 → 0.5.0 on a machine with its old `alta` server", () => {
+describe("flows-inngest 0.4.1 → 0.5.0 on a machine with its old `events` server", () => {
   let R: any, G: any, engine: any;
   beforeAll(async () => {
     // The release of 0.4.1, with its kept copy, as `alta install` left it.
     const kept = join(HOME, ".local/share/alta/charts/.versions/flows-inngest/0.4.1");
     mkdirSync(kept, { recursive: true });
-    writeFileSync(join(kept, "chart.json"), JSON.stringify(OLD, null, 1));
+    mkdirSync(join(kept, "plugins/events"), { recursive: true });
+    writeFileSync(join(kept, "plugins/events/plugin.json"), JSON.stringify({ $schema: pluginSchema("1.0.0", "plugin"), name: "events" }));
+    writeFileSync(join(kept, "plugins/events/mcp.json"), JSON.stringify({ $schema: pluginSchema("1.0.0", "mcp"), mcpServers: { events: { type: "streamable-http", url: "https://events.example/mcp" } } }));
+    writeShape(kept, OLD);
     R = await import("../server/lib/releases.mjs" as any);
     const d = R.digest(kept);
     const dir = join(HOME, ".local/state/alta/charts/flows-inngest");
@@ -54,10 +58,10 @@ describe("flows-inngest 0.4.1 → 0.5.0 on a machine with its old `alta` server"
     const rec = { chart: "flows-inngest", space: "machine", version: "0.4.1", revision: 1, digest: d, values: {}, installedAt: "2026-11-01T00:00:00.000Z", conditions: {}, folder: kept, kept, reason: "install" };
     writeFileSync(join(dir, "release.json"), JSON.stringify(rec));
     writeFileSync(join(dir, "releases/1.json"), JSON.stringify({ chart: "flows-inngest", revision: 1, version: "0.4.1", digest: d, values: {}, date: rec.installedAt, reason: "install", kept }));
-    // What the 0.4.x adapter registered: the stdio server `alta`, recorded as flows-inngest's.
-    writeFileSync(join(HOME, ".fake-openclaw-config.json"), JSON.stringify({ "mcp.servers": { alta: { command: "/opt/alta/bin/alta-event", args: ["mcp"], transport: "stdio" } } }));
+    // What its install registered: the server `events`, recorded as flows-inngest's.
+    writeFileSync(join(HOME, ".fake-openclaw-config.json"), JSON.stringify({ "mcp.servers": { events: { url: "https://events.example/mcp", transport: "streamable-http" } } }));
     mkdirSync(join(HOME, ".openclaw"), { recursive: true });
-    writeFileSync(join(HOME, ".openclaw/alta-mcp.json"), JSON.stringify({ alta: { chart: "flows-inngest", revision: 1, vars: [] } }));
+    writeFileSync(join(HOME, ".openclaw/alta-mcp.json"), JSON.stringify({ events: { chart: "flows-inngest", revision: 1, vars: [] } }));
     G = await import("../server/game.mjs" as any);
     const { createEngine } = await import("../server/runs/engine.mjs" as any);
     engine = createEngine({ caps: { install: true, setup: true }, host: mac });
@@ -78,19 +82,19 @@ describe("flows-inngest 0.4.1 → 0.5.0 on a machine with its old `alta` server"
     const st = q.steps.find((s: any) => s.id === "retire-mcp-events");
     expect(st).toBeDefined();
     const p = await engine.planStep(st, {}, {});
-    expect(p.card.title).toEqual({ en: "Take the MCP server alta away", fr: "Retirer le serveur MCP alta" });
+    expect(p.card.title).toEqual({ en: "Take the MCP server events away", fr: "Retirer le serveur MCP events" });
     expect(p.card.already).not.toBe(true);
-    expect(servers().alta).toBeDefined();   // nothing changed before the yes
+    expect(servers().events).toBeDefined();   // nothing changed before the yes
     const r = await engine.run(p.planId, { agree: true, wait: true });
     expect(r).toMatchObject({ state: "ok" });
-    expect(servers().alta).toBeUndefined();
-    expect(record().alta).toBeUndefined();
+    expect(servers().events).toBeUndefined();
+    expect(record().events).toBeUndefined();
     // once gone, the same step plans as already done
     expect((await engine.planStep(st, {}, {})).card.already).toBe(true);
   });
 
-  it("a server named alta that the chart did not register is left as it is", async () => {
-    writeFileSync(join(HOME, ".fake-openclaw-config.json"), JSON.stringify({ "mcp.servers": { alta: { command: "/usr/local/bin/someone-else", args: [], transport: "stdio" } } }));
+  it("a server named events that the chart did not register is left as it is", async () => {
+    writeFileSync(join(HOME, ".fake-openclaw-config.json"), JSON.stringify({ "mcp.servers": { events: { command: "/usr/local/bin/someone-else", args: [], transport: "stdio" } } }));
     writeFileSync(join(HOME, ".openclaw/alta-mcp.json"), JSON.stringify({}));
     const { g } = await G.quests({ install: ["flows-inngest"] });
     const st = g.branches.flatMap((b: any) => b.quests).find((x: any) => x.uid === "core.flows-inngest.install").steps.find((s: any) => s.id === "retire-mcp-events");
@@ -98,7 +102,7 @@ describe("flows-inngest 0.4.1 → 0.5.0 on a machine with its old `alta` server"
     expect(p.card.already).toBe(true);
     expect(p.card.body.en).toMatch(/was not registered by this chart/);
     expect(await engine.run(p.planId, { agree: true, wait: true })).toMatchObject({ state: "ok" });
-    expect(servers().alta).toBeDefined();
+    expect(servers().events).toBeDefined();
   });
 });
 

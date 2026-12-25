@@ -310,12 +310,8 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   for (const [id, n] of Object.entries((moreNeeds ?? {}) as Record<string, Json>)) needsOut[needId(id)] = { ...needsOut[needId(id)], ...n };
   put("needs", needsOut); put("values", values); put("plugins", pluginsOut); put("agents", agents); put("automations", automations);
   if (chart.kind === "content" && !proven.ready) ready.push({ type: "chart", id: name });
-  // `steps: "none"`: the engine's installer creates what the chart names, which is only read here.
-  if (madeBy === "none") {
-    parts.length = 0; repairs.length = 0;
-    alive.splice(0, alive.length, ...agents.map(a => ({ id: cut(`${a.id}-present`), title: { en: `${a.name.en} is there`, fr: `${a.name.fr} est là` }, check: { type: "agent", id: a.id }, every: "1h" })));
-    ready.splice(0, ready.length, ...ready.filter(p => p.type === "agent"));
-  }
+  // `steps: "none"`: the engine's installer creates what the chart names; its steps and its proofs are the ones it writes.
+  if (madeBy === "none") for (const list of [parts, ready, alive, repairs]) list.length = 0;
   chart.parts = [...steps.filter(p => !p.last), ...parts, ...steps.filter(p => p.last).map(({ last: _, ...p }) => p)];
   chart.proofs = { ...(proven.installed ? { installed: proven.installed } : {}), ready: [...ready, ...(proven.ready ?? [])], ...(alive.length || proven.alive ? { alive: [...alive, ...(proven.alive ?? [])] } : {}) };
   if (chart.status) { delete chart.parts; delete chart.proofs; }
@@ -392,8 +388,8 @@ export function fromShort(c: Json, folder?: ShortFolder): Json {
   const problems = shortProblems(c, folder);
   return { ...(problems.length ? { schema: CHART_SHAPE, id: c.name, version: c.version } : chartOfShort(c, folder)), [SHORT]: { written: c, problems } };
 }
-/** What a chart.json gives once parsed: read when it is of the format, as it is otherwise (its schema then says what it is). */
-export const readChartJson = (c: unknown, folder: () => ShortFolder): Json | undefined => (!isObj(c) || c.schema === CHART_SHAPE ? undefined : c.schema === CHART_SCHEMA ? fromShort(c, folder()) : c);
+/** What a chart.json gives once parsed: nothing when it is not of the format. */
+export const readChartJson = (c: unknown, folder: () => ShortFolder): Json | undefined => (isObj(c) && c.schema === CHART_SCHEMA ? fromShort(c, folder()) : undefined);
 /** The folder `fromShort` reads, over the files of a chart by relative path (`ChartEnv.files`). */
 export const shortFolderOf = (files: Record<string, { text?: string; escapes?: boolean }>): ShortFolder => ({
   text: p => (files[p]?.escapes ? undefined : files[p]?.text), has: p => files[p] !== undefined,

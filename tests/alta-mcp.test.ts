@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { calls, ROOT, sandboxEnv } from "./helpers/server";
-import { chartAt } from "./helpers/charts";
+import { chartAt, writeShape } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-mcp-"));
 Object.assign(process.env, sandboxEnv(HOME));
@@ -48,7 +48,7 @@ const team = (id = "desk") => ({
 function install(chart: any, scope: string) {
   const folder = join(HOME, "charts", `${scope}-${chart.id}`);
   cpSync(SOCIAL, folder, { recursive: true });
-  writeFileSync(join(folder, "chart.json"), JSON.stringify(chart));
+  writeShape(folder, chart);
   const dir = scope === "machine" ? join(HOME, ".local/state/alta/charts", chart.id) : join(HOME, ".local/state/alta/spaces", scope, "charts", chart.id);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "release.json"), JSON.stringify({ chart: chart.id, version: "0.1.0", folder, revision: 1 }));

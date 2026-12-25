@@ -35,6 +35,12 @@
         "en": "Works on the marketing from the profile of the workspace, and hands each result back as a document of the workspace.",
         "fr": "Travaille au marketing à partir du profil de l'espace de travail, et rend chaque résultat comme un document de l'espace de travail."
       },
+      "plugins": [
+        "seo-audit",
+        "blog-daily",
+        "ai-visibility",
+        "ads-create"
+      ],
       "tools": [
         "fs.write"
       ],
@@ -56,6 +62,9 @@
         "en": "Reads the campaigns of the Meta ad account once a week and writes an opinion on each; changes nothing in the account, and takes no request from another agent.",
         "fr": "Lit les campagnes du compte publicitaire Meta une fois par semaine et donne un avis sur chacune ; ne change rien dans le compte, et ne prend aucune demande d'un autre agent."
       },
+      "plugins": [
+        "ads-review"
+      ],
       "tools": [
         "fs.write",
         "mcp.meta-ads.ads_get_ad_accounts",
@@ -149,6 +158,33 @@
         "fr": "Prépare une pub et la crée en pause dans le compte publicitaire Meta ; elle passe en ligne seulement si le propriétaire la garde, et seulement sur un compte qui a un plafond de dépenses."
       },
       "default": false
+    }
+  },
+  "plugins": {
+    "seo-audit": {
+      "when": {
+        "seo-audit": true
+      }
+    },
+    "blog-daily": {
+      "when": {
+        "blog-daily": true
+      }
+    },
+    "ai-visibility": {
+      "when": {
+        "ai-visibility": true
+      }
+    },
+    "ads-review": {
+      "when": {
+        "ads-review": true
+      }
+    },
+    "ads-create": {
+      "when": {
+        "ads-create": true
+      }
     }
   },
   "requires": [

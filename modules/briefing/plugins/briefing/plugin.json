@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "briefing",
+  "version": "1.0.0",
+  "description": "The skills of Briefs.",
+  "author": {
+    "name": "Alta"
+  },
+  "license": "FSL-1.1-ALv2"
+}
