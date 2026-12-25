@@ -129,14 +129,14 @@ Redistributors keep this file (Apache License 2.0, section 4(d)).
 `;
 
 /** Every file of the export, [path, contents], in the order they are written. */
-export function exportFiles(root = ROOT) {
+export function exportFiles() {
   const out = [];
-  const apache = readFileSync(join(root, LICENSE_SOURCE), "utf8");
+  const apache = readFileSync(join(ROOT, LICENSE_SOURCE), "utf8");
   for (const [src, dst] of FILES) {
     const folder = APACHE_FOLDERS.find(f => src.startsWith(f));
     if (!folder) throw new Error(`${src} is not under ${APACHE_FOLDERS.join(" or ")} (Apache-2.0)`);
-    if (readFileSync(join(root, folder, "LICENSE"), "utf8") !== apache) throw new Error(`${folder}LICENSE is not the Apache-2.0 text`);
-    const text = readFileSync(join(root, src), "utf8");
+    if (readFileSync(join(ROOT, folder, "LICENSE"), "utf8") !== apache) throw new Error(`${folder}LICENSE is not the Apache-2.0 text`);
+    const text = readFileSync(join(ROOT, src), "utf8");
     out.push([dst, src.endsWith(".md") ? rewriteLinks(text, src, dst) : text]);
   }
   out.push(["LICENSE", apache]);
@@ -146,12 +146,12 @@ export function exportFiles(root = ROOT) {
 }
 
 /** Writes the export to `outDir`, which must be absent, empty, or hold only .git. Returns the paths written. */
-export function exportTo(outDir, root = ROOT) {
+export function exportTo(outDir) {
   if (existsSync(outDir)) {
     const left = readdirSync(outDir).filter(n => n !== ".git");
     if (left.length) throw new Error(`${outDir} is not empty (${left.slice(0, 3).join(", ")}): export into an empty folder`);
   }
-  const files = exportFiles(root);
+  const files = exportFiles();
   for (const [path, text] of files) {
     const file = join(outDir, path);
     mkdirSync(dirname(file), { recursive: true });

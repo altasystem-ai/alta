@@ -121,7 +121,8 @@ export function runtimeSessionOf(id: unknown): string | null {
 }
 
 /** The title of a session that has none of the runtime's: the first words of the owner's first text. */
-export function titleOfText(text: unknown, max = 60): string {
+export function titleOfText(text: unknown): string {
+  const max = 60;
   const line = oneLine(text, 400);
   if (line.length <= max) return line;
   const cut = line.slice(0, max + 1);

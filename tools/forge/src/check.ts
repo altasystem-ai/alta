@@ -14,7 +14,8 @@ export interface ForgeEnv { game?: Game; neutralTokens: Set<string>; otherNames:
 export const DENYLIST: readonly string[] = denylist.names;
 
 /** The environment of this repository. `extraNames`: the names and ids of the packs already forged. */
-export async function repoEnv(extraNames: string[] = [], root = repoRoot()): Promise<ForgeEnv> {
+export async function repoEnv(extraNames: string[] = []): Promise<ForgeEnv> {
+  const root = repoRoot();
   if (!root) return { neutralTokens: new Set(), otherNames: extraNames, denylist: [...DENYLIST] };
   const { game, fragments } = repoGame(root);
   let g: Game | undefined;

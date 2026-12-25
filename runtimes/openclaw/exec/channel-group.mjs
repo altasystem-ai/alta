@@ -41,6 +41,7 @@ import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 import { tg } from "../../lib/telegram.mjs";
 import { botTokenKept, groupTodo, missing, ownerGroup } from "../lib/telegram.mjs";
 import { AGENT } from "./agent-chart.mjs";
+import { setArgs } from "./config-set.mjs";
 
 export const GROUPS = "alta-groups.json";
 const CHAT = /^-[1-9][0-9]{4,20}$/;
@@ -73,7 +74,6 @@ export const routedInMap = (entry, agent) => isObj(entry) && typeof entry.chat =
 const groupKey = chat => `channels.telegram.groups.${chat}`;
 const allowKey = chat => `channels.telegram.groups.${chat}.allowFrom`;
 const topicKey = (chat, topic) => `channels.telegram.groups.${chat}.topics.${topic}.agentId`;
-const setArgs = (path, v) => ["config", "set", path, JSON.stringify(v), "--strict-json"];
 /** The peer binding of a group to an agent. */
 export const binding = (agent, chat) => ({ agentId: agent, match: { channel: "telegram", accountId: "default", peer: { kind: "group", id: chat } } });
 const isRoute = (b, chat) => b?.match?.channel === "telegram" && b?.match?.peer?.kind === "group" && String(b?.match?.peer?.id) === chat;

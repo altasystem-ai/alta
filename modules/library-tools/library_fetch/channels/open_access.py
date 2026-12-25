@@ -96,4 +96,4 @@ class Channel(BaseChannel):
         name = urlparse(url).path.rsplit("/", 1)[-1] or "oa-book.pdf"
         if not re.search(r"\.(pdf|epub)$", name, re.I):
             name += ".pdf"
-        return download(url, dest, "oa-" + name)
+        return download(url, dest, "oa-" + name, public=True)

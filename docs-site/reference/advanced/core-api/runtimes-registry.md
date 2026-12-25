@@ -39,7 +39,7 @@ const runtimeById = (id: unknown, registry: readonly RuntimeManifest[] = RUNTIME
 The settings a step may change on a runtime (`runtime.config-set`); without an id, those of every runtime.
 
 ```ts
-const runtimeSettings = (id?: string, registry: readonly RuntimeManifest[] = RUNTIMES): string[] => …
+const runtimeSettings = (id?: string): string[] => …
 ```
 
 ### `runtimeInstallHosts` <Badge type="info" text="const" />
@@ -47,7 +47,7 @@ const runtimeSettings = (id?: string, registry: readonly RuntimeManifest[] = RUN
 The hosts the runtimes' installers reach (`runtime.install`, `runtime.update`, the engine's install).
 
 ```ts
-const runtimeInstallHosts = (registry: readonly RuntimeManifest[] = RUNTIMES): string[] => …
+const runtimeInstallHosts = (): string[] => …
 ```
 
 ### `runtimeBins` <Badge type="info" text="const" />

@@ -69,7 +69,7 @@ export function createThreads(deps = {}) {
     const out = [];
     for (const i of instancesOf(space) ?? []) for (const a of i.agents ?? []) {
       out.push({ space, chart: i.chart, agent: a.id, ...(a.role ? { role: a.role } : {}), ...(a.threads ? { threads: a.threads } : {}), ...(typeof a.as === "string" ? { as: a.as } : {}),
-        tools: a.tools ?? [], name: textOf(a.name) ?? { en: a.id, fr: a.id }, runtime: i.runtime ?? null, chartTitle: textOf(i.title) });
+        tools: a.tools ?? [], name: textOf(a.name) ?? { en: a.id, fr: a.id }, runtime: i.runtime ?? null });
     }
     return out;
   }
@@ -520,5 +520,5 @@ export function createThreads(deps = {}) {
   /** Resolves once no thread is being moved (tests). */
   async function idle() { while (pending.size) await Promise.allSettled([...pending]); }
 
-  return { open, read, list, get, stop, stopInstance, stopSpace, pause, resume, sweep, idle, drive, TURNED_OFF };
+  return { open, read, list, get, stop, stopInstance, stopSpace, pause, resume, sweep, idle, drive };
 }

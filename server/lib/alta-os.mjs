@@ -26,9 +26,6 @@ export const PARTS = ["engine", "modules", "agents"];
 export const WORKER_PARTS = ["runners", "server", "core", "runtimes"];
 const partsOf = root => [...PARTS, ...WORKER_PARTS.filter(p => existsSync(join(root, p)))];
 export const MARKER = ".alta-copy.json";
-// The name the marker had before: a copy that carries it is ours too (made by an earlier app). It is refreshed like any
-// copy of another engine and gets today's marker; without this, such a machine would keep its old engine for ever.
-export const OLD_MARKER = ".world-copy.json";
 
 /** Where Alta OS lives on this machine. ALTA_OS_DIR (an absolute path) overrides it. */
 export function altaOsDir(env = process.env, home = HOME) {
@@ -98,15 +95,13 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
   const marker = join(dir, MARKER);
   const engine = engineVersion(root);
   const files = fingerprint(root);
-  const old = join(dir, OLD_MARKER);
-  if (existsSync(dir) && !existsSync(marker) && !existsSync(old)) return { dir, state: "theirs" };
+  if (existsSync(dir) && !existsSync(marker)) return { dir, state: "theirs" };
   // The modules laid over the carried ones (server/lib/module-files.mjs) stay as they are: an app update never puts
   // back an older module than the one installed.
   let laid = {};
   try { laid = JSON.parse(readFileSync(marker, "utf8")).laid ?? {}; } catch { /* no marker yet: nothing laid */ }
   let state = "copied";
-  if (existsSync(old) && !existsSync(marker)) state = "updated";
-  else if (existsSync(marker)) {
+  if (existsSync(marker)) {
     try {
       const m = JSON.parse(readFileSync(marker, "utf8"));
       if (m.engine === engine && m.files === files) return { dir, state: "ours" };
@@ -122,7 +117,6 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
   const kept = new Set(Object.keys(laid).map(id => join(root, "modules", id)));
   for (const p of partsOf(root)) cpSync(join(root, p), join(dir, p), { recursive: true, force: true, dereference: true, filter: src => skip(src) && !kept.has(src), preserveTimestamps: true });
   mark(engine, files);
-  rmSync(old, { force: true });
   return { dir, state };
 }
 

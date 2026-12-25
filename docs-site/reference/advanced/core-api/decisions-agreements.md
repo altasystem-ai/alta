@@ -20,14 +20,6 @@ Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md Â
 const AGREEMENTS_SCHEMA = "alta.agreements/0.1"
 ```
 
-### `AGREEMENT_ANSWERS` <Badge type="info" text="const" />
-
-The only answer an agreement gives.
-
-```ts
-const AGREEMENT_ANSWERS = ["yes"] as const
-```
-
 ### `AGREEMENT_WINDOWS` <Badge type="info" text="const" />
 
 The windows of a limit (closed), and their length.

@@ -47,7 +47,7 @@ const T = {
 
 const anchor = id => id.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
 const cell = s => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
-const bounds = (p, t) => p.values ? p.values.map(v => `\`${v}\``).join(", ") : [p.max !== undefined ? `${p.kind === "number" ? "≤" : "at most"} ${p.max}${p.kind === "text" ? " characters" : ""}` : "", p.min !== undefined ? `≥ ${p.min}` : "", p.pattern ? `\`${p.pattern}\`` : ""].filter(Boolean).join(", ") || "";
+const bounds = p => p.values ? p.values.map(v => `\`${v}\``).join(", ") : [p.max !== undefined ? `${p.kind === "number" ? "≤" : "at most"} ${p.max}${p.kind === "text" ? " characters" : ""}` : "", p.min !== undefined ? `≥ ${p.min}` : "", p.pattern ? `\`${p.pattern}\`` : ""].filter(Boolean).join(", ") || "";
 const note = t => (t.note ? `<p class="alta-lang-note">${t.note}</p>\n` : "");
 
 /** The `run` a step would write for an executor: each argument from its list, or from an input. */
@@ -88,7 +88,7 @@ function executors(sdk, lang) {
     out.push(`## \`${e.id}\` {#${anchor(e.id)}}\n`, `${e.does}\n`);
     if (e.params.length) {
       out.push(`| ${t.arg} | ${t.kind} | ${t.values} | ${t.req} |`, "|---|---|---|---|");
-      for (const a of e.params) out.push(`| \`${a.name}\` | ${a.kind} | ${cell(bounds(a, t))} | ${a.required ? t.yes : t.no} |`);
+      for (const a of e.params) out.push(`| \`${a.name}\` | ${a.kind} | ${cell(bounds(a))} | ${a.required ? t.yes : t.no} |`);
       out.push("");
     } else if (e.args) out.push(`${t.noArgs}\n`);
     const facts = [

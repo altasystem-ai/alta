@@ -93,9 +93,6 @@ export function commandsOf(provider, primary = false) {
 
 const name = manifest.title;
 
-/** Old place of the local model's rule (server/lib/local-model.mjs), kept for the callers that import it from here. */
-export { localModel };
-
 /**
  * The local bind: the model downloaded when missing, then (primary) OpenClaw's default model set to it. No terminal
  * needed.

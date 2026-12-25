@@ -121,10 +121,3 @@ export function noteTaken(slug, agent) {
   const doc = readSkill(slug);
   return doc ? writeDoc(S.withoutGiven(doc, agent)) : null;
 }
-
-/** Makes `revision` the one agents get; the document, or null when unknown. */
-export function setCurrent(slug, revision) {
-  const doc = readSkill(slug);
-  const next = doc ? S.withCurrent(doc, revision) : null;
-  return next ? writeDoc(next) : null;
-}

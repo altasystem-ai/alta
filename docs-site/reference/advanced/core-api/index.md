@@ -12,19 +12,19 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/activity/activity.ts`](./activity-activity) | 25 | The activity of a space, alta.activity/0.1 (docs/standards/alta-activity-0.1.md, RFC 0034): |
 | [`core/activity/runtime.ts`](./activity-runtime) | 4 | What the engine makes of the facts a runtime tells it (core/runtimes/listen.ts, docs/standards/alta-runtime-0.1.md §3.7, RFC 0048): |
 | [`core/agents/conversation.ts`](./agents-conversation) | 11 | The words of the conversation that makes an agent (docs/standards/alta-agent-draft-0.1.md §3): |
-| [`core/agents/draft.ts`](./agents-draft) | 28 | An agent made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0062). |
+| [`core/agents/draft.ts`](./agents-draft) | 27 | An agent made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0062). |
 | [`core/agents/match.ts`](./agents-match) | 2 | The agents and the skills of a machine closest to what its owner says (docs/standards/alta-agent-draft-0.1.md §3). |
 | [`core/apps/app.ts`](./apps-app) | 14 | alta.app/0.1: |
 | [`core/automations/automation.ts`](./automations-automation) | 31 | Automations (RFC "Automations": |
 | [`core/charts/asked.ts`](./charts-asked) | 4 | A need asked by a value of the chart (`needs.&lt;id&gt;.from: |
-| [`core/charts/attest.ts`](./charts-attest) | 21 | Attestations of a chart (alta.attestation/0.1, docs/standards/alta-attestation-0.1.md): |
+| [`core/charts/attest.ts`](./charts-attest) | 19 | Attestations of a chart (alta.attestation/0.1, docs/standards/alta-attestation-0.1.md): |
 | [`core/charts/bindings.ts`](./charts-bindings) | 12 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/bundle.ts`](./charts-bundle) | 14 | A bundle chart (kind `bundle`, RFC 0037, alta-chart-0.1 §3 "Bundles"): |
 | [`core/charts/catalog.ts`](./charts-catalog) | 23 | The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |
 | [`core/charts/chart.ts`](./charts-chart) | 72 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
-| [`core/charts/conditions.ts`](./charts-conditions) | 16 |  |
+| [`core/charts/conditions.ts`](./charts-conditions) | 14 |  |
 | [`core/charts/connects.ts`](./charts-connects) | 8 | A chart that is a connector (alta.chart/0.1 §3c, RFC 0031 §1): |
-| [`core/charts/extensions.ts`](./charts-extensions) | 14 | Extensions (alta-chart §3a, RFC 0007): |
+| [`core/charts/extensions.ts`](./charts-extensions) | 12 | Extensions (alta-chart §3a, RFC 0007): |
 | [`core/charts/external.ts`](./charts-external) | 37 | What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
 | [`core/charts/knowledge.ts`](./charts-knowledge) | 26 | What a chart says of the knowledge of its space (alta-chart-0.1 §9b, docs/standards/alta-knowledge-0.1.md §3): |
@@ -42,11 +42,11 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
 | [`core/charts/requires.ts`](./charts-requires) | 2 | The charts a chart requires (alta.chart/0.1 §7, `requires.charts`), for the values chosen: |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
-| [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
+| [`core/charts/semver.ts`](./charts-semver) | 9 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
 | [`core/charts/threads.ts`](./charts-threads) | 18 | What a chart says of its agents' threads (alta-chart-0.1 §9, `agents[].threads`; RFC 0023): |
 | [`core/charts/values.ts`](./charts-values) | 35 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
 | [`core/dashboards/dashboard.ts`](./dashboards-dashboard) | 17 | Dashboards made by agents (alta.dashboard/0.1, docs/standards/alta-dashboard-0.1.md, RFC 0043). |
-| [`core/decisions/agreements.ts`](./decisions-agreements) | 25 | Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): |
+| [`core/decisions/agreements.ts`](./decisions-agreements) | 24 | Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): |
 | [`core/decisions/notify.ts`](./decisions-notify) | 17 | The budget of messages to the owner about decisions (docs/standards/alta-decisions-0.1.md §4, RFC 0022 §5): |
 | [`core/decisions/queue.ts`](./decisions-queue) | 48 | The owner's queue of decisions, alta.decisions/0.1 (docs/standards/alta-decisions-0.1.md, RFC 0022 §2): |
 | [`core/events/events.ts`](./events-events) | 32 | alta.event/0.1: |
@@ -55,25 +55,25 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/flows/flow.ts`](./flows-flow) | 62 | alta.flow/0.1: |
 | [`core/flows/pick.ts`](./flows-pick) | 17 | A pick (alta-flow-0.1 §5.4): |
 | [`core/flows/run.ts`](./flows-run) | 47 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
-| [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
+| [`core/install/alta-os.ts`](./install-alta-os) | 13 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/knowledge/document.ts`](./knowledge-document) | 26 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
-| [`core/knowledge/profile.ts`](./knowledge-profile) | 34 | alta.profile/0.1: |
-| [`core/knowledge/seal.ts`](./knowledge-seal) | 7 | The seal of what the owner confirmed (alta-knowledge-0.1 §6): |
+| [`core/knowledge/profile.ts`](./knowledge-profile) | 33 | alta.profile/0.1: |
+| [`core/knowledge/seal.ts`](./knowledge-seal) | 6 | The seal of what the owner confirmed (alta-knowledge-0.1 §6): |
 | [`core/knowledge/search.ts`](./knowledge-search) | 19 | Search by words in a space's documents (docs/standards/alta-knowledge-0.1.md §4): |
 | [`core/os/extension.ts`](./os-extension) | 24 | Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): |
 | [`core/phones/phone.ts`](./phones-phone) | 40 | Phones (RFC 0036): |
 | [`core/platform/entities.ts`](./platform-entities) | 4 | What a machine has, by kind, and the roles of its agents: |
 | [`core/platform/platform.ts`](./platform-platform) | 32 | Compatibility by operating system (PLAN-V2 §2.6): |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
-| [`core/platform/sha256.ts`](./platform-sha256) | 1 | sha256 (FIPS 180-4), synchronous and pure: |
+| [`core/platform/sha256.ts`](./platform-sha256) | 2 | sha256 (FIPS 180-4), synchronous and pure: |
 | [`core/plugins/expand.ts`](./plugins-expand) | 14 | The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0073), turned into what a chart is made of: |
 | [`core/plugins/files.ts`](./plugins-files) | 2 | The plugins of a chart, read from the chart's own files (docs/standards/alta-chart-0.1.md §10b). |
 | [`core/plugins/plugin.ts`](./plugins-plugin) | 27 | An Agent Plugin (docs/standards/alta-plugin-0.1.md): |
 | [`core/plugins/policy.ts`](./plugins-policy) | 14 | What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0073): |
 | [`core/projects/chart.ts`](./projects-chart) | 10 | What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-0.1 §3b, §9): |
 | [`core/projects/kits.ts`](./projects-kits) | 20 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |
-| [`core/projects/project.ts`](./projects-project) | 26 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
+| [`core/projects/project.ts`](./projects-project) | 25 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
 | [`core/runs/card.ts`](./runs-card) | 24 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
 | [`core/runs/executors.ts`](./runs-executors) | 31 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
 | [`core/runs/inputs.ts`](./runs-inputs) | 34 | What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. |
@@ -85,7 +85,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/observe.ts`](./runtimes-observe) | 14 | The verb `observe` and the owner label (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md §3.2): |
 | [`core/runtimes/registry.gen.ts`](./runtimes-registry.gen) | 1 | Generated by tools/gen-runtimes-registry.mjs (npm run runtimes:gen) from runtimes/*/runtime.json. |
 | [`core/runtimes/registry.ts`](./runtimes-registry) | 6 | The registry of runtimes (alta-runtime §2, §6): |
-| [`core/runtimes/runtime.ts`](./runtimes-runtime) | 16 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
+| [`core/runtimes/runtime.ts`](./runtimes-runtime) | 15 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
 | [`core/sessions/goal.ts`](./sessions-goal) | 7 | A conversation the engine opens with an agent, for a purpose: |
@@ -97,7 +97,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/steps/checks.ts`](./steps-checks) | 35 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
-| [`core/system/accounts.ts`](./system-accounts) | 18 | The accounts of a provider (RFC 0039 §1, alta-system-1 §3b): |
+| [`core/system/accounts.ts`](./system-accounts) | 17 | The accounts of a provider (RFC 0039 §1, alta-system-1 §3b): |
 | [`core/system/connections.ts`](./system-connections) | 23 | The connections of a machine and its first setup, in alta.system/1 (docs/standards/alta-system-1.md §3b and §3c, RFC 0031 §4 and §5). |
 | [`core/system/defaults.ts`](./system-defaults) | 16 | The machine's default provider of each kind of account, in alta.system/1 (docs/standards/alta-system-1.md §3d, RFC 0031 §6): |
 | [`core/system/document.ts`](./system-document) | 80 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
