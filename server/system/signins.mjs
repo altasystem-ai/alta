@@ -85,10 +85,13 @@ const signedKey = p => `${p.type}:${p.tool ?? p.service}`;
 /** The key of a check, as `signedProofOf` names it (a signin check may name its tool `mind`). */
 const checkKey = c => (c?.type === "signin" ? `signin:${c.tool ?? c.mind}` : c?.type === "account" ? `account:${c.service}` : null);
 
-/** The executors that connect something or sign in: what was read before one of their runs says nothing any more. */
-const SIGNS = /^(channel|signin|llm|connector|browser)\./;
 /**
- * Notes that a run that signs in or connects ended well now: every reading made before it is read again at the next
+ * The executors that connect something or sign in, and those that change the runtime every channel answers through
+ * (`runtime.link`, `runtime.update`, …): what was read before one of their runs says nothing any more.
+ */
+const SIGNS = /^(channel|signin|llm|connector|browser|runtime)\./;
+/**
+ * Notes that a run that signs in, connects or changes the runtime ended well now (the owner's or the guard's): every reading made before it is read again at the next
  * document, whatever its age (`changed`), and the next reading that passes for the account it signed in dates from it.
  */
 export function noteSignedIn(executor, args, { now = Date.now(), home = HOME } = {}) {
@@ -99,12 +102,13 @@ export function noteSignedIn(executor, args, { now = Date.now(), home = HOME } =
 }
 /**
  * The machine's own sign-ins a run that signs in or connects stands for, as a filter of `signinTargets`: a channel's
- * (`channel.*` with its `channel`), or the account `signedProofOf` names. Null for any other run. What the System
+ * (`channel.*` with its `channel`), every channel's (`runtime.*`), or the account `signedProofOf` names. Null for any other run. What the System
  * pages show as connected is read from these alone, so they are read at once after the run (refresh.mjs
  * refreshSignedIn), before the slower reading of every other one.
  */
 export function signinsOfRun(executor, args) {
   if (!SIGNS.test(String(executor))) return null;
+  if (String(executor).startsWith("runtime.")) return tg => tg.space === "machine" && !tg.chart && tg.check?.type === "channel";
   const channel = String(executor).startsWith("channel.") && typeof args?.channel === "string" ? args.channel : null;
   const p = channel ? null : signedProofOf(executor, args);
   if (!channel && !p) return null;
@@ -160,7 +164,8 @@ export async function readSignins(releases, { force = false, only, now = Date.no
     const res = await shared.get(same);
     const status = ["pass", "fail", "unverifiable"].includes(res?.status) ? res.status : "unverifiable";
     // An unverifiable reading keeps what was known: a sign-in is not said lost because a program did not answer.
-    if (status === "unverifiable" && old) { next[tg.key] = { ...old, readAt: at }; continue; }
+    // Read before a run that changed it (a runtime that restarts does not answer yet): it is read again at the next document.
+    if (status === "unverifiable" && old) { next[tg.key] = { ...old, readAt: changed && old.readAt <= changed ? old.readAt : at }; continue; }
     // Signed in again since the last reading (a renewal that ended well): it holds since then, not since before.
     const again = status === "pass" && typeof signed[checkKey(tg.check)] === "string" && signed[checkKey(tg.check)] > (old?.since ?? "") ? signed[checkKey(tg.check)] : null;
     const since = again ?? (old?.status === status && old.since ? old.since : at);
