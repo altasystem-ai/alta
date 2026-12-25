@@ -258,7 +258,9 @@ reads names and writes names; the engine never looks inside what they write.
 - **Retry.** A failed agent or script step is tried again `retry.times` times, `retry.wait` apart, then it fails.
   A failure no retry can fix (a missing secret, a missing file of the flow) fails at once.
 - **An account at its limit.** When what an agent thinks with says that its account is at a limit until a time, nothing
-  of the work went wrong: the instance goes back to `waiting` with `until`, and begins again at that time, by itself. It is
+  of the work went wrong: the instance goes back to `waiting` with `until`, and begins again by itself, at that time at
+  the latest. A limit may be lifted before the end it announced: one waiting step of the run asks again sooner, after an
+  eighth of the time left (ten minutes at least, two hours at most), and once an agent has worked the others begin at once. It is
   not a failed try, whatever `retry` says, and `error` holds what was said. The other steps go on.
 - **A service out of reach.** When what an agent thinks with says that its service cannot be reached (the Internet is cut),
   the same holds: the instance goes back to `waiting`, with `until` five minutes later, as many times as it takes. It is
