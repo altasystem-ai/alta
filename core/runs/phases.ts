@@ -62,6 +62,9 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
     when(phase("download", "Downloading the AI", "Téléchargement de l'IA", 40), "model", ["local"]),
     phase("agent", "The main agent and its service", "L'agent principal et son service", 1),
     phase("test", "A test question", "Une question d'essai", 1),
+    // A model of this machine reads the agent's first words in seconds or in minutes: the page says it can be long.
+    when(phase("answer", "A test question, sometimes several minutes", "Une question d'essai, parfois plusieurs minutes", 3), "model", ["local"]),
+    when(phase("speed", "Measuring how fast it answers, sometimes several minutes", "Mesure de sa vitesse, parfois plusieurs minutes", 3), "model", ["local"]),
     when(phase("telegram", "Telegram", "Telegram", 0.3), "channel", ["telegram"]),
     phase("onepassword", "1Password, if it was chosen", "1Password, s'il a été choisi", 0.2),
   ],
