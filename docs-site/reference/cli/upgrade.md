@@ -31,7 +31,7 @@ alta upgrade <chart|folder> [--space <id>] [--project <id>] [--values <file>] [-
 
 | Name | | Description |
 |---|---|---|
-| `chart|folder` | **required** | The id of an installed chart, or its folder: linted and copied again to ~/.local/share/alta/charts/local/`<id>`/ (the copy before goes to the archive), then upgraded. |
+| `chart\|folder` | **required** | The id of an installed chart, or its folder: linted and copied again to `~/.local/share/alta/charts/local/<id>/` (the copy before goes to the archive), then upgraded. |
 
 </div>
 
@@ -78,7 +78,7 @@ alta upgrade <chart|folder> [--space <id>] [--project <id>] [--values <file>] [-
 alta upgrade morning-brief --yes
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server: it prints the plan and changes nothing without <code>--yes</code>; with it, the changes are run and printed.</p>
 
 <p class="alta-api-caption">Upgrade from the chart's folder, after an edit</p>
 
@@ -86,7 +86,7 @@ alta upgrade morning-brief --yes
 alta upgrade ./morning-brief --yes
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server: it prints the plan and changes nothing without <code>--yes</code>; with it, the changes are run and printed.</p>
 
 <p class="alta-api-caption">Upgrade it in one project of a space</p>
 
@@ -94,7 +94,7 @@ alta upgrade ./morning-brief --yes
 alta upgrade alta-architecture --space atelier-nord --project site --yes
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server: it prints the plan and changes nothing without <code>--yes</code>; with it, the changes are run and printed.</p>
 
 </template>
 </ToolTabs>

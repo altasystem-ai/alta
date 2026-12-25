@@ -14,7 +14,7 @@ Requirements: bash, ffmpeg (with ffprobe), jq, curl, bc, and a running OpenAI-co
 
 ```
 git clone https://github.com/altasystem-ai/alta.git
-cd alta/packages/local-tts
+cd alta/modules/local-tts
 scripts/install.sh --dry-run     # show what it would do
 scripts/install.sh               # link tts-synth.sh into ~/.local/bin, report missing requirements
 scripts/check.sh                 # read-only; probes the local server

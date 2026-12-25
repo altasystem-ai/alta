@@ -45,6 +45,11 @@
   "summary": "The step's `kind` is missing or misspelled, or is a kind of an app that is not registered here."
  },
  {
+  "id": "step.host",
+  "space": "protocol",
+  "summary": "The step's `host` is not a host condition."
+ },
+ {
   "id": "step.per-os",
   "space": "protocol",
   "summary": "A per-system table (`cmd`, `open`, `run`) misses a system the steps support."
@@ -77,7 +82,7 @@
  {
   "id": "check.signin",
   "space": "protocol",
-  "summary": "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, practice), or `mind` (claude or codex), not both."
+  "summary": "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, plaud, practice), or `mind` (claude or codex), not both."
  },
  {
   "id": "signin.tool",
@@ -207,7 +212,7 @@
  {
   "id": "check.embeddings",
   "space": "protocol",
-  "summary": "An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today."
+  "summary": "An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine), `openai` or `voyage`."
  },
  {
   "id": "check.flow-secret",
@@ -232,7 +237,7 @@
  {
   "id": "check.part",
   "space": "protocol",
-  "summary": "A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model` or `channel`, each a word or `need:<id>`."
+  "summary": "A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model`, `channel`, `embeddings`, `rerank` or `database`, each a word or `need:<id>`."
  },
  {
   "id": "check.all",
@@ -1842,7 +1847,7 @@
  {
   "id": "chart.connects",
   "space": "protocol",
-  "summary": "`connects` is malformed: an unknown key, a kind that is not `channel`, `source` or `account`, no direction for a channel or a source, a direction twice, `talk` on a source, `send` on a channel, any direction on an account, `connects` on a chart that is not a module, or on a chart of scope project."
+  "summary": "`connects` is malformed: an unknown key, a kind that is not `channel`, `source`, `account` or `machine`, no direction for a source, a direction twice, a direction that is not `read` or `send`, any direction on another kind, `connects` on a chart that is not a module, or on a chart of scope project."
  },
  {
   "id": "system.connection",
@@ -1877,7 +1882,7 @@
  {
   "id": "chart.threads-outward",
   "space": "protocol",
-  "summary": "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside."
+  "summary": "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`, `phone.act`) or an MCP tool: another chart's words reach a tool that acts outside."
  },
  {
   "id": "dashboard.schema",

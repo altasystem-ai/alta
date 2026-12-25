@@ -12,7 +12,7 @@ You write the guide that walks a new player from "hello" to their first real que
 
 <Prereqs time="20 minutes">
 
-- The `alta` command (see [Install the CLI](https://docs.altasystem.ai/start/install)).
+- The `alta` command, [installed from the repository](https://docs.altasystem.ai/start/install#from-the-repository): it checks and plays your files with the game that is there.
 - The [quickstart](/quickstart), to know what a quest and a step are.
 
 </Prereqs>
@@ -136,7 +136,7 @@ Open the address it prints: your guide plays in every world, from the first line
 | Both ways in: the local quests and `core.arrive` | Only the local way: a player of a hosted world gets no guide |
 | A line per step, keyed by the step's real `id` | A key that is not a step of the quest: refused |
 | A `track` that can be played wherever the beat is played | Following a quest that needs a machine from a hosted beat |
-| `"schema": "alta.onboarding/0.2"` | The older version: it has no `auto` |
+| `"schema": "alta.onboarding/0.2"` or later | `alta.onboarding/0.1`: it has no `auto` |
 
 Known limits, said plainly: the game does not pick a guide by audience yet. `alta world dev` plays your file as the guide of every world, which is how you try a variant today. The check does not see an empty line or a `walk` to nothing: read your guide again. The titles of the quests a guide plays keep their own words.
 

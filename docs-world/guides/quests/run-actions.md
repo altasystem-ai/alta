@@ -37,7 +37,7 @@ Give the step a `check` too: it is done when the check passes, never when the ru
 
 <Step title="Let the plan card speak" id="card">
 
-When the player presses the step's button (**See what it does**), the game shows a plan card: what will run, what it changes, and how to undo it. Nothing runs before they say yes.
+When the step's turn comes in the quest panel, the game shows a plan card: what will run, what it changes, and how to undo it. Its button names the action (**Install**, **Sign in**…); nothing runs before the player presses it.
 
 Each executor declares its undo. Some are undone by the game (an automation turned off again, a setting put back); others show the command that undoes them; a few cannot be undone, and the card says so.
 
@@ -115,7 +115,7 @@ ok   my-pack/quests.json (quests)
 
 <TryIt cmd="alta world dev my-pack">
 
-Open the address it prints, press <kbd>L</kbd> for the quests, then open **Give your agent tools**. Each action shows **See what it does**, and says the game was started without the right to run it: `alta world dev` never changes your machine.
+Open the address it prints, press <kbd>L</kbd> for the quests, then open **Give your agent tools**. Press **Do it in the quest panel**: each action shows its plan card, and says the game was started without the right to run it. `alta world dev` never changes your machine.
 
 </TryIt>
 
@@ -133,7 +133,7 @@ Known limits: some executors of the list are declared but not in this version of
 ## Go further
 
 - [Executors](https://docs.altasystem.ai/reference/standards/executors): what each one runs, its arguments, its undo.
-- [Consent](/concepts/consent): nothing acts before the player says yes.
+- [Consent](/concepts/consent): what the plan card holds, and who can accept it.
 - [The game does it, the player agrees](/concepts/do-it): inputs, secrets and proof.
 
 <NextSteps :items="[

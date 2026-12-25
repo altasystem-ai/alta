@@ -14,7 +14,7 @@ rien des runs : chaque étape dessine sa carte de plan, son accord, sa progressi
 
 | Taille | Ce qu'elle fait |
 |---|---|
-| normale | une colonne sur le côté, 380 px par défaut ; son bord se tire de 320 à 560 px, ou bouge avec les flèches |
+| normale | une colonne sur le côté, 380 px par défaut ; son bord se tire de 320 à 840 px, ou bouge avec les flèches |
 | large | une colonne plus large |
 | plein écran | par-dessus la page, en dialogue modal : le focus reste dedans, Échap revient à la taille d'avant |
 | replié | un onglet de 56 px ; le reste du panneau est inerte |

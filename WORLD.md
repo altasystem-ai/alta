@@ -3,7 +3,7 @@
 **Alta World** is a 2D game, an app for Alta OS ([`alta.app/0.1`](docs/standards/alta-app-0.1.md), `apps/world/`): it
 opens in the left bar of the Alta OS app, next to Setup, System and Flows. It draws your real machine as a world: your agents, modules and
 automations become places and characters, and every quest is a real setup step that only counts once the machine
-proves it is done. Nothing in the game acts before you agree to a plan card.
+proves it is done.
 
 - Its docs: [docs.altasystem.ai/world](https://docs.altasystem.ai/world/), in this repository [`docs-world/`](docs-world/index.md)
   (`npm run docs:world:dev` to read them locally).
@@ -18,7 +18,7 @@ proves it is done. Nothing in the game acts before you agree to a plan card.
 
 ## Install and play
 
-You need macOS (Linux is not tested yet), Node 20 or later, git, and Google Chrome for the browser tests.
+You need macOS (Linux is not tested yet), Node 22.18 or later, git, and Google Chrome for the browser tests.
 
 ```sh
 git clone https://github.com/altasystem-ai/alta.git
@@ -32,7 +32,7 @@ Alta World in Alta OS's page in the browser (the game alone: `/apps/alta.world/`
 `--demo`, the game reads the system map that the Alta OS engine writes on your machine
 (`~/.local/share/galaxy/system-map.json`); with no map, it has little to show.
 
-Move with WASD or the arrows, `E` to talk or look, `Q` for the quest log, `Esc` to close. `1`, `2`, `3` (or `U`)
+Move with WASD or the arrows, `E` to talk or look, `L` for the quest log, `Esc` to close. `1`, `2`, `3` (or `U`)
 switch universe: the same state, drawn as an ocean, a galaxy or a fantasy realm.
 
 **Writes to OpenClaw are off by default.** A quest shows its plan (what would change, through which command, which
@@ -50,7 +50,8 @@ with `--no-ask` to turn that off too.
 | **Show a chart in the game** | the `alta.world` extension of a chart | [`alta-world-extension-0.1`](docs/standards/alta-world-extension-0.1.md) |
 
 `alta lint` checks the game's files with the same rules as the game, and `alta world dev <folder>` shows your content
-in the game on your machine, in a temporary copy.
+in the game on your machine, in a temporary copy. Both need the `alta` command
+[installed from this repository](https://docs.altasystem.ai/start/install#from-the-repository).
 
 ## Where the game lives in this repository
 
