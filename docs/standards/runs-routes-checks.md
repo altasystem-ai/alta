@@ -775,12 +775,12 @@ longer `revision`. `POST /api/charts/answer` answers `409 { reason: "Ready" }` f
 need once the release is `Ready`, unless the answer is the one it already has: accepted, nothing is written.
 
 `POST /api/charts/remove/plan { id, space? }` says what removing a chart does and writes nothing: `200 { ok, chart, space,
-quest, steps, removing }`, the uid of its remove quest, how many steps it has and whether a removal is already under way,
-or the refusal `POST /api/charts/remove` would give. That quest is served to who asks for it (`GET /api/game?quest=<uid>`)
-before anything is agreed to. **The removal begins with the agreement to its first step** (`POST /api/runs/run`, for a plan of a
-step of that quest): the release is then marked `removing`, its waiting threads stop and its standing agreements end.
-Until then the chart stays as it is, on every page. `POST /api/charts/remove` begins it at once: for a client that has
-asked for the whole removal already (`alta uninstall --yes`), and for a removal with no step (`steps: 0`).
+steps, removing }` with the uid of its removal plan (`core.<chart>.remove`), how many steps it has and whether a removal is
+already under way, or the refusal `POST /api/charts/remove` would give. The steps of that plan can be read and planned
+before anything is agreed to. **The removal begins with the agreement to its first step** (`POST /api/runs/run`): the
+release is then marked `removing`, its waiting threads stop and its standing agreements end. Until then the chart stays
+as it is, on every page. `POST /api/charts/remove` begins it at once: for a client that has asked for the whole removal
+already (`alta uninstall --yes`), and for a removal with no step (`steps: 0`).
 
 `POST /api/charts/remove { id, space? }` refuses to remove a connector chart other instances use (RFC 0031 §6): `409 {
 reason: "InUse", usedBy: [<instance>] }`, the instances that require it, before anything is written; a page says who in

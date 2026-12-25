@@ -44,6 +44,8 @@ the `probe` and `task` checks of the generated quests are added to `checks`),
   waits for the checks of those quests alone. Any other check dropped since is served as it was last read (up to 10
   minutes) and runs again behind (`checking: true`), once those have answered. A step is so proven at the pace of its
   own quest, however many charts the machine has. The `journey` names the quests of its guide and the step it proves.
+- The remove quest of an installed chart (`core.<chart>.remove`, the `quest` of `POST /api/charts/remove/plan`) is served
+  when `quest=` names it, before its removal is agreed to; once the removal began, it is always served.
 - Each check's result is kept 20 s. An older one (up to 10 minutes, with no write of this server since) is served at
   once while the check runs again behind, and the answer then carries `checking: true`: the page reads the game again
   a moment later (the `journey` of `@altasystem/ui-core` does). A check never read is waited for. A run that wrote,
