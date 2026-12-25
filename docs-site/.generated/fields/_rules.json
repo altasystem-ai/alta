@@ -308,6 +308,13 @@
   "anchor": "check-rerank"
  },
  {
+  "id": "check.memory",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "A `memory` check takes `provider` (the provider of the memory's embeddings: `ollama`, `openai` or `voyage`) and `upkeep` (`true`), both optional.",
+  "anchor": "check-memory"
+ },
+ {
   "id": "check.database",
   "standard": "steps",
   "space": "protocol",

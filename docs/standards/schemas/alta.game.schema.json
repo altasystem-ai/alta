@@ -321,6 +321,7 @@
                     "alert",
                     "all",
                     "embeddings",
+                    "memory",
                     "rerank",
                     "database",
                     "alta-mcp",
@@ -764,7 +765,7 @@
                           "openai",
                           "voyage"
                         ],
-                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `memory`, the one it must index with (absent: any); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
                       }
                     }
                   }
@@ -814,7 +815,35 @@
                           "memory-order",
                           "voyage-rerank"
                         ],
-                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `memory`, the one it must index with (absent: any); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "memory"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "provider": {
+                        "enum": [
+                          "ollama",
+                          "openai",
+                          "voyage"
+                        ],
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `memory`, the one it must index with (absent: any); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                      },
+                      "upkeep": {
+                        "const": true,
+                        "description": "`true`: the model of the memory's upkeep must be there too (`memory`)."
                       }
                     }
                   }
@@ -840,7 +869,7 @@
                           "postgres-own",
                           "postgres-existing"
                         ],
-                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `memory`, the one it must index with (absent: any); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
                       },
                       "feature": {
                         "enum": [
@@ -920,7 +949,7 @@
                         "enum": [
                           "telegram"
                         ],
-                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `memory`, the one it must index with (absent: any); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
                       }
                     }
                   }

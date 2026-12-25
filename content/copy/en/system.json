@@ -72,6 +72,8 @@
  "system.check.embeddings": "The embeddings model of {provider} is on this machine",
  "system.check.flow-secret": "A password or key a flow needs is given ({name})",
  "system.check.rerank": "What the memory finds is ranked as chosen ({provider})",
+ "system.check.memory": "The memory is set up, with its models",
+ "system.check.memory.upkeep": "The memory is set up, with the model of its upkeep",
  "system.check.database": "The database answers",
  "system.check.database.feature": "The database answers, with {feature}",
  "system.check.alta-mcp": "Alta's tools are connected for this chart",

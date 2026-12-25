@@ -291,6 +291,12 @@ A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or
 
 **Fix:** Write `"check": { "type": "rerank", "provider": "voyage-rerank" }`.
 
+### `check.memory` {#check-memory}
+
+A `memory` check takes `provider` (the provider of the memory's embeddings: `ollama`, `openai` or `voyage`) and `upkeep` (`true`), both optional.
+
+**Fix:** Write `"check": { "type": "memory" }`, or add `"provider": "ollama"` or `"upkeep": true`.
+
 ### `check.database` {#check-database}
 
 A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name.

@@ -52,6 +52,8 @@ export const TABLE = {
   all: "all.mjs",
   // The embeddings model the memory indexes with is on this machine (not the runtime's mind).
   embeddings: "embeddings.mjs",
+  // The memory is there and can work: its program, its brain, its models (RFC 0075).
+  memory: "memory.mjs",
   // Who ranks what the memory's search finds (RFC 0066).
   rerank: "rerank.mjs",
   // The database a need is bound to answers and lets Alta in (RFC 0015).

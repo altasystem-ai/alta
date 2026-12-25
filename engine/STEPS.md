@@ -69,7 +69,9 @@ alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [-
 - `apply` does it. Implies `--yes` (the caller asked the owner first: show the plan, then apply). Refused with
   `blocked` while a required part has no successful apply recorded. One apply at a time (lock): `busy` otherwise.
   Asked to stop (`SIGTERM`, `SIGINT`, `SIGHUP`), it stops the part and the programs the part runs, answers `fail` and
-  records nothing; the same command goes on from there.
+  records nothing; the same command goes on from there. An install that downloads is tried again when it fails, after
+  each pause of `ALTA_RETRY_PAUSES` (seconds, `5,20,45`), then it is a `FAIL`: a part whose program is missing is never
+  recorded as applied. Only what a part does without stays a `WARN` (a desktop app, a power setting).
 - `check` verifies; a difference is `drift`. Read-only.
 - Always non-interactive: nothing is read from the terminal. A question the run cannot answer is a `need`; answer it
   in `--answers FILE` (JSON, or TOML for a `.toml` file; keys: slug, group, company, display_name, language,

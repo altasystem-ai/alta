@@ -30,6 +30,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { logCall, readStdin, sleep } from "../lib/fake.mjs";
+import { memoryThere } from "../lib/memory.mjs";
 
 const HOME = process.env.ALTA_USER_HOME ?? process.env.HOME;
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -314,6 +315,9 @@ async function part(pid, rest) {
       writeFileSync(mf, JSON.stringify(m));
     }
   }
+  // The memory and the model of its upkeep are on the machine: what the check `memory` reads.
+  if (pid === "memory") memoryThere(HOME, { embeddings: o.embeddings ?? "ollama" });
+  if (pid === "upkeep") memoryThere(HOME, { upkeep: true });
   // The ranking is the memory's own setting: the fake gbrain reads it back (`config get search.reranker.enabled`).
   if (pid === "memory" && o.rerank) {
     const at = join(HOME, ".gbrain", "config.json");
