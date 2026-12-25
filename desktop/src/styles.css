@@ -516,7 +516,8 @@ p.ready-rest { padding: 8px 44px; border-width: 0 0 1px; }
 #charts .system-todo { margin-top: 24px; }
 .catalog-update { margin-top: 24px; padding: 16px 20px; border: 1px solid var(--aui-color-line, rgba(0,0,0,.12)); font-size: 14px; }
 .catalog-update-row { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
-.catalog-update-row p, .catalog-update-note { margin: 0; }
+.catalog-update-row p, .plugin-folders { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.catalog-update-note { margin: 0; }
 .catalog-update-note { margin-top: 8px; color: var(--aui-color-ink-soft); }
 .catalog-update-plan h2 { font-size: 18px; margin: 0 0 8px; }
 .catalog-update-kv { display: grid; gap: 6px; margin: 12px 0; }

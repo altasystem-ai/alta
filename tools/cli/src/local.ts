@@ -141,7 +141,7 @@ export async function addPlugin(source: string, s: Server, io: LocalIO): Promise
   try { r = await s.post("/api/charts/plugin", { source, write: true }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (r.status !== 200) { io.err(`${r.body.said?.en ?? r.body.error ?? `the server answered ${r.status}`}\nNothing was installed.`); return 1; }
   const b = r.body;
-  io.out(`plugin ${b.title.en} ${b.version}: made into the chart ${b.id}, for the main agent (risk: ${b.risk})`);
+  io.out(`plugin ${b.title.en} ${b.version}: made into the chart ${b.id} (risk: ${b.risk})`);
   for (const x of b.reasons as Json[]) io.out(`  ${x.en}`);
   for (const x of b.left as Json[]) io.out(`  left out: ${x.msg.en}`);
   return { id: b.id, digest: b.digest };

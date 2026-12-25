@@ -91,7 +91,7 @@ const render = byInput(named, {
 });
 
 const remove = {
-  validate: i => { const f = fieldsOf(i); return A.AGENT.test(String(f.agent ?? "")) && f.agent !== "main" ? [] : ["agent: a lowercase id, not main"]; },
+  validate: i => { const f = fieldsOf(i); return A.AGENT.test(String(f.agent ?? "")) && f.agent !== "main" && f.host === undefined ? [] : ["agent: a lowercase id, not main, of the chart"]; },
   probe: i => ({ present: existsSync(agentHome(fieldsOf(i).agent)) }),
   plan: async i => A.removePlan(fieldsOf(i), (await probed(i, f => ({ present: existsSync(agentHome(f.agent)) }))).present),
   apply: (i, ctx) => A.remove(fieldsOf(i), ctx),

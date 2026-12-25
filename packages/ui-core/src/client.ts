@@ -161,7 +161,7 @@ export interface AltaClient {
   /** The owner agrees to that plan (capability install): the new revision is written; `revision` is the plan's `from.revision`. */
   chartChange(a: { id: string; need: string; provider: string; revision: number }): Promise<ChartAnswered>;
   /** Read only: the names of this machine a value's `ideas` propose (GET /api/charts/ideas). */
-  chartIdeas?(a: { id: string; value: string }): Promise<{ ideas: string[] }>;
+  chartIdeas?(a: { id: string; value: string }): Promise<{ ideas: string[]; /** What each is called, when its name is the machine's own. */ titles?: Record<string, Text> }>;
   /** Read only: a chart's revisions (GET /api/charts/history), oldest first. */
   chartHistory?(id: string): Promise<{ chart: string; current: number | null; releases: ReleaseRecord[] }>;
   /** Read only: what removing a chart does (its remove quest, how many steps), or why it is refused. */

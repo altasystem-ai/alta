@@ -625,7 +625,7 @@
      "depth": 0,
      "type": "object",
      "required": false,
-     "description": "Text: names of this machine proposed under the field; another one can still be typed (RFC 0060). `folders`: the folders of a tablet, `remarkable` or `ipad`, or of the one a choice value names (`$<id>`)."
+     "description": "Text: names of this machine proposed under the field; another one can still be typed (RFC 0060). `folders`: the folders of a tablet, `remarkable` or `ipad`, or of the one a choice value names (`$<id>`). `agents`: the names of its agents, `main` first."
     },
     {
      "name": "ideas.$comment",
@@ -643,6 +643,14 @@
      "required": true,
      "description": "The tablet whose folders are proposed: `remarkable`, `ipad`, or `$<id>`, a choice value whose choices name a tablet.",
      "bounds": "matches `^(remarkable|ipad|\\$[a-z][a-z0-9-]{0,31})$`"
+    },
+    {
+     "name": "ideas.agents",
+     "anchor": "value-ideas-agents",
+     "depth": 1,
+     "type": "true",
+     "required": true,
+     "description": "True: the agents of the machine are proposed, by their name in the runtime."
     },
     {
      "name": "min",

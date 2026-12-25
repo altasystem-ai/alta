@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { chartToQuests } from "../core/quests/from-chart";
 import type { Chart } from "../core/charts/chart";
 import { listingOf } from "../core/charts/listing";
+import { checkKey } from "../core/steps/checks";
 import { addable, cardLine, catalogView, setupUses, useChips, chartDetailOf, chartGuideOf, installQuestOf, sizeWords, valueEditOf, valuesWith, type ListedChart } from "../packages/ui-core/src/index";
 import { DEMO_CATALOG, DEMO_SYSTEM } from "../packages/ui-core/src/testing/system-demo";
 
@@ -105,6 +106,13 @@ describe("chartGuideOf", () => {
     for (const id of ["telegram-pair", "whatsapp", "slack", "discord", "discord-pair"]) expect(line(id)?.when, id).toBeTruthy();
     // The key of a voice waits for the question of the voice.
     expect(line("openai-speech")).toBeUndefined();
+  });
+  it("a key typed at a step of the install is said before, by its label; one already there is not", () => {
+    const label = { en: "SEARCH_API_KEY", fr: "SEARCH_API_KEY" }, check = { type: "mcp", server: "search" };
+    const game = (checks = {}) => ({ checks, game: { branches: [{ quests: [{ uid: "core.search.install", steps: [{ id: "part-mcp-search", kind: "action", check, inputs: [{ id: "secret1", kind: "secret", label }] }] }] }] } });
+    const asks = (g: unknown) => (chartGuideOf(g, ["search"], [{ id: "search", version: "1.0.0", kind: "skill" }]) as { screens: { install: { asks?: unknown }[] } }).screens.install.map(r => r.asks);
+    expect(asks(game())).toEqual([label]);
+    expect(asks(game({ [checkKey(check as never)]: { status: "pass" } }))).toEqual([undefined]);
   });
   it("answers a need this machine already binds, and is undefined while a quest is not served", () => {
     const lead = DEMO_CATALOG.find(c => c.id === "team-lead")!;

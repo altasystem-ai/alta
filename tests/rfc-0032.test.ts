@@ -151,6 +151,32 @@ describe("OpenClaw: the main agent gets the work, then gives it back, its config
     expect(jobs().some((j: any) => j.declarationKey === "report-monday")).toBe(false);
     expect(readFileSync(cfg, "utf8")).toBe(before);
   });
+  it("another agent gets a plugin's skills and tools, then gives them back, and stays (alta-plugin-0.1 §8)", async () => {
+    const skill = join(home, "plugin", "skills", "note");
+    mkdirSync(skill, { recursive: true });
+    writeFileSync(join(skill, "SKILL.md"), "---\nname: note\n---\n# Note\n");
+    const host = { owner: { chart: "desk", revision: 1 }, tools: { allow: ["files.read"], deny: ["shell.run"] }, instanceAgents: ["triage"] };
+    const step = (id: string) => ({ do: id, args: { chart: "notes", agent: "main-agent", host: "triage" } });
+    const input = { chart: "notes", agent: "triage", host, owner: { chart: "notes", revision: 1 }, files: [], skills: [{ id: "note", dir: skill }], tools: { allow: ["mcp.notes.*"], deny: [] }, step: step("agent.create") };
+    expect(await R.call("openclaw", "agent.render", input, "validate")).toEqual([]);
+    const missing = await R.call("openclaw", "agent.render", input, "apply", { log() {} });
+    expect([missing.ok, missing.error]).toEqual([false, "OpenClaw has no agent triage"]);
+    const made = { chart: "desk", agent: "triage", owner: host.owner, files: [{ path: "SOUL.md", text: "Triage.\n" }], tools: host.tools, instanceAgents: ["triage"], step: { do: "agent.create", args: { chart: "desk", agent: "triage" } } };
+    expect((await R.call("openclaw", "agent.render", made, "apply", { log() {} })).ok).toBe(true);
+    const tools = () => JSON.parse(readFileSync(join(home, ".fake-openclaw-config.json"), "utf8"))["agents.entries.triage.tools"];
+    const before = tools(), at = join(home, ".openclaw/workspace-triage");
+    const given = await R.call("openclaw", "agent.render", input, "apply", { log() {} });
+    expect(given.ok, JSON.stringify(given)).toBe(true);
+    expect(tools()).toEqual({ ...before, allow: [...before.allow, "notes__*"] });
+    expect(existsSync(join(at, "skills/note/SKILL.md"))).toBe(true);
+    const back = await R.call("openclaw", "agent.remove", { chart: "notes", agent: "triage", host, skills: ["note"], step: step("agent.archive") }, "apply", { log() {} });
+    expect(back.ok, JSON.stringify(back)).toBe(true);
+    expect(tools()).toEqual(before);
+    expect([existsSync(join(at, "skills/note")), existsSync(join(at, "SOUL.md"))]).toEqual([false, true]);
+    // Hermes writes no agent already there: refused, and its profile never put away with the plugin.
+    expect((await R.call("hermes", "agent.render", input, "validate")).join()).toContain("host: Hermes");
+    expect((await R.call("hermes", "agent.remove", { chart: "notes", agent: "triage", host, step: step("agent.archive") }, "apply", { log() {} })).ok).toBe(false);
+  });
   it("refuses the agent main without main: true", async () => {
     const p = await R.call("openclaw", "agent.render", { chart: "x", agent: "main", files: [], step: { do: "agent.create", args: { chart: "x", agent: "main" } } }, "validate");
     expect(p.join()).toMatch(/main is the runtime's own main agent/);

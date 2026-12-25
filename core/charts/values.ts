@@ -30,8 +30,8 @@ export interface Value {
   from?: string | string[];
   /** What the field starts with, the first that has an answer: `computer.<key>`, `answers.<key>` or `owner.<key>`. Still asked. */
   suggest?: string | string[];
-  /** Names of this machine proposed under the field (RFC 0060): the folders of a tablet, named or the answer of a choice ("$target"). */
-  ideas?: { folders: string };
+  /** Names of this machine proposed under the field (RFC 0060): the folders of a tablet, named or the answer of a choice ("$target"); its agents. */
+  ideas?: { folders: string } | { agents: true };
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];
   /** Asked and kept only while another value has one of these answers (RFC 0058): the voice, once an audio is wanted.
@@ -51,7 +51,8 @@ export const TABLETS = ["remarkable", "ipad"] as const;
 /** Problems of a value's `ideas`, against the chart's values. */
 export function ideasProblems(v: Value, values: Record<string, Value>): string[] {
   const x = v.ideas as { folders?: unknown } | undefined, tablets: readonly string[] = TABLETS;
-  if (!x || typeof x !== "object" || typeof x.folders !== "string" || Object.keys(x).some(k => k !== "folders")) return [`ideas is { "folders": "${tablets.join('" or "')}" }, or the choice value that names one ("$<id>")`];
+  if (x && typeof x === "object" && (x as { agents?: unknown }).agents === true && Object.keys(x).length === 1) return v.kind === "text" ? [] : ["only a text value has ideas"];
+  if (!x || typeof x !== "object" || typeof x.folders !== "string" || Object.keys(x).some(k => k !== "folders")) return [`ideas is { "agents": true } or { "folders": "${tablets.join('" or "')}" }, or the choice value that names one ("$<id>")`];
   if (v.kind !== "text") return ["only a text value has ideas"];
   const on = refOf(x.folders);
   if (on === undefined) return tablets.includes(x.folders) ? [] : [`no folders are read on ${x.folders}: ${tablets.join(", ")}`];

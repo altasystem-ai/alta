@@ -70,8 +70,8 @@ interface Value {
   from?: string | string[];
   /** What the field starts with, the first that has an answer: `computer.<key>`, `answers.<key>` or `owner.<key>`. Still asked. */
   suggest?: string | string[];
-  /** Names of this machine proposed under the field (RFC 0060): the folders of a tablet, named or the answer of a choice ("$target"). */
-  ideas?: { folders: string };
+  /** Names of this machine proposed under the field (RFC 0060): the folders of a tablet, named or the answer of a choice ("$target"); its agents. */
+  ideas?: { folders: string } | { agents: true };
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];
   /** Asked and kept only while another value has one of these answers (RFC 0058): the voice, once an audio is wanted.

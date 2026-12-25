@@ -343,7 +343,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     if (chart?.kind === "system" && chart.main) runtimeObject({ kind: "agent", local: "main" }, SP.mainName(chart.main, chosen));
     // A skill's words: its `title`, else the name in its SKILL.md, else its id (RFC 0004 §7).
     // A skill an agent's entry lists is read among that agent's own skills (RFC 0027), by its runtime name.
-    const givenTo = sid => (chart?.agents ?? []).filter(a => V.holds(a.when, chosen) && Array.isArray(a.skills) && a.skills.includes(sid)).map(a => (onMain.includes(a.id) ? SP.MAIN_AGENT : SP.runtimeName(scope, String(a.id))));
+    const givenTo = sid => (chart?.agents ?? []).filter(a => V.holds(a.when, chosen) && Array.isArray(a.skills) && a.skills.includes(sid)).map(a => (onMain.includes(a.id) ? SP.hostOf(a.id, chosen) : SP.runtimeName(scope, String(a.id))));
     for (const s of chart?.skills ?? []) {
       const sid = skillId(s);
       // A skill whose `when` does not hold is not wanted (alta-chart §9): neither missing nor shown.
