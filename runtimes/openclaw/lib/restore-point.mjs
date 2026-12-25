@@ -173,3 +173,8 @@ export function swap(point, profile, now = Date.now()) {
 }
 /** The swap stands: what was moved aside stays there. */
 export const settle = profile => rmSync(join(folder(profile), "moving.json"), { force: true });
+
+/** The settings files of the copies kept while OpenClaw worked, the newest first (the repair `runtime.settings`). */
+export const copies = profile => readIndex(profile).points.sort((a, b) => b.at - a.at).map(p => join(p.dir, "openclaw.json"));
+/** A new folder for what a repair takes out of OpenClaw's home: kept, never deleted from here. */
+export const asideDir = (profile, now = Date.now()) => join(folder(profile), "aside", String(now));

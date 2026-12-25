@@ -20,6 +20,13 @@ export const CHART_KIND = /^([a-z][a-z0-9-]{1,40})\.([a-z][a-z0-9-]{0,31})$/;
 /** The engine's kinds (closed, in code): the owner's note and file, what the owner said to an agent, a thread's result. */
 export const ENGINE_KINDS = ["owner.note", "owner.file", "owner.said", "thread.result"] as const;
 export type EngineKind = (typeof ENGINE_KINDS)[number];
+/** The titles of the engine's kinds, as a page shows them; a chart gives those of its own (`knowledge.writes[].title`). */
+export const ENGINE_KIND_TITLES: Record<EngineKind, { en: string; fr: string }> = {
+  "owner.note": { en: "Note", fr: "Note" },
+  "owner.file": { en: "File", fr: "Fichier" },
+  "owner.said": { en: "Words of the owner", fr: "Paroles du propriétaire" },
+  "thread.result": { en: "Result", fr: "Résultat" },
+};
 export const DOCUMENT_SOURCES = ["agent", "owner", "thread"] as const;
 export type DocumentSource = (typeof DOCUMENT_SOURCES)[number];
 /** The files the owner may add (`files/<id>.<ext>`). */
