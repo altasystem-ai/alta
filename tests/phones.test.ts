@@ -382,8 +382,28 @@ describe("a step's phone.files and phone.node.item (flow.phone)", () => {
   it("a file's name on the phone: the run's id first, only safe characters, a video or a picture", () => {
     expect(PH.phoneFileName("20261215-ab", "My clip (final).mp4")).toBe("20261215-ab-My_clip_final_.mp4");
     expect(PH.phoneFileName("r", "notes.txt")).toBeNull();
+    // A long name keeps the run's id: two runs never write the same file.
+    const long = PH.phoneFileName("20261215-ab", `${"x".repeat(180)}.mp4`)!;
+    expect(long).toMatch(/^20261215-ab-x+\.mp4$/);
+    expect(long).toHaveLength(120);
     expect(PH.linksOf({ format: PH.ADB_LINKS_FORMAT, phones: { "fake-phone-1": { serial: "fake-serial-1" } } })).toMatchObject({ phones: { "fake-phone-1": { serial: "fake-serial-1" } } });
     expect(PH.linksOf({ format: PH.ADB_LINKS_FORMAT, phones: { "fake-phone-1": { serial: "-s; rm" } } })).toHaveProperty("problem");
+  });
+});
+
+describe("the files of one step (server/phones/adb.mjs phoneFiles)", () => {
+  it("never two files under one name: the second is numbered, whatever the script, the folder or the capitals", () => {
+    const dir = mkdtempSync(join(tmpdir(), "alta-phone-files-"));
+    const names = (...list: string[]) => adb.phoneFiles(list.map(n => {
+      const f = join(dir, n);
+      mkdirSync(join(f, ".."), { recursive: true });
+      writeFileSync(f, n);
+      return f;
+    }), "r1").files.map((f: any) => f.name);
+    expect(names("東京.mp4", "大阪.mp4", "京都.mp4")).toEqual(["r1-_.mp4", "r1-_-2.mp4", "r1-_-3.mp4"]);
+    expect(names("a/clip.mp4", "b/clip.mp4")).toEqual(["r1-clip.mp4", "r1-clip-2.mp4"]);
+    expect(names("c/Clip.mp4", "d/clip.MP4")).toEqual(["r1-Clip.mp4", "r1-clip-2.MP4"]);
+    expect(names("e/clip-2.mp4", "e/clip.mp4", "f/clip.mp4")).toEqual(["r1-clip-2.mp4", "r1-clip.mp4", "r1-clip-3.mp4"]);
   });
 });
 
