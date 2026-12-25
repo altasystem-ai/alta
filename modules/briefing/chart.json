@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "kind": "module",
   "title": {
     "en": "Briefs",
@@ -780,6 +780,9 @@
           "en": "Sources",
           "fr": "Sources"
         },
+        "renderings": [
+          "page"
+        ],
         "ask": "What this brief was made of, in one line.",
         "maxChars": 200
       },
