@@ -84,6 +84,11 @@ describe("a pulled chart of another author", { timeout: 60_000 }, () => {
     expect((await api("/api/charts/template", { id: ID, values: {} })).body).toMatchObject({ from: "demo", chart: { version: "1.0.0" } });
     pulled("demo", c => { c.version = "1.1.0"; c.changes = { en: "n", fr: "n" }; });
     expect(await listed()).toMatchObject({ version: "1.1.0", installed: "1.0.0", update: "due" });
+    // A version this machine cannot take is not announced: no automatic update would ever bring it.
+    pulled("demo", c => { c.version = "1.1.0"; c.changes = { en: "n", fr: "n" }; c.support = { platforms: [{ os: "linux" }] }; });
+    const other = await listed();
+    expect([other.version, other.installable.ok, other.update]).toEqual(["1.1.0", false, undefined]);
+    pulled("demo", c => { c.version = "1.1.0"; c.changes = { en: "n", fr: "n" }; });
   });
 
   it("a newer version withdrawn is no update, and a rollback never brings a withdrawn one back", async () => {

@@ -293,7 +293,13 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
       const x = (e as CustomEvent<{ chart: string; on: boolean }>).detail;
       const l = document.documentElement.lang === "fr" ? "fr" : "en";
       void session.client.chartUpdates?.({ id: x.chart, on: x.on, reason: tr(l, "charts.updatesOffReason") })
-        .then(r => { const now = d.detail as ChartDetail | undefined; if (!gone && now) d.detail = { ...now, pinned: r.pinned || undefined }; })
+        .then(async r => {
+          const kept = (x: Partial<ChartDetail>) => { const now = d.detail as ChartDetail | undefined; if (!gone && now) d.detail = { ...now, ...x }; };
+          kept({ pinned: r.pinned || undefined });
+          // What a newer version waits for follows the switch: the catalog says it.
+          const c = (await source.charts()).find(y => y.id === x.chart);
+          kept({ update: c?.update ? { version: c.version, how: c.update } : undefined });
+        })
         .catch(() => { /* refused (capability off): the switch stays as the server keeps it */ });
     });
     box.current!.append(d);
