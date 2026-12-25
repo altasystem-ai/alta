@@ -17,8 +17,8 @@
 
 import { platform } from "node:os";
 import { existsSync } from "node:fs";
-import { oc, say, shown, why } from "../lib/oc.mjs";
-import { BCP47, current, setArgs, undoArgs } from "./config-set.mjs";
+import { oc, say, setting, shown, why } from "../lib/oc.mjs";
+import { BCP47, setArgs, undoArgs } from "./config-set.mjs";
 
 const ABS = /^\/[^\0\n]{1,500}$/;
 const MODEL = /\/\.local\/share\/alta\/models\/whisper\/[A-Za-z0-9._-]{1,80}\.bin$/;
@@ -58,7 +58,7 @@ export default {
   },
   async probe(a) {
     const before = {};
-    for (const path of PATHS) before[path] = await current(path);
+    for (const path of PATHS) before[path] = await setting(path);
     const model = !!a.model && existsSync(a.model);
     // `installed: false` while the model is missing: the card offers to install the module local-transcription first.
     return { before, program: !!a.program, model, installed: model };
@@ -90,7 +90,7 @@ export default {
     if (!a.program || !existsSync(a.model)) return { ok: false, error: "whisper-cli or the voice model is missing on this machine" };
     const before = {};
     for (const path of [...PATHS, "talk.providers.system"]) {
-      before[path] = await current(path, signal);
+      before[path] = await setting(path, signal);
       if (!before[path]) return { ok: false, error: "openclaw config get did not answer" };
     }
     const done = [];
@@ -103,7 +103,7 @@ export default {
     return { ok: true, before, done };
   },
   async verify() {
-    const m = await current("tools.media.models");
+    const m = await setting("tools.media.models");
     return { ok: audioSet(m?.value) };
   },
   /**

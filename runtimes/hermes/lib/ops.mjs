@@ -80,10 +80,10 @@ export function bindValidate(i, manifest) {
 
 /** The keys of a local model: gone when the profile is bound to another mind. */
 const LOCAL_KEYS = ["model.base_url", "model.default", "model.context_length"];
-/** A key of the profile's config, as text; "" when it is not set. */
+/** A key of the profile's config, as text; "" when it is not set, null when Hermes did not answer. */
 async function cfgGet(agent, k) {
   const r = await hm([...pflag(agent), "config", "get", k, "--json"], { timeout: 60000 });
-  if (!r.ok) return "";
+  if (!r.ok) return null;
   try { return String(JSON.parse(r.out) ?? ""); } catch { return ""; }
 }
 
@@ -181,10 +181,11 @@ export async function bindApply(i, { secrets = {}, signal, log } = {}) {
     w.cfg = w.cfg.map(([k, v]) => (k === "model.default" ? [k, s.model] : k === "model.context_length" ? [k, s.context ? String(s.context) : null] : [k, v]));
     if (!s.context) gone = ["model.context_length"];
   } else if (i.kind === "mind" && i.provider !== "local") {
-    const now = await cfgGet(w.agent, "model.provider");
+    const now = await cfgGet(w.agent, "model.provider"), model = await cfgGet(w.agent, "model.default");
+    if (now === null || model === null) return { ok: false, error: "hermes config get did not answer: nothing was changed" };
     if (now === MINDS.local.provider) gone = LOCAL_KEYS;
     // Bound to this mind already: the model the owner chose for it stays.
-    if (now === MINDS[i.provider].provider && ownName(await cfgGet(w.agent, "model.default"))) w.cfg = w.cfg.filter(([k]) => k !== "model.default");
+    if (now === MINDS[i.provider].provider && ownName(model)) w.cfg = w.cfg.filter(([k]) => k !== "model.default");
   }
   const env = {};
   const held = [];

@@ -79,7 +79,10 @@ export async function setEnv(dir, values) {
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const file = join(dir, ".env");
   let lines = [];
-  try { lines = (await readFile(file, "utf8")).split("\n"); } catch { /* no .env yet: start empty */ }
+  try { lines = (await readFile(file, "utf8")).split("\n"); } catch (e) {
+    // Only a file that is not there starts empty: one that could not be read holds keys that would be lost.
+    if (e?.code !== "ENOENT") throw new Error(`${file} could not be read (${e?.code ?? "unknown"}): nothing was written`, { cause: e });
+  }
   const left = new Set(Object.keys(values));
   lines = lines.map(l => { const k = /^([A-Z][A-Z0-9_]*)=/.exec(l)?.[1]; if (k && left.has(k)) { left.delete(k); return values[k] === null ? null : `${k}=${values[k]}`; } return l; }).filter(l => l !== null);
   if (lines.length && lines.at(-1) === "") lines.pop();

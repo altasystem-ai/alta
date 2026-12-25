@@ -20,11 +20,11 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { runtimeHome } from "../../lib/home.mjs";
 import { manifest } from "../lib/manifest.mjs";
-import { oc, say, shown, why } from "../lib/oc.mjs";
+import { oc, say, setting, shown, why } from "../lib/oc.mjs";
 import { roomName } from "../lib/discord.mjs";
 import { SLACK_KEYCHAIN, USER, slack } from "../lib/slack.mjs";
 import { botTokenKept } from "../lib/telegram.mjs";
-import { agents, get } from "./channel-rooms.mjs";
+import { agents } from "./channel-rooms.mjs";
 
 export const ROOMS = "alta-slack.json";
 const CHANNELS = "channels.slack.channels", ROOM = /^[CG][A-Z0-9]{5,20}$/;
@@ -68,7 +68,7 @@ async function look(token, signal) {
 
 /** Does OpenClaw hold these channels: each open to this person, and routed to its agent. */
 async function held(rooms, who, signal) {
-  const [c, b] = [await get(CHANNELS, signal), await get("bindings", signal)];
+  const [c, b] = [await setting(CHANNELS, signal), await setting("bindings", signal)];
   return !!c && !!b && Object.entries(rooms).every(([agent, room]) => c.value?.[room]?.enabled === true && list(c.value[room].users).includes(who)
     && list(b.value).some(x => x.agentId === agent && roomOf(x) === room));
 }
@@ -137,7 +137,7 @@ export default {
       const token = kept.toString();
       const at = await look(token, signal);
       if (!at) return { ok: false, error: "Slack or OpenClaw did not answer: nothing was changed" };
-      const [channels, bindings] = [await get(CHANNELS, signal), await get("bindings", signal)];
+      const [channels, bindings] = [await setting(CHANNELS, signal), await setting("bindings", signal)];
       if (!channels || !bindings) return { ok: false, error: "openclaw config get did not answer: nothing was changed" };
       const map = { team: at.team, rooms: { ...at.rooms } };
       // A channel already there: whoever is chosen now is in it. One OpenClaw already opens to them needs no invitation.
@@ -170,7 +170,7 @@ export default {
    */
   async undo(_a, { result, signal } = {}) {
     if (!result?.ok || !result.before) return { ok: false, error: "nothing to undo" };
-    const [channels, bindings] = [await get(CHANNELS, signal), await get("bindings", signal)];
+    const [channels, bindings] = [await setting(CHANNELS, signal), await setting("bindings", signal)];
     if (!channels || !bindings) return { ok: false, error: "openclaw config get did not answer" };
     // Only these channels go back: what changed elsewhere since stays.
     const mine = new Set(Object.values(roomMap()?.rooms ?? {}).map(String));

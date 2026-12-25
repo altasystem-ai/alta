@@ -479,6 +479,9 @@ The conformance charts say what `observe` shows once their agents are rendered (
 
 Rules, for every adapter:
 
+- **Not read is not empty.** An `apply` or an `undo` that writes from what the runtime holds (a list of routes, who may
+  write, a server's entry) tells "never set" from "did not answer" (a lock, a command cut short, nothing printed), and
+  on the second one writes nothing and answers `{ ok: false, error }`.
 - **Idempotent.** `apply` twice is `apply` once. `plan` after `apply` says there is nothing to do.
 - **Nothing is lost.** What an adapter takes away moves to `~/.local/share/archive/<date>/<runtime id>/`. When the
   runtime's own command deletes something along (OpenClaw's `agents delete` deletes the agent's workspace, its state

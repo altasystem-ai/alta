@@ -33,10 +33,10 @@ export default async function agent(k, env, via = "") {
   if (k.server === undefined) return { status: "pass", detail: `agent ${id} is in OpenClaw${via}` };
   const server = String(k.server);
   const t = await ask(env.openclaw, ["config", "get", `agents.entries.${id}.tools`, "--json"], 20000);
-  if (t.busy) return { status: "unverifiable", detail: `openclaw config get did not answer${via}` };
   let tools = null;
   try { tools = JSON.parse(t.out); } catch { /* not JSON: no tools read */ }
-  const unset = !t.ok || tools === null || (typeof tools === "object" && tools?.ok === false);
+  if (t.busy || tools === null) return { status: "unverifiable", detail: `openclaw config get did not answer${via}` };
+  const unset = !t.ok || (typeof tools === "object" && tools.ok === false);
   const allow = !unset && Array.isArray(tools?.allow) ? tools.allow : null;
   const deny = !unset && Array.isArray(tools?.deny) ? tools.deny : [];
   const reaches = (allow === null || allow.some(p => names(p, server))) && !deny.some(p => String(p).toLowerCase() === `${server}__*` || p === "*");

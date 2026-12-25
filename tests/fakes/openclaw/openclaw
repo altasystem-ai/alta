@@ -27,6 +27,15 @@ if (busy && existsSync(busy)) {
     process.exit(1);
   }
 }
+// One read that is no answer (FAKE_OPENCLAW_UNREAD: a config path, or an MCP server's name), the other commands as usual:
+// refused by the lock, or by the same lock said in JSON (FAKE_OPENCLAW_UNREAD_AS=json), or nothing printed, as a command
+// cut short (=silent).
+if (process.env.FAKE_OPENCLAW_UNREAD && ["config get", "mcp show"].includes(`${cmd} ${argv[1]}`) && argv[2] === process.env.FAKE_OPENCLAW_UNREAD) {
+  const as = process.env.FAKE_OPENCLAW_UNREAD_AS, words = "OpenClaw state has a schema lock held by sqlite-maintenance process 4242; retry when it finishes.";
+  if (as === "json") process.stdout.write(JSON.stringify({ ok: false, error: { type: "cli_error", message: words } }) + "\n");
+  else if (as !== "silent") process.stderr.write(words + "\n");
+  process.exit(1);
+}
 if (fails("openclaw", cmd)) { process.stderr.write(`fake openclaw: ${cmd} fails (FAKE_OPENCLAW_FAIL)\n`); process.exit(1); }
 // A version whose program does not even run (FAKE_OPENCLAW_DEAD: that version).
 if (broken("DEAD")) { process.stderr.write("Error: Cannot find module './dist/entry.js'\n"); process.exit(1); }
