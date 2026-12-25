@@ -19,6 +19,8 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   await open(page);
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(title(page)).toHaveText("Which agent should run on this Mac?");
+  // Announced, not open yet: seen, never picked.
+  for (const x of [/Hermes/, /NanoClaw/, /ZeroClaw/]) await expect(setup(page).getByRole("radio", { name: x })).toBeDisabled();
   await part(page, "next").click();
 
   // Claude: what comes next (its program, its size, the sign-in) is said on the choice, before Continue, which agrees to it.
