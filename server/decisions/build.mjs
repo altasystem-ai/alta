@@ -77,7 +77,7 @@ export async function applyAgreements(steps, { now, answer, home = HOME }) {
     if (s.ask !== "review" || !s.agreeable) continue;
     const a = doc.agreements.find(x => (x.space ?? undefined) === (s.space ?? undefined) && x.chart === s.chart && x.flow === s.flow && x.step === s.step);
     if (!a) continue;
-    const here = flowOf(a.space, a.chart, a.flow);
+    const here = flowOf(a.chart, a.flow);
     const run = loadRun(s.run);
     if (!run) continue;
     const state = A.agreementDue(a, { uses: usesOf(a.id, lines), now, digest: here?.digest ?? "", paused: doc.paused });

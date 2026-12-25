@@ -15,15 +15,13 @@
 // Read only; the result never carries a value.
 
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { core } from "../lib/core.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { addingFile, releaseFile } from "../spaces/release-file.mjs";
 import { releaseChart } from "../lib/release-folder.mjs";
 
-const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
-const semver = await import(pathToFileURL(join(CORE, "charts", "semver.ts")).href);
-const { core } = await import("../lib/core.mjs");
+const semver = await core("charts/semver.ts");
 const V = await core("charts/values.ts");
 const N = await core("charts/needs.ts");
 const ID = /^[a-z][a-z0-9-]{1,40}$/;

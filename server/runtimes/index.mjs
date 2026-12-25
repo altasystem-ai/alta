@@ -55,7 +55,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DIR = join(ROOT, "runtimes");
 /** The machine a verb acts on (alta-runtime §3, "Targets"): today always this machine. */
 export const LOCAL_TARGET = "local";
-export const MODES = ["validate", "probe", "plan", "apply", "check", "undo"];
 
 const loaded = new Map();
 for (const id of existsSync(DIR) ? readdirSync(DIR).sort() : []) {

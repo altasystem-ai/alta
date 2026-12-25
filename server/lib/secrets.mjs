@@ -31,7 +31,7 @@ export function pageSecretArgs(info) {
 }
 
 /** The value without spaces around it, as a view of the same Buffer. */
-function trimmed(buf) {
+export function trimmed(buf) {
   let s = 0, e = buf.length;
   while (s < e && isSpace(buf[s])) s++;
   while (e > s && isSpace(buf[e - 1])) e--;

@@ -1384,7 +1384,7 @@ def clean_name(v):
 def identity_md_name(text):
     """The Name field of an IDENTITY.md text (same line, or the indented line under the label, the template's form):
     "" when empty or still the template's hint, None when there is no Name field. Same rules as the game's server
-    (server/lib/identity-md.mjs)."""
+    (runtimes/openclaw/lib/identity-md.mjs)."""
     lines = str(text).split("\n")
     for i, line in enumerate(lines):
         mm = NAME_LABEL.match(line)

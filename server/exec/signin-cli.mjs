@@ -23,23 +23,20 @@
 
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { childEnv } from "../lib/bins.mjs";
 import { onEnded, stopChild } from "../lib/child.mjs";
+import { core } from "../lib/core.mjs";
 import signin from "../checks/signin.mjs";
 import { cleanLine, runProgram } from "./proc.mjs";
-import { openInTerminal, shown } from "./terminal.mjs";
+import { openInTerminal, shown, terminalHere } from "./terminal.mjs";
 import { freshConfig, signinProgram } from "../lib/signin-program.mjs";
 
-const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
-const S = await import(pathToFileURL(join(CORE, "runs", "signin.ts")).href);
+const S = await core("runs/signin.ts");
 
 /** A program that opens nothing: what the tool's browser variable names, so no browser opens on the server's machine. */
 const NOOP = ["/usr/bin/true", "/bin/true"].find(p => existsSync(p)) ?? "true";
 const MAX_TEXT = 64 * 1024;
 
-const terminalHere = env => env?.host?.mode !== "hosted" && ["terminal", "gui"].every(n => (env?.host?.has ?? []).includes(n));
 const t2 = (en, fr) => ({ en, fr });
 
 /** The tool, flow, way and hosts of a run, from either executor's arguments. */
