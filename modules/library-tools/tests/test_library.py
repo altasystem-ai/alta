@@ -1,6 +1,6 @@
 """python3 -m unittest discover -s tests: get (the connector is picked, stubs are discarded, DRM files are kept and
 never read), the EPUB reader, init and doctor. Offline, in a temporary library."""
-import contextlib, io, json, os, shutil, sys, tempfile, unittest, zipfile
+import contextlib, io, json, os, shutil, sys, tempfile, unittest, urllib.request, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -255,6 +255,18 @@ class Formats(unittest.TestCase):
         finally:
             s.shutdown(); s.server_close()
         self.assertEqual(len(asked), 2)
+
+    def test_a_free_book_does_not_lead_to_the_local_network(self):
+        from library_fetch.channels import base, open_access
+        book = lambda url: {"id": "oa:x", "url": url, "licence": "CC BY 4.0"}
+        with tempfile.TemporaryDirectory() as d:
+            for url in ("https://127.0.0.1/book.pdf", "https://nas.local/book.pdf"):
+                with self.assertRaisesRegex(RuntimeError, "public web"):
+                    open_access.Channel({}).fetch(book(url), d)
+            for to in ("http://127.0.0.1:8080/admin", "https://192.168.1.1/", "http://example.org/book.pdf"):
+                with self.assertRaisesRegex(RuntimeError, "public web"):
+                    base._PublicOnly().redirect_request(urllib.request.Request("https://example.org/book"), None, 302, "Found", {}, to)
+            self.assertEqual(os.listdir(d), [])
 
     def test_a_modern_book_marked_free_by_its_uploader_is_not_fetched(self):
         from library_fetch.channels.internet_archive import licence_of

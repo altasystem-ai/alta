@@ -6,7 +6,8 @@ What is given:
 - `source.json` in the folder `source`: `state` is `text` when the book's text is there, in `source/chapters/`
   (`INDEX.md` lists the chapters, each `NN.txt` is one; cite a chapter by the label of its "Cite as" column, never
   by its file number), `page` when the source is an article whose text the site did not give, or `none` when no copy could
-  be read (`reason` says why).
+  be read (`reason` says why). `missing` lists the parts of a guide its site did not give: say in the note that they
+  were not read.
 - `survey.md` in the folder `survey`: what is public about the book, or what the page says.
 - The choice `lens` of this run, when given: how the book is read and for whom. Keep what matters through it.
 

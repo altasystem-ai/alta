@@ -19,18 +19,21 @@ class Page(unittest.TestCase):
         self.lib = os.path.join(self.t.name, "library")
         self.env = {"HOME": self.t.name, "ALTA_LIBRARY_ROOT": self.lib}
 
-    def keep(self, body, *more):
+    def keep(self, body, *more, kind="text/html; charset=utf-8", url="https://example.org/guide/tests"):
         # The network is the only thing replaced: the module is loaded afresh by run().
         import urllib.request
         class Answer:
-            headers = {"Content-Type": "text/html; charset=utf-8"}
+            headers = {"Content-Type": kind}
             def __init__(self, url=""): self.url = url
-            def read(self, n): return (body(self.url) if callable(body) else body).encode()
+            def read(self, n):
+                said = body(self.url) if callable(body) else body
+                if isinstance(said, Exception): raise said
+                return said if isinstance(said, bytes) else said.encode()
             def __enter__(self): return self
             def __exit__(self, *a): pass
         with mock.patch.object(urllib.request.OpenerDirector, "open", lambda self, r, *a, **k: Answer(r.full_url)), \
                 mock.patch("socket.getaddrinfo", lambda *a, **k: [(0, 0, 0, "", ("93.184.216.34", 443))]):
-            return run(self.env, "page", "https://example.org/guide/tests", "--slug", "tests", *more)
+            return run(self.env, "page", url, "--slug", "tests", *more)
 
     def text(self, name):
         with open(os.path.join(self.lib, "books/tests/chapters", name), encoding="utf-8") as f:
@@ -68,6 +71,50 @@ class Page(unittest.TestCase):
         self.assertTrue(self.text("03.txt").startswith("Guide\n\nPart two"))
         with open(os.path.join(self.lib, "_sources/tests/source.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f)["parts"], ["https://example.org/guide/one.html", "https://example.org/guide/two.html"])
+
+    def test_a_part_that_cannot_be_read_is_said(self):
+        site = lambda url: f'<h1>Guide</h1><a href="one.html">One</a><a href="two.html">Two</a>' if url.endswith("/tests") else \
+            OSError("refused") if "two" in url else f"<h1>One</h1><p>{WORDS}</p>"
+        code, out = self.keep(site)
+        self.assertEqual(code, 0, out)
+        self.assertIn("Missing, not read: https://example.org/guide/two.html (the page did not open", self.text("INDEX.md"))
+        with open(os.path.join(self.lib, "_sources/tests/source.json"), encoding="utf-8") as f:
+            self.assertEqual([m["url"] for m in json.load(f)["missing"]], ["https://example.org/guide/two.html"])
+
+    def test_a_short_post_is_not_filled_with_what_the_site_links_to(self):
+        post = f'<nav><a href="about">About</a></nav><article><h1>Breath</h1><p>{" ".join(WORDS.split()[:60])} <a href="more">see also</a></p></article><footer><a href="crypto">Crypto tips</a></footer>'
+        code, out = self.keep(lambda url: post if url.endswith("/tests") else f"<h1>Other</h1><p>{WORDS}</p>")
+        self.assertEqual(code, 2, out); self.assertIn("almost no text", out)
+
+    def test_no_word_of_the_article_is_lost(self):
+        body = f"""<body><header>Site</header><main><h1>Breath holding</h1><p>{WORDS}</p><aside><p>Never when pregnant.</p></aside>
+<aside><a href="/a">Read this too</a></aside><h2><button>Who must not</button></h2><div>People with <b>high</b> pressure.<br><br>Stop when dizzy.</div>
+<div><a href="/b">Share it</a></div><!-- a note --></main></body>"""
+        code, out = self.keep(body)
+        self.assertEqual(code, 0, out)
+        kept = self.text("01.txt")
+        self.assertTrue(kept.endswith("Never when pregnant.\n\nWho must not\n\nPeople with high pressure.\n\nStop when dizzy.\n"), kept[-200:])
+        for no in ("Read this too", "Share it", "a note", "Site"):
+            self.assertNotIn(no, kept)
+
+    def test_two_articles_of_one_page_are_both_kept(self):
+        code, out = self.keep(f"<article><h1>For</h1><p>{WORDS}</p></article><article><h1>Against</h1><p>{WORDS} no</p></article>")
+        self.assertEqual(code, 0, out); self.assertIn("For\n\n", self.text("01.txt")); self.assertIn("Against", self.text("01.txt"))
+
+    def test_the_encoding_said_by_the_site_is_used(self):
+        code, out = self.keep(f"<h1>Дыхание</h1><p>{'здоровье ' * 250}</p>".encode("cp1251"), kind="text/html; charset=windows-1251")
+        self.assertEqual(code, 0, out); self.assertTrue(self.text("01.txt").startswith("Дыхание\n\nздоровье"))
+
+    def test_an_answer_cut_on_the_way_is_said(self):
+        import http.client
+        code, out = self.keep(http.client.IncompleteRead(b"x", 10))
+        self.assertEqual(code, 2, out); self.assertIn("REASON the page did not open", out)
+
+    def test_another_address_under_the_same_name_is_not_said_to_be_kept(self):
+        self.keep(PAGE)
+        self.assertEqual(self.keep(PAGE)[0], 0)
+        code, out = self.keep(PAGE, url="https://else.org/a")
+        self.assertEqual(code, 1, out); self.assertIn("another source (https://example.org/guide/tests)", out)
 
     def test_the_contents_of_a_whole_site_are_not_followed(self):
         links = "".join(f'<a href="p{n}.html">{n}</a>' for n in range(11))

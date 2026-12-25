@@ -9,8 +9,8 @@ alta-library listen <https url> --slug S [--title T] [--author A] [--max-minutes
 yt-dlp is installed the first time in a folder of its own (~/.local/share/alta-library/yt-dlp), from PyPI, and brought
 up to date when that copy is over two weeks old: an old one stops working when a site changes.
 Exit 0 ok, 1 error, 2 the recording cannot be read (REASON says why)."""
-import datetime, fcntl, glob, ipaddress, json, os, re, shutil, subprocess, sys, tempfile, time
-from urllib.parse import urlsplit
+import datetime, fcntl, glob, json, os, re, shutil, subprocess, sys, tempfile, time
+from library_fetch.channels.base import public_url
 
 from alta_library.paths import LIBRARY
 
@@ -31,24 +31,6 @@ def program(name):
         if d and os.path.isfile(p) and os.access(p, os.X_OK):
             return p
     return None
-
-
-def public_url(url):
-    """The address when it is one of the public web, else None: https, a host name, no account in it."""
-    try:
-        u = urlsplit(url)
-        host, port = (u.hostname or "").lower(), u.port
-    except ValueError:
-        return None
-    if u.scheme != "https" or u.username or u.password or port not in (None, 443) or "." not in host or re.search(r"\s", url):
-        return None
-    if host.endswith((".local", ".internal", ".localhost", ".lan", ".home.arpa")):
-        return None
-    try:
-        ipaddress.ip_address(host)
-        return None
-    except ValueError:
-        return None if re.fullmatch(r"[0-9.]+", host) else url
 
 
 def yt_dlp():
