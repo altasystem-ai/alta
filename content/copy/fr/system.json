@@ -72,6 +72,8 @@
  "system.check.embeddings": "Le modèle d'embeddings de {provider} est sur cette machine",
  "system.check.flow-secret": "Un mot de passe ou une clé dont un flow a besoin est donné ({name})",
  "system.check.rerank": "Ce que la mémoire trouve est classé comme choisi ({provider})",
+ "system.check.memory": "La mémoire est en place, avec ses modèles",
+ "system.check.memory.upkeep": "La mémoire est en place, avec le modèle de son entretien",
  "system.check.database": "La base de données répond",
  "system.check.database.feature": "La base de données répond, avec {feature}",
  "system.check.disk": "{minFreeGb} Go libres sur le disque",

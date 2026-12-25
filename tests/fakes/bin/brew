@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A fake Homebrew for the tests. Every call is logged (calls.jsonl), like the other fakes; nothing real is installed.
 // State lives in the test home ($ALTA_USER_HOME/.fake-brew/): `installed.json` and a `bin/` folder of symlinks to this
-// very file. A test adds $ALTA_USER_HOME/.fake-brew/bin to ALTA_BIN_PATH, so a package "installed" here is found by the
+// very file (Ollama: to tests/fakes/ollama). A test adds $ALTA_USER_HOME/.fake-brew/bin to ALTA_BIN_PATH, so a package "installed" here is found by the
 // server like a real one, and runs as a generic fake program (below: called under another name).
 //
 //   brew --version
@@ -11,7 +11,7 @@
 //   brew list --versions <name>                     exit 1 when not installed
 // FAKE_BREW_FAIL=install (or all) makes a command fail; FAKE_BREW_DELAY_MS / FAKE_BREW_INSTALL_DELAY_MS slow it down.
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { main } from "./fake-bin.mjs";
 import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
@@ -70,8 +70,9 @@ if (cmd === "install") {
   }
   if (dir) {
     const s = state(); s[token] = pkg.version; save(s);
-    const self = fileURLToPath(import.meta.url);
-    for (const b of pkg.bins) { const p = join(dir, "bin", b); if (!existsSync(p)) symlinkSync(self, p); }
+    // Ollama is the fake that keeps its models: the memory's check reads them.
+    const self = fileURLToPath(import.meta.url), of = b => (b === "ollama" ? join(dirname(dirname(self)), "ollama", "ollama") : self);
+    for (const b of pkg.bins) { const p = join(dir, "bin", b); if (!existsSync(p)) symlinkSync(of(b), p); }
   }
   process.exit(0);
 }
