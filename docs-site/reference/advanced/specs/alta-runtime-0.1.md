@@ -480,6 +480,9 @@ The conformance charts say what `observe` shows once their agents are rendered (
 Rules, for every adapter:
 
 - **Idempotent.** `apply` twice is `apply` once. `plan` after `apply` says there is nothing to do.
+- **An agent keeps what it wrote.** `agent.render` of an agent the runtime already has (a new revision, a changed value)
+  writes only what the chart gives it: a file or a skill it replaces goes to the archive first, and everything else in
+  the agent's folders (its memory, its notes, a skill it was given since) stays where it is.
 - **Nothing is lost.** What an adapter takes away moves to `~/.local/share/archive/<date>/<runtime id>/`. When the
   runtime's own command deletes something along (OpenClaw's `agents delete` deletes the agent's workspace, its state
   and its conversations), the adapter copies what the agent wrote (its working folder) into the archive first: into

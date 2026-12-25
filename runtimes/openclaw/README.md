@@ -36,6 +36,10 @@ owner the server gave (a chart cannot write one); `agent.remove` and the undo of
 label away. A labels file that cannot be read makes the three lists of `observe` `"unknown"`, and the next render
 writes it again.
 
+**What an agent was given: `<OpenClaw home>/alta-files.json`**, beside it (mode 0600): for each agent, the files and
+skills of the chart the last render wrote. A new render takes to the archive those the chart no longer gives, and
+leaves everything else in the workspace, which the agent wrote.
+
 **`observe {}`** reads three commands of OpenClaw, read only, in parallel: `openclaw agents list --json`,
 `openclaw cron list --all --json` (the Gateway on 127.0.0.1) and `openclaw skills list --agent main --json`. No model call, no
 network beyond the loopback. It returns:
