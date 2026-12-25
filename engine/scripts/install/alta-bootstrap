@@ -37,7 +37,7 @@ Modes
             entries its core agent lacks are added to the approvals (step 4: none removed, the floor unchanged);
             owner or main only, never run automatically
   workflow-launchagent apply|plan|check [--no-load]   install/check the external-drive mount job only
-  automations check|repair --json   the engine's own jobs against their templates: check reads, repair applies a newer
+  automations check|allowed|repair --json   the engine's own jobs against their templates: check reads, repair applies a newer
             template to the jobs nobody changed; a core agent that lacks an exec entry waits for the owner's apply
   automation-check   the step-6 and M3 template check alone, read-only (run by alta-os-check --live)
   seed-core --slug S --os-repo PATH   O3's local part only: owner core repo from templates/owner-os-repo, missing
@@ -2898,6 +2898,7 @@ def automations_follow(mode):
     update. One JSON object (alta.automations/1): `due` the jobs nobody changed whose template is newer (repair applies
     it), `waits` the core agents whose chart asks for commands their approvals lack, with the jobs held back until the
     owner applies the agents part again (step 4 adds the entries, step 6 the texts), `kept` the jobs changed by hand.
+    `allowed` reads the approvals alone and answers `waits` (agent, commands).
     Never adds an exec entry, never creates a job, never turns one on or off."""
     out = {"schema": "alta.automations/1", "mode": mode, "status": "ok", "due": [], "waits": [], "kept": [], "done": []}
 
@@ -2916,6 +2917,9 @@ def automations_follow(mode):
     approvals, err = oc_json(["approvals", "get"])
     if not isinstance(approvals, dict):
         return end("error", f"cannot read the approvals store: {err}")
+    if mode == "allowed":       # the approvals alone: the step of the agents reads it, no job is listed
+        out["waits"] = [{"agent": aid, "commands": n} for aid in CORE_AGENTS for n in [len(exec_entries_lacking(aid, ctx, approvals))] if n]
+        return end("ok")
     jobs, err = list_jobs()
     if jobs is None:
         return end("error", f"cannot list automations: {err}")
@@ -5174,8 +5178,8 @@ def main(argv):
             return 64
         return automation_update(argv[1])
     if argv[:1] == ["automations"]:         # Alta's own automations follow their templates (the guard's check and repair)
-        if len(argv) != 3 or argv[1] not in ("check", "repair") or argv[2] != "--json":
-            print("usage: alta-bootstrap automations check|repair --json", file=sys.stderr)
+        if len(argv) != 3 or argv[1] not in ("check", "allowed", "repair") or argv[2] != "--json":
+            print("usage: alta-bootstrap automations check|allowed|repair --json", file=sys.stderr)
             return 64
         return automations_follow(argv[1])
     if argv[:1] == ["automation-check"]:    # the template check alone, read-only (alta-os-check --live)
@@ -8340,10 +8344,12 @@ def selftest(section=None):
     t("automations repair: a job whose agent lacks a command waits, text and approvals unchanged", rc == 0 and a.get("done") == []
       and a["waits"] == [{"agent": "architect", "commands": 1, "automations": [IK]}] and text(IK) == "text of an earlier version"
       and len(st()["approvals"]["agents"]["architect"]["allowlist"]) == n_al, json.dumps(a))
+    rc, a = follow("allowed")
+    t("automations allowed: the approvals alone, by agent", rc == 0 and a["waits"] == [{"agent": "architect", "commands": 1}] and a["due"] == [], json.dumps(a))
     older(GK)
     rc, out = bs("apply", "--yes", "--non-interactive")
     a = follow("check")[1]
-    t("apply, the owner's agreement: the command is added and the texts follow", rc == 0 and a["waits"] == [] and a["due"] == []
+    t("apply, the owner's agreement: the command is added and the texts follow", rc == 0 and a["waits"] == [] and a["due"] == [] and follow("allowed")[1]["waits"] == []
       and "earlier version" not in text(IK) + text(GK), out[-900:])
     _selftest_lap(clock, '5')
     # 5. drift: a live value differs -> reported, never overwritten

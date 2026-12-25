@@ -65,7 +65,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   });
   it("a check that fails is said; every step proven: complete", () => {
     const all = {
-      ...WAKE_DONE, ...pass({ type: "all", of: [{ type: "part", id: "memory", inputs: { embeddings: "ollama", rerank: "memory-order", database: "postgres-own" } }, { type: "memory", provider: "ollama" }] }), ...pass({ type: "chart", id: OS, need: "embeddings" }), ...pass({ type: "chart", id: OS, value: "memory" }), ...pass({ type: "chart", id: OS, value: "display-name" }), ...pass({ type: "part", id: "agents", inputs: { channel: "inbox" } }),
+      ...WAKE_DONE, ...pass({ type: "all", of: [{ type: "part", id: "memory", inputs: { embeddings: "ollama", rerank: "memory-order", database: "postgres-own" } }, { type: "memory", provider: "ollama" }] }), ...pass({ type: "chart", id: OS, need: "embeddings" }), ...pass({ type: "chart", id: OS, value: "memory" }), ...pass({ type: "chart", id: OS, value: "display-name" }), ...pass({ type: "all", of: [{ type: "part", id: "agents", inputs: { channel: "inbox" } }, { type: "automations", state: "allowed" }] }),
       ...pass({ type: "chart", id: "local-transcription" }), ...pass({ type: "chart", id: OS, version: ">=0.5.0" }), ...pass({ type: "module", id: "local-transcription" }),
       [checkKey({ type: "transcription", local: true })]: { status: "fail" as const, detail: "no" },
     };

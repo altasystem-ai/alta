@@ -17,7 +17,7 @@ const word = s => String(s ?? "").replace(/[^a-z0-9:-]/g, "").slice(0, 80);
 
 export default async function automations(k, env, via = "") {
   if ((await part({ id: "agents" }, env)).status !== "pass") return { status: "unverifiable", detail: `the agents part of the install is not applied yet: the automations come with it${via}` };
-  const j = await read(patience());
+  const j = await read(k.state === "allowed" ? "allowed" : "check", patience());
   if (j.status === "error") return { status: "unverifiable", detail: `the automations cannot be read: ${j.error}${via}` };
   if (k.state === "allowed") {
     const waits = Array.isArray(j.waits) ? j.waits : [];

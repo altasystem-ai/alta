@@ -310,11 +310,12 @@ export function networkLines(c: Chart, chosen: Record<string, unknown>): { en: s
  * The check of a part's step: its first proof, and each other proof that names a need (`"need:<id>"` in its arguments,
  * resolved to the bound provider): `all { of }` when that makes more than one. A part that depends on a need says so
  * in a proof (`model { mind: "need:mind" }`): when the provider changes, its step is to do again even if its first proof
- * (the engine's marker of an earlier apply) still holds. `raw`: the part's proofs as the chart writes them; `bound`:
+ * (the engine's marker of an earlier apply) still holds. So is a proof `automations` (RFC 0078): what an update waits for is
+ * agreed to in the part's step, which is to do again until then. `raw`: the part's proofs as the chart writes them; `bound`:
  * resolves one with the release's bindings.
  */
 function stepCheck(raw: Check[] | undefined, bound: (k: Check) => Check | undefined, extra: Check[] = []): Check | undefined {
-  return allOf([...(raw ?? []).filter((k, i) => i === 0 || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k), ...extra]);
+  return allOf([...(raw ?? []).filter((k, i) => i === 0 || k?.type === "automations" || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k), ...extra]);
 }
 
 /**
@@ -786,7 +787,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
       ...(inputs.length ? { inputs } : {}),
       run: { do: p.do, args }, ...(checkOf(p) ? { check: checkOf(p) } : {}) } as Step;
   };
-  // A part of the chart: its first proof and those that name a need; a generated part (bind, main): its proof.
+  // A part of the chart: its first proof, those that name a need and what an update waits for; a generated part (bind, main): its proof.
   const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
   // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5); in a
   // project instance, each check that reads the instance names its space and project (RFC 0029 §3).

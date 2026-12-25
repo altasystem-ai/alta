@@ -558,7 +558,7 @@ describe("part { id, inputs }: a part applied with the needs its arguments name"
 
   it("alta-os: the agents and mind parts name what they are applied with", () => {
     const os = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
-    const agents = (channel: string) => (chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind: "claude", channel } } }).quests[0].steps as any[]).find(s => s.id === "part-agents")?.check;
+    const agents = (channel: string) => (chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind: "claude", channel } } }).quests[0].steps as any[]).find(s => s.id === "part-agents")?.check.of[0];
     expect(agents("inbox")).toEqual({ type: "part", id: "agents", inputs: { channel: "inbox" } });
     expect(agents("telegram")).toEqual({ type: "part", id: "agents", inputs: { channel: "telegram" } });
   });

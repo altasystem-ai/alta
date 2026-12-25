@@ -193,13 +193,16 @@ const SETTLING = ["Failed", "Unknown"];
 /** How long a part's last reading stands while its proof cannot be read (a program too slow, a runtime restarting). */
 const KEEP_READING_MS = 3600 * 1000;
 
-/** Each check of a part's `proof`, read: `pass`, `fail` or `unverifiable`. */
+/**
+ * Each check of a part's `proof`, read: `pass`, `fail` or `unverifiable`. One that fails as `outdated` counts as passed:
+ * what is there works and is no drift; the alive proof that reads the same asks for the update.
+ */
 async function readProofs(p, record, scope, read) {
   const checks = [];
   for (const c of p.proof) {
     let r;
     try { r = await read(instanceCheck(scope, SP.onMainCheck(record.main, c, record.values)), record.chart, scope); } catch { r = { status: "unverifiable" }; }
-    checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
+    checks.push(r?.status === "pass" || (r?.status === "fail" && r.reason === "outdated") ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
   }
   return checks;
 }
