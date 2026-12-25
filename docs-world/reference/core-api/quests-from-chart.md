@@ -77,20 +77,6 @@ The selectors a `from` names; `consent` when the quest carries the chart's conse
 function fromSelectors(f: QuestFrom, consent: boolean): Set<PlanSelector>
 ```
 
-### `FROM_WORD_KEYS` <Badge type="info" text="const" />
-
-The words a `from` quest may give a generated step, and a choice or an input of it.
-
-```ts
-const FROM_WORD_KEYS = ["id", "title", "hint", "ask", "choices", "inputs"] as const
-```
-
-### `FROM_ITEM_KEYS` <Badge type="info" text="const" />
-
-```ts
-const FROM_ITEM_KEYS = ["id", "label", "hint"] as const
-```
-
 ### `withWords` <Badge type="info" text="function" />
 
 A generated step with the words a quest gives it (RFC 0003 §4, the text replacement of alta-chart §15): its title,

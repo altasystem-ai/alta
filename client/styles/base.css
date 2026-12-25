@@ -3,13 +3,10 @@
   --panel: #111; --panelInk: #fff; --line: #555; --display: sans-serif; --body: sans-serif;
   --c-daemon: #f0cf8a; --c-architect: #7ccf6b; --c-operator: #ff6a3d; --c-reviewer: #d9def2; --c-guardian: #4fb3ff;
   /* The quest card (ONBOARDING-V2 §5.9): a universe's skin.css may change any of these. */
-  --q-radius: 18px; --q-step-radius: 14px; --q-bubble-radius: 16px; --q-node: 12px; --q-seal: none;
-  --q-frame: color-mix(in srgb, var(--accent) 8%, var(--panel));
-  --q-edge: color-mix(in srgb, var(--accent) 55%, var(--line));
+  --q-radius: 18px; --q-step-radius: 14px; --q-bubble-radius: 16px; --q-node: 12px;
   --q-glow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
   --q-proof: var(--ok); --q-word: var(--warn);
   --q-card: color-mix(in srgb, var(--panelInk) 4%, var(--panel));
-  --q-edge-width: 1px;
 }
 .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 * { box-sizing: border-box; }

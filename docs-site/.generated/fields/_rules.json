@@ -308,6 +308,13 @@
   "anchor": "check-rerank"
  },
  {
+  "id": "check.disk",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most).",
+  "anchor": "check-disk"
+ },
+ {
   "id": "check.database",
   "standard": "steps",
   "space": "protocol",
@@ -1104,6 +1111,41 @@
   "space": "protocol",
   "summary": "An agent names `mcp.<server>.<tool>` with a server this chart does not declare (a warning: the owner would register it by hand), or a tool its server does not list in `tools` (an error).",
   "anchor": "chart-mcp-tool"
+ },
+ {
+  "id": "chart.plugin",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A plugin of `plugins` is malformed: its name, its files (`plugins/<name>/`, missing or not an Agent Plugin), what it asks, or an agent that names a plugin the chart does not have, or a plugin no agent gets.",
+  "anchor": "chart-plugin"
+ },
+ {
+  "id": "chart.plugin-from",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "Where a plugin comes from (`plugins.<name>.from`) is not an https address, a whole commit and the digest of its files, or its files are not those of the digest.",
+  "anchor": "chart-plugin-from"
+ },
+ {
+  "id": "chart.plugin-version",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A plugin runs a package without saying its version, or `versions` names a package it does not run or a version that is not exact.",
+  "anchor": "chart-plugin-version"
+ },
+ {
+  "id": "chart.plugin-refused",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A plugin brings a program of its own (a script in a skill, a file or a command as a server) and its publisher is not verified, or gives nothing Alta can take.",
+  "anchor": "chart-plugin-refused"
+ },
+ {
+  "id": "chart.plugin-left",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A part of a plugin is left out: Alta does not take it, or it is malformed (a warning).",
+  "anchor": "chart-plugin-left"
  },
  {
   "id": "chart.flows",

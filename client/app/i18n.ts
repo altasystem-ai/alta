@@ -29,7 +29,7 @@ export const kindLabel = (e: Entity) => (e.kind === "agent" || e.kind === "core"
 export const kindGloss = (e: Entity) => (e.kind === "agent" || e.kind === "core") && e.role ? roleGloss(e.role) : word(`vocab.kind.${e.kind}.gloss`, S.U.vocabulary.kinds[e.kind].gloss ?? "");
 /**
  * The Daemon's real name when known (the server reads IDENTITY.md, never its template hint, then OpenClaw's config:
- * server/lib/identity-md.mjs), else the name the player gave it in the game (the value `name` of the chart the wake
+ * runtimes/openclaw/lib/identity-md.mjs), else the name the player gave it in the game (the value `name` of the chart the wake
  * quest renders, kept in its release: its step `value-name`); the universe word otherwise.
  */
 export const daemonName = () => S.identity ?? givenValue("core.wake", "value-name") ?? roleLabel("daemon");

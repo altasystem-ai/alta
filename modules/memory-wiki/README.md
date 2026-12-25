@@ -57,7 +57,11 @@ the end of each path; the wiki holds everything.
 - **A conversation of ChatGPT or of Claude (the app)** has no way to be followed: their export is dropped in the inbox
   from time to time, and only what is new in it is read.
 - The page of the memory lists them under Sources: followed or not, the last look, the last arrival, what waits.
-- Coded and tried on the fakes; not yet played on a real machine.
+- When the event could not be said (the server of the machine closed at that hour), the arrival stays owed and the
+  next look says it. Each look writes the page of the memory again, so its Sources tab shows the last look.
+- Played to the end on a real machine in a sandbox (its own home, engine, worker and brain, invented data): the
+  sessions of Claude Code and a dropped note were seen, the event started the import by itself, the hourly look ran.
+  Not played: the Plaud account by this flow, the installed app, the owner's real brain.
 
 ## Recordings
 

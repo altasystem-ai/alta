@@ -44,7 +44,7 @@ const EN = {
   "state.running": "Running",
   "state.waiting": "Waiting for an answer",
   "when.now": "now",
-  "when.minutes": "{n} min",
+  "when.minutes": "{n} min ago",
   "when.yesterday": "yesterday, {time}",
   "when.date": "{date}, {time}",
   "back": "Sessions",
@@ -72,6 +72,8 @@ const EN = {
   "work.first": "The first answer of a session takes longer: the agent loads its instructions, its tools and its memory.",
   "work.seconds": "{s} s",
   "work.minutes": "{m} min {s} s",
+  "work.hours": "{h} h {m} min",
+  "work.days": "{d} d {h} h",
   "steps.one": "1 step",
   "steps.many": "{n} steps",
   "step.pending": "To come",
@@ -167,7 +169,7 @@ const FR: Record<keyof typeof EN, string> = {
   "state.running": "En cours",
   "state.waiting": "Attend une réponse",
   "when.now": "maintenant",
-  "when.minutes": "{n} min",
+  "when.minutes": "il y a {n} min",
   "when.yesterday": "hier, {time}",
   "when.date": "{date}, {time}",
   "back": "Sessions",
@@ -195,6 +197,8 @@ const FR: Record<keyof typeof EN, string> = {
   "work.first": "La première réponse d'une session est plus longue : l'agent charge ses instructions, ses outils et sa mémoire.",
   "work.seconds": "{s} s",
   "work.minutes": "{m} min {s} s",
+  "work.hours": "{h} h {m} min",
+  "work.days": "{d} j {h} h",
   "steps.one": "1 étape",
   "steps.many": "{n} étapes",
   "step.pending": "À venir",
@@ -252,9 +256,9 @@ const FR: Record<keyof typeof EN, string> = {
 export const t = wordsOf(EN, FR);
 export type SessionsKey = keyof typeof EN;
 
-/** A time of day: "9:12 AM", "9 h 12". */
+/** A time of day: "9:12 AM", "9:12" (never "9 h 12": beside "8 min ago", it reads as a duration). */
 export function timeWords(d: Date, lang: Lang): string {
-  return lang === "fr" ? `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}` : d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
+  return lang === "fr" ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}` : d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
 }
 
 /** Why the last turn failed; a limit of the account is said with the time it ends (with its day when that is not today). */
@@ -265,7 +269,7 @@ export function failedWords(f: { error: string; until?: string }, lang: Lang, no
   return t(lang, "turn.limit", { when });
 }
 
-/** When a session was last active, short: "now", "8 min", "9 h 12", "yesterday, 17 h 40", "14 Dec, 11 h 05". */
+/** When a session was last active, short: "now", "8 min ago", "9:12 AM", "yesterday, 5:40 PM", "14 Dec, 11:05 AM". */
 export function activityWords(at: string, now: number, lang: Lang): string {
   const d = new Date(at);
   if (isNaN(+d)) return at;

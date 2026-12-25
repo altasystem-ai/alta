@@ -1,9 +1,12 @@
 // @altasystem/sdk/node: what needs Node's file system. Reads a folder into files and packs it (see pack.ts).
-import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { closeSync, lstatSync, openSync, readdirSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { env } from "node:process";
-import { excluded, pack, type PackFile, type Packed } from "./pack";
+import { withPlugins } from "../../../core/plugins/expand";
+import { pluginsIn } from "../../../core/plugins/files";
+import { HEAD_BYTES, runs } from "../../../core/plugins/plugin";
+import { excluded, pack, treeDigest, type PackFile, type Packed } from "./pack";
 
 /** Every file under `dir`, with posix paths relative to it, without what `pack` leaves out. */
 export function readTree(dir: string): PackFile[] {
@@ -24,12 +27,18 @@ export function readTree(dir: string): PackFile[] {
 }
 
 const TEXT_EXT = /\.(md|json|txt|toml|ya?ml|sh|py|js|mjs|ts)$/i;
+/** The first bytes of a file. */
+function headOf(path: string): Uint8Array {
+  const fd = openSync(path, "r");
+  try { const b = new Uint8Array(HEAD_BYTES); return b.subarray(0, readSync(fd, b, 0, HEAD_BYTES, 0)); } finally { closeSync(fd); }
+}
+
 /**
  * The files of a chart folder as `checkChart` takes them (core/charts/chart.ts): size, the text of text files, and
  * whether a link leaves the folder. The chart itself is never run.
  */
-export function readChartFolder(dir: string): Record<string, { size: number; text?: string; escapes?: boolean }> {
-  const out: Record<string, { size: number; text?: string; escapes?: boolean }> = {};
+export function readChartFolder(dir: string): Record<string, { size: number; text?: string; escapes?: boolean; runs?: boolean }> {
+  const out: Record<string, { size: number; text?: string; escapes?: boolean; runs?: boolean }> = {};
   const root = realpathSync(dir);
   const walk = (d: string) => {
     for (const name of readdirSync(d).sort()) {
@@ -47,11 +56,30 @@ export function readChartFolder(dir: string): Record<string, { size: number; tex
       const st = statSync(p, { throwIfNoEntry: false });
       if (!st) { out[rel] = { size: 0, escapes: true }; continue; }
       if (st.isDirectory()) { if (!escapes) walk(p); else out[rel] = { size: 0, escapes }; }
-      else if (st.isFile()) out[rel] = { size: st.size, ...(TEXT_EXT.test(name) && st.size <= 1024 * 1024 ? { text: readFileSync(p, "utf8") } : {}), ...(escapes ? { escapes } : {}) };
+      else if (st.isFile()) out[rel] = { size: st.size, ...(TEXT_EXT.test(name) && st.size <= 1024 * 1024 ? { text: readFileSync(p, "utf8") } : {}), ...(escapes ? { escapes } : {}), ...(rel.startsWith("plugins/") && !escapes && runs(rel, headOf(p)) ? { runs: true } : {}) };
     }
   };
   walk(dir);
   return out;
+}
+
+/** A chart with what its plugins bring (alta-chart §10b), from the files of its folder or its archive. */
+export function chartWithPlugins<T>(chart: T, files: PackFile[]): T {
+  const text = (b: Uint8Array) => (b.length <= 1024 * 1024 && !b.includes(0) ? { text: new TextDecoder().decode(b) } : {});
+  return withPlugins(chart, pluginsIn(Object.fromEntries(files.filter(f => f.path.startsWith("plugins/")).map(f => [f.path, { size: f.bytes.length, ...text(f.bytes), ...(runs(f.path, f.bytes.subarray(0, HEAD_BYTES)) ? { runs: true } : {}) }]))));
+}
+/** The chart of a folder, with what its plugins bring; undefined when its chart.json cannot be read. */
+export function readChart(dir: string): Record<string, unknown> | undefined {
+  let c;
+  try { c = JSON.parse(readFileSync(join(dir, "chart.json"), "utf8")); } catch { return undefined; }
+  return c && typeof c === "object" ? (c.plugins ? chartWithPlugins(c, readTree(dir)) : c) : undefined;
+}
+
+/** The digest (alta.tree/1) of each plugin folder of a chart (`plugins/<name>/`), by name. */
+export function pluginDigests(dir: string): Record<string, string> {
+  const at = join(dir, "plugins");
+  if (!statSync(at, { throwIfNoEntry: false })?.isDirectory()) return {};
+  return Object.fromEntries(readdirSync(at).filter((n: string) => statSync(join(at, n), { throwIfNoEntry: false })?.isDirectory()).map((n: string) => [n, treeDigest(readTree(join(at, n)))]));
 }
 
 /** Packs a folder: deterministic archive, its sha256 and the tree digest (alta.tree/1). */

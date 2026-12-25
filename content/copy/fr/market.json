@@ -22,6 +22,7 @@
   "market.risk.low": "Risque faible",
   "market.risk.medium": "Risque moyen",
   "market.risk.high": "Risque élevé",
+  "market.risk.critical": "Risque très élevé",
   "market.audit.pass": "Relu",
   "market.audit.review": "Relu par un programme, une personne doit encore le lire",
   "market.audit.warn": "Relu, avec un avertissement",

@@ -314,11 +314,16 @@ export function mainHolder(machineCharts: readonly ({ id: string; kind?: unknown
   }
   return null;
 }
+/** The agent of a chart with none of its own that is the machine's main agent, whatever the scope: the one its plugins go to (core/plugins/expand.ts). */
+export const guestAgents = (c: { agents?: unknown } | null | undefined): string[] =>
+  (Array.isArray(c?.agents) ? (c.agents as { id?: unknown; on?: unknown }[]) : []).filter(a => a?.on === MAIN_AGENT && typeof a.id === "string").map(a => a.id as string);
 /**
  * The agents of `chart` that are the main agent in a space whose holders are `instances` (RFC 0032 §3): the agent of its
  * `space.main` role when the holder of that role there is the main agent. Empty otherwise.
  */
 export function onMainAgents(chart: SpaceChart, instances: readonly SpaceChart[]): string[] {
+  const guests = guestAgents(chart as { agents?: unknown });
+  if (guests.length) return guests;
   const role = chartMainRole(chart);
   if (!role) return [];
   const held = rolesOf(instances.filter(c => c.id !== chart.id))[role];
@@ -491,7 +496,7 @@ export function runtimeCheck<K extends { type?: unknown }>(scope: string | undef
   // A flow an instance added is kept under its key `<space>--<flow>` (RFC 0020 §7).
   if (x.type === "flow") return { ...x, id: named(x.id) };
   // A check that reads an instance's record reads the one of this space (its result is keyed apart from default's).
-  if (x.type === "chart" || x.type === "need" || x.type === "alta-mcp") return (x as { space?: unknown }).space === undefined ? { ...x, space: scope } : k;
+  if (x.type === "chart" || x.type === "need" || x.type === "alta-mcp" || x.type === "flow-secret") return (x as { space?: unknown }).space === undefined ? { ...x, space: scope } : k;
   if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => runtimeCheck(scope, c)) };
   return k;
 }

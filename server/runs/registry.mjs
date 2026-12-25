@@ -194,7 +194,7 @@ export const EXECUTORS = [
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean", required: false } } },
   { id: "flow.add", file: "flow-add.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   { id: "flow.secret", file: "flow-secret.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, lot: "C", undo: "command", secret: { via: ["page"] },
-    args: { name: { kind: "text", pattern: "^[A-Z][A-Z0-9_]{1,63}$", prose: true }, label: { kind: "text", max: 60, prose: true }, key: { kind: "secret", required: false } } },
+    args: { name: { kind: "text", pattern: "^[A-Z][A-Z0-9_]{1,63}$", prose: true }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, label: { kind: "text", max: 60, prose: true }, key: { kind: "secret", required: false } } },
   { id: "flow.remove", file: "flow-remove.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   { id: "mcp.add", file: "mcp-add.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "auto", secret: { via: ["page"] },
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" },
@@ -224,6 +224,8 @@ export const EXECUTORS = [
   { id: "instructions.restore", file: "instructions-restore.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
   { id: "runtime.link", file: "runtime-link.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
   { id: "runtime.rollback", file: "runtime-rollback.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "none", repair: "auto", args: {} },
+  { id: "runtime.settings", file: "runtime-settings.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "none", repair: "auto", args: {} },
+  { id: "disk.clean", file: "disk-clean.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "disk" }, lot: "C", undo: "none", repair: "auto", args: {} },
   // The runtime itself (alta-runtime §3, §8): installed or updated by its adapter (`runtime.install`, `runtime.update`).
   ...["runtime.install", "runtime.update"].map(id => ({ id, file: "runtime-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "RT",
     undo: "command", progress: true, job: true, args: { runtime: RUNTIME_IDS } })),

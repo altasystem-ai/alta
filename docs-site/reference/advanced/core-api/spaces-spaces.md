@@ -446,6 +446,14 @@ the agent `main`, or null when no installed machine chart gives its main agent a
 function mainHolder(machineCharts: readonly ({ id: string; kind?: unknown; main?: unknown } | null | undefined)[], scope: string): SpaceChart | null
 ```
 
+### `guestAgents` <Badge type="info" text="const" />
+
+The agent of a chart with none of its own that is the machine's main agent, whatever the scope: the one its plugins go to (core/plugins/expand.ts).
+
+```ts
+const guestAgents = (c: { agents?: unknown } | null | undefined): string[] => …
+```
+
 ### `onMainAgents` <Badge type="info" text="function" />
 
 The agents of `chart` that are the main agent in a space whose holders are `instances` (RFC 0032 §3): the agent of its

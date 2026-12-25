@@ -37,7 +37,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`browser`](#browser) | the agent's own browser keeps a session for the site: at least one persistent cookie of the site (or a parent domain) not yet expired. It reads their expiry only, never a cookie's name or value, and says until when the session is kept; it cannot tell whether the site still accepts it. Answered by the runtime that owns the agent's browser (RFC 0038). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | le serveur du propriétaire, en lisant la machine | 0.3 |
-| [`flow-secret`](#flow-secret) | that secret is set on this machine, in the flows' secrets file or the server's environment. Its value is never read out, and the service is not asked whether it accepts it. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`flow-secret`](#flow-secret) | that secret is in the secrets file of the flows of its space. Its value is never read out, and the service is not asked whether it accepts it. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`rerank`](#rerank) | the memory's search is ranked by that provider: with `voyage-rerank`, the ranking is turned on and a Voyage AI key is set; with `memory-order`, it is turned off and nothing of a search is sent. Read only; the key is never read or returned, and the service is not called. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`database`](#database) | that Postgres answers and lets Alta in (Alta's own: on the loopback only), holds the database when one is named, and can create the extension when a feature is given. Read only; the password is never read or returned. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -47,6 +47,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`channel`](#channel) | the channel has an account (`configured`), and someone was paired through Alta while no pairing request waits (`paired`); the runtime sends its automatic messages (automations, alerts) to the person paired on it (`default`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`disk`](#disk) | the disk of the owner's home folder has at least that much room left. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`instructions`](#instructions) | every block of the engine's templates (memory, system base, task board) is in the main agent's instructions file (the runtime's main workspace AGENTS.md), as the template says; read by the engine's `alta-instructions check`. Fails on a missing block, a block that differs, an older hand-written section or broken markers; its repair is `instructions.restore`. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -376,11 +377,12 @@ Passe quand : the embeddings model the memory indexes with, through that provide
 
 ## `flow-secret` {#flow-secret}
 
-Passe quand : that secret is set on this machine, in the flows' secrets file or the server's environment. Its value is never read out, and the service is not asked whether it accepts it.
+Passe quand : that secret is in the secrets file of the flows of its space. Its value is never read out, and the service is not asked whether it accepts it.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `name` | the name of the secret, as the flow's service writes it: `SMTP_PASSWORD` | oui |
+| `space` | the space whose flows use it (a space id); the engine sets it on the steps of an instance outside `default` | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
@@ -520,6 +522,20 @@ Passe quand : a backup younger than `maxAgeHours` exists (and its restore test p
 
 ```json
 "check": { "type": "backup", "maxAgeHours": 26 }
+```
+
+## `disk` {#disk}
+
+Passe quand : the disk of the owner's home folder has at least that much room left.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `minFreeGb` | how many gigabytes must be free, e.g. `5` | oui |
+
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
+
+```json
+"check": { "type": "disk", "minFreeGb": 5 }
 ```
 
 ## `part` {#part}

@@ -13,8 +13,6 @@ export const EXTENSION_ID = /^[a-z][a-z0-9]{0,31}(\.[a-z][a-z0-9-]{0,31}){1,3}$/
 export const MAX_EXTENSIONS = 8;
 /** The JSON of one extension, in bytes (chart.json itself stays at most 256 KB). */
 export const EXTENSION_MAX_BYTES = 128 * 1024;
-/** The folder a chart keeps an extension's files in: `extensions/<app id>/`. */
-export const extensionFolder = (id: string) => `extensions/${id}/`;
 
 /** A problem an extension's validator finds, as a chart's own (alta-chart §18): its field starts with `extensions["<id>"]`. */
 export interface ExtensionProblem { rule: string; field: string; msg: string; level?: "warning" }
@@ -59,11 +57,6 @@ export const extensionField = (id: string) => `extensions["${id}"]`;
 /** The extensions a chart carries, as given (an empty object when it has none or the field is not an object). */
 export const extensionsOf = (c: unknown): Record<string, unknown> =>
   isObj(c) && isObj(c.extensions) ? Object.fromEntries(Object.entries(c.extensions).filter(([k]) => k !== "$comment")) : {};
-
-/** The ids of the extensions a chart carries that no validator here knows: a reader leaves them out and says so. */
-export function unknownExtensions(c: unknown, known: readonly ExtensionValidator[] = registeredExtensions()): string[] {
-  return Object.keys(extensionsOf(c)).filter(id => !known.some(v => v.id === id));
-}
 
 /**
  * The problems of a chart's `extensions` (rules `chart.extension`, `chart.extension-unknown`): the envelope, the files

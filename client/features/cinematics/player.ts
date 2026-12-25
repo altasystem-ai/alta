@@ -47,8 +47,6 @@ export interface PlayOpts {
   shot?(kind: string): ShotPlay | undefined;
   /** Id of the scene, for the DOM (data-scene) and tests. */
   id?: string;
-  /** Called after each shot starts (index). */
-  onShot?(i: number): void;
 }
 
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
@@ -130,11 +128,6 @@ export const BUILTIN: Record<string, ShotPlay> = {
   },
 };
 
-
-let playing = false;
-/** True while a scene plays (the game holds its keys). */
-export const isPlaying = () => playing;
-
 /** Plays one scene in `els`; resolves when it ends or when its recap is closed. */
 export function playScene(els: PlayerEls, c: Cutscene, host: StageHost, opts: PlayOpts = {}): Promise<"ended" | "skipped"> {
   const { box, stage, skip } = els;
@@ -142,7 +135,6 @@ export function playScene(els: PlayerEls, c: Cutscene, host: StageHost, opts: Pl
   const pal: Palette = { ...DEFAULT_PALETTE, ...(opts.palette ?? {}) };
   const world = opts.backdrop === "world";
   return new Promise(resolve => {
-    playing = true;
     let done = false, recapShown = false;
     const cleanups: (() => void)[] = [];
     stage.replaceChildren();
@@ -163,7 +155,6 @@ export function playScene(els: PlayerEls, c: Cutscene, host: StageHost, opts: Pl
       stage.className = "";
       stage.replaceChildren();
       document.body.classList.remove("cine");
-      playing = false;
       resolve(how);
     };
     const recap = () => {
@@ -247,7 +238,6 @@ export function playScene(els: PlayerEls, c: Cutscene, host: StageHost, opts: Pl
       for (let i = 0; i < list.length && !done; i++) {
         const s = list[i];
         box.dataset.shot = String(i);
-        opts.onShot?.(i);
         const play = opts.shot?.(s.kind) ?? BUILTIN[s.kind];
         try { if (play) await play(s, env); else await env.hold(env.ms(s.dur)); }
         catch (e) { console.warn(`shot ${s.kind}:`, e); }

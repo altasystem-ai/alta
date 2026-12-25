@@ -58,7 +58,7 @@ function frontField(front: string, key: string): string | undefined {
   const fold = (ls: string[]) => ls.map(l => l.trim()).join("\n").replace(/\n+/g, m => (m.length === 1 ? " " : m.slice(1))).trim();
   let v: string;
   if (block?.[1] === "|") {
-    const pad = Math.min(...more.filter(l => l.trim()).map(l => /^\s*/.exec(l)![0].length));
+    const pad = more.filter(l => l.trim()).reduce((n, l) => Math.min(n, /^\s*/.exec(l)![0].length), Infinity);
     v = more.map(l => l.slice(pad)).join("\n").trim();
   } else if (block) v = fold(more);
   else {

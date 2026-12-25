@@ -79,6 +79,8 @@ export interface Env {
   /** An app for Alta OS: the files of its folder (paths relative to it) and their sizes. Absent: its view and icon are
    *  not looked for. */
   appFiles?: Readonly<Record<string, number>>;
+  /** The digest (alta.tree/1) of the folder of each plugin of the chart, by name. */
+  pluginDigests?: Readonly<Record<string, string>>;
   /** A shareable chart: the owner's private keyword list (read by the command line from their local file). */
   privacyKeywords?: readonly RegExp[];
 }
@@ -103,6 +105,11 @@ const CHECKERS: Record<string, Checker> = {
     const problems = checkChart(doc, cenv);
     warnings.push(...chartWarnings(doc, cenv));
     for (const a of CHART_APPS) if (a.check) for (const x of a.check(doc, env)) if (!problems.includes(x)) problems.push(x);
+    // A plugin taken from elsewhere is the one its digest says (alta-chart §10b).
+    for (const [id, p] of Object.entries((doc?.plugins ?? {}) as Record<string, { from?: { sha256?: unknown } }>)) {
+      const is = env.pluginDigests?.[id];
+      if (is && p?.from?.sha256 && p.from.sha256 !== is) problems.push(`plugins.${id}.from.sha256: the files of plugins/${id}/ have the digest ${is}: they are not the plugin as it was taken (chart.plugin-from)`);
+    }
     const src = doc?.source;
     if (src && (/^0{40}$/.test(String(src.commit)) || /^0{64}$/.test(String(src.sha256)))) warnings.push("source: the source is a placeholder (zeros): `alta package` prints the tree digest, git the commit (chart.source-placeholder)");
     return { problems, warnings };

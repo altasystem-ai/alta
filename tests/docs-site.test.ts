@@ -593,7 +593,7 @@ describe("the theme", () => {
 
   it("takes Alta's brand: pure black in dark mode, a light-blue accent", () => {
     expect(hex(".dark", "alta-bg")).toBe("#000000");
-    expect(hex(".dark", "alta-link")).toBe(hex(":root", "alta-blue"));
+    expect(hex(".dark", "alta-link")).toBe("#8ec8ff");
     expect(hex(":root", "alta-bg")).toBe("#ffffff");
   });
 

@@ -1074,6 +1074,14 @@
      "description": "Keys of the chart's automations that wake it."
     },
     {
+     "name": "plugins",
+     "anchor": "agent-plugins",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The chart's plugins it gets: names of `plugins`. Their skills are copied in its workspace, the tools of their servers allowed."
+    },
+    {
      "name": "skills",
      "anchor": "agent-skills",
      "depth": 0,
@@ -1764,6 +1772,8 @@
       "instructions.restore",
       "runtime.link",
       "runtime.rollback",
+      "runtime.settings",
+      "disk.clean",
       "runtime.install",
       "runtime.update",
       "runtime.read"
@@ -1976,7 +1986,7 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.",
+     "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, runtime.settings, disk.clean, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.",
      "values": [
       "service.restart",
       "model.pull",
@@ -1984,6 +1994,8 @@
       "instructions.restore",
       "runtime.link",
       "runtime.rollback",
+      "runtime.settings",
+      "disk.clean",
       "signin.refresh",
       "channel.reconnect",
       "automation.rerun",
@@ -3502,6 +3514,148 @@
      "values": [
       "space"
      ]
+    },
+    {
+     "name": "plugins",
+     "anchor": "chart-plugins",
+     "depth": 0,
+     "type": "map of object",
+     "required": false,
+     "description": "The Agent Plugins it gives its agents (alta-chart §10b), 1 to 16, by name: the files of each are in the chart, in `plugins/<name>/`, unchanged. A chart with no agent gives them to the main agent."
+    },
+    {
+     "name": "plugins.<id>.$comment",
+     "anchor": "chart-plugins-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "plugins.<id>.from",
+     "anchor": "chart-plugins-from",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "Where the plugin was taken, when it comes from elsewhere."
+    },
+    {
+     "name": "plugins.<id>.from.$comment",
+     "anchor": "chart-plugins-from-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "plugins.<id>.from.git",
+     "anchor": "chart-plugins-from-git",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The repository's https address.",
+     "bounds": "matches `^https://`"
+    },
+    {
+     "name": "plugins.<id>.from.commit",
+     "anchor": "chart-plugins-from-commit",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The whole commit.",
+     "bounds": "matches `^[0-9a-f]{40}$`"
+    },
+    {
+     "name": "plugins.<id>.from.path",
+     "anchor": "chart-plugins-from-path",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "Its folder in the repository."
+    },
+    {
+     "name": "plugins.<id>.from.sha256",
+     "anchor": "chart-plugins-from-sha256",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The digest of its files (alta.tree/1).",
+     "bounds": "matches `^[0-9a-f]{64}$`"
+    },
+    {
+     "name": "plugins.<id>.versions",
+     "anchor": "chart-plugins-versions",
+     "depth": 1,
+     "type": "map of string",
+     "required": false,
+     "description": "The exact version of each package the plugin leaves open: `npm:<package>` or `pypi:<project>`."
+    },
+    {
+     "name": "plugins.<id>.asks",
+     "anchor": "chart-plugins-asks",
+     "depth": 1,
+     "type": "map of object",
+     "required": false,
+     "description": "What to ask for its variables, in words, when the plugin does not say it (alta-plugin §6)."
+    },
+    {
+     "name": "plugins.<id>.asks.<id>.$comment",
+     "anchor": "chart-plugins-asks-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "plugins.<id>.asks.<id>.label",
+     "anchor": "chart-plugins-asks-label",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "What to give, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "plugins.<id>.asks.<id>.hint",
+     "anchor": "chart-plugins-asks-hint",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Where to find it, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "plugins.<id>.asks.<id>.secret",
+     "anchor": "chart-plugins-asks-secret",
+     "depth": 2,
+     "type": "boolean",
+     "required": false,
+     "description": "Kept in the runtime's secret store (default: read from its name)."
+    },
+    {
+     "name": "plugins.<id>.asks.<id>.optional",
+     "anchor": "chart-plugins-asks-optional",
+     "depth": 2,
+     "type": "boolean",
+     "required": false,
+     "description": "It may be left empty."
+    },
+    {
+     "name": "plugins.<id>.asks.<id>.server",
+     "anchor": "chart-plugins-asks-server",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "The plugin's server that takes it, when several could."
+    },
+    {
+     "name": "plugins.<id>.when",
+     "anchor": "chart-plugins-when",
+     "depth": 1,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list."
     },
     {
      "name": "space",

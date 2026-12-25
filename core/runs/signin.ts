@@ -158,7 +158,7 @@ const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console
  *           ~/.config/rmapi/rmapi.conf. Without a pairing and without input it ends with an error (exit 2).
  *           `rmapi account` asks the reMarkable cloud and prints "User: <e-mail>, SyncVersion: <n>". Its file is the one
  *           $RMAPI_CONFIG names, when set.
- *   plaud   Plaud's own command line 0.3.21 (the npm package `@plaud-ai/cli`, RFC 0073): `plaud login` opens a page of
+ *   plaud   Plaud's own command line 0.3.21 (the npm package `@plaud-ai/cli`, RFC 0075): `plaud login` opens a page of
  *           Plaud in the browser of the machine, where the owner allows the program (its own browser flow only: no
  *           link or code to hand over); `plaud logout` ends the session, which the program keeps itself in ~/.plaud.
  *           No command of it is known to read that session without the network: the status is

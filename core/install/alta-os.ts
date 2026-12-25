@@ -11,7 +11,7 @@
 // Environment: ALTA_HOME (default ~/.alta), ALTA_NONINTERACTIVE=1 (never prompts; fails with exit 4 instead).
 // Never a secret in argv, env or output: a sign-in is the `llm.signin` executor's business, not this script's.
 // Exit codes: see EXIT.
-import type { Need, OS } from "../platform/platform";
+import type { Need } from "../platform/platform";
 
 export const INSTALL_SCHEMA = "alta.install/0.1";
 
@@ -21,8 +21,6 @@ export const PARTS: readonly Part[] = ["machine", "mind", "tools", "memory", "ag
 
 export type Target = "macos" | "docker";
 export const TARGETS: readonly Target[] = ["macos", "docker"];
-/** The OS a target runs on (docker = the Linux image). */
-export const TARGET_OS: Readonly<Record<Target, OS>> = { macos: "macos", docker: "linux" };
 
 export type Verb = "plan" | "apply" | "check";
 
@@ -34,7 +32,6 @@ export interface InstallStep { id: string; does: string; writes: string[]; needs
 export interface PartPlan { schema: typeof INSTALL_SCHEMA; part: Part; target: Target; steps: InstallStep[] }
 export interface PartCheck { schema: typeof INSTALL_SCHEMA; part: Part; target: Target; ok: boolean; present: string[]; missing: string[] }
 export interface PartApply { schema: typeof INSTALL_SCHEMA; part: Part; target: Target; ok: boolean; did: string[]; skipped: string[]; error?: string }
-export type InstallOutput = PartPlan | PartCheck | PartApply;
 
 /** The argv of a call (the program is resolved by the server's `bins`, never from this). */
 export function installArgs(part: Part, verb: Verb, target: Target): string[] {

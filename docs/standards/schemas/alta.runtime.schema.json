@@ -224,6 +224,8 @@
           "instructions.restore",
           "runtime.link",
           "runtime.rollback",
+          "runtime.settings",
+          "disk.clean",
           "signin.refresh",
           "channel.reconnect",
           "automation.rerun",
@@ -295,7 +297,7 @@
                 ]
               },
               {
-                "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.([a-z0-9][a-z0-9_-]*)$"
+                "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.(\\*|[a-z0-9][a-z0-9_-]*)$"
               }
             ]
           },

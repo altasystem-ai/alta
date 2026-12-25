@@ -49,7 +49,7 @@
 //                version pinned here: the `npm` found on the server's search path, constant argv, no shell. npm checks
 //                each file against the integrity the registry gives; `--ignore-scripts` runs no script of the package
 //                or of what it depends on. Needs Node.js with npm already there (the card is blocked without it).
-//                RFC 0073. In the test sandbox `npm` is the fake of tests/fakes/npm.
+//                RFC 0075. In the test sandbox `npm` is the fake of tests/fakes/npm.
 // A cask exists on macOS only: on another system (a hosted machine runs Linux) the plan answers 409 before the card.
 // Linux for the formulas is not tried yet (Homebrew on Linux).
 //

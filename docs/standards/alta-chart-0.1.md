@@ -915,7 +915,8 @@ before the install plan is drawn. The chart on disk never holds it.
 - **Proofs**: `{ "type": "need", "id" }` becomes the provider's proof; with no proof (`inbox`), it is met.
 - **Agents**: `"need:<id>"` becomes the engine's model or channel of the bound provider.
 - **Alive proofs and repairs** of providers are carried **once per machine** by the chart `alta-os` (it needs a mind and
-  a channel): `need-<provider>`, every hour, with the provider's repairs. Another chart does not repeat them.
+  a channel): `need-<provider>`, every hour, with the provider's repairs; every 5 minutes for a provider that
+  runs as a service here (its repairs hold a `service.restart`: Ollama, Alta's own Postgres), read on the machine. Another chart does not repeat them.
 
 The release record keeps the bindings (`bindings: { <need id>: <provider id> }`, §14); an upgrade, a rollback and the
 guard read them back.
@@ -1013,7 +1014,9 @@ Signin {
 
 `flow.secret` asks a password or key a script step of the chart's flow needs (`alta-flow-0.1` §7, a service's `secret`):
 `args: { name, label }`, the secret's name and what it opens; its proof is `{ "type": "flow-secret", "name": … }`. A chart
-whose flow needs a secret no sign-in asks is refused (`chart.flow-secret`).
+whose flow needs a secret no sign-in asks is refused (`chart.flow-secret`). The value is kept for the flows of the
+instance's space: another space is asked for its own. Two sign-ins of the chart that ask the same secret make one step,
+required when one of them is. The removal leaves the value in its file and says so.
 
 With `signin.cli`, the arguments are those of the sign-in standard (`core/runs/signin.ts`):
 
@@ -1153,7 +1156,7 @@ permissions: {
 ### Risk level
 
 A chart's risk level is **computed**, never declared: `riskOf(chart, tables, bindings?)` in `core/charts/risk.ts` (pure) returns `low`,
-`medium` or `high` and every reason, each in English and French. It is deterministic because `capabilities` equals the
+`medium`, `high` or `critical` and every reason, each in English and French. It is deterministic because `capabilities` equals the
 capabilities of the executors the chart names and the permissions are closed lists. A `when` is ignored: what a chart
 may do with some values, it may do. The consent step shows the level and its reasons before any change (§15); the
 index of a repository carries the level (`risk`, written by `alta repo index`); `alta verify` prints it. With needs,
@@ -1162,10 +1165,11 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 
 | Rule | Level | When |
 |---|---|---|
+| `risk.plugin-program` | critical | a plugin runs a program of its own: a server it starts, a script of a skill (§10b) |
 | `risk.exec` | high | an agent's `permissions.exec.mode` is `allowlist` (origin `alta` only) |
 | `risk.tools-floor` | high | an agent allows a tool of the floor (the Alta tools of the column Floor; origin `alta` only) |
 | `risk.setup` | high | a part whose executor needs the capability `setup` (it changes the machine's settings); or `setup` that no sign-in and no repair explains |
-| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`, `instructions.restore`, `runtime.link`, `runtime.rollback`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
+| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`, `instructions.restore`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `disk.clean`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
 | `risk.cloud-model` | high | an automation that `spends: "model"`, a `cloud` locality (declared, or the worst of `localityRange`), and a run-time service whose `data` goes beyond `prompts` |
 | `risk.owner-browser` | high | a browser need that may be bound to `owner-chrome` (the extension that drives the owner's own Chrome): bound to it, or, in the catalogue, naming it in `accept` |
 | `risk.install` | medium | the capability `install` |
@@ -1350,6 +1354,7 @@ agents: [ {
   permissions: Permissions
   wake?: string[]                       keys of `automations`
   skills?: string[]                     slugs of the chart's own skills ({ slug, path }) it gets in its workspace
+  plugins?: string[]                    names of the chart's plugins it gets (§10b)
   watch?: { function, controller, mother, watches: string[] }     origin alta: the five-function wiring
   instance?: string[]                   paths that are the owner's data, never shipped
   when?: When
@@ -1512,7 +1517,8 @@ Rules:
   file to the archive.
 - **One owner per object.** An installed chart **owns** the agents it declares (`agents[].id`), its automations
   (`automations[].key`), the flows it ships (their id, so a flow's id says its chart: `sales-week`, never `week`) and the
-  MCP servers it connects (their name in the runtime; the shared Alta server is nobody's) (`core/charts/owners.ts`). Two installed charts never own the same one: the install, upgrade or rollback of
+  MCP servers it connects (their name in the runtime; the shared Alta server is nobody's), and the skills its plugins
+  give the main agent (§10b; the main agent itself is nobody's) (`core/charts/owners.ts`). Two installed charts never own the same one: the install, upgrade or rollback of
   a chart that declares an object another installed chart owns is refused before anything is recorded (`409`, reason
   `ObjectOwned`, `owned: [{ kind, id, owner }]`), and the refusal names the owner and what to rename (for an agent,
   its folder `agents/<id>/` and its `id` in `agents`). Between two installed charts, the one installed first owns it.
@@ -1871,7 +1877,8 @@ the runtime's secret store)." / « Serveur MCP github : tourne sur cette machine
 le coffre à secrets du runtime). »). The risk adds `risk.mcp-code` or `risk.mcp-online` (section 8), and the runtime
 must give the capability `mcp` (alta-runtime §2.1).
 
-**Network.** A package is downloaded at install (`registry.npmjs.org`; `pypi.org`, `files.pythonhosted.org`), an
+**Network.** A package is downloaded at install, by the server's step and before it is registered: a package that cannot
+be downloaded stops the step (`registry.npmjs.org`; `pypi.org`, `files.pythonhosted.org`). An
 online server is reached at run time (its host): both are network uses the chart covers with a service of `external`,
 like a part's (`external.undeclared`), counted only for the choices of values where the server's `when` holds (RFC
 0035); an online server makes the floor `cloud`. The account the server needs and
@@ -1925,6 +1932,60 @@ naming `mcp.alta-<…>.<tool>`),
   }
 }
 ```
+
+## 10b. Plugins
+
+An [Agent Plugin](https://agent-plugins.org) is a folder with skills and MCP servers, in a format several agents read
+([alta-plugin-0.1](alta-plugin-0.1.md)). A chart gives plugins to its agents. Code: `core/plugins/expand.ts`.
+
+```
+plugins?: {                                     1 to 16, by name ^[a-z][a-z0-9-]{0,31}$
+  <name>: {
+    from?:     { git: "https://…", commit: "<40>", path?: "<folder>", sha256: "<alta.tree/1>" }   where it was taken
+    versions?: { "npm:<package>" | "pypi:<project>": "<x.y.z>" }   the packages the plugin leaves open
+    asks?:     { <VARIABLE>: { label?, hint?, secret?, optional?, server? } }   what to ask for its variables, in words
+    when?:     When
+  }
+}
+agents[].plugins?: string[]                     the plugins this agent gets
+```
+
+**The files.** They are in the chart, in `plugins/<name>/`, as the author publishes them: an install downloads no
+plugin, and the digest of the chart covers it. `from` says where a plugin taken elsewhere comes from; `alta lint`
+refuses files that are not those of its `sha256` (`chart.plugin-from`).
+
+**What the chart adds.** The exact version of a package the plugin leaves open (`chart.plugin-version`), and the words
+for what is asked. The plugin itself is not changed, so it installs elsewhere as it is.
+
+**What it becomes.** Before a chart is checked, planned or installed, its plugins are turned into what a chart is made
+of (`withPlugins`), and everything after reads that:
+
+| In the plugin | In the chart |
+|---|---|
+| a skill | an entry of `skills`, listed in the `skills` of each agent that names the plugin |
+| an MCP server | an entry of `mcp` (its part `mcp-<server>`, its proof, its removal), and `mcp.<server>.*` in the `permissions.tools.allow` of those agents |
+| a secret it asks | a secret of that server, for the runtime's secret store |
+| anything else it asks | a value of kind `text`; left empty when optional, the variable is not set |
+| the address of a server, a package registry | a service of `external` |
+
+`mcp.<server>.*` is every tool of a server. An author may write it too, for any server but Alta's own; a tool in
+`deny` stays denied.
+
+**Names.** A skill and a server keep the name they have in the plugin. When the chart already has one of that name, the
+second is `<plugin>-<name>`: two plugins with the same names work together. The copy of a skill given under another
+name says that name in its `SKILL.md`.
+
+**A chart with no agent** gives its plugins to the main agent: its skills through a generated part `main-agent`
+(`agent.create` with `main: true`, RFC 0032), its servers as above. A module whose part is `workflow.install` installs
+its skills itself.
+
+**What a server finds.** A server the runtime starts gets `PLUGIN_ROOT` (the plugin's folder in the installed version)
+and `PLUGIN_DATA` (`~/.local/share/alta/plugins/<space>/<chart>/<name>/`, made before it starts, kept from one
+version to the next, and moved to the archive when the chart is removed) in its environment, and in its arguments, variables and folder.
+
+**What is refused.** A plugin that brings a program of its own is refused, unless the chart is Alta's own
+(`chart.plugin-refused`, alta-plugin-0.1 §4); then the risk of the chart is `critical` (`risk.plugin-program`). What Alta
+leaves out of a plugin is a warning (`chart.plugin-left`).
 
 ## 11. Parts
 
@@ -2088,13 +2149,15 @@ come from the provider's row (section 4a) and are carried once per machine by th
 
 | Kind | Does | Executor | Class | May be granted |
 |---|---|---|---|---|
-| `service.restart` | restarts a service this chart owns (launchd kickstart, `systemctl --user restart`) | `service.restart { id }` | `safe` | yes |
+| `service.restart` | restarts a service this chart owns (launchd kickstart, `systemctl --user restart`); on a Mac, one launchd no longer holds is loaded again from its own file, never one its owner paused (RFC 0074) | `service.restart { id }` | `safe` | yes |
 | `model.pull` | downloads again a local model this chart declared, when it is missing or damaged | `model.pull { model }` | `safe` | yes; needs the free disk of the chart's `resources` |
 | `signin.refresh` | asks the tool to renew its session with what it already holds; no secret typed, same account, same scopes | `signin.refresh { tool }` | `person` (until verified on a machine) | not yet: always asked |
 | `runtime.recover` | the runtime's own dead-lock recovery (for OpenClaw: the Gateway's, `pulse.py gateway-recover`, with all its checks) | `runtime.recover`, through the adapter | `safe` | yes; a runtime chart, or the system chart |
 | `instructions.restore` | puts the engine's rules back in the main agent's instructions file (RFC 0046): a block of the engine's templates that is missing or differs is written again between its markers, the file is made from the runtime's own template when absent; the previous text is copied first; text outside the markers, an older hand-written section and broken markers are left to a person | `instructions.restore` (`alta-instructions repair`) | `safe` | yes; the system chart only |
 | `runtime.link` | puts in the runtime the engine's own piece that tells what happens there and holds the owner's cap between agents (RFC 0048, alta-runtime-0.1 §3.7), or replaces an older version of it; nothing else of the runtime changes and it keeps running | `runtime.link`, through the adapter | `safe` | yes; the system chart only |
 | `runtime.rollback` | puts the runtime back to the last version that worked, when it stopped answering after a new one (RFC 0050, alta-runtime-0.1 §3.9): data that version cannot read is replaced by the copy made while it worked, and kept aside; nothing is done when no such version is known, when the present one worked for more than a day, or during an update. While there is nothing to go back to, the guard passes over it | `runtime.rollback`, through the adapter | `safe` | yes; the system chart or a runtime chart only |
+| `runtime.settings` | the runtime can no longer read its own settings (a file cut by a full disk or a power loss, an edit that broke it): the last ones it started with take their place, the broken file is kept aside, and it starts again (RFC 0074, alta-runtime-0.1 §3.9). Nothing is done while the settings are read, or when no earlier ones it accepts are known: the guard then passes over it | `runtime.settings`, through the adapter | `safe` | yes; the system chart or a runtime chart only |
+| `disk.clean` | the disk is almost full: the engine's nightly cleanup runs now (RFC 0074). It removes only what programs make again (temporary files, package caches, build products, logs older than 30 days), under the engine's own veto; what is uncertain stays a proposal. The guard passes over it when the cleanup is not installed | `disk.clean` | `safe` | yes; the system chart only |
 | `automation.rerun` | runs once an automation of this chart that missed its time | `automation.run { key }` | `money` | **never**: always asked |
 | `channel.reconnect` | reconnects a channel with the account already there; no new device, no new sender | `channel.reconnect { channel }` | `person` (until verified on a machine) | not yet: always asked |
 | `part.reapply` | applies one part again: when its check says drift, or as the guard's sync repair of an object it creates | the part's executor | `person`; `safe` only as the sync repair of a missing object (below) | **never**: always a plan card |
@@ -2107,7 +2170,7 @@ Each repair kind has a **class**, closed and in code (`class` on `REPAIR_KINDS`)
 
 | Class | What | Runs by itself under `auto` |
 |---|---|---|
-| `safe` | puts back something the chart owns, with nothing typed, nothing paid, nothing removed; doing it twice is doing it once | yes |
+| `safe` | puts back something the chart owns, with nothing typed, nothing paid, nothing removed but what programs make again (`disk.clean`); doing it twice is doing it once | yes |
 | `person` | a person must type, choose or look: a code, a key, a pairing, or a change the owner may have made on purpose | never: asked, `needs: "person"` |
 | `money` | may cost money or model calls | never: asked, `needs: "money"` |
 | `data` | removes, archives or writes over the owner's data (no kind of the list has it yet) | never: asked, `needs: "data"` |
@@ -2249,7 +2312,7 @@ An **incident** opens when an `alive` proof has failed `grace` times in a row, a
 A repair whose cause makes its own proof unreadable must therefore have a proof that fails for that cause: Ollama
 stopped makes `need-ollama` (the proof of the embeddings provider's row) unverifiable, so `ollama-up` (`service { id: "ollama" }`, `when` the embeddings need is bound to `ollama`; `ollama-up-mind` the
 same for a local mind) is the proof that fails and runs `restart-ollama`; a runtime that does not answer makes its agent, skill, channel and model proofs unverifiable, so
-its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. After 24 hours of `unverifiable` readings in a row (the guard keeps
+its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. Alta's own Postgres that does not answer fails (`database { provider: postgres-own }`) and is restarted; the owner's own, which Alta does not run, stays `unverifiable`. After 24 hours of `unverifiable` readings in a row (the guard keeps
 when the series began, `unreadableSince` in its state; a `pass` or a `fail` ends it), the proof's object stays `unknown`
 with the reason `Unreadable` and since when, and still nothing is journaled, sent or repaired.
 
@@ -2280,11 +2343,11 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 | Settle | after a run, wait the kind's settle time (30 s; `model.pull`: until its job ends), then read the proof again |
 | Backoff | the three attempts of a repair: at once, 1 minute later, 5 minutes after that |
 | Attempts | 3 per repair and per incident, then the next repair, then `give-up` |
-| Daily cap | 6 runs per repair id and per instance (its space and chart, RFC 0020) per 24 h; `automation.rerun`: 1 |
+| Daily cap | 6 runs per repair id and per instance (its space and chart, RFC 0020) per 24 h; `runtime.settings` and `disk.clean`: 3; `automation.rerun`: 1 |
 | Flapping | 3 incidents of the same proof of one instance in 24 h: automatic repair of that proof stops until the owner looks; an update due (above) is not counted |
-| Circuit breaker | 10 automatic runs on the machine in 24 h: `paused` is set, the owner is told |
+| Circuit breaker | 20 automatic runs on the machine in 24 h: `paused` is set, the owner is told |
 | Grace | an incident opens after 2 failures in a row; an update due (above), at the first |
-| Never while | an apply holds the engine's lock (`~/.local/state/alta/bootstrap/lock`), a job runs (`~/.local/state/alta/jobs`), or `paused`: wait 60 s. A run the owner has open in an app is not seen by the separate guard process |
+| Never while | an apply holds the engine's lock (`~/.local/state/alta/bootstrap/lock`), a job runs (`~/.local/state/alta/jobs`; one whose server process is gone runs no more), or `paused`: wait 60 s. A run the owner has open in an app is not seen by the separate guard process |
 | Success | only the proof passing again; the run's own exit code proves nothing |
 | Give up | `gave-up` in the ledger, reason `RepairGaveUp`; the owner is asked; no further automatic attempt in that incident. The release's condition is not written yet: the ledger is the record |
 | A stop | giving up, flapping, the circuit breaker or the pause: the proof's object in the machine's document is `degraded` with the reason `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` (the guard's state keeps it on the incident as `stop`) until the proof passes or a repair runs again |
@@ -2302,7 +2365,7 @@ round shows them as they are after it (alta-system-1 §3b).
 
 | Role | What | Where |
 |---|---|---|
-| The guard loop | reads the `alive` proofs (each every 15 minutes unless it says `every`) and the machine's policy (`repair = "auto" \| "ask"` in `~/.config/alta/system.toml`, `auto` when absent; a value that is neither is read as `ask`), decides with `decideRepair`, runs an allowed repair's executor with the actor `guard`, writes the ledger and the machine's document. Deterministic, no model, works when the Gateway is down. Its state: `~/.local/state/alta/guard/state.json` (`proofs`, `incidents`, and `objects`: per object id of the document, `{ sync?, health, reason?, since }`, so that `since` is when a status changed) | `server/charts/guard.mjs`; `node server/server.mjs --guard-once` (one round, one line per proof, then exit), run every 5 minutes by `alta-guard` from the job `ai.altasystem.guard` (launchd, or a `systemd --user` timer) that the `map` part installs. `alta-guard` finds the server in `system.toml` `server_dir`, which the server writes at its start (the folder it runs from; when absent, or when the folder named holds no `server/server.mjs` any more; `ensureServerDir`, `server/lib/target.mjs`) and a fresh start keeps, with `target`; without it the round is skipped (one SKIP line in `~/.local/share/lifecycle/guard.log`) |
+| The guard loop | reads the `alive` proofs (each every 15 minutes unless it says `every`) and the machine's policy (`repair = "auto" \| "ask"` in `~/.config/alta/system.toml`, `auto` when absent; a value that is neither is read as `ask`), decides with `decideRepair`, runs an allowed repair's executor with the actor `guard`, writes the ledger and the machine's document. Deterministic, no model, works when the Gateway is down. Its state: `~/.local/state/alta/guard/state.json` (`proofs`, `incidents`, and `objects`: per object id of the document, `{ sync?, health, reason?, since }`, so that `since` is when a status changed). A round waits for the jobs it started, and is stopped after four hours | `server/charts/guard.mjs`; `node server/server.mjs --guard-once` (one round, one line per proof, then exit), run every 5 minutes by `alta-guard` from the job `ai.altasystem.guard` (launchd, or a `systemd --user` timer) that the `map` part installs. `alta-guard` finds the server in `system.toml` `server_dir`, which the server writes at its start (the folder it runs from; when absent, or when the folder named holds no `server/server.mjs` any more; `ensureServerDir`, `server/lib/target.mjs`) and a fresh start keeps, with `target`; without it the round is skipped (one SKIP line in `~/.local/share/lifecycle/guard.log`) |
 | The Guardian (core agent) | tells the owner what was repaired, asks for what is not granted, warns about flapping, may suggest a grant. It reads with `guardian-act repairs --json` (the last 24 h of the ledger and the grants). It cannot give a grant, change one, or run a repair. | `agents/guardian/` |
 | The Operator (core agent) | does the repairs the owner agreed to one by one (its runbooks) | `agents/operator/` |
 | The Reviewer (core agent) | reads the ledger every day, as it already does | `agents/reviewer/` |
@@ -2863,6 +2926,7 @@ object accepts.
 | `chart.mcp-alta` | a server that names Alta's own (`from: { alta }`, or the id `alta`: the engine registers it per instance); a server id that starts with `alta-`; an agent that names `mcp.alta-<…>.<tool>` |
 | `chart.mcp-secret` | a secret written in the chart (a literal that looks like a key, a secret in the arguments or the address), a secret named and not declared, or declared and never used |
 | `chart.mcp-tool` | an agent names `mcp.<server>.<tool>` with a server the chart does not declare nor uses (`space.uses`, warning), or a tool its server does not list in `tools` (error) |
+| `chart.plugin`, `chart.plugin-from`, `chart.plugin-version`, `chart.plugin-refused`, `chart.plugin-left` | a plugin of the chart (§10b): malformed or missing, not the one its digest says, a package with no exact version, a program of its own; a part left out (warning) |
 | `chart.space` | `space` malformed (section 3b): an unknown key or scope, `space` scope on a system, runtime, package or skill chart or with `services` or `hooks`, a role that is not a word or is `member`, more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, a `share` that is not `space`, the scope `project` on a kind other than module or content |
 | `chart.space-cross` | a chart of space scope names a server the machine registers for every agent (`gbrain`); a chart of the machine scope says `share` |
 | `chart.name-dash` | an agent id, automation key, MCP server id, role or flow id holds `--` |

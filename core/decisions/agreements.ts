@@ -12,8 +12,6 @@ import { instanceId, MACHINE_SCOPE } from "../spaces/spaces";
 import { AGREEMENT_ID, isDate, type DecisionKind } from "./queue";
 
 export const AGREEMENTS_SCHEMA = "alta.agreements/0.1";
-/** The only answer an agreement gives. */
-export const AGREEMENT_ANSWERS = ["yes"] as const;
 /** The windows of a limit (closed), and their length. */
 export const AGREEMENT_WINDOWS = ["1d", "7d", "30d"] as const;
 export type AgreementWindow = (typeof AGREEMENT_WINDOWS)[number];

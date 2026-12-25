@@ -37,10 +37,10 @@ describe("chartToQuests", () => {
     expect(hint().en).toMatch(/\n\nAlways asked:\n- Run morning-brief again: it may cost money\.\n- Sign in to Claude again: a person must act\./);
     expect(hint().fr).toMatch(/\n\nToujours demandé :\n- Refaire tourner morning-brief : ça peut coûter de l'argent\./);
     const os = chartToQuests(chartOf("engine"), { values: { name: "Nova" } }).quests[0].steps[0] as any;
-    expect(os.hint.en).toContain("Fixed without asking, and reported:\n- Restart Ollama\n- Restart OpenClaw\n- Go back to the last OpenClaw version that worked\n- Link Alta to OpenClaw\n- Put Alta's rules back in the agent's instructions\n- Download qwen3-embedding:0.6b again");
-    expect(os.hint.fr).toContain("Réparé sans demander, et signalé :\n- Relancer Ollama");
+    expect(os.hint.en).toContain("Fixed without asking, and reported:\n- Free disk space\n- Restart Ollama\n- Restart the memory's server\n- Put back OpenClaw's last settings that worked\n- Restart OpenClaw\n- Go back to the last OpenClaw version that worked\n- Link Alta to OpenClaw\n- Put Alta's rules back in the agent's instructions\n- Download qwen3-embedding:0.6b again");
+    expect(os.hint.fr).toContain("Réparé sans demander, et signalé :\n- Libérer de la place sur le disque\n- Relancer Ollama");
     const asked = chartToQuests(chartOf("engine"), { values: { name: "Nova" }, repairPolicy: "ask" }).quests[0].steps[0] as any;
-    expect(asked.hint.en).toContain("Asked before it runs (this machine asks before every repair):\n- Restart Ollama");
+    expect(asked.hint.en).toContain("Asked before it runs (this machine asks before every repair):\n- Free disk space\n- Restart Ollama");
     expect(asked.hint.en).not.toContain("Fixed without asking");
   });
 });
@@ -121,6 +121,19 @@ describe("the server installs a chart", () => {
     expect(readdirSync(archive).length).toBeGreaterThan(0);
     expect((await game()).charts).toEqual({});
   }, 40000);
+
+  it("what the plugins of a removed chart wrote goes to the archive: installed again, they start empty", async () => {
+    expect((await post("/api/charts/install", { id: "people-notes" })).status).toBe(200);
+    const data = join(env.ALTA_USER_HOME, ".local/share/alta/plugins/default/people-notes");
+    mkdirSync(join(data, "people"), { recursive: true });
+    writeFileSync(join(data, "people/people.jsonl"), "{}\n");
+    expect((await post("/api/charts/remove", { id: "people-notes" })).status).toBe(200);
+    expect(existsSync(join(data, "people/people.jsonl"))).toBe(true);
+    expect((await post("/api/charts/forget", { id: "people-notes" })).status).toBe(200);
+    expect(existsSync(data)).toBe(false);
+    const archive = join(env.ALTA_USER_HOME, ".local/share/archive");
+    expect(readdirSync(archive, { recursive: true }).filter(f => /alta-charts\/people-notes\/plugins\/.*people\/people\.jsonl$/.test(String(f)))).toHaveLength(1);
+  });
 
   it("alta install, status, upgrade, uninstall: the same, from a terminal", async () => {
     const was = { token: process.env.ALTA_TOKEN, home: process.env.ALTA_USER_HOME };

@@ -1,5 +1,74 @@
 # @altasystem/ui
 
+## 0.7.0
+
+### Minor Changes
+
+- 37040a0: A chart is added when the add is confirmed: the questions keep their answers, and leaving before the end leaves nothing installed (`<alta-setup adding>`, `chartConsent(id, { adding })`, `chart { id, adding }`).
+- 37040a0: `<alta-setup>`: the answers are read again before the install, each one changed on the spot. A key the service refuses is said as a refused key and typed again. `channelSteps` plugs in the page's own steps to connect a channel. A key typed is sent at the agreement, never dropped. What a run waits for is named, and trying again keeps the way agreed to (a Terminal window). A plan card may say which optional arguments this machine needs typed (`fill`): the others are not asked. On a step alone on its screen, one press installs the missing program and goes on.
+- a11bdc2: Briefs: what a brief holds is declared in sections and settled with the owner in a conversation (which sections, in which order, their own title, language, length and words), in place of one switch per section. The page is laid out by Alta like a newspaper, with pages to write on by hand: scores out of 10, yes or no questions, a ruled journal.
+- 6342753: - `<alta-plan-card>` shows what a person does in the service first (`todo` of the plan card, RFC 0052), one step at a time, and sees each one done by itself.
+  - An action whose turn has not come names the one it waits for and starts by itself; "Try again" starts the action again.
+  - `channel.topics` makes a Telegram group with one topic per agent.
+  - A channel has no direction any more: `connects.directions` is for a source only (`read`, `send`). `spaces[].channels`, `SpacesSource.channel` and `alta space channel` are removed.
+- 28f7178: A channel whose bot answers while nobody is paired on it yet says so: the row of the machine's document carries `waits: "pairing"`, and the list of connections reads "Bot connected, phone to pair" with "Resume", in place of "Not connected".
+- f42333e: `client.checkSecrets(target, secretsFrom)` asks the service whether a typed token is good before the agreement: nothing changes, and the secret field stays filled for `agree`.
+  An accepted Slack bot token also lists the persons of its workspace (`people`), for the page to ask who talks with the agents.
+  
+  `channel.connect` takes `owner` for Slack (the person who talks with the agents, no pairing code), and `channel.rooms` makes a private channel per agent in Slack too.
+- 004b29c: An install line of a guide may download before its turn (`ahead`, RFC 0072), beside the line being installed: each line shows its own progress. A module may declare a `download` script, run by the new executor `module.download`.
+- 366dff7: The install follows the agent chosen in the setup: with Hermes, Alta OS installs it, gives it the memory and its rules, watches it and starts it again. Hermes stays announced (Soon) on the first screen until that install was played on a Mac. A guide may grey a choice an earlier answer rules out (`off` of an ask, RFC 0065). A need is only bound to a provider the machine's runtime `provides`. The system chart may repair a runtime with `runtime.recover`.
+- 37040a0: A value and a field of the kind `time`: an hour picked, never typed (RFC 0059). A text value proposes names of the machine (`ideas`), a preview has a file per language (RFC 0060), and values are asked on one screen (`groups`, RFC 0055). `alta chart` starts an automation with an hour of the kind `time`. The page of a chart shows its settings under their groups, the advanced ones apart, and leaves out those another answer makes useless.
+- 0c2a25e: The need kind `rerank` says who ranks what the memory's search finds (`memory-order`, `voyage-rerank`), with its check; an ask of a guide can be drawn as a `switch`, and `<alta-setup>` offers to continue without an optional key.
+- caac970: An install line may be in the background (`background`, RFC 0051): nothing waits for it. `<alta-setup>` stays on the install until every other line is done, then says how far the background is (`rest`, the event `alta-setup-rest`), so a page opens the app and lets it go on behind. `readyOf()` reads it. An install agreed to is kept in the server's save and goes on by itself when the app is opened again. This replaces `screens.ready`. `saves` names what a machine may have already, left out of the time and of the size.
+- 481e164: An install that a person settles says what can be chosen: a need of a run may carry `settle` (a need of the chart answered otherwise, or the same run with more arguments), which `stopReason` gives and the setup shows as buttons. A machine too slow for its own AI is said this way, with how long a first answer takes.
+- 8a7119a: A new version of a chart that asks for more than the one installed says so (`update: "asks"`), and is updated from the chart's page: `<alta-chart-detail>` shows the version available with its Update button (`alta-chart-update`); `chartUpdatePlan` and `chartUpdate` read what it asks for and agree to it.
+- 60d69b3: `channel.topics` accepts `whatsapp`: a community with one group per agent, made on the linked number, `agents` naming those that get one. A new action, `channel.read`, gives the main agent access to the owner's own WhatsApp messages, kept on their machine, or takes it back and deletes the copies. An item of a plan card may have an `id`, for a page that lets the owner choose among them.
+- c120182: WhatsApp is linked closed: the contacts and the groups get no answer and no pairing code, and only the number's chat with itself reaches the main agent. The run of `channel.connect` says its parts for WhatsApp, and `runtime.bind` accepts `whatsapp` as the default channel: automatic messages go to the linked number's chat with itself.
+
+### Patch Changes
+
+- 2780b2f: The pane beside the drawer that adds a chart names the chart: "What Google tools adds", or "Briefs: preview" when it has pictures.
+- 0c2a25e: A done step reopened with its Change button stays open, with what was typed, when the page draws the steps from a read made before its first answer was kept. It folded under the hands before.
+- 5feecab: The minutes left of an install start from the network's speed already seen when the page is opened again and when the app opens: `installClock(seen)` takes it, `clock.seen()` gives it, `networkText()` and `networkSeen()` write and read it in the save (`answers.network.<chart>`).
+- bb3dcc9: The install says how far each line is, the download of the agent's own AI included: it stands on the line that waits for it, and no line announces it again for later. An install line of a guide takes `models` (the local AI model by the machine's memory) and `there` (its words when nothing is left to download), RFC 0067; `onMachine(rows, memory, holds)` applies them.
+- Updated dependencies [2780b2f]
+- Updated dependencies [37040a0]
+- Updated dependencies [2120dd2]
+- Updated dependencies [9422c7a]
+- Updated dependencies [37040a0]
+- Updated dependencies [a11bdc2]
+- Updated dependencies [6342753]
+- Updated dependencies [28f7178]
+- Updated dependencies [37040a0]
+- Updated dependencies [5bd94fd]
+- Updated dependencies [f42333e]
+- Updated dependencies [06c0ac8]
+- Updated dependencies [004b29c]
+- Updated dependencies [37040a0]
+- Updated dependencies [366dff7]
+- Updated dependencies [37040a0]
+- Updated dependencies [c0d9ebe]
+- Updated dependencies [fb140fb]
+- Updated dependencies [5feecab]
+- Updated dependencies [bb3dcc9]
+- Updated dependencies [8aafc6e]
+- Updated dependencies [b22b7d8]
+- Updated dependencies [deafd0a]
+- Updated dependencies [e3c02b2]
+- Updated dependencies [38180a0]
+- Updated dependencies [0c2a25e]
+- Updated dependencies [52af88d]
+- Updated dependencies [274ea1b]
+- Updated dependencies [caac970]
+- Updated dependencies [481e164]
+- Updated dependencies [73d2bf5]
+- Updated dependencies [0af8c7b]
+- Updated dependencies [8a7119a]
+- Updated dependencies [60d69b3]
+- Updated dependencies [c120182]
+  - @altasystem/ui-core@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

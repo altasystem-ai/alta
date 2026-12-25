@@ -14,7 +14,6 @@ import { pathToFileURL } from "node:url";
 import { readCommits } from "./check-dco.mjs";
 
 export const SIGNATURES = ".github/cla/signatures.json";
-export const CLA_VERSION = "1.0";
 export const emailHash = (email) => createHash("sha256").update(String(email).trim().toLowerCase()).digest("hex");
 
 /** Problems of the signatures file (a list of entries). */

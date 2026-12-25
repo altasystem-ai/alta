@@ -117,7 +117,7 @@ database, the search of the memory) is always proposed.
 | `local` | `true` (the Gateway runs on the machine) |
 | `capabilities` | every one `native` (`phones`: OpenClaw's Android app, with its Accessibility Control on; section 3.3) |
 | `provides` | mind `claude`, `codex`, `gemini`, `antigravity`, `local`; channel `telegram`, `whatsapp`, `slack`, `discord`, `inbox`; browser: the providers of the browser need |
-| `repairs` | `service.restart`, `runtime.recover`, `runtime.link`, `runtime.rollback`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
+| `repairs` | `service.restart`, `runtime.recover`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
 | `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
 | `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` |
 | `home` | `~/.openclaw` |
@@ -207,7 +207,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner?: Owner }` | same |
 | `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail, reason? }`; `reason: "outdated"` on a `fail`: what is there works and waits for the version Alta ships |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |
-| `send` | yes | `{ agent, text, session?, timeoutMs? }` (the text arrives on standard input of the runtime, never in argv; `agent`: any agent's runtime name; `text`: 16000 characters at most, a thread's turn and the engine's framing; `session`: a key of the agent's session the turn goes to, in lower case, e.g. one per step of a flow or `alta-thread-<thread id>`, absent for its main session; an adapter that has no sessions may ignore it; `timeoutMs`: how long the sender waits for the answer, e.g. the `timeout` of a flow's step, 3 minutes when absent, 48 hours at most) | `Result` `{ ok, reply?, error?, running? }`: `reply` at most 8000 characters (the adapter's cut); `running: true` when the turn ended while agents it waits for still run |
+| `send` | yes | `{ agent, text, session?, dir?, timeoutMs? }` (the text arrives on standard input of the runtime, never in argv; `agent`: any agent's runtime name; `text`: 16000 characters at most, a thread's turn and the engine's framing; `session`: a key of the agent's session the turn goes to, in lower case, e.g. one per step of a flow or `alta-thread-<thread id>`, absent for its main session; an adapter that has no sessions may ignore it; `dir`: with `session`, the absolute folder the turn works in, a flow's run: the file tools of an agent held to its own folder (§6) open that folder in this session, and no other; `timeoutMs`: how long the sender waits for the answer, e.g. the `timeout` of a flow's step, 3 minutes when absent, 48 hours at most) | `Result` `{ ok, reply?, error?, running? }`: `reply` at most 8000 characters (the adapter's cut); `running: true` when the turn ended while agents it waits for still run |
 | `mcp.set` | yes | `McpInput` (below); `state: "off"` takes the server away; a secret only in `ctx.secrets` | plan, apply, check as above |
 | `observe` | no | `{}` | `Observe` (section 3.2): every agent, automation and skill the runtime holds on the target |
 
@@ -676,7 +676,8 @@ Rules every adapter follows:
 - **Errors** are `{ error, code }`, `error` one line in the runtime's own words: `BadInput`; `SessionClosed` (the
   session is not held, or its program ended: the server opens it again with `session.load` before the next turn);
   `TurnRuns`; `RuntimeRefused` (the runtime answered an error); `RuntimeSilent` (it did not answer in time);
-  `LimitReached` with `until` (ISO: the account the agent thinks with is at its limit, and when that ends). A runtime that
+  `LimitReached` with `until` (ISO: the account the agent thinks with is at its limit, and when that ends), or with `retryAt`
+  when the program does not say when it ends: a time to try again, never shown as the end. A runtime that
   says a failed turn as words of the agent (OpenClaw: `[OpenClaw interruption] <why>`, then `end_turn`) is read as this
   error: those words are never handed on, live or replayed.
 - **Nothing of a text is logged** by an adapter, and no session id, title or text goes in an argv.
@@ -965,6 +966,19 @@ return. What was said since the copy is no longer shown, and WhatsApp may have t
 Played on a real OpenClaw on Linux, from 2026.12.17 back to 2026.12.10, its data migrated in between, the Gateway started
 by a script in place of the system's service. Not played: OpenClaw on a Mac, a real channel.
 
+**Settings that can no longer be read** (RFC 0074). The repair `runtime.settings`, called with the verb `repair`:
+
+1. refuses, changing nothing, while the runtime reads its settings, or when it does not say;
+2. asks the runtime itself which of the earlier copies it accepts, the latest first; refuses when it accepts none;
+3. keeps the broken file aside, puts the copy in its place in one move, restarts the runtime and waits until it answers.
+
+The settings are never read by the engine, shown or logged. OpenClaw: `openclaw config validate --json` on `openclaw.json`,
+then, with `OPENCLAW_CONFIG_PATH`, on `openclaw.json.last-good` (kept by its Gateway at each good start),
+`openclaw.json.bak` and the copies of `runtime.keep`; a copy with no `gateway.mode` is an empty shell and is passed over.
+
+Played on a real OpenClaw 2026.12.20 on Linux: the file cut in the middle, the Gateway out, the copy put back, the Gateway
+answering again after about 25 seconds, started by a script in place of the system's service. Not played: a Mac.
+
 ### 3.10 The public skills: `skill.find` and `skill.read`
 
 Proposal: RFC "An agent is made by talking" (`rfcs/0062-an-agent-made-by-talking.md`). Read only, one mode, no
@@ -1009,7 +1023,7 @@ written in the dispatcher).
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` with the McpInput of the chart's server (`state: "off"` for the removal) |
 | `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `config.set { path, value }`, a path of `settings` of its manifest; read only |
-| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.link`, `runtime.rollback`, `channel.reconnect` | `repair` |
+| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `channel.reconnect` | `repair` |
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
 
@@ -1154,7 +1168,7 @@ runtime's own.
 | `project.read` | read one thing of a project of its space (backlog, decisions, reports, questions, models, git), read only, bounded | | | | | | |
 | `phone.see` | see the screen of the phone its step lends it ([alta-flow-0.1](alta-flow-0.1) §4, `phone`; RFC 0036) | ✓ | | | | | |
 | `phone.act` | do one act on that screen (tap, type a text the owner agreed, scroll, go back), within the step's apps and acts | ✓ | ✓ | | | | |
-| `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each) | | | | | | `{server}__{tool}` |
+| `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each), or `mcp.<server>.*`, every tool of a server but Alta's own | | | | | | `{server}__{tool}` |
 
 **Alta's own server.** The four `knowledge.*` tools (alta-knowledge-0.1 §4), `thread.open`, `thread.read`, `project.list`, `project.read`, `phone.see` and `phone.act` are
 served by Alta's own MCP server of the agent's chart instance (`ALTA_SERVED`, [`core/runtimes/tools.ts`](/reference/advanced/core-api/runtimes-tools), each with its
@@ -1179,6 +1193,14 @@ other in silence (lower case, cut at 64) and keeps `openclaw` and `crestodian` f
 `^[a-z][a-z0-9-]{0,63}$`, never those two, and fails when OpenClaw answers another id than the one asked. An MCP tool
 is `<server>__<tool>`, the server's part cut to 30 and the whole name to 64, OpenClaw's policy matching the cut name:
 the adapter refuses a unit beyond those bounds.
+
+**An agent's own folder.** `fs.read`, `fs.write`, `fs.edit` and `fs.patch` are about the agent's own folder, and in a turn
+that gives one (`send`, `dir`: the run of a flow) that folder instead. Holding them there takes a setting of the runtime:
+on OpenClaw the adapter writes `fs.workspaceOnly` for every agent whose chart gives tools without `shell.run`, so its
+file tools refuse another agent's folder, the owner's files and OpenClaw's own settings, by a path or by a link. An agent
+with `shell.run` is not held: a program opens any file of the account. Nor is the machine's main agent, whose tools are
+the owner's. Hermes: its adapter sets no such limit today. An agent works on files of another place through a flow or a
+thread, which put them in the folder it is given.
 
 **Multi tools on OpenClaw.** For every agent it renders the adapter writes, beside `allow` and `deny`,
 `agentToAgent.send` (the other agents of `instanceAgents` when the agent allows a multi tool, else none) and

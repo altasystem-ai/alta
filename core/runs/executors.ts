@@ -315,7 +315,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { tool: SIGNIN_TOOL_IDS, flow: { kind: "choice", values: SIGNIN_FLOWS, required: false }, hosts: { kind: "text", pattern: HOSTS_PATTERN, max: 2000, required: false },
       token: { kind: "secret", required: false } } },
   // `brew install <formula>`, the formula from a closed table of the executor's file.
-  // A package of kind `npm` comes from the npm registry instead (a pinned version, RFC 0073).
+  // A package of kind `npm` comes from the npm registry instead (a pinned version, RFC 0075).
   { id: "pkg.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "programs", net: "install", hosts: [...BREW_HOSTS, "claude.ai", ...ANTIGRAVITY_INSTALL_HOSTS, "registry.npmjs.org"], undo: "command", progress: true, phases: PKG_PHASES, args: { pkg: PKGS } },
   // Changes one setting of the bound runtime (its manifest's `settings`), after a dry run in the plan.
   { id: "runtime.config-set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "auto",
@@ -431,7 +431,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // stay, each with its own copy.
   // A secret a flow's service names, typed in the card and kept in the flows' own secrets file (RFC 0071).
   { id: "flow.secret", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, undo: "command", secret: { via: ["page"] },
-    args: { name: { kind: "text", pattern: "^[A-Z][A-Z0-9_]{1,63}$", prose: true }, label: { kind: "text", max: 60, prose: true }, key: { kind: "secret", required: false } } },
+    args: { name: { kind: "text", pattern: "^[A-Z][A-Z0-9_]{1,63}$", prose: true }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, label: { kind: "text", max: 60, prose: true }, key: { kind: "secret", required: false } } },
   { id: "flow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   // An MCP server a chart declares (alta-chart-0.1 §10a, `mcp`): mcp.add registers it in the bound runtime under its
   // name, from the installed chart and its release (server/runtimes/mcp-input.mjs); the secrets the server asks are
@@ -486,6 +486,10 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // runtime.rollback: the last version of the runtime that worked, with data it can read (alta-runtime §3.9). No hosts
   // here: they are the bound runtime's, which the chart's own service names.
   { id: "runtime.rollback", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: {} },
+  // runtime.settings: the runtime's last settings that worked, when its own no longer read (alta-runtime §3.9).
+  { id: "runtime.settings", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
+  // disk.clean: the engine's nightly cleanup, now: old temporary files, caches and logs, each path vetted.
+  { id: "disk.clean", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "disk" }, undo: "none", repair: "auto", args: {} },
   // The runtime's update status, or a search of its memory with a fixed query: shows a summary, changes nothing.
   // The runtime itself (alta-runtime §3): installed or updated by its adapter, from the runtime's own installer.
   ...(["runtime.install", "runtime.update"] as const).map(id => ({ id, cap: "install" as const, os: MAC_LINUX, hosted: true, writes: true, net: "install" as const,

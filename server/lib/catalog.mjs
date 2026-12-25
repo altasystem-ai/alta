@@ -9,8 +9,9 @@
 // carried and the one Alta's registry signed), else another author's. An id of Alta's is never read from another
 // author's repository.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
+import { readChart } from "./chart-file.mjs";
 import { ROOT } from "./paths.mjs";
 import { core } from "./core.mjs";
 import { CHART_ID } from "./charts.mjs";
@@ -22,12 +23,11 @@ const K = await core("charts/catalog.ts");
 
 /** The folder of the copies `alta install <folder>` makes: a reserved repository name, never one added. */
 export const LOCAL_COPIES = "local";
-const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 
 /** The chart folders in a folder (or the folder itself): [{ folder, chart }]. */
 function chartsIn(path) {
   const out = [];
-  const take = folder => { const chart = readJson(join(folder, "chart.json")); if (chart?.schema === C.CHART_SCHEMA && CHART_ID.test(String(chart.id))) out.push({ folder, chart }); };
+  const take = folder => { const chart = readChart(folder); if (chart?.schema === C.CHART_SCHEMA && CHART_ID.test(String(chart.id))) out.push({ folder, chart }); };
   if (!existsSync(path)) return out;
   if (existsSync(join(path, "chart.json"))) take(path);
   for (const n of readdirSync(path)) { const d = join(path, n); try { if (statSync(d).isDirectory() && existsSync(join(d, "chart.json"))) take(d); } catch { /* unreadable entry: not a chart */ } }

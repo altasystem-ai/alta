@@ -22,6 +22,7 @@
   "market.risk.low": "Low risk",
   "market.risk.medium": "Medium risk",
   "market.risk.high": "High risk",
+  "market.risk.critical": "Very high risk",
   "market.audit.pass": "Reviewed",
   "market.audit.review": "Reviewed by a program, a person has yet to read it",
   "market.audit.warn": "Reviewed with a warning",

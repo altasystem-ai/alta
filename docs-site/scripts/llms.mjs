@@ -85,7 +85,6 @@ const front = md => {
   if (m) for (const line of m[1].split("\n")) { const kv = /^(\w+):\s*(.*)$/.exec(line); if (kv) data[kv[1]] = unquote(kv[2].trim()); }
   return { data, body: m ? md.slice(m[0].length) : md };
 };
-export const mdPath = rel => rel.replace(/(^|\/)index\.md$/, "$1index.md");
 export const urlOf = rel => `/${rel.replace(/\.md$/, "").replace(/(^|\/)index$/, "$1")}`;
 
 /** The source files a space keeps out of its build: no Markdown twin is written for them. */

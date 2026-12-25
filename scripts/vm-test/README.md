@@ -82,6 +82,22 @@ version of OpenClaw whose Gateway stops as soon as it starts, then touches nothi
 to the version before by itself, and the agent has to answer. About an hour at most; the log is `broken-update.log`,
 next to the run's, and ends on a `RESULT:` line.
 
+## Six breakdowns repaired alone
+
+`zsh scripts/vm-test/breakdowns.sh <vm> [name…]`, on the same kind of VM: each breakdown is caused, then nothing is
+touched. The guard reads its proofs every 5 minutes and acts at the second failure, so each takes 10 to 20 minutes;
+`download` also takes the time of about 1 GB. After each, the journal must say `fixed`, the program must be there again
+and the agent must answer. The log is `breakdowns.log`: a line `PASS` or `FAIL` for each, then `RESULT:`.
+
+| Name | How it is caused | What repairs it |
+|---|---|---|
+| `settings` | OpenClaw's settings file cut at 200 bytes, its Gateway restarted | `settings-openclaw`: the last good settings, the broken file kept aside |
+| `memory` | the memory's server frozen (`kill -STOP`) | `restart-memory` |
+| `dropped` | Ollama's service taken out of launchd | `restart-ollama`: the service loaded again |
+| `postgres` | Alta's own Postgres taken out of launchd | `need-postgres-own-restart` |
+| `disk` | 3 GB of old cache, and the limit put 1 GB above what is free (put back after) | `clean-disk` |
+| `download` | the embeddings model removed, then the guard and its download killed in the middle | `need-ollama-pull`, started again |
+
 ## The app used, step by step
 
 `play-app.mjs` clicks the app's own pages from your Mac, and proves each step by its effect on the VM. No model drives it;
