@@ -62,7 +62,7 @@ describe("workflow.remove", () => {
     expect(ex.validate({ id: "briefing" })).toEqual([]);
     expect(ex.validate({ id: "nope" }).length).toBeGreaterThan(0);
     const probe = await ex.probe({ id: "briefing" });
-    expect(probe).toEqual({ links: ["ai-news.py", "sunrise.py", "title"], skills: ["morning-briefing", "bedtime-briefing"], manifest: true, services: [] });
+    expect(probe).toEqual({ links: ["ai-news.py", "sunrise.py", "title"], skills: ["bedtime-briefing", "morning-briefing"], manifest: true, services: [] });
     const card = ex.plan({ id: "briefing" }, probe);
     expect(card.title).toEqual({ en: "Uninstall: Briefs", fr: "Désinstaller : Briefs" });
     expect(card.body.en).toContain("3 command(s) of ~/.local/bin (ai-news.py, sunrise.py, title)");

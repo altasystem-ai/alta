@@ -51,17 +51,17 @@ describe("updateDueCharts", () => {
   });
   it("never updates in the background a version that asks for more (a widening): it waits for the owner", async () => {
     const f = join(folder, "chart.json"), c = JSON.parse(readFileSync(f, "utf8"));
-    writeFileSync(f, JSON.stringify(engine({ ...c, version: "1.2.0" }, e => { e.capabilities = [...(e.capabilities ?? []), "setup"]; }), null, 2));
+    writeFileSync(f, JSON.stringify(({ ...c, version: "1.2.0", needs: { ...c.needs, channel: {} } }), null, 2));
     const [row] = await releases.updateDueCharts(mac);
     expect(row).toMatchObject({ id: "morning-brief", from: "1.1.0", to: "1.2.0", ok: false, error: "Widens" });
-    expect(row.widens).toContain("capability setup");
+    expect(row.widens).toContain("need channel:inbox");
     expect(rel().version).toBe("1.1.0");
   });
   it("says that it waits, shows what it asks for, and the owner's update installs it with the release's values", async () => {
     const row = () => releases.catalog(mac).find((c: any) => c.id === "morning-brief");
     expect(row()).toMatchObject({ version: "1.2.0", installed: "1.1.0", update: "asks" });
     const p = releases.updatePlan({ id: "morning-brief" }, mac);
-    expect(p).toMatchObject({ from: { version: "1.1.0", revision: 2 }, to: { version: "1.2.0" }, widens: ["capability setup"] });
+    expect(p).toMatchObject({ from: { version: "1.1.0", revision: 2 }, to: { version: "1.2.0" }, widens: ["need channel:inbox"] });
     expect(p.asks.en).toMatch(/morning/i);
     expect(p.asks.fr).not.toBe(p.asks.en);
     expect(p).not.toHaveProperty("refused");

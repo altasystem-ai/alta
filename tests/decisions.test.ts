@@ -320,8 +320,9 @@ describe("chart.owner-channel", () => {
     expect(ownerChannelWarnings(chart({ scope: "machine", roles: { marketing: "writer" } }))).toEqual([]);
     expect(ownerChannelWarnings({ ...chart({ roles: { marketing: "writer" } }), kind: "module" })).toEqual([]);
   });
-  it("is a warning of chartWarnings, with its rule (studio's editor may send on a channel)", () => {
-    const studio = json("examples/chart-team/studio/chart.json");
+  it("is a warning of chartWarnings, with its rule (an editor that may send on a channel)", () => {
+    const studio = JSON.parse(JSON.stringify(json("examples/chart-team/studio/chart.json")));
+    studio.agents[1].permissions.tools.allow = ["fs.read", "channel.send"];
     expect(ruleInfo("chart.owner-channel")?.standard).toBe("chart");
     expect(chartWarnings({ ...studio, space: { roles: { lead: "writer" } } }).filter(x => x.endsWith("(chart.owner-channel)"))).toEqual([
       "agents[1].permissions.tools.allow: editor is a member of its space (not its lead) and may write to the owner on a channel, outside the budget of messages: let the lead speak to the owner, and ask through a flow's human step (chart.owner-channel)",

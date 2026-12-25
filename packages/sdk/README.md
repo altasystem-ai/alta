@@ -28,7 +28,7 @@ const chart = JSON.parse(files.find(f => f.path === "chart.json").content);
 
 console.log(validate(chart).ok); // true
 
-delete chart.kind;
+delete chart.name;
 const bad = validate(chart);
 console.log(bad.ok, bad.problems[0].rule); // false, and the rule that failed
 console.log(formatProblem(bad.problems[0]));
@@ -38,8 +38,8 @@ Saved as `example.mjs` and run with `node example.mjs`, version 0.11.0 prints:
 
 ```text
 true
-false chart.kind
-error: kind: unknown kind undefined (agent, team, module, package, skill, system, runtime, content, bundle) (chart.kind) [chart.kind] (see https://docs.altasystem.ai/reference/errors#chart-kind)
+false chart.core
+error: name: 2 to 41 lower-case letters, digits and single dashes, starting with a letter, and not main (chart.core) [chart.core] (see https://docs.altasystem.ai/reference/errors#chart-core)
 ```
 
 `validate` reads the kind of a document from its `schema` field and returns `{ kind, ok, problems, warnings }`. Each

@@ -17,7 +17,7 @@ import { engineCommands, ensureAltaOs, MARKER } from "../server/lib/alta-os.mjs"
 import { digest } from "../server/lib/chart-tree.mjs";
 import { main } from "../tools/cli/src/main";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
-import { writtenAt } from "./helpers/charts";
+import { chartAt, writtenAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 type Json = Record<string, any>;
@@ -87,7 +87,7 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
 
   /** Serves a repository listing one version of `id`, its index signed by `signer`. */
   const publish = (repo: string, dir: string, v: string, o: { tier: "official" | "community"; signer: typeof privateKey }) => {
-    const p = packDir(dir), c = readJson(join(dir, "chart.json")), bytes = Buffer.from(p.archive);
+    const p = packDir(dir), c = chartAt(join(dir, "chart.json")), bytes = Buffer.from(p.archive);
     served.set(`/${repo}/${ID}-${v}.tar`, bytes);
     const index = Buffer.from(JSON.stringify({
       schema: "alta.index/0.1", generatedAt: new Date().toISOString(),
@@ -210,7 +210,7 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     publish("acme", version("acme", "99.0.0"), "99.0.0", { tier: "official", signer: theirs.privateKey });
     repos({ name: "acme", key: theirs.publicKey.export({ format: "der", type: "spki" }).subarray(12).toString("base64") });
     const u = await updateCatalog();
-    expect(u).toMatchObject({ state: "done", pulled: 0 });
+    expect(u, JSON.stringify(u)).toMatchObject({ state: "done", pulled: 0 });
     // Pulled by hand from the command: still not read.
     const p = await alta("pull", ID, "--repo", "acme");
     expect(p.code, p.err).toBe(0);

@@ -236,9 +236,12 @@ describe("every invalid example says which field and which rule", () => {
     const d = tmp();
     await alta(["chart", "new", join(d, "it")]);
     expect((await alta(["check", join(d, "it")])).code).toBe(0);
+    const file = join(d, "it", "chart.json");
+    writeFileSync(file, readFileSync(file, "utf8").replace('"license": "MIT"', '"license": "My own terms"'));
+    expect((await alta(["check", join(d, "it")])).code).toBe(0);
     const strict = await alta(["check", join(d, "it"), "--strict"]);
     expect(strict.code).toBe(EXIT.problems);
-    expect(strict.out).toMatch(/chart\.source-placeholder/);
+    expect(strict.out).toMatch(/chart\.license-spdx/);
   });
 });
 

@@ -113,7 +113,7 @@ describe("agent.create and agent.archive", () => {
     expect(tools).toMatchObject({ allow: ["read", "write"], deny: expect.arrayContaining(["edit", "exec", "browser", "message"]), fs: { workspaceOnly: true }, agentToAgent: { send: [] } });
     expect(ran).toContainEqual(["config", "set", "agents.entries.writer.subagents", JSON.stringify({ allowAgents: ["writer"] }), "--strict-json"]);
     const text = readFileSync(join(home, ".openclaw/workspace-writer/AGENTS.md"), "utf8");
-    expect(text).toBe(`Home is ${home}. Owner: Sam.\n`);
+    expect(text).toBe(`Home is ${home}. Owner: Sam.\n\nCalm.\n`);
     expect(existsSync(join(home, ".openclaw/workspace-writer/NOTES.md"))).toBe(false);
     const archive = join(home, ".local/share/archive");
     const kept = readdirSync(archive).flatMap(d => readdirSync(join(archive, d, "openclaw")).map(f => join(archive, d, "openclaw", f)));

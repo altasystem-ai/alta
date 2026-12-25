@@ -155,8 +155,9 @@ describe("status soon", () => {
     void parts; void proofs; void capabilities; void agents; void automations; void repairs;
     expect(rules({ ...card, kind: "module", status: "soon", icon: "icon.png" })).toEqual([]);
     expect(rules({ ...card, kind: "module", icon: "icon.png" })).toEqual(expect.arrayContaining(["chart.capabilities", "chart.part-id", "chart.proof-ready"]));
-    expect(validateSchema(schemaFor("alta.chart/0.2")!, { ...card, kind: "module", status: "soon", icon: "icon.png" })).toEqual([]);
-    expect(validateSchema(schemaFor("alta.chart/0.2")!, { ...card, kind: "module", icon: "icon.png" }).join(" ")).toMatch(/parts/);
+    // As its author writes it: the schema asks for no part of an announced chart.
+    const written = { schema: "alta.chart/0.2", name: "soon-chart", version: "0.1.0", displayName: "Soon", description: "Announced.", author: { name: "someone" }, license: "MIT", extensions: { "ai.altasystem.store": { status: "soon" } } };
+    expect(validateSchema(schemaFor("alta.chart/0.2")!, written)).toEqual([]);
   });
 });
 

@@ -1506,7 +1506,7 @@
             },
             "steps": {
               "const": "none",
-              "description": "The engine's own installer creates what the chart names: no step is worked out, it is only read."
+              "description": "The engine's own installer creates what the chart names: no step and no proof is worked out."
             },
             "parts": {
               "type": "array",

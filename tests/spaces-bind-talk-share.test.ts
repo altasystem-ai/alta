@@ -11,7 +11,7 @@ import { sandboxEnv } from "./helpers/server";
 import { ownerConflicts, sharedHeld, sharedWith, usedLast } from "../core/charts/owners";
 import { installPlan, planProblems } from "../core/charts/plan";
 import { talkAfterChange, talkFor, talkOfInstance, type Talk } from "../core/spaces/spaces";
-import { readJson } from "./helpers/charts";
+import { readJson, writtenAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const read = (f: string) => readJson(f);
@@ -29,8 +29,10 @@ const OTHER = deskOf(LEAD);
 const CHARTS = mkdtempSync(join(tmpdir(), "alta-charts-"));
 cpSync(join(ROOT, "examples/chart-agent/space-lead"), join(CHARTS, "space-lead"), { recursive: true });
 cpSync(join(ROOT, "examples/chart-agent/space-lead"), join(CHARTS, "posts-desk"), { recursive: true });
-writeFileSync(join(CHARTS, "posts-desk/chart.json"), JSON.stringify(deskOf(read(join(ROOT, "examples/chart-agent/space-lead/chart.json"))), null, 2));
-cpSync(join(CHARTS, "posts-desk/agents/director"), join(CHARTS, "posts-desk/agents/desk"), { recursive: true });
+{
+  const c = writtenAt(join(CHARTS, "posts-desk")), { director } = c.agents, { space: _, ...engine } = c.extensions["ai.altasystem.engine"];
+  writeFileSync(join(CHARTS, "posts-desk/chart.json"), JSON.stringify({ ...c, name: "posts-desk", displayName: { en: "Posts desk", fr: "Bureau des publications" }, agents: { desk: director }, extensions: { "ai.altasystem.engine": engine } }, null, 2));
+}
 const env = sandboxEnv(undefined, { ALTA_CHARTS: CHARTS });
 const HOME = env.ALTA_USER_HOME;
 const GROUPS: Talk[] = [{ id: "heads", title: "Heads", provider: "telegram", for: "lead" }, { id: "crew", title: "Crew", provider: "telegram", for: "members" }];
