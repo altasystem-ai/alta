@@ -8,6 +8,9 @@ empty or a whole one.
 3. automations_on(): with a page missing, no automation is turned on and the install marker is not written.
 4. gbrain_into_gateway(): a .env that is there and cannot be read is never written over.
 5. h3_packages() and h4_apps(): the apps are downloaded beside the formulas, and waited for before one is installed.
+6. r1_bun_gbrain(): a download cut for a moment is tried again; one that lasts is a FAIL that ends the part, never a
+   warning; a formula that does not install is a FAIL too, and the others go on.
+7. memory_answers(): a server that does not answer is a FAIL.
 Temp HOME only, no network, no program of the machine is run.
 Usage: python3 engine/tests/test_machine_reads.py
 """
@@ -88,7 +91,7 @@ M.run = lambda *a, **k: (0, "gbrain_" + "x" * 24 + "\n", "")
 o = out()
 M.gbrain_into_gateway(M.Machine("apply", o, non_interactive=True))
 t("gbrain_into_gateway: a .env that cannot be read is left as it is",
-  open(envf, "rb").read() == b"OTHER_KEY=\xff\xfe\n" and any("could not read" in w for w in o.warnings), o.warnings)
+  open(envf, "rb").read() == b"OTHER_KEY=\xff\xfe\n" and "could not read" in o.stream.getvalue(), o.stream.getvalue())
 
 shutil.rmtree(TMP, ignore_errors=True)
 # 5 · the apps are downloaded while the formulas are installed, and waited for before the first one is installed
@@ -126,6 +129,81 @@ open(calls, "w").close()
 M.h3_packages(m)
 M.h4_apps(m)
 t("everything there: nothing downloaded", open(calls).read() == "")
+
+# 6 · an install that downloads: tried again, then a FAIL
+os.makedirs(TMP, exist_ok=True)
+os.environ["ALTA_RETRY_PAUSES"] = "0,0"
+bun, tries = os.path.join(TMP, ".bun", "bin", "bun"), os.path.join(TMP, "bun.tries")
+
+
+def bun_there(add_fails):
+    os.makedirs(os.path.dirname(bun), exist_ok=True)
+    with open(bun, "w") as f:
+        f.write(f"""#!/bin/sh
+[ "$1" = add ] || {{ echo 1.0; exit 0; }}
+echo x >> "{tries}"
+[ "$(wc -l < "{tries}")" -gt {add_fails} ] || exit 1
+printf '#!/bin/sh\\n' > "{os.path.dirname(bun)}/gbrain"; chmod +x "{os.path.dirname(bun)}/gbrain"
+""")
+    os.chmod(bun, 0o755)
+
+
+def r1(cut, add_fails=0):
+    """R1 with bun's site cut `cut` times, then gbrain's `add_fails` times: (result, what it said, tries of bun's script)."""
+    shutil.rmtree(os.path.join(TMP, ".bun"), ignore_errors=True)
+    if os.path.exists(tries):
+        os.remove(tries)
+    asked = []
+
+    def shell(script, stream, **_):
+        asked.append(script)
+        if len(asked) <= cut:
+            return 35
+        bun_there(add_fails)
+        return 0
+    M.shell = shell
+    with open(os.path.join(TMP, "r1.out"), "w+") as f:   # a program writes to it: a file, not a string
+        got = M.r1_bun_gbrain(M.Machine("apply", M.Out("install", stream=f), non_interactive=True))
+        f.seek(0)
+        return got, f.read(), len(asked)
+
+
+path = os.environ["PATH"]
+M.which = lambda name: next((p for p in [os.path.join(TMP, ".bun", "bin", name)] if os.access(p, os.X_OK)), None)
+got, said, n = r1(1)
+t("R1: a download cut once is tried again, and the memory's program is installed",
+  got != "fail" and n == 2 and "gbrain installed" in said and "FAIL" not in said, said)
+got, said, n = r1(9)
+t("R1: the network stays cut: a FAIL, gbrain not tried", got == "fail" and n == 3 and "FAIL" in said and not os.path.exists(tries), said)
+got, said, _ = r1(0, 1)
+t("R1: gbrain's own download cut once is tried again", got != "fail" and "gbrain installed" in said, said)
+got, said, _ = r1(0, 9)
+t("R1: gbrain does not install: a FAIL", got == "fail" and "FAIL" in said and "gbrain installed" not in said, said)
+os.environ["PATH"] = path
+
+there, asked = set(), []
+M.P.DESKTOP_APPS, M.FORMULAE = False, ("jq", "restic")
+M.P.pkg_installed = lambda n, cask=False: n in there
+M.P.pkg_install = lambda n, **_: (asked.append(n), n == "restic" and there.add(n), (n == "restic", 0 if n == "restic" else 1))[-1]
+o = out()
+M.h3_packages(M.Machine("apply", o, non_interactive=True))
+t("H3: a formula that does not install is tried again, then a FAIL, and the next one is installed",
+  asked == ["jq"] * 3 + ["restic"] and "FAIL" in o.stream.getvalue() and "restic (installed)" in o.stream.getvalue(), (asked, o.stream.getvalue()))
+
+# 7 · the memory's server
+os.environ["ALTA_GBRAIN_WAIT"] = "0.01"
+real = M.socket.create_connection
+
+
+def refused(*a, **k):
+    raise ConnectionRefusedError
+
+
+M.socket.create_connection = refused
+o = out()
+t("G1: a memory's server that does not answer is a FAIL",
+  M.g1_memory_gateway(M.Machine("apply", o, non_interactive=True)) == "fail" and "FAIL" in o.stream.getvalue(), o.stream.getvalue())
+M.socket.create_connection = real
 shutil.rmtree(TMP, ignore_errors=True)
 
 print(f"machine reads: {len(passed)} passed, {len(failed)} failed")

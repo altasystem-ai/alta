@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Flow } from "../core/flows/flow";
-import { begin, ready, retryAfter, settle, startRun } from "../core/flows/run";
+import { begin, ready, retryAfter, settle, sooner, startRun } from "../core/flows/run";
 import { doAgent } from "../server/flows/doers.mjs";
 import { accountLimit, limitEnd } from "../server/lib/limit.mjs";
 import { unreachedUntil } from "../server/lib/unreached.mjs";
@@ -45,6 +45,24 @@ describe("an account at its limit", () => {
     r = begin(flow, r, "read", until);
     expect(r.steps.read.until).toBeUndefined();
     expect(settle(flow, r, "read", { ok: true }, until).state).toBe("done");
+  });
+
+  it("a limit lifted early: one step asks before the end announced, and the others begin once an agent has worked", () => {
+    const two = { ...flow, steps: ["one", "two", "three"].map(id => ({ ...flow.steps[0], id, writes: [id] })) } as unknown as Flow;
+    const t = (min: number) => new Date(NOW + min * 60_000).toISOString();
+    const limit = { ok: false as const, error: "You've hit your 5-hour limit", until: t(240) };
+    let r = startRun(two, "20261224-limit3", {}, t(0));
+    for (const k of ["one", "two", "three"]) r = begin(two, r, k, t(0));
+    for (const k of ["one", "two", "three"]) r = settle(two, r, k, limit, t(0));
+    const wait = (k: string) => retryAfter(two, r, k)! / 60_000;
+    expect([wait("one"), wait("two"), wait("three")]).toEqual([30, 240, 240]);   // an eighth of four hours, for one of them
+    r = begin(two, r, "one", t(30));
+    expect([wait("two"), wait("three")]).toEqual([240, 240]);                     // it asks: the others wait for what it learns
+    r = settle(two, r, "one", limit, t(30));
+    expect([wait("one"), wait("two")]).toEqual([210 / 8, 240]);                   // still at its limit
+    r = settle(two, begin(two, r, "one", t(57)), "one", { ok: true }, t(60));
+    expect([wait("two"), wait("three")]).toEqual([0, 0]);                         // lifted, three hours early
+    expect([sooner(5 * 60_000), sooner(20 * 60_000), sooner(7 * 86_400_000)]).toEqual([5 * 60_000, 10 * 60_000, 2 * 3_600_000]);
   });
 
   it("Claude Code at its limit gives that outcome, and keeps no session", async () => {
