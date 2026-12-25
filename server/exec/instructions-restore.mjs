@@ -1,4 +1,4 @@
-// Repair instructions.restore (docs/standards/alta-chart-0.1.md §13, RFC 0046): the engine's rules put back in the main
+// Repair instructions.restore (docs/standards/alta-chart-extensions-0.2.md §13, RFC 0046): the engine's rules put back in the main
 // agent's instructions file, through the engine's own command (`alta-instructions repair --json`,
 // server/lib/instructions.mjs), the same plan as the install's step M1:
 //

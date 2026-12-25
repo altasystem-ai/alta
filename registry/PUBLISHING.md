@@ -6,12 +6,12 @@ checks look for, and how to update it. The rules behind it are in [MODERATION.md
 ## Before you start
 
 1. Your chart passes `alta lint --strict` on your machine, with no warning.
-2. It says `"origin": "community"`, and never `"verified"`: that badge comes from a review, not from the chart.
-3. An agent, team, module, package or skill chart says `"privacy": "shareable"`. That turns on the privacy rules:
+2. It never says who reviewed it nor where it comes from: this repository does, in its index.
+3. Unless it holds only data, it says `"privacy": "shareable"` in `extensions["ai.altasystem.store"]`. That turns on the privacy rules:
    no secret, token, e-mail address, home path or word of your private keyword list in any file.
-4. It says what it needs outside the machine: `"locality": "local"`, `"local-first"` or `"cloud"`, and every online
-   service it talks to in `external.services` (name, hosts, when, what data leaves the machine). `alta lint`
-   refuses a chart that claims to be more local than what it names allows. Say the truth here: a chart whose text
+4. It says every online service it talks to, in `external.services` of `extensions["ai.altasystem.engine"]` (name,
+   hosts, when, what data leaves the machine). How local it is (`local`, `local-first`, `cloud`) is worked out from
+   that and from what the chart names. Say the truth here: a chart whose text
    sends people or the agent to hosts it did not declare is flagged by the audit and shown to the owner.
 5. Its files are text (`.md`, `.txt`, `.json`, `LICENSE`, `NOTICE`) and images (`.png`, `.webp`, `.jpg`). No script,
    no executable bit, no archive, no symbolic link, no hidden file. A chart is data; Alta runs only its own code.
@@ -32,7 +32,8 @@ The first time, your pull request also adds `publishers/<your id>.json`:
 }
 ```
 
-- `id` is the file name: lower case letters, digits and dashes. Your charts name it in `"publisher": { "id": … }`.
+- `id` is the file name: lower case letters, digits and dashes. It is the name of your charts' `author`, in that form: `Quiet Lab`
+  gives `quiet-lab`.
 - `github` is the login that opens your pull requests. The checks refuse a chart whose publisher file names another
   login than the author of the pull request.
 - `tier` is `community`. A moderator sets `verified` after checking who you are (MODERATION.md, "Verified

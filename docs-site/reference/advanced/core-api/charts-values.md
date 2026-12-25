@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/values.ts"><code>core/charts/values.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): what the owner chooses at install, how a value is used elsewhere ("$&lt;id&gt;" as the whole string of a field) and the one-value conditions (`when`). Pure. A value is never a secret. There is no interpolation inside a string, no expression, no default operator, no loop.
+Values of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §4): what the owner chooses at install, how a value is used elsewhere ("$&lt;id&gt;" as the whole string of a field) and the one-value conditions (`when`). Pure. A value is never a secret. There is no interpolation inside a string, no expression, no default operator, no loop.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 

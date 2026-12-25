@@ -1,141 +1,82 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "lead",
+  "schema": "alta.chart/0.2",
+  "name": "lead",
   "version": "0.1.0",
-  "kind": "agent",
-  "space": {
-    "roles": { "lead": "director" }
-  },
-  "title": {
+  "displayName": {
     "en": "Lead of a space",
     "fr": "Responsable d'un espace"
   },
-  "summary": {
+  "description": {
     "en": "An agent that hands work to the members of its space and gathers the results.",
     "fr": "Un agent qui confie du travail aux membres de son espace et rassemble les résultats."
   },
-  "author": "Example Author",
+  "author": {
+    "name": "Example Author"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "privacy": "personal",
-  "source": {
-    "git": "https://git.example.org/example/lead",
-    "commit": "0123456789abcdef0123456789abcdef01234567",
-    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ],
-    "hosted": "ok"
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.1.0 <1.0.0"
-      }
-    ],
-    "alta": ">=0.2.8"
-  },
-  "capabilities": [
-    "install"
-  ],
-  "locality": "local",
-  "needs": {
-    "mind": {}
-  },
-  "agents": [
-    {
-      "id": "director",
-      "name": {
+  "agents": {
+    "director": {
+      "instructions": [
+        "agents/director/SOUL.md",
+        "agents/director/AGENTS.md"
+      ],
+      "displayName": {
         "en": "Director",
         "fr": "Directeur"
       },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
-            "thread.open",
-            "thread.read"
-          ],
-          "deny": [
-            "shell.run",
-            "web.browse",
-            "channel.send"
-          ]
-        }
-      },
-      "summary": {
+      "description": {
         "en": "Asks the members of the space for work, and answers their questions.",
         "fr": "Demande du travail aux membres de l'espace, et répond à leurs questions."
       },
-      "threads": {
-        "open": [
-          {
-            "role": "member"
-          }
-        ],
-        "answer": [
-          {
-            "role": "member"
-          }
-        ],
-        "limits": {
-          "turns": 6,
-          "perDay": 20,
-          "timeout": "2h"
-        }
-      }
-    }
-  ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": {
-        "agent": "director"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "director"
-        }
+      "tools": [
+        "fs.write"
       ]
     }
+  },
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "agent",
-        "id": "director"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "space": {
+        "roles": {
+          "lead": "director"
+        }
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.1.0 <1.0.0"
+          }
+        ],
+        "alta": ">=0.2.8"
+      },
+      "agents": {
+        "director": {
+          "tools": [
+            "thread.open",
+            "thread.read"
+          ],
+          "threads": {
+            "open": [
+              {
+                "role": "member"
+              }
+            ],
+            "answer": [
+              {
+                "role": "member"
+              }
+            ],
+            "limits": {
+              "turns": 6,
+              "perDay": 20,
+              "timeout": "2h"
+            }
+          }
+        }
       }
-    ],
-    "alive": [
-      {
-        "id": "agent-there",
-        "check": {
-          "type": "agent",
-          "id": "director"
-        },
-        "every": "1h"
-      }
-    ]
+    }
   }
 }

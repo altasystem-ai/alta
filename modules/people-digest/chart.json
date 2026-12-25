@@ -1,187 +1,190 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "people-digest",
-  "version": "0.3.4",
-  "changes": {
-    "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
-    "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
-  },
-  "kind": "module",
-  "title": {
+  "schema": "alta.chart/0.2",
+  "name": "people-digest",
+  "version": "0.3.5",
+  "displayName": {
     "en": "People digest",
     "fr": "Nouvelles des proches"
   },
-  "summary": {
+  "description": {
     "en": "A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.",
     "fr": "Un résumé privé quotidien des proches : l'historique WhatsApp, et ce qu'ils publient sur Facebook, Instagram et X, lu dans le navigateur, pour le point du matin."
   },
-  "why": {
-    "en": "A short private digest of close ones' news, for the morning brief.",
-    "fr": "Un court résumé privé des nouvelles des proches, pour le point du matin."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "categories": [
-    "assistant",
-    "home"
-  ],
-  "icon": "icon.png",
-  "locality": "cloud",
-  "external": {
-    "services": [
-      {
-        "id": "whatsapp",
-        "name": "WhatsApp",
-        "purpose": {
-          "en": "Links this Mac as a WhatsApp device and syncs the history, read only; nothing is ever sent.",
-          "fr": "Relie ce Mac comme appareil WhatsApp et synchronise l'historique, en lecture seule ; rien n'est jamais envoyé."
-        },
-        "homepage": "https://faq.whatsapp.com/1317564962315842",
-        "hosts": [
-          "web.whatsapp.com",
-          "*.whatsapp.net"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "messages",
-          "identifiers"
-        ],
-        "signin": "whatsapp"
-      }
-    ]
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      }
-    ],
-    "notes": {
-      "macos": {
-        "en": "Tested on macOS (Apple silicon) only. Linux candidate (stdlib Python; needs wacli and its synced store), never run there.",
-        "fr": "Testé sur macOS (Apple silicon) seulement. Candidat Linux (Python standard ; il faut wacli et sa base synchronisée), jamais lancé là."
-      }
-    }
-  },
-  "requires": {
-    "runtime": {
-      "openclaw": ">=2026.11.0"
-    },
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install",
-    "setup"
-  ],
   "needs": {
-    "mind": {},
-    "browser": {
-      "why": {
-        "en": "To read, read only, what close ones post on Facebook, Instagram and X.",
-        "fr": "Pour lire, en lecture seule, ce que les proches publient sur Facebook, Instagram et X."
-      },
-      "sites": [
-        "www.facebook.com",
-        "www.instagram.com",
-        "x.com"
-      ],
-      "optional": true,
-      "prefer": [
-        "owner-chrome",
-        "agent-chrome"
-      ]
-    }
+    "model": {}
   },
-  "plugins": {
-    "social-watch": {}
-  },
-  "signins": {
-    "whatsapp": {
-      "use": "signin.cli",
-      "args": {
-        "tool": "wacli",
-        "flow": "tool-browser"
-      },
-      "proof": {
-        "type": "signin",
-        "tool": "wacli"
-      },
-      "why": {
-        "en": "The digest reads the WhatsApp history, read only: the phone links this Mac once by scanning a QR code (Linked devices).",
-        "fr": "Le résumé lit l'historique WhatsApp, en lecture seule : le téléphone relie ce Mac une fois en scannant un code QR (Appareils connectés)."
-      }
-    }
-  },
-  "package": {
-    "type": "alta-module",
-    "scripts": {
-      "macos": {
-        "install": "scripts/install.sh",
-        "check": "scripts/check.sh",
-        "selftest": "tests/selftest.sh"
-      }
-    },
-    "module": {
-      "privacy": "private-output",
-      "workflows": {},
-      "packages": {},
-      "requires": {
-        "bins": [
-          {
-            "name": "/usr/bin/python3",
-            "how": "macOS Command Line Tools (Python 3.9+, standard library only)"
-          },
-          {
-            "name": "~/.local/bin/wacli",
-            "how": "WhatsApp CLI with a synced local store; called only with WACLI_READONLY=1 and --read-only (override the path with WACLI_BIN)"
-          }
-        ],
-        "paths": [
-          {
-            "name": "~/.openclaw/workspace/memory/network-watchlist.md",
-            "how": "optional: copy templates/people-watchlist.template.md; without it the digest uses the most active two-way contacts"
-          },
-          {
-            "name": "~/.config/alta/people-digest.json",
-            "how": "optional owner config (paths, dear_names); scripts/install.sh --config <owner file> links it"
-          }
-        ],
-        "accounts": []
-      }
-    }
-  },
-  "parts": [
-    {
-      "id": "install",
-      "do": "workflow.install",
-      "args": {
-        "id": "people-digest"
-      },
-      "undo": "command",
-      "proof": [
-        {
-          "type": "module",
-          "id": "people-digest"
-        }
-      ]
-    }
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "module",
-        "id": "people-digest"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          }
+        ],
+        "notes": {
+          "macos": {
+            "en": "Tested on macOS (Apple silicon) only. Linux candidate (stdlib Python; needs wacli and its synced store), never run there.",
+            "fr": "Testé sur macOS (Apple silicon) seulement. Candidat Linux (Python standard ; il faut wacli et sa base synchronisée), jamais lancé là."
+          }
+        }
+      },
+      "external": {
+        "services": [
+          {
+            "id": "whatsapp",
+            "name": "WhatsApp",
+            "purpose": {
+              "en": "Links this Mac as a WhatsApp device and syncs the history, read only; nothing is ever sent.",
+              "fr": "Relie ce Mac comme appareil WhatsApp et synchronise l'historique, en lecture seule ; rien n'est jamais envoyé."
+            },
+            "homepage": "https://faq.whatsapp.com/1317564962315842",
+            "hosts": [
+              "web.whatsapp.com",
+              "*.whatsapp.net"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "data": [
+              "messages",
+              "identifiers"
+            ],
+            "signin": "whatsapp"
+          }
+        ]
+      },
+      "requires": {
+        "runtime": {
+          "openclaw": ">=2026.11.0"
+        },
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          }
+        ]
+      },
+      "signins": {
+        "whatsapp": {
+          "use": "signin.cli",
+          "args": {
+            "tool": "wacli",
+            "flow": "tool-browser"
+          },
+          "proof": {
+            "type": "signin",
+            "tool": "wacli"
+          },
+          "why": {
+            "en": "The digest reads the WhatsApp history, read only: the phone links this Mac once by scanning a QR code (Linked devices).",
+            "fr": "Le résumé lit l'historique WhatsApp, en lecture seule : le téléphone relie ce Mac une fois en scannant un code QR (Appareils connectés)."
+          }
+        }
+      },
+      "package": {
+        "type": "alta-module",
+        "scripts": {
+          "macos": {
+            "install": "scripts/install.sh",
+            "check": "scripts/check.sh",
+            "selftest": "tests/selftest.sh"
+          }
+        },
+        "module": {
+          "privacy": "private-output",
+          "workflows": {},
+          "packages": {},
+          "requires": {
+            "bins": [
+              {
+                "name": "/usr/bin/python3",
+                "how": "macOS Command Line Tools (Python 3.9+, standard library only)"
+              },
+              {
+                "name": "~/.local/bin/wacli",
+                "how": "WhatsApp CLI with a synced local store; called only with WACLI_READONLY=1 and --read-only (override the path with WACLI_BIN)"
+              }
+            ],
+            "paths": [
+              {
+                "name": "~/.openclaw/workspace/memory/network-watchlist.md",
+                "how": "optional: copy templates/people-watchlist.template.md; without it the digest uses the most active two-way contacts"
+              },
+              {
+                "name": "~/.config/alta/people-digest.json",
+                "how": "optional owner config (paths, dear_names); scripts/install.sh --config <owner file> links it"
+              }
+            ],
+            "accounts": []
+          }
+        }
+      },
+      "needs": {
+        "browser": {
+          "why": {
+            "en": "To read, read only, what close ones post on Facebook, Instagram and X.",
+            "fr": "Pour lire, en lecture seule, ce que les proches publient sur Facebook, Instagram et X."
+          },
+          "sites": [
+            "www.facebook.com",
+            "www.instagram.com",
+            "x.com"
+          ],
+          "optional": true,
+          "prefer": [
+            "owner-chrome",
+            "agent-chrome"
+          ]
+        }
+      },
+      "parts": [
+        {
+          "id": "install",
+          "do": "workflow.install",
+          "args": {
+            "id": "people-digest"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "module",
+              "id": "people-digest"
+            }
+          ]
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "module",
+            "id": "people-digest"
+          }
+        ]
+      },
+      "locality": "cloud"
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "assistant",
+        "home"
+      ],
+      "why": {
+        "en": "A short private digest of close ones' news, for the morning brief.",
+        "fr": "Un court résumé privé des nouvelles des proches, pour le point du matin."
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       }
-    ]
+    }
   }
 }

@@ -1,4 +1,4 @@
-// Which folder of this machine each chart is read from (docs/standards/alta-chart-0.1.md §16). Read only, no network.
+// Which folder of this machine each chart is read from (docs/standards/alta-chart-extensions-0.2.md §16). Read only, no network.
 //
 //   local         ~/.local/share/alta/charts/local/<id>/   the copies `alta install <folder>` made
 //   ALTA_CHARTS   a list separated by ":", each a chart folder or a folder of chart folders (tests and authors)
@@ -27,7 +27,7 @@ export const LOCAL_COPIES = "local";
 /** The chart folders in a folder (or the folder itself): [{ folder, chart }]. */
 function chartsIn(path) {
   const out = [];
-  const take = folder => { const chart = readChart(folder); if (chart?.schema === C.CHART_SCHEMA && CHART_ID.test(String(chart.id))) out.push({ folder, chart }); };
+  const take = folder => { const chart = readChart(folder); if (chart?.schema === C.CHART_SHAPE && CHART_ID.test(String(chart.id))) out.push({ folder, chart }); };
   if (!existsSync(path)) return out;
   if (existsSync(join(path, "chart.json"))) take(path);
   for (const n of readdirSync(path)) { const d = join(path, n); try { if (statSync(d).isDirectory() && existsSync(join(d, "chart.json"))) take(d); } catch { /* unreadable entry: not a chart */ } }

@@ -1665,6 +1665,7 @@ def placeholder_values(aid, ctx):
             "model_long_review": decision_choice(f"{aid}-long-review-model", cfg),
             # automation templates (step 6, M3): the owner's display name (O4) and the main agent id (default main)
             "owner_name": cfg.get("display_name") or (ctx.get("slug") or "").capitalize() or None,
+            "owner": cfg.get("display_name") or (ctx.get("slug") or "").capitalize() or None,
             "main_agent": cfg.get("main_agent") or "main"}
     # owner values the stage scrubbed into {{OWNER_*}} (scripts/engine-flip/alta-engine-stage step 2); the rest stays a comment WARN
     vals.update(OWNER_HOME=HOME, OWNER_SLUG=ctx.get("slug"), OWNER_NAME=(ctx.get("slug") or "").capitalize() or None,
@@ -4950,7 +4951,7 @@ def s5_pulse(opts, ctx):
 
 
 def s5_guard(opts, ctx):
-    """The guard loop of Agent Charts (docs/standards/alta-chart-0.1.md §13): the engine LaunchAgent ai.altasystem.guard
+    """The guard loop of Agent Charts (docs/standards/alta-chart-extensions-0.2.md §13): the engine LaunchAgent ai.altasystem.guard
     runs `alta-guard` every 5 minutes, which runs one round of the game server's guard (`node <server_dir>/server/server.mjs
     --guard-once`): it reads the alive proofs of the installed charts and runs only an allowed repair (policy `auto`:
     a `safe` one; `ask`: one the owner granted), and only when system.toml says `allow_repair = true` (the machine
@@ -8652,8 +8653,8 @@ def selftest(section=None):
       rc == 69 and "add-on inngest: not built yet" in out and "== system" not in out, out[-300:])
     wf_fix = os.path.join(tmp, "wf-fixture")   # a modules checkout with one module chart, sunrise (ALTA_WORKFLOWS: unpinned)
     os.makedirs(os.path.join(wf_fix, "sunrise"))
-    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"},
-               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}},
+    json.dump({"schema": "alta.chart/0.2", "name": "sunrise", "version": "0.1.0", "description": "Sun times", "extensions": {"ai.altasystem.engine": {
+               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}}}},
               open(os.path.join(wf_fix, "sunrise", "chart.json"), "w"))
     rc, out = bs("plan", "--part", "modules", "--with", "redis", extra={"HOME": home, "BOOTSTRAP_FAKE_STATE": state, "ALTA_WORKFLOWS": wf_fix},
                  drop=nodrop)
@@ -8676,8 +8677,8 @@ def selftest(section=None):
     # INTERFACE.md section 3.5: the selection record in the owner core (in process, a temp core repo)
     sel_core, sel_wf = os.path.join(tmp, "sel-core"), os.path.join(tmp, "sel-wf")
     os.makedirs(os.path.join(sel_wf, "sunrise", "scripts"))
-    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"},
-               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}},
+    json.dump({"schema": "alta.chart/0.2", "name": "sunrise", "version": "0.1.0", "description": "Sun times", "extensions": {"ai.altasystem.engine": {
+               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}}}},
               open(os.path.join(sel_wf, "sunrise", "chart.json"), "w"))
     os.makedirs(sel_core)
     open(os.path.join(sel_core, "MANIFEST.yaml"), "w").write("version: 1\nowner: x\n\nmodules: {}\n")

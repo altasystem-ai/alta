@@ -1,4 +1,4 @@
-// A proof that cannot be read for a long time does not stay silent (docs/standards/alta-chart-0.1.md §13, "The
+// A proof that cannot be read for a long time does not stay silent (docs/standards/alta-chart-extensions-0.2.md §13, "The
 // decision"): after 24 h of `unverifiable` readings in a row, the proof's object in the machine's document stays
 // `unknown` with the reason `Unreadable` and a message that says since when; a pass or a fail clears it. It is not a
 // failure: no incident, no repair, no journal line, nothing sent to the alert channel. A temporary home with the fakes,
@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { holds, withDefaults } from "../core/charts/values";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
@@ -21,7 +22,7 @@ const T = Date.parse("2026-12-08T03:00:00Z");
 function installAltaOs() {
   const d = join(HOME, ".local/state/alta/charts/alta-os");
   mkdirSync(d, { recursive: true });
-  const c = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+  const c = chartAt(join(ROOT, "engine/chart.json"));
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "alta-os", version: c.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder: join(ROOT, "engine"), render: {} }));
 }
 const guardState = () => JSON.parse(readFileSync(join(HOME, ".local/state/alta/guard/state.json"), "utf8"));
@@ -46,9 +47,9 @@ describe("a proof that cannot be read for 24 hours", () => {
     writeFileSync(join(HOME, ".config/alta/system.toml"), `target = "${TARGET}"\n`);
     // The chart's own alive proofs this release reads: one whose `when` holds neither for its bindings nor for its
     // answers (the chart's defaults here: another agent's proofs) is left out.
-    const chosen = withDefaults(JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")).values);
+    const chosen = withDefaults(chartAt(join(ROOT, "engine/chart.json")).values);
     const read = new Set((await import("../server/lib/charts.mjs" as any)).installedChart("alta-os").chart.proofs.alive.filter((p: { when?: { value?: string } }) => !p.when?.value || holds(p.when as never, chosen)).map((p: { id: string }) => p.id));
-    proofs = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")).proofs.alive.map((p: { id: string }) => p.id).filter((id: string) => read.has(id));
+    proofs = chartAt(join(ROOT, "engine/chart.json")).proofs.alive.map((p: { id: string }) => p.id).filter((id: string) => read.has(id));
     expect(proofs).toContain("ollama-up");
     guard = await import("../server/charts/guard.mjs" as any);
   });

@@ -61,18 +61,18 @@ the engine is started with `ALTA_RUNTIME`, `ALTA_RUNTIME_HOME` and `ALTA_RUNTIME
 
 | Capability | The runtime can | A chart asks for it when it names |
 |---|---|---|
-| `agent.persistent` | keep an agent between turns, with its identity and memory | an agent (kind `agent`, `team`, or `agents[]`) |
-| `agent.files` | give an agent the text files of its chart | an agent with `files` |
-| `skills` | install a skill and give it to an agent | `skills[]`, a `package.type: "skill"`, a part `skill.install` |
+| `agent.persistent` | keep an agent between turns, with its identity and memory | an agent (`agent`, `agents`) |
+| `agent.files` | give an agent the text files of its chart | an agent, by its `instructions` |
+| `skills` | install a skill and give it to an agent | a plugin with a skill, a `package.type: "skill"`, a part `skill.install` |
 | `schedule` | run an automation on a schedule | an automation (optional when the automation is) |
 | `channel` | let an agent talk on a chat channel | a channel need, an agent `channel`, a channel sign-in or executor |
 | `browser` | let an agent drive a browser | a browser need, or an agent that allows `web.browse` |
-| `mcp` | connect an agent to an MCP server | an MCP server (`mcp`) |
+| `mcp` | connect an agent to an MCP server | a plugin with an MCP server |
 | `multi-agent` | let the agents of one chart talk to each other | two agents, or an agent that allows a tool that reaches another agent (`agent.start`, `agent.send`, `agent.spawn`, `agent.wait`) |
 | `permissions.tools` | allow and deny each tool, per agent; deny always wins | an agent (never degrades) |
-| `exec.allowlist` | hold an agent to a list of programs | `permissions.exec.mode: "allowlist"` (never degrades) |
-| `mind.choice` | let each agent think with its own mind | two mind needs, a mind need with `model`, a pinned `agents[].model` |
-| `mind.local` | think with a model on the machine | a mind need bound or pinned to a local provider |
+| `exec.allowlist` | hold an agent to a list of programs | `exec`, in Alta's own charts (never degrades) |
+| `mind.choice` | let each agent think with its own mind | two needs of a model, or a pinned one |
+| `mind.local` | think with a model on the machine | a need of a model bound or pinned to a local provider |
 | `transcription` | transcribe voice notes with a program of the machine | a part `transcription.connect` |
 | `phones` | list the phones paired to it and, on one whose owner turned its screen control on, see the screen and do one act | an agent that allows `phone.see` or `phone.act` |
 | `accounts` | keep several logins of one mind's provider, use them in an order and switch to the next when one reaches its limit | never: the owner sets it, in the machine's settings |
@@ -96,7 +96,7 @@ Levels: `native` (the runtime does it), `assisted` (the adapter does it for the 
 
 ## The Alta tools {#tools}
 
-An agent's `permissions.tools.allow` and `deny` name **Alta tools**: one closed list of words for every runtime. A chart never names a runtime's own tool (rule [`chart.tool`](/reference/errors#chart-tool)). Each manifest says which of its own **units** give each Alta tool, in `tools.map`. A unit is the smallest thing the runtime turns on or off for one agent: one tool on OpenClaw, a toolset on Hermes. Every Alta tool has a dot in its name, so it never clashes with a runtime's own.
+An agent's `tools` and `deny` name **Alta tools**: one closed list of words for every runtime. A chart never names a runtime's own tool (rule [`chart.tool`](/reference/errors#chart-tool)). Each manifest says which of its own **units** give each Alta tool, in `tools.map`. A unit is the smallest thing the runtime turns on or off for one agent: one tool on OpenClaw, a toolset on Hermes. Every Alta tool has a dot in its name, so it never clashes with a runtime's own.
 
 The Alta tools, with the units of each adapter of the registry:
 
@@ -106,7 +106,7 @@ Kind: `floor`, a community chart never allows it; `net`, it reaches the network 
 
 Each adapter translates an agent's tools when it renders the agent:
 
-1. The agent gets what `allow` names and nothing else. A tool in both `allow` and `deny` is denied.
+1. The agent gets what its `tools` name, `fs.read`, and nothing else. A tool in both `tools` and `deny` is denied.
 2. A unit is **on** when every Alta tool mapped to it is allowed. Every other unit is **off**.
 3. An allowed tool whose unit is off, or that the runtime does not have, is **narrowed**: the agent is installed without it, and the consent step names it (`RuntimeDegraded`). Never widened.
 4. A denied tool the runtime gives anyway (it is in `always`) is **unenforceable**: the chart is refused on that runtime (`RuntimeLacks`).
@@ -277,8 +277,8 @@ The bound runtime is the one of the chart's release (`runtime: { id, version, ad
 
 An adapter is delivered as a chart of kind `runtime`, `runtime-<id>`, origin `alta`. It has `runtime: "<id>"`, a part `runtime.install`, the proofs `installed` and `ready` `{ "type": "runtime", "id" }` and an `alive` proof `{ "type": "runtime", "id", "state": "alive" }`. It has no agents, automations or skills, and no needs other than `mind` and `channel`. On a machine where the runtime is already there and healthy, its `installed` proof passes and the chart is recorded with no step run.
 
-<!-- example: docs-site/.generated/runtimes/runtime-chart.json#/proofs -->
-```json [runtime-openclaw/chart.json: proofs]
+<!-- example: docs-site/.generated/runtimes/runtime-chart.json#/extensions/ai.altasystem.engine/proofs -->
+```json [runtime-openclaw/chart.json: extensions → ai.altasystem.engine → proofs]
 (drawn from the example)
 ```
 

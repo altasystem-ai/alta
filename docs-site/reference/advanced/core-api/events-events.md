@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/events/events.ts"><code>core/events/events.ts</code></a> · <code>npm run docs:gen</code></p>
 
-alta.event/0.1: what happened on a machine, said once, for whoever listens (docs/standards/alta-event-0.1.md). An event is a name of a closed catalog and a few plain facts: who, which run, how long. Never the words of a message, the content of a file or a secret. The engine emits its own (a run started, an agent answered, a person is asked); a program of the owner emits the ones it knows of (a recording came in, it was transcribed) and its own, under `custom.`; a chart declares the ones its agents and programs say, under `chart.<chart id>.` (alta-chart-0.1 §9). A flow may start on an event (`on`, alta-flow-0.1 §3.1). Pure: no disk, no clock, no network.
+alta.event/0.1: what happened on a machine, said once, for whoever listens (docs/standards/alta-event-0.1.md). An event is a name of a closed catalog and a few plain facts: who, which run, how long. Never the words of a message, the content of a file or a secret. The engine emits its own (a run started, an agent answered, a person is asked); a program of the owner emits the ones it knows of (a recording came in, it was transcribed) and its own, under `custom.`; a chart declares the ones its agents and programs say, under `chart.<chart id>.` (alta-chart-extensions-0.2 §9). A flow may start on an event (`on`, alta-flow-0.1 §3.1). Pure: no disk, no clock, no network.
 
 **Standards that cite this file**: [alta.event/0.1: the events of a machine](/reference/advanced/specs/alta-event-0.1) · [alta.knowledge/0.1: what a space knows](/reference/advanced/specs/alta-knowledge-0.1) · [alta.spaces/0.1: the spaces of a machine](/reference/advanced/specs/alta-spaces-0.1) · [alta.thread/0.1: threads between agents of one space](/reference/advanced/specs/alta-thread-0.1)
 
@@ -209,7 +209,7 @@ const eventKeys = (name: string): string[] | null => …
 
 ### `ChartEventDecl` <Badge type="info" text="interface" />
 
-What a chart says of one event it emits (alta-chart-0.1 §9, `events`).
+What a chart says of one event it emits (alta-chart-extensions-0.2 §9, `events`).
 
 ```ts
 interface ChartEventDecl { name: string; title: { en: string; fr: string }; needs?: string[]; may?: string[] }

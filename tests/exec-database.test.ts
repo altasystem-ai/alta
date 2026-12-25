@@ -1,4 +1,4 @@
-// The executor database.create { name, database, feature? } (docs/standards/alta-chart-0.1.md §4a, RFC 0015): the
+// The executor database.create { name, database, feature? } (docs/standards/alta-chart-extensions-0.2.md §4a, RFC 0015): the
 // chart's own database in the Postgres the owner's need is bound to. A temporary home and the fake alta-database of
 // tests/fakes: `plan` only reads, `run` launches the exact argv, the proof `database { name }` passes afterwards.
 import { mkdtempSync, writeFileSync } from "node:fs";

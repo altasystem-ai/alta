@@ -1,4 +1,4 @@
-// The steps of an install the owner already agreed to, run by the server itself (docs/standards/alta-chart-0.1.md,
+// The steps of an install the owner already agreed to, run by the server itself (docs/standards/alta-chart-extensions-0.2.md,
 // "Automatic updates" and "An install goes on without its page"):
 //   - an automatic update: once the catalog's newer version of a chart is recorded with no widening (core/charts/
 //     chart.ts `widenings`: no new capability, tool, sign-in, service, host or data that leaves the machine), its

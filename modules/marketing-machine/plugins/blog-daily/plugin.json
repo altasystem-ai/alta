@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "blog-daily",
+  "version": "1.0.0",
+  "description": "Blog articles: the daily draft and its review",
+  "author": {
+    "name": "Alta"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "blog-daily": {
+          "title": {
+            "en": "Blog articles: the daily draft and its review",
+            "fr": "Articles de blog : le brouillon du jour et sa relecture"
+          }
+        }
+      }
+    }
+  }
+}

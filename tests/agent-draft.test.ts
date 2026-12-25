@@ -1,6 +1,7 @@
 // An agent made by talking (RFC 0062, alta-agent-draft-0.1): the draft's rules and the chart it makes; then, on the fake
 // OpenClaw through the server's own code and a stand-in for its public skills, the conversation that opens, what the
 // agent may name, what is refused, and the chart created and installed. In a temporary home with ALTA_SANDBOX=1.
+import { fromShort } from "../core/charts/short";
 import { execFile } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { createHash } from "node:crypto";
@@ -14,6 +15,7 @@ import { closest } from "../core/agents/match";
 import { goalChecked, SAME_ADDRESS } from "../core/sessions/goal";
 import { MAX_SESSION_CONTEXT } from "../core/sessions/session";
 import { checkChart } from "../core/charts/chart";
+import { writeShape } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const DRAFT = (): any => ({ name: "Guide spirituel", emoji: "🌙", role: "Accompagner une pratique de méditation", how: "Calme et chaleureux." });
@@ -38,7 +40,7 @@ describe("the draft", () => {
     expect(at({ title: "Matin", do: "Propose." })[0]).toMatch(/^tasks\[0\]\.at/);
     expect(at({ title: "Matin", at: "7h", days: ["lundi"], do: "Propose." })).toHaveLength(2);
     expect(scheduleOf({ title: "", do: "", at: "07:00" })).toEqual({ daily: "07:00" });
-    expect(scheduleOf({ title: "", do: "", at: "18:05", days: ["sunday", "wednesday"] })).toEqual({ cron: "5 18 * * 0,3", tz: "owner" });
+    expect(scheduleOf({ title: "", do: "", at: "18:05", days: ["sunday", "wednesday"] })).toEqual({ cron: "5 18 * * 0,3" });
   });
   it("a field left blank is one left out", () => {
     expect(tidied({ ...DRAFT(), from: "", search: " ", tasks: [], can: [], deliver: "channel", skills: ["a", { from: "sources", subject: "x", person: "", purpose: "y" }] }))
@@ -87,9 +89,11 @@ describe("the chart it makes", () => {
   it("no task, no channel; a skill still to be made is left out; nothing it was not given is allowed", () => {
     const { chart } = make({ ...DRAFT(), skills: [{ from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }] });
     expect(chart).not.toHaveProperty("automations");
-    expect(chart).not.toHaveProperty("skills");
-    expect(chart.needs).toEqual({ mind: {} });
-    expect(chart.agents[0].permissions.tools).toEqual({ allow: ["fs.read", "memory.use", "skills.read"], deny: ["fs.write", "fs.edit", "shell.run", "web.browse"] });
+    expect(chart).not.toHaveProperty("plugins");
+    expect(chart.needs).toBeUndefined();   // the model it thinks with is always asked
+    const { allow, deny } = (fromShort(chart) as any).agents[0].permissions.tools;
+    expect(allow).toEqual(["fs.read", "memory.use", "skills.read"]);
+    expect(deny).toEqual(expect.arrayContaining(["fs.write", "fs.edit", "shell.run", "web.browse", "channel.send"]));
   });
 });
 
@@ -171,8 +175,8 @@ describe("on the fake runtime", () => {
     // A catalog as large as a real machine's: 80 agents ready to use, each with 7 skills.
     for (let i = 0; i < 80; i++) {
       const dir = join(home, ".local/share/alta/charts/local", `many-${i}`), slugs = Array.from({ length: 7 }, (_, n) => `know-${i}-${n}`);
-      for (const n of slugs) { mkdirSync(join(dir, "skills", n), { recursive: true }); writeFileSync(join(dir, "skills", n, "SKILL.md"), `---\nname: ${n}\ndescription: ${"Knows a trade in detail. ".repeat(8)}\n---\n\n# ${n}\n`); }
-      writeFileSync(join(dir, "chart.json"), JSON.stringify({ schema: "alta.chart/0.1", id: `many-${i}`, version: "0.1.0", kind: "agent", title: { en: `Trade ${i}`, fr: `Métier ${i}` }, summary: { en: "Does a trade. ".repeat(20), fr: "Fait un métier. ".repeat(20) }, author: "shop", agents: [{ id: `many-${i}` }], skills: slugs.map(n => ({ slug: n, path: `skills/${n}` })) }));
+      for (const n of slugs) { const at = join(dir, "plugins/own/skills", n); mkdirSync(at, { recursive: true }); writeFileSync(join(at, "SKILL.md"), `---\nname: ${n}\ndescription: ${"Knows a trade in detail. ".repeat(8)}\n---\n\n# ${n}\n`); }
+      writeShape(dir, { id: `many-${i}`, version: "0.1.0", kind: "agent", title: { en: `Trade ${i}`, fr: `Métier ${i}` }, summary: { en: "Does a trade. ".repeat(20), fr: "Fait un métier. ".repeat(20) }, author: "shop", agents: [{ id: `many-${i}`, skills: slugs }], skills: slugs.map(n => ({ slug: n, path: `skills/${n}` })) });
     }
     writeFileSync(join(home, ".config/alta/system.toml"), `target = "m-test01"\nlanguage = "French"\n`);
     srv = await launchServer(["--allow-ask", "--allow-install", "--allow-setup"], { env, home });
@@ -247,8 +251,8 @@ describe("on the fake runtime", () => {
     let d: any;
     for (const end = Date.now() + 40000; Date.now() < end; await new Promise(x => setTimeout(x, 300))) { d = (await call("GET", `/api/agents/drafts/${id}`)).body; if (d.state !== "creating") break; }
     const own = join(home, ".local/share/alta/charts/local/guide-spirituel");
-    expect(existsSync(join(own, "skills/breath/SKILL.md"))).toBe(true);
-    expect(readFileSync(join(own, "agents/guide-spirituel/BASE-SOUL.md"), "utf8")).toContain("spirit guide");
+    expect(existsSync(join(own, "plugins/skills/skills/breath/SKILL.md"))).toBe(true);
+    expect(readFileSync(join(own, "agents/base-SOUL.md"), "utf8")).toContain("spirit guide");
     expect(d).toMatchObject({ chart: "guide-spirituel", state: "created" });
     // The pages the owner opens next say that it is there.
     const seen = JSON.stringify((await call("GET", "/api/system")).body, null, 1);

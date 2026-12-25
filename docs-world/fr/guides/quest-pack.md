@@ -22,7 +22,7 @@ Tu empaquettes un pack de quêtes en Agent Chart, prêt pour la marketplace : ce
 
 <Step title="Crée le chart" id="create">
 
-`alta world new content-chart` écrit un dossier de chart qui contient un pack de quêtes, prêt à vérifier. Sa `source` garde des valeurs à remplacer jusqu'à ce que tu le publies depuis ton dépôt.
+`alta world new content-chart` écrit un dossier de chart qui contient un pack de quêtes, prêt à vérifier.
 
 <template #code>
 
@@ -40,16 +40,16 @@ next: edit the texts, then `alta lint my-chart`, then `alta world dev my-chart`
 
 <Step title="Dis ce qu'il est" id="card">
 
-La fiche est ce que montrent la marketplace et le jeu : `id` (en minuscules, le nom du dossier), `version`, `kind` (`agent`, `team`, `module`, `skill`, `content` : un pack de quêtes est `content`), un `title` et un `summary` dans chaque langue, et `why`, la raison pour laquelle un joueur le voudrait. Puis `author`, `license` et `price` : `free` ou `paid`. Le montant n'est jamais dans le chart ; c'est le catalogue qui le porte.
+La fiche est ce que montrent la marketplace et le jeu : `name` (en minuscules, le nom du dossier), `version`, `displayName` et `description` dans chaque langue, `author` et `license`. Un pack de quêtes n'a pas d'agent, donc l'extension du moteur donne son `kind` : `content`. L'extension du store porte `why`, la raison pour laquelle un joueur le voudrait, et `price` : `free` ou `paid`. Le montant n'est jamais dans le chart ; c'est le catalogue qui le porte.
 
 <template #code>
 
-<!-- example: examples/chart-data/evening-pack/chart.json#/summary -->
+<!-- example: examples/chart-data/evening-pack/chart.json#/description -->
 ```json [my-chart/chart.json]
 (tiré de l'exemple)
 ```
 
-<!-- example: examples/chart-data/evening-pack/chart.json#/why -->
+<!-- example: examples/chart-data/evening-pack/chart.json#/extensions/ai.altasystem.store/why -->
 ```json [my-chart/chart.json]
 (tiré de l'exemple)
 ```
@@ -59,11 +59,11 @@ La fiche est ce que montrent la marketplace et le jeu : `id` (en minuscules, le 
 
 <Step title="Déclare les systèmes" id="support">
 
-`support` est obligatoire : les systèmes sur lesquels le chart marche, et s'il marche dans un monde hébergé (`hosted` : `ok`, `limited` avec une note pour Linux, ou `no`). Le jeu le montre avant l'accord, et un joueur sur un autre système le lit clairement.
+`platforms` liste les systèmes sur lesquels le chart marche : `macos`, `linux`, `windows`. Pour en dire plus (une version minimale, une note, ou s'il marche dans un monde hébergé), l'extension du moteur prend `support` à la place. Le jeu le montre avant l'accord, et un joueur sur un autre système le lit clairement.
 
 <template #code>
 
-<!-- example: examples/chart-data/evening-pack/chart.json#/support -->
+<!-- example: examples/chart-data/evening-pack/chart.json#/extensions/ai.altasystem.engine/support -->
 ```json [my-chart/chart.json]
 (tiré de l'exemple)
 ```
@@ -87,7 +87,7 @@ La fiche est ce que montrent la marketplace et le jeu : `id` (en minuscules, le 
 
 <Step title="Dis comment il arrive, et la preuve" id="install">
 
-Un chart de contenu ne lance rien sur la machine : pas de `package` à télécharger, aucune capacité, et `parts` reste vide. Le jeu lit son extension World, donc il ne demande aucune permission. `spawn`, dans la même extension, est la chose qui apparaît sur la carte.
+Un chart de contenu ne lance rien sur la machine : aucun agent, aucun programme à télécharger, aucune étape. Le jeu lit son extension World, donc il ne demande aucune permission. `spawn`, dans la même extension, est la chose qui apparaît sur la carte.
 
 <template #code>
 
@@ -101,7 +101,7 @@ Un chart de contenu ne lance rien sur la machine : pas de `package` à télécha
 
 <Step title="Vérifie-le" id="verify">
 
-`alta lint` vérifie la fiche, les systèmes, les parts contre la liste fermée et les quêtes contre le jeu. L'avertissement reste jusqu'à la publication : [Publier un chart](https://docs.altasystem.ai/fr/marketplace/publish) remplit la source.
+`alta lint` vérifie la fiche, les systèmes, les étapes contre la liste fermée et les quêtes contre le jeu. Pour le partager, voir [Publier un chart](https://docs.altasystem.ai/fr/marketplace/publish).
 
 <template #code>
 
@@ -111,10 +111,7 @@ alta lint my-chart
 
 ```text [Sortie]
 ok   my-chart (chart)
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-1 checked, 0 errors, 1 warning
+1 checked, 0 errors, 0 warnings
 ```
 
 </template>

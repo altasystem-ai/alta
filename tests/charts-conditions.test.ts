@@ -1,4 +1,4 @@
-// Conditions (docs/standards/alta-chart-0.1.md §14, core/charts/conditions.ts): every row of the mapping, the order of
+// Conditions (docs/standards/alta-chart-extensions-0.2.md §14, core/charts/conditions.ts): every row of the mapping, the order of
 // `worst`, and the words of every state and reason in English and French.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

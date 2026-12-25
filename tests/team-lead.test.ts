@@ -10,10 +10,11 @@ import { outwardAnswerers } from "../core/charts/threads";
 import { chartScope } from "../core/spaces/spaces";
 import { checkFlow, flowWarnings } from "../core/flows/flow";
 import { readChartFolder } from "../packages/sdk/src/node";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const DIR = join(ROOT, "modules/team-lead");
-const chart = (): any => JSON.parse(readFileSync(join(DIR, "chart.json"), "utf8"));
+const chart = (): any => chartAt(join(DIR, "chart.json"));
 const flow = (id: string): any => JSON.parse(readFileSync(join(DIR, "flows", id, "flow.json"), "utf8"));
 const filesOf = (dir: string, at = ""): string[] => readdirSync(join(dir, at), { withFileTypes: true })
   .flatMap(e => (e.isDirectory() ? filesOf(dir, join(at, e.name)) : [join(at, e.name)]));
@@ -111,9 +112,9 @@ describe("the install plan and the consent", () => {
     const ids = (values?: Record<string, string>) => (installPlan(chart(), values ? { values } : {}) as any).install.steps.map((s: any) => s.id);
     const monday = ids();
     expect(planProblems(installPlan(chart()))).toEqual([]);
-    for (const id of ["part-agent", "value-report-day", "part-report-monday", "part-weekly-report", "part-ask-owner"]) expect(monday).toContain(id);
-    expect(monday.filter((s: string) => s.startsWith("part-report-"))).toEqual(["part-report-monday"]);
-    expect(ids({ "report-day": "friday" }).filter((s: string) => s.startsWith("part-report-"))).toEqual(["part-report-friday"]);
+    for (const id of ["part-agent-director", "value-report-day", "part-auto-report-monday", "part-weekly-report", "part-ask-owner"]) expect(monday).toContain(id);
+    expect(monday.filter((s: string) => s.startsWith("part-auto-report-"))).toEqual(["part-auto-report-monday"]);
+    expect(ids({ "report-day": "friday" }).filter((s: string) => s.startsWith("part-auto-report-"))).toEqual(["part-auto-report-friday"]);
   });
   it("one automation per day, each the same message, at 06:00 owner's time, only on its day", () => {
     const c = chart();

@@ -1,169 +1,175 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "local-transcription",
-  "version": "0.1.8",
-  "changes": {
-    "en": "The check says which whisper-cli it found, so that a machine that has two of them can be told apart.",
-    "fr": "Le contrôle dit quel whisper-cli il a trouvé, pour savoir lequel sert sur une machine qui en a deux."
-  },
-  "kind": "module",
-  "connects": { "kind": "machine" },
-  "title": {
+  "schema": "alta.chart/0.2",
+  "name": "local-transcription",
+  "version": "0.1.9",
+  "displayName": {
     "en": "Local transcription",
     "fr": "Transcription locale"
   },
-  "summary": {
+  "description": {
     "en": "Voice notes turned into text on this machine (whisper, local): nothing said leaves it.",
     "fr": "Les messages vocaux transformés en texte sur cette machine (whisper, en local) : rien de ce qui est dit n'en sort."
   },
-  "why": {
-    "en": "Voice notes become text on this machine: nothing said leaves it.",
-    "fr": "Les messages vocaux deviennent du texte sur cette machine : rien de ce qui est dit n'en sort."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "categories": [
-    "assistant"
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "icon": "icon.png",
-  "locality": "local",
-  "external": {
-    "services": [
-      {
-        "id": "huggingface",
-        "name": "Hugging Face",
-        "purpose": {
-          "en": "Downloads the voice model once (about 550 MB); then everything runs on this machine.",
-          "fr": "Télécharge le modèle de voix une fois (environ 550 Mo) ; ensuite tout tourne sur cette machine."
-        },
-        "hosts": [
-          "huggingface.co",
-          "*.huggingface.co"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          }
         ],
-        "phase": [
-          "install"
+        "notes": {
+          "macos": {
+            "en": "whisper-cli comes with the machine part of Alta OS (whisper.cpp); this module downloads its model, about 550 MB, once.",
+            "fr": "whisper-cli vient avec la partie « machine » d'Alta OS (whisper.cpp) ; ce module télécharge son modèle, environ 550 Mo, une fois."
+          }
+        }
+      },
+      "external": {
+        "services": [
+          {
+            "id": "huggingface",
+            "name": "Hugging Face",
+            "purpose": {
+              "en": "Downloads the voice model once (about 550 MB); then everything runs on this machine.",
+              "fr": "Télécharge le modèle de voix une fois (environ 550 Mo) ; ensuite tout tourne sur cette machine."
+            },
+            "hosts": [
+              "huggingface.co",
+              "*.huggingface.co"
+            ],
+            "phase": [
+              "install"
+            ]
+          }
         ]
-      }
-    ]
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      }
-    ],
-    "notes": {
-      "macos": {
-        "en": "whisper-cli comes with the machine part of Alta OS (whisper.cpp); this module downloads its model, about 550 MB, once.",
-        "fr": "whisper-cli vient avec la partie « machine » d'Alta OS (whisper.cpp) ; ce module télécharge son modèle, environ 550 Mo, une fois."
-      }
-    }
-  },
-  "resources": {
-    "disk": "600Mi"
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install",
-    "setup"
-  ],
-  "package": {
-    "type": "alta-module",
-    "scripts": {
-      "macos": {
-        "install": "scripts/install.sh",
-        "download": "scripts/install.sh",
-        "check": "scripts/check.sh",
-        "checkArgs": [
-          "--install-only"
-        ],
-        "selftest": "tests/selftest.sh"
-      }
-    },
-    "module": {
-      "workflows": {},
-      "packages": {},
+      },
+      "resources": {
+        "disk": "600Mi"
+      },
       "requires": {
-        "bins": [
+        "charts": [
           {
-            "name": "whisper-cli",
-            "how": "whisper.cpp, installed by the machine part of Alta OS"
-          },
-          {
-            "name": "curl",
-            "how": "macOS built-in (downloads the model)"
-          },
-          {
-            "name": "shasum",
-            "how": "macOS built-in (checks the model's sha256)"
+            "id": "alta-os",
+            "version": ">=0.5.0"
           }
-        ],
-        "paths": [
-          {
-            "name": "~/.local/share/alta/models/whisper/",
-            "how": "the pinned whisper model and its SOURCE.md"
+        ]
+      },
+      "package": {
+        "type": "alta-module",
+        "scripts": {
+          "macos": {
+            "install": "scripts/install.sh",
+            "download": "scripts/install.sh",
+            "check": "scripts/check.sh",
+            "checkArgs": [
+              "--install-only"
+            ],
+            "selftest": "tests/selftest.sh"
           }
-        ],
-        "accounts": []
-      }
-    }
-  },
-  "parts": [
-    {
-      "id": "model",
-      "title": {
-        "en": "The voice model",
-        "fr": "Le modèle de voix"
-      },
-      "do": "workflow.install",
-      "args": {
-        "id": "local-transcription"
-      },
-      "undo": "command",
-      "proof": [
-        {
-          "type": "module",
-          "id": "local-transcription"
+        },
+        "module": {
+          "workflows": {},
+          "packages": {},
+          "requires": {
+            "bins": [
+              {
+                "name": "whisper-cli",
+                "how": "whisper.cpp, installed by the machine part of Alta OS"
+              },
+              {
+                "name": "curl",
+                "how": "macOS built-in (downloads the model)"
+              },
+              {
+                "name": "shasum",
+                "how": "macOS built-in (checks the model's sha256)"
+              }
+            ],
+            "paths": [
+              {
+                "name": "~/.local/share/alta/models/whisper/",
+                "how": "the pinned whisper model and its SOURCE.md"
+              }
+            ],
+            "accounts": []
+          }
         }
-      ]
-    },
-    {
-      "id": "connect",
-      "title": {
-        "en": "Transcription on this machine",
-        "fr": "La transcription sur cette machine"
       },
-      "do": "transcription.connect",
-      "args": {
-        "provider": "local"
-      },
-      "requires": [
-        "model"
+      "parts": [
+        {
+          "id": "model",
+          "title": {
+            "en": "The voice model",
+            "fr": "Le modèle de voix"
+          },
+          "do": "workflow.install",
+          "args": {
+            "id": "local-transcription"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "module",
+              "id": "local-transcription"
+            }
+          ]
+        },
+        {
+          "id": "connect",
+          "title": {
+            "en": "Transcription on this machine",
+            "fr": "La transcription sur cette machine"
+          },
+          "do": "transcription.connect",
+          "args": {
+            "provider": "local"
+          },
+          "requires": [
+            "model"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "transcription",
+              "local": true
+            }
+          ]
+        }
       ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "transcription",
-          "local": true
-        }
-      ]
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "transcription",
-        "local": true
+      "proofs": {
+        "ready": [
+          {
+            "type": "transcription",
+            "local": true
+          }
+        ]
+      },
+      "locality": "local"
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "assistant"
+      ],
+      "why": {
+        "en": "Voice notes become text on this machine: nothing said leaves it.",
+        "fr": "Les messages vocaux deviennent du texte sur cette machine : rien de ce qui est dit n'en sort."
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
+      },
+      "connects": {
+        "kind": "machine"
       }
-    ]
+    }
   }
 }

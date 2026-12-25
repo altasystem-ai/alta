@@ -39,7 +39,7 @@ export type SystemTab = (typeof SYSTEM_TABS)[number];
 export const SYSTEM_GROUPS = ["todo", "installed", "available", "outside"] as const;
 export type SystemGroup = (typeof SYSTEM_GROUPS)[number];
 
-/** The mark of each value, drawn with the condition marks of alta.chart/0.1 §14 (one set of marks and colours). */
+/** The mark of each value, drawn with the condition marks of alta-chart-extensions-0.2 §14 (one set of marks and colours). */
 export const HEALTH_MARK = { healthy: "Ready", progressing: "Running", degraded: "Drifted", missing: "Failed", unknown: "Unknown" } as const;
 export const SYNC_MARK = { synced: "Ready", "out-of-sync": "Planned", unknown: "Unknown" } as const;
 

@@ -14,7 +14,7 @@ const CHART = "support-desk";
 
 /** The tutorial's two mistakes: the file, what the reader replaces and by what (the first place it is found). */
 export const MISTAKES = {
-  tool: { file: "chart.json", from: '"mcp.linear.get_issue"', to: '"linear__get_issue"', rule: "chart.tool" },
+  tool: { file: "chart.json", from: '"mcp.linear.get_issue"', to: '"linear__get_issue"', rule: "chart.core" },
   event: { file: "flows/answer-ticket/flow.json", from: "chart.support-desk.reply.approved", to: "chart.support-desk.reply.sent", rule: "chart.flows" },
 };
 

@@ -12,6 +12,7 @@ import { verifyIndex } from "../tools/cli/src/repos";
 import { remoteGet } from "../tools/cli/src/net";
 import { checkIndex, type Index } from "../core/charts/index-format";
 import { pack, unpack } from "../packages/sdk/src/index";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
 const FIXTURE = join(ROOT, "examples", "charts-repo");
@@ -120,7 +121,7 @@ describe("a repository served on 127.0.0.1", () => {
     expect(hits.every(h => / alta-cli\/\d+\.\d+\.\d+$/.test(h)), hits.join("\n")).toBe(true);
     expect(existsSync(join(home, ".cache/alta/repos/demo/index.json"))).toBe(true);
     const s = JSON.parse((await alta(["search", "--locality", "local", "--json"])).out);
-    expect(s.charts.map((c: { chart: string }) => c.chart)).toEqual(["night-reading"]);
+    expect(s.charts.map((c: { chart: string }) => c.chart)).toEqual(["night-reading", "sky-notes", "tea-timer"]);
     expect(s.charts[0]).toMatchObject({ repo: "demo", version: "1.0.0", locality: "local", installable: true });
     // The alias, the words, and the list with its date.
     expect((await alta(["repo", "search", "tea"])).out).toMatch(/tea-timer[\s\S]*not installable: its review is not finished/);
@@ -186,7 +187,7 @@ describe("a repository served on 127.0.0.1", () => {
   it("pull: a chart that says it is Alta's own, from a publisher that is not official, is refused and leaves nothing", async () => {
     const name = "/archives/night-reading-1.0.0.alta.tar";
     const good = files.get(name)!;
-    const theirs = pack(unpack(good).map(f => (f.path === "chart.json" ? { ...f, bytes: new TextEncoder().encode(JSON.stringify({ ...JSON.parse(new TextDecoder().decode(f.bytes)), origin: "alta" })) } : f)));
+    const theirs = pack(unpack(good).map(f => (f.path === "chart.json" ? { ...f, bytes: new TextEncoder().encode(JSON.stringify({ ...JSON.parse(new TextDecoder().decode(f.bytes)), extensions: { "ai.altasystem.engine": { origin: "alta" } } })) } : f)));
     const i = structuredClone(index);
     const v = i.charts["night-reading"].versions[0];
     v.digest = theirs.tree; v.archive!.sha256 = theirs.sha256; v.archive!.size = theirs.archive.length;
@@ -205,7 +206,7 @@ describe("a repository served on 127.0.0.1", () => {
     expect(r.code, r.err).toBe(EXIT.ok);
     expect(r.out).toMatch(/pulled night-reading 1\.0\.0 from demo/);
     const dir = join(home, ".local/share/alta/charts/demo/night-reading");
-    expect(JSON.parse(readFileSync(join(dir, "chart.json"), "utf8")).id).toBe("night-reading");
+    expect(chartAt(join(dir, "chart.json")).id).toBe("night-reading");
     expect((await alta(["lint", dir])).code).toBe(EXIT.ok);
     // Again: the copy that was there goes to the archive, never deleted.
     const again = JSON.parse((await alta(["pull", "night-reading", "--json"])).out);
@@ -370,7 +371,7 @@ describe("alta repo index", () => {
     cpSync(FIXTURE, dir, { recursive: true });
     const file = join(dir, "charts/night-reading/chart.json"), c = JSON.parse(readFileSync(file, "utf8"));
     delete c.source;
-    writeFileSync(file, JSON.stringify({ ...c, origin: "alta" }));
+    writeFileSync(file, JSON.stringify({ ...c, extensions: { ...c.extensions, "ai.altasystem.engine": { ...c.extensions?.["ai.altasystem.engine"], origin: "alta" } } }));
     const r = await buildIndex(dir, { checkouts: join(FIXTURE, "checkouts"), commit: "3".repeat(40) }, ROOT);
     expect(r.index).toBeUndefined();
     expect(r.problems).toEqual([expect.stringMatching(/charts\/night-reading: origin "alta" is only for an official publisher/)]);

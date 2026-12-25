@@ -1,4 +1,4 @@
-// The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): what a chart gives its agents as tools
+// The MCP servers of a chart (docs/standards/alta-chart-extensions-0.2.md §10a): what a chart gives its agents as tools
 // `mcp.<server>.<tool>` (alta-runtime §6), installed like any part. A chart never ships the server's code and never
 // names a program to run: it names a package pinned on a public registry (npm, PyPI) or an online address. Alta's own
 // server is never declared: the engine registers it once per instance whose agents allow one of its tools (the

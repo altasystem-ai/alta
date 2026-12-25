@@ -5,7 +5,7 @@
 # MANIFEST.yaml entry, or a labels/tags list or "[private]" marker on the job) keep every structural field but
 # their free text is replaced by "[private: <agent id>, sha256 <12 hex>]" plus `refs` (lib/automation_privacy.py,
 # plan 2026-11-27 engine flip §5). Private agents are read from ALTA_AGENTS_ROOT, else the owner's core
-# agents/<id>/ (form B chart.json, a pointer with source.git to a private agent repo, form A core-agent folders) and
+# agents/<id>/ (form B chart.json, a pointer with the repository of a private agent repo, form A core-agent folders) and
 # ~/alta_system/agents (lib/automation_privacy.agent_configs); no agent source at all = exit 2, never a plain-text export.
 # Read-only on the Gateway (list only). Removes JSON files of automations that no longer exist.
 # Usage: scripts/sync/export-automations.sh [--check|--selftest]
@@ -19,7 +19,7 @@ case ${1:-} in -h|--help) sed -n 2,14p "$SELF" | sed 's/^# \{0,1\}//'; exit 0 ;;
 if [[ ${1:-} == --selftest ]]; then
   T=$(mktemp -d "${TMPDIR:-/tmp}/export-autos-selftest.XXXXXX"); trap 'rm -rf "$T"' EXIT
   mkdir -p "$T/agents/x-priv" "$T/agents/x-open" "$T/repo/automations" "$T/repo/skills/demo-skill"
-  print '{"schema": "alta.chart/0.1", "id": "x-priv", "kind": "agent", "agents": [{"id": "priv-agent"}]}' > "$T/agents/x-priv/chart.json"
+  print '{"schema": "alta.chart/0.2", "name": "x-priv", "agents": {"priv-agent": {"instructions": "AGENTS.md"}}}' > "$T/agents/x-priv/chart.json"
   print 'not an agent repo (no chart.json): open-agent is not private' > "$T/agents/x-open/README.md"
   : > "$T/repo/skills/demo-skill/SKILL.md"
   print 'external_automations:\n  - {id: 00000000-0000-4000-8000-00000000000d, name: "manifest-labelled job", private: true}' > "$T/repo/MANIFEST.yaml"
@@ -87,7 +87,7 @@ PY
   # Engine install: no ALTA_AGENTS_ROOT, no ~/alta_system/agents; the agent configs are the owner core's agents/<id>/:
   # a pointer chart to a private agent repo (source.git) makes that agent private; form A folders are counted
   mkdir -p "$T/home" "$T/repo/agents/x-priv" "$T/repo/agents/operator"
-  print '{"schema": "alta.chart/0.1", "id": "priv-agent", "kind": "agent", "source": {"git": "https://gitlab.com/grp-os/priv"}}' > "$T/repo/agents/x-priv/chart.json"
+  print '{"schema": "alta.chart/0.2", "name": "priv-agent", "repository": "https://gitlab.com/grp-os/priv", "extensions": {"ai.altasystem.engine": {"kind": "agent"}}}' > "$T/repo/agents/x-priv/chart.json"
   print '{"schema": 1, "agent": "operator"}' > "$T/repo/agents/operator/hooks.json"
   print 'owner = "grp"\ngroup = "grp-os"' > "$T/system.toml"
   rm -rf "$T/repo/automations"; mkdir -p "$T/repo/automations"
@@ -98,7 +98,7 @@ PY
     || ko "Engine install: export did not read the core's agents/<id>/"
   # A custom agent repo whose chart says "privacy": "shareable": its agent's jobs are exported as they are
   mkdir -p "$T/agents-share/x-priv"; rm -rf "$T/repo/automations"; mkdir -p "$T/repo/automations"
-  print '{"schema": "alta.chart/0.1", "id": "x-priv", "kind": "agent", "privacy": "shareable", "agents": [{"id": "priv-agent"}]}' > "$T/agents-share/x-priv/chart.json"
+  print '{"schema": "alta.chart/0.2", "name": "x-priv", "agents": {"priv-agent": {"instructions": "AGENTS.md"}}, "extensions": {"ai.altasystem.store": {"privacy": "shareable"}}}' > "$T/agents-share/x-priv/chart.json"
   ALTA_OS_REPO="$T/repo" ALTA_AGENTS_ROOT="$T/agents-share" ALTA_AUTOMATIONS_LIST="$T/list.json" /bin/zsh "$SELF" >/dev/null 2>&1
   /usr/bin/python3 -I -c 'import json,sys; j=json.load(open(sys.argv[1])); sys.exit(0 if j["payload"]["message"] == sys.argv[2] and "private" not in j else 1)' \
     "$T/repo/automations/00000000-0000-4000-8000-00000000000a.json" "$SECRET" 2>/dev/null \

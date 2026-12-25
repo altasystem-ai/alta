@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""alta-guard [--dry-run] | selftest: one round of the guard loop of Agent Charts (docs/standards/alta-chart-0.1.md §13).
+"""alta-guard [--dry-run] | selftest: one round of the guard loop of Agent Charts (docs/standards/alta-chart-extensions-0.2.md §13).
 
 Run by the LaunchAgent ai.altasystem.guard every 5 minutes (installed by the map part, S5). It runs the game server in
 its guard mode, which reads the alive proofs of the installed charts and runs only a repair the owner allowed:

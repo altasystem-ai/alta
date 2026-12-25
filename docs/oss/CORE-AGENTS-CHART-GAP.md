@@ -1,7 +1,7 @@
 # The core agents and the chart protocol: what is declared, what is not yet
 
 The chart `core-agents` (`agents/chart.json`) describes Alta's four internal agents: Guardian, Operator, Reviewer and
-Architect. The goal is that they use the chart protocol (`docs/standards/alta-chart-0.1.md`) end to end, like any
+Architect. The goal is that they use the chart protocol (`docs/standards/alta-chart-0.2.md`) end to end, like any
 team chart an author would write. This page lists, row by row, where they stand, which files and which engine code
 are involved, and a decision for each row:
 

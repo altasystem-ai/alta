@@ -13,7 +13,7 @@ this repository are names and marks of Alta System (registration status: TODO(ow
 ## What you may do without asking
 
 - Say truthfully that your work is "for Alta OS", "compatible with Agent Charts" or "a chart for Alta", and use the
-  format names (`alta.chart/0.1`, ...) to describe what your files are.
+  format names (`alta.chart/0.2`, ...) to describe what your files are.
 - Refer to the project by name in articles, talks, reviews and documentation.
 - Keep the names in an unmodified copy of this repository.
 

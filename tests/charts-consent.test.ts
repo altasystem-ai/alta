@@ -1,4 +1,4 @@
-// The release of a chart installed through its generated quest (RFC 0003 §7; docs/standards/alta-chart-0.1.md §14):
+// The release of a chart installed through its generated quest (RFC 0003 §7; docs/standards/alta-chart-extensions-0.2.md §14):
 // written at the consent step, then each value step and need step writes its answer into it; a need of a `system`
 // chart also becomes the owner's default in the engine's answers file. In a temporary home with the fakes.
 import { chartState, releaseFile } from "./helpers/releases";

@@ -112,7 +112,7 @@ export interface SystemObject extends ObjectState {
   /** `<target>/<space or machine>/<chart>/<kind>/<local id>`: unique across machines. */
   id: string;
   title: Text;
-  /** One sentence on what it does, when its chart gives one (an agent's `summary`, alta.chart/0.1 §9). */
+  /** One sentence on what it does, when its chart gives one (an agent's `summary`, alta-chart-extensions-0.2 §9). */
   summary?: Text;
   wanted?: Compared;
   seen?: Compared;
@@ -198,7 +198,7 @@ export interface SystemSpace {
 
 /** The ways a space's documents are searched (alta-knowledge-0.1 §4). */
 export const KNOWLEDGE_SEARCH = ["words", "meaning"] as const;
-/** The providers a space's search by meaning may use (the embeddings providers, alta-chart-0.1 §4a). */
+/** The providers a space's search by meaning may use (the embeddings providers, alta-chart-extensions-0.2 §4a). */
 export const MEANING_PROVIDERS = ["ollama", "openai", "voyage"] as const;
 /** One block of a space's profile, as the machine's document says it: its state, never its text. */
 export interface SpaceBlock { key: string; title: Text; scope: "space" | "chart"; state: BlockState; change?: true; reason?: BlockReason; since: string }

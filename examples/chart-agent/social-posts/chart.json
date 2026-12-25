@@ -1,59 +1,74 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "social-posts",
+  "schema": "alta.chart/0.2",
+  "name": "social-posts",
   "version": "0.1.0",
-  "kind": "agent",
-  "title": { "en": "Social posts", "fr": "Publications sociales" },
-  "summary": { "en": "Writes the posts of the week and prepares them.", "fr": "Écrit les publications de la semaine et les prépare." },
-  "author": "Example",
-  "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "source": {
-    "git": "https://git.example.org/someone/social-posts",
-    "commit": "2123456789abcdef0123456789abcdef01234567",
-    "sha256": "2123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  "displayName": {
+    "en": "Social posts",
+    "fr": "Publications sociales"
   },
-  "locality": "cloud",
-  "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }], "hosted": "ok" },
-  "capabilities": ["install"],
-  "space": { "roles": { "marketing": "writer" }, "requires": ["lead"], "uses": ["mcp:posts"] },
-  "needs": {
-    "mind": {},
-    "browser": {
-      "why": { "en": "To prepare the posts on the site where they are published.", "fr": "Pour préparer les publications sur le site où elles paraissent." },
-      "sites": ["www.instagram.com"]
+  "description": {
+    "en": "Writes the posts of the week and prepares them.",
+    "fr": "Écrit les publications de la semaine et les prépare."
+  },
+  "author": {
+    "name": "Example"
+  },
+  "license": "MIT",
+  "agents": {
+    "writer": {
+      "instructions": "agents/writer/SOUL.md",
+      "displayName": {
+        "en": "Posts writer",
+        "fr": "Rédaction des publications"
+      },
+      "tools": [
+        "fs.write",
+        "web.browse",
+        "mcp.posts.list_posts"
+      ]
     }
   },
-  "values": {
-    "style": { "kind": "text", "label": { "en": "Style of the posts", "fr": "Style des publications" }, "max": 80 }
+  "questions": {
+    "style": {
+      "ask": {
+        "en": "Style of the posts",
+        "fr": "Style des publications"
+      },
+      "type": "text"
+    }
   },
-  "agents": [
-    {
-      "id": "writer",
-      "name": { "en": "Posts writer", "fr": "Rédaction des publications" },
-      "files": ["SOUL.md"],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": ["fs.read", "fs.write", "web.browse", "mcp.posts.list_posts"],
-          "deny": ["shell.run", "secrets.use"]
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "space": {
+        "roles": {
+          "marketing": "writer"
+        },
+        "requires": [
+          "lead"
+        ],
+        "uses": [
+          "mcp:posts"
+        ]
+      },
+      "needs": {
+        "browser": {
+          "why": {
+            "en": "To prepare the posts on the site where they are published.",
+            "fr": "Pour préparer les publications sur le site où elles paraissent."
+          },
+          "sites": [
+            "www.instagram.com"
+          ]
+        }
+      },
+      "values": {
+        "style": {
+          "max": 80
         }
       }
     }
-  ],
-  "parts": [
-    {
-      "id": "writer",
-      "do": "agent.create",
-      "args": { "agent": "writer" },
-      "requires": ["need:mind"],
-      "undo": "archive",
-      "proof": [{ "type": "agent", "id": "writer" }]
-    }
-  ],
-  "proofs": {
-    "installed": [{ "type": "agent", "id": "writer" }],
-    "ready": [{ "type": "agent", "id": "writer" }]
   }
 }

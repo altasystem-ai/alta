@@ -1,8 +1,7 @@
-// The neutral `extensions` field of alta.chart/0.1 (core/charts/extensions.ts, docs/standards/alta-chart-0.1.md §3a),
+// The neutral `extensions` field of alta.chart/0.2 (core/charts/extensions.ts, docs/standards/alta-chart-extensions-0.2.md §3a),
 // the kind `content`, and Alta World's extension (core/world/extension.ts, docs/standards/alta-world-extension-0.1.md).
 // The protocol checks the envelope only; an app registers what is inside; an unknown extension never blocks an install
 // and never widens what a chart does.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { chartProblems, checkChart, chartWarnings, widenings, type Chart } from "../core/charts/chart";
@@ -11,19 +10,20 @@ import { riskOf } from "../core/charts/risk";
 import { localityRange } from "../core/charts/external";
 import { chartToQuests } from "../core/quests/from-chart";
 import { WORLD_EXTENSION_ID } from "../core/world/extension";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
-const read = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8")) as Chart;
+const read = (p: string) => readJson(join(ROOT, p)) as Chart;
 
 /** A bare agent chart that asks for nothing. */
 const agent = (more: Record<string, unknown> = {}) => ({
-  schema: "alta.chart/0.1", id: "probe", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
+  schema: "alta.chart/engine", id: "probe", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
   agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] } } }],
   ...more,
 }) as unknown as Chart;
 /** A bare content chart. */
 const content = (more: Record<string, unknown> = {}) => ({
-  schema: "alta.chart/0.1", id: "probe", version: "0.1.0", kind: "content", capabilities: [], parts: [], proofs: { ready: [] },
+  schema: "alta.chart/engine", id: "probe", version: "0.1.0", kind: "content", capabilities: [], parts: [], proofs: { ready: [] },
   title: { en: "Probe", fr: "Sonde" }, summary: { en: "Notes for one app.", fr: "Des notes pour une app." },
   author: "Alta", license: "MIT", price: "free", origin: "alta", support: { platforms: [{ os: "linux" }] },
   extensions: { "acme.notes": { note: "hello" } },

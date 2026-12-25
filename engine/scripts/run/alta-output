@@ -1,5 +1,5 @@
 #!/usr/bin/env -S /usr/bin/python3 -I
-"""alta-output : what a chart makes, as its author allows and its owner asked (alta-chart-0.1 sections 9a and 9b).
+"""alta-output : what a chart makes, as its author allows and its owner asked (alta-chart-extensions-0.2 sections 9a and 9b).
 
 For the agent that settles with the owner what they want:
   alta-output show <chart>                 what the chart makes now, what may be changed, and the file to write
@@ -31,6 +31,7 @@ import time
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "lib"))
+import alta_chart  # noqa: E402
 import alta_output as O  # noqa: E402
 
 HOME = os.path.expanduser("~")
@@ -84,8 +85,8 @@ class Chart:
                 if folder:
                     break
         try:
-            self.chart = json.loads(read(os.path.join(folder, "chart.json"))) if folder else None
-        except ValueError:
+            self.chart = alta_chart.load(folder) if folder else None
+        except alta_chart.ChartError:
             self.chart = None
         if not self.chart or self.chart.get("id") != cid:
             fail(f"{cid} is not installed" + (f" in {self.named}" if self.named else ""))

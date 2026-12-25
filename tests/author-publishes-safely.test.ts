@@ -98,7 +98,7 @@ describe("a charts repository", () => {
     const prev = JSON.parse(readFileSync(join(d, "s1/index.json"), "utf8"));
     prev.charts["note-keeper"].versions[0].withdrawn = { at: "2026-12-02T00:00:00Z", reason: { en: "x", fr: "x" } };
     writeFileSync(join(d, "prev.json"), JSON.stringify(prev));
-    writeFileSync(f, JSON.stringify({ ...c, version: "9.0.0", changes: { en: "n", fr: "n" } })); moderate({});
+    writeFileSync(f, JSON.stringify({ ...c, version: "9.0.0", extensions: { ...c.extensions, "ai.altasystem.store": { ...c.extensions?.["ai.altasystem.store"], changes: { en: "n", fr: "n" } } } })); moderate({});
     const old = (await build("s3", join(d, "prev.json"))).find(x => x.version === v)!;
     expect(old.withdrawn).toBeUndefined();
     const served = (body: Buffer) => async () => new Response(new Uint8Array(body));

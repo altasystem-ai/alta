@@ -8,6 +8,8 @@ import { dirname, join } from "node:path";
 // third value, else the port just below the two: 8797; the setup server the fourth, else two below the flows': 8795),
 // so two checkouts can run their tests at once.
 const [demoPort, writePort, flowsPort = Math.min(demoPort, writePort) - 1, setupPort = flowsPort - 2] = (process.env.ALTA_E2E_PORTS ?? "8799,8798").split(",").map(Number);
+/** The version a module's chart has today: a page shows it, and it goes up with every change of the module. */
+export const versionOf = (id: string): string => JSON.parse(readFileSync(join(import.meta.dirname, "../../modules", id, "chart.json"), "utf8")).version;
 export const SERVERS = {
   /** The demo state, read only. */
   demo: { port: demoPort, base: `http://127.0.0.1:${demoPort}`, token: "e2e-token" },

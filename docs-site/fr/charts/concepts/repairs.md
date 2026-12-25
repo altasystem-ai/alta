@@ -6,11 +6,13 @@ description: "Les corrections qu'un chart peut proposer dans une liste fermée, 
 
 # Réparations et accords permanents
 
-Une réparation est une correction nommée qu'un chart propose pour le jour où l'une de ses preuves `alive` échoue : relancer un service, télécharger de nouveau un modèle. Les réparations existent pour qu'une machine remette en place ce qui a cassé sans attendre son propriétaire, et sans qu'un chart puisse faire plus que ce que la liste fermée permet.
+Une réparation est une correction nommée pour le jour où une preuve `alive` d'un chart échoue : relancer un service, télécharger de nouveau un modèle. Les réparations existent pour qu'une machine remette en place ce qui a cassé sans attendre son propriétaire, et sans qu'un chart puisse faire plus que ce que la liste fermée permet.
+
+Le moteur répare ce qu'il a mis en place sans rien à écrire : un agent, une automatisation, un serveur MCP. Un chart ajoute les siennes dans `extensions["ai.altasystem.engine"].repairs`.
 
 Avec la politique `auto` de la machine (par défaut, `alta repairs policy`), la garde répare toute seule, puis signale, une réparation de la classe `safe` ; toute autre réparation est demandée. Avec `ask`, chaque réparation est demandée, tant que le propriétaire ne l'a pas permise d'avance. Ce oui donné d'avance est un **accord permanent**.
 
-<!-- example: docs-site/.generated/charts/alta-os.json#/repairs -->
+<!-- example: docs-site/.generated/charts/alta-os.json#/extensions/ai.altasystem.engine/repairs -->
 ```json [chart.json d'alta-os : repairs]
 (drawn from the CLI)
 ```
@@ -57,7 +59,7 @@ Trois limites arrêtent les réparations automatiques jusqu'à ce que le propri�
 | Le propriétaire | Donne, voit et retire chaque accord permanent. |
 
 <NextSteps :items="[
-  { title: 'Déclarer les réparations', text: 'Ajouter une preuve alive et une réparation à un chart.', link: '/fr/charts/guides/repairs', kind: 'guide' },
+  { title: 'Déclarer les réparations', text: 'Surveiller un fichier ou un serveur, et ajouter une réparation.', link: '/fr/charts/guides/repairs', kind: 'guide' },
   { title: 'États', text: 'Les états où une partie, une preuve et une release peuvent être.', link: '/fr/charts/concepts/conditions', kind: 'concept' },
   { title: 'alta repairs', text: 'La commande, ses sous-commandes et ses options.', link: '/fr/reference/cli/repairs', kind: 'reference' },
 ]" />

@@ -67,7 +67,7 @@ alta install ./morning-brief --yes
 ```text
 release morning-brief 0.1.0, revision 1: recorded
   part-bind-need-mind: already there
-  part-agent: Create the agent morning-brief
+  part-agent-morning-brief: Create the agent morning-brief
       openclaw agents add morning-brief --workspace ~/.openclaw/workspace-morning-brief --non-interactive --json
       done
 proofs:
@@ -96,7 +96,7 @@ The second command asks the agent a question through OpenClaw, the runtime the S
 
 <Step title="Upgrade it" id="upgrade-it">
 
-Edit `morning-brief/agents/morning-brief/SOUL.md`, then raise `"version"` in `chart.json` to `0.1.1`. [`alta upgrade`](/reference/cli/upgrade) makes a new revision of the release:
+Edit `morning-brief/AGENTS.md`, then raise `"version"` in `chart.json` to `0.1.1`. [`alta upgrade`](/reference/cli/upgrade) makes a new revision of the release:
 
 ```sh [Terminal]
 alta upgrade ./morning-brief --yes

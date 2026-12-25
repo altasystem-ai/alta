@@ -47,9 +47,9 @@ test("list, search and filters read GET /api/market", async ({ page, request }) 
   await search.fill("");
   await expect(cards).toHaveCount(3);
 
-  await win.locator('select[data-part="locality"]').selectOption("local");
-  await expect(cards).toHaveCount(1);
-  await expect(cards.first()).toHaveAttribute("data-chart", "night-reading");
+  await win.locator('select[data-part="locality"]').selectOption("cloud");
+  await expect(cards).toHaveCount(2);
+  await expect(win.locator('[data-chart="night-reading"]')).toHaveCount(0);
   await win.locator('select[data-part="locality"]').selectOption("");
   await win.locator('select[data-part="tier"]').selectOption("verified");
   await expect(cards).toHaveCount(2);

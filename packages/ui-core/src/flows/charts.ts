@@ -412,7 +412,7 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
   }
   const byId = new Map(catalog.map(x => [x.id, x]));
   // What an answer brings (`when`) comes with the chart while the release keeps that answer.
-  const now = (id: string) => String(chosen[id] ?? (c.values?.[id] as { default?: unknown } | undefined)?.default ?? "");
+  const now = (id: string) => (valueUsed(values?.[id], filled) ? String(filled[id] ?? "") : "");
   const comesWith = (c.comesWith ?? []).filter(r => r.id !== "alta-os" && (!r.when || r.when.is.includes(now(r.when.value)))).map(r => {
     const h = doc?.releases.find(x => x.chart === r.id)?.health;
     return { id: r.id, title: byId.get(r.id)?.title ?? r.id, ...(h ? { health: h } : {}) };

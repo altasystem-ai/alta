@@ -1,4 +1,4 @@
-// The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0073), turned into what a chart is made of: each skill given to the agents that
+// The plugins of a chart (docs/standards/alta-chart-extensions-0.2.md §10b, RFC 0073), turned into what a chart is made of: each skill given to the agents that
 // name the plugin, each MCP server a server of the chart, each thing it asks a value or a secret, each address a service.
 // Everything after (the plan, the proofs, the repairs, the removal) reads the chart so expanded, and knows no plugin.
 // Pure: the caller reads the folders (`server/lib/plugin-files.mjs`, `packages/sdk/src/node.ts`).
@@ -9,6 +9,8 @@ import type { ExternalService } from "../charts/external";
 import { whenProblems, type Value, type When } from "../charts/values";
 import type { PluginLeft, PluginRead } from "./plugin";
 import { pluginsIn, type FileOf } from "./files";
+import { localityWorkedOut } from "../charts/external";
+import { localityUnsaid, shortOf } from "../charts/short";
 import { isPin, judgePlugin, titleIn, type AskWords, type PluginVerdict } from "./policy";
 
 export const PLUGIN_ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -183,12 +185,17 @@ export function withPlugins<T>(chart: T, read: (folder: string) => PluginRead | 
     const has = alone ? [...got.flatMap(g => g.skills).map(name => ({ type: "skill", name, agent: GUEST_AGENT })), ...Object.values(done[mine[0]].servers).map(server => ({ type: "agent", id: GUEST_AGENT, server }))] : [];
     if (alone || got.some(g => g.skills.length)) parts.unshift({ id: GUEST_AGENT, title: { en: "Give its skills to the main agent", fr: "Donner ses skills à l'agent principal" }, do: "agent.create", args: { agent: GUEST_AGENT, ...(alone ? { host: `$${GUEST_VALUE}` } : {}) }, undo: "archive", proof: has.length ? has : [{ type: "agent", id: GUEST_AGENT }] });
   }
+  // A short chart with plugins alone is ready when the main agent has their skills and the runtime their servers.
+  const ready = shortOf(c) && c.kind === "skill" && !(c.proofs?.ready ?? []).length ? { proofs: { ...c.proofs, ready: [
+    ...skills.flatMap(s => ("slug" in s ? [{ type: "skill", name: s.slug, agent: GUEST_AGENT }] : [])), ...Object.keys(mcp).map(server => ({ type: "mcp", server }))] } } : {};
   const caps = new Set(Array.isArray(c.capabilities) ? c.capabilities : []);
   if (Object.keys(mcp).length || guest) caps.add("install");
   const out = {
-    ...c, skills, ...(Object.keys(mcp).length ? { mcp } : {}), ...(Object.keys(values).length ? { values } : {}), ...(services.length ? { external: { ...c.external, services } } : {}),
+    ...c, ...ready, skills, ...(Object.keys(mcp).length ? { mcp } : {}), ...(Object.keys(values).length ? { values } : {}), ...(services.length ? { external: { ...c.external, services } } : {}),
     ...(agents.length ? { agents } : {}), parts, capabilities: [...caps], [EXPANDED]: { written: chart, plugins: done } satisfies Expanded,
   };
+  // Where the author of a short chart does not say whether it goes online, its servers count too.
+  if (localityUnsaid(c)) (out as { locality?: string }).locality = localityWorkedOut(out as unknown as Parameters<typeof localityWorkedOut>[0]);
   return out as unknown as T;
 }
 
@@ -261,7 +268,7 @@ export function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; va
       const m = /^(npm|pypi):.+$/.exec(k);
       if (!m || !isPin(m[1] as "npm" | "pypi", v)) say("chart.plugin-version", `${at}.versions.${k}`, `"npm:<package>" or "pypi:<project>", with an exact version (1.2.3)`);
     }
-    if (agents.length && !engine && !cited.has(id)) say("chart.plugin", at, `${id} is given to no agent: list it in agents[].plugins`);
+    if (agents.length && !engine && !cited.has(id)) say("chart.plugin", at, `${id} is given to no agent: list it in the "plugins" of an agent`);
     if (!read) continue;
     const r = read(pluginFolder(id));
     if (!r) { say("chart.plugin", at, `its files are missing: put the plugin in the folder ${pluginFolder(id)}/`); continue; }

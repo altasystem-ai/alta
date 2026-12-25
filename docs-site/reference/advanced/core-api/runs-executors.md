@@ -10,7 +10,7 @@ outline: [2,3]
 
 The closed list of executors (PLAN-V2 §3.3), as the core knows it: steps (`run.do`) and a chart's parts (`do`, and their undo) may only name these. The server's table (server/runs/registry.mjs) is the authority on what is active; tests/runs.test.ts checks that both lists hold the same rows (everything but the file and the lot). Version 0.3 of the steps format widens what a row says: the arguments a step may give (`args`, a closed list of values or the kind of a value), whether the executor shows a plan card (`card`), how it is undone (`undo`), how a secret reaches it (`secret`), whether its card records sound (`capture`), what installs its missing program (`installs`) and whether it reports progress, with its phases (`phases`, core/runs/phases.ts). `executorTableProblems()` keeps those promises coherent (tested on the whole table).
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 
@@ -23,7 +23,7 @@ type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair" | "pr
 ### `CAPABILITIES` <Badge type="info" text="const" />
 
 The server capabilities (`--allow-<name>`). `repair` is a machine switch, not an executor's: with it on, the guard
-loop may run a repair the owner granted (docs/standards/alta-chart-0.1.md §13); without it, every repair is asked.
+loop may run a repair the owner granted (docs/standards/alta-chart-extensions-0.2.md §13); without it, every repair is asked.
 
 ```ts
 const CAPABILITIES: readonly Capability[]
@@ -180,7 +180,7 @@ interface ExecutorInfo {
    */
   repair?: "auto";
   /**
-   * Whether it reaches the network beyond 127.0.0.1 (docs/standards/alta-chart-0.1.md §8, "External services and
+   * Whether it reaches the network beyond 127.0.0.1 (docs/standards/alta-chart-extensions-0.2.md §8, "External services and
    * locality"): "install" when it only downloads once, "run" when it talks to an online service each time it is used
    * or so that what it connects works. Absent: it stays on the machine.
    */

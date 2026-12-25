@@ -1,6 +1,6 @@
 // ONBOARDING-V2 on the real content: the two doors of content/branches.json in each mode, the same level at the end
 // of the prologue whichever door, the guides and scenes of every universe say nothing their mode must not say.
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { beatsFor, type Onboarding } from "../core/onboarding/onboarding";
@@ -9,9 +9,10 @@ import { evaluate, levelOf, upgradeGame, type Game } from "../core/quests/standa
 import { expandFrom } from "../core/quests/from";
 import type { Chart } from "../core/charts/chart";
 import { NUMBERS, PRESSURE, wordingHits, type Mode } from "./helpers/wording";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const game = upgradeGame(json("content/branches.json")) as Game;
 /** The game as a server on that host serves it: core.wake and core.settle render alta-os (RFC 0003 §4). */
 const served = (h: Host) => expandFrom(game, id => (id === "alta-os" ? { chart: json("engine/chart.json") as Chart, options: { host: h } } : undefined));

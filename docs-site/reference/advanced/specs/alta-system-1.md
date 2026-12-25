@@ -25,11 +25,11 @@ it; an interface never computes a state, it shows the document's.
 It follows Argo CD for the two axes and their words, and Kubernetes for the state of an object (`status`, `reason`,
 `message`, a time) and for the observed revision (`observedGeneration`). It borrows no API per kind of object, no
 database and no history: the document is the present; the past is the repairs journal and the release history
-([alta-chart-0.1](alta-chart-0.1) §13 and §14).
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §13 and §14).
 
 The machine's server builds it from the release records, the guard's readings and the runtime's answer to `observe`
 ([alta-runtime-0.1](alta-runtime-0.1) §3.2). It never serves a document that `checkSystem` refuses.
-Each round of the guard loop ([alta-chart-0.1](alta-chart-0.1) §13) writes it to `~/.local/state/alta/system.json`,
+Each round of the guard loop ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §13) writes it to `~/.local/state/alta/system.json`,
 mode 600, atomically ([`server/system/document.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/system/document.mjs)); nothing is written while the machine has no name (section 5).
 The guard keeps each object's `{ sync, health, reason, since }` in its own state (`objects`), so that `since` moves
 only when a status or its reason changes.
@@ -67,7 +67,7 @@ proof unverifiable, its job lost) is read at every round, whatever applied it si
 engine's own command), and the guard writes its condition by the reading: every check passes, `Ready`; one fails,
 `Failed` (its reason kept when it was `Failed`, else `ProofFails`); unverifiable, unchanged. Its `part/<id>` proof
 carries the reading's `readAt`. One failed run never leaves a part `Failed` once its proof passes.
-While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1) §14, one per part,
+While an install goes on, the release record's conditions ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §14, one per part,
 `part-<id>`, written by the run engine as the part's step runs) give health by the table of section 2: a part that is not
 `Ready` is listed as a `part/<id>` proof (its sync `unknown`, or `out-of-sync` with `PartDrift` when its condition is
 `Drifted`) and gives its health, its reason and, when its run failed, why (`message`, the condition's `detail`) to what it creates (the agent of `agent.create`, the main agent of
@@ -93,7 +93,7 @@ With `--demo`, the route serves the demo document [`content/demo/system.demo.jso
 | `format` | yes | exactly `alta.system/1` |
 | `at` | yes | when it was computed, an ISO date and time; a reader never shows an old document as fresh |
 | `target` | yes | the machine's name (section 5) |
-| `repair` | yes | the machine's repair policy: `auto` (the default) or `ask` ([alta-chart-0.1](alta-chart-0.1) §13), set by the owner with `alta repairs policy auto\|ask` |
+| `repair` | yes | the machine's repair policy: `auto` (the default) or `ask` ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §13), set by the owner with `alta repairs policy auto\|ask` |
 | `alert` | yes | where the guard tells the owner outside the apps: `{ status, provider? }` (below) |
 | `spaces` | yes | the machine's spaces ([alta-spaces-0.1](alta-spaces-0.1)), `default` first (section 3a) |
 | `releases` | yes | one entry per installed chart instance (section 3), possibly empty |
@@ -104,7 +104,7 @@ With `--demo`, the route serves the demo document [`content/demo/system.demo.jso
 | `todo` | yes | what is left to do (section 6), possibly empty |
 | `phones` | no | the phones paired to the machine's runtime (section 3e); absent when it reaches none or cannot tell |
 
-`alert` is read from the owner's alert file (`~/.config/alta/alert.json`, [alta-chart-0.1](alta-chart-0.1) §13
+`alert` is read from the owner's alert file (`~/.config/alta/alert.json`, [alta-chart-extensions-0.2](alta-chart-extensions-0.2) §13
 "Telling"), its channel only, never the destination nor where the token is kept:
 
 ```
@@ -163,7 +163,7 @@ whose permissions were changed by hand is `out-of-sync` and `healthy`; an agent 
 
 ### From the conditions to health
 
-The ten condition states of [alta-chart-0.1](alta-chart-0.1) §14 stay what a part, a sign-in and a run use while
+The ten condition states of [alta-chart-extensions-0.2](alta-chart-extensions-0.2) §14 stay what a part, a sign-in and a run use while
 an install goes on. Health is derived from them by one table (`CONDITION_HEALTH`, `healthOf`):
 
 | Condition | Health |
@@ -201,7 +201,7 @@ compared):
 |---|---|---|---|
 | `agent` | each agent of the chart whose `when` holds, and the main agent (`main`) of a `system` chart | present; its owner label names this chart and this revision | `true`, `false` when missing |
 | `skill` | each skill of the chart, by its id (its `slug`, or the `name` of a `@scope/name` ref) | present: a skill an agent's entry lists (`agents[].skills`, RFC 0027) among the skills of each such agent whose `when` holds (the runtime's entries with that `agent`, by its runtime name; for the main agent, those with no `agent` too), any other among the main agent's (entries with no `agent`); its version, when the chart pins one | the two versions when they differ |
-| `automation` | each automation of the chart whose `when` holds | present; `on` or `off`: `on` only when a part of the chart turns it on (`automation.enable`) and that part ran; in a project instance, or for the main agent, present only when such a part is wanted (alta-chart-0.1 §3b, §9) | always its `on` or `off` |
+| `automation` | each automation of the chart whose `when` holds | present; `on` or `off`: `on` only when a part of the chart turns it on (`automation.enable`) and that part ran; in a project instance, or for the main agent, present only when such a part is wanted (alta-chart-extensions-0.2 §3b, §9) | always its `on` or `off` |
 | `connection` | each need of the chart | the release has a binding for it | `true`, `false` when missing |
 | `proof part/<id>` | each part with a `proof` list | its `check` (section 2 above) | none |
 
@@ -238,7 +238,7 @@ reason of a difference has English and French words in `content/copy/<lang>/syst
 | Field | Required | Rule |
 |---|---|---|
 | `chart` | yes | the chart's id |
-| `space` | yes | the instance's scope: a space id of `spaces`, or `machine` for a chart of the machine scope ([alta-chart-0.1](alta-chart-0.1) §3b) |
+| `space` | yes | the instance's scope: a space id of `spaces`, or `machine` for a chart of the machine scope ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §3b) |
 | `project` | no | a project instance's project (scope `project`, [alta-spaces-0.1](alta-spaces-0.1) §9): a project of its space's `projects`; never a path |
 | `version` | yes | the installed version (semver), from the release record |
 | `revision` | yes | the release record's revision, an integer from 1 |
@@ -358,7 +358,7 @@ Account {
 
 | Field | Required | Rule |
 |---|---|---|
-| `id` | yes | `provider/<provider id>` for a provider of the table ([alta-chart-0.1](alta-chart-0.1) §4a), `chart/<chart id>` for a connector chart ([alta-chart-0.1](alta-chart-0.1) §3c), `chart/<chart id>@<space>` for one installed in a space, `sites/<space>` for the sites a space's browser is signed in to; each once (`CONNECTION_ID`) |
+| `id` | yes | `provider/<provider id>` for a provider of the table ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §4a), `chart/<chart id>` for a connector chart ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §3c), `chart/<chart id>@<space>` for one installed in a space, `sites/<space>` for the sites a space's browser is signed in to; each once (`CONNECTION_ID`) |
 | `kind` | yes | `channel`, `source`, `account` or `machine`: a provider's from its row (`providerConnection`: a channel provider is a `channel`, one that runs on the machine (`local`) a `machine`, any other an `account`), a chart's from its `connects` (or from the provider of the table it puts on the machine), a space's sites `source` |
 | `provider`, `chart` | one of them, as the id says | the provider or the chart the id names; neither for a space's sites |
 | `title` | yes | the provider's name, the chart's title, or the fixed words "Sites of the agents' browser" / « Sites du navigateur des agents » |
@@ -381,7 +381,7 @@ How the server builds them:
 - **A channel bound by none whose account the machine holds** (the proof of the sign-in that connects it, read once
   for the machine, `channelHeld`): `connected`, `from: "owner"`, used by none: it is there, no agent
   talks on it yet. Its `health` and `reason` are those of its proof, which the installed system chart carries
-  (`need-<id>`, [alta-chart-0.1](alta-chart-0.1) §13): a channel that stopped is `degraded`, never only `connected`.
+  (`need-<id>`, [alta-chart-extensions-0.2](alta-chart-extensions-0.2) §13): a channel that stopped is `degraded`, never only `connected`.
 - **A channel whose bot answers with nobody paired on it** (the sign-in that connects it passes and its pairing fails,
   as last read, `channelToPair`): `waits: "pairing"`, bound or not. A pairing that could not be read says nothing.
 - **A provider that is the absence of a service** (`none`: the memory's own order) is never listed. One that works beside
@@ -467,7 +467,7 @@ setup: { done: boolean, at?: ISO date, steps: number, left: number, behind?: tru
 | Field | Rule |
 |---|---|
 | `steps` | the parts of the system chart's install: its own `parts` whose `when` holds against its release's values (before it is installed, against the defaults of the catalog's system chart) |
-| `left` | those whose condition in the release record ([alta-chart-0.1](alta-chart-0.1) §14, `part-<id>`) is not `Ready`; all of them with no release; never more than `steps` |
+| `left` | those whose condition in the release record ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §14, `part-<id>`) is not `Ready`; all of them with no release; never more than `steps` |
 | `done` | true once every part was `Ready` at once and the setup screen waits for no other line of its install (the automations, the voice; [alta-onboarding-0.3](/world/reference/specs/alta-onboarding-0.3), `background`), and true from then on, whatever drifts later |
 | `at` | when it was first done; required when `done`, absent otherwise |
 | `behind` | true while an install line nothing waits for still goes on ([alta-onboarding-0.3](/world/reference/specs/alta-onboarding-0.3), `background`): the menu says how far it is |
@@ -498,7 +498,7 @@ defaults: [ {
 | Field | Required | Rule |
 |---|---|---|
 | `kind` | yes | a need kind whose connections are accounts, or `channel` (`DEFAULT_KINDS`, RFC 0040 §2: the channels connected add up, and the default channel is where an agent writes when nobody wrote to it first); each kind once, in the order of the need kinds |
-| `provider` | no | a provider of the kind: the owner's answer ([alta-chart-0.1](alta-chart-0.1) §4a, the answers file), else the binding of the kind the `default` space keeps ([alta-spaces-0.1](alta-spaces-0.1)); for `channel` that binding first, then the answer (the answers file has no word for WhatsApp, Slack nor Discord); else what is bound already: the one provider the system chart's needs of the kind are bound to, else the one provider every need of the kind of the machine scope and `default` is bound to |
+| `provider` | no | a provider of the kind: the owner's answer ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §4a, the answers file), else the binding of the kind the `default` space keeps ([alta-spaces-0.1](alta-spaces-0.1)); for `channel` that binding first, then the answer (the answers file has no word for WhatsApp, Slack nor Discord); else what is bound already: the one provider the system chart's needs of the kind are bound to, else the one provider every need of the kind of the machine scope and `default` is bound to |
 | `tier` | no | a mind only: the tier of `MIND_TIERS` every need of `follow` asks for, when there is one |
 | `follow` | yes | each need bound to a provider that neither keeps its own nor pins it; bound to `provider` when there is one |
 | `own` | yes | each need bound to a provider that keeps its own, with `why` (below) |
@@ -509,7 +509,7 @@ defaults: [ {
 | `why` | `own` only | `pinned` its chart allows one provider of the whole table or pins a `model`; `ask` its chart says `reuse: "ask"`; `space` its space (other than the machine) has its own default of the kind, or `default` has another than the machine's; `picked` it is bound to another provider than the default |
 
 A row is listed when the kind has a default or a need bound to one of its providers. A kind whose providers work beside
-another kind's (the ranking, beside the embeddings: [alta-chart-0.1](alta-chart-0.1) §4a) has a row only when the
+another kind's (the ranking, beside the embeddings: [alta-chart-extensions-0.2](alta-chart-extensions-0.2) §4a) has a row only when the
 default of that other kind leaves a choice. A need bound to `none` (an
 optional need left out) is in neither list.
 
@@ -517,7 +517,7 @@ A change of a default is planned and agreed to by the owner, never computed by a
 ([runs-routes-checks](runs-routes-checks), `POST /api/system/binding/plan`, `POST /api/system/binding`; the CLI
 `alta system bind <kind> <provider>`): the owner's answer is written when the engine has a word for the provider (and
 the `default` space's binding of the kind, when it keeps one; for `channel`, always), then every instance of `follow` gets a new revision bound to the new provider, through the same
-plan as a change of one chart's need ([alta-chart-0.1](alta-chart-0.1) §14). The defaults that work beside the one changed
+plan as a change of one chart's need ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §14). The defaults that work beside the one changed
 follow it in the same plan, which says so. Each step of a plan says what it
 runs (`run: { do, args }`): a page plays them once the owner agreed, a sign-in first, so that the change is in effect at
 once. A key kept from before is not asked again. The instances of `own` keep theirs.
@@ -557,8 +557,8 @@ account or what the screen shows. Every problem is `system.phone`, an unknown ke
 |---|---|---|
 | `kind` | yes | `agent`, `skill`, `automation`, `connection` (one per need of the chart) or `proof` |
 | `id` | yes | `<target>/<space or machine>/<chart>/<kind>/<local id>` (section 5) |
-| `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written; like a chart's texts, it addresses nobody: no tu or vous, no you or your ([alta-chart-0.1](alta-chart-0.1), "Texts address nobody") |
-| `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written, addressing nobody; filled for an agent from its chart's `agents[].summary` ([alta-chart-0.1](alta-chart-0.1) §9), absent when the chart gives none |
+| `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written; like a chart's texts, it addresses nobody: no tu or vous, no you or your ([alta-chart-extensions-0.2](alta-chart-extensions-0.2), "Texts address nobody") |
+| `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written, addressing nobody; filled for an agent from its chart's `agents[].summary` ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §9), absent when the chart gives none |
 | `sync` | see below | `synced`, `out-of-sync` or `unknown` |
 | `health` | yes | `healthy`, `progressing`, `degraded`, `missing` or `unknown` |
 | `reason` | no | a reason (section 2) |
@@ -620,7 +620,7 @@ todo: [ { chart, space, project?, step, title: Text, why: Reason, message?: stri
           connection?: <connection id> } ]
 ```
 
-A todo is a step of the chart's install plan to do again (`installPlan`, [alta-chart-0.1](alta-chart-0.1)
+A todo is a step of the chart's install plan to do again (`installPlan`, [alta-chart-extensions-0.2](alta-chart-extensions-0.2)
 §15): the same plan card, the same inputs, the same proof. Nothing new can be run through a todo.
 
 | Field | Rule |

@@ -7,9 +7,9 @@ import { bind } from "../core/charts/needs";
 import { installPlan } from "../core/charts/plan";
 import { requiredCharts } from "../core/charts/requires";
 import { servicesFor } from "../core/charts/external";
-import { readFileSync } from "node:fs";
+import { chartAt } from "./helpers/charts";
 
-const chart = JSON.parse(readFileSync("modules/briefing/chart.json", "utf8")) as Chart;
+const chart = chartAt("modules/briefing/chart.json") as Chart;
 const HOST = { os: "macos", arch: "arm64", mode: "local", has: ["gui"], machine: { cpu: 8, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30, gpu: true } } as const;
 const steps = (values: Record<string, unknown>) => installPlan(chart, { host: HOST as never, values: { "delivery-target": "ipad", ...values } } as never).install.steps;
 const rules = (c: unknown) => chartProblems(c).filter(p => p.rule === "chart.need-from" || p.rule === "chart.need-instead").map(p => `${p.rule} ${p.field}`);
@@ -48,7 +48,8 @@ describe("a need asked by a value", () => {
   it("written twice it changes nothing, and a chart with none is given back as it is", () => {
     const once = withAsked(chart);
     expect(withAsked(once)).toBe(once);
-    expect(withAsked(JSON.parse(JSON.stringify(once)))).toEqual(once);
+    const plain = JSON.parse(JSON.stringify(once));
+    expect(JSON.parse(JSON.stringify(withAsked(plain)))).toEqual(plain);
     const none = edit(c => { delete c.needs; });
     expect(withAsked(none)).toBe(none);
   });

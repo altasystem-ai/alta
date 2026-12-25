@@ -1,4 +1,4 @@
-// A chart of another author, pulled from a repository (docs/standards/alta-chart-0.1.md §16): once its repository
+// A chart of another author, pulled from a repository (docs/standards/alta-chart-extensions-0.2.md §16): once its repository
 // withdraws the version it is listed and never installed; one that says it is Alta's is not; a repository added later
 // never takes over the updates of an installed one. A temporary home, the fakes, nothing downloaded.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -68,7 +68,7 @@ describe("a pulled chart of another author", { timeout: 60_000 }, () => {
 
   it("one that says it is Alta's own is shown as a community chart, and refused", async () => {
     index("demo");
-    pulled("demo", c => { c.origin = "alta"; delete c.source; });
+    pulled("demo", c => { ((c.extensions ??= {})["ai.altasystem.engine"] ??= {}).origin = "alta"; });
     expect(await listed()).toMatchObject({ origin: "community", installable: { ok: false, reason: "NotOffered" } });
     expect(await api("/api/charts/install", { id: ID, values: {} })).toMatchObject({ status: 409, body: { reason: "NotOffered" } });
   });
@@ -78,17 +78,17 @@ describe("a pulled chart of another author", { timeout: 60_000 }, () => {
     const a = await api("/api/charts/install", { id: ID, values: {} });
     expect(a.status, JSON.stringify(a.body)).toBe(200);
     expect(readJson(releaseFile(home, ID))).toMatchObject({ version: "1.0.0", repo: "demo" });
-    pulled("aaa", c => { c.version = "9.0.0"; c.author = "Someone else"; delete c.publisher; c.changes = { en: "n", fr: "n" }; });
+    pulled("aaa", c => { c.version = "9.0.0"; c.author = "Someone else"; delete c.publisher; ((c.extensions ??= {})["ai.altasystem.store"] ??= {}).changes = { en: "n", fr: "n" }; });
     expect(await listed()).toMatchObject({ version: "1.0.0", installed: "1.0.0" });
     expect((await listed()).update).toBeUndefined();
     expect((await api("/api/charts/template", { id: ID, values: {} })).body).toMatchObject({ from: "demo", chart: { version: "1.0.0" } });
-    pulled("demo", c => { c.version = "1.1.0"; c.changes = { en: "n", fr: "n" }; });
+    pulled("demo", c => { c.version = "1.1.0"; ((c.extensions ??= {})["ai.altasystem.store"] ??= {}).changes = { en: "n", fr: "n" }; });
     expect(await listed()).toMatchObject({ version: "1.1.0", installed: "1.0.0", update: "due" });
     // A version this machine cannot take is not announced: no automatic update would ever bring it.
-    pulled("demo", c => { c.version = "1.1.0"; c.changes = { en: "n", fr: "n" }; c.support = { platforms: [{ os: "linux" }] }; });
+    pulled("demo", c => { c.version = "1.1.0"; ((c.extensions ??= {})["ai.altasystem.store"] ??= {}).changes = { en: "n", fr: "n" }; c.platforms = ["linux"]; });
     const other = await listed();
     expect([other.version, other.installable.ok, other.update]).toEqual(["1.1.0", false, undefined]);
-    pulled("demo", c => { c.version = "1.1.0"; c.changes = { en: "n", fr: "n" }; });
+    pulled("demo", c => { c.version = "1.1.0"; ((c.extensions ??= {})["ai.altasystem.store"] ??= {}).changes = { en: "n", fr: "n" }; });
   });
 
   it("a newer version withdrawn is no update, and a rollback never brings a withdrawn one back", async () => {

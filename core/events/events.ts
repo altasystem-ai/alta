@@ -2,7 +2,7 @@
 // An event is a name of a closed catalog and a few plain facts: who, which run, how long. Never the words of a message,
 // the content of a file or a secret. The engine emits its own (a run started, an agent answered, a person is asked);
 // a program of the owner emits the ones it knows of (a recording came in, it was transcribed) and its own, under
-// `custom.`; a chart declares the ones its agents and programs say, under `chart.<chart id>.` (alta-chart-0.1 §9). A flow may start on an event (`on`, alta-flow-0.1 §3.1). Pure: no disk, no clock, no network.
+// `custom.`; a chart declares the ones its agents and programs say, under `chart.<chart id>.` (alta-chart-extensions-0.2 §9). A flow may start on an event (`on`, alta-flow-0.1 §3.1). Pure: no disk, no clock, no network.
 
 import { isSpaceId } from "../spaces/space-id";
 
@@ -120,7 +120,7 @@ export const isSayable = (name: unknown): name is string => isChartEvent(name) |
 export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person|knowledge|decision|thread|approval|automation|skill)\./.test(name);
 export const eventKeys = (name: string): string[] | null => (Object.hasOwn(EVENTS, name) ? [...EVENTS[name].needs, ...EVENTS[name].may] : null);
 
-/** What a chart says of one event it emits (alta-chart-0.1 §9, `events`). */
+/** What a chart says of one event it emits (alta-chart-extensions-0.2 §9, `events`). */
 export interface ChartEventDecl { name: string; title: { en: string; fr: string }; needs?: string[]; may?: string[] }
 /** The events the charts of a machine declare, by full name: what a `chart.` event is checked against. */
 export type DeclaredEvents = Record<string, Pick<EventKind, "needs" | "may"> & { title?: { en: string; fr: string }; chart?: string }>;

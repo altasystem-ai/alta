@@ -1,4 +1,4 @@
-// Executor service.restart { id } (docs/standards/alta-chart-0.1.md §9, §13): restarts a service an installed chart
+// Executor service.restart { id } (docs/standards/alta-chart-extensions-0.2.md §9, §13): restarts a service an installed chart
 // owns, found in the services registry (~/.local/state/alta/services/<id>.json, server/lib/charts.mjs). It is one of
 // the repairs a grant may run: it restarts what is there, never installs, never widens.
 //

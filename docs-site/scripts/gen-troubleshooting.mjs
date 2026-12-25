@@ -38,9 +38,9 @@ export function outputs(space = "world") {
       return alta(["check", k.dir], dir);
     };
     return Object.fromEntries(k.cases.map(c => {
-      const b = run(`${c.rule}-before`, apply(c.before, good)), a = run(`${c.rule}-after`, apply(c.after, good));
-      if (b.code !== 1 || !b.out.includes(`[${c.rule}]`) || a.code !== 0) throw new Error(`troubleshooting case ${c.rule} no longer holds:\n${b.out}\n${a.out}`);
-      return [c.rule, b.out.replace(/\n+$/, "")];
+      const b = run(`${c.id ?? c.rule}-before`, apply(c.before, good)), a = run(`${c.id ?? c.rule}-after`, apply(c.after, good));
+      if (b.code !== 1 || !b.out.includes(`[${c.rule}]`) || a.code !== 0) throw new Error(`troubleshooting case ${c.id ?? c.rule} no longer holds:\n${b.out}\n${a.out}`);
+      return [c.id ?? c.rule, b.out.replace(/\n+$/, "")];
     }));
   } finally { rmSync(base, { recursive: true, force: true }); }
 }
@@ -50,13 +50,13 @@ const GLOBAL = {
   en: {
     front: '---\ntitle: "Troubleshooting"\ntype: reference\noutline: [2, 2]\ndescription: "Find your symptom or your error message, and how to fix it: the most common mistakes in a chart, before and after."\n---\n',
     title: "Troubleshooting",
-    lead: "Two ways in. **By message**: search the rule printed in brackets, `[chart.kind]`; every rule has its section on the [errors page](/reference/errors), and the most common ones are below, before and after. **By symptom**: something does not happen and nothing tells you why. A problem with an app's own files is on that app's troubleshooting page.",
+    lead: "Two ways in. **By message**: search the rule printed in brackets, `[chart.core]`; every rule has its section on the [errors page](/reference/errors), and the most common ones are below, before and after. **By symptom**: something does not happen and nothing tells you why. A problem with an app's own files is on that app's troubleshooting page.",
     sym: "By symptom", msg: "By message: the most common",
-    msgLead: "Each case starts from the chart of `alta chart new my-agent`, breaks one thing, and shows what `alta lint my-agent` prints. Fix the **before** into the **after** and the check passes (the warning on `source` stays until you publish).",
+    msgLead: "Each case starts from the chart of `alta chart new my-agent`, breaks one thing, and shows what `alta lint my-agent` prints. Fix the **before** into the **after** and the check passes.",
     out: "Output", rule: "Rule", file: "chart.json",
     symptoms: `### \`alta: command not found\` {#command-not-found}
 
-\`alta\` is not on your path. Install it again, \`npm install --global @altasystem/cli\` ([Install the CLI](/start/install)), or run every command through npm from the repository folder: \`npm run alta -- lint my-agent\`.
+\`alta\` is not on your path. Run the last line of [Install the CLI](/start/install) again, or run every command through npm from the repository folder: \`npm run alta -- lint my-agent\`.
 
 ### My file is not checked {#skipped}
 
@@ -67,11 +67,11 @@ no content file found (a content file is a .json with a \`schema\` field, or a f
 0 checked, 0 errors, 0 warnings, 1 skipped (no schema)
 \`\`\`
 
-Write the schema as \`alta chart new\` does, for example \`"schema": "alta.chart/0.1"\`. The [standards](/reference/standards/) list the schema name of each file.
+Write the schema as \`alta chart new\` does, for example \`"schema": "alta.chart/0.2"\`. The [standards](/reference/standards/) list every schema name.
 
 ### \`alta template\` says the chart is not installable {#not-installable}
 
-\`alta template\` plans the install on a machine, read only, and says why a step cannot run there: a system its parts leave out, a runtime that lacks what it asks for, a need no provider of that machine can meet. Try another machine with \`--host\` or another runtime with \`--runtime\` ([alta template](/reference/cli/template)), or change the chart's \`support\` and \`needs\`.
+\`alta template\` plans the install on a machine, read only, and says why a step cannot run there: a system the chart leaves out, a runtime that lacks what it asks for, a need no provider of that machine can meet. Try another machine with \`--host\` or another runtime with \`--runtime\` ([alta template](/reference/cli/template)), or change the chart's \`platforms\` and \`needs\`.
 
 ### \`alta publish\` says the folder is not in a git repository {#publish-not-git}
 
@@ -83,20 +83,20 @@ not ready (dry run: nothing sent)
   1. Nothing was sent. Fix the problems above, then run \`alta publish\` again.
 \`\`\`
 
-Put the folder in a git repository with an https remote, commit, push, and run it again. See [Pin a commit and fill source](/recipes/pin-commit).
+Put the folder in a git repository with an https remote, commit, push, and run it again. See [Pin a commit](/recipes/pin-commit).
 `,
     end: "Still stuck? Every rule is on the [errors page](/reference/errors), and every recipe on [Recipes](/recipes/).",
   },
   fr: {
     front: '---\ntitle: "Dépannage"\ntype: reference\noutline: [2, 2]\ndescription: "Trouver un symptôme ou un message d\'erreur, et comment réparer : les erreurs les plus courantes dans un chart, avant et après."\n---\n',
     title: "Dépannage",
-    lead: "Deux entrées. **Par message** : chercher la règle affichée entre crochets, `[chart.kind]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi. Un problème avec les fichiers propres à une app est sur la page de dépannage de cette app.",
+    lead: "Deux entrées. **Par message** : chercher la règle affichée entre crochets, `[chart.core]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi. Un problème avec les fichiers propres à une app est sur la page de dépannage de cette app.",
     sym: "Par symptôme", msg: "Par message : les plus courants",
-    msgLead: "Chaque cas part du chart de `alta chart new my-agent`, casse une chose, et montre ce qu'affiche `alta lint my-agent`. Passer de **avant** à **après** et la vérification passe (l'avertissement sur `source` reste jusqu'à la publication).",
+    msgLead: "Chaque cas part du chart de `alta chart new my-agent`, casse une chose, et montre ce qu'affiche `alta lint my-agent`. Passer de **avant** à **après** et la vérification passe.",
     out: "Sortie", rule: "Règle", file: "chart.json",
     symptoms: `### \`alta: command not found\` {#command-not-found}
 
-\`alta\` n'est pas dans le chemin du terminal. L'installer à nouveau, \`npm install --global @altasystem/cli\` ([Installer la CLI](/fr/start/install)), ou lancer chaque commande par npm depuis le dossier du dépôt : \`npm run alta -- lint my-agent\`.
+\`alta\` n'est pas dans le chemin du terminal. Relancer la dernière ligne de [Installer la CLI](/fr/start/install), ou lancer chaque commande par npm depuis le dossier du dépôt : \`npm run alta -- lint my-agent\`.
 
 ### Mon fichier n'est pas vérifié {#skipped}
 
@@ -107,11 +107,11 @@ no content file found (a content file is a .json with a \`schema\` field, or a f
 0 checked, 0 errors, 0 warnings, 1 skipped (no schema)
 \`\`\`
 
-Écrire le schéma comme \`alta chart new\`, par exemple \`"schema": "alta.chart/0.1"\`. Les [standards](/fr/reference/standards/) donnent le nom de schéma de chaque fichier.
+Écrire le schéma comme \`alta chart new\`, par exemple \`"schema": "alta.chart/0.2"\`. Les [standards](/fr/reference/standards/) donnent chaque nom de schéma.
 
 ### \`alta template\` dit que le chart n'est pas installable {#not-installable}
 
-\`alta template\` planifie l'installation sur une machine, en lecture seule, et dit pourquoi une étape ne peut pas y tourner : un système que ses parties laissent de côté, un runtime à qui manque ce qu'il demande, un besoin qu'aucun fournisseur de cette machine ne remplit. Essayer une autre machine avec \`--host\` ou un autre runtime avec \`--runtime\` ([alta template](/fr/reference/cli/template)), ou changer le \`support\` et les \`needs\` du chart.
+\`alta template\` planifie l'installation sur une machine, en lecture seule, et dit pourquoi une étape ne peut pas y tourner : un système que le chart laisse de côté, un runtime à qui manque ce qu'il demande, un besoin qu'aucun fournisseur de cette machine ne remplit. Essayer une autre machine avec \`--host\` ou un autre runtime avec \`--runtime\` ([alta template](/fr/reference/cli/template)), ou changer le \`support\` et les \`needs\` du chart.
 
 ### \`alta publish\` dit que le dossier n'est pas dans un dépôt git {#publish-not-git}
 
@@ -123,7 +123,7 @@ not ready (dry run: nothing sent)
   1. Nothing was sent. Fix the problems above, then run \`alta publish\` again.
 \`\`\`
 
-Mettre le dossier dans un dépôt git avec un dépôt distant en https, faire un commit, pousser, et relancer. Voir [Épingler un commit et remplir source](/fr/recipes/pin-commit).
+Mettre le dossier dans un dépôt git avec un dépôt distant en https, faire un commit, pousser, et relancer. Voir [Épingler un commit](/fr/recipes/pin-commit).
 `,
     end: "Toujours bloqué ? Chaque règle est sur la [page des erreurs](/fr/reference/errors), et chaque recette dans [Recettes](/fr/recipes/).",
   },
@@ -227,9 +227,9 @@ function pages(space) {
     const t = L[lang];
     const parts = [t.front, `# ${t.title}\n`, `${t.lead}\n`, `## ${t.sym}\n`, t.symptoms, `## ${t.msg} {#by-message}\n`, `${t.msgLead}\n`];
     for (const c of SKELETONS[space].cases) {
-      parts.push(`### ${c.title[lang]} {#${anchor(c.rule)}}\n`, `${t.rule} <ErrorRef id="${c.rule}" />. ${c.say[lang]}\n`,
+      parts.push(`### ${c.title[lang]} {#${anchor(c.id ? `${c.rule}-${c.id}` : c.rule)}}\n`, `${t.rule} <ErrorRef id="${c.rule}" />. ${c.say[lang]}\n`,
         "<BeforeAfter>\n<template #before>\n", `\`\`\`json [${t.file}]`, c.b, "```\n", "</template>\n<template #after>\n", `\`\`\`json [${t.file}]`, c.a, "```\n", "</template>\n</BeforeAfter>\n",
-        `\`\`\`text [${t.out}]`, outs[c.rule], "```\n");
+        `\`\`\`text [${t.out}]`, outs[c.id ?? c.rule], "```\n");
     }
     parts.push(`${t.end}\n`);
     files[`${lang === "fr" ? "fr/" : ""}troubleshooting.md`] = parts.join("\n");

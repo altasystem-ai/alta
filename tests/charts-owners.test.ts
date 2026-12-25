@@ -1,33 +1,32 @@
-// One owner per object (docs/standards/alta-chart-0.1.md, "One owner per object"; core/charts/owners.ts): an agent, an
+// One owner per object (docs/standards/alta-chart-extensions-0.2.md, "One owner per object"; core/charts/owners.ts): an agent, an
 // automation or an MCP server belongs to one installed chart. A second chart that declares it is refused at plan time
 // (`alta install`, the template and install routes), naming the owner and what to rename; a removal never undoes what
 // another installed chart declares too. And the scaffold names the agent after the chart, so two charts made with
 // `alta chart new --kind agent` do not collide.
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync, existsSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { conflictDetail, ownedBy, ownerConflicts, sharedWith } from "../core/charts/owners";
 import { installPlan } from "../core/charts/plan";
+import { fromShort } from "../core/charts/short";
 import { chartScaffold } from "../packages/sdk/src/chart-scaffold";
 import { validate } from "../packages/sdk/src/kinds";
+import { readChart } from "../packages/sdk/src/node";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/main";
 
 const ROOT = join(import.meta.dirname, "..");
-const scaffold = (id: string) => JSON.parse(chartScaffold(id, "agent").find(f => f.path === "chart.json")!.content);
+const written = (id: string) => JSON.parse(chartScaffold(id, "agent").find(f => f.path === "chart.json")!.content);
+const scaffold = (id: string) => fromShort(written(id)) as any;
 
-/** A chart written by an older `alta chart new --kind agent`: its agent is `helper`, whatever the chart. */
+/** A chart whose agent has a name of its own. */
 function withAgent(dir: string, agent: string) {
   const f = join(dir, "chart.json"), c = JSON.parse(readFileSync(f, "utf8"));
-  const was = c.agents[0].id;
-  c.agents[0].id = agent;
-  c.parts[0].args.agent = agent;
-  c.parts[0].proof = c.proofs.ready = [{ type: "agent", id: agent }];
-  c.proofs.alive[0].check = { type: "agent", id: agent };
+  c.agents = { [agent]: c.agent };
+  delete c.agent;
   writeFileSync(f, JSON.stringify(c, null, 2) + "\n");
-  renameSync(join(dir, "agents", was), join(dir, "agents", agent));
 }
 
 describe("the scaffold", () => {
@@ -36,23 +35,23 @@ describe("the scaffold", () => {
     expect(c.agents.map((a: { id: string }) => a.id)).toEqual(["evening-note"]);
     expect(c.parts[0].args).toEqual({ agent: "evening-note" });
     expect(c.proofs.ready).toEqual([{ type: "agent", id: "evening-note" }]);
-    expect(chartScaffold("evening-note", "agent").map(f => f.path)).toEqual(expect.arrayContaining(["agents/evening-note/SOUL.md", "agents/evening-note/AGENTS.md"]));
-    expect(scaffold("main").agents[0].id).toBe("main-agent");   // main is the runtime's own agent
+    expect(chartScaffold("evening-note", "agent").map(f => f.path)).toContain("AGENTS.md");
+    expect(() => chartScaffold("main", "agent")).toThrow(/main is the machine's own agent/);
     expect(ownerConflicts(scaffold("evening-note"), [scaffold("morning-brief")])).toEqual([]);
   });
 });
 
 describe("the engine's scaffold of an owner's own agent (engine/lib/alta_agent_repo.py)", () => {
-  it("passes alta lint: only its source, not pushed yet, is a warning", () => {
+  it("passes alta lint", () => {
     const repo = join(mkdtempSync(join(tmpdir(), "alta-own-agent-")), "acme-health");
     mkdirSync(repo);
     const made = spawnSync("python3", ["-I", join(ROOT, "engine/lib/alta_agent_repo.py"), "scaffold", repo, "medicine", "Medicine"], { encoding: "utf8" });
     expect(made.status, made.stderr).toBe(0);
     const files = Object.fromEntries((readdirSync(repo, { recursive: true, withFileTypes: true })).filter(e => e.isFile())
       .map(e => { const p = join(e.parentPath, e.name); return [relative(repo, p), { size: statSync(p).size, text: readFileSync(p, "utf8") }]; }));
-    const r = validate(JSON.parse(readFileSync(join(repo, "chart.json"), "utf8")), { chartFiles: files, chartFolder: "acme-health" });
+    const r = validate(readChart(repo), { chartFiles: files, chartFolder: "acme-health" });
     expect(r.problems.map(p => p.message)).toEqual([]);
-    expect(r.warnings.map(p => p.rule)).toEqual(["chart.source-placeholder"]);
+    expect(r.warnings.map(p => p.rule)).toEqual([]);
   });
 });
 
@@ -64,7 +63,7 @@ describe("owners (core/charts/owners.ts)", () => {
     expect(ownerConflicts(b, [a])).toEqual([{ kind: "agent", id: "morning-brief", owner: "morning-brief" }, { kind: "automation", id: "brief.daily", owner: "morning-brief" }]);
     expect(ownerConflicts(a, [a])).toEqual([]);   // never itself
     expect(sharedWith(b, [a])).toEqual({ "agent:morning-brief": "morning-brief", "automation:brief.daily": "morning-brief" });
-    expect(conflictDetail("evening-note", ownerConflicts(b, [a]))).toMatch(/^the agent morning-brief is owned by the chart morning-brief, installed here; .*in evening-note, rename the agent: its folder agents\/morning-brief\/ and its "id" in "agents"/);
+    expect(conflictDetail("evening-note", ownerConflicts(b, [a]))).toMatch(/^the agent morning-brief is owned by the chart morning-brief, installed here; .*in evening-note, rename the agent: its name in "agents"/);
   });
   it("a flow: two charts with a flow of the same id never meet in one place, and the refusal says what to rename", () => {
     const one = { ...scaffold("morning-brief"), flows: ["flows/week"] }, two = { ...scaffold("evening-note"), flows: ["flows/week", "flows/evening-post"] };
@@ -76,7 +75,7 @@ describe("owners (core/charts/owners.ts)", () => {
     const dir = join(ROOT, "modules"), seen: Record<string, string> = {}, twice: string[] = [];
     for (const id of readdirSync(dir)) {
       if (!existsSync(join(dir, id, "chart.json"))) continue;
-      for (const o of ownedBy(JSON.parse(readFileSync(join(dir, id, "chart.json"), "utf8")))) {
+      for (const o of ownedBy(readChart(join(dir, id)) as never)) {
         const k = `${o.kind}:${o.id}`;
         if (seen[k]) twice.push(`${k}: ${seen[k]}, ${id}`); else seen[k] = id;
       }
@@ -124,7 +123,7 @@ describe("two charts, one agent, through the server", () => {
   it("alta chart new says how to go on: lint the folder, then install it", async () => {
     const r = await alta("chart", "new", "morning-brief", "--kind", "agent");
     expect(r.code, r.err).toBe(0);
-    expect(r.out).toMatch(/agents\/morning-brief\/SOUL\.md/);
+    expect(r.out).toMatch(/morning-brief\/AGENTS\.md/);
     expect(r.out).toMatch(/next: edit the texts, then `alta lint \.\/morning-brief`, then `alta install \.\/morning-brief`/);
     withAgent(join(work, "morning-brief"), "helper");
   });
@@ -142,7 +141,7 @@ describe("two charts, one agent, through the server", () => {
     for (const yes of [[], ["--yes"]]) {
       const r = await alta("install", "./evening-note", "--server", base, ...yes);
       expect(r.code, r.out + r.err).toBe(1);
-      expect(r.err).toMatch(/evening-note: the agent helper is owned by the chart morning-brief, installed here; a chart never shares it: in evening-note, rename the agent: its folder agents\/helper\/ and its "id" in "agents"/);
+      expect(r.err).toMatch(/evening-note: the agent helper is owned by the chart morning-brief, installed here; a chart never shares it: in evening-note, rename the agent: its name in "agents"/);
       expect(r.out).not.toMatch(/already there|recorded/);
     }
     expect(existsSync(join(state, "evening-note"))).toBe(false);
@@ -178,8 +177,8 @@ describe("two charts, one agent, through the server", () => {
     const un = await alta("uninstall", "./evening-note", "--server", base, "--yes");
     expect(un.code, un.out + un.err).toBe(0);
     expect(un.out).toMatch(/release evening-note: uninstalled, its record archived/);
-    expect(calls(home).slice(before).filter(c => c.argv.includes("helper"))).toEqual([]);
+    expect(calls(home).slice(before).filter(c => c.argv.includes("helper") && !c.argv.includes("list"))).toEqual([]);
     // morning-brief's own removal still puts its agent away.
-    expect((await alta("uninstall", "morning-brief", "--server", base)).out).toMatch(/agent +agent\.archive \{"agent":"helper","chart":"morning-brief"\}/);
+    expect((await alta("uninstall", "morning-brief", "--server", base)).out).toMatch(/agent-helper +agent\.archive \{"agent":"helper","chart":"morning-brief"\}/);
   }, 60000);
 });

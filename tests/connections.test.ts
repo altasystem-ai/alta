@@ -2,7 +2,6 @@
 // provider of the table, how a space uses a channel (`channels`, rule spaces.channels), what a catalog row says a chart
 // uses (`uses`), the document's `connections` and `setup` (rules system.connection, system.setup) and the server's
 // rows, built from the releases, the spaces and the catalog.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkChart } from "../core/charts/chart";
@@ -13,9 +12,10 @@ import { connectionRows, setupState, todoConnection, type ConnRelease } from "..
 import { checkSystem, systemProblems } from "../core/system/document";
 import { ruleInfo } from "../packages/sdk/src/rules";
 import { validate } from "../packages/sdk/src/index";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const rules = (c: unknown) => connectsProblems(c as never).map(p => p.rule + " " + p.field);
 
 describe("a connector chart (connects)", () => {

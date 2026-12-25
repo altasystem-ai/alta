@@ -71,7 +71,7 @@ describe("verbs", () => {
     expect(q.code, q.err).toBe(EXIT.ok);
     expect(q.out).toMatch(/^morning-brief 0\.4\.1 \(agent\) on local: installable/);
     // The mind bound to Claude is then bound into the runtime (generated), before the chart's own parts.
-    expect(q.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind \{"kind":"mind","provider":"claude"\}.*\n {2}agent +agent\.create \{"agent":"brief","chart":"morning-brief"\} +undo: agent\.archive/);
+    expect(q.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind \{"kind":"mind","provider":"claude"\}.*\n {2}agent-brief +agent\.create \{"agent":"brief","chart":"morning-brief"\} +undo: agent\.archive/);
     expect(q.out).not.toMatch(/quest|achievement/);
     // The plain plan says what the consent step says: the risk level with its reasons, then the network lines.
     expect(q.out).toMatch(/\nrisk:\n {2}Risk: (low|medium|high)\./);
@@ -100,7 +100,7 @@ describe("verbs", () => {
     const local = JSON.parse((await alta(["template", mb, "--json"])).out);
     expect(c.out.trim()).toBe(`What this asks for\n\n${local.consent.text.en}`);
     expect((await alta(["world", "template", mb, "--consent"])).code).toBe(EXIT.usage);
-    expect(j.repairs).toContainEqual({ id: "rerun", kind: "automation.rerun", class: "money", alone: false, asked: "money", title: { en: "Run morning-brief again", fr: "Refaire tourner morning-brief" } });
+    expect(j.repairs).toContainEqual({ id: "again-morning-brief", kind: "automation.rerun", class: "money", alone: false, asked: "money", title: { en: "Run morning-brief again", fr: "Refaire tourner morning-brief" } });
     const vd = tmp();
     writeFileSync(join(vd, "os.json"), JSON.stringify({ name: "Nova", slug: "nova", "display-name": "Nova", language: "English", timezone: "Europe/Paris" }));
     const os = await alta(["template", join(ROOT, "engine"), "--values", join(vd, "os.json")]);
@@ -122,7 +122,7 @@ describe("verbs", () => {
     try {
       // alta status reads the machine's server (tests/cli-status.test.ts); --history reads the records here.
       expect((await alta(["status", "--history", "morning-brief"])).err).toMatch(/no release of morning-brief on this machine/);
-      expect((await alta(["repo", "list"])).out).toMatch(/ALTA_CHARTS +6 charts/);
+      expect((await alta(["repo", "list"])).out).toMatch(/ALTA_CHARTS +8 charts/);
       expect((await alta(["repo", "search", "video"])).out).toMatch(/teaser-editor +0\.2\.0 +agent/);
       expect((await alta(["repo", "add", "x"])).code).toBe(EXIT.usage); // a name and an address (tests/cli-repos.test.ts)
     } finally {
@@ -236,9 +236,12 @@ describe("every invalid example says which field and which rule", () => {
     const d = tmp();
     await alta(["chart", "new", join(d, "it")]);
     expect((await alta(["check", join(d, "it")])).code).toBe(0);
+    const file = join(d, "it", "chart.json");
+    writeFileSync(file, readFileSync(file, "utf8").replace('"license": "MIT"', '"license": "My own terms"'));
+    expect((await alta(["check", join(d, "it")])).code).toBe(0);
     const strict = await alta(["check", join(d, "it"), "--strict"]);
     expect(strict.code).toBe(EXIT.problems);
-    expect(strict.out).toMatch(/chart\.source-placeholder/);
+    expect(strict.out).toMatch(/chart\.license-spdx/);
   });
 });
 
@@ -332,7 +335,7 @@ describe("alta publish (dry run)", () => {
     if (cmd === "ls-files") return { code: 0, out: readTree(cwd).map(f => f.path).join("\0") };
     return { code: 1, out: "" };
   };
-  it("prints the source block of a clean, pushed repository, with only read-only git and no connection", async () => {
+  it("prints the pointer of a clean, pushed repository, with only read-only git and no connection", async () => {
     const d = tmp();
     await alta(["chart", "new", join(d, "repo", "pack")]);
     const calls: string[][] = [];
@@ -465,9 +468,9 @@ describe("alta.game/0.3 for authors", () => {
       expect(c.docs, c.verb).toMatch(c.space === "world" ? /^https:\/\/docs\.altasystem\.ai\/world\/reference\/cli\/world-/ : /^https:\/\/docs\.altasystem\.ai\/reference\/(cli|mcp)\//);
     }
     expect(h.standards).toContainEqual({ kind: "quests", schemas: ["alta.quests/0.2", "alta.quests/0.3"], current: "alta.quests/0.3", space: "world" });
-    expect(h.standards).toContainEqual({ kind: "chart", schemas: ["alta.chart/0.1"], current: "alta.chart/0.1" });
+    expect(h.standards).toContainEqual({ kind: "chart", schemas: ["alta.chart/0.2"], current: "alta.chart/0.2" });
     expect(h.reserved).toEqual([]);
-    expect((await alta(["help"])).out).toContain("alta.chart/0.1");
+    expect((await alta(["help"])).out).toContain("alta.chart/0.2");
   });
 
   it("alta help <command>, alta <command> --help and -h: its arguments, options and examples, exit 0, nothing run", async () => {

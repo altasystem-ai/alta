@@ -221,7 +221,7 @@ An agent that allows a knowledge tool needs the declaration: the consent shows w
 A space block that a chart reads and no chart of the space declares is a line of its consent ("Reads the block offer,
 which no chart of this space fills yet.") and a warning at install, not a refusal: the owner may write it.
 
-**Widening.** A new block, a new read or a new kind is a widening (alta-chart-0.1 §8, `knowledgeWidenings`): the
+**Widening.** A new block, a new read or a new kind is a widening (alta-chart-extensions-0.2 §8, `knowledgeWidenings`): the
 consent again; so is a knowledge tool newly allowed (a `tool` widening). Another `max` is not; a narrower one holds
 for the next text: a longer one already in the profile stays.
 
@@ -277,7 +277,7 @@ machine. A file of the owner is searched by its title and note, not the text ins
 
 **Search, with embeddings (optional, per space).** The owner may turn on search by meaning for one space, with the
 executor `knowledge.meaning { space, state: "on", provider }` (a plan card, the owner's agreement, the capability
-`install`; `state: "off"` turns it off). `provider` is one of the embeddings providers of alta-chart-0.1 §4a: `ollama`
+`install`; `state: "off"` turns it off). `provider` is one of the embeddings providers of alta-chart-extensions-0.2 §4a: `ollama`
 (on the machine, `qwen3-embedding:0.6b`, nothing leaves it), `openai` or `voyage` (online, with the key the memory's
 embeddings already use; the memory's own model of that provider, else `text-embedding-3-small` or `voyage-4`). The
 card of a cloud provider says that the texts of the space's documents, and the words of each search, are sent to it.
@@ -346,7 +346,7 @@ until it answers, and the key is never replaced. A
 `confirmed` whose seal does not hold is read as `proposed` (reason `SealInvalid`), and the machine's document says so.
 The seal stops a file edited by hand or by a program; it is not a boundary against a program that runs as the owner
 with the key's access, which no agent of a community chart can be (`exec.mode` is `deny` outside origin `alta`,
-alta-chart-0.1 §8).
+alta-chart-extensions-0.2 §8).
 
 ## 7. A flow or a step requires a block
 

@@ -22,7 +22,7 @@ You package a quest pack as an Agent Chart, ready for the marketplace: what it i
 
 <Step title="Create the chart" id="create">
 
-`alta world new content-chart` writes a chart folder that holds a quest pack, ready to check. Its `source` holds placeholders until you publish it from your repository.
+`alta world new content-chart` writes a chart folder that holds a quest pack, ready to check.
 
 <template #code>
 
@@ -40,16 +40,16 @@ next: edit the texts, then `alta lint my-chart`, then `alta world dev my-chart`
 
 <Step title="Say what it is" id="card">
 
-The card is what the marketplace and the game show: `id` (lower case, the folder's name), `version`, `kind` (`agent`, `team`, `module`, `skill`, `content`: a quest pack is `content`), a `title` and a `summary` in each language, and `why`, the reason a player would want it. Then `author`, `license` and `price`: `free` or `paid`. The amount is never in the chart; the catalog holds it.
+The card is what the marketplace and the game show: `name` (lower case, the folder's name), `version`, `displayName` and `description` in each language, `author` and `license`. A quest pack has no agent, so the engine's extension says its `kind`: `content`. The store's extension holds `why`, the reason a player would want it, and `price`: `free` or `paid`. The amount is never in the chart; the catalog holds it.
 
 <template #code>
 
-<!-- example: examples/chart-data/evening-pack/chart.json#/summary -->
+<!-- example: examples/chart-data/evening-pack/chart.json#/description -->
 ```json [my-chart/chart.json]
 (drawn from the example)
 ```
 
-<!-- example: examples/chart-data/evening-pack/chart.json#/why -->
+<!-- example: examples/chart-data/evening-pack/chart.json#/extensions/ai.altasystem.store/why -->
 ```json [my-chart/chart.json]
 (drawn from the example)
 ```
@@ -59,11 +59,11 @@ The card is what the marketplace and the game show: `id` (lower case, the folder
 
 <Step title="Declare the systems" id="support">
 
-`support` is required: the systems the chart works on, and whether it works in a hosted world (`hosted`: `ok`, `limited` with a note for Linux, or `no`). The game shows it before the player agrees, and a player on another system is told plainly.
+`platforms` lists the systems the chart works on: `macos`, `linux`, `windows`. To say more (a minimum version, a note, or whether it works in a hosted world), the engine's extension takes `support` instead. The game shows it before the player agrees, and a player on another system is told plainly.
 
 <template #code>
 
-<!-- example: examples/chart-data/evening-pack/chart.json#/support -->
+<!-- example: examples/chart-data/evening-pack/chart.json#/extensions/ai.altasystem.engine/support -->
 ```json [my-chart/chart.json]
 (drawn from the example)
 ```
@@ -87,7 +87,7 @@ The card is what the marketplace and the game show: `id` (lower case, the folder
 
 <Step title="Say how it arrives, and the proof" id="install">
 
-A content chart runs nothing on the machine: no `package` to download, no capability, and `parts` stays empty. The game reads its World extension, so it asks for no permission. `spawn`, in the same extension, is the thing that appears on the map.
+A content chart runs nothing on the machine: no agent, no program to download, no step. The game reads its World extension, so it asks for no permission. `spawn`, in the same extension, is the thing that appears on the map.
 
 <template #code>
 
@@ -101,7 +101,7 @@ A content chart runs nothing on the machine: no `package` to download, no capabi
 
 <Step title="Check it" id="verify">
 
-`alta lint` checks the card, the systems, the parts against the closed list and the quests against the game. The warning stays until you publish: [Publish a chart](https://docs.altasystem.ai/marketplace/publish) fills the source.
+`alta lint` checks the card, the systems, the steps against the closed list and the quests against the game. To share it, see [Publish a chart](https://docs.altasystem.ai/marketplace/publish).
 
 <template #code>
 
@@ -111,10 +111,7 @@ alta lint my-chart
 
 ```text [Output]
 ok   my-chart (chart)
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-1 checked, 0 errors, 1 warning
+1 checked, 0 errors, 0 warnings
 ```
 
 </template>

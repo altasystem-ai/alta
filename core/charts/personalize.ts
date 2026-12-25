@@ -1,4 +1,4 @@
-// The personalisation of a chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056). An install asks what
+// The personalisation of a chart (`personalize`, docs/standards/alta-chart-extensions-0.2.md §9a, RFC 0056). An install asks what
 // must be fixed before anything runs (needs, values). What the owner wants from the chart is settled after it, in a
 // conversation: an agent asks and writes a draft, which Alta checks (`alta-output save`) before it keeps it in one file, the
 // chart's preferences, which the chart's automations read each time they run. Pure: the rules, where the file is, and the words given to the agent.

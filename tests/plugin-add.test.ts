@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { gitAddress } from "../server/lib/plugin-add.mjs";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const EXAMPLE = join(import.meta.dirname, "../examples/chart-agent/people-notes/plugins/people");
 const top = mkdtempSync(join(tmpdir(), "alta-add-"));
@@ -54,13 +55,13 @@ describe("a plugin installed alone", () => {
   it("goes beside one with the same names", async () => {
     const r = await post("/api/charts/plugin", { source: plugin("team"), write: true });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
-    expect(JSON.parse(readFileSync(join(kept("team"), "chart.json"), "utf8")).plugins.plugin.names).toEqual({ skills: { "note-a-person": "team-note-a-person" }, servers: { memory: "team-memory" } });
+    expect(chartAt(join(kept("team"), "chart.json")).plugins.plugin.names).toEqual({ skills: { "note-a-person": "team-note-a-person" }, servers: { memory: "team-memory" } });
     const i = await post("/api/charts/install", { id: "team", values: {} });
     expect(i.status, JSON.stringify(i.body)).toBe(200);
   });
   it("goes to the agent chosen, which stays while it has it", async () => {
     // An agent of the machine: a chart with one, installed.
-    const agent = JSON.parse(readFileSync(join(import.meta.dirname, "../examples/chart-agent/people-notes/chart.json"), "utf8")).agents[0].id as string;
+    const agent = Object.keys(JSON.parse(readFileSync(join(import.meta.dirname, "../examples/chart-agent/people-notes/chart.json"), "utf8")).agents)[0];
     cpSync(join(import.meta.dirname, "../examples/chart-agent/people-notes"), kept("people-notes"), { recursive: true });
     const file = join(kept("people-notes"), "chart.json"), desk = JSON.parse(readFileSync(file, "utf8"));
     for (const p of Object.values(desk.plugins) as any[]) p.names = { skills: { "note-a-person": "desk-note" }, servers: { memory: "desk-memory" } };
@@ -99,9 +100,8 @@ describe("a plugin installed alone", () => {
       cpSync(join(import.meta.dirname, "../examples/chart-agent/people-notes"), kept(id), { recursive: true });
       cpSync(join(kept(id), "agents/notes"), join(kept(id), "agents", id), { recursive: true });
       rmSync(join(kept(id), "agents/notes"), { recursive: true });
-      const c = JSON.parse(readFileSync(join(kept(id), "chart.json"), "utf8").replaceAll('"id": "notes"', `"id": "${id}"`).replaceAll('"agent": "notes"', `"agent": "${id}"`));
-      c.plugins.people.share = "space";
-      writeFileSync(join(kept(id), "chart.json"), JSON.stringify({ ...c, id, space: { scope: "space" } }));
+      const c = JSON.parse(readFileSync(join(kept(id), "chart.json"), "utf8")), engine = c.extensions["ai.altasystem.engine"], agent = { ...c.agents.notes, instructions: `agents/${id}/SOUL.md` };
+      writeFileSync(join(kept(id), "chart.json"), JSON.stringify({ ...c, name: id, agents: { [id]: agent }, extensions: { ...c.extensions, "ai.altasystem.engine": { ...engine, plugins: { people: { share: "space" } }, space: { scope: "space" } } } }));
       const i = await post("/api/charts/install", { id, space: "studio", values: {} });
       expect(i.status, JSON.stringify(i.body)).toBe(200);
     }

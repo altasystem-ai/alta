@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { installPlan } from "../core/charts/plan";
 import { ROOT } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-workflow-remove-"));
 process.env.ALTA_USER_HOME = HOME;
@@ -33,7 +34,7 @@ modules:
     kind: owner
 `;
 const bin = join(HOME, ".local/bin");
-const briefing = JSON.parse(readFileSync(join(ROOT, "modules/briefing/chart.json"), "utf8"));
+const briefing = chartAt(join(ROOT, "modules/briefing/chart.json"));
 
 describe("workflow.remove", () => {
   it("is the step that undoes a workflow.install part", () => {
@@ -61,7 +62,7 @@ describe("workflow.remove", () => {
     expect(ex.validate({ id: "briefing" })).toEqual([]);
     expect(ex.validate({ id: "nope" }).length).toBeGreaterThan(0);
     const probe = await ex.probe({ id: "briefing" });
-    expect(probe).toEqual({ links: ["ai-news.py", "sunrise.py", "title"], skills: ["morning-briefing", "bedtime-briefing"], manifest: true, services: [] });
+    expect(probe).toEqual({ links: ["ai-news.py", "sunrise.py", "title"], skills: ["bedtime-briefing", "morning-briefing"], manifest: true, services: [] });
     const card = ex.plan({ id: "briefing" }, probe);
     expect(card.title).toEqual({ en: "Uninstall: Briefs", fr: "Désinstaller : Briefs" });
     expect(card.body.en).toContain("3 command(s) of ~/.local/bin (ai-news.py, sunrise.py, title)");

@@ -136,10 +136,10 @@ describe("the file-type gate: error", () => {
 });
 
 describe("hosts a chart declares", () => {
-  it("takes the services' hosts (with one leading wildcard), the homepage, the publisher's address and the source", () => {
-    const hosts = declaredHosts({ homepage: "https://notes.example.net/x", publisher: { url: "https://pub.example.com" }, source: { git: "https://github.com/a/b" },
-      external: { services: [{ hosts: ["api.anthropic.com", "*.googleapis.com"] }] } });
-    expect(hosts).toEqual(["api.anthropic.com", "*.googleapis.com", "notes.example.net", "pub.example.com", "github.com"]);
+  it("takes the services' hosts (with one leading wildcard), the homepage, the author's address", () => {
+    const hosts = declaredHosts({ homepage: "https://notes.example.net/x", author: { name: "Someone", url: "https://pub.example.com" },
+      extensions: { "ai.altasystem.engine": { external: { services: [{ hosts: ["api.anthropic.com", "*.googleapis.com"] }] } } } });
+    expect(hosts).toEqual(["api.anthropic.com", "*.googleapis.com", "notes.example.net", "pub.example.com"]);
     expect(hostCovered("www.googleapis.com", hosts)).toBe(true);
     expect(hostCovered("googleapis.com", hosts)).toBe(false);
     expect(hostCovered("evil-googleapis.com", hosts)).toBe(false);

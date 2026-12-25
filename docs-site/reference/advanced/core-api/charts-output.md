@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/output.ts"><code>core/charts/output.ts</code></a> · <code>npm run docs:gen</code></p>
 
-What a chart makes (`output`, docs/standards/alta-chart-0.1.md §9b, RFC 0057): named sections, each of a block type of Alta's, the limits of the page, and the editions made of them. The owner's choices within it are in the chart's preferences (§9a). A model fills the blocks with data; the engine's command `alta-output` (engine/lib/alta_output.py) checks, lays out, counts the pages and cuts. Pure: the declaration's types and rules.
+What a chart makes (`output`, docs/standards/alta-chart-extensions-0.2.md §9b, RFC 0057): named sections, each of a block type of Alta's, the limits of the page, and the editions made of them. The owner's choices within it are in the chart's preferences (§9a). A model fills the blocks with data; the engine's command `alta-output` (engine/lib/alta_output.py) checks, lays out, counts the pages and cuts. Pure: the declaration's types and rules.
 
 **Standards that cite this file**: No standard page cites this file yet.
 

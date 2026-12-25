@@ -1,131 +1,74 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "name-dash",
+  "schema": "alta.chart/0.2",
+  "name": "name-dash",
   "version": "0.1.0",
-  "kind": "agent",
-  "title": {
+  "displayName": {
     "en": "Social posts",
     "fr": "Publications sociales"
   },
-  "summary": {
+  "description": {
     "en": "Writes the posts of the week and prepares them.",
     "fr": "Écrit les publications de la semaine et les prépare."
   },
-  "author": "Example",
+  "author": {
+    "name": "Example"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "source": {
-    "git": "https://git.example.org/someone/social-posts",
-    "commit": "2123456789abcdef0123456789abcdef01234567",
-    "sha256": "2123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-  },
-  "locality": "cloud",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ],
-    "hosted": "ok"
-  },
-  "capabilities": [
-    "install"
-  ],
-  "space": {
-    "roles": {
-      "marketing": "posts--writer"
-    },
-    "requires": [
-      "lead"
-    ],
-    "uses": [
-      "mcp:posts"
-    ]
-  },
-  "needs": {
-    "mind": {},
-    "browser": {
-      "why": {
-        "en": "To prepare the posts on the site where they are published.",
-        "fr": "Pour préparer les publications sur le site où elles paraissent."
-      },
-      "sites": [
-        "www.instagram.com"
-      ]
-    }
-  },
-  "values": {
-    "style": {
-      "kind": "text",
-      "label": {
-        "en": "Style of the posts",
-        "fr": "Style des publications"
-      },
-      "max": 80
-    }
-  },
-  "agents": [
-    {
-      "id": "posts--writer",
-      "name": {
+  "agents": {
+    "posts--writer": {
+      "instructions": "agents/posts--writer/SOUL.md",
+      "displayName": {
         "en": "Posts writer",
         "fr": "Rédaction des publications"
       },
-      "files": [
-        "SOUL.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
-            "web.browse",
-            "mcp.posts.list_posts"
-          ],
-          "deny": [
-            "shell.run",
-            "secrets.use"
-          ]
-        }
-      }
-    }
-  ],
-  "parts": [
-    {
-      "id": "writer",
-      "do": "agent.create",
-      "args": {
-        "agent": "posts--writer"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "posts--writer"
-        }
+      "tools": [
+        "fs.write",
+        "web.browse",
+        "mcp.posts.list_posts"
       ]
     }
+  },
+  "questions": {
+    "style": {
+      "ask": {
+        "en": "Style of the posts",
+        "fr": "Style des publications"
+      },
+      "type": "text"
+    }
+  },
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "proofs": {
-    "installed": [
-      {
-        "type": "agent",
-        "id": "posts--writer"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "space": {
+        "roles": {
+          "marketing": "posts--writer"
+        },
+        "requires": [
+          "lead"
+        ],
+        "uses": [
+          "mcp:posts"
+        ]
+      },
+      "needs": {
+        "browser": {
+          "why": {
+            "en": "To prepare the posts on the site where they are published.",
+            "fr": "Pour préparer les publications sur le site où elles paraissent."
+          },
+          "sites": [
+            "www.instagram.com"
+          ]
+        }
+      },
+      "values": {
+        "style": {
+          "max": 80
+        }
       }
-    ],
-    "ready": [
-      {
-        "type": "agent",
-        "id": "posts--writer"
-      }
-    ]
+    }
   }
 }

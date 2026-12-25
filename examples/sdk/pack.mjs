@@ -2,7 +2,7 @@
 import { pack, treeDigest } from "@altasystem/sdk";
 
 const files = [
-  { path: "chart.json", bytes: new TextEncoder().encode('{ "schema": "alta.chart/0.1" }\n') },
+  { path: "chart.json", bytes: new TextEncoder().encode('{ "schema": "alta.chart/0.2" }\n') },
   { path: "README.md", bytes: new TextEncoder().encode("# My chart\n") },
 ];
 

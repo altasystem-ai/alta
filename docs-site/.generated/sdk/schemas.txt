@@ -1,3 +1,3 @@
 alta.chart.schema.json
 true
-[ 'parts: must be array' ]
+[ 'parts: not allowed' ]

@@ -2,6 +2,8 @@
 // why it cannot be added yet, from the catalog's own fields), the client of the setup for one space (the space named in
 // every request about an instance; a channel group sent once its need is bound), the requires read on the served
 // quests, the demo's catalog of the example space; and the machine's document's `talk` of a space (alta-system-1 §3a).
+import { join } from "node:path";
+import { chartAt } from "./helpers/charts";
 import { describe, expect, it } from "vitest";
 import {
   AltaError, addRows, instanceKey, questSpace, requiresInSpace, spaceCatalogSourceOver, spaceClient, spaceTalk, whyNot, createAltaClient,
@@ -143,7 +145,7 @@ describe("the catalog of a space", () => {
   });
   it("the demo's: the example space's instances installed, the roles, the machine's charts apart; 404 for another space", () => {
     const rows = addRows(spaceCatalogOf("bakery"), "bakery");
-    expect(rows.find(r => r.id === "team-lead")).toMatchObject({ role: "lead", not: { why: "installed", version: "0.3.0" }, onMain: false });
+    expect(rows.find(r => r.id === "team-lead")).toMatchObject({ role: "lead", not: { why: "installed", version: chartAt(join(import.meta.dirname, "../modules/team-lead/chart.json")).version }, onMain: false });
     expect(addRows(spaceCatalogOf("default"), "default").find(r => r.id === "team-lead")).toMatchObject({ role: "lead", onMain: true });
     expect(rows.find(r => r.id === "marketing-machine")).toMatchObject({ role: "member", not: { why: "installed" } });
     expect(rows.some(r => r.id === "alta-os")).toBe(false);

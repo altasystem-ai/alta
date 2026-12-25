@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The guard loop of Agent Charts (docs/standards/alta-chart-0.1.md §13), every 5 minutes, no LLM: alta-guard runs one
+<!-- The guard loop of Agent Charts (docs/standards/alta-chart-extensions-0.2.md §13), every 5 minutes, no LLM: alta-guard runs one
      round of the game server's guard (server.mjs in its guard-once mode). It reads the alive proofs of the
      installed charts and runs only an allowed repair (under the policy auto, the default: a repair of the class safe;
      under ask: one the owner granted in ~/.config/alta/grants.json), and only when system.toml says allow_repair = true

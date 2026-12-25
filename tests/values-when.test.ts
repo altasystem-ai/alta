@@ -31,14 +31,14 @@ describe("values.<id>.when", () => {
     expect(afterAnswer(values, { channel: "telegram", voice: "cloud" }, "channel", "none")).toEqual({ channel: "none" });
   });
   it("the plan asks it once that answer is given, or in its place for a page that asks in a row", () => {
-    const c = { schema: "alta.chart/0.1", id: "x-chart", version: "0.1.0", kind: "module", title: t("X"), values, parts: [] } as unknown as Chart;
+    const c = { schema: "alta.chart/engine", id: "x-chart", version: "0.1.0", kind: "module", title: t("X"), values, parts: [] } as unknown as Chart;
     const asks = (o: object) => installPlan(c, o).install.steps.map(s => s.id).filter(x => x.startsWith("value-"));
     expect(asks({})).toEqual(["value-channel"]);
     expect(asks({ values: { channel: "telegram" } })).toEqual(["value-channel", "value-voice", "value-speed"]);
     expect(asks({ asking: true })).toEqual(["value-channel", "value-voice", "value-speed"]);
   });
   it("lint: another value of the chart, always asked, with its answers", () => {
-    const w = (when: unknown, more: object = {}) => chartProblems({ schema: "alta.chart/0.1", id: "x-chart", version: "0.1.0", kind: "module", values: { ...values, ...more, voice: { ...values.voice, when } } }).filter(p => p.field === "values.voice.when").map(p => p.rule);
+    const w = (when: unknown, more: object = {}) => chartProblems({ schema: "alta.chart/engine", id: "x-chart", version: "0.1.0", kind: "module", values: { ...values, ...more, voice: { ...values.voice, when } } }).filter(p => p.field === "values.voice.when").map(p => p.rule);
     expect(w({ value: "channel", is: ["telegram"] })).toEqual([]);
     for (const bad of [{ value: "channel", is: ["paper"] }, { value: "nothing", is: ["x"] }, { value: "voice", is: ["local"] }, { need: "mind" }, "channel"]) expect(w(bad), JSON.stringify(bad)).toEqual(["chart.when"]);
     expect(w({ value: "speed", is: [1] })).toEqual(["chart.when"]);

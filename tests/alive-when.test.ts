@@ -1,14 +1,14 @@
 // An alive proof whose `when` names a need is kept only while the release binds that need to a provider it lists
-// (docs/standards/alta-chart-0.1.md §12): alta-os reads `ollama-up` for local embeddings and `ollama-up-mind` for a
+// (docs/standards/alta-chart-extensions-0.2.md §12): alta-os reads `ollama-up` for local embeddings and `ollama-up-mind` for a
 // local mind, and neither on a machine that thinks with Claude and indexes with a cloud provider.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { expandChart } from "../core/charts/bindings";
 import { chartProblems } from "../core/charts/chart";
 import type { Binding } from "../core/charts/needs";
+import { chartAt } from "./helpers/charts";
 
-const os = JSON.parse(readFileSync(join(import.meta.dirname, "..", "engine/chart.json"), "utf8"));
+const os = chartAt(join(import.meta.dirname, "..", "engine/chart.json"));
 const b = (need: string, provider: string): Binding => ({ need, provider, status: "met" } as Binding);
 const alive = (binds: Binding[]) => (expandChart(os, Object.fromEntries(binds.map(x => [x.need, x])), { runtime: "openclaw" }).proofs?.alive ?? []).map(a => a.id);
 

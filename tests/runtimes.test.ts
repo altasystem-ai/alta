@@ -2,7 +2,8 @@
 // (§5.2, row by row), what an install does when the runtime lacks one (§5.3, row by row), the choice of the runtime
 // (§5.1), locality with the runtime (§5.4), and the chart rules that name runtimes (alta-chart §4b, §7, §9, §10, §13).
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { readChart } from "../packages/sdk/src/node";
 import { describe, expect, it } from "vitest";
 import { chartProblems } from "../core/charts/chart";
 import { checkRuntime, PROFILE_ID, RUNTIME_CAPABILITIES, runtimeHome, type RuntimeManifest } from "../core/runtimes/runtime";
@@ -16,9 +17,10 @@ import { bindRuntime } from "../core/runtimes/select";
 import { localityWith } from "../core/runtimes/locality";
 import { EXECUTORS, CONFIG_PATHS } from "../core/runs/executors";
 import { REF_HOSTS } from "../core/platform/platform";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const load = (p: string): any => chartAt(join(ROOT, p, "chart.json"));
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const errorsOf = (c: unknown) => chartProblems(c).filter(p => p.level !== "warning");
 const rules = (c: unknown) => [...new Set(errorsOf(c).map(p => p.rule))];
@@ -307,7 +309,7 @@ describe("chart rules that name runtimes", () => {
     expect(rules(unknown)).toEqual(["chart.runtime-extension"]);
   });
   it("package skill: pinned by ref, version, sha256", () => {
-    const base = load("examples/chart-agent/morning-brief");
+    const base = JSON.parse(JSON.stringify(load("examples/chart-agent/morning-brief")));
     const sk = { ...base, kind: "skill", agents: undefined, automations: undefined, skills: [{ ref: "@acme/notes", version: "1.0.0", sha256: "a".repeat(64) }] };
     // Valid as a package; the download at install is an online service to declare (external.undeclared).
     const ok = errorsOf({ ...sk, package: { type: "skill", ref: "@acme/notes", version: "1.0.0", sha256: "a".repeat(64) } }).filter(p => p.field.startsWith("package"));
@@ -325,7 +327,7 @@ describe("chart rules that name runtimes", () => {
   });
   it("a runtime chart: what it must have and must not have", () => {
     const rt: any = {
-      schema: "alta.chart/0.1", id: `runtime-${RT}`, version: "0.1.0", kind: "runtime", runtime: RT,
+      schema: "alta.chart/engine", id: `runtime-${RT}`, version: "0.1.0", kind: "runtime", runtime: RT,
       title: { en: "R", fr: "R" }, summary: { en: "R", fr: "R" }, author: "Alta", license: "MIT", price: "free", origin: "alta",
       support: { platforms: [{ os: "macos" }, { os: "linux" }] }, capabilities: ["install", "setup"],
       parts: [{ id: "install", do: "runtime.install", args: { runtime: RT }, undo: "command", proof: [{ type: "runtime", id: RT }] }],
@@ -442,16 +444,18 @@ describe("the Alta tools (§6)", () => {
       }
     }
   });
-  it("golden: every chart of the repository gives OpenClaw exactly the lists it received before the Alta tools", () => {
+  it("golden: every chart of the repository gives OpenClaw the tools it received before the Alta tools, and refuses what it refused", () => {
     const golden = JSON.parse(readFileSync(join(ROOT, "tests/fixtures/runtimes/openclaw-tools-golden.json"), "utf8")).charts as Record<string, Record<string, { allow: string[]; deny: string[] }>>;
     let n = 0;
     for (const [file, agents] of Object.entries(golden)) {
-      const c = JSON.parse(readFileSync(join(ROOT, file), "utf8"));
+      const c = readChart(join(ROOT, dirname(file))) as any;
       for (const [at, old] of Object.entries(agents)) {
         const a = c.agents[Number(/\d+/.exec(at)![0])];
         for (const t of [...a.permissions.tools.allow, ...a.permissions.tools.deny]) expect(T.isAltaTool(t), `${file} ${at} ${t}`).toBe(true);
-        expect(T.nativeLists(a.permissions.tools, MANIFEST), `${file} ${at}`).toEqual(old);
-        expect(J.nativeLists(a.permissions.tools, MANIFEST), `${file} ${at}`).toEqual(old);
+        for (const lists of [T.nativeLists(a.permissions.tools, MANIFEST), J.nativeLists(a.permissions.tools, MANIFEST)]) {
+          expect([...lists.allow].sort(), `${file} ${at}`).toEqual([...old.allow].sort());
+          expect(old.deny.filter(t => !lists.deny.includes(t)), `${file} ${at}`).toEqual([]);
+        }
         expect(T.translateTools(a.permissions.tools, MANIFEST).narrowed, `${file} ${at}`).toEqual([]);
         n++;
       }

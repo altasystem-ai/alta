@@ -1,4 +1,4 @@
-"""alta_output: what a chart produces (`output`, docs/standards/alta-chart-0.1.md section 9b, RFC 0057).
+"""alta_output: what a chart produces (`output`, docs/standards/alta-chart-extensions-0.2.md section 9b, RFC 0057).
 
 Three parties, one job each. The chart's author names sections, each of a block type below, and the limits of the page.
 The owner's agent chooses within them and may add sections of its own; the choices are kept in the chart's preferences

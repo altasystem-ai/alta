@@ -82,8 +82,8 @@ alta search brief
 
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
-briefing                 0.8.8      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
-people-digest            0.3.4      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
+briefing                 0.8.9      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
+people-digest            0.3.5      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
 ```
 
 <p class="alta-api-caption">Charts that run with the network off</p>
@@ -94,17 +94,18 @@ alta search --locality local
 
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
-cto                      0.3.0      agent       local           modules        The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.
-external-drive-ingest    0.2.7      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
-flows-inngest            0.5.0      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
-local-transcription      0.1.8      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
-local-tts                0.2.4      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
-local-voice              0.1.14     module      local           modules        A voice made and spoken on this Mac (Qwen3-TTS): one of its own, one described in words, or the owner's.
-memory-upkeep            0.1.2      module      local           modules        The background service that sorts and links what the memory holds, with a model on this machine (5.2 GB) when the memory works locally.
-rhythms                  0.1.4      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
-team-lead                0.3.0      agent       local           modules        The lead agent of a workspace: it holds the profile of the workspace with the owner, hands work to the other agents of the workspace, and writes the weekly report.
-video-editor             0.1.3      agent       local           modules        A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.
+cto                      0.3.1      agent       local           modules        The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.
+external-drive-ingest    0.2.8      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
+flows-inngest            0.5.1      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
+local-transcription      0.1.9      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
+local-tts                0.2.5      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
+local-voice              0.1.15     module      local           modules        A voice made and spoken on this Mac (Qwen3-TTS): one of its own, one described in words, or the owner's.
+memory-upkeep            0.1.3      module      local           modules        The background service that sorts and links what the memory holds, with a model on this machine (5.2 GB) when the memory works locally.
+rhythms                  0.1.5      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
+team-lead                0.3.1      agent       local           modules        The lead agent of a workspace: it holds the profile of the workspace with the owner, hands work to the other agents of the workspace, and writes the weekly report.
+video-editor             0.1.4      agent       local           modules        A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.
 alta-os                  0.12.0     system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the tools, the memory, the agents, the map and the modules, each a part to plan, apply and check.
+notion                   0.0.1      module      local           announced      The agents read and write the owner's Notion pages and databases.
 ```
 
 </template>
@@ -123,58 +124,46 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "cto",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "kind": "agent",
       "summary": "The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.",
       "title": "CTO",
       "locality": "local",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.3.0"
+      "installableVersion": "0.3.1"
     },
     {
       "repo": "modules",
       "chart": "doctor",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "kind": "agent",
       "summary": "An adviser in Chinese medicine, qigong, Ayurveda, acupuncture and herbs.",
       "title": "Doctor",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.2"
+      "installableVersion": "0.1.3"
     },
     {
       "repo": "modules",
       "chart": "sales",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "kind": "agent",
       "summary": "A sales member of a workspace: finds companies that fit the offer, reads their public site for a reason to write and the right person, writes short personal emails and their follow-ups, sends them from the company's own mailbox, and sorts the replies into what needs the owner.",
       "title": "Sales",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.2.0"
+      "installableVersion": "0.2.1"
     },
     {
       "repo": "modules",
       "chart": "social-media",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "kind": "agent",
       "summary": "A social media member of a workspace: publishes the videos the owner keeps on the company's accounts, from the Android phones that hold them, reads their figures and their hooks, watches the niche each morning and asks the video editor for the ideas the owner keeps.",
       "title": "Social media",
-      "locality": "local-first",
-      "tier": "official",
-      "installable": true,
-      "installableVersion": "0.1.5"
-    },
-    {
-      "repo": "modules",
-      "chart": "spirit-guide",
-      "version": "0.1.6",
-      "kind": "agent",
-      "summary": "A guide to talk with about meditation, yoga, qigong and Joe Dispenza's work, which helps keep a daily practice and follows the cycles of the moon.",
-      "title": "Spirit guide",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
@@ -182,27 +171,39 @@ alta search --kind agent --json
     },
     {
       "repo": "modules",
+      "chart": "spirit-guide",
+      "version": "0.1.7",
+      "kind": "agent",
+      "summary": "A guide to talk with about meditation, yoga, qigong and Joe Dispenza's work, which helps keep a daily practice and follows the cycles of the moon.",
+      "title": "Spirit guide",
+      "locality": "local-first",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.7"
+    },
+    {
+      "repo": "modules",
       "chart": "team-lead",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "kind": "agent",
       "summary": "The lead agent of a workspace: it holds the profile of the workspace with the owner, hands work to the other agents of the workspace, and writes the weekly report.",
       "title": "Lead of a workspace",
       "locality": "local",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.3.0"
+      "installableVersion": "0.3.1"
     },
     {
       "repo": "modules",
       "chart": "video-editor",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "kind": "agent",
       "summary": "A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.",
       "title": "Video editing",
       "locality": "local",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.3"
+      "installableVersion": "0.1.4"
     }
   ]
 }

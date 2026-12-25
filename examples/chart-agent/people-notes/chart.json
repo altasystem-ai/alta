@@ -1,50 +1,52 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "people-notes",
+  "schema": "alta.chart/0.2",
+  "name": "people-notes",
   "version": "0.1.0",
-  "kind": "agent",
-  "title": { "en": "People notes", "fr": "Carnet de personnes" },
-  "summary": {
+  "displayName": {
+    "en": "People notes",
+    "fr": "Carnet de personnes"
+  },
+  "description": {
     "en": "An agent that remembers the people the owner meets, and what to ask them next time.",
     "fr": "Un agent qui se souvient des personnes rencontrées, et de ce qu'il faut leur demander la prochaine fois."
   },
-  "author": "someone",
+  "author": {
+    "name": "someone"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "source": {
-    "git": "https://git.example.org/someone/people-notes",
-    "commit": "0123456789abcdef0123456789abcdef01234567",
-    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  "agents": {
+    "notes": {
+      "instructions": "agents/notes/SOUL.md",
+      "displayName": {
+        "en": "Notes",
+        "fr": "Carnet"
+      },
+      "description": {
+        "en": "Remembers the people the owner meets.",
+        "fr": "Se souvient des personnes rencontrées."
+      }
+    }
   },
-  "locality": "local",
-  "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }], "hosted": "ok" },
-  "requires": { "charts": [{ "id": "alta-os", "version": ">=0.1.0 <1.0.0" }] },
-  "capabilities": ["install"],
-  "needs": { "mind": {} },
   "plugins": {
-    "people": { "versions": { "npm:@modelcontextprotocol/server-memory": "2.2.4" } }
+    "people": {
+      "versions": {
+        "npm:@modelcontextprotocol/server-memory": "2.2.4"
+      }
+    }
   },
-  "agents": [
-    {
-      "id": "notes",
-      "name": { "en": "Notes", "fr": "Carnet" },
-      "summary": { "en": "Remembers the people the owner meets.", "fr": "Se souvient des personnes rencontrées." },
-      "files": ["SOUL.md"],
-      "model": "need:mind",
-      "plugins": ["people"],
-      "permissions": { "tools": { "allow": ["fs.read"], "deny": ["shell.run"] } }
-    }
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": { "agent": "notes" },
-      "requires": ["need:mind"],
-      "undo": "archive",
-      "proof": [{ "type": "agent", "id": "notes" }]
+  "extensions": {
+    "ai.altasystem.engine": {
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.1.0 <1.0.0"
+          }
+        ]
+      }
     }
-  ],
-  "proofs": { "installed": [{ "type": "agent", "id": "notes" }], "ready": [{ "type": "agent", "id": "notes" }] }
+  }
 }

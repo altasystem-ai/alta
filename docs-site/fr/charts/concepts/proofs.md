@@ -6,12 +6,26 @@ description: "Comment la machine montre qu'un chart est installé, prêt et touj
 
 # Preuves
 
-Une preuve est une [vérification](/fr/reference/standards/checks) en lecture seule que la machine lance. Les preuves existent parce qu'un programme qui se termine sans erreur ne prouve rien : une partie est faite, et un chart marche, seulement quand une vérification lue sur la machine le dit. Un chart en a trois sortes, pour trois questions.
+Une preuve est une [vérification](/fr/reference/standards/checks) en lecture seule que la machine lance. Les preuves existent parce qu'un programme qui se termine sans erreur ne prouve rien : une partie est faite, et un chart marche, seulement quand une vérification lue sur la machine le dit.
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/proofs -->
-```json [chart.json : proofs]
+**Le moteur en écrit la plupart.** Chaque agent, automatisation, serveur MCP et besoin d'un chart est vérifié sans rien écrire. `checks` ajoute ce que seul l'auteur peut savoir :
+
+<!-- example: examples/chart-agent/morning-brief/chart.json#/checks -->
+```json [chart.json : checks]
 (drawn from the example)
 ```
+
+| Une vérification a l'un de | Elle tient quand |
+|---|---|
+| `automation`, avec `late` | la dernière exécution prévue a démarré, `late` après son heure au plus |
+| `file` | ce fichier, `~/…`, est là |
+| `url` | cette adresse de la machine, `http://127.0.0.1:<port>/…`, répond |
+
+`run` nomme l'automatisation qui peut arranger les choses : elle est toujours proposée, jamais lancée seule.
+
+## Trois moments
+
+Une preuve est lue à l'un de trois moments, pour trois questions :
 
 | | La question | Quand elle est lue | Ce qu'un échec veut dire |
 |---|---|---|---|
@@ -19,11 +33,22 @@ Une preuve est une [vérification](/fr/reference/standards/checks) en lecture se
 | `ready` | Marche-t-il une fois, de bout en bout ? | à la fin de l'installation ; la release est `Ready` quand toutes passent | l'installation n'est pas finie |
 | `alive` | Marche-t-il toujours ? | à intervalles (`every`), par la boucle de garde | après `grace` échecs de suite : la preuve est `Drifted` et un incident s'ouvre |
 
+## Des preuves propres au chart
+
+`extensions["ai.altasystem.engine"].proofs` prend toute vérification de la [liste fermée](/fr/reference/standards/checks), sous `installed`, `ready` ou `alive`. Celle-ci regarde un service toutes les cinq minutes :
+
+```json [chart.json : extensions → ai.altasystem.engine → proofs]
+"proofs": {
+  "alive": [
+    { "id": "notes-up", "every": "5m", "check": { "type": "service", "id": "notes" }, "repair": ["restart-notes"] }
+  ]
+}
+```
+
 Un incident nomme les [réparations](/fr/charts/concepts/repairs) que la preuve liste dans `repair`. Une preuve qui n'en liste aucune demande au propriétaire.
 
-## Les règles qui comptent
+Les règles qui comptent :
 
-- **`ready` est obligatoire**, et non vide, pour les sortes `agent`, `team` et `module` (<ErrorRef id="chart.proof-ready" />).
 - **`every`** est une durée (`"5m"`, `"1h"`, `"26h"`) : au moins `5m`, `15m` quand il est absent. **`grace`** vaut 2 quand il est absent (<ErrorRef id="chart.alive-every" />).
 - **Une vérification `alive` ne coûte rien** : aucun appel à un modèle, et aucun réseau au-delà de `127.0.0.1` et des commandes d'état des outils (<ErrorRef id="chart.alive-cost" />).
 - **`part`** nomme la partie qu'une preuve `alive` surveille : un échec que rien ne répare propose alors de nouveau l'étape de cette partie (<ErrorRef id="chart.alive-part" />).

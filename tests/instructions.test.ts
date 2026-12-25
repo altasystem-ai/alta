@@ -12,6 +12,7 @@ import { chartProblems } from "../core/charts/chart";
 import { REPAIR_KINDS, grantable, repairClass, repairWords } from "../core/charts/repairs";
 import { CHECK_TYPE_IDS, checkFix, checkProblems } from "../core/steps/checks";
 import { EXECUTORS } from "../core/runs/executors";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "world-instructions-"));
@@ -42,7 +43,7 @@ describe("the check instructions and the repair instructions.restore", () => {
   });
 
   it("alta-os declares the proof and its repair; another kind of chart cannot", () => {
-    const c = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+    const c = chartAt(join(ROOT, "engine/chart.json"));
     expect(c.proofs.alive.find((p: any) => p.id === "agent-instructions")).toMatchObject({ check: { type: "instructions" }, repair: ["restore-instructions"], part: "agents" });
     expect(chartProblems(c).filter((p: any) => p.level !== "warning")).toEqual([]);
     const other = { ...c, kind: "module", main: undefined };
@@ -115,7 +116,7 @@ describe("the guard puts the rules back by itself (policy auto)", () => {
   beforeAll(async () => {
     const d = join(home, ".local/state/alta/charts/alta-os");
     mkdirSync(d, { recursive: true });
-    const c = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+    const c = chartAt(join(ROOT, "engine/chart.json"));
     writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "alta-os", version: c.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder: join(ROOT, "engine"), render: {} }));
     write(".config/alta/system.toml", 'owner = "kuro"\ndisplay_name = "Kuro Test"\ntarget = "m-test01"\n');
     guard = await import("../server/charts/guard.mjs" as any);

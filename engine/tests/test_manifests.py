@@ -86,7 +86,8 @@ with tempfile.TemporaryDirectory() as d:
         shutil.copytree(os.path.join(ROOT, sub), os.path.join(d, sub), ignore=shutil.ignore_patterns("tests", "__pycache__"))
     p = os.path.join(d, "modules", "rhythms", "chart.json")
     c = json.load(open(p, encoding="utf-8"))
-    c["support"].pop("platforms")
+    c["platforms"] = []
+    c["extensions"]["ai.altasystem.engine"].pop("support", None)
     json.dump(c, open(p, "w", encoding="utf-8"))
     r = subprocess.run([sys.executable, CHECK, d], capture_output=True, text=True)
     t("checker: a module chart without support.platforms is a FAIL (exit 1, path named)",
@@ -109,27 +110,29 @@ with tempfile.TemporaryDirectory() as d:
     c = json.load(open(p, encoding="utf-8"))
     ext = {"services": [{"id": "weather", "name": "Weather", "purpose": {"en": "x", "fr": "x"}, "hosts": ["api.example.com"],
                          "phase": ["run"], "required": False, "data": ["location"]}]}
-    c["locality"], c["external"] = "local-first", ext
+    own = c["extensions"]["ai.altasystem.engine"]
+    own["locality"], own["external"] = "local-first", ext
     json.dump(c, open(p, "w", encoding="utf-8"))
     data = alta_chart.module(os.path.join(d, "rhythms"))
     t("reader: locality and external are passed through as written", data.get("locality") == "local-first" and data.get("external") == ext, data)
-    c.pop("locality"), c.pop("external")
+    own.pop("locality"), own.pop("external")
     json.dump(c, open(p, "w", encoding="utf-8"))
     data = alta_chart.module(os.path.join(d, "rhythms"))
     t("reader: a chart without them reads as before (no key added)", "locality" not in data and "external" not in data, data)
     t("reader: the platforms validator accepts a module with locality", AP.validate(dict(data, locality="local")) == [], AP.validate(dict(data, locality="local")))
 
-# 6. the skills of a chart's plugins (alta-chart §10b), next to those it lists itself
+# 6. the skills of a chart's plugins (alta-chart §10b)
 with tempfile.TemporaryDirectory() as d:
     for s in ("tea", "walks", "empty"):
         os.makedirs(os.path.join(d, "plugins", "days", "skills", s))
         if s != "empty":
             open(os.path.join(d, "plugins", "days", "skills", s, "SKILL.md"), "w").close()
-    c = {"schema": "alta.chart/0.1", "id": "x", "kind": "module", "skills": [{"slug": "own", "path": "skills/own"}],
+    open(os.path.join(d, "plugins", "days", "plugin.json"), "w").write("{}")
+    c = {"schema": "alta.chart/0.2", "name": "x", "version": "0.1.0", "description": "x", "extensions": {"ai.altasystem.engine": {"kind": "module"}},
          "plugins": {"days": {"names": {"skills": {"walks": "long-walks"}}}, "servers-only": {}}}
     json.dump(c, open(os.path.join(d, "chart.json"), "w", encoding="utf-8"))
     got = alta_chart.module(d)["install"].get("skills")
-    t("reader: the skills of its plugins, under the names the chart gives them", got == ["own", "tea", "long-walks"], got)
+    t("reader: the skills of its plugins, under the names the chart gives them", got == ["tea", "long-walks"], got)
 got = alta_chart.module(os.path.join(ROOT, "modules", "rhythms"))["install"].get("skills")
 t("reader: the seven skills of the module rhythms", got and len(got) == 7 and "rhythm-planning" in got, got)
 

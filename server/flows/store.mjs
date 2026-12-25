@@ -22,6 +22,7 @@ import { constants, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, read
 import { homedir } from "node:os";
 import { basename, dirname, join, parse, relative, resolve, sep } from "node:path";
 import { tellRun } from "../events/runs.mjs";
+import { readChart } from "../lib/chart-file.mjs";
 import { core } from "../lib/core.mjs";
 
 const R = await core("flows/run.ts");
@@ -162,24 +163,30 @@ export function chartFolder(flowFolder, flow) {
   const kept = join(flowFolder, CHART_COPY);
   if (existsSync(join(kept, "chart.json"))) return kept;
   const up = resolve(flowFolder, "..", "..");
-  const c = readJson(join(up, "chart.json"), null);
+  const c = readChart(up);
   return flow.chart && c?.id === flow.chart ? up : null;
 }
 function copyChart(flowFolder, flow, to) {
   const from = chartFolder(flowFolder, flow);
   if (!from || resolve(from) === resolve(to, CHART_COPY)) return;
   mkdirSync(join(to, CHART_COPY), { recursive: true });
-  cpSync(join(from, "chart.json"), join(to, CHART_COPY, "chart.json"));
-  if (existsSync(join(from, "agents"))) cpSync(join(from, "agents"), join(to, CHART_COPY, "agents"), { recursive: true, filter: src => !lstatSync(src).isSymbolicLink() });
+  // The files the chart names, and its plugins' own words: enough to read who its agents are.
+  const c = readChart(from), texts = [...(c.agents ?? []).flatMap(a => (a.files ?? []).flatMap(f => f.from ?? [])), ...(c.automations ?? []).map(a => a.message).filter(m => typeof m === "string"), ...Object.keys(c.plugins ?? {}).map(p => `plugins/${p}/plugin.json`)];
+  for (const p of ["chart.json", ...new Set(texts)]) {
+    const src = join(from, p), dst = join(to, CHART_COPY, p);
+    if (!existsSync(src) || lstatSync(src).isSymbolicLink()) continue;
+    mkdirSync(dirname(dst), { recursive: true });
+    copyFileSync(src, dst);
+  }
 }
 /** The ids of the agents of the flow's chart, when the chart is next to the flow or in its copy (null: not known). */
 export function chartAgentIds(flowFolder, flow) {
   const from = chartFolder(resolve(flowFolder), flow);
-  const c = from && readJson(join(from, "chart.json"), null);
+  const c = from && readChart(from);
   return Array.isArray(c?.agents) ? c.agents.map(a => a?.id).filter(Boolean) : null;
 }
 /** The chart a copy of a flow carries (`.chart/chart.json`), or null. */
-export const chartCopy = flowDir => readJson(join(flowDir, CHART_COPY, "chart.json"), null);
+export const chartCopy = flowDir => readChart(join(flowDir, CHART_COPY));
 
 /**
  * Creates a run's folder: the flow copied, the given files copied under inputs/; returns the inputs with their new paths.

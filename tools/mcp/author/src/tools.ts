@@ -150,7 +150,7 @@ export function authorTools(opts: AuthorOptions): { jail: Jail; tools: AuthorToo
     },
     {
       name: "docs", title: "Guides, standards and examples", space: "protocol",
-      description: "Reads a page of the documentation, read only: a guide, a standard (standards/alta-chart-0.1, …) or an example file (examples/chart-agent/chart.json, …). Without a name, lists the pages. Copy from the examples: they are valid.",
+      description: "Reads a page of the documentation, read only: a guide, a standard (standards/alta-chart-0.2, …) or an example file (examples/chart-agent/chart.json, …). Without a name, lists the pages. Copy from the examples: they are valid.",
       inputSchema: { type: "object", properties: { name: { type: "string", maxLength: 200, ...(pages.size ? { enum: [...pages.keys()] } : {}) } }, additionalProperties: false },
       annotations: ANN(true),
       handler: ({ name }: { name?: string }) => {
@@ -221,7 +221,7 @@ export function authorTools(opts: AuthorOptions): { jail: Jail; tools: AuthorToo
     },
     {
       name: "scaffold", title: "New chart from a skeleton", space: "protocol",
-      description: `Writes the skeleton of a chart (alta.chart/0.1: what it asks, its parts, its proofs, its repairs) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: ${CHART_SCAFFOLD_KINDS.join(", ")}. Edit the texts afterwards (read, write) and check again. The content of the app alta.world is world_scaffold.`,
+      description: `Writes the skeleton of a chart (alta.chart/0.2: who the agent is, its tools, its instructions) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: ${CHART_SCAFFOLD_KINDS.join(", ")}. Edit the texts afterwards (read, write) and check again. The content of the app alta.world is world_scaffold.`,
       inputSchema: {
         type: "object",
         properties: {

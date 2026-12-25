@@ -1,187 +1,130 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "teaser-editor",
+  "schema": "alta.chart/0.2",
+  "name": "teaser-editor",
   "version": "0.2.0",
-  "kind": "agent",
-  "title": {
+  "displayName": {
     "en": "Video editor",
     "fr": "Monteur vidéo"
   },
-  "summary": {
+  "description": {
     "en": "Rushes dropped in a folder; a cut teaser back.",
     "fr": "Des rushes déposés dans un dossier ; un teaser monté en retour."
   },
-  "why": {
-    "en": "The first cut is the slowest part of editing. An agent does it, the owner keeps the final say.",
-    "fr": "Le premier montage est le plus long. Un agent le fait, le propriétaire garde le dernier mot."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "LicenseRef-Proprietary",
-  "price": "paid",
-  "origin": "alta",
-  "locality": "local-first",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos",
-        "arch": [
-          "arm64"
-        ],
-        "min": "14"
-      },
-      {
-        "os": "linux",
-        "arch": [
-          "x64",
-          "arm64"
-        ]
-      }
-    ],
-    "hosted": "limited",
-    "notes": {
-      "linux": {
-        "en": "On a hosted machine, rushes are uploaded to that machine first.",
-        "fr": "Sur une machine hébergée, les rushes sont d'abord envoyés sur cette machine."
-      }
-    }
-  },
-  "resources": {
-    "cpu": 2,
-    "memory": "4Gi",
-    "disk": "10Gi"
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.1.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
-  ],
-  "needs": {
-    "mind": {}
-  },
-  "values": {
-    "rushes": {
-      "kind": "path",
-      "label": {
-        "en": "Where are the rushes dropped?",
-        "fr": "Où sont déposés les rushes ?"
-      },
-      "default": "~/Movies/Alta/inbox"
-    }
-  },
-  "agents": [
-    {
-      "id": "editor",
-      "name": {
+  "agents": {
+    "editor": {
+      "instructions": [
+        "agents/editor/SOUL.md",
+        "agents/editor/AGENTS.md"
+      ],
+      "displayName": {
         "en": "Editor",
         "fr": "Monteur"
       },
-      "role": "operator",
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
-            "channel.send"
-          ],
-          "deny": [
-            "web.browse",
-            "secrets.use",
-            "shell.run"
-          ]
-        }
-      },
-      "wake": [
-        "teaser-editor-watch"
+      "tools": [
+        "fs.write"
       ]
     }
-  ],
-  "automations": [
-    {
-      "key": "teaser-editor-watch",
+  },
+  "questions": {
+    "rushes": {
+      "ask": {
+        "en": "Where are the rushes dropped?",
+        "fr": "Où sont déposés les rushes ?"
+      },
+      "type": "text",
+      "default": "~/Movies/Alta/inbox"
+    }
+  },
+  "automations": {
+    "watch": {
       "title": {
         "en": "Watch the rushes",
         "fr": "Surveiller les rushes"
       },
-      "agent": "editor",
       "schedule": {
         "every": "15m"
       },
-      "message": "automations/teaser-editor-watch.message.md",
-      "spends": "model"
+      "prompt": {
+        "file": "automations/teaser-editor-watch.message.md"
+      }
     }
-  ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": {
-        "agent": "editor"
-      },
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "editor"
-        }
-      ]
-    },
-    {
-      "id": "watch",
-      "do": "automation.enable",
-      "args": {
-        "key": "teaser-editor-watch"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "automation",
-          "key": "teaser-editor-watch",
-          "enabled": true
-        }
-      ]
-    }
-  ],
-  "proofs": {
-    "installed": [
-      {
-        "type": "agent",
-        "id": "editor"
-      }
-    ],
-    "ready": [
-      {
-        "type": "automation",
-        "key": "teaser-editor-watch",
-        "enabled": true
-      }
-    ],
-    "alive": [
-      {
-        "id": "watching",
-        "check": {
-          "type": "automation",
-          "key": "teaser-editor-watch",
-          "ranWithinHours": 2
-        },
-        "every": "1h"
-      }
-    ]
   },
+  "checks": {
+    "watching": {
+      "title": {
+        "en": "Watch the rushes",
+        "fr": "Surveiller les rushes"
+      },
+      "automation": "watch",
+      "late": "1h"
+    }
+  },
+  "requires": [
+    "ai.altasystem.engine"
+  ],
   "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos",
+            "arch": [
+              "arm64"
+            ],
+            "min": "14"
+          },
+          {
+            "os": "linux",
+            "arch": [
+              "x64",
+              "arm64"
+            ]
+          }
+        ],
+        "hosted": "limited",
+        "notes": {
+          "linux": {
+            "en": "On a hosted machine, rushes are uploaded to that machine first.",
+            "fr": "Sur une machine hébergée, les rushes sont d'abord envoyés sur cette machine."
+          }
+        }
+      },
+      "resources": {
+        "cpu": 2,
+        "memory": "4Gi",
+        "disk": "10Gi"
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.1.0"
+          }
+        ]
+      },
+      "agents": {
+        "editor": {
+          "role": "operator"
+        }
+      },
+      "values": {
+        "rushes": {
+          "kind": "path"
+        }
+      }
+    },
+    "ai.altasystem.store": {
+      "why": {
+        "en": "The first cut is the slowest part of editing. An agent does it, the owner keeps the final say.",
+        "fr": "Le premier montage est le plus long. Un agent le fait, le propriétaire garde le dernier mot."
+      },
+      "price": "paid"
+    },
     "alta.world": {
       "spawn": {
         "entity": {

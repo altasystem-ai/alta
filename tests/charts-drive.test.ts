@@ -1,4 +1,4 @@
-// An install goes on without its page (docs/standards/alta-chart-0.1.md, "An install goes on without its page"): on a
+// An install goes on without its page (docs/standards/alta-chart-extensions-0.2.md, "An install goes on without its page"): on a
 // server of its own (a temporary home, the fakes, the sandbox, the capability install), the Doctor chart is agreed to
 // and its mind bound, as when the owner leaves the install screen while the mind is being connected; the page's
 // POST /api/charts/drive then has the server run the steps left (the agent, the morning note). A chart with no
@@ -35,10 +35,10 @@ describe("POST /api/charts/drive", () => {
     expect((await post("/api/charts/consent", { id: "doctor" })).status).toBe(200);
     expect((await post("/api/charts/answer", { id: "doctor", need: "mind", provider: "claude" })).status).toBe(200);
     expect((await post("/api/charts/answer", { id: "doctor", value: "morning-note", answer: true })).status).toBe(200);
-    expect(conditions()["part-agent"]).toBeUndefined();
+    expect(conditions()["part-agent-doctor"]).toBeUndefined();
     expect(await post("/api/charts/drive", { id: "doctor" })).toEqual({ status: 202, body: { ok: true, chart: "doctor", space: "default", driving: true } });
-    await expect.poll(() => conditions()["part-morning"]?.state, { timeout: 30_000, interval: 250 }).toBe("Ready");
-    expect(conditions()["part-agent"]?.state).toBe("Ready");
+    await expect.poll(() => conditions()["part-auto-morning"]?.state, { timeout: 30_000, interval: 250 }).toBe("Ready");
+    expect(conditions()["part-agent-doctor"]?.state).toBe("Ready");
     expect(calls(home).some(c => c.argv.includes("agents") && c.argv.includes("add") && c.argv.includes("doctor"))).toBe(true);
   }, 40_000);
 });

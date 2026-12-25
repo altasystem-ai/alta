@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/plugins/files.ts"><code>core/plugins/files.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The plugins of a chart, read from the chart's own files (docs/standards/alta-chart-0.1.md §10b). Pure.
+The plugins of a chart, read from the chart's own files (docs/standards/alta-chart-extensions-0.2.md §10b). Pure.
 
 **Standards that cite this file**: No standard page cites this file yet.
 

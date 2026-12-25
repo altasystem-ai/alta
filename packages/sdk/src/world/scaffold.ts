@@ -216,11 +216,8 @@ function contentChart(id: string, carry: Carry): ScaffoldFile[] {
     }],
   };
   const chart = {
-    ...chartHead(id, "content"), support: { platforms: [{ os: "macos" }, { os: "linux" }, { os: "windows" }], hosted: "ok" },
-    capabilities: [],
-    parts: [],
-    proofs: { ready: [{ type: "chart", id }] },
-    extensions: { "alta.world": carry === "universe" ? { universe: universe(id) } : { quests } },
+    ...chartHead(id, "content"), platforms: ["macos", "linux", "windows"],
+    extensions: { "ai.altasystem.engine": { kind: "content" }, "alta.world": carry === "universe" ? { universe: universe(id) } : { quests } },
   };
   return [{ path: "chart.json", content: json(chart) }, { path: "README.md", content: chartReadme(id) }];
 }

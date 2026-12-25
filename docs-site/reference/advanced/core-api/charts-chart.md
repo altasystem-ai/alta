@@ -8,16 +8,16 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/chart.ts"><code>core/charts/chart.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): the one format of anything a person installs and configures on their own machine. A chart is data: it names executors, checks, sign-in tools and repair kinds from closed lists that live in code. Nothing in it is run as code, there is no templating language, and nothing is written before the owner agrees to a plan card. `checkChart(chart, env)` returns the problems, each written "&lt;field&gt;: &lt;message&gt; (&lt;rule id&gt;)"; empty means valid. The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the chart folder are given by the caller (`env.files`).
+The Agent Chart (alta.chart/0.2, docs/standards/alta-chart-0.2.md): the one format of anything a person installs and configures on their own machine. A chart is data: it names executors, checks, sign-in tools and repair kinds from closed lists that live in code. Nothing in it is run as code, there is no templating language, and nothing is written before the owner agrees to a plan card. `checkChart(chart, env)` returns the problems, each written "&lt;field&gt;: &lt;message&gt; (&lt;rule id&gt;)"; empty means valid. The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the chart folder are given by the caller (`env.files`).
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 
-### `CHART_SCHEMA` <Badge type="info" text="const" />
+### export … <Badge type="info" text="re-export" />
 
 ```ts
-const CHART_SCHEMA = "alta.chart/0.1"
+export { CHART_SCHEMA, CHART_SHAPE } from "./short";
 ```
 
 ### `agentSkills` <Badge type="info" text="function" />
@@ -94,34 +94,10 @@ const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/
 const MAX_CHART_FLOWS = 8
 ```
 
-### `OWNER_RENDER_NAMES` <Badge type="info" text="const" />
-
-`{{name}}` marks the engine replaces in an agent's text files when it renders the workspace (alta-chart §9, "Render
-marks"): the owner marks always get a value on any machine; an engine mark only on a machine the engine set up, else
-it stays as written (`chart.render-engine`, a warning in a community chart).
-
-```ts
-const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "space", "space_title"] as const
-```
-
-### `ENGINE_RENDER_NAMES` <Badge type="info" text="const" />
-
-```ts
-const ENGINE_RENDER_NAMES = ["agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const
-```
-
 ### export … <Badge type="info" text="re-export" />
 
-The marks of a project instance (RFC 0029 §3): `project`, `project_title`; `project_path` only for executors (`chart.project-mark`).
-
 ```ts
-export { PROJECT_RENDER_NAMES };
-```
-
-### `RENDER_NAMES` <Badge type="info" text="const" />
-
-```ts
-const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES, ...PROJECT_RENDER_NAMES] as const
+export { ENGINE_RENDER_NAMES, OWNER_RENDER_NAMES, PROJECT_RENDER_NAMES, RENDER_NAMES } from "./marks";
 ```
 
 ### `HOOK_KINDS` <Badge type="info" text="const" />
@@ -195,14 +171,14 @@ interface ChartAgent {
   id: string; name: Text; emoji?: string; role?: AgentRole; domain?: string;
   /** One sentence of what the agent does, so an interface shows words (§9). */
   summary?: Text;
-  files: string[];
+  /** Under agents/<id>/; or one file made of several of the chart's, in their order (core/charts/short.ts). */
+  files: (string | { as: string; from: string[] })[];
   /** A mind need ("need:<id>"), or a pinned form: a value, an engine decision, an exact model. */
   model: string | { from: string } | { decision: string } | { id: string };
   fallbacks?: string[];
   /** A channel need ("need:<id>"), or a pinned channel. */
   channel?: string | { kind: "telegram" | "whatsapp" | "none"; session?: string };
   permissions: Permissions;
-  wake?: string[];
   /** The chart's own skills this agent gets in its workspace: slugs of `skills[]` entries `{ slug, path }` (§9). */
   skills?: string[];
   /** The chart's plugins this agent gets: names of `plugins` (§10b). Their skills and servers' tools are added to its own. */
@@ -250,7 +226,8 @@ interface Automation {
   key: string; title: Text; agent: string;
   /** Required unless an `x-<runtime>` block starts it (alta-runtime §7). */
   schedule?: { cron: string; tz: string } | { daily: string } | { every: Duration };
-  message: string;
+  /** The file of the message; or its text (core/charts/short.ts). */
+  message: string | { text: string };
   /** The edition of the chart's `output` it makes (§9b). */
   edition?: string;
   spends: "none" | "model";
@@ -394,17 +371,10 @@ const CHART_CATEGORIES = ["assistant", "writing", "research", "media", "home", "
 type ChartCategory = (typeof CHART_CATEGORIES)[number];
 ```
 
-### `Publisher` <Badge type="info" text="interface" />
-
-Who publishes a chart: never an e-mail.
-
-```ts
-interface Publisher { id: string; name: string; url?: string }
-```
-
 ### `SPDX_COMMON` <Badge type="info" text="const" />
 
-SPDX identifiers most charts use; `LicenseRef-<name>` names the author's own terms. Others are a warning, not an error.
+Who publishes a chart: never an e-mail. 
+ SPDX identifiers most charts use; `LicenseRef-<name>` names the author's own terms. Others are a warning, not an error.
 
 ```ts
 const SPDX_COMMON = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-2.0-only", "GPL-2.0-or-later", …
@@ -493,17 +463,16 @@ const previewKind = (file: unknown): "image" | "audio" | undefined => …
 
 ```ts
 interface Chart {
-  schema: typeof CHART_SCHEMA;
+  schema: typeof CHART_SHAPE;
   id: string; version: string; kind: ChartKind; status?: ChartStatus;
   title: Text; summary: Text; why?: Text; author: string; license: string; price: "free" | "paid";
-  origin: "alta" | "community"; verified?: boolean; source?: ChartSource;
+  origin: "alta" | "community";
   /** Who may see it: `personal` (the default: the owner's own, kept private) or `shareable` (may be published). */
   privacy?: ChartPrivacy;
   /** What it needs of the network at run time (§8, "External services and locality"). Absent: not declared. */
   locality?: Locality;
   /** The online services it talks to. */
   external?: External;
-  publisher?: Publisher;
   /** A connector (§3c, RFC 0031): what installing it connects the machine to. Never listed as a card. */
   connects?: Connects;
   homepage?: string;

@@ -17,6 +17,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, ROOT, sandboxEnv, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
+import { readJson } from "./helpers/charts";
 
 const A = "maison-lune", B = "atelier-nord";
 // The mind of each instance is the model of this machine: the fake Ollama is installed (its own folder on the search path).
@@ -27,7 +29,7 @@ const SITE = join(HOME, "sites", A);
 // HOME too: a script step of a flow reads the owner's home folder from it (the site must be inside it).
 Object.assign(env, { FAKE_SITE_FOLDER: SITE, HOME });
 const state = (...p: string[]) => join(HOME, ".local/state/alta", ...p);
-const json = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+const json = (f: string) => readJson(f);
 const oc = () => (existsSync(join(HOME, ".fake-openclaw-config.json")) ? json(join(HOME, ".fake-openclaw-config.json")) : {});
 const ocAgents = () => Object.keys(json(join(HOME, ".fake-openclaw-agents.json")).__added ?? {});
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -150,15 +152,15 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
       expect((await post("/api/charts/answer", { id: "team-lead", space, need: "channel", provider: "inbox" })).status).toBe(200);
       expect((await post("/api/charts/answer", { id: "team-lead", space, value: "report-day", answer: day })).status).toBe(200);
       const { ran } = await install(space, "team-lead");
-      expect(ran).toContain("part-agent");
-      expect(ran).toContain(`part-report-${day}`);
+      expect(ran).toContain("part-agent-director");
+      expect(ran).toContain(`part-auto-report-${day}`);
     }
     for (const [space, seo, blog] of [[A, true, true], [B, false, true]] as const) {
       expect((await post("/api/charts/consent", { id: "marketing-machine", space })).body).toMatchObject({ written: true, quest: `core.${space}.marketing-machine.install` });
       for (const [v, x] of [["seo-audit", seo], ["blog-daily", blog], ["ai-visibility", false]] as const)
         expect((await post("/api/charts/answer", { id: "marketing-machine", space, value: v, answer: x })).status, `${space} ${v}`).toBe(200);
       const { ran, signins } = await install(space, "marketing-machine");
-      expect(ran).toContain("part-agent");
+      expect(ran).toContain("part-agent-marketer");
       expect(ran.includes("part-flow-seo-audit")).toBe(seo);
       // The audit reads Search Console itself: its sign-in comes with the audit, and only with it.
       expect(signins).toEqual(seo ? ["signin-search-console"] : []);
@@ -199,7 +201,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     const { toolsOf } = await import("../runtimes/openclaw/exec/agent-chart.mjs" as any);
     for (const space of [A, B]) for (const [agent, chart] of [[`${space}--director`, "team-lead"], [`${space}--marketer`, "marketing-machine"]]) {
       const tools = cfg[`agents.entries.${agent}.tools`];
-      const own = json(join(ROOT, "modules", chart, "chart.json")).agents[0].permissions.tools;
+      const own = chartAt(join(ROOT, "modules", chart, "chart.json")).agents[0].permissions.tools;
       expect(tools.deny, agent).toEqual(toolsOf(own, altaName(space, chart)).deny);
       expect(tools.deny, agent).not.toContain("group:sessions");
     }
@@ -217,9 +219,9 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
 
   it("3a. the agent's step: its card and its words promise nothing about the session tools; its proof is the plain agent proof", async () => {
     const q = await quest(A, "team-lead");
-    const step = q.steps.find((x: any) => x.id === "part-agent");
+    const step = q.steps.find((x: any) => x.id === "part-agent-director");
     expect(step.hint).toBeUndefined();
-    const card = (await post("/api/runs/plan", { quest: q.uid, step: "part-agent", values: {} })).body.card;
+    const card = (await post("/api/runs/plan", { quest: q.uid, step: "part-agent-director", values: {} })).body.card;
     expect(card.body.en).toContain("OpenClaw adds the agent with the tools its chart allows.");
     expect(JSON.stringify(card)).not.toMatch(/session tools|outils de session|group:sessions|sessions\.visibility/);
     expect(step.check.of).toContainEqual({ type: "agent", id: `${A}--director` });
@@ -270,7 +272,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     // `--space` shows the space's releases.
     const lines = systemLines(d, { space: A });
     expect(lines.join("\n")).toMatch(/Maison Lune \(maison-lune\)/);
-    expect(lines.some(l => /^ +team-lead +0\.3\.0/.test(l))).toBe(true);
+    expect(lines.some(l => l.trim().startsWith("team-lead ") && l.includes(readChart(join(ROOT, "modules/team-lead")).version))).toBe(true);
     expect(lines.some(l => l.trim().startsWith("marketing-machine ") && l.includes(` ${json(join(ROOT, "modules/marketing-machine/chart.json")).version}`))).toBe(true);
 
     // A skill taken out of the director's folder: missing, and a todo of the step that creates the agent names it.
@@ -283,13 +285,13 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect(o).toMatchObject({ sync: "out-of-sync", health: "missing", reason: "ObjectMissing", title: { en: "The interview of the owner" } });
     expect(rel(d, A, "team-lead").sync).toBe("out-of-sync");
     const todo = d.todo.find((t: any) => t.space === A && t.chart === "team-lead");
-    expect(todo).toMatchObject({ step: "part-agent", why: "ObjectMissing", objects: [o.id] });
+    expect(todo).toMatchObject({ step: "part-agent-director", why: "ObjectMissing", objects: [o.id] });
     const lt = systemLines(d, { todo: true, space: A });
     expect(lt[1]).toMatch(/ABOUT$/);
     expect(lt.find(l => l.includes("team-lead"))).toMatch(/The interview of the owner$/);
     // The step's proof reads the agent's skills: done again, it is proven only when the skill is back.
     const q = await quest(A, "team-lead");
-    expect(JSON.stringify(q.steps.find((x: any) => x.id === "part-agent").check)).toContain(`"agent":"${A}--director"`);
+    expect(JSON.stringify(q.steps.find((x: any) => x.id === "part-agent-director").check)).toContain(`"agent":"${A}--director"`);
     execFileSync("mv", [aside, gone]);
     await post("/api/charts/answer", { id: "team-lead", space: A, value: "report-day", answer: "friday" });
     d = await docWhen(x => skill(x, A, "team-lead", "lead-interview")?.sync === "synced");
@@ -428,7 +430,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect((await post("/api/charts/remove", { id: "marketing-machine", space: B })).body).toMatchObject({ quest: `core.${B}.marketing-machine.remove` });
     const rm = await quest(B, "marketing-machine", "remove");
     const archiveOf = `.local/share/archive/${new Date().toISOString().slice(0, 10)}/spaces/${B}/alta-charts/marketing-machine`;
-    const card = (await post("/api/runs/plan", { quest: rm.uid, step: "undo-agent", values: {} })).body.card;
+    const card = (await post("/api/runs/plan", { quest: rm.uid, step: "undo-agent-marketer", values: {} })).body.card;
     expect(card.body.en).toContain(`~/${archiveOf}/workspace-${B}--marketer.<time>/`);
     expect(card.body.en).toContain("OpenClaw deletes its folder");
     expect(card.body.fr).toContain("OpenClaw efface son dossier");
@@ -512,7 +514,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect((await post("/api/charts/answer", { id: "team-lead", space: B, need: "mind", provider: "local" })).status).toBe(200);
     expect((await post("/api/charts/answer", { id: "team-lead", space: B, need: "channel", provider: "inbox" })).status).toBe(200);
     const { q, ran } = await install(B, "team-lead");
-    expect(ran).toContain("part-agent");
+    expect(ran).toContain("part-agent-director");
     expect(q.steps.some((x: any) => /separate|visibility/.test(JSON.stringify(x)) || String(x.run?.do).startsWith("runtime.config"))).toBe(false);
     expect(oc()["tools.sessions.visibility"]).toBe("agent");
     expect(oc()[`agents.entries.${B}--director.tools`].deny).not.toContain("group:sessions");
@@ -549,7 +551,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
       expect((await post("/api/charts/answer", { id: "marketing-machine", space: D, value: v, answer: x })).status).toBe(200);
     expect((await post("/api/charts/answer", { id: "marketing-machine", space: D, need: "mind", provider: "local" })).status).toBe(200);
     expect((await post("/api/charts/answer", { id: "marketing-machine", space: D, need: "channel", provider: "inbox" })).status).toBe(200);
-    expect((await install(D, "marketing-machine")).ran).toContain("part-agent");
+    expect((await install(D, "marketing-machine")).ran).toContain("part-agent-marketer");
     expect(ocAgents()).toContain("marketer");
     expect(ocAgents()).not.toContain("director");
     // The document: the main agent holds lead; directing is off while a member needs it.
@@ -570,13 +572,13 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect((await post("/api/charts/answer", { id: "team-lead", space: D, need: "mind", provider: "local" })).status).toBe(200);
     expect((await post("/api/charts/answer", { id: "team-lead", space: D, need: "channel", provider: "inbox" })).status).toBe(200);
     const q = await quest(D, "team-lead");
-    const agentStep = q.steps.find((x: any) => x.id === "part-agent");
+    const agentStep = q.steps.find((x: any) => x.id === "part-agent-director");
     expect(agentStep.run).toMatchObject({ do: "agent.create", args: { agent: "director", main: true } });
     expect(agentStep.title.en).toBe("Give the main agent the work of director");
-    const card = (await post("/api/runs/plan", { quest: q.uid, step: "part-agent", values: {} })).body.card;
+    const card = (await post("/api/runs/plan", { quest: q.uid, step: "part-agent-director", values: {} })).body.card;
     expect(card.title.en).toBe("Give the main agent its work");
     const { ran } = await install(D, "team-lead");
-    expect(ran).toEqual(expect.arrayContaining(["part-agent", "part-report-monday", "part-weekly-report", "part-ask-owner"]));
+    expect(ran).toEqual(expect.arrayContaining(["part-agent-director", "part-auto-report-monday", "part-weekly-report", "part-ask-owner"]));
     // The main agent got the skills, the automation and its Alta tools; no agent was created, nothing else of main changed.
     expect(ocAgents()).not.toContain("director");
     expect(mainSkills()).toEqual([...new Set([...skillsBefore, "lead-decisions", "lead-handover", "lead-interview", "lead-weekly-report"])].sort());
@@ -600,14 +602,14 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect(t.turns.length).toBeGreaterThanOrEqual(2);
     // The lead's directing is the main agent's own: another lead chart on default is refused.
     const { rolesTaken, mainHolder } = await import("../core/spaces/spaces");
-    expect(rolesTaken({ id: "other-lead", space: { roles: { lead: "boss" } } }, [mainHolder([json(join(ROOT, "engine/chart.json"))], D)!])).toEqual([{ role: "lead", chart: "alta-os", agent: "main" }]);
+    expect(rolesTaken({ id: "other-lead", space: { roles: { lead: "boss" } } }, [mainHolder([chartAt(join(ROOT, "engine/chart.json"))], D)!])).toEqual([{ role: "lead", chart: "alta-os", agent: "main" }]);
 
     // Turning it off: team-lead removed; the skills go to the archive, the automations and the Alta server leave; the
     // main agent stays, its config the same byte for byte.
     await post("/api/threads/" + tid + "/stop", {});
     expect((await post("/api/charts/remove", { id: "team-lead", space: D })).status).toBe(200);
     const rm = await quest(D, "team-lead", "remove");
-    expect(rm.steps.find((x: any) => x.id === "undo-agent").run).toMatchObject({ do: "agent.archive", args: { agent: "director", main: true } });
+    expect(rm.steps.find((x: any) => x.id === "undo-agent-director").run).toMatchObject({ do: "agent.archive", args: { agent: "director", main: true } });
     for (const s of rm.steps.filter((x: any) => x.run)) await runStep(rm, s.id);
     expect((await post("/api/charts/forget", { id: "team-lead", space: D })).status).toBe(200);
     expect(mainSkills()).toEqual(skillsBefore);

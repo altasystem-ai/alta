@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/plan.ts"><code>core/charts/plan.ts</code></a> · <code>npm run docs:gen</code></p>
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 
@@ -40,7 +40,7 @@ type Installed = Record<string, string>;
 ### `notAlone` <Badge type="info" text="const" />
 
 Is this chart a tool the engine installs with the modules that name it (`package.module.packages`), with no part of
-its own? Added alone it would install nothing (alta-chart-0.1 §1), so it is refused, with these words.
+its own? Added alone it would install nothing (alta-chart-extensions-0.2 §1), so it is refused, with these words.
 
 ```ts
 const notAlone = (c: unknown): boolean => …

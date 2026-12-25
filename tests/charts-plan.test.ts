@@ -1,7 +1,7 @@
 // The install plan of a chart (core/charts/plan.ts, alta-chart §15): the protocol's own output, made of steps and
 // validated by the protocol's own step rules (`planProblems`, checkStep). It knows nothing of quests: the game renders
 // it as quests (core/quests/from-chart.ts), with the same steps and ids.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Chart } from "../core/charts/chart";
@@ -10,9 +10,10 @@ import { installPlan, planConsent, planProblems } from "../core/charts/plan";
 import { isGeneratedStepId } from "../core/charts/plan-ids";
 import { REF_HOSTS } from "../core/platform/platform";
 import { chartToQuests, planToQuests } from "../core/quests/from-chart";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const chartOf = (p: string) => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8")) as Chart;
+const chartOf = (p: string) => chartAt(join(ROOT, p, "chart.json")) as Chart;
 /** Every chart folder of the repository that passes `alta lint` (the folders a catalog offers, and the examples). */
 const folders = (): string[] => {
   const out: string[] = [];

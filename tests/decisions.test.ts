@@ -3,7 +3,6 @@
 // its answer or by the engine, and says the decision.* events; the budget of messages and the digest; and the warning
 // chart.owner-channel. A fake clock: every time is given.
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import {
   DECISIONS_RULES, buildDecisions, checkDecisions, decisionQueue, decisionsProblems, parseDecisionId, putAside, queueOfSpace,
   stepDecisionId, todoDecisionId, blockDecisionId, type DecisionSources, type Decisions, type Notify,
@@ -15,8 +14,9 @@ import { chartWarnings } from "../core/charts/chart";
 import { detect, validate } from "../packages/sdk/src/kinds";
 import { RULES, ruleInfo } from "../packages/sdk/src/rules";
 import { SCHEMAS, schemaFor, validateSchema } from "../packages/sdk/src/schemas";
+import { readJson } from "./helpers/charts";
 
-const json = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
+const json = (p: string) => readJson(new URL(`../${p}`, import.meta.url));
 const example = (): Decisions => json("examples/decisions/decisions.json");
 const edit = (f: (d: any) => void) => { const d: any = example(); f(d); return d; };
 const lint = (d: unknown) => validate(d).problems.map(p => `${p.rule} ${p.field}`);
@@ -320,8 +320,9 @@ describe("chart.owner-channel", () => {
     expect(ownerChannelWarnings(chart({ scope: "machine", roles: { marketing: "writer" } }))).toEqual([]);
     expect(ownerChannelWarnings({ ...chart({ roles: { marketing: "writer" } }), kind: "module" })).toEqual([]);
   });
-  it("is a warning of chartWarnings, with its rule (studio's editor may send on a channel)", () => {
-    const studio = json("examples/chart-team/studio/chart.json");
+  it("is a warning of chartWarnings, with its rule (an editor that may send on a channel)", () => {
+    const studio = JSON.parse(JSON.stringify(json("examples/chart-team/studio/chart.json")));
+    studio.agents[1].permissions.tools.allow = ["fs.read", "channel.send"];
     expect(ruleInfo("chart.owner-channel")?.standard).toBe("chart");
     expect(chartWarnings({ ...studio, space: { roles: { lead: "writer" } } }).filter(x => x.endsWith("(chart.owner-channel)"))).toEqual([
       "agents[1].permissions.tools.allow: editor is a member of its space (not its lead) and may write to the owner on a channel, outside the budget of messages: let the lead speak to the owner, and ask through a flow's human step (chart.owner-channel)",

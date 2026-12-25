@@ -1,4 +1,4 @@
-// Executor mcp.remove: the inverse of mcp.add in a chart's removal (alta-chart-0.1 §10a): the bound runtime's verb
+// Executor mcp.remove: the inverse of mcp.add in a chart's removal (alta-chart-extensions-0.2 §10a): the bound runtime's verb
 // `mcp.set` with `state: "off"` takes the server away with the secrets it wrote, only when this chart registered it.
 // Proof: the server is no longer saved.
 

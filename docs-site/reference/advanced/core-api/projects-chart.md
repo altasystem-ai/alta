@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/projects/chart.ts"><code>core/projects/chart.ts</code></a> · <code>npm run docs:gen</code></p>
 
-What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-0.1 §3b, §9): the rules `chart.project-scope`, `chart.project-kit` and `chart.project-mark`. Pure; core/charts/chart.ts calls them. A project chart creates no agent: values, needs, sign-ins, `external`, automations an agent of the space runs in the project (RFC 0047), parts whose executors act for the project, proofs and `requires.charts` only.
+What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-extensions-0.2 §3b, §9): the rules `chart.project-scope`, `chart.project-kit` and `chart.project-mark`. Pure; core/charts/chart.ts calls them. A project chart creates no agent: values, needs, sign-ins, `external`, automations an agent of the space runs in the project (RFC 0047), parts whose executors act for the project, proofs and `requires.charts` only.
 
 **Standards that cite this file**: [alta.spaces/0.1: the spaces of a machine](/reference/advanced/specs/alta-spaces-0.1)
 
@@ -28,14 +28,6 @@ Those only a project chart names.
 
 ```ts
 const PROJECT_ONLY_EXECUTORS = ["project.kit"] as const
-```
-
-### `PROJECT_RENDER_NAMES` <Badge type="info" text="const" />
-
-The render marks of a project instance (alta-chart §9): its id, its title, its real path (given to executors only).
-
-```ts
-const PROJECT_RENDER_NAMES = ["project", "project_title", "project_path"] as const
 ```
 
 ### `PROJECT_FORBIDDEN` <Badge type="info" text="const" />

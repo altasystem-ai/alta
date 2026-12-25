@@ -18,7 +18,7 @@ Kubernetes and Helm are projects of the Cloud Native Computing Foundation; Alta 
 | containerd and the CRI | a [runtime](/runtimes/) (OpenClaw, Hermes) and its adapter, behind the [`alta.runtime/0.1`](/runtimes/reference) contract |
 | a container image | an [Agent Plugin](/marketplace/install-a-plugin): skills and MCP servers in an open format, made once, read by several programs, and named by a chart |
 | a Helm chart | an [Agent Chart](/charts/) |
-| `values.yaml` | the chart's [values](/charts/concepts/values) (asked once, at install) and its [needs](/charts/concepts/needs) (a mind, a channel, a browser, bound once for every chart) |
+| `values.yaml` | the chart's [questions](/charts/concepts/values) (asked once, at install) and its [needs](/charts/concepts/needs) (a model, a channel, a browser, bound once for every chart) |
 | readiness and liveness probes | [proofs](/charts/concepts/proofs): `installed`, `ready`, `alive`, read-only checks |
 | an operator that repairs | [repairs](/charts/concepts/repairs): named fixes from a closed list, tried by the guard loop when a proof fails |
 | Artifact Hub | the [store](/marketplace/): the public listing of charts at `registry.altasystem.ai` (alpha), one charts repository among others, each with its index |
@@ -31,8 +31,8 @@ Command by command, Helm against `alta`: [Migrate from Helm](/charts/guides/from
 ## Where the comparison stops
 
 - **One machine by default.** Each person has one machine, and every release is installed on it. The runtime contract already names the machine a verb acts on (a target, `local` today), so that one release can later span several machines without changing any chart. Running on several machines is not built: today any target other than `local` is refused.
-- **What you install is an agent, not a container.** It needs a mind to think with, a channel to write to its owner, and sign-ins to accounts. A chart says so as needs; the owner binds each one once.
-- **The owner does not write code.** They choose values, in an app's page or with `alta install`, and the engine does the rest.
+- **What you install is an agent, not a container.** It needs a model to think with, a channel to write to its owner, and sign-ins to accounts. A chart says so as needs; the owner binds each one once.
+- **The owner does not write code.** They answer a few questions, in an app's page or with `alta install`, and the engine does the rest.
 - **The engine repairs by itself.** Under the default policy, a repair of the class `safe` runs and is reported; every other repair is asked. The install plan lists both.
 
 ## What works today

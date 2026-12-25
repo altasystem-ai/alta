@@ -20,11 +20,11 @@ describe("the end of a removal", () => {
     const { undoEnded } = await import("../server/charts/conditions.mjs" as any);
     const { forget } = await import("../server/lib/releases.mjs" as any);
     // One step of two: nothing is forgotten.
-    expect(undoEnded({ undo: { chart: "morning-brief", step: "undo-schedule" } }, { state: "ok" })).toBeTruthy();
+    expect(undoEnded({ undo: { chart: "morning-brief", step: "undo-auto-morning-brief" } }, { state: "ok" })).toBeTruthy();
     await new Promise(r => setTimeout(r, 200));
     expect(existsSync(rel)).toBe(true);
     // The last one, and no page: forgotten a moment later.
-    expect(undoEnded({ undo: { chart: "morning-brief", step: "undo-agent" } }, { state: "ok" })).toBeTruthy();
+    expect(undoEnded({ undo: { chart: "morning-brief", step: "undo-agent-brief" } }, { state: "ok" })).toBeTruthy();
     expect(existsSync(rel)).toBe(true);
     await new Promise(r => setTimeout(r, 300));
     expect(existsSync(rel)).toBe(false);

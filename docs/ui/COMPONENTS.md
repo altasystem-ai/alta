@@ -1,6 +1,6 @@
 # Alta UI: the catalogue
 
-Architecture: `DESIGN.md`. Bound to `alta.chart/0.1`.
+Architecture: `DESIGN.md`. Bound to `alta.chart/0.2`.
 
 Conventions for every entry:
 
@@ -680,7 +680,7 @@ todo of its own, an object whose todo step names it exactly, `todoObject()`: `pa
 **installed** (a broken object without a todo of its own too: its mark and words say it), **available** (the catalog
 minus what is installed),
 and **outside any chart** with the `outside` attribute (a company's console shows it; a game leaves it out). A row: the
-mark of its health (an `alta-condition size="dot"` with the condition marks of alta.chart/0.1 §14; an outlined square
+mark of its health (an `alta-condition size="dot"` with the condition marks of alta-chart-extensions-0.2 §14; an outlined square
 for a chart only available, dashed outside any chart), the name, a grey line (a chart: its kind and summary; an object:
 its role, then "from <chart>"), and its states in words, sync then health ("As wanted · Works", "Not as wanted ·
 Missing", "Not read" once when both axes are `unknown`). The words of a status and of every reason are the standard's

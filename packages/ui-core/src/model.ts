@@ -1,11 +1,11 @@
 // The shapes the machines read. The chart conditions are the core's own (core/charts/conditions.ts, pure, bundled in
 // at build): one closed list of states and of reasons for the core, the server and the library. The other chart shapes
-// are declared here as structural types written from alta.chart/0.1 (§4 values, §13 repairs).
+// are declared here as structural types written from alta.chart/0.2 (§4 values, §13 repairs).
 import { CONDITION_REASONS, CONDITION_STATES, WORST_FIRST, type ConditionReason, type ConditionState } from "../../../core/charts/conditions";
 
-export const CHART_SCHEMA = "alta.chart/0.1";
+export const CHART_SCHEMA = "alta.chart/0.2";
 
-/** alta.chart/0.1 §14, in the standard's spelling. */
+/** alta-chart-extensions-0.2 §14, in the standard's spelling. */
 export { CONDITION_STATES, WORST_FIRST };
 export type { ConditionState };
 /** The same, as `data-state` writes them (lower case, a hyphen between words). */
@@ -13,14 +13,14 @@ export type ConditionWord = "unknown" | "unsupported" | "blocked" | "needs-input
 export const conditionWord = (s: string): ConditionWord => s.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase() as ConditionWord;
 export const CONDITION_WORDS: readonly ConditionWord[] = CONDITION_STATES.map(conditionWord);
 
-/** alta.chart/0.1 §14: the closed list of reasons. */
+/** alta-chart-extensions-0.2 §14: the closed list of reasons. */
 export const REASONS = CONDITION_REASONS;
 export type Reason = ConditionReason;
 
 /** A condition as the page shows it. */
 export interface ConditionView { state: ConditionState; reason?: Reason; since?: string; detail?: string }
 
-/** The release's condition: the worst of its parts, in the order of WORST_FIRST (alta.chart/0.1 §14). */
+/** The release's condition: the worst of its parts, in the order of WORST_FIRST (alta-chart-extensions-0.2 §14). */
 export function worst(list: readonly ConditionView[]): ConditionView | undefined {
   return [...list].sort((a, b) => WORST_FIRST.indexOf(a.state) - WORST_FIRST.indexOf(b.state))[0];
 }
@@ -34,7 +34,7 @@ export function textOf(x: Text, lang: string): string {
   return x[l] ?? x.en ?? "";
 }
 
-/** alta.chart/0.1 §4: a value the owner chooses at install. */
+/** alta-chart-extensions-0.2 §4: a value the owner chooses at install. */
 export type ValueKind = "text" | "choice" | "email" | "path" | "time" | "number" | "boolean";
 export interface ValueSpec {
   kind: ValueKind;
@@ -50,7 +50,7 @@ export interface ValueSpec {
   when?: { value: string; is: (string | boolean)[] };
 }
 
-/** alta.chart/0.1 §13: one repair as the grants panel shows it. */
+/** alta-chart-extensions-0.2 §13: one repair as the grants panel shows it. */
 export interface RepairView { id: string; kind: string; title: Text; suggest?: boolean; grantable: boolean }
 export interface GrantView { chart: string; repair: string; on: boolean; at?: string; void?: boolean }
 

@@ -1,4 +1,4 @@
-// The guard loop (docs/standards/alta-chart-0.1.md §13, "Who does what"; RFC 0004 §5): reads the `alive` proofs of
+// The guard loop (docs/standards/alta-chart-extensions-0.2.md §13, "Who does what"; RFC 0004 §5): reads the `alive` proofs of
 // every installed chart, decides with decideRepair (core/charts/repairs.ts) under the machine's repair policy
 // (`repair = "auto" | "ask"` in ~/.config/alta/system.toml, `auto` when absent: readPolicy, grants.mjs) and runs only
 // an allowed repair, through the repair's own executor, with the actor "guard": under `auto` a repair of the class

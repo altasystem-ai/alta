@@ -11,6 +11,7 @@ import { requiredCapabilities, degrade } from "../core/runtimes/capabilities";
 import { RUNTIMES } from "../core/runtimes/registry";
 import { ALTA_PART_PHASES } from "../core/runs/phases";
 import { calls, sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const home = mkdtempSync(join(tmpdir(), "world-transcription-"));
 Object.assign(process.env, sandboxEnv(home));
@@ -140,7 +141,7 @@ describe("transcription.connect: bind { kind: transcription } on OpenClaw", () =
 });
 
 describe("the capability transcription", () => {
-  const chart = JSON.parse(readFileSync(join(ROOT, "modules/local-transcription/chart.json"), "utf8"));
+  const chart = chartAt(join(ROOT, "modules/local-transcription/chart.json"));
   it("the part transcription.connect needs it; OpenClaw has it, Hermes does not", () => {
     expect(requiredCapabilities(chart).map(c => c.cap)).toContain("transcription");
     const oc = RUNTIMES.find(r => r.id === "openclaw")!, he = RUNTIMES.find(r => r.id === "hermes")!;

@@ -1,4 +1,4 @@
-// Executor flow.add { chart, flow }: a flow an installed chart ships (alta-chart-0.1 §9 `flows`, the folder
+// Executor flow.add { chart, flow }: a flow an installed chart ships (alta-chart-extensions-0.2 §9 `flows`, the folder
 // `flows/<flow>/` of the chart) becomes a flow of this machine (alta-flow-0.1 §7), approved as it is.
 //
 //   plan   reads the chart's folder: the flow is valid, it is this chart's; the card lists every file the approval

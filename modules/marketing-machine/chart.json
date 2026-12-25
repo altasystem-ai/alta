@@ -1,467 +1,98 @@
 {
-  "$comment": "The marketing of a space: one member who works with the lead, one recipe per mission (a skill, a flow, a source, an event, a switch), and an analyst who reads the Meta ads and answers no other agent. Every write to the site and every spend is a script step after a step the owner answers; the member who answers the lead has no tool that reaches the network.",
-  "schema": "alta.chart/0.1",
-  "id": "marketing-machine",
-  "version": "0.3.5",
-  "changes": {
-    "en": "The monthly budget counts all the ads already online together, and an article or a fix is announced only once it is written.",
-    "fr": "Le budget du mois compte ensemble toutes les publicités déjà en ligne, et un article ou une correction n'est annoncé qu'une fois écrit."
-  },
-  "kind": "team",
-  "title": {
+  "schema": "alta.chart/0.2",
+  "name": "marketing-machine",
+  "version": "0.3.6",
+  "displayName": {
     "en": "Marketing",
     "fr": "Marketing"
   },
-  "summary": {
+  "description": {
     "en": "A marketing member of a workspace: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, and hands its part of the week to the lead.",
     "fr": "Un membre marketing d'un espace de travail : audite le site, rédige des articles de blog, suit la marque dans les réponses des IA, revoit et prépare les pubs Meta, et remet sa part de la semaine au responsable."
   },
-  "why": {
-    "en": "Marketing work that rests on the confirmed profile of the workspace, with the source of every figure, where nothing is published or spent before the owner keeps it.",
-    "fr": "Un travail de marketing qui repose sur le profil confirmé de l'espace de travail, avec la source de chaque chiffre, où rien n'est publié ni dépensé avant que le propriétaire le garde."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "categories": [
-    "work",
-    "writing"
-  ],
   "keywords": [
     "marketing",
     "seo",
     "blog",
     "ads"
   ],
-  "locality": "cloud",
-  "external": {
-    "services": [
-      {
-        "id": "google",
-        "name": "Google",
-        "purpose": {
-          "en": "Reads the site's Search Console figures (queries, pages, clicks, positions, the generative AI report) and its Google Analytics visits by source, once a month, read only, through the machine's Google connection when Search Console is allowed on it. Free.",
-          "fr": "Lit les chiffres Search Console du site (requêtes, pages, clics, positions, le rapport sur l'IA générative) et ses visites Google Analytics par source, une fois par mois, en lecture seule, par la connexion Google de la machine quand la Search Console y est autorisée. Gratuit."
-        },
-        "homepage": "https://search.google.com/search-console",
-        "hosts": [
-          "searchconsole.googleapis.com",
-          "analyticsdata.googleapis.com",
-          "oauth2.googleapis.com",
-          "accounts.google.com",
-          "*.googleapis.com",
-          "os.altasystem.ai"
-        ],
-        "signin": "search-console",
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "required": false,
-        "data": [
-          "identifiers",
-          "usage"
-        ],
-        "when": {
-          "value": "seo-audit",
-          "is": [
-            true
-          ]
-        }
+  "agents": {
+    "marketer": {
+      "instructions": [
+        "agents/marketer/SOUL.md",
+        "agents/marketer/IDENTITY.md",
+        "agents/marketer/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Iris",
+        "fr": "Iris"
       },
-      {
-        "id": "openai",
-        "name": "OpenAI",
-        "purpose": {
-          "en": "Receives the questions of the AI visibility check, each week (about 20). Paid by use, on an OpenAI API key: a few cents a week.",
-          "fr": "Reçoit les questions du suivi de visibilité dans les IA, chaque semaine (environ 20). Payant à l'usage, sur une clé d'API OpenAI : quelques centimes par semaine."
-        },
-        "homepage": "https://platform.openai.com",
-        "hosts": [
-          "api.openai.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "paid",
-        "data": [
-          "prompts"
-        ],
-        "when": {
-          "value": "ai-visibility",
-          "is": [
-            true
-          ]
-        },
-        "signin": "openai"
+      "description": {
+        "en": "Works on the marketing from the profile of the workspace, and hands each result back as a document of the workspace.",
+        "fr": "Travaille au marketing à partir du profil de l'espace de travail, et rend chaque résultat comme un document de l'espace de travail."
       },
-      {
-        "id": "anthropic",
-        "name": "Anthropic",
-        "purpose": {
-          "en": "Receives the questions of the AI visibility check, each week (about 20). Paid by use, on an Anthropic API key apart from any subscription: a few cents a week.",
-          "fr": "Reçoit les questions du suivi de visibilité dans les IA, chaque semaine (environ 20). Payant à l'usage, sur une clé d'API Anthropic à part de tout abonnement : quelques centimes par semaine."
-        },
-        "homepage": "https://console.anthropic.com",
-        "hosts": [
-          "api.anthropic.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "paid",
-        "data": [
-          "prompts"
-        ],
-        "when": {
-          "value": "ai-visibility",
-          "is": [
-            true
-          ]
-        },
-        "signin": "anthropic"
+      "plugins": [
+        "seo-audit",
+        "blog-daily",
+        "ai-visibility",
+        "ads-create"
+      ],
+      "tools": [
+        "fs.write"
+      ],
+      "deny": [
+        "channel.send"
+      ]
+    },
+    "ads-analyst": {
+      "instructions": [
+        "agents/ads-analyst/SOUL.md",
+        "agents/ads-analyst/IDENTITY.md",
+        "agents/ads-analyst/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Ads analyst",
+        "fr": "Analyste des pubs"
       },
-      {
-        "id": "perplexity",
-        "name": "Perplexity",
-        "purpose": {
-          "en": "Receives the questions of the AI visibility check, each week (about 20). Paid by use, on a Perplexity API key: a few cents a week.",
-          "fr": "Reçoit les questions du suivi de visibilité dans les IA, chaque semaine (environ 20). Payant à l'usage, sur une clé d'API Perplexity : quelques centimes par semaine."
-        },
-        "homepage": "https://www.perplexity.ai",
-        "hosts": [
-          "api.perplexity.ai"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "paid",
-        "data": [
-          "prompts"
-        ],
-        "when": {
-          "value": "ai-visibility",
-          "is": [
-            true
-          ]
-        },
-        "signin": "perplexity"
+      "description": {
+        "en": "Reads the campaigns of the Meta ad account once a week and writes an opinion on each; changes nothing in the account, and takes no request from another agent.",
+        "fr": "Lit les campagnes du compte publicitaire Meta une fois par semaine et donne un avis sur chacune ; ne change rien dans le compte, et ne prend aucune demande d'un autre agent."
       },
-      {
-        "id": "meta-ads",
-        "name": "Meta",
-        "purpose": {
-          "en": "Reads the campaigns, their spend and their results in the Meta ad account, once a week. Free to read; a token of the account is pasted once.",
-          "fr": "Lit les campagnes, leur dépense et leurs résultats dans le compte publicitaire Meta, une fois par semaine. Lecture gratuite ; un jeton du compte se colle une fois."
-        },
-        "homepage": "https://business.facebook.com",
-        "hosts": [
-          "graph.facebook.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "identifiers",
-          "usage"
-        ],
-        "when": {
-          "value": "ads-review",
-          "is": [
-            true
-          ]
-        },
-        "signin": "meta-ads"
-      },
-      {
-        "id": "meta-ads-create",
-        "name": "Meta",
-        "purpose": {
-          "en": "Creates each prepared ad paused in the Meta ad account, then puts it online when the owner keeps it. An ad online spends the ad account's money, within the spending limit set on the account.",
-          "fr": "Crée chaque pub préparée en pause dans le compte publicitaire Meta, puis la met en ligne quand le propriétaire la garde. Une pub en ligne dépense l'argent du compte publicitaire, dans la limite du plafond posé sur le compte."
-        },
-        "homepage": "https://business.facebook.com",
-        "hosts": [
-          "graph.facebook.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "paid",
-        "data": [
-          "prompts",
-          "identifiers",
-          "images"
-        ],
-        "when": {
-          "value": "ads-create",
-          "is": [
-            true
-          ]
-        },
-        "signin": "meta-ads-create"
-      },
-      {
-        "id": "lovable",
-        "name": "Lovable",
-        "purpose": {
-          "en": "Publishes the Lovable project of the site once the owner agrees, after kept articles or fixes reach it through its GitHub repository. Paid: a workspace API key, which Lovable gives on its Business plan; a publication uses no build credit.",
-          "fr": "Publie le projet Lovable du site quand le propriétaire est d'accord, une fois des articles ou des corrections gardés arrivés par son dépôt GitHub. Payant : une clé d'API de l'espace de travail, que Lovable donne avec son offre Business ; une publication n'utilise aucun crédit."
-        },
-        "homepage": "https://lovable.dev",
-        "hosts": [
-          "api.lovable.dev"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "paid",
-        "data": [
-          "identifiers"
-        ],
-        "when": {
-          "value": "lovable",
-          "is": [
-            true
-          ]
-        },
-        "signin": "lovable"
-      },
-      {
-        "id": "meta-ads-mcp",
-        "name": "Meta",
-        "purpose": {
-          "en": "Meta's ads MCP server: the marketer reads the campaigns, their trends, anomalies and benchmarks during the weekly review, through read tools only. Free; a user access token of the ad account is pasted once.",
-          "fr": "Le serveur MCP publicitaire de Meta : le membre marketing lit les campagnes, leurs tendances, anomalies et repères pendant la revue de la semaine, par des outils de lecture seulement. Gratuit ; un jeton d'accès utilisateur du compte publicitaire se colle une fois."
-        },
-        "homepage": "https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-get-started",
-        "hosts": [
-          "mcp.facebook.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "prompts",
-          "identifiers",
-          "usage"
-        ],
-        "when": {
-          "value": "ads-review",
-          "is": [
-            true
-          ]
-        }
-      }
-    ]
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ]
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      },
-      {
-        "id": "flows-inngest",
-        "version": "^0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install",
-    "setup"
-  ],
-  "space": {
-    "scope": "space",
-    "requires": [
-      "lead"
-    ]
+      "plugins": [
+        "ads-review"
+      ],
+      "tools": [
+        "fs.write",
+        "mcp.meta-ads.ads_get_ad_accounts",
+        "mcp.meta-ads.ads_get_ad_entities",
+        "mcp.meta-ads.ads_insights_performance_trend",
+        "mcp.meta-ads.ads_insights_anomaly_signal",
+        "mcp.meta-ads.ads_insights_advertiser_context",
+        "mcp.meta-ads.ads_insights_industry_benchmark",
+        "mcp.meta-ads.ads_get_opportunity_score"
+      ],
+      "channel": false
+    }
   },
   "needs": {
-    "mind": {
+    "model": {
       "features": [
         "tools"
       ]
     },
     "channel": {}
   },
-  "signins": {
-    "search-console": {
-      "use": "connector.connect",
-      "args": {
-        "id": "google",
-        "services": "search-console-analytics"
-      },
-      "proof": {
-        "type": "account",
-        "service": "google",
-        "scope": "search_console"
-      },
-      "optional": true,
-      "why": {
-        "en": "The marketer reads the site's Search Console figures and its Google Analytics visits itself, read only, each month: Google asks for consent once in the browser, the access stays in this Mac's keychain.",
-        "fr": "Le marketeur lit lui-même les chiffres Search Console du site et ses visites Google Analytics, en lecture seule, chaque mois : Google demande l'accord une fois dans le navigateur, l'accès reste dans le trousseau de ce Mac."
-      },
-      "when": {
-        "value": "seo-audit",
-        "is": [
-          true
-        ]
-      }
-    },
-    "openai": {
-      "use": "flow.secret",
-      "args": {
-        "name": "OPENAI_API_KEY",
-        "label": "OpenAI"
-      },
-      "proof": {
-        "type": "flow-secret",
-        "name": "OPENAI_API_KEY"
-      },
-      "optional": true,
-      "why": {
-        "en": "An OpenAI key, paid by use: what ChatGPT answers about the company.",
-        "fr": "Une clé OpenAI, payée à l'usage : ce que ChatGPT répond sur l'entreprise."
-      },
-      "when": {
-        "value": "ai-visibility",
-        "is": [
-          true
-        ]
-      }
-    },
-    "anthropic": {
-      "use": "flow.secret",
-      "args": {
-        "name": "ANTHROPIC_API_KEY",
-        "label": "Anthropic"
-      },
-      "proof": {
-        "type": "flow-secret",
-        "name": "ANTHROPIC_API_KEY"
-      },
-      "optional": true,
-      "why": {
-        "en": "An Anthropic key, paid by use: what Claude answers about the company.",
-        "fr": "Une clé Anthropic, payée à l'usage : ce que Claude répond sur l'entreprise."
-      },
-      "when": {
-        "value": "ai-visibility",
-        "is": [
-          true
-        ]
-      }
-    },
-    "perplexity": {
-      "use": "flow.secret",
-      "args": {
-        "name": "PERPLEXITY_API_KEY",
-        "label": "Perplexity"
-      },
-      "proof": {
-        "type": "flow-secret",
-        "name": "PERPLEXITY_API_KEY"
-      },
-      "optional": true,
-      "why": {
-        "en": "A Perplexity key, paid by use: what Perplexity answers about the company, with its sources.",
-        "fr": "Une clé Perplexity, payée à l'usage : ce que Perplexity répond sur l'entreprise, avec ses sources."
-      },
-      "when": {
-        "value": "ai-visibility",
-        "is": [
-          true
-        ]
-      }
-    },
-    "meta-ads": {
-      "use": "flow.secret",
-      "args": {
-        "name": "META_ADS_TOKEN",
-        "label": "Meta ads"
-      },
-      "proof": {
-        "type": "flow-secret",
-        "name": "META_ADS_TOKEN"
-      },
-      "optional": true,
-      "why": {
-        "en": "An access token of the Meta ad account, read only: the figures of the ads.",
-        "fr": "Un jeton d'accès du compte publicitaire Meta, en lecture : les chiffres des publicités."
-      },
-      "when": {
-        "value": "ads-review",
-        "is": [
-          true
-        ]
-      }
-    },
-    "meta-ads-create": {
-      "use": "flow.secret",
-      "args": {
-        "name": "META_ADS_TOKEN",
-        "label": "Meta ads"
-      },
-      "proof": {
-        "type": "flow-secret",
-        "name": "META_ADS_TOKEN"
-      },
-      "optional": true,
-      "why": {
-        "en": "An access token of the Meta ad account: the drafts of ads are made there, paused.",
-        "fr": "Un jeton d'accès du compte publicitaire Meta : les brouillons de publicités y sont créés, en pause."
-      },
-      "when": {
-        "value": "ads-create",
-        "is": [
-          true
-        ]
-      }
-    },
-    "lovable": {
-      "use": "flow.secret",
-      "args": {
-        "name": "LOVABLE_API_KEY",
-        "label": "Lovable"
-      },
-      "proof": {
-        "type": "flow-secret",
-        "name": "LOVABLE_API_KEY"
-      },
-      "optional": true,
-      "why": {
-        "en": "A key of the Lovable workspace the site is made in: the pages kept are published there.",
-        "fr": "Une clé de l'espace Lovable où le site est fait : les pages gardées y sont publiées."
-      },
-      "when": {
-        "value": "lovable",
-        "is": [
-          true
-        ]
-      }
-    }
-  },
-  "values": {
+  "questions": {
     "seo-audit": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "Google ranking: a monthly site audit",
         "fr": "Référencement sur Google : un audit du site chaque mois"
       },
+      "type": "boolean",
       "hint": {
         "en": "Reads the site's source and its Search Console figures (through the machine's Google connection, read only), writes a report, then proposes fixes; only the fixes kept are written, on a branch of the site's git folder (sent to the synced branch of a Lovable site).",
         "fr": "Lit la source du site et ses chiffres Search Console (par la connexion Google de la machine, en lecture seule), écrit un rapport, puis propose des corrections ; seules les corrections gardées sont écrites, sur une branche du dossier git du site (envoyées sur la branche synchronisée d'un site Lovable)."
@@ -469,11 +100,11 @@
       "default": true
     },
     "blog-daily": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "Blog articles: a draft each working day",
         "fr": "Articles de blog : un brouillon chaque jour ouvré"
       },
+      "type": "boolean",
       "hint": {
         "en": "One draft a day with a search aim, from a queue of subjects; written in every language of the site; each working day the owner keeps or leaves the drafts not yet reviewed, and only the ones kept go to the site's git folder (and to the synced branch of a Lovable site).",
         "fr": "Un brouillon par jour avec une requête visée, pris dans une file de sujets ; écrit dans chaque langue du site ; chaque jour ouvré le propriétaire garde ou laisse les brouillons pas encore relus, et seuls ceux gardés vont dans le dossier git du site (et sur la branche synchronisée d'un site Lovable)."
@@ -481,11 +112,11 @@
       "default": true
     },
     "lovable": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "Site on Lovable: publish what is kept",
         "fr": "Site sur Lovable : publier ce qui est gardé"
       },
+      "type": "boolean",
       "hint": {
         "en": "For a site built with Lovable and synced with GitHub: the kept articles and fixes are sent to the synced branch, then the project is published once the owner agrees. A Lovable workspace API key (Business plan).",
         "fr": "Pour un site fait avec Lovable et synchronisé avec GitHub : les articles et corrections gardés sont envoyés sur la branche synchronisée, puis le projet est publié quand le propriétaire est d'accord. Une clé d'API d'espace de travail Lovable (offre Business)."
@@ -493,11 +124,11 @@
       "default": false
     },
     "ai-visibility": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "Visibility in AI answers: weekly",
         "fr": "Visibilité dans les réponses des IA : chaque semaine"
       },
+      "type": "boolean",
       "hint": {
         "en": "Asks a fixed list of questions to ChatGPT, Claude and Perplexity through their APIs and counts the answers that cite the brand. Three paid keys, by use.",
         "fr": "Pose une liste fixe de questions à ChatGPT, Claude et Perplexity par leurs API et compte les réponses qui citent la marque. Trois clés payantes, à l'usage."
@@ -505,11 +136,11 @@
       "default": true
     },
     "ads-review": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "Meta ads: weekly review",
         "fr": "Publicité Meta : revue chaque semaine"
       },
+      "type": "boolean",
       "hint": {
         "en": "Reads the campaigns of the Meta ad account and writes an opinion on each; changes nothing in the account.",
         "fr": "Lit les campagnes du compte publicitaire Meta et donne un avis sur chacune ; ne change rien dans le compte."
@@ -517,11 +148,11 @@
       "default": false
     },
     "ads-create": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "Meta ads: prepare ads",
         "fr": "Publicité Meta : préparer des pubs"
       },
+      "type": "boolean",
       "hint": {
         "en": "Prepares an ad and creates it paused in the Meta ad account; it goes online only when the owner keeps it, and only on an account with a spending limit.",
         "fr": "Prépare une pub et la crée en pause dans le compte publicitaire Meta ; elle passe en ligne seulement si le propriétaire la garde, et seulement sur un compte qui a un plafond de dépenses."
@@ -529,70 +160,645 @@
       "default": false
     }
   },
-  "mcp": {
-    "meta-ads": {
-      "title": {
-        "en": "Meta ads: read the campaigns, their trends and benchmarks",
-        "fr": "Pubs Meta : lire les campagnes, leurs tendances et leurs repères"
-      },
-      "from": {
-        "url": "https://mcp.facebook.com/ads"
-      },
-      "headers": {
-        "Authorization": "Bearer secret:token"
-      },
-      "secrets": {
-        "token": {
-          "label": {
-            "en": "A Meta user access token for the ad account",
-            "fr": "Un jeton d'accès utilisateur Meta pour le compte publicitaire"
-          },
-          "hint": {
-            "en": "From Meta's Graph API Explorer, with the permissions ads_mcp_management and ads_read. The ads analyst gets the read tools only.",
-            "fr": "Depuis l'explorateur de l'API Graph de Meta, avec les autorisations ads_mcp_management et ads_read. L'analyste des pubs n'a que les outils de lecture."
-          }
-        }
-      },
-      "tools": [
-        "ads_get_ad_accounts",
-        "ads_get_ad_entities",
-        "ads_insights_performance_trend",
-        "ads_insights_anomaly_signal",
-        "ads_insights_advertiser_context",
-        "ads_insights_industry_benchmark",
-        "ads_get_opportunity_score"
-      ],
+  "plugins": {
+    "seo-audit": {
       "when": {
-        "value": "ads-review",
-        "is": [
-          true
-        ]
+        "seo-audit": true
+      }
+    },
+    "blog-daily": {
+      "when": {
+        "blog-daily": true
+      }
+    },
+    "ai-visibility": {
+      "when": {
+        "ai-visibility": true
+      }
+    },
+    "ads-review": {
+      "when": {
+        "ads-review": true
+      }
+    },
+    "ads-create": {
+      "when": {
+        "ads-create": true
       }
     }
   },
-  "agents": [
-    {
-      "id": "marketer",
-      "name": {
-        "en": "Iris",
-        "fr": "Iris"
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "$comment": "The marketing of a space: one member who works with the lead, one recipe per mission (a skill, a flow, a source, an event, a switch), and an analyst who reads the Meta ads and answers no other agent. Every write to the site and every spend is a script step after a step the owner answers; the member who answers the lead has no tool that reaches the network.",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ]
       },
-      "summary": {
-        "en": "Works on the marketing from the profile of the workspace, and hands each result back as a document of the workspace.",
-        "fr": "Travaille au marketing à partir du profil de l'espace de travail, et rend chaque résultat comme un document de l'espace de travail."
+      "external": {
+        "services": [
+          {
+            "id": "google",
+            "name": "Google",
+            "purpose": {
+              "en": "Reads the site's Search Console figures (queries, pages, clicks, positions, the generative AI report) and its Google Analytics visits by source, once a month, read only, through the machine's Google connection when Search Console is allowed on it. Free.",
+              "fr": "Lit les chiffres Search Console du site (requêtes, pages, clics, positions, le rapport sur l'IA générative) et ses visites Google Analytics par source, une fois par mois, en lecture seule, par la connexion Google de la machine quand la Search Console y est autorisée. Gratuit."
+            },
+            "homepage": "https://search.google.com/search-console",
+            "hosts": [
+              "searchconsole.googleapis.com",
+              "analyticsdata.googleapis.com",
+              "oauth2.googleapis.com",
+              "accounts.google.com",
+              "*.googleapis.com",
+              "os.altasystem.ai"
+            ],
+            "signin": "search-console",
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "required": false,
+            "data": [
+              "identifiers",
+              "usage"
+            ],
+            "when": {
+              "value": "seo-audit",
+              "is": [
+                true
+              ]
+            }
+          },
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "purpose": {
+              "en": "Receives the questions of the AI visibility check, each week (about 20). Paid by use, on an OpenAI API key: a few cents a week.",
+              "fr": "Reçoit les questions du suivi de visibilité dans les IA, chaque semaine (environ 20). Payant à l'usage, sur une clé d'API OpenAI : quelques centimes par semaine."
+            },
+            "homepage": "https://platform.openai.com",
+            "hosts": [
+              "api.openai.com"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "paid",
+            "data": [
+              "prompts"
+            ],
+            "when": {
+              "value": "ai-visibility",
+              "is": [
+                true
+              ]
+            },
+            "signin": "openai"
+          },
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "purpose": {
+              "en": "Receives the questions of the AI visibility check, each week (about 20). Paid by use, on an Anthropic API key apart from any subscription: a few cents a week.",
+              "fr": "Reçoit les questions du suivi de visibilité dans les IA, chaque semaine (environ 20). Payant à l'usage, sur une clé d'API Anthropic à part de tout abonnement : quelques centimes par semaine."
+            },
+            "homepage": "https://console.anthropic.com",
+            "hosts": [
+              "api.anthropic.com"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "paid",
+            "data": [
+              "prompts"
+            ],
+            "when": {
+              "value": "ai-visibility",
+              "is": [
+                true
+              ]
+            },
+            "signin": "anthropic"
+          },
+          {
+            "id": "perplexity",
+            "name": "Perplexity",
+            "purpose": {
+              "en": "Receives the questions of the AI visibility check, each week (about 20). Paid by use, on a Perplexity API key: a few cents a week.",
+              "fr": "Reçoit les questions du suivi de visibilité dans les IA, chaque semaine (environ 20). Payant à l'usage, sur une clé d'API Perplexity : quelques centimes par semaine."
+            },
+            "homepage": "https://www.perplexity.ai",
+            "hosts": [
+              "api.perplexity.ai"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "paid",
+            "data": [
+              "prompts"
+            ],
+            "when": {
+              "value": "ai-visibility",
+              "is": [
+                true
+              ]
+            },
+            "signin": "perplexity"
+          },
+          {
+            "id": "meta-ads",
+            "name": "Meta",
+            "purpose": {
+              "en": "Reads the campaigns, their spend and their results in the Meta ad account, once a week. Free to read; a token of the account is pasted once.",
+              "fr": "Lit les campagnes, leur dépense et leurs résultats dans le compte publicitaire Meta, une fois par semaine. Lecture gratuite ; un jeton du compte se colle une fois."
+            },
+            "homepage": "https://business.facebook.com",
+            "hosts": [
+              "graph.facebook.com"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "data": [
+              "identifiers",
+              "usage"
+            ],
+            "when": {
+              "value": "ads-review",
+              "is": [
+                true
+              ]
+            },
+            "signin": "meta-ads"
+          },
+          {
+            "id": "meta-ads-create",
+            "name": "Meta",
+            "purpose": {
+              "en": "Creates each prepared ad paused in the Meta ad account, then puts it online when the owner keeps it. An ad online spends the ad account's money, within the spending limit set on the account.",
+              "fr": "Crée chaque pub préparée en pause dans le compte publicitaire Meta, puis la met en ligne quand le propriétaire la garde. Une pub en ligne dépense l'argent du compte publicitaire, dans la limite du plafond posé sur le compte."
+            },
+            "homepage": "https://business.facebook.com",
+            "hosts": [
+              "graph.facebook.com"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "paid",
+            "data": [
+              "prompts",
+              "identifiers",
+              "images"
+            ],
+            "when": {
+              "value": "ads-create",
+              "is": [
+                true
+              ]
+            },
+            "signin": "meta-ads-create"
+          },
+          {
+            "id": "lovable",
+            "name": "Lovable",
+            "purpose": {
+              "en": "Publishes the Lovable project of the site once the owner agrees, after kept articles or fixes reach it through its GitHub repository. Paid: a workspace API key, which Lovable gives on its Business plan; a publication uses no build credit.",
+              "fr": "Publie le projet Lovable du site quand le propriétaire est d'accord, une fois des articles ou des corrections gardés arrivés par son dépôt GitHub. Payant : une clé d'API de l'espace de travail, que Lovable donne avec son offre Business ; une publication n'utilise aucun crédit."
+            },
+            "homepage": "https://lovable.dev",
+            "hosts": [
+              "api.lovable.dev"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "paid",
+            "data": [
+              "identifiers"
+            ],
+            "when": {
+              "value": "lovable",
+              "is": [
+                true
+              ]
+            },
+            "signin": "lovable"
+          },
+          {
+            "id": "plugin-meta-ads",
+            "name": "Meta",
+            "purpose": {
+              "en": "Meta's ads MCP server: the marketer reads the campaigns, their trends, anomalies and benchmarks during the weekly review, through read tools only. Free; a user access token of the ad account is pasted once.",
+              "fr": "Le serveur MCP publicitaire de Meta : le membre marketing lit les campagnes, leurs tendances, anomalies et repères pendant la revue de la semaine, par des outils de lecture seulement. Gratuit ; un jeton d'accès utilisateur du compte publicitaire se colle une fois."
+            },
+            "homepage": "https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-get-started",
+            "hosts": [
+              "mcp.facebook.com"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "data": [
+              "prompts",
+              "identifiers",
+              "usage"
+            ],
+            "when": {
+              "value": "ads-review",
+              "is": [
+                true
+              ]
+            }
+          }
+        ]
       },
-      "files": [
-        "SOUL.md",
-        "IDENTITY.md",
-        "AGENTS.md"
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          },
+          {
+            "id": "flows-inngest",
+            "version": "^0.5.0"
+          }
+        ]
+      },
+      "space": {
+        "scope": "space",
+        "requires": [
+          "lead"
+        ]
+      },
+      "signins": {
+        "search-console": {
+          "use": "connector.connect",
+          "args": {
+            "id": "google",
+            "services": "search-console-analytics"
+          },
+          "proof": {
+            "type": "account",
+            "service": "google",
+            "scope": "search_console"
+          },
+          "optional": true,
+          "why": {
+            "en": "The marketer reads the site's Search Console figures and its Google Analytics visits itself, read only, each month: Google asks for consent once in the browser, the access stays in this Mac's keychain.",
+            "fr": "Le marketeur lit lui-même les chiffres Search Console du site et ses visites Google Analytics, en lecture seule, chaque mois : Google demande l'accord une fois dans le navigateur, l'accès reste dans le trousseau de ce Mac."
+          },
+          "when": {
+            "value": "seo-audit",
+            "is": [
+              true
+            ]
+          }
+        },
+        "openai": {
+          "use": "flow.secret",
+          "args": {
+            "name": "OPENAI_API_KEY",
+            "label": "OpenAI"
+          },
+          "proof": {
+            "type": "flow-secret",
+            "name": "OPENAI_API_KEY"
+          },
+          "optional": true,
+          "why": {
+            "en": "An OpenAI key, paid by use: what ChatGPT answers about the company.",
+            "fr": "Une clé OpenAI, payée à l'usage : ce que ChatGPT répond sur l'entreprise."
+          },
+          "when": {
+            "value": "ai-visibility",
+            "is": [
+              true
+            ]
+          }
+        },
+        "anthropic": {
+          "use": "flow.secret",
+          "args": {
+            "name": "ANTHROPIC_API_KEY",
+            "label": "Anthropic"
+          },
+          "proof": {
+            "type": "flow-secret",
+            "name": "ANTHROPIC_API_KEY"
+          },
+          "optional": true,
+          "why": {
+            "en": "An Anthropic key, paid by use: what Claude answers about the company.",
+            "fr": "Une clé Anthropic, payée à l'usage : ce que Claude répond sur l'entreprise."
+          },
+          "when": {
+            "value": "ai-visibility",
+            "is": [
+              true
+            ]
+          }
+        },
+        "perplexity": {
+          "use": "flow.secret",
+          "args": {
+            "name": "PERPLEXITY_API_KEY",
+            "label": "Perplexity"
+          },
+          "proof": {
+            "type": "flow-secret",
+            "name": "PERPLEXITY_API_KEY"
+          },
+          "optional": true,
+          "why": {
+            "en": "A Perplexity key, paid by use: what Perplexity answers about the company, with its sources.",
+            "fr": "Une clé Perplexity, payée à l'usage : ce que Perplexity répond sur l'entreprise, avec ses sources."
+          },
+          "when": {
+            "value": "ai-visibility",
+            "is": [
+              true
+            ]
+          }
+        },
+        "meta-ads": {
+          "use": "flow.secret",
+          "args": {
+            "name": "META_ADS_TOKEN",
+            "label": "Meta ads"
+          },
+          "proof": {
+            "type": "flow-secret",
+            "name": "META_ADS_TOKEN"
+          },
+          "optional": true,
+          "why": {
+            "en": "An access token of the Meta ad account, read only: the figures of the ads.",
+            "fr": "Un jeton d'accès du compte publicitaire Meta, en lecture : les chiffres des publicités."
+          },
+          "when": {
+            "value": "ads-review",
+            "is": [
+              true
+            ]
+          }
+        },
+        "meta-ads-create": {
+          "use": "flow.secret",
+          "args": {
+            "name": "META_ADS_TOKEN",
+            "label": "Meta ads"
+          },
+          "proof": {
+            "type": "flow-secret",
+            "name": "META_ADS_TOKEN"
+          },
+          "optional": true,
+          "why": {
+            "en": "An access token of the Meta ad account: the drafts of ads are made there, paused.",
+            "fr": "Un jeton d'accès du compte publicitaire Meta : les brouillons de publicités y sont créés, en pause."
+          },
+          "when": {
+            "value": "ads-create",
+            "is": [
+              true
+            ]
+          }
+        },
+        "lovable": {
+          "use": "flow.secret",
+          "args": {
+            "name": "LOVABLE_API_KEY",
+            "label": "Lovable"
+          },
+          "proof": {
+            "type": "flow-secret",
+            "name": "LOVABLE_API_KEY"
+          },
+          "optional": true,
+          "why": {
+            "en": "A key of the Lovable workspace the site is made in: the pages kept are published there.",
+            "fr": "Une clé de l'espace Lovable où le site est fait : les pages gardées y sont publiées."
+          },
+          "when": {
+            "value": "lovable",
+            "is": [
+              true
+            ]
+          }
+        }
+      },
+      "knowledge": {
+        "reads": [
+          "offer",
+          "audience",
+          "positioning",
+          "goals",
+          "voice",
+          "material"
+        ],
+        "blocks": [
+          {
+            "id": "budget",
+            "scope": "chart",
+            "max": 1500,
+            "title": {
+              "en": "Budget and ad account",
+              "fr": "Budget et compte publicitaire"
+            },
+            "hint": {
+              "en": "The monthly ad budget and its currency, and the id of the Meta ad account.",
+              "fr": "Le budget mensuel de publicité et sa devise, et l'identifiant du compte publicitaire Meta."
+            },
+            "ask": {
+              "en": "What may be spent on ads each month, and on which ad account?",
+              "fr": "Combien peut être dépensé en publicité chaque mois, et sur quel compte publicitaire ?"
+            }
+          },
+          {
+            "id": "site",
+            "scope": "chart",
+            "max": 800,
+            "title": {
+              "en": "The site",
+              "fr": "Le site"
+            },
+            "hint": {
+              "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, its languages (languages: en, fr), the Search Console property (sc-domain:example.com) and the id of its Google Analytics property. For a Lovable site: the branch it syncs with GitHub (usually main) and the id of the Lovable project.",
+              "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, ses langues (languages: en, fr), la propriété Search Console (sc-domain:example.com) et l'identifiant de sa propriété Google Analytics. Pour un site Lovable : la branche synchronisée avec GitHub (souvent main) et l'identifiant du projet Lovable."
+            },
+            "ask": {
+              "en": "Where is the source of the site kept (a git folder on this machine), where do its articles go, and is it a Lovable project (which branch, which project)?",
+              "fr": "Où est gardée la source du site (un dossier git sur cette machine), où vont ses articles, et est-ce un projet Lovable (quelle branche, quel projet) ?"
+            }
+          }
+        ],
+        "writes": [
+          {
+            "kind": "week",
+            "fresh": "8d",
+            "title": {
+              "en": "Marketing, the part of the week",
+              "fr": "Marketing, la part de la semaine"
+            }
+          },
+          {
+            "kind": "seo-audit",
+            "fresh": "35d",
+            "title": {
+              "en": "Site audit",
+              "fr": "Audit du site"
+            }
+          },
+          {
+            "kind": "article",
+            "fresh": "90d",
+            "title": {
+              "en": "Article",
+              "fr": "Article"
+            }
+          },
+          {
+            "kind": "ai-visibility",
+            "fresh": "8d",
+            "title": {
+              "en": "Visibility in AI answers",
+              "fr": "Visibilité dans les réponses des IA"
+            }
+          },
+          {
+            "kind": "ai-measurement",
+            "fresh": "35d",
+            "title": {
+              "en": "AI visibility, the engines' own figures",
+              "fr": "Visibilité IA, les chiffres des moteurs"
+            }
+          },
+          {
+            "kind": "ads-review",
+            "fresh": "8d",
+            "title": {
+              "en": "Ads review",
+              "fr": "Revue des pubs"
+            }
+          },
+          {
+            "kind": "ad-draft",
+            "fresh": "30d",
+            "title": {
+              "en": "Prepared ad",
+              "fr": "Pub préparée"
+            }
+          }
+        ]
+      },
+      "events": [
+        {
+          "name": "report.ready",
+          "title": {
+            "en": "The part of the week is written",
+            "fr": "La part de la semaine est écrite"
+          },
+          "needs": [
+            "week",
+            "file"
+          ]
+        },
+        {
+          "name": "audit.ready",
+          "title": {
+            "en": "The site audit is written",
+            "fr": "L'audit du site est écrit"
+          }
+        },
+        {
+          "name": "article.drafted",
+          "title": {
+            "en": "An article draft is written",
+            "fr": "Un brouillon d'article est écrit"
+          },
+          "may": [
+            "file"
+          ]
+        },
+        {
+          "name": "article.published",
+          "title": {
+            "en": "Articles were written to the site's folder",
+            "fr": "Des articles ont été écrits dans le dossier du site"
+          },
+          "needs": [
+            "to"
+          ]
+        },
+        {
+          "name": "ads.review-ready",
+          "title": {
+            "en": "The weekly ads review is written",
+            "fr": "La revue des pubs de la semaine est écrite"
+          }
+        },
+        {
+          "name": "ad.drafted",
+          "title": {
+            "en": "An ad is prepared",
+            "fr": "Une pub est préparée"
+          },
+          "needs": [
+            "file"
+          ]
+        },
+        {
+          "name": "visibility.ready",
+          "title": {
+            "en": "The AI visibility check is written",
+            "fr": "Le suivi de visibilité dans les IA est écrit"
+          }
+        },
+        {
+          "name": "fixes.applied",
+          "title": {
+            "en": "Kept fixes were written to the site's folder",
+            "fr": "Des corrections gardées ont été écrites dans le dossier du site"
+          },
+          "needs": [
+            "to"
+          ]
+        },
+        {
+          "name": "site.published",
+          "title": {
+            "en": "The site was published",
+            "fr": "Le site a été publié"
+          }
+        }
       ],
-      "model": "need:mind",
-      "channel": "need:channel",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
+      "flows": [
+        "flows/seo-audit",
+        "flows/blog-daily",
+        "flows/site-publish",
+        "flows/ai-visibility",
+        "flows/ads-review",
+        "flows/ads-create",
+        "flows/marketing-week"
+      ],
+      "agents": {
+        "marketer": {
+          "tools": [
             "knowledge.read",
             "knowledge.search",
             "knowledge.write",
@@ -601,616 +807,268 @@
             "thread.read",
             "mcp.alta.event_emit"
           ],
-          "deny": [
-            "shell.run",
-            "fs.edit",
-            "web.browse",
-            "web.fetch",
-            "web.search",
-            "channel.send",
-            "agent.send",
-            "media.make"
-          ]
-        }
-      },
-      "skills": [
-        "seo-audit",
-        "blog-daily",
-        "ai-visibility",
-        "ads-create"
-      ],
-      "threads": {
-        "answer": [
-          {
-            "role": "lead"
+          "threads": {
+            "answer": [
+              {
+                "role": "lead"
+              }
+            ],
+            "open": [
+              {
+                "role": "lead"
+              }
+            ],
+            "tasks": [
+              {
+                "name": "article",
+                "title": {
+                  "en": "Write an article on a subject",
+                  "fr": "Écrire un article sur un sujet"
+                },
+                "summary": {
+                  "en": "The subject, the search it aims at when known, and the date it is wanted by.",
+                  "fr": "Le sujet, la requête visée quand elle est connue, et la date voulue."
+                },
+                "result": "files",
+                "timeout": "2h"
+              },
+              {
+                "name": "page-fix",
+                "title": {
+                  "en": "Propose fixes for a page",
+                  "fr": "Proposer des corrections pour une page"
+                },
+                "summary": {
+                  "en": "The address of the page and what is wrong with it, if known.",
+                  "fr": "L'adresse de la page et ce qui ne va pas, si on le sait."
+                },
+                "result": "files",
+                "timeout": "2h"
+              },
+              {
+                "name": "ad",
+                "title": {
+                  "en": "Prepare an ad, paused",
+                  "fr": "Préparer une pub, en pause"
+                },
+                "summary": {
+                  "en": "What the ad is about, for whom, and until when.",
+                  "fr": "Le sujet de la pub, pour qui, et jusqu'à quand."
+                },
+                "result": "note",
+                "timeout": "2h"
+              }
+            ],
+            "limits": {
+              "turns": 6,
+              "perDay": 10,
+              "timeout": "1h"
+            }
           }
-        ],
-        "open": [
-          {
-            "role": "lead"
-          }
-        ],
-        "tasks": [
-          {
-            "name": "article",
-            "title": {
-              "en": "Write an article on a subject",
-              "fr": "Écrire un article sur un sujet"
-            },
-            "summary": {
-              "en": "The subject, the search it aims at when known, and the date it is wanted by.",
-              "fr": "Le sujet, la requête visée quand elle est connue, et la date voulue."
-            },
-            "result": "files",
-            "timeout": "2h"
-          },
-          {
-            "name": "page-fix",
-            "title": {
-              "en": "Propose fixes for a page",
-              "fr": "Proposer des corrections pour une page"
-            },
-            "summary": {
-              "en": "The address of the page and what is wrong with it, if known.",
-              "fr": "L'adresse de la page et ce qui ne va pas, si on le sait."
-            },
-            "result": "files",
-            "timeout": "2h"
-          },
-          {
-            "name": "ad",
-            "title": {
-              "en": "Prepare an ad, paused",
-              "fr": "Préparer une pub, en pause"
-            },
-            "summary": {
-              "en": "What the ad is about, for whom, and until when.",
-              "fr": "Le sujet de la pub, pour qui, et jusqu'à quand."
-            },
-            "result": "note",
-            "timeout": "2h"
-          }
-        ],
-        "limits": {
-          "turns": 6,
-          "perDay": 10,
-          "timeout": "1h"
-        }
-      }
-    },
-    {
-      "id": "ads-analyst",
-      "name": {
-        "en": "Ads analyst",
-        "fr": "Analyste des pubs"
-      },
-      "summary": {
-        "en": "Reads the campaigns of the Meta ad account once a week and writes an opinion on each; changes nothing in the account, and takes no request from another agent.",
-        "fr": "Lit les campagnes du compte publicitaire Meta une fois par semaine et donne un avis sur chacune ; ne change rien dans le compte, et ne prend aucune demande d'un autre agent."
-      },
-      "files": [
-        "SOUL.md",
-        "IDENTITY.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
+        },
+        "ads-analyst": {
+          "tools": [
             "knowledge.read",
             "knowledge.search",
             "knowledge.write",
-            "mcp.alta.event_emit",
-            "mcp.meta-ads.ads_get_ad_accounts",
-            "mcp.meta-ads.ads_get_ad_entities",
-            "mcp.meta-ads.ads_insights_performance_trend",
-            "mcp.meta-ads.ads_insights_anomaly_signal",
-            "mcp.meta-ads.ads_insights_advertiser_context",
-            "mcp.meta-ads.ads_insights_industry_benchmark",
-            "mcp.meta-ads.ads_get_opportunity_score"
+            "mcp.alta.event_emit"
           ],
-          "deny": [
-            "shell.run",
-            "fs.edit",
-            "web.browse",
-            "web.fetch",
-            "web.search",
-            "channel.send",
-            "agent.send",
-            "media.make"
-          ]
+          "when": {
+            "value": "ads-review",
+            "is": [
+              true
+            ]
+          }
         }
       },
-      "skills": [
-        "ads-review"
-      ],
-      "when": {
-        "value": "ads-review",
-        "is": [
-          true
-        ]
-      }
-    }
-  ],
-  "knowledge": {
-    "reads": [
-      "offer",
-      "audience",
-      "positioning",
-      "goals",
-      "voice",
-      "material"
-    ],
-    "blocks": [
-      {
-        "id": "budget",
-        "scope": "chart",
-        "max": 1500,
-        "title": {
-          "en": "Budget and ad account",
-          "fr": "Budget et compte publicitaire"
+      "parts": [
+        {
+          "id": "flow-seo-audit",
+          "do": "flow.add",
+          "args": {
+            "flow": "seo-audit"
+          },
+          "requires": [
+            "agent-marketer"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "seo-audit"
+            }
+          ],
+          "when": {
+            "value": "seo-audit",
+            "is": [
+              true
+            ]
+          },
+          "last": true
         },
-        "hint": {
-          "en": "The monthly ad budget and its currency, and the id of the Meta ad account.",
-          "fr": "Le budget mensuel de publicité et sa devise, et l'identifiant du compte publicitaire Meta."
+        {
+          "id": "flow-blog-daily",
+          "do": "flow.add",
+          "args": {
+            "flow": "blog-daily"
+          },
+          "requires": [
+            "agent-marketer"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "blog-daily"
+            }
+          ],
+          "when": {
+            "value": "blog-daily",
+            "is": [
+              true
+            ]
+          },
+          "last": true
         },
-        "ask": {
-          "en": "What may be spent on ads each month, and on which ad account?",
-          "fr": "Combien peut être dépensé en publicité chaque mois, et sur quel compte publicitaire ?"
-        }
-      },
-      {
-        "id": "site",
-        "scope": "chart",
-        "max": 800,
-        "title": {
-          "en": "The site",
-          "fr": "Le site"
+        {
+          "id": "flow-site-publish",
+          "do": "flow.add",
+          "args": {
+            "flow": "site-publish"
+          },
+          "requires": [
+            "agent-marketer"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "site-publish"
+            }
+          ],
+          "when": {
+            "value": "lovable",
+            "is": [
+              true
+            ]
+          },
+          "last": true
         },
-        "hint": {
-          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, its languages (languages: en, fr), the Search Console property (sc-domain:example.com) and the id of its Google Analytics property. For a Lovable site: the branch it syncs with GitHub (usually main) and the id of the Lovable project.",
-          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, ses langues (languages: en, fr), la propriété Search Console (sc-domain:example.com) et l'identifiant de sa propriété Google Analytics. Pour un site Lovable : la branche synchronisée avec GitHub (souvent main) et l'identifiant du projet Lovable."
+        {
+          "id": "flow-ai-visibility",
+          "do": "flow.add",
+          "args": {
+            "flow": "ai-visibility"
+          },
+          "requires": [
+            "agent-marketer"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "ai-visibility"
+            }
+          ],
+          "when": {
+            "value": "ai-visibility",
+            "is": [
+              true
+            ]
+          },
+          "last": true
         },
-        "ask": {
-          "en": "Where is the source of the site kept (a git folder on this machine), where do its articles go, and is it a Lovable project (which branch, which project)?",
-          "fr": "Où est gardée la source du site (un dossier git sur cette machine), où vont ses articles, et est-ce un projet Lovable (quelle branche, quel projet) ?"
-        }
-      }
-    ],
-    "writes": [
-      {
-        "kind": "week",
-        "fresh": "8d",
-        "title": {
-          "en": "Marketing, the part of the week",
-          "fr": "Marketing, la part de la semaine"
-        }
-      },
-      {
-        "kind": "seo-audit",
-        "fresh": "35d",
-        "title": {
-          "en": "Site audit",
-          "fr": "Audit du site"
-        }
-      },
-      {
-        "kind": "article",
-        "fresh": "90d",
-        "title": {
-          "en": "Article",
-          "fr": "Article"
-        }
-      },
-      {
-        "kind": "ai-visibility",
-        "fresh": "8d",
-        "title": {
-          "en": "Visibility in AI answers",
-          "fr": "Visibilité dans les réponses des IA"
-        }
-      },
-      {
-        "kind": "ai-measurement",
-        "fresh": "35d",
-        "title": {
-          "en": "AI visibility, the engines' own figures",
-          "fr": "Visibilité IA, les chiffres des moteurs"
-        }
-      },
-      {
-        "kind": "ads-review",
-        "fresh": "8d",
-        "title": {
-          "en": "Ads review",
-          "fr": "Revue des pubs"
-        }
-      },
-      {
-        "kind": "ad-draft",
-        "fresh": "30d",
-        "title": {
-          "en": "Prepared ad",
-          "fr": "Pub préparée"
-        }
-      }
-    ]
-  },
-  "skills": [
-    {
-      "slug": "seo-audit",
-      "path": "skills/seo-audit",
-      "title": {
-        "en": "Google ranking: the site audit",
-        "fr": "Référencement sur Google : l'audit du site"
-      },
-      "when": {
-        "value": "seo-audit",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "slug": "blog-daily",
-      "path": "skills/blog-daily",
-      "title": {
-        "en": "Blog articles: the daily draft and its review",
-        "fr": "Articles de blog : le brouillon du jour et sa relecture"
-      },
-      "when": {
-        "value": "blog-daily",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "slug": "ai-visibility",
-      "path": "skills/ai-visibility",
-      "title": {
-        "en": "Visibility in AI answers",
-        "fr": "Visibilité dans les réponses des IA"
-      },
-      "when": {
-        "value": "ai-visibility",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "slug": "ads-review",
-      "path": "skills/ads-review",
-      "title": {
-        "en": "Meta ads: the weekly review",
-        "fr": "Publicité Meta : la revue de la semaine"
-      },
-      "when": {
-        "value": "ads-review",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "slug": "ads-create",
-      "path": "skills/ads-create",
-      "title": {
-        "en": "Meta ads: preparing an ad",
-        "fr": "Publicité Meta : préparer une pub"
-      },
-      "when": {
-        "value": "ads-create",
-        "is": [
-          true
-        ]
-      }
-    }
-  ],
-  "events": [
-    {
-      "name": "report.ready",
-      "title": {
-        "en": "The part of the week is written",
-        "fr": "La part de la semaine est écrite"
-      },
-      "needs": [
-        "week",
-        "file"
-      ]
-    },
-    {
-      "name": "audit.ready",
-      "title": {
-        "en": "The site audit is written",
-        "fr": "L'audit du site est écrit"
-      }
-    },
-    {
-      "name": "article.drafted",
-      "title": {
-        "en": "An article draft is written",
-        "fr": "Un brouillon d'article est écrit"
-      },
-      "may": [
-        "file"
-      ]
-    },
-    {
-      "name": "article.published",
-      "title": {
-        "en": "Articles were written to the site's folder",
-        "fr": "Des articles ont été écrits dans le dossier du site"
-      },
-      "needs": [
-        "to"
-      ]
-    },
-    {
-      "name": "ads.review-ready",
-      "title": {
-        "en": "The weekly ads review is written",
-        "fr": "La revue des pubs de la semaine est écrite"
-      }
-    },
-    {
-      "name": "ad.drafted",
-      "title": {
-        "en": "An ad is prepared",
-        "fr": "Une pub est préparée"
-      },
-      "needs": [
-        "file"
-      ]
-    },
-    {
-      "name": "visibility.ready",
-      "title": {
-        "en": "The AI visibility check is written",
-        "fr": "Le suivi de visibilité dans les IA est écrit"
-      }
-    },
-    {
-      "name": "fixes.applied",
-      "title": {
-        "en": "Kept fixes were written to the site's folder",
-        "fr": "Des corrections gardées ont été écrites dans le dossier du site"
-      },
-      "needs": [
-        "to"
-      ]
-    },
-    {
-      "name": "site.published",
-      "title": {
-        "en": "The site was published",
-        "fr": "Le site a été publié"
-      }
-    }
-  ],
-  "flows": [
-    "flows/seo-audit",
-    "flows/blog-daily",
-    "flows/site-publish",
-    "flows/ai-visibility",
-    "flows/ads-review",
-    "flows/ads-create",
-    "flows/marketing-week"
-  ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": {
-        "agent": "marketer"
-      },
-      "requires": [
-        "need:mind",
-        "need:channel"
-      ],
-      "undo": "archive",
-      "proof": [
         {
-          "type": "agent",
-          "id": "marketer"
-        }
-      ]
-    },
-    {
-      "id": "agent-ads",
-      "do": "agent.create",
-      "args": {
-        "agent": "ads-analyst"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
+          "id": "flow-ads-review",
+          "do": "flow.add",
+          "args": {
+            "flow": "ads-review"
+          },
+          "requires": [
+            "agent-ads-analyst"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "ads-review"
+            }
+          ],
+          "when": {
+            "value": "ads-review",
+            "is": [
+              true
+            ]
+          },
+          "last": true
+        },
         {
-          "type": "agent",
-          "id": "ads-analyst"
+          "id": "flow-ads-create",
+          "do": "flow.add",
+          "args": {
+            "flow": "ads-create"
+          },
+          "requires": [
+            "agent-marketer"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "ads-create"
+            }
+          ],
+          "when": {
+            "value": "ads-create",
+            "is": [
+              true
+            ]
+          },
+          "last": true
+        },
+        {
+          "id": "flow-marketing-week",
+          "do": "flow.add",
+          "args": {
+            "flow": "marketing-week"
+          },
+          "requires": [
+            "agent-marketer"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "marketing-week"
+            }
+          ],
+          "last": true
         }
       ],
-      "when": {
-        "value": "ads-review",
-        "is": [
-          true
+      "proofs": {
+        "ready": [
+          {
+            "type": "flow",
+            "id": "marketing-week"
+          }
         ]
+      },
+      "locality": "cloud"
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "work",
+        "writing"
+      ],
+      "why": {
+        "en": "Marketing work that rests on the confirmed profile of the workspace, with the source of every figure, where nothing is published or spent before the owner keeps it.",
+        "fr": "Un travail de marketing qui repose sur le profil confirmé de l'espace de travail, avec la source de chaque chiffre, où rien n'est publié ni dépensé avant que le propriétaire le garde."
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       }
     },
-    {
-      "id": "flow-seo-audit",
-      "do": "flow.add",
-      "args": {
-        "flow": "seo-audit"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "seo-audit"
-        }
-      ],
-      "when": {
-        "value": "seo-audit",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "id": "flow-blog-daily",
-      "do": "flow.add",
-      "args": {
-        "flow": "blog-daily"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "blog-daily"
-        }
-      ],
-      "when": {
-        "value": "blog-daily",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "id": "flow-site-publish",
-      "do": "flow.add",
-      "args": {
-        "flow": "site-publish"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "site-publish"
-        }
-      ],
-      "when": {
-        "value": "lovable",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "id": "flow-ai-visibility",
-      "do": "flow.add",
-      "args": {
-        "flow": "ai-visibility"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "ai-visibility"
-        }
-      ],
-      "when": {
-        "value": "ai-visibility",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "id": "flow-ads-review",
-      "do": "flow.add",
-      "args": {
-        "flow": "ads-review"
-      },
-      "requires": [
-        "agent-ads"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "ads-review"
-        }
-      ],
-      "when": {
-        "value": "ads-review",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "id": "flow-ads-create",
-      "do": "flow.add",
-      "args": {
-        "flow": "ads-create"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "ads-create"
-        }
-      ],
-      "when": {
-        "value": "ads-create",
-        "is": [
-          true
-        ]
-      }
-    },
-    {
-      "id": "flow-marketing-week",
-      "do": "flow.add",
-      "args": {
-        "flow": "marketing-week"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "marketing-week"
-        }
-      ]
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "agent",
-        "id": "marketer"
-      },
-      {
-        "type": "flow",
-        "id": "marketing-week"
-      }
-    ]
-  },
-  "extensions": {
     "alta.os": {
       "views": [
         {

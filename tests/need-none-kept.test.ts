@@ -1,4 +1,4 @@
-// An optional need the owner left unticked stays left out (alta-chart-0.1 §4, rule 0): the release record keeps
+// An optional need the owner left unticked stays left out (alta-chart-extensions-0.2 §4, rule 0): the release record keeps
 // `bindings.<need>: "none"`, the steps of the install leave the need's parts out, and an upgrade reads the answer back
 // instead of deciding the need again. In a temporary home, with the fakes.
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -7,10 +7,11 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bind, type Setup } from "../core/charts/needs";
 import { bindingIds, recordedIds } from "../core/charts/bindings";
+import { chartAt, writtenAt } from "./helpers/charts";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 
 const ROOT = join(import.meta.dirname, "..");
-const chart = JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/morning-brief/chart.json"), "utf8"));
+const chart = chartAt(join(ROOT, "examples/chart-agent/morning-brief/chart.json"));
 
 describe("what a release keeps of its needs", () => {
   const setup = (picked?: Record<string, string>): Setup => ({ connected: ["claude", "telegram", "openclaw-browser"], defaults: { mind: "claude", channel: "telegram" }, picked } as unknown as Setup);
@@ -53,11 +54,11 @@ describe("the server keeps the answer none", () => {
 });
 
 describe("the lists of an upgrade follow the parts' conditions", () => {
-  // The example chart, with its second part made for the optional need only.
+  // The example chart, with a step of its own made for the optional need only.
   const charts = mkdtempSync(join(tmpdir(), "alta-charts-"));
   cpSync(join(ROOT, "examples/chart-agent/morning-brief"), join(charts, "morning-brief"), { recursive: true });
-  const c = JSON.parse(readFileSync(join(charts, "morning-brief/chart.json"), "utf8"));
-  c.parts = c.parts.map((p: { id: string }) => (p.id === "schedule" ? { ...p, when: { need: "browser" } } : p));
+  const c = writtenAt(join(charts, "morning-brief"));
+  c.extensions["ai.altasystem.engine"].parts = [{ id: "inbox", title: { en: "The map", fr: "La carte" }, do: "setup.alta-apply", args: { part: "map" }, undo: "command", proof: [{ type: "part", id: "map" }], last: true, when: { need: "browser" } }];
   writeFileSync(join(charts, "morning-brief/chart.json"), JSON.stringify(c, null, 2));
   const env = sandboxEnv(undefined, { ALTA_CHARTS: charts });
   let srv: Running | undefined, base = "", H: Record<string, string> = {};
@@ -75,7 +76,7 @@ describe("the lists of an upgrade follow the parts' conditions", () => {
     const t = await post("/api/charts/template", { id: "morning-brief", values: {} });
     expect(t.status).toBe(200);
     const ch = t.body.changes;
-    expect([...ch.kept, ...ch.changed, ...ch.added]).toContain("agent");
-    expect([...ch.kept, ...ch.changed, ...ch.added]).not.toContain("schedule");
+    expect([...ch.kept, ...ch.changed, ...ch.added]).toContain("agent-brief");
+    expect([...ch.kept, ...ch.changed, ...ch.added]).not.toContain("inbox");
   });
 });

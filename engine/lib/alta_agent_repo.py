@@ -1,6 +1,6 @@
 """alta_agent_repo: an owner's custom agent repo (~/alta_system/agents/<owner>-<domain>/) read as an Agent Chart.
 
-A custom agent with a repo of its own is a chart (docs/standards/alta-chart-0.1.md) of kind `agent`: <repo>/chart.json,
+A custom agent with a repo of its own is a chart (docs/standards/alta-chart-0.2.md) with one agent: <repo>/chart.json,
 the definition files in <repo>/agents/<agent id>/ (SOUL.md, IDENTITY.md, AGENTS.md...), skills in <repo>/skills/<name>/.
 Its chart's `privacy` says who may see it: `personal` (the default, also when absent: the owner's own repo, kept
 private, R-019, R-059) or `shareable` (it may be published: the private keyword list applies to it, its automations are
@@ -25,11 +25,10 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import alta_chart  # noqa: E402
 import alta_runtime  # noqa: E402
 
-CHART = "chart.json"
-SCHEMA = "alta.chart/0.1"
-DEFAULT_FILES = ("SOUL.md", "IDENTITY.md", "AGENTS.md")
+CHART, SCHEMA = alta_chart.CHART, alta_chart.SCHEMA
 
 
 class AgentRepoError(ValueError):
@@ -41,15 +40,11 @@ def _load(repo):
     if not os.path.isfile(p):
         raise AgentRepoError(f"{p} missing")
     try:
-        with open(p, encoding="utf-8") as f:
-            c = json.load(f)
-    except (OSError, ValueError) as e:
-        raise AgentRepoError(f"{p} does not parse: {e}")
-    if not isinstance(c, dict) or c.get("schema") != SCHEMA or c.get("kind") != "agent":
-        raise AgentRepoError(f"{p} is not an {SCHEMA} chart of kind agent")
-    agents = c.get("agents")
-    if not isinstance(agents, list) or len(agents) != 1 or not isinstance(agents[0], dict) or not agents[0].get("id"):
-        raise AgentRepoError(f"{p} needs exactly one agent with an id")
+        c = alta_chart.load(repo)
+    except alta_chart.ChartError as e:
+        raise AgentRepoError(str(e))
+    if len(c.get("agents") or []) != 1:
+        raise AgentRepoError(f"{p} needs exactly one agent")
     return c
 
 
@@ -62,11 +57,18 @@ def read(repo):
     c = _load(repo)
     a = c["agents"][0]
     aid = str(a["id"])
-    files = a.get("files") if isinstance(a.get("files"), list) else list(DEFAULT_FILES)
+    files = []
+    for f in a["files"]:
+        if isinstance(f, str):
+            files.append((f"agents/{aid}/{f}", f))
+        elif len(f.get("from") or []) == 1:
+            files.append((f["from"][0], f["as"]))
+        else:
+            raise AgentRepoError(f"{os.path.join(repo, CHART)}: {f['as']} of an agent with its own repo is one file")
     inst = a.get("instance") if isinstance(a.get("instance"), list) else []
     return {"chart": c.get("id"), "id": aid, "owner": str(c.get("author") or ""), "domain": str(a.get("domain") or ""),
             "workspace": alta_runtime.runtime_path("workspace-" + aid),
-            "files": [(f"agents/{aid}/{f}", f) for f in files if isinstance(f, str)],
+            "files": files,
             "instance": [g for g in inst if isinstance(g, str)], "privacy": privacy(c)}
 
 
@@ -92,28 +94,18 @@ def find(root, target):
 
 
 def chart_for(name, aid, display):
-    """The chart a new custom agent repo <owner>-<domain> gets. It passes `alta lint` (the source pin is a placeholder
-    until the repo is pushed and packaged: a warning, not an error)."""
+    """The chart a new custom agent repo <owner>-<domain> gets. It passes `alta lint`."""
     owner, domain = name.split("-", 1)
     display = display or aid
     return {
-        "schema": SCHEMA, "id": name, "version": "0.1.0", "kind": "agent",
-        "title": {"en": display, "fr": display},
-        "summary": {"en": f"{display}: the owner's own agent, kept in its own private repository.",
-                    "fr": f"{display} : l'agent du propriétaire, gardé dans son propre dépôt privé."},
-        "author": owner, "license": "LicenseRef-Proprietary", "price": "free", "origin": "community",
-        "locality": "local-first",
-        "source": {"git": f"https://example.invalid/{owner}-os/{domain}", "commit": "0" * 40, "sha256": "0" * 64},
-        "support": {"platforms": [{"os": "macos"}]},
-        "requires": {"charts": [{"id": "alta-os", "version": ">=0.5.0"}]},
-        "capabilities": ["install"],
-        "agents": [{"id": aid, "name": {"en": display, "fr": display}, "domain": domain, "files": list(DEFAULT_FILES),
-                    "model": {"decision": f"{aid}-model"},
-                    "permissions": {"tools": {"allow": ["fs.read", "channel.send"], "deny": ["shell.run", "web.browse"]}},
-                    "instance": []}],
-        "parts": [{"id": "agent", "do": "agent.create", "args": {"agent": aid}, "undo": "archive",
-                   "proof": [{"type": "agent", "id": aid}]}],
-        "proofs": {"ready": [{"type": "agent", "id": aid}]},
+        "schema": SCHEMA, "name": name, "version": "0.1.0", "displayName": display,
+        "description": {"en": f"{display}: the owner's own agent, kept in its own private repository.",
+                        "fr": f"{display} : l'agent du propriétaire, gardé dans son propre dépôt privé."},
+        "author": {"name": owner}, "license": "LicenseRef-Proprietary", "platforms": ["macos"],
+        "agents": {aid: {"instructions": f"agents/{aid}/AGENTS.md", "displayName": display}},
+        "extensions": {"ai.altasystem.engine": {
+            "requires": {"charts": [{"id": "alta-os", "version": ">=0.5.0"}]},
+            "agents": {aid: {"domain": domain, "files": ["SOUL.md", "IDENTITY.md"], "instance": []}}}},
     }
 
 

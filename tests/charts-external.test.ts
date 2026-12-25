@@ -1,7 +1,6 @@
-// What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): one
+// What a chart needs outside the machine (docs/standards/alta-chart-extensions-0.2.md §8, "External services and locality"): one
 // case per rule, the floor table row by row, widenings, the level of a release from its values, and how the consent
 // step says it. Each case starts from a valid chart of the repository and changes one thing.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, checkChart, widenings, widens } from "../core/charts/chart";
@@ -13,9 +12,10 @@ import { expandChart } from "../core/charts/bindings";
 import { EXECUTORS, executorTableProblems } from "../core/runs/executors";
 import { readChartFolder } from "../packages/sdk/src/node";
 import { RULES } from "../packages/sdk/src/rules";
+import { chartAt, pinnedBrief } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const load = (p: string): any => chartAt(join(ROOT, p, "chart.json"));
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const errors = (c: unknown) => chartProblems(c).filter(p => p.level !== "warning");
 const warnings = (c: unknown) => chartProblems(c).filter(p => p.level === "warning");
@@ -23,7 +23,7 @@ const rules = (c: unknown) => [...new Set(errors(c).map(p => p.rule))];
 const T = (en: string) => ({ en, fr: en });
 
 // The morning brief with its providers written by hand (before needs): the rules of sign-ins and services.
-const brief = () => load("tests/fixtures/charts/pinned-brief");
+const brief = () => pinnedBrief();
 const editor = () => load("examples/chart-agent/teaser-editor");
 const service = (o: Record<string, unknown> = {}) => ({ id: "svc", name: "Svc", purpose: T("why"), hosts: ["api.example.com"], phase: ["run"], data: ["prompts"], ...o });
 
@@ -53,15 +53,11 @@ describe("Alta's own charts and the examples", () => {
     expect(localityOf(c, { "need:mind": "local", "need:channel": "telegram" })).toBe("cloud");
     expect(localityRange(c)).toEqual({ best: "local", worst: "cloud" });
   });
-  it("a chart without the new keys passes, with only the warning chart.locality-required", () => {
+  it("a chart that says nothing of the network passes: its level is worked out", () => {
     const c = editor();
     delete c.locality; delete c.external;
     expect(errors(c)).toEqual([]);
-    expect(warnings(c).map(w => w.rule)).toContain("chart.locality-required");
-    const s = load("modules/rhythms");
-    delete s.locality;
-    expect(errors(s)).toEqual([]);
-    expect(warnings(s).map(w => w.rule)).toEqual(["chart.locality-required"]);
+    expect(warnings(c).filter(w => w.rule.startsWith("chart.locality"))).toEqual([]);
   });
 });
 
@@ -72,15 +68,6 @@ describe("the rules", () => {
     expect(rules(d)).toEqual([]);
     expect(rules({ ...d, locality: "local" })).toContain("chart.locality");
     expect(rules({ ...d, external: { services: [] } })).toContain("chart.locality");
-  });
-  it("chart.locality-required: an error on a community or a shareable chart, a warning otherwise", () => {
-    const c = brief();
-    delete c.locality;
-    expect(rules(c)).toContain("chart.locality-required");
-    const e = editor();
-    delete e.locality;
-    expect(rules(e)).not.toContain("chart.locality-required");
-    expect(rules({ ...e, privacy: "shareable" })).toContain("chart.locality-required");
   });
   it("chart.locality-floor: local with a required Claude sign-in is refused, and the message names the sign-in", () => {
     const c = brief();
@@ -94,9 +81,9 @@ describe("the rules", () => {
     expect(rules(c)).toContain("chart.locality-local");
   });
   it("chart.locality-first: a required run-time service, or nothing online at all", () => {
-    expect(rules({ ...editor(), external: { services: [service()] } })).toContain("chart.locality-first");
-    const s = load("modules/rhythms");
-    expect(rules({ ...s, locality: "local-first" })).toContain("chart.locality-first");
+    expect(rules({ ...editor(), locality: "local-first", external: { services: [service()] } })).toContain("chart.locality-first");
+    const s = load("examples/chart-team/studio");
+    expect(rules({ ...s, locality: "local-first", external: { services: [] } })).toContain("chart.locality-first");
     // A network tool alone (message) is enough for local-first.
     const e = editor();
     delete e.external;
@@ -169,7 +156,7 @@ describe("the rules", () => {
   });
   it("every rule id has its entry, with a fix, in the SDK's table (the errors page is generated from it)", () => {
     const ids = new Set(RULES.map(r => r.id));
-    for (const id of ["chart.locality", "chart.locality-required", "chart.locality-floor", "chart.locality-local", "chart.locality-first", "chart.locality-cloud",
+    for (const id of ["chart.locality", "chart.locality-floor", "chart.locality-local", "chart.locality-first", "chart.locality-cloud",
       "external.service", "external.hosts", "external.homepage", "external.signin", "external.undeclared", "external.data", "external.when"]) expect(ids.has(id), id).toBe(true);
   });
 });
@@ -272,7 +259,7 @@ describe("how the consent step says it", () => {
     expect(hint.fr).toContain("Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.");
     // The same chart bound to a model on this machine: its own level, no online mind.
     const l = chartToQuests(editor(), { setup: { picked: { mind: "local" } } }).quests[0].steps[0].hint as { en: string };
-    expect(l.en).toContain(LOCALITY_WORDS["local-first"].en);
+    expect(l.en).toContain(LOCALITY_WORDS.local.en);
     expect(l.en).not.toContain("- Claude");
   });
   it("only the services that apply to the chosen values, and 'only to install'", () => {

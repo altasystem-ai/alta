@@ -1,4 +1,4 @@
-// The need kind `database` (RFC 0015, docs/standards/alta-chart-0.1.md §4a): its two providers, the machine fact
+// The need kind `database` (RFC 0015, docs/standards/alta-chart-extensions-0.2.md §4a): its two providers, the machine fact
 // `postgres` that makes the existing one a candidate, the binding with and without a Postgres on the machine, the
 // sign-in that asks for a password, and the check `database` on the fake `alta-database` (tests/fakes/bin; never a
 // real Postgres).

@@ -15,6 +15,7 @@ import branches from "../content/branches.json";
 import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS } from "../core/platform/platform";
 import { calls, FAKES, startServer, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const { verdict } = await import("../server/checks/model.mjs" as any);
 const { script } = await import("../server/exec/terminal.mjs" as any);
@@ -72,7 +73,7 @@ describe("the standard: signin, model, seen, run.args", () => {
     const own = Object.fromEntries(wake.steps.map((s: any) => [s.id, s]));
     expect(own.film.check).toEqual({ type: "seen", key: "trailer" });
     expect(wake.from).toMatchObject({ chart: "alta-os", needs: ["mind"] });
-    const os = JSON.parse(readFileSync(join(__dirname, "..", "engine", "chart.json"), "utf8"));
+    const os = chartAt(join(__dirname, "..", "engine", "chart.json"));
     const steps = (mind: string) => Object.fromEntries(chartToQuests(os, { host: REF_HOSTS.local, setup: { picked: { mind } } }).quests[0].steps.map((s: any) => [s.id, s]));
     const claude = steps("claude"), codex = steps("codex");
     expect(claude["signin-need-claude"]).toMatchObject({ run: { do: "signin.cli", args: { tool: "claude", flow: "link-code" } }, check: { type: "signin", tool: "claude" } });

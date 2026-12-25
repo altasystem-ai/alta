@@ -40,24 +40,23 @@ The folder's name is the flow's id. In `flow.json`, `chart` is your chart's id (
 
 <Step title="List it and add it with a part" id="part">
 
-```json [chart.json]
+```json [chart.json: extensions → ai.altasystem.engine]
 "flows": ["flows/review-draft"],
 "parts": [
-  { "id": "editor", "do": "agent.create", "args": { "agent": "editor" }, "undo": "archive", "proof": [{ "type": "agent", "id": "editor" }] },
-  { "id": "review-flow", "do": "flow.add", "args": { "flow": "review-draft" }, "requires": ["editor"], "undo": "auto",
+  { "id": "review-flow", "do": "flow.add", "args": { "flow": "review-draft" }, "requires": ["agent-editor"], "last": true, "undo": "auto",
     "proof": [{ "type": "flow", "id": "review-draft" }] }
 ]
 ```
 
-The part comes after the parts that create the agents the flow uses. At install, its plan card lists every file of the flow with its digest and says what starts the flow. Agreeing approves those files: a flow with scripts, or one that starts by itself, then runs without a second question. If a file changes later, the proof fails and the step asks again.
+A flow is something only Alta OS runs, so both go in the engine's extension, with `"requires": ["ai.altasystem.engine"]` at the root of `chart.json`. `"last": true` puts the part after the steps the engine works out, and `agent-editor` is the one that creates the editor. At install, its plan card lists every file of the flow with its digest and says what starts the flow. Agreeing approves those files: a flow with scripts, or one that starts by itself, then runs without a second question. If a file changes later, the proof fails and the step asks again.
 
 </Step>
 
 <Step title="Declare the events the flow names" id="events">
 
-The flow above starts on an event of the chart, in `on`, and says another when its work is done, in the `emits` of its last step. Their names are `chart.<chart id>.<name>`: `chart.studio.draft.ready` and `chart.studio.review.done`. Both are declared in the chart's `events`:
+The flow above starts on an event of the chart, in `on`, and says another when its work is done, in the `emits` of its last step. Their names are `chart.<chart id>.<name>`: `chart.studio.draft.ready` and `chart.studio.review.done`. Both are declared in `events`, beside `flows`:
 
-```json [chart.json]
+```json [chart.json: extensions → ai.altasystem.engine → events]
 "events": [
   { "name": "draft.ready", "title": { "en": "A draft is ready to review", "fr": "Un brouillon est prêt à relire" }, "needs": ["draft"], "may": ["file", "words"] },
   { "name": "review.done", "title": { "en": "The evening review is done", "fr": "La relecture du soir est faite" }, "may": ["drafts", "file"] }

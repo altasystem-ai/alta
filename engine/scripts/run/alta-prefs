@@ -387,8 +387,8 @@ def cmd_check(args):
 # ------------------------------------------------------------------ selftest
 def fake_chart(tid, prefs=None):
     m = {"prefs": prefs} if prefs is not None else {}
-    return json.dumps({"schema": "alta.chart/0.1", "id": tid, "version": "0.1.0", "kind": "module",
-                       "package": {"type": "alta-module", "scripts": {}, "module": m}})
+    return json.dumps({"schema": "alta.chart/0.2", "name": tid, "version": "0.1.0",
+                       "extensions": {"ai.altasystem.engine": {"package": {"type": "alta-module", "scripts": {}, "module": m}}}})
 
 
 FAKE_PREFS = {"audio": {"read_personal": False},
@@ -489,7 +489,7 @@ def cmd_selftest(args):
         expect("check/orphan-file", run("check").returncode == 1)
         os.unlink(os.path.join(env["ALTA_PREFS_DIR"], "ghost.json"))
         with open(os.path.join(tools, "broken", "chart.json"), "w") as f:
-            f.write('{"schema": "alta.chart/0.1", "prefs": {')
+            f.write('{"schema": "alta.chart/0.2", "prefs": {')
         expect("check/broken-chart", run("check").returncode == 1)
         expect("check/one-tool-ok", run("check", "demo").returncode == 0)
     finally:

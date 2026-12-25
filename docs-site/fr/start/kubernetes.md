@@ -18,7 +18,7 @@ Kubernetes et Helm sont des projets de la Cloud Native Computing Foundation ; Al
 | containerd et la CRI | un [runtime](/fr/runtimes/) (OpenClaw, Hermes) et son adaptateur, derrière le contrat [`alta.runtime/0.1`](/fr/runtimes/reference) |
 | une image de conteneur | un [Agent Plugin](/fr/marketplace/install-a-plugin) : des skills et des serveurs MCP dans un format ouvert, faits une fois, lus par plusieurs logiciels, et nommés par un chart |
 | un chart Helm | un [Agent Chart](/fr/charts/) |
-| `values.yaml` | les [valeurs](/fr/charts/concepts/values) du chart (demandées une fois, à l'installation) et ses [besoins](/fr/charts/concepts/needs) (un esprit, un canal, un navigateur, liés une fois pour tous les charts) |
+| `values.yaml` | les [questions](/fr/charts/concepts/values) du chart (demandées une fois, à l'installation) et ses [besoins](/fr/charts/concepts/needs) (un modèle, un canal, un navigateur, liés une fois pour tous les charts) |
 | les sondes readiness et liveness | les [preuves](/fr/charts/concepts/proofs) : `installed`, `ready`, `alive`, des vérifications en lecture seule |
 | un opérateur qui répare | les [réparations](/fr/charts/concepts/repairs) : des corrections nommées d'une liste fermée, tentées par la boucle de garde quand une preuve échoue |
 | Artifact Hub | le [store](/fr/marketplace/) : la liste publique des charts sur `registry.altasystem.ai` (alpha), un dépôt de charts parmi d'autres, chacun avec son index |
@@ -31,8 +31,8 @@ Commande par commande, Helm face à `alta` : [Venir de Helm](/fr/charts/guides/f
 ## Là où la comparaison s'arrête
 
 - **Une seule machine par défaut.** Chaque personne a une machine, et chaque release y est installée. Le contrat des runtimes nomme déjà la machine sur laquelle un verbe agit (une cible, `local` aujourd'hui), pour qu'une release puisse plus tard s'étendre sur plusieurs machines sans changer aucun chart. Tourner sur plusieurs machines n'est pas construit : aujourd'hui toute cible autre que `local` est refusée.
-- **Ce qui s'installe est un agent, pas un conteneur.** Il a besoin d'un esprit pour penser, d'un canal pour écrire à son propriétaire, et de connexions à des comptes. Un chart le dit sous forme de besoins ; le propriétaire lie chacun une fois.
-- **Le propriétaire ne code pas.** Il choisit les valeurs, dans la page d'une app ou avec `alta install`, et le moteur fait le reste.
+- **Ce qui s'installe est un agent, pas un conteneur.** Il a besoin d'un modèle pour penser, d'un canal pour écrire à son propriétaire, et de connexions à des comptes. Un chart le dit sous forme de besoins ; le propriétaire lie chacun une fois.
+- **Le propriétaire ne code pas.** Il répond à quelques questions, dans la page d'une app ou avec `alta install`, et le moteur fait le reste.
 - **Le moteur répare tout seul.** Avec la politique par défaut, une réparation de la classe `safe` se lance et est signalée ; toute autre réparation est demandée. Le plan d'installation liste les deux.
 
 ## Ce qui marche aujourd'hui

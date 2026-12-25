@@ -1,4 +1,4 @@
-// A need bound to another provider after the release is Ready (docs/standards/alta-chart-0.1.md §14, "A provider changed
+// A need bound to another provider after the release is Ready (docs/standards/alta-chart-extensions-0.2.md §14, "A provider changed
 // after Ready"): a new revision by plan, then the owner's agreement. Before Ready, the need step's answer rewrites the
 // current revision (unchanged); after, POST /api/charts/answer answers 409 Ready, POST /api/charts/change/plan shows
 // the new revision and writes nothing, POST /api/charts/change (capability install) writes it and keeps the record of
@@ -11,9 +11,10 @@ import { bind } from "../core/charts/needs";
 import type { Chart } from "../core/charts/chart";
 import { REF_HOSTS } from "../core/platform/platform";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const OS = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
+const OS = chartAt(join(ROOT, "engine/chart.json")) as Chart;
 const VALUES = { name: "Nova", slug: "nova", "display-name": "Nova Owner", language: "English", timezone: "Europe/Paris" };
 
 describe("changePlan (pure): the steps a provider change runs again or brings", () => {

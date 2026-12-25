@@ -1,45 +1,40 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "my-chart",
+  "schema": "alta.chart/0.2",
+  "name": "my-chart",
   "version": "0.1.0",
-  "kind": "content",
-  "title": {
+  "displayName": {
     "en": "My first chart",
     "fr": "Ma première chart"
   },
-  "summary": {
+  "description": {
     "en": "One quest that adds to the core branch: the smallest chart that passes alta lint.",
     "fr": "Une quête qui s'ajoute à la branche core : la plus petite chart qui passe alta lint."
   },
-  "author": "you",
+  "author": {
+    "name": "you"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "alta",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      },
-      {
-        "os": "windows"
-      }
-    ],
-    "hosted": "ok"
-  },
-  "capabilities": [],
-  "parts": [],
-  "proofs": {
-    "ready": [
-      {
-        "type": "chart",
-        "id": "my-chart"
-      }
-    ]
-  },
+  "platforms": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "requires": [
+    "ai.altasystem.engine"
+  ],
   "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "kind": "content",
+      "proofs": {
+        "ready": [
+          {
+            "type": "chart",
+            "id": "my-chart"
+          }
+        ]
+      }
+    },
     "alta.world": {
       "quests": {
         "schema": "alta.quests/0.3",

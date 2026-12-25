@@ -5,6 +5,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { chartAt } from "./helpers/charts";
 
 const MODULE = join(import.meta.dirname, "..", "modules/briefing");
 const OUTPUT = join(import.meta.dirname, "..", "engine/scripts/run/alta-output");
@@ -140,7 +141,7 @@ it("choices that cannot be read stop the brief: nothing is made of the defaults"
 });
 
 describe("the chart asks for the written brief, the audio brief and the times", () => {
-  const c = JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8"));
+  const c = chartAt(join(MODULE, "chart.json"));
   const ids = (v: string) => c.values[v].choices.map((x: { id: string }) => x.id);
   it("the tablets take the page, the channels take the audio, and neither list holds the other", () => {
     expect(ids("delivery-target")).toEqual(["remarkable", "ipad", "email", "kindle"]);

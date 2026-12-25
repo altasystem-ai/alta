@@ -12,10 +12,11 @@ import { choicesFor } from "../core/steps/step";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { answersOf, cardOf, journey, journeyClient, nextOf, onMachine, planOf, proposed, questionsOf, rowsOf, screensOf, readyOf, installClock, networkSeen, networkText, runMinutesLeft, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
+import { readJson } from "./helpers/charts";
 
 const { localModel } = await import("../server/lib/local-model.mjs" as any);
 const ROOT = join(import.meta.dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const GUIDE = json("desktop/setup/journey.json");
 const G = screensOf(GUIDE)!;
 const SHIPPED = ["alta-os", "flows-inngest", "core-agents", "local-transcription", "memory-upkeep"];

@@ -1,4 +1,4 @@
-// The plugins of a chart, read from the chart's own files (docs/standards/alta-chart-0.1.md §10b). Pure.
+// The plugins of a chart, read from the chart's own files (docs/standards/alta-chart-extensions-0.2.md §10b). Pure.
 
 import { readPlugin, type PluginEntry, type PluginRead } from "./plugin";
 
