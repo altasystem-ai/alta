@@ -7,6 +7,7 @@
 //   alta repairs grant <chart> <repair>    allow one repair of one chart to run without asking (until revoked): the
 //                                          owner's override of `ask`
 //   alta repairs revoke <chart> <repair>   take it back
+//   alta repairs again <chart> <repair>    try again a repair that stopped (given up, or too many failures in a day)
 //   alta repairs pause | resume            stop every automatic repair at once, or let them run again
 //   alta repairs log                       the last repairs the guard loop ran, asked or gave up
 //
@@ -28,9 +29,10 @@ const POLICY_WORDS: Record<string, string> = {
 const switchLine = (sw: Json, paused?: boolean) => `automatic repairs on this machine: ${sw.value === true ? (paused ? "paused (alta repairs resume)" : "on") : "off (allow_repair = true in ~/.config/alta/system.toml turns them on): every repair is asked"}`;
 
 export async function repairs(sub: string | undefined, words: string[], o: { json?: boolean; server?: string }, io: ChartIO): Promise<number> {
-  const usage = "usage: alta repairs policy [auto|ask] | list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | pause | resume | log";
-  if (!sub || !["policy", "list", "grant", "revoke", "pause", "resume", "log"].includes(sub)) { io.err(usage); return 2; }
-  const want = sub === "grant" || sub === "revoke" ? 2 : sub === "list" || sub === "policy" ? -1 : 0;
+  const usage = "usage: alta repairs policy [auto|ask] | list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | again <chart> <repair> | pause | resume | log";
+  if (!sub || !["policy", "list", "grant", "revoke", "again", "pause", "resume", "log"].includes(sub)) { io.err(usage); return 2; }
+  const named = sub === "grant" || sub === "revoke" || sub === "again";
+  const want = named ? 2 : sub === "list" || sub === "policy" ? -1 : 0;
   if ((want >= 0 && words.length !== want) || (want < 0 && words.length > 1) || words.some(w => !ID.test(w))) { io.err(usage); return 2; }
   if (sub === "policy" && words.length && !POLICIES.includes(words[0])) { io.err(usage); return 2; }
   const s = server(o.server);
@@ -38,7 +40,7 @@ export async function repairs(sub: string | undefined, words: string[], o: { jso
   let r: { status: number; body: Json };
   try {
     r = sub === "list" || sub === "log" || (sub === "policy" && !words.length) ? await s.get("/api/repairs")
-      : await s.post(`/api/repairs/${sub}`, sub === "grant" || sub === "revoke" ? { chart: words[0], repair: words[1] } : sub === "policy" ? { value: words[0] } : {});
+      : await s.post(`/api/repairs/${sub}`, named ? { chart: words[0], repair: words[1] } : sub === "policy" ? { value: words[0] } : {});
   } catch { io.err(`no server answers at ${s.base}: start it, or pass --server`); return 1; }
   if (r.status !== 200) { io.err(`${s.base}: ${why(r.body)}`); return 1; }
   const b = r.body;
@@ -58,6 +60,7 @@ export async function repairs(sub: string | undefined, words: string[], o: { jso
   if (o.json) { io.out(JSON.stringify(sub === "log" ? { ledger: b.ledger ?? [] } : b, null, 2)); return 0; }
   if (sub === "grant") { io.out(`allowed: ${words[0]} ${words[1]} runs without asking when its proof fails${sw.value === true ? "" : " (automatic repairs are off on this machine: allow_repair = true in ~/.config/alta/system.toml turns them on)"}. Take it back with alta repairs revoke ${words[0]} ${words[1]}`); return 0; }
   if (sub === "revoke") { io.out(`taken back: ${words[0]} ${words[1]} is asked again`); return 0; }
+  if (sub === "again") { io.out(`asked: the guard tries ${words[0]} ${words[1]} again at its next round, within five minutes, if its proof still fails`); return 0; }
   if (sub === "pause") { io.out("paused: every repair is asked until alta repairs resume"); return 0; }
   if (sub === "resume") { io.out("resumed: the repairs you allowed run again"); return 0; }
   if (sub === "log") {

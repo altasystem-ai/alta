@@ -141,6 +141,7 @@ The owner sets the rest with `alta repairs`, on a machine where [Alta OS](/start
 | `alta repairs policy ask` | asks before every repair: writes `repair = "ask"` in `system.toml`, that line and nothing else |
 | `alta repairs list` | lists the repairs of each installed chart, with the class of each |
 | `alta repairs grant <chart> <repair>` | under `ask`, lets one `safe` repair run without a question; `alta repairs revoke` takes it back |
+| `alta repairs again <chart> <repair>` | tries again a repair that stopped, without waiting for the next day; the pages of System have the same button |
 | `alta repairs pause`, `alta repairs resume` | stops every automatic repair at once, starts them again |
 | `alta repairs log` | shows what was repaired, asked or given up |
 
