@@ -45,6 +45,7 @@ export const fr: Record<StringKey, string> = {
 
   "agree.verb": "Lancer",
   "agree.verb.install": "Installer",
+  "agree.verb.remove": "Retirer",
   "agree.verb.signin": "Se connecter",
   "agree.verb.turnOn": "Activer",
   "agree.verb.connect": "Brancher",

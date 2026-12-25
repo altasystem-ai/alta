@@ -107,11 +107,23 @@ describe("the server installs a chart", () => {
     expect(existsSync(join(env.ALTA_USER_HOME, ".openclaw/workspace-editor/SOUL.md"))).toBe(true);
 
     expect((await post("/api/charts/forget", { id: "teaser-editor" })).status).toBe(409);
-    const rm = await post("/api/charts/remove", { id: "teaser-editor" });
-    expect(rm.body.quest).toBe("core.teaser-editor.remove");
+    // Asked, not agreed to: its remove quest can be read and planned, and nothing is marked.
+    const rm = await post("/api/charts/remove/plan", { id: "teaser-editor" });
+    expect(rm.body).toMatchObject({ quest: "core.teaser-editor.remove", steps: 2, removing: false });
+    const removing = () => JSON.parse(readFileSync(rel, "utf8")).removing;
+    g = await (await fetch(`${base}/api/game?quest=core.teaser-editor.remove`, { headers: H })).json();
+    expect(quest(g, "core.teaser-editor.remove").steps.map((s: any) => s.id)).toEqual(["undo-watch", "undo-agent"]);
+    const planned = await post("/api/runs/plan", { quest: "core.teaser-editor.remove", step: "undo-watch", values: {} });
+    expect(planned.status, JSON.stringify(planned.body)).toBe(200);
+    expect((await post("/api/runs/run", { planId: planned.body.planId, agree: false })).status).toBe(400);
+    expect(removing()).toBeUndefined();
+    g = await game();
+    expect(quest(g, "core.teaser-editor.remove")).toBeUndefined();
+    // Agreeing to its first step begins the removal.
+    expect((await runStep("core.teaser-editor.remove", "undo-watch")).state).toBe("ok");
+    expect(removing()).toBe(true);
     g = await game();
     expect(quest(g, "core.teaser-editor.remove").steps.map((s: any) => s.id)).toEqual(["undo-watch", "undo-agent"]);
-    expect((await runStep("core.teaser-editor.remove", "undo-watch")).state).toBe("ok");
     expect((await runStep("core.teaser-editor.remove", "undo-agent")).state).toBe("ok");
     g = await game();
     expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("fail");

@@ -99,7 +99,8 @@ Read only, no capability:
   space, whose `name` is the one `skill.give` takes;
 - `GET /api/skills/<slug>/<n>?space=<space>`: `{ slug, revision, text }`, the `SKILL.md` of a revision that space sees.
 
-The desktop app shows them in the tab Skills of a workspace, where one is read and given.
+The desktop app shows them in the tab Skills of a workspace, where one is read and given. Two agents with the same title
+are told apart by their chart, or by the runtime's name when the chart is the same too (`agentLabel`).
 
 ## 6. Safety
 
