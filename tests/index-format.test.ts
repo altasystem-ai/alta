@@ -156,7 +156,7 @@ describe("the index builder's locality (recomputed, never copied)", () => {
     const { localityFields } = await import("../tools/cli/src/index-build");
     const { readFileSync } = await import("node:fs");
     const chart = (p: string) => chartAt(new URL(`../${p}/chart.json`, import.meta.url));
-    expect(localityFields(chart("examples/charts-repo/checkouts/sky-notes"))).toEqual({ locality: "cloud", localityRange: { best: "local-first", worst: "cloud" }, localityCheck: "linted" });
+    expect(localityFields(chart("examples/charts-repo/checkouts/sky-notes"))).toEqual({ locality: "cloud", localityRange: { best: "local", worst: "cloud" }, localityCheck: "linted" });
     expect(localityFields({ kind: "content" })).toEqual({ locality: "local", localityCheck: "linted" });
     expect(localityFields({ kind: "agent" })).toEqual({ localityCheck: "declared" });
     // An author who says "local" while the chart names an online model is listed as what the chart names.

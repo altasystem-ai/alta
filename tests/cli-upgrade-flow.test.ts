@@ -35,7 +35,7 @@ describe("alta upgrade <folder> of a chart that ships a flow", () => {
   beforeAll(async () => {
     cpSync(join(ROOT, "examples/chart-team/studio"), folder, { recursive: true });
     // A default for its one value: `alta install` reads the chart's template before it reads --values.
-    patch(join(folder, "chart.json"), c => { c.values.folder.default = "~/Drafts"; });
+    patch(join(folder, "chart.json"), c => { c.questions.folder.default = "~/Drafts"; });
     const os = join(home, ".local/state/alta/charts/alta-os");
     mkdirSync(os, { recursive: true });
     writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
@@ -64,12 +64,12 @@ describe("alta upgrade <folder> of a chart that ships a flow", () => {
     const plan = await alta("upgrade", "./studio", "--server", base);
     expect(plan.code, plan.err + plan.out).toBe(0);
     expect(plan.out).toMatch(/against revision 1 \(0\.1\.0\), part by part:/);
-    expect(plan.out).toMatch(/kept {5}writer, editor, review/);
+    expect(plan.out).toMatch(/kept {5}agent-writer, agent-editor, auto-review/);
     expect(plan.out).toMatch(/changed {2}review-flow/);
 
     const up = await alta("upgrade", "./studio", "--server", base, "--yes");
     expect(up.code, up.err + up.out).toBe(0);
-    expect(up.out).toMatch(/part-writer: already there/);
+    expect(up.out).toMatch(/part-agent-writer: already there/);
     expect(up.out).toMatch(/part-review-flow: Add the flow review-draft/);
     expect(up.out).not.toMatch(/part-review-flow: already there/);
     // The machine's copy is the new one, and approved as it is.
@@ -97,11 +97,11 @@ describe("alta upgrade <folder> of a chart that ships a flow", () => {
   it("a part the new version no longer has: listed as removed, with what to do", async () => {
     patch(join(folder, "chart.json"), c => {
       c.version = "0.3.0";
-      c.parts = c.parts.filter((p: any) => p.id !== "review");
+      delete c.automations; delete c.checks;
     });
     const plan = await alta("upgrade", "./studio", "--server", base);
-    expect(plan.out, plan.err).toMatch(/removed {2}review \(automation\.enable\)/);
-    expect(plan.out).toMatch(/taken away by the upgrade, each with its own step: review/);
-    expect(plan.out).toMatch(/retire-review/);
+    expect(plan.out, plan.err).toMatch(/removed {2}auto-review \(automation\.enable\)/);
+    expect(plan.out).toMatch(/taken away by the upgrade, each with its own step: auto-review/);
+    expect(plan.out).toMatch(/retire-auto-review/);
   }, 60_000);
 });

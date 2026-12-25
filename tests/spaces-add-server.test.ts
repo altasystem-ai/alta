@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
+import { writtenAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -27,7 +28,7 @@ describe("the catalog of a space and its groups, as a page reads them", () => {
     const row = (id: string) => body.charts.find((c: any) => c.id === id);
     expect(row("space-lead")).toMatchObject({ scope: "atelier", roles: expect.objectContaining({ lead: expect.any(String) }) });
     expect(row("social-posts")).toMatchObject({ scope: "atelier", blocked: { reason: "RoleMissing" } });
-    expect(row("social-posts").roles).toEqual(json(join(ROOT, "examples/chart-agent/social-posts/chart.json")).space.roles);
+    expect(row("social-posts").roles).toEqual(writtenAt(join(ROOT, "examples/chart-agent/social-posts")).extensions["ai.altasystem.engine"].space.roles);
     expect(row("alta-os")).toMatchObject({ scope: "machine" });
     expect(row("alta-os").roles).toBeUndefined();
   });

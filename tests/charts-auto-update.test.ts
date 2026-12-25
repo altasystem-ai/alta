@@ -18,6 +18,8 @@ Object.assign(process.env, sandboxEnv(home, { ALTA_CHARTS: charts }));
 const releases = await import("../server/lib/releases.mjs" as any);
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
 const setVersion = (v: string) => { const f = join(folder, "chart.json"); const c = JSON.parse(readFileSync(f, "utf8")); writeFileSync(f, JSON.stringify({ ...c, version: v }, null, 2)); };
+/** A chart as its author writes it, with its engine's extension changed. */
+const engine = (c: any, f: (e: any) => void) => { const e = { ...c.extensions["ai.altasystem.engine"] }; f(e); return { ...c, extensions: { ...c.extensions, "ai.altasystem.engine": e } }; };
 const rel = () => JSON.parse(readFileSync(join(home, ".local/state/alta/charts/morning-brief/release.json"), "utf8"));
 
 describe("updateDue (pure)", () => {
@@ -49,7 +51,7 @@ describe("updateDueCharts", () => {
   });
   it("never updates in the background a version that asks for more (a widening): it waits for the owner", async () => {
     const f = join(folder, "chart.json"), c = JSON.parse(readFileSync(f, "utf8"));
-    writeFileSync(f, JSON.stringify({ ...c, version: "1.2.0", capabilities: [...c.capabilities, "setup"] }, null, 2));
+    writeFileSync(f, JSON.stringify(engine({ ...c, version: "1.2.0" }, e => { e.capabilities = [...(e.capabilities ?? []), "setup"]; }), null, 2));
     const [row] = await releases.updateDueCharts(mac);
     expect(row).toMatchObject({ id: "morning-brief", from: "1.1.0", to: "1.2.0", ok: false, error: "Widens" });
     expect(row.widens).toContain("capability setup");
@@ -75,7 +77,7 @@ describe("updateDueCharts", () => {
   it("the plan names what the installed version did not ask for", async () => {
     const f = join(folder, "chart.json"), c = JSON.parse(readFileSync(f, "utf8"));
     const service = { id: "extra", name: "Extra", purpose: { en: "Reads the extra feed", fr: "Lit le flux en plus" }, hosts: ["extra.example.com"], data: ["prompts"], phase: ["run"], required: false };
-    writeFileSync(f, JSON.stringify({ ...c, version: "1.2.1", external: { ...(c.external ?? {}), services: [...(c.external?.services ?? []), service] } }, null, 2));
+    writeFileSync(f, JSON.stringify(engine({ ...c, version: "1.2.1" }, e => { e.external = { ...e.external, services: [...(e.external?.services ?? []), service] }; }), null, 2));
     const p = releases.updatePlan({ id: "morning-brief" }, mac);
     expect(p.widens).toContain("service extra");
     expect(p.adds.en.some((l: string) => l.includes("Extra"))).toBe(true);
@@ -87,8 +89,8 @@ describe("updateDueCharts", () => {
 describe("an upgrade to a version that dropped a value", () => {
   it("leaves the dropped value behind, by the owner's upgrade as by itself; a key no release holds is still refused", async () => {
     const f = join(folder, "chart.json"), c = JSON.parse(readFileSync(f, "utf8"));
-    const extra = { kind: "boolean", label: { en: "A weekend edition", fr: "Une édition du week-end" }, default: false };
-    writeFileSync(f, JSON.stringify({ ...c, values: { ...c.values, weekend: extra } }, null, 2));
+    const extra = { type: "boolean", ask: { en: "A weekend edition", fr: "Une édition du week-end" }, default: false };
+    writeFileSync(f, JSON.stringify({ ...c, questions: { ...c.questions, weekend: extra } }, null, 2));
     await releases.admit({ id: "morning-brief", values: { ...rel().values, weekend: true } }, mac);
     expect(rel()).toMatchObject({ version: "1.2.0", values: { weekend: true } });
     writeFileSync(f, JSON.stringify({ ...c, version: "1.3.0" }, null, 2));

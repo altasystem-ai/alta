@@ -12,6 +12,7 @@ import { chartToQuests } from "../core/quests/from-chart";
 import { checkFragment } from "../core/quests/standard";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/world/cli";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const game0 = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
@@ -46,11 +47,11 @@ describe("release history, pure", () => {
     expect(canonicalJson({ b: 1, a: { d: [2, { z: 1, y: 2 }], c: null } })).toBe('{"a":{"c":null,"d":[2,{"y":2,"z":1}]},"b":1}');
   });
   it("renders a rollback as a quest of its own, a valid fragment", () => {
-    const c = JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/teaser-editor/chart.json"), "utf8"));
+    const c = chartAt(join(ROOT, "examples/chart-agent/teaser-editor/chart.json"));
     const f = chartToQuests(c, { removing: true, rollback: { from: "0.3.0" } });
     expect(checkFragment(f, game0, { generated: true })).toEqual([]);
     expect(f.quests.map(q => q.uid)).toEqual(["core.teaser-editor.install", "core.teaser-editor.rollback", "core.teaser-editor.remove"]);
-    expect(f.quests[1].steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-agent", "part-watch", "value-rushes", "ready-1"]);
+    expect(f.quests[1].steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-agent-editor", "part-auto-watch", "value-rushes", "ready-1"]);
   });
 });
 
@@ -64,7 +65,7 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
   // The port is the one the system picks: base and Origin are known once the server listens.
   let base = "", H: Record<string, string> = {};
   const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
-  const soul = () => readFileSync(join(home, ".openclaw/workspace-editor/SOUL.md"), "utf8");
+  const soul = () => readFileSync(join(home, ".openclaw/workspace-editor/AGENTS.md"), "utf8");
   const release = () => JSON.parse(readFileSync(join(home, ".local/state/alta/spaces/default/charts/teaser-editor/release.json"), "utf8"));
   const setVersion = (version: string, line: string) => {
     const c = JSON.parse(readFileSync(join(chart, "chart.json"), "utf8"));
@@ -111,10 +112,10 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     expect(plan.out).toMatch(/written again \(the new version changes their files\): agent/);
     const up = await alta("upgrade", "teaser-editor", "--server", base, "--yes");
     expect(up.code, up.out + up.err).toBe(0);
-    expect(up.out).toMatch(/part-agent: Create the agent/);
+    expect(up.out).toMatch(/part-agent-editor: Create the agent/);
     // Writing the agent again keeps its automation as it was (OpenClaw's cron add with the same key reconciles the job):
     // the check automation reads observe, sees it on, and the part is already there.
-    expect(up.out).toMatch(/part-watch: already there/);
+    expect(up.out).toMatch(/part-auto-watch: already there/);
     expect(up.out).toMatch(/ok {6}automation teaser-editor-watch/);
     expect(soul()).toMatch(/Version two/);
     expect(release()).toMatchObject({ version: "1.1.0", revision: 2, reason: "upgrade", replaced: { revision: 1, version: "1.0.0" } });
@@ -162,12 +163,12 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
   }, 120000);
 
   it("an agent file edited by hand stops the upgrade with the list; --replace-edited archives it and goes on", async () => {
-    writeFileSync(join(home, ".openclaw/workspace-editor/SOUL.md"), "# Editor\n\nMy own words.\n");
+    writeFileSync(join(home, ".openclaw/workspace-editor/AGENTS.md"), "# Editor\n\nMy own words.\n");
     const t = await post("/api/charts/template", { id: "teaser-editor", values: {} });
-    expect(t.body.edited).toEqual({ state: "edited", files: [{ agent: "editor", file: "SOUL.md", state: "changed" }] });
+    expect(t.body.edited).toEqual({ state: "edited", files: [{ agent: "editor", file: "AGENTS.md", state: "changed" }] });
     const up = await alta("upgrade", "teaser-editor", "--server", base, "--yes");
     expect(up.code).toBe(1);
-    expect(up.err).toMatch(/agent files changed since they were installed:\n {2}changed +editor\/SOUL\.md/);
+    expect(up.err).toMatch(/agent files changed since they were installed:\n {2}changed +editor\/AGENTS\.md/);
     expect(up.err).toMatch(/--replace-edited/);
     expect((await post("/api/charts/install", { id: "teaser-editor" })).body.reason).toBe("FilesEdited");
     expect(release().revision).toBe(3);
@@ -178,7 +179,7 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     expect(soul()).toMatch(/Version two/);
     expect(release()).toMatchObject({ version: "1.1.0", revision: 4 });
     const archive = join(home, ".local/share/archive");
-    const kept = readdirSync(archive).flatMap(d => existsSync(join(archive, d, "openclaw")) ? readdirSync(join(archive, d, "openclaw")).map(w => join(archive, d, "openclaw", w, "SOUL.md")) : []);
+    const kept = readdirSync(archive).flatMap(d => existsSync(join(archive, d, "openclaw")) ? readdirSync(join(archive, d, "openclaw")).map(w => join(archive, d, "openclaw", w, "AGENTS.md")) : []);
     expect(kept.some(f => existsSync(f) && /My own words/.test(readFileSync(f, "utf8")))).toBe(true);
   }, 120000);
 
@@ -207,7 +208,7 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     expect(r.out).toMatch(/^teaser-editor 1\.1\.0 \(agent\) {2}Video editor/);
     expect(r.out).toMatch(/read from: +a folder of ALTA_CHARTS/);
     expect(r.out).toMatch(/risk: +(low|medium|high)/);
-    expect(r.out).toMatch(/agent: +editor \(Editor\): files SOUL\.md, AGENTS\.md/);
+    expect(r.out).toMatch(/agent: +editor \(Editor\): files agents\/editor\/SOUL\.md, agents\/editor\/AGENTS\.md/);
     const files = await alta("chart", "inspect", chart, "--files");
     expect(files.out).toMatch(/agents\/editor\/SOUL\.md +\d+ {2}[0-9a-f]{12}/);
     expect((await alta("chart", "inspect", "teaser-editor", "--file", "agents/editor/SOUL.md")).out).toMatch(/Version two/);

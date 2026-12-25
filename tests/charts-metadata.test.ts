@@ -62,7 +62,7 @@ describe("marketplace metadata", () => {
   });
   it("the JSON schema knows every new key, and every rule has a fix", () => {
     const props = (CHART_ROOT as { properties: Record<string, unknown> }).properties;
-    for (const k of ["locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes"]) expect(props[k], k).toBeDefined();
+    for (const k of ["locality", "external", "homepage", "keywords", "categories", "icon", "changes"]) expect(props[k], k).toBeDefined();
     const ids = new Map(RULES.map(r => [r.id, r]));
     for (const id of ["chart.homepage", "chart.keywords", "chart.categories", "chart.icon", "chart.changes", "chart.license-spdx"]) {
       expect(ids.get(id)?.fix, id).toBeTruthy();

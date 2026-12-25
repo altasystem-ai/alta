@@ -100,7 +100,7 @@ describe("verbs", () => {
     const local = JSON.parse((await alta(["template", mb, "--json"])).out);
     expect(c.out.trim()).toBe(`What this asks for\n\n${local.consent.text.en}`);
     expect((await alta(["world", "template", mb, "--consent"])).code).toBe(EXIT.usage);
-    expect(j.repairs).toContainEqual({ id: "rerun", kind: "automation.rerun", class: "money", alone: false, asked: "money", title: { en: "Run morning-brief again", fr: "Refaire tourner morning-brief" } });
+    expect(j.repairs).toContainEqual({ id: "again-morning-brief", kind: "automation.rerun", class: "money", alone: false, asked: "money", title: { en: "Run morning-brief again", fr: "Refaire tourner morning-brief" } });
     const vd = tmp();
     writeFileSync(join(vd, "os.json"), JSON.stringify({ name: "Nova", slug: "nova", "display-name": "Nova", language: "English", timezone: "Europe/Paris" }));
     const os = await alta(["template", join(ROOT, "engine"), "--values", join(vd, "os.json")]);

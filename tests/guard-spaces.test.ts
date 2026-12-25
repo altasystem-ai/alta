@@ -46,7 +46,7 @@ describe("the guard and the instances of the spaces", () => {
     const st = JSON.parse(readFileSync(join(HOME, ".local/state/alta/guard/state.json"), "utf8"));
     expect(Object.keys(st.proofs).sort()).toEqual(["atelier/issue-scout/mcp-github", "atelier/issue-scout/need-claude", "issue-scout/mcp-github", "issue-scout/need-claude"]);
     const parts = Object.keys(st.parts);
-    expect(parts).toEqual(expect.arrayContaining(["atelier/issue-scout/agent", "atelier/issue-scout/mcp-github", "issue-scout/agent", "issue-scout/mcp-github"]));
+    expect(parts).toEqual(expect.arrayContaining(["atelier/issue-scout/agent-scout", "atelier/issue-scout/mcp-github", "issue-scout/agent-scout", "issue-scout/mcp-github"]));
     // every reading of default has its twin in atelier, none shared
     expect(parts.filter(k => !k.startsWith("atelier/")).map(k => `atelier/${k}`).sort()).toEqual(parts.filter(k => k.startsWith("atelier/")).sort());
   });

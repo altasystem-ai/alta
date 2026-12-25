@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { calls, FAKES, sandboxEnv } from "./helpers/server";
+import { writeShape } from "./helpers/charts";
 
 const home = mkdtempSync(join(tmpdir(), "world-mind-per-agent-"));
 Object.assign(process.env, sandboxEnv(home), { ALTA_LOCAL_MODEL: "qwen3:8b" });
@@ -67,15 +68,15 @@ describe("RenderInput.model (RFC 0028 §5): the model each agent is given", () =
   it("renderInput reads the release's bindings: a change of provider reaches the agent at its next render", () => {
     const folder = join(home, "team-chart");
     mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, "chart.json"), JSON.stringify({
-      schema: "alta.chart/engine", id: "team", version: "0.1.0", title: { en: "Team", fr: "Équipe" },
+    writeShape(folder, {
+      id: "team", version: "0.1.0", title: { en: "Team", fr: "Équipe" },
       needs: { "mind-architect": { tier: "strong" }, "mind-developer": { tier: "mid" }, "mind-reviewer": { tier: "light", optional: true } },
       agents: [
         { id: "architect", model: "need:mind-architect" },
         { id: "developer", model: "need:mind-developer" },
         { id: "reviewer", model: "need:mind-reviewer" },
       ],
-    }));
+    });
     const write = (bindings: Record<string, string>) => {
       mkdirSync(join(state, "charts", "team"), { recursive: true });
       writeFileSync(join(state, "charts", "team", "release.json"), JSON.stringify({ chart: "team", version: "0.1.0", digest: "0".repeat(64), values: {}, installedAt: "2026-12-14T00:00:00Z", conditions: {}, folder, bindings }));

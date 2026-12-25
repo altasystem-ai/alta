@@ -1459,8 +1459,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   out.push(...extensionProblems(c as unknown as Record<string, unknown>, { known: env.extensions, files: env.files, apps: env.apps }));
 
   // ---- locality and online services
-  // Steps of its own, unlike the core's, reach what only the author knows: their services are then declared.
-  const beyond = short?.written.extensions as Record<string, { parts?: unknown }> | undefined, stepsWritten = Array.isArray(beyond?.[ENGINE_EXTENSION]?.parts);
+  // Steps of its own and a package, unlike the core's, reach what only the author knows: their services are then declared.
+  const beyond = short?.written.extensions as Record<string, { parts?: unknown; package?: unknown }> | undefined, told = beyond?.[ENGINE_EXTENSION], stepsWritten = Array.isArray(told?.parts) || isObj(told?.package);
   for (const x of mcpProblems(c, { values: (isObj(c.values) ? c.values : {}) as Record<string, Value>, needs: needs as never, plugged: Object.values(plugged).flatMap(p => Object.values(p.servers)) })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
   for (const x of externalProblems(c, { dataKind: dataKind || isBundle(c), workedOut: !!short && !isObj(c.external) && !stepsWritten, executors })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
   if (c.review?.guardian && !Array.isArray(c.review.guardian.touches)) say("chart.kind", "review.guardian.touches", "a list");

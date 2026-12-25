@@ -86,7 +86,7 @@ describe("the plugins of a chart", () => {
     expect(rules(r => { r.plugins.people.versions = { "npm:@modelcontextprotocol/server-memory": "latest" }; })).toContain("chart.plugin-version plugins.people.versions.npm");
     expect(rules(r => { r.plugins.other = {}; })).toContain("chart.core plugins.other: there is no plugin in plugins/other/");
     expect(rules(r => { r.agents.notes.plugins = []; })).toContain("given to no agent");
-    expect(rules(r => { r.agents.notes.plugins = ["nobody"]; })).toContain("nobody is not a plugin of this chart");
+    expect(rules(r => { r.agents.notes.plugins = ["nobody"]; })).toContain("chart.core agents.notes.plugins: a list among the folders of plugins/");
     expect(rules(r => { r.agents.notes.on = "main"; })).toContain("chart.core agents.notes.on");
     expect(rules(r => { r.plugins.team = {}; }, inFolder("plugins/team", plugin("team", { x: { type: "streamable-http", url: "https://example.com/mcp", headers: { A: "$region" } } })))).toContain("reads as a reference");
   });

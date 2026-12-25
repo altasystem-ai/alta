@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
-import { chartAt } from "./helpers/charts";
+import { chartAt, writtenAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "alta-removal-plan-"));
@@ -15,11 +15,11 @@ const charts = mkdtempSync(join(tmpdir(), "alta-removal-plan-charts-"));
 // morning-brief whose schedule is a mission, on by default.
 const dir = join(charts, "morning-brief");
 cpSync(join(ROOT, "examples/chart-agent/morning-brief"), dir, { recursive: true });
-const c = chartAt(join(dir, "chart.json"));
-c.values = { ...c.values, daily: { kind: "boolean", label: { en: "Every morning", fr: "Chaque matin" }, default: true } };
-c.parts = c.parts.map((p: any) => (p.do === "automation.enable" ? { ...p, when: { value: "daily", is: [true] } } : p));
+const c = writtenAt(dir);
+c.questions.daily = { type: "boolean", ask: { en: "Every morning", fr: "Chaque matin" }, default: true };
+c.automations["morning-brief"].when = { daily: true };
 writeFileSync(join(dir, "chart.json"), JSON.stringify(c, null, 2));
-const schedule = c.parts.find((p: any) => p.do === "automation.enable").id;
+const schedule = chartAt(join(dir, "chart.json")).parts.find((p: any) => p.do === "automation.enable").id;
 
 Object.assign(process.env, sandboxEnv(home, { ALTA_CHARTS: charts }));
 const releases = await import("../server/lib/releases.mjs" as any);
@@ -33,7 +33,7 @@ describe("the removal plan follows the release", () => {
     await releases.admit({ id: "morning-brief", values: { daily: false } }, mac);
     const t = releases.template({ id: "morning-brief" }, mac);
     expect(undoIds(t)).not.toContain(`undo-${schedule}`);
-    expect(undoIds(t)).toContain("undo-agent");
+    expect(undoIds(t)).toContain("undo-agent-brief");
     // The install plan offered for an upgrade still follows the values asked.
     expect(t.plan.install.steps.some((s: any) => s.id === `part-${schedule}`)).toBe(true);
   });

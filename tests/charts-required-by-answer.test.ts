@@ -37,7 +37,7 @@ describe("requires.charts[].when", () => {
   });
 
   it("lint: a value of the chart, with its answers", () => {
-    const w = (when: unknown) => checkChart({ ...brief, requires: { charts: [{ id: "ipad", version: ">=0.1.0", when }] } } as never).filter(p => p.startsWith("requires")).map(p => `${/\((.+)\)$/.exec(p)?.[1]} ${p.split(": ")[0]}`);
+    const w = (when: unknown) => checkChart({ ...JSON.parse(JSON.stringify(brief)), requires: { charts: [{ id: "ipad", version: ">=0.1.0", when }] } } as never).filter(p => p.startsWith("requires")).map(p => `${/\((.+)\)$/.exec(p)?.[1]} ${p.split(": ")[0]}`);
     expect(w({ value: "delivery-target", is: ["ipad"] })).toEqual([]);
     expect(w({ value: "delivery-target", is: ["paper"] })).toEqual(["chart.when requires.charts[0].when"]);
     expect(w({ value: "nothing", is: ["ipad"] })).toEqual(["chart.when requires.charts[0].when"]);

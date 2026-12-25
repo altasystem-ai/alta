@@ -704,7 +704,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
       let doc: { privacy?: unknown } | undefined;
       doc = readChart(at(dir));
       if (doc && doc.privacy !== "shareable") {
-        io.err(`not packaged: this chart is personal (privacy: "personal"${doc.privacy === undefined ? ", the default" : ""}); set "privacy": "shareable" in chart.json to package it for a public repository — see ${DOCS_URL}/charts/guides/share`);
+        io.err(`not packaged: this chart is personal (privacy: "personal"${doc.privacy === undefined ? ", the default" : ""}); write "privacy": "shareable" in extensions["ai.altasystem.store"] of chart.json to package it for a public repository — see ${DOCS_URL}/charts/guides/share`);
         return EXIT.problems;
       }
     }

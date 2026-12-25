@@ -71,14 +71,17 @@ const PATTERNS = [
 ];
 const URL_RE = /\bhttps?:\/\/([^\s/?#'"<>)\]}`]+)/gi;
 
-/** Hosts a chart declares: its services' hosts, its homepage, its publisher's address, its source. */
+/** Hosts a chart declares: its services' hosts, its homepage, its author's address. */
 export function declaredHosts(chart) {
-  const out = [];
-  for (const s of chart?.external?.services ?? []) for (const h of s?.hosts ?? []) if (typeof h === "string") out.push(h.toLowerCase());
-  for (const need of Object.values(N.needsOf(chart ?? {}))) {
+  const out = [], engine = chart?.extensions?.["ai.altasystem.engine"];
+  // What an agent thinks with is a need of the chart, written or not.
+  const written = { ...(chart?.agent || chart?.agents ? { model: {} } : {}), ...chart?.needs, ...engine?.needs };
+  const needs = Object.fromEntries(Object.entries(written).map(([id, n]) => [id.replace(/^model/, "mind"), n]));
+  for (const s of engine?.external?.services ?? []) for (const h of s?.hosts ?? []) if (typeof h === "string") out.push(h.toLowerCase());
+  for (const need of Object.values(N.needsOf({ needs }))) {
     for (const p of N.candidates(need)) for (const h of p.service?.hosts ?? []) out.push(h.toLowerCase());
   }
-  for (const u of [chart?.homepage, chart?.publisher?.url, chart?.source?.git]) {
+  for (const u of [chart?.homepage, chart?.author?.url]) {
     try { if (typeof u === "string") out.push(new URL(u).hostname.toLowerCase()); } catch { /* not an address */ }
   }
   return out;

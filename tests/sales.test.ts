@@ -68,7 +68,7 @@ describe("the contract with the lead", () => {
     expect(flows({})).toEqual(["outreach", "replies", "sales-week"]);
     expect(flows({ replies: false })).toEqual(["outreach", "sales-week"]);
     const ids = installPlan(c, { values: {}, space: "atelier" } as never).install.steps.map((s: any) => s.id);
-    expect(ids.indexOf("part-agent")).toBeLessThan(ids.indexOf("part-flow-outreach"));
+    expect(ids.indexOf("part-agent-sales")).toBeLessThan(ids.indexOf("part-flow-outreach"));
   });
 });
 

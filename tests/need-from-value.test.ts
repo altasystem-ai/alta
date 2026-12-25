@@ -48,7 +48,8 @@ describe("a need asked by a value", () => {
   it("written twice it changes nothing, and a chart with none is given back as it is", () => {
     const once = withAsked(chart);
     expect(withAsked(once)).toBe(once);
-    expect(withAsked(JSON.parse(JSON.stringify(once)))).toEqual(once);
+    const plain = JSON.parse(JSON.stringify(once));
+    expect(JSON.parse(JSON.stringify(withAsked(plain)))).toEqual(plain);
     const none = edit(c => { delete c.needs; });
     expect(withAsked(none)).toBe(none);
   });

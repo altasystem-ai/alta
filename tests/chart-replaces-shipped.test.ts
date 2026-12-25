@@ -17,6 +17,7 @@ import { engineCommands, ensureAltaOs, MARKER } from "../server/lib/alta-os.mjs"
 import { digest } from "../server/lib/chart-tree.mjs";
 import { main } from "../tools/cli/src/main";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
+import { writtenAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 type Json = Record<string, any>;
@@ -76,7 +77,7 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     const d = join(work, dir, ID);
     rmSync(d, { recursive: true, force: true });
     cpSync(join(ROOT, "modules", ID), d, { recursive: true });
-    writeFileSync(join(d, "chart.json"), JSON.stringify({ ...readJson(join(d, "chart.json")), version: v }, null, 2) + "\n");
+    writeFileSync(join(d, "chart.json"), JSON.stringify({ ...writtenAt(d), version: v }, null, 2) + "\n");
     writeFileSync(join(d, "README.md"), `version ${v}\n`);
     writeFileSync(join(d, "extra.txt"), "a file of this version\n");
     if (without) rmSync(join(d, without));

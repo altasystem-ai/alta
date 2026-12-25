@@ -22,10 +22,10 @@ const without = (o: any, ...keys: string[]) => Object.fromEntries(Object.entries
  * when missing. For a test that is about the engine, not about the format.
  */
 export function writeShape(dir: string, c: any, spaces?: number): any {
-  const agents: any = {}, engineAgents: any = {}, questions: any = {}, values: any = {};
+  const agents: any = {}, engineAgents: any = {}, questions: any = {}, values: any = {}, pinned: any = {};
   // Its skills are in plugins of the chart, given to the agents that list them: `own`, or one of its own for a skill with a `when`.
   const inside = (s: any) => (s.when ? s.slug : "own"), plugins: any = { ...(c.plugins ?? {}) };
-  for (const s of c.skills ?? []) {
+  for (const s of (c.skills ?? []).filter((s: any) => !s.plugin)) {
     const id = inside(s), at = join(dir, "plugins", id, "skills", s.slug);
     mkdirSync(at, { recursive: true });
     if (!existsSync(join(at, "SKILL.md"))) writeFileSync(join(at, "SKILL.md"), `---\nname: ${s.slug}\ndescription: ${s.title?.en ?? s.slug}.\n---\n\n# ${s.slug}\n`);
@@ -39,7 +39,7 @@ export function writeShape(dir: string, c: any, spaces?: number): any {
     const allow = a.permissions?.tools?.allow ?? [], core = allow.filter((t: string) => CORE_TOOLS.includes(t) || /^mcp\.(?!alta\.)/.test(t)), more = allow.filter((t: string) => !core.includes(t));
     const need = (x: unknown, k: string) => (typeof x === "string" && x !== `need:${k}` ? { [k === "mind" ? "model" : k]: x.replace("need:", "").replace(/^mind/, "model") } : {});
     agents[a.id] = { instructions: at, ...(a.name ? { displayName: a.name } : {}), ...(a.summary ? { description: a.summary } : {}), ...(core.length ? { tools: core } : {}),
-      ...(allow.includes("fs.read") ? {} : { deny: ["fs.read"] }), ...need(a.model, "mind"), ...need(a.channel, "channel"), ...(a.plugins || c.skills ? { plugins: [...(a.plugins ?? []), ...new Set((c.skills ?? []).filter((s: any) => a.skills?.includes(s.slug)).map(inside))] } : {}) };
+      ...(allow.includes("fs.read") ? {} : { deny: ["fs.read"] }), ...need(a.model, "mind"), ...need(a.channel, "channel"), ...(a.plugins || c.skills ? { plugins: [...(a.plugins ?? []), ...new Set((c.skills ?? []).filter((s: any) => !s.plugin && a.skills?.includes(s.slug)).map(inside))] } : {}) };
     engineAgents[a.id] = { ...(beside.length ? { files: beside } : {}), ...(more.length ? { tools: more } : {}), ...(a.permissions?.exec ? { exec: a.permissions.exec } : {}), ...without(a, "id", "name", "summary", "files", "model", "channel", "permissions", "plugins", "skills") };
   }
   for (const [k, v] of Object.entries<any>(c.values ?? {})) {
@@ -48,14 +48,17 @@ export function writeShape(dir: string, c: any, spaces?: number): any {
     const own = { ...(TYPES.includes(v.kind) ? {} : { kind: v.kind }), ...without(v, "kind", "label", "hint", "required", "default", "choices", "when") };
     if (Object.keys(own).length) values[k] = own;
   }
-  const needs = Object.fromEntries(Object.entries<any>(c.needs ?? {}).map(([k, n]) => [k.replace(/^mind/, "model"), n === true ? {} : n]));
+  // An agent whose model is written as it is: the model its need asks for.
+  for (const a of c.agents ?? []) if (a.model?.id) pinned[a.id] = { model: a.model.id };
+  const needs = Object.fromEntries(Object.entries<any>(c.needs ?? {}).map(([k, n]) => [k.replace(/^mind/, "model"), n === true ? {} : n]).concat(Object.values(pinned).map(n => ["model", n])));
+  const others = Object.fromEntries(Object.keys(needs).filter(k => /^(model|channel)-/.test(k)).map(k => [k, {}]));
   const channels = Object.fromEntries((c.agents ?? []).flatMap((a: any) => (typeof a.channel === "string" ? [[a.channel.replace("need:", ""), {}]] : [])));
   const engine = { steps: "none", kind: c.kind, origin: c.origin, agents: engineAgents, values, needs, automations: Object.fromEntries((c.automations ?? []).map((a: any) => [a.key, without(a, "key")])),
     ...without(c, "$comment", "schema", "id", "version", "kind", "origin", "title", "summary", "why", "author", "license", "price", "homepage", "keywords", "categories", "icon", "changes", "status", "privacy", "connects", "output", "personalize", "capabilities", "agents", "values", "needs", "automations", "plugins", "extensions", "skills", "mcp") };
   const store = without({ why: c.why, categories: c.categories, changes: c.changes, status: c.status, privacy: c.privacy, connects: c.connects, price: c.price === "free" ? undefined : c.price });
   const extension = (o: any) => Object.fromEntries(Object.entries<any>(o).filter(([, v]) => v !== undefined && !(typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length)));
   const written = extension({ schema: CHART_SCHEMA, name: c.id, version: c.version ?? "0.1.0", displayName: c.title ?? c.id, description: c.summary ?? c.title ?? c.id, author: { name: c.author ?? "someone" }, license: c.license ?? "MIT", homepage: c.homepage, keywords: c.keywords,
-    agents, needs: channels, questions, plugins,
+    agents, needs: { ...others, ...channels }, questions, plugins,
     extensions: { ...extension({ "ai.altasystem.engine": extension(engine), "ai.altasystem.store": store, "ai.altasystem.output": without({ output: c.output, personalize: c.personalize }) }), ...(c.extensions ?? {}) } });
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "chart.json"), JSON.stringify(written, null, spaces ?? 2));

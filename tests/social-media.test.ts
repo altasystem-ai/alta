@@ -138,8 +138,8 @@ describe("the install plan follows the missions", () => {
   it("the agent and the instance's Alta server come before the flows; the consent names the services in both languages", () => {
     const plan = installPlan(chart(), { values: on, space: "atelier" } as never).install.steps;
     const ids = plan.map((s: any) => s.id);
-    expect(ids.indexOf("part-alta")).toBeLessThan(ids.indexOf("part-agent"));
-    for (const f of FLOWS) expect(ids.indexOf("part-agent")).toBeLessThan(ids.indexOf(`part-flow-${f}`));
+    expect(ids.indexOf("part-alta")).toBeLessThan(ids.indexOf("part-agent-social"));
+    for (const f of FLOWS) expect(ids.indexOf("part-agent-social")).toBeLessThan(ids.indexOf(`part-flow-${f}`));
     const consent = plan.find((s: any) => s.id === "consent") as any;
     expect(consent.hint.en).toMatch(/YouTube Analytics[\s\S]*TikTok Creative Center/);
     expect(consent.hint.fr).toBeTruthy();

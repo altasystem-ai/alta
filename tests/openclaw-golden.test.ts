@@ -21,7 +21,7 @@ const create = (await import("../server/exec/agent-chart.mjs" as any)).default.b
 /** The charts with agents, wherever they are in the repository (the generated docs aside). */
 const CHARTS = ["agents", "engine", "registry/charts/note-keeper", "examples/chart-team/studio", "examples/chart-agent/morning-brief",
   "examples/chart-agent/teaser-editor", "examples/charts-repo/checkouts/tea-timer", "examples/charts-repo/checkouts/sky-notes",
-  "tests/fixtures/charts/pinned-brief", "runtimes/conformance/hello", "runtimes/conformance/clock", "runtimes/conformance/drill"];
+  "runtimes/conformance/hello", "runtimes/conformance/clock", "runtimes/conformance/drill"];
 const RENDER = { timezone: "Europe/Paris", owner_display: "Sam", owner_name: "Sam" };
 const state = join(home, ".local/state/alta");
 

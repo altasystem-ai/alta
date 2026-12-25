@@ -314,20 +314,6 @@
     ]
    }
   },
-  "tests/fixtures/charts/pinned-brief/chart.json": {
-   "agents[0]": {
-    "allow": [
-     "message",
-     "gbrain__recall"
-    ],
-    "deny": [
-     "write",
-     "edit",
-     "exec",
-     "browser"
-    ]
-   }
-  },
   "tests/fixtures/cli/invalid/video-editor/chart.json": {
    "agents[0]": {
     "allow": [

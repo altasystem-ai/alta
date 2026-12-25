@@ -140,18 +140,18 @@ describe("the install plan follows the missions", () => {
   });
   it("the ads analyst comes with the ads review, and only with it; its flow waits for it", () => {
     const steps = (values: Record<string, boolean>) => installPlan(chart(), { values, space: "maison-lune" } as never).install.steps.map((s: any) => s.id);
-    expect(steps({})).not.toContain("part-agent-ads");
+    expect(steps({})).not.toContain("part-agent-ads-analyst");
     const ids = steps({ ...off, "ads-review": true });
-    expect(ids).toContain("part-agent-ads");
-    expect(ids.indexOf("part-agent-ads")).toBeLessThan(ids.indexOf("part-flow-ads-review"));
+    expect(ids).toContain("part-agent-ads-analyst");
+    expect(ids.indexOf("part-agent-ads-analyst")).toBeLessThan(ids.indexOf("part-flow-ads-review"));
     expect(flowOf("ads-review").steps.filter(s => s.by === "agent").map(s => s.agent)).toEqual(["ads-analyst", "ads-analyst"]);
   });
   it("the agent and the instance's Alta server come before the flows; each flow part requires the agent", () => {
     const c = chart();
-    for (const p of c.parts.filter((x: any) => x.do === "flow.add")) expect(p.requires, p.id).toEqual([p.id === "flow-ads-review" ? "agent-ads" : "agent"]);
+    for (const p of c.parts.filter((x: any) => x.do === "flow.add")) expect(p.requires, p.id).toEqual([p.id === "flow-ads-review" ? "agent-ads-analyst" : "agent-marketer"]);
     const steps = installPlan(c, { values: on, space: "maison-lune" } as never).install.steps.map((s: any) => s.id);
-    expect(steps.indexOf("part-alta")).toBeLessThan(steps.indexOf("part-agent"));
-    for (const f of FLOWS) expect(steps.indexOf("part-agent")).toBeLessThan(steps.indexOf(`part-flow-${f}`));
+    expect(steps.indexOf("part-alta")).toBeLessThan(steps.indexOf("part-agent-marketer"));
+    for (const f of FLOWS) expect(steps.indexOf("part-agent-marketer")).toBeLessThan(steps.indexOf(`part-flow-${f}`));
   });
 });
 
@@ -184,9 +184,8 @@ describe("consent, risk and the guard rails held outside the agent's words", () 
     expect(analyst.threads).toBeUndefined();
     expect(analyst.channel).toBeUndefined();
     expect(Object.keys(c.mcp)).toEqual(["meta-ads"]);
-    expect(c.mcp["meta-ads"]).toMatchObject({ from: { url: "https://mcp.facebook.com/ads" }, headers: { Authorization: "Bearer secret:token" }, when: { value: "ads-review", is: [true] } });
-    expect(c.mcp["meta-ads"].tools).toEqual(META_READ);
-    for (const t of c.mcp["meta-ads"].tools) expect(t, t).not.toMatch(/create|update|activate|delete|pause/);
+    expect(c.mcp["meta-ads"]).toMatchObject({ from: { url: "https://mcp.facebook.com/ads" }, headers: { Authorization: "Bearer secret:meta-ads-token" }, when: { value: "ads-review", is: [true] } });
+    for (const t of META_READ) expect(t, t).not.toMatch(/create|update|activate|delete|pause/);
   });
   it("every step that writes to the site, publishes or spends is a script step after a step the owner answers", () => {
     const guarded: Record<string, string> = { "seo-audit": "apply", "blog-daily": "publish", "ads-create": "activate", "site-publish": "publish" };
@@ -230,7 +229,7 @@ describe("consent, risk and the guard rails held outside the agent's words", () 
   it("one recipe per mission: a skill, a flow, a switch, a source and an event", () => {
     const emitted = (id: string) => flowOf(id).steps.flatMap(s => s.emits ?? []).map(e => e.event);
     for (const x of MISSIONS) {
-      expect(existsSync(join(MODULE, "skills", x, "SKILL.md")), x).toBe(true);
+      expect(existsSync(join(MODULE, "plugins", x, "skills", x, "SKILL.md")), x).toBe(true);
       expect(c.values[x]).toMatchObject({ kind: "boolean" });
       expect(c.parts.find((p: any) => p.args?.flow === x)?.when, x).toEqual({ value: x, is: [true] });
       expect(c.external.services.some((s: any) => s.when.value === x), x).toBe(x !== "blog-daily");

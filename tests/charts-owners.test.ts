@@ -175,6 +175,6 @@ describe("two charts, one agent, through the server", () => {
     expect(un.out).toMatch(/release evening-note: uninstalled, its record archived/);
     expect(calls(home).slice(before).filter(c => c.argv.includes("helper") && !c.argv.includes("list"))).toEqual([]);
     // morning-brief's own removal still puts its agent away.
-    expect((await alta("uninstall", "morning-brief", "--server", base)).out).toMatch(/agent +agent\.archive \{"agent":"helper","chart":"morning-brief"\}/);
+    expect((await alta("uninstall", "morning-brief", "--server", base)).out).toMatch(/agent-helper +agent\.archive \{"agent":"helper","chart":"morning-brief"\}/);
   }, 60000);
 });

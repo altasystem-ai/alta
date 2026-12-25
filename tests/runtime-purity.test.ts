@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
 const WORD = /openclaw/i;
@@ -80,7 +81,7 @@ describe("the runtime stays behind its adapter", () => {
   it("a module chart excused whole says it needs that runtime", () => {
     for (const [file, list] of Object.entries(EXCEPTIONS)) {
       if (!file.startsWith("modules/") || list[0][0] !== "") continue;
-      const c = JSON.parse(readFileSync(join(ROOT, file), "utf8"));
+      const c = chartAt(join(ROOT, file));
       expect(c.requires?.runtime?.openclaw, file).toBeTruthy();
     }
   });

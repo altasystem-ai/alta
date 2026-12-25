@@ -309,7 +309,7 @@ describe("chart rules that name runtimes", () => {
     expect(rules(unknown)).toEqual(["chart.runtime-extension"]);
   });
   it("package skill: pinned by ref, version, sha256", () => {
-    const base = load("examples/chart-agent/morning-brief");
+    const base = JSON.parse(JSON.stringify(load("examples/chart-agent/morning-brief")));
     const sk = { ...base, kind: "skill", agents: undefined, automations: undefined, skills: [{ ref: "@acme/notes", version: "1.0.0", sha256: "a".repeat(64) }] };
     // Valid as a package; the download at install is an online service to declare (external.undeclared).
     const ok = errorsOf({ ...sk, package: { type: "skill", ref: "@acme/notes", version: "1.0.0", sha256: "a".repeat(64) } }).filter(p => p.field.startsWith("package"));

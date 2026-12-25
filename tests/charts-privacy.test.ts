@@ -4,12 +4,13 @@
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { chartProblems, chartPrivacy, privacyFindings, PRIVACY_KINDS, CHART_KINDS, type ChartFile } from "../core/charts/chart";
 import { main, EXIT } from "../tools/cli/src/world/cli";
 import { privacyKeywords } from "../tools/cli/src/check";
 import { RULES } from "../packages/sdk/src/rules";
+import { chartAt, writtenAt } from "./helpers/charts";
 import { SCHEMAS } from "../packages/sdk/src/schemas";
 
 const temps: string[] = [];
@@ -42,8 +43,8 @@ describe("the field", () => {
     for (const k of CHART_KINDS.filter(k => !PRIVACY_KINDS.includes(k))) expect(rulesOf({ ...BASE, kind: k, privacy: "personal" }), k).toContain("chart.privacy");
   });
   it("is in the JSON schema, and every rule has its fix", () => {
-    const root = (SCHEMAS["alta.chart"] as { properties: Record<string, { enum?: string[] }> }).properties;
-    expect(root.privacy.enum).toEqual(["personal", "shareable"]);
+    const root = (SCHEMAS["alta.chart"] as any).properties;
+    expect(root.extensions.properties["ai.altasystem.store"].properties.privacy.enum).toEqual(["personal", "shareable"]);
     const ids = RULES.map(r => r.id);
     for (const r of ["chart.privacy", "chart.privacy-secret", "chart.privacy-token", "chart.privacy-home-path", "chart.privacy-email", "chart.privacy-keyword"]) expect(ids, r).toContain(r);
   });
@@ -82,17 +83,19 @@ describe("what a shareable chart must not hold", () => {
   });
 });
 
+const share = (file: string) => { const c = writtenAt(dirname(file)); writeFileSync(file, JSON.stringify({ ...c, extensions: { ...c.extensions, "ai.altasystem.store": { privacy: "shareable" } } }, null, 2)); };
+
 describe("the command line", () => {
   let saved: string | undefined;
   beforeEach(() => { saved = process.env.ALTA_PRIVACY_KEYWORDS; });
   afterEach(() => { if (saved === undefined) delete process.env.ALTA_PRIVACY_KEYWORDS; else process.env.ALTA_PRIVACY_KEYWORDS = saved; });
 
-  it("alta chart new writes privacy personal for an agent and a team, not for a module", async () => {
+  it("a chart of alta chart new says nothing: an agent and a team are personal", async () => {
     const d = tmp();
     for (const [dir, kind] of [["my-agent", "agent"], ["my-team", "team"], ["my-module", "module"]]) {
       expect((await alta(["chart", "new", dir, "--kind", kind], d)).code).toBe(EXIT.ok);
-      const c = JSON.parse(readFileSync(join(d, dir, "chart.json"), "utf8"));
-      expect(c.privacy, kind).toBe(kind === "module" ? undefined : "personal");
+      expect(JSON.parse(readFileSync(join(d, dir, "chart.json"), "utf8")).extensions?.["ai.altasystem.store"]?.privacy, kind).toBeUndefined();
+      if (kind !== "module") expect(chartPrivacy(chartAt(join(d, dir, "chart.json"))), kind).toBe("personal");
     }
   });
   it("the keyword list: one expression per line, comments skipped, no file = empty", () => {
@@ -107,16 +110,16 @@ describe("the command line", () => {
     await alta(["chart", "new", "my-agent"], d);
     writeFileSync(join(d, "kw.txt"), "zebracorn\n");
     process.env.ALTA_PRIVACY_KEYWORDS = join(d, "kw.txt");
-    const soul = join(d, "my-agent", "agents", "my-agent", "SOUL.md");
+    const soul = join(d, "my-agent", "AGENTS.md");
     expect(existsSync(soul)).toBe(true);
     writeFileSync(soul, readFileSync(soul, "utf8") + "\nProject zebracorn.\n");
     expect((await alta(["lint", "my-agent"], d)).code).toBe(EXIT.ok);   // personal: the list is not applied
     const p = join(d, "my-agent", "chart.json");
-    writeFileSync(p, readFileSync(p, "utf8").replace('"privacy": "personal"', '"privacy": "shareable"'));
+    share(p);
     const r = await alta(["lint", "my-agent"], d);
     expect(r.code).toBe(EXIT.problems);
     expect(r.out).toContain("[chart.privacy-keyword]");
-    expect(r.out).toContain("agents/my-agent/SOUL.md");
+    expect(r.out).toContain("AGENTS.md");
     expect(r.out + r.err).not.toContain("zebracorn");
   });
   it("alta package --public refuses a personal chart and says how to share; a shareable one is packaged", async () => {
@@ -125,15 +128,15 @@ describe("the command line", () => {
     await alta(["chart", "new", "my-agent"], d);
     const r = await alta(["package", "my-agent", "--public", "--out", "a.tar"], d);
     expect(r.code).toBe(EXIT.problems);
-    expect(r.err).toContain('this chart is personal (privacy: "personal")');
+    expect(r.err).toContain('this chart is personal (privacy: "personal"');
     expect(r.err).toContain('"privacy": "shareable"');
     expect(r.err).toContain("/charts/guides/share");
     expect(existsSync(join(d, "a.tar"))).toBe(false);
     expect((await alta(["package", "my-agent", "--out", "b.tar"], d)).code).toBe(EXIT.ok);   // not for a public repo: fine
     const p = join(d, "my-agent", "chart.json");
-    writeFileSync(p, readFileSync(p, "utf8").replace('"privacy": "personal"', '"privacy": "shareable"'));
+    share(p);
     expect((await alta(["package", "my-agent", "--public", "--out", "c.tar"], d)).code).toBe(EXIT.ok);
-    writeFileSync(p, readFileSync(p, "utf8").replace(/,\s*"privacy": "shareable"/, ""));
+    writeFileSync(p, readFileSync(p, "utf8").replace(/"privacy": "shareable"/, ""));
     const r2 = await alta(["package", "my-agent", "--public", "--out", "d.tar"], d);
     expect(r2.code).toBe(EXIT.problems);
     expect(r2.err).toContain("the default");

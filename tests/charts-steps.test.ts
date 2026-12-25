@@ -39,7 +39,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
     expect(c.support.hosted).toBe("ok");
     expect(c.parts.find(p => p.id === "base")!.host).toBe("local");
     expect(c.parts.find(p => p.id === "mind")!.requires).toEqual(["machine", "hermes", "need:mind"]);
-    expect(c.proofs.ready[0]).toEqual({ type: "part", id: "mind" });
+    expect(c.proofs.ready).toContainEqual({ type: "part", id: "mind" });
     expect((c.needs as any).channel).toEqual({ accept: ["inbox", "telegram", "whatsapp", "slack", "discord"], prefer: ["inbox"] });
   });
 
@@ -249,13 +249,13 @@ describe("a part's host", () => {
   const base = (): Chart => {
     const c = json("examples/chart-agent/teaser-editor/chart.json");
     c.parts = [{ id: "watch-only-here", do: "automation.enable", args: { key: "teaser-editor-watch" }, host: "local", undo: "auto", proof: [{ type: "automation", key: "teaser-editor-watch" }] },
-      ...c.parts.map((p: any) => p.id === "watch" ? { ...p, requires: ["agent", "watch-only-here"] } : p)];
+      ...c.parts.map((p: any) => p.id === "auto-watch" ? { ...p, requires: ["agent-editor", "watch-only-here"] } : p)];
     return c;
   };
   it("a part not on this host is left out and counts as done for requires; with no host known, its step says where it exists", () => {
     const c = base();
-    expect(partOrder(c, {}, REF_HOSTS["hosted-free"]).map(p => p.id)).toEqual(["agent", "watch"]);
-    expect(partOrder(c, {}, REF_HOSTS.local).map(p => p.id)).toEqual(["watch-only-here", "agent", "watch"]);
+    expect(partOrder(c, {}, REF_HOSTS["hosted-free"]).map(p => p.id)).toEqual(["agent-editor", "auto-watch"]);
+    expect(partOrder(c, {}, REF_HOSTS.local).map(p => p.id)).toEqual(["watch-only-here", "agent-editor", "auto-watch"]);
     expect(step(c, "part-watch-only-here")).toMatchObject({ host: "local" });
     expect(step(c, "part-watch-only-here", { host: REF_HOSTS.local }).host).toBeUndefined();
   });

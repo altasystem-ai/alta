@@ -46,7 +46,7 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
     writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, "utf8")), version }, null, 2) + "\n");
     writeFileSync(join(chart, "agents/editor/SOUL.md"), `# Editor\n\nVersion ${version}.\n`);
   };
-  const soul = () => readFileSync(join(home, ".openclaw/workspace-editor/SOUL.md"), "utf8");
+  const soul = () => readFileSync(join(home, ".openclaw/workspace-editor/AGENTS.md"), "utf8");
   /** Plays a step of a quest as a page does: its plan, then the owner's yes, then its end. */
   const play = async (quest: string, step: string) => {
     const p = await api("/api/runs/plan", { quest, step, values: {} });
@@ -98,7 +98,7 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
     const g1 = (await api("/api/game?fresh=1")).body;
     const key = (c: Json) => JSON.stringify(Object.keys(c).sort().reduce((o: Json, k) => ({ ...o, [k]: c[k] }), {}));
     const steps = (quests(g1).find(x => x.uid === PLAYED)!.steps as Json[]).filter(x => String(x.id).startsWith("part-") && x.run);
-    expect(steps.map(x => x.id)).toEqual(expect.arrayContaining(["part-agent", "part-watch"]));
+    expect(steps.map(x => x.id)).toEqual(expect.arrayContaining(["part-agent-editor", "part-auto-watch"]));
     for (const s of steps) if (!(s.check && g1.checks?.[key(s.check)]?.status === "pass")) await play(PLAYED, s.id);
     expect(release()).toMatchObject({ version: "1.0.0", revision: 1 });
     expect(soul()).toMatch(/Version 1\.0\.0/);
@@ -108,8 +108,8 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
 
   it("asked, the server serves its generated install quest, and plans its steps", async () => {
     const q = quests((await api(`/api/game?install=${ID}`)).body).find(x => x.uid === `core.${ID}.install`);
-    expect(q?.steps.map((s: Json) => s.id)).toEqual(expect.arrayContaining(["part-agent", "part-watch"]));
-    const p = await api("/api/runs/plan", { quest: `core.${ID}.install`, step: "part-watch", values: {} });
+    expect(q?.steps.map((s: Json) => s.id)).toEqual(expect.arrayContaining(["part-agent-editor", "part-auto-watch"]));
+    const p = await api("/api/runs/plan", { quest: `core.${ID}.install`, step: "part-auto-watch", values: {} });
     expect(p.status, JSON.stringify(p.body)).toBe(200);
   });
 
@@ -120,12 +120,12 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
     expect(r.out).toMatch(/upgrade teaser-editor: revision 1 \(1\.0\.0\) → revision 2 \(1\.1\.0\)/);
     expect(r.out).toMatch(/release teaser-editor 1\.1\.0, revision 2: recorded/);
     expect(r.err).not.toMatch(/does not hold/);
-    expect(r.out).toMatch(/part-agent: Create the agent/);
-    expect(r.out).toMatch(/part-watch: already there/);
+    expect(r.out).toMatch(/part-agent-editor: Create the agent/);
+    expect(r.out).toMatch(/part-auto-watch: already there/);
     expect(soul()).toMatch(/Version 1\.1\.0/);
     expect(release()).toMatchObject({ version: "1.1.0", revision: 2, reason: "upgrade" });
     // The part that ran wrote its condition on revision 2.
-    expect(release().conditions["part-agent"]).toBeTruthy();
+    expect(release().conditions["part-agent-editor"]).toBeTruthy();
   }, 120000);
 
   it("the app's update: its plan, one agreement, then the server writes the agent's new files though the agent is there", async () => {
@@ -133,10 +133,10 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
     const p = await api("/api/charts/update/plan", { id: ID });
     expect(p.body).toMatchObject({ from: { version: "1.1.0", revision: 2 }, to: { version: "1.2.0" }, widens: [], adds: { en: [], fr: [] } });
     const u = await api("/api/charts/update", { id: ID, version: "1.2.0", revision: 2 });
-    expect(u.body).toMatchObject({ ok: true, version: "1.2.0", revision: 3, rewrite: ["part-agent"] });
+    expect(u.body).toMatchObject({ ok: true, version: "1.2.0", revision: 3, rewrite: ["part-agent-editor"] });
     // Nothing more is asked of the page: the server runs the steps, and the release says so until their end.
     expect(u.body.driving).toBe(true);
-    expect(release().updating).toEqual({ rewrite: ["part-agent"] });
+    expect(release().updating).toEqual({ rewrite: ["part-agent-editor"] });
     const row = async () => (await api("/api/charts")).body.charts.find((c: Json) => c.id === ID);
     expect(await row()).toMatchObject({ installed: "1.2.0", driven: true });
     for (let i = 0; i < 300 && (await row()).driven; i++) await new Promise(res => setTimeout(res, 100));
@@ -147,9 +147,9 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
   }, 120000);
 
   it("an update that requires a chart not installed waits for the page: it is not driven", async () => {
-    const f = join(chart, "chart.json"), before = readFileSync(f, "utf8"), c = JSON.parse(before);
+    const f = join(chart, "chart.json"), before = readFileSync(f, "utf8"), c = JSON.parse(before), engine = c.extensions["ai.altasystem.engine"];
     cpSync(join(ROOT, "examples/chart-agent/morning-brief"), join(charts, "morning-brief"), { recursive: true });
-    writeFileSync(f, JSON.stringify({ ...c, version: "1.3.0", requires: { ...c.requires, charts: [...(c.requires?.charts ?? []), { id: "morning-brief", version: ">=0.0.1" }] } }, null, 2));
+    writeFileSync(f, JSON.stringify({ ...c, version: "1.3.0", extensions: { ...c.extensions, "ai.altasystem.engine": { ...engine, requires: { ...engine.requires, charts: [...(engine.requires?.charts ?? []), { id: "morning-brief", version: ">=0.0.1" }] } } } }, null, 2));
     const u = await api("/api/charts/update", { id: ID, version: "1.3.0", revision: 3 });
     expect(u.body, JSON.stringify(u.body)).toMatchObject({ ok: true, version: "1.3.0" });
     expect(u.body).not.toHaveProperty("driving");
@@ -162,7 +162,7 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
     const u = await api("/api/charts/update", { id: ID, version: "1.4.0", revision: 4 });
     expect(u.body, JSON.stringify(u.body)).toMatchObject({ driving: true });
     await srv!.stop();
-    expect(release().updating).toEqual({ rewrite: ["part-agent"] });
+    expect(release().updating).toEqual({ rewrite: ["part-agent-editor"] });
     expect(soul()).toMatch(/Version 1\.2\.0/);
     srv = await launchServer(["--allow-install", "--allow-setup"], { env: { ...env, ALTA_CHART_UPDATES_AFTER_MS: "500" } });
     base = srv.base; H = { ...H, Origin: base };

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkFlow, flowWarnings, durationMs, listItems, type Flow } from "../core/flows/flow";
 import { startRun, ready, begin, settle, cancel, stop, retryRun, depsOf, ioOf, parseAnswer, agentMessage, checkInputs, retryAfter, scriptInput, titleProblem, type Run } from "../core/flows/run";
+import { writeShape } from "./helpers/charts";
 
 const EXAMPLE = join(__dirname, "../examples/flow/translate-review");
 const example = (): Flow => JSON.parse(readFileSync(join(EXAMPLE, "flow.json"), "utf8"));
@@ -715,16 +716,16 @@ const fs = require("node:fs"); let t = ""; process.stdin.on("data", c => (t += c
 `, { mode: 0o755 });
     process.env.ALTA_FLOW_CLAUDE = fake;
     const chart = join(home, "my-team");
-    mkdirSync(join(chart, "agents/main"), { recursive: true });
+    mkdirSync(join(chart, "agents/translator"), { recursive: true });
     mkdirSync(join(chart, "flows/two/briefs"), { recursive: true });
-    writeFileSync(join(chart, "agents/main/SOUL.md"), "You translate close to the source.\n");
-    const chartJson = (model: string) => writeFileSync(join(chart, "chart.json"), JSON.stringify({ id: "my-team",
-      needs: { "mind-deep": { model } }, agents: [{ id: "main", files: ["SOUL.md"], model: "need:mind-deep" }] }));
+    writeFileSync(join(chart, "agents/translator/SOUL.md"), "You translate close to the source.\n");
+    const chartJson = (model: string) => writeShape(chart, { id: "my-team",
+      needs: { "mind-deep": { model } }, agents: [{ id: "translator", files: ["SOUL.md"], model: "need:mind-deep" }] });
     chartJson("anthropic/claude-opus-4-5");
     writeFileSync(join(chart, "flows/two/briefs/do.md"), "Do it.\n");
     writeFileSync(join(chart, "flows/two/flow.json"), JSON.stringify({
       schema: "alta.flow/0.1", id: "two", version: "0.1.0", title: { en: "Two" }, chart: "my-team", inputs: {},
-      steps: [{ id: "draft", title: { en: "Draft" }, by: "agent", agent: "main", brief: "briefs/do.md", writes: ["draft"], timeout: "1m" }],
+      steps: [{ id: "draft", title: { en: "Draft" }, by: "agent", agent: "translator", brief: "briefs/do.md", writes: ["draft"], timeout: "1m" }],
     }));
     const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
     const engine = createLocalEngine({ agents: "claude" });
@@ -734,11 +735,11 @@ const fs = require("node:fs"); let t = ""; process.stdin.on("data", c => (t += c
     const call = JSON.parse(readFileSync(join(home, "calls.txt"), "utf8").trim());
     expect(call.argv.join(" ")).toContain("--model claude-opus-4-5");
     const log = readdirSync(join(engine.dirOf(run.id), "logs")).find((f: string) => f.includes(".agent."));
-    expect(readFileSync(join(engine.dirOf(run.id), "logs", log), "utf8")).toContain("--- message\n# Who you are: main");
-    expect(call.text).toMatch(/^# Who you are: main\n\n## SOUL\.md\n\nYou translate close to the source\.\n\n---\n\nDo it\./);
+    expect(readFileSync(join(engine.dirOf(run.id), "logs", log), "utf8")).toContain("--- message\n# Who you are: translator");
+    expect(call.text).toMatch(/^# Who you are: translator\n\nYou translate close to the source\.\n\n---\n\nDo it\./);
     // A flow of the machine keeps the chart's copy: a run started from it still knows its agents.
     const store = await import("../server/flows/store.mjs" as any);
-    expect(existsSync(join(store.addFlow(join(chart, "flows/two")).dir, ".chart/agents/main/SOUL.md"))).toBe(true);
+    expect(existsSync(join(store.addFlow(join(chart, "flows/two")).dir, ".chart/agents/translator/SOUL.md"))).toBe(true);
     chartJson("openai/gpt-5");
     const other = engine.start({ folder: join(chart, "flows/two"), inputs: {}, id: "20261212-claudf" });
     await engine.idle(other.id);
@@ -753,8 +754,8 @@ describe("starting through Claude Code: what is refused before a step runs", () 
     process.env.ALTA_FLOWS_HOME = join(home, "flows");
     const chart = join(home, "crew");
     mkdirSync(join(chart, "flows/one/briefs"), { recursive: true });
-    writeFileSync(join(chart, "chart.json"), JSON.stringify({ id: "crew", needs: { "mind-x": { model: "openai/gpt-5" } },
-      agents: [{ id: "a", model: "need:mind" }, { id: "b", model: "need:mind-x" }] }));
+    writeShape(chart, { id: "crew", needs: { "mind-x": { model: "openai/gpt-5" } },
+      agents: [{ id: "a", model: "need:mind" }, { id: "b", model: "need:mind-x" }] });
     writeFileSync(join(chart, "flows/one/briefs/do.md"), "Do it.\n");
     const flow = { schema: "alta.flow/0.1", id: "one", version: "0.1.0", title: { en: "One" }, chart: "crew",
       inputs: { video: { kind: "file", label: { en: "V" } } },

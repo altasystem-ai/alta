@@ -120,7 +120,7 @@ describe("a repository served on 127.0.0.1", () => {
     expect(hits.every(h => / alta-cli\/\d+\.\d+\.\d+$/.test(h)), hits.join("\n")).toBe(true);
     expect(existsSync(join(home, ".cache/alta/repos/demo/index.json"))).toBe(true);
     const s = JSON.parse((await alta(["search", "--locality", "local", "--json"])).out);
-    expect(s.charts.map((c: { chart: string }) => c.chart)).toEqual(["night-reading"]);
+    expect(s.charts.map((c: { chart: string }) => c.chart)).toEqual(["night-reading", "sky-notes", "tea-timer"]);
     expect(s.charts[0]).toMatchObject({ repo: "demo", version: "1.0.0", locality: "local", installable: true });
     // The alias, the words, and the list with its date.
     expect((await alta(["repo", "search", "tea"])).out).toMatch(/tea-timer[\s\S]*not installable: its review is not finished/);

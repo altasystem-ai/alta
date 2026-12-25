@@ -15,7 +15,7 @@ describe("listingOf", () => {
   it("reads the card of a module chart", () => {
     const l = listingOf(chart("briefing"));
     expect(l.listed).toBe(true);
-    expect(l.icon).toBe("icon.png");
+    expect(l.icon).toBe("assets/icon.png");
     expect(l.categories).toContain("assistant");
     expect(l.why?.en).toBeTruthy();
     expect(l.why?.fr).toBeTruthy();
@@ -39,8 +39,8 @@ describe("listingOf", () => {
   });
 
   it("serves the icon and the previews only", () => {
-    const c = { icon: "icon.png", previews: [{ file: "previews/a.webp", caption: { en: "A", fr: "A" } }, { file: "run.sh", caption: { en: "x", fr: "x" } }] };
-    expect(servedFiles(c)).toEqual(["icon.png", "previews/a.webp"]);
+    const c = { icon: "assets/icon.png", previews: [{ file: "previews/a.webp", caption: { en: "A", fr: "A" } }, { file: "run.sh", caption: { en: "x", fr: "x" } }] };
+    expect(servedFiles(c)).toEqual(["assets/icon.png", "previews/a.webp"]);
     // One picture per language (RFC 0060): both are served.
     expect(servedFiles({ previews: [{ file: { en: "previews/a.en.webp", fr: "previews/a.fr.webp" }, caption: { en: "A", fr: "A" } }] }).sort()).toEqual(["previews/a.en.webp", "previews/a.fr.webp"]);
   });
@@ -74,25 +74,25 @@ describe("/api/charts/file", () => {
   const get = (p: string, headers: Record<string, string> = H) => fetch(srv.base + p, { headers });
 
   it("refuses a request without the token", async () => {
-    expect((await get("/api/charts/file?id=briefing&file=icon.png", {})).status).toBe(403);
+    expect((await get("/api/charts/file?id=briefing&file=assets/icon.png", {})).status).toBe(403);
   });
 
   it("serves the icon of a chart", async () => {
-    const r = await get("/api/charts/file?id=briefing&file=icon.png");
+    const r = await get("/api/charts/file?id=briefing&file=assets/icon.png");
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toBe("image/png");
     expect(Buffer.from(await r.arrayBuffer()).subarray(1, 4).toString()).toBe("PNG");
   });
 
   it("serves nothing else", async () => {
-    for (const q of ["id=briefing&file=chart.json", "id=briefing&file=../google/icon.png", "id=nope&file=icon.png", "id=briefing&file=%2Fetc%2Fpasswd"])
+    for (const q of ["id=briefing&file=chart.json", "id=briefing&file=../google/assets/icon.png", "id=nope&file=assets/icon.png", "id=briefing&file=%2Fetc%2Fpasswd"])
       expect((await get(`/api/charts/file?${q}`)).status).toBe(404);
   });
 
   it("gives each catalog row its listing", async () => {
     const r = await (await get("/api/charts")).json();
     const b = r.charts.find((c: { id: string }) => c.id === "briefing");
-    expect(b).toMatchObject({ status: "ready", listed: true, icon: "icon.png" });
+    expect(b).toMatchObject({ status: "ready", listed: true, icon: "assets/icon.png" });
     expect(Array.isArray(b.comesWith)).toBe(true);
   });
 });

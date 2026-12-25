@@ -399,7 +399,7 @@
             "signin": "lovable"
           },
           {
-            "id": "meta-ads-mcp",
+            "id": "plugin-meta-ads",
             "name": "Meta",
             "purpose": {
               "en": "Meta's ads MCP server: the marketer reads the campaigns, their trends, anomalies and benchmarks during the weekly review, through read tools only. Free; a user access token of the ad account is pasted once.",

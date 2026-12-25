@@ -71,7 +71,7 @@ describe("a release keeps its render values", () => {
     // The machine's name changes: the kept values stay until a new revision, which reads them again.
     writeFileSync(toml, 'schema = 1\nowner = "sam"\ndisplay_name = "Samantha"\nlanguage = "English"\ntimezone = "Europe/Paris"\n');
     expect(texts()).toContain("Sam Lee");
-    expect(releases.template({ id: "morning-brief" }, mac).rewrite).toEqual(["part-agent"]);
+    expect(releases.template({ id: "morning-brief" }, mac).rewrite).toEqual(["part-agent-brief"]);
     await releases.admit({ id: "morning-brief" }, mac);
     expect(relFile()).toMatchObject({ revision: 2, render: { owner_display: "Samantha" } });
     expect(texts()).toContain("Samantha");

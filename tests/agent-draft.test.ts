@@ -14,6 +14,7 @@ import { draftReminder, isLong, keptText, missingDraft, openingContext } from ".
 import { closest } from "../core/agents/match";
 import { MAX_SESSION_CONTEXT } from "../core/sessions/session";
 import { checkChart } from "../core/charts/chart";
+import { writeShape } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const DRAFT = (): any => ({ name: "Guide spirituel", emoji: "🌙", role: "Accompagner une pratique de méditation", how: "Calme et chaleureux." });
@@ -169,8 +170,8 @@ describe("on the fake runtime", () => {
     // A catalog as large as a real machine's: 80 agents ready to use, each with 7 skills.
     for (let i = 0; i < 80; i++) {
       const dir = join(home, ".local/share/alta/charts/local", `many-${i}`), slugs = Array.from({ length: 7 }, (_, n) => `know-${i}-${n}`);
-      for (const n of slugs) { mkdirSync(join(dir, "skills", n), { recursive: true }); writeFileSync(join(dir, "skills", n, "SKILL.md"), `---\nname: ${n}\ndescription: ${"Knows a trade in detail. ".repeat(8)}\n---\n\n# ${n}\n`); }
-      writeFileSync(join(dir, "chart.json"), JSON.stringify({ schema: "alta.chart/engine", id: `many-${i}`, version: "0.1.0", kind: "agent", title: { en: `Trade ${i}`, fr: `Métier ${i}` }, summary: { en: "Does a trade. ".repeat(20), fr: "Fait un métier. ".repeat(20) }, author: "shop", agents: [{ id: `many-${i}` }], skills: slugs.map(n => ({ slug: n, path: `skills/${n}` })) }));
+      for (const n of slugs) { const at = join(dir, "plugins/own/skills", n); mkdirSync(at, { recursive: true }); writeFileSync(join(at, "SKILL.md"), `---\nname: ${n}\ndescription: ${"Knows a trade in detail. ".repeat(8)}\n---\n\n# ${n}\n`); }
+      writeShape(dir, { id: `many-${i}`, version: "0.1.0", kind: "agent", title: { en: `Trade ${i}`, fr: `Métier ${i}` }, summary: { en: "Does a trade. ".repeat(20), fr: "Fait un métier. ".repeat(20) }, author: "shop", agents: [{ id: `many-${i}`, skills: slugs }], skills: slugs.map(n => ({ slug: n, path: `skills/${n}` })) });
     }
     writeFileSync(join(home, ".config/alta/system.toml"), `target = "m-test01"\nlanguage = "French"\n`);
     srv = await launchServer(["--allow-ask", "--allow-install", "--allow-setup"], { env, home });
@@ -246,7 +247,7 @@ describe("on the fake runtime", () => {
     for (const end = Date.now() + 40000; Date.now() < end; await new Promise(x => setTimeout(x, 300))) { d = (await call("GET", `/api/agents/drafts/${id}`)).body; if (d.state !== "creating") break; }
     const own = join(home, ".local/share/alta/charts/local/guide-spirituel");
     expect(existsSync(join(own, "plugins/skills/skills/breath/SKILL.md"))).toBe(true);
-    expect(readFileSync(join(own, "agents/BASE-SOUL.md"), "utf8")).toContain("spirit guide");
+    expect(readFileSync(join(own, "agents/base-SOUL.md"), "utf8")).toContain("spirit guide");
     expect(d).toMatchObject({ chart: "guide-spirituel", state: "created" });
     // The pages the owner opens next say that it is there.
     const seen = JSON.stringify((await call("GET", "/api/system")).body, null, 1);
