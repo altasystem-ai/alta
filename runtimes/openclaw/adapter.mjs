@@ -26,6 +26,7 @@
 //   repair            runtime.recover                            exec/recover.mjs
 //                     runtime.link                               exec/link.mjs (the plugin of ../plugin, §3.7)
 //                     runtime.rollback                           exec/rollback.mjs (the last version that worked, §3.9)
+//                     runtime.settings                           exec/settings.mjs (the last settings that worked, §3.9)
 //   runtime.keep      {}                                         lib/restore-point.mjs (§3.9: a copy of its data while it works)
 //   events            { after? }                                 lib/link.mjs (what the plugin wrote down, read only)
 //   limits.set        { limits }                                 lib/link.mjs (the caps the plugin holds)
@@ -88,6 +89,7 @@ import mindBind from "./exec/mind-bind.mjs";
 import read from "./exec/read.mjs";
 import recover from "./exec/recover.mjs";
 import rollback from "./exec/rollback.mjs";
+import settings from "./exec/settings.mjs";
 import { detect, make as makeInstall, runtimeCheck } from "./exec/runtime-install.mjs";
 import skillInstall from "./exec/skill-install.mjs";
 import skillGive from "./exec/skill-give.mjs";
@@ -154,7 +156,7 @@ const EXECUTORS = {
   "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup, "channel.topics": placePerAgent, "channel.rooms": channelRooms, "channel.read": whatsappRead,
   // A mind, or (RFC 0041) the channel OpenClaw sends its automatic messages to.
   "runtime.bind": runtimeBind,
-  "runtime.recover": recover, "runtime.link": link, "runtime.rollback": rollback, "agent.message": agentMessage,
+  "runtime.recover": recover, "runtime.link": link, "runtime.rollback": rollback, "runtime.settings": settings, "agent.message": agentMessage,
   "runtime.config-set": configSet, "runtime.read": read, "transcription.connect": transcriptionConnect, "browser.signin": browserSignin,
   "mcp.add": mcpSet, "mcp.remove": mcpRemove,
   "account.add": accountAdd, "account.order": accountOrder, "account.remove": accountRemove,
@@ -337,7 +339,7 @@ const verbs = {
       : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
       : i.kind === "channel" && i.primary === true ? ["runtime.bind", { kind: "channel", provider: i.provider, primary: true, ...(typeof i.args?.to === "string" ? { to: i.args.to } : {}) }]
       : i.kind !== "channel" ? null : i.args?.read === true ? ["channel.read", { channel: i.provider, ...i.args }] : i.args?.rooms === true ? ["channel.rooms", (({ rooms: _r, ...rest }) => ({ channel: i.provider, ...rest }))(i.args)] : i.args?.topics === true ? ["channel.topics", { channel: i.provider, ...i.args }] : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider, ...(i.args?.owner !== undefined ? { owner: i.args.owner } : {}) }]),
-  repair: verb(["runtime.recover", "runtime.link", "runtime.rollback"], i => [i.kind, i.args ?? {}]),
+  repair: verb(["runtime.recover", "runtime.link", "runtime.rollback", "runtime.settings"], i => [i.kind, i.args ?? {}]),
   // `session` (optional): the session key the turn goes to, scoped to the agent (`--session-key`); absent, its main session.
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text, ...(typeof i.session === "string" && i.session ? { session: i.session } : {}), ...(Number.isFinite(i.timeoutMs) && i.timeoutMs > 0 ? { timeoutMs: i.timeoutMs } : {}) }]),
   // McpInput (§3): one MCP server of an installed chart, resolved by the server; its secrets only in ctx.secrets.

@@ -173,7 +173,7 @@ describe("a missing object the guard puts back by itself (RFC 0004 lot 4e)", () 
     expect(steps(rel({ objects: [missing("automation/tidy")], reapply: { state: on, tried: [oid("automation/tidy")] } }))).toEqual([["part-tidy", "ObjectMissing", "person"]]);
   });
   it("the switch off, paused, the policy ask, the circuit breaker: a todo", () => {
-    for (const state of [{ ...on, capOn: false }, { ...on, paused: true }, { ...on, policy: "ask" as const }, { ...on, recentRuns: 10 }])
+    for (const state of [{ ...on, capOn: false }, { ...on, paused: true }, { ...on, policy: "ask" as const }, { ...on, recentRuns: 20 }])
       expect(steps(rel({ objects: [missing("automation/tidy")], reapply: { state, tried: [] } }))).toEqual([["part-tidy", "ObjectMissing", "person"]]);
   });
   it("not safe: an automation that spends model calls (money), an agent (its executor is not a repair): a todo", () => {

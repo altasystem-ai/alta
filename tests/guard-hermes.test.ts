@@ -69,6 +69,8 @@ describe("the guard on Hermes: a dead gateway is restarted once; a live one is r
     await new Promise<void>(r => ollama.listen(0, "127.0.0.1", () => r()));
     mkdirSync(join(HOME, ".local/state/alta/services"), { recursive: true });
     writeFileSync(join(HOME, ".local/state/alta/services/ollama.json"), JSON.stringify({ id: "ollama", owner: "alta-os", label: "ai.altasystem.ollama", port: (ollama.address() as any).port, since: "2026-12-05T09:00:00Z" }));
+    // The memory's server answers too.
+    writeFileSync(join(HOME, ".local/state/alta/services/memory.json"), JSON.stringify({ id: "memory", owner: "alta-os", label: "ai.altasystem.gbrain-mcp", port: (ollama.address() as any).port, since: "2026-12-05T09:00:00Z" }));
     // The guard from a folder whose name has a space, as "Alta OS.app" carries it: a path read from its address keeps it
     // written %20, no repair was ever found there, and none ran (a virtual Mac, 2026-12-22).
     const app = join(HOME, "Alta OS.app");

@@ -111,6 +111,8 @@ export const CHECK_TYPE_IDS = [
   "project", "project-kit",
   // The engine's rules are in the main agent's instructions file, as its templates say (server/checks/instructions.mjs).
   "instructions",
+  // The owner's disk has room left (server/checks/disk.mjs, RFC 0074).
+  "disk",
 ] as const;
 
 /** Result of one check, as the server returns it. Never carries a value read from the machine. */
@@ -194,6 +196,7 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "backup":
       if (c.restoreTested === true) return fx("The restore test has not passed yet. Run it with its step above,", "Le test de restauration n'est pas encore passé. Le lancer avec son étape au-dessus,");
       return fx("No recent backup yet. Run a backup with its step above,", "Pas de sauvegarde récente. En lancer une avec son étape au-dessus,");
+    case "disk": return fx("The disk is almost full, and programs stop when they can write nothing. Empty the bin or remove large files,", "Le disque est presque plein, et les programmes s'arrêtent quand ils ne peuvent plus écrire. Vider la corbeille ou retirer de gros fichiers,");
     case "browser": return fx("The agent's browser keeps no session for this site, or it ended. Sign in again with its step above,", "Le navigateur de l'agent ne garde pas de session pour ce site, ou elle a pris fin. Se reconnecter avec son étape au-dessus,");
     case "channel": return fx("The channel is not connected yet. Do its connection step above again,", "Le canal n'est pas encore branché. Refaire son étape de connexion au-dessus,");
     case "permission": return fx("The permission is not given yet. Allow it in System Settings, Privacy & Security,", "L'autorisation n'est pas encore donnée. L'accorder dans Réglages Système, Confidentialité et sécurité,");
@@ -334,6 +337,7 @@ export function checkProblems(at: string, c: Check): string[] {
   }
   if (c.type === "backup" && ((c.maxAgeHours !== undefined && !(typeof c.maxAgeHours === "number" && c.maxAgeHours > 0 && c.maxAgeHours <= 24 * 366))
     || (c.restoreTested !== undefined && c.restoreTested !== true))) p.push(`${at}: backup check takes maxAgeHours (hours, more than 0) and restoreTested (true)`);
+  if (c.type === "disk" && !(typeof c.minFreeGb === "number" && c.minFreeGb > 0 && c.minFreeGb <= 1000)) p.push(`${at}: disk check needs minFreeGb: gigabytes, more than 0 and 1000 at most`);
   if (c.type === "host" && c.mode !== "local" && c.mode !== "hosted") p.push(`${at}: host check needs mode local or hosted`);
   if (c.type === "part" && !(INSTALL_PARTS as readonly unknown[]).includes(c.id)) p.push(`${at}: part check needs id ${INSTALL_PARTS.join(", ")}`);
   if (c.type === "part" && c.inputs !== undefined) {

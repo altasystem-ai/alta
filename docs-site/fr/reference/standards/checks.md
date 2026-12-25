@@ -47,6 +47,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`channel`](#channel) | the channel has an account (`configured`), and someone was paired through Alta while no pairing request waits (`paired`); the runtime sends its automatic messages (automations, alerts) to the person paired on it (`default`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`disk`](#disk) | the disk of the owner's home folder has at least that much room left. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`instructions`](#instructions) | every block of the engine's templates (memory, system base, task board) is in the main agent's instructions file (the runtime's main workspace AGENTS.md), as the template says; read by the engine's `alta-instructions check`. Fails on a missing block, a block that differs, an older hand-written section or broken markers; its repair is `instructions.restore`. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -520,6 +521,20 @@ Passe quand : a backup younger than `maxAgeHours` exists (and its restore test p
 
 ```json
 "check": { "type": "backup", "maxAgeHours": 26 }
+```
+
+## `disk` {#disk}
+
+Passe quand : the disk of the owner's home folder has at least that much room left.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `minFreeGb` | how many gigabytes must be free, e.g. `5` | oui |
+
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
+
+```json
+"check": { "type": "disk", "minFreeGb": 5 }
 ```
 
 ## `part` {#part}

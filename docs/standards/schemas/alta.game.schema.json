@@ -327,6 +327,7 @@
                     "project",
                     "project-kit",
                     "instructions",
+                    "disk",
                     "entity",
                     "world",
                     "mission",
@@ -582,6 +583,31 @@
                       "restoreTested": {
                         "const": true,
                         "description": "`true`: a restore of the backup must also have been tested."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "disk"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "minFreeGb"
+                    ],
+                    "properties": {
+                      "minFreeGb": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1000,
+                        "description": "`disk` only: how many gigabytes must be free on the disk of the owner's home folder (more than 0, 1000 at most)."
                       }
                     }
                   }
@@ -1342,6 +1368,8 @@
                         "instructions.restore",
                         "runtime.link",
                         "runtime.rollback",
+                        "runtime.settings",
+                        "disk.clean",
                         "runtime.install",
                         "runtime.update",
                         "runtime.read"
@@ -1445,6 +1473,8 @@
                                 "instructions.restore",
                                 "runtime.link",
                                 "runtime.rollback",
+                                "runtime.settings",
+                                "disk.clean",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"
@@ -1546,6 +1576,8 @@
                                 "instructions.restore",
                                 "runtime.link",
                                 "runtime.rollback",
+                                "runtime.settings",
+                                "disk.clean",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"
@@ -1647,6 +1679,8 @@
                                 "instructions.restore",
                                 "runtime.link",
                                 "runtime.rollback",
+                                "runtime.settings",
+                                "disk.clean",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"

@@ -110,7 +110,7 @@ database, the search of the memory) is always proposed.
 | `local` | `true` (the Gateway runs on the machine) |
 | `capabilities` | every one `native` (`phones`: OpenClaw's Android app, with its Accessibility Control on; section 3.3) |
 | `provides` | mind `claude`, `codex`, `gemini`, `antigravity`, `local`; channel `telegram`, `whatsapp`, `slack`, `discord`, `inbox`; browser: the providers of the browser need |
-| `repairs` | `service.restart`, `runtime.recover`, `runtime.link`, `runtime.rollback`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
+| `repairs` | `service.restart`, `runtime.recover`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
 | `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
 | `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` |
 | `home` | `~/.openclaw` |
@@ -958,6 +958,19 @@ return. What was said since the copy is no longer shown, and WhatsApp may have t
 Played on a real OpenClaw on Linux, from 2026.12.17 back to 2026.12.10, its data migrated in between, the Gateway started
 by a script in place of the system's service. Not played: OpenClaw on a Mac, a real channel.
 
+**Settings that can no longer be read** (RFC 0074). The repair `runtime.settings`, called with the verb `repair`:
+
+1. refuses, changing nothing, while the runtime reads its settings, or when it does not say;
+2. asks the runtime itself which of the earlier copies it accepts, the latest first; refuses when it accepts none;
+3. keeps the broken file aside, puts the copy in its place in one move, restarts the runtime and waits until it answers.
+
+The settings are never read by the engine, shown or logged. OpenClaw: `openclaw config validate --json` on `openclaw.json`,
+then, with `OPENCLAW_CONFIG_PATH`, on `openclaw.json.last-good` (kept by its Gateway at each good start),
+`openclaw.json.bak` and the copies of `runtime.keep`; a copy with no `gateway.mode` is an empty shell and is passed over.
+
+Played on a real OpenClaw 2026.12.20 on Linux: the file cut in the middle, the Gateway out, the copy put back, the Gateway
+answering again after about 25 seconds, started by a script in place of the system's service. Not played: a Mac.
+
 ### 3.10 The public skills: `skill.find` and `skill.read`
 
 Proposal: RFC "An agent is made by talking" (`rfcs/0062-an-agent-made-by-talking.md`). Read only, one mode, no
@@ -1002,7 +1015,7 @@ written in the dispatcher).
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` with the McpInput of the chart's server (`state: "off"` for the removal) |
 | `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `config.set { path, value }`, a path of `settings` of its manifest; read only |
-| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.link`, `runtime.rollback`, `channel.reconnect` | `repair` |
+| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `channel.reconnect` | `repair` |
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
 

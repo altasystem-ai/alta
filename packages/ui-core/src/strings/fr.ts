@@ -495,6 +495,8 @@ export const fr: Record<StringKey, string> = {
   "system.repairKind.service.restart": "Redémarrage du service",
   "system.repairKind.model.pull": "Téléchargement du modèle",
   "system.repairKind.runtime.link": "Lien avec le runtime",
+  "system.repairKind.runtime.settings": "Derniers réglages du runtime qui marchaient remis",
+  "system.repairKind.disk.clean": "Place libérée sur le disque",
   "system.repairKind.runtime.rollback": "Retour à la version du runtime qui marchait",
   "system.repairKind.runtime.recover": "Remise en route du runtime",
   "system.repairKind.instructions.restore": "Règles de l'agent remises",

@@ -1763,6 +1763,8 @@
       "instructions.restore",
       "runtime.link",
       "runtime.rollback",
+      "runtime.settings",
+      "disk.clean",
       "runtime.install",
       "runtime.update",
       "runtime.read"
@@ -1975,7 +1977,7 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.",
+     "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, runtime.settings, disk.clean, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.",
      "values": [
       "service.restart",
       "model.pull",
@@ -1983,6 +1985,8 @@
       "instructions.restore",
       "runtime.link",
       "runtime.rollback",
+      "runtime.settings",
+      "disk.clean",
       "signin.refresh",
       "channel.reconnect",
       "automation.rerun",
