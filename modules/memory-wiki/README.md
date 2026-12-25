@@ -60,27 +60,30 @@ the end of each path; the wiki holds everything.
 
 ## Connecting Plaud
 
-Optional: the memory is added and works without it. The same words are on the chart's setting "Plaud's program is
-connected on this machine", in English and in French.
+Optional: the memory is added and works without it. The chart offers it as an optional sign-in, "Plaud", with the same
+words on its step, in English and in French.
 
 1. **What it is.** `plaud` is Plaud's own program for a terminal (the npm package `@plaud-ai/cli`, published by
    Plaud). The memory runs three of its commands, all of which only read: `recordings list`, `recordings get` and
    `recordings content`.
-2. **Install it**, in a terminal: `npm install -g @plaud-ai/cli` (Node and npm are needed).
-3. **Connect it**, once: `plaud login`. A page of Plaud opens in the browser and asks to allow the program. Plaud
-   shows "Unverified application" on that page, for its own program too.
+2. **Install it.** When the program is not there, the sign-in's card offers "Install it first": after the agreement,
+   `npm install -g --ignore-scripts --no-audit --no-fund @plaud-ai/cli@0.3.21` runs (Node.js with npm is needed; the
+   card says so when it is missing). To remove it later: `npm uninstall -g @plaud-ai/cli`.
+3. **Connect it**, once: the sign-in opens a Terminal window that runs `plaud login`. A page of Plaud opens in the
+   browser and asks to allow the program. Plaud shows "Unverified application" on that page, for its own program too.
 4. **What is allowed**: reading every recording and every transcript of the account. The memory sends nothing to
    Plaud: no sound, no text, no page.
 5. **Where the session is kept**: by Plaud's program, in `~/.plaud`. The memory keeps no key and no session of Plaud.
 6. **End it**: `plaud logout`. The next import then says "Plaud is not connected (plaud login)" and goes on with the
    other ways above.
-7. **Have it watched** (optional): tick the setting "Plaud's program is connected on this machine". The machine then
-   checks, read only, that the program is still installed (the proof `plaud-program`: the program is looked up, never
-   run). The transcripts are read whenever the program is connected, with the setting ticked or not.
+7. **How the machine knows it is connected**: the proof of the sign-in runs `plaud recordings list --limit 1 --json`
+   and reads only whether it ended well. Plaud's program has no command that answers without the network, so this
+   proof asks Plaud's servers for one recording, and a machine that is offline reads as not connected. The transcripts
+   are read whenever the program is connected, whether the sign-in was made from its step or typed in a terminal.
 
-The install and the sign-in are typed by the owner: the standard has no executor that installs an npm package and
-`plaud` is not a tool of the sign-in table, so the chart offers neither as a step, and its proof says "installed",
-not "connected".
+The install and the sign-in are in the standard's closed tables (the package `plaud` of `pkg.install`, the tool
+`plaud` of `signin.cli`). Coded and tried on the fake programs of the tests; not tried with the real npm and the real
+`plaud` yet.
 
 ## Limits of this version
 

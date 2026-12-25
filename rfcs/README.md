@@ -110,3 +110,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0069](0069-a-dashboard-a-flow-writes.md) | A dashboard in a chart instance's own folder, written by a script step of a flow (`c~<chart>~<name>`) | `alta.dashboard/0.1` | accepted |
 | [0070](0070-the-sign-ins-of-a-chart-are-read.md) | A chart's own sign-ins read in the machine's document (`connection/signin-<id>`) | `alta.system/1` | accepted |
 | [0071](0071-the-secrets-of-a-flow.md) | A password or key a flow needs is asked by the chart's install (`flow.secret`, `flow-secret`) | `alta.chart/0.1` | accepted |
+| [0072](0072-a-program-from-npm.md) | A program that comes from npm (`pkg.install`, kind `npm`), and the sign-in tool `plaud` | the table of executors, the table of sign-in tools | draft |

@@ -176,6 +176,13 @@ The closed table. Each row was read from the tool itself:
           ~/.config/rmapi/rmapi.conf. Without a pairing and without input it ends with an error (exit 2).
           `rmapi account` asks the reMarkable cloud and prints "User: &lt;e-mail&gt;, SyncVersion: &lt;n&gt;". Its file is the one
           $RMAPI_CONFIG names, when set.
+  plaud   Plaud's own command line 0.3.21 (the npm package `@plaud-ai/cli`, RFC 0072): `plaud login` opens a page of
+          Plaud in the browser of the machine, where the owner allows the program (its own browser flow only: no
+          link or code to hand over); `plaud logout` ends the session, which the program keeps itself in ~/.plaud.
+          No command of it is known to read that session without the network: the status is
+          `plaud recordings list --limit 1 --json`, which asks Plaud's servers for one recording and exits 0 only when
+          signed in (its output is not read). So the status needs the network, and the live question is the same
+          call, held when it prints JSON.
   practice  `alta-signin-practice`: every flow, for authors and tests; only in the test sandbox.
 
 ```ts

@@ -476,7 +476,7 @@ Signs the owner in with a tool's own command line (claude, codex, gh…), from t
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `plaud`, `practice` | oui |
 | `flow` | choice | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | non |
 | `hosts` | text | at most 2000 characters, `^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$` | non |
 | `token` | secret |  | non |
@@ -504,6 +504,7 @@ Une liste fermée, ajoutée dans le code du moteur. Le premier parcours est celu
 | `postgres` | `alta-database` | `secret` | – | `alta-database status` |
 | `wacli` | `wacli` | `tool-browser` | – | `wacli --read-only --json auth status` |
 | `rmapi` | `rmapi` | `page-code` | `my.remarkable.com` | `rmapi` |
+| `plaud` | `plaud` | `tool-browser` | – | `plaud recordings list --limit 1 --json` |
 | `practice` | `alta-signin-practice` | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | `signin.example.com` | `alta-signin-practice status` |
 
 ## `pkg.install` {#pkg-install}
@@ -512,7 +513,7 @@ Installs a program of a closed list with Homebrew (`brew install`), with progres
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `pkg` | choice | `claude`, `codex`, `antigravity`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli` | oui |
+| `pkg` | choice | `claude`, `codex`, `antigravity`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli`, `plaud` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Progression** oui
 
@@ -1131,7 +1132,7 @@ Renews a tool's session with its own refresh command: same account, nothing type
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `plaud`, `practice` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
