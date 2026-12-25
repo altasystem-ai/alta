@@ -642,7 +642,9 @@ function rewriteSteps(before, c, folder, values) {
   const autos = rewrittenAutomations(before, c, folder, values);
   // A plugin's server names the folder of its version: it is registered again with the new one (alta-chart §10b).
   const servers = Object.entries(c.mcp ?? {}).filter(([, s]) => s?.plugin).map(([id]) => `part-mcp-${id}`);
-  return (c.parts ?? []).filter(p => (p.do === "agent.create" && changed.has(String(p.args?.agent))) || (p.do === "automation.enable" && autos.has(p.args?.key))).map(p => `part-${p.id}`).concat(before.digest === digest(folder) ? [] : servers);
+  // A part these answers leave out (its `when`) is not run: an automation just turned off is not written again.
+  const chosen = chosenOf(c, before, values ?? before.values);
+  return (c.parts ?? []).filter(p => V.holds(p.when, chosen)).filter(p => (p.do === "agent.create" && changed.has(String(p.args?.agent))) || (p.do === "automation.enable" && autos.has(p.args?.key))).map(p => `part-${p.id}`).concat(before.digest === digest(folder) ? [] : servers);
 }
 
 /**
