@@ -55,7 +55,7 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
         // A quote is kept only when its words are in the source, in a turn that is not an assistant's; it carries who says it.
         const turn = m.quote?.trim() ? turnOfQuote(turns, m.quote, ["owner", "unknown"]) : undefined;
         if (m.quote?.trim() && !turn) unquoted++;
-        return { name: line(m.name, 80), kind: m.kind, said: line(m.said, 400), ...(turn ? { quote: line(m.quote, 300), speaker: turn.speaker } : {}), ...(m.date ? { date: m.date } : {}) };
+        return { name: line(m.name, 80), kind: m.kind, said: line(m.said, 400), ...(turn ? { quote: line(m.quote, 300), speaker: turn.speaker, ...(turn.voice ? { voice: line(turn.voice, 40) } : {}) } : {}), ...(m.date ? { date: m.date } : {}) };
       }), at: now() });
     // The claims of the reading, each with its origin as the scripts could check it (memory-wiki.claim/1).
     const reader = { model: parts[0].model || "unknown", brief: BRIEF_VERSION };

@@ -36,7 +36,9 @@ cannot be read. Never guess a word.
 that would matter later first. A claim keeps where it comes from, so that nothing an AI read is ever taken for what
 the owner said:
 
-- `text`: one claim, one sentence, in the language of the source.
+- `text`: one claim, one sentence, always in the language of the source (a French recording: French). For a `stated`
+  claim, `text` says nothing more than its `quote` says: when the quote is only an agreement or an answer ("yes",
+  "let's do that") and what it is about was said before or by someone else, the claim is `interpreted`.
 - `kind`: `decision`, `commitment`, `preference`, `belief`, `fact`, `event` or `idea`.
 - `speaker`: who says it. `owner`: the owner's own words (a turn marked **Me:** of a conversation). `assistant`: an
   AI's words (a turn of ChatGPT or Claude, a summary made by a machine, a text visibly written by an AI). `person`:

@@ -376,7 +376,7 @@ export function momentsOf(home, all = entities(home)) {
     if (!x) continue;
     for (const m of x.mentions) {
       const n = norm(m.name);
-      const moment = { source: s.id, kind: s.kind, title: s.title, date: m.date ?? x.date ?? s.created, dated: m.date || x.date ? "source" : s.dated, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown" } : {}), name: m.name, as: m.kind };
+      const moment = { source: s.id, kind: s.kind, title: s.title, date: m.date ?? x.date ?? s.created, dated: m.date || x.date ? "source" : s.dated, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown", ...(m.voice ? { voice: m.voice } : {}) } : {}), name: m.name, as: m.kind };
       const id = given[`${s.id}\n${n}`] ?? index.get(n);
       if (id && all[id]) (moments[id] ??= []).push(moment);
       else { if (!unknown.has(n)) unknown.set(n, []); unknown.get(n).push(moment); }
@@ -410,11 +410,11 @@ const WORDS = {
   en: { today: "Today", evolution: "How it changed", path: "The path", links: "Linked", sources: "Sources", changed: "What changes", undated: "date of the file, not of what is said", index: "Memory", once: "Mentioned once", timeline: "Timeline", log: "Log",
     idea: "Ideas", project: "Projects", person: "People", experience: "Experiences", book: "Books", waits: "A question about this name waits for an answer; its page is not written yet.",
     first: "First mention", last: "Last mention", moment: "moment", moments: "moments", added: "sources read", pages: "pages",
-    byAgent: "Written by an AI from the path below. Only the quotes of the path are words that were said.", owner: "the owner's words", unknown: "a voice or a text whose author is not known" },
+    byAgent: "Written by an AI from the path below. Only the quotes of the path are words that were said.", owner: "the owner's words", voice: "the voice", unknown: "a voice or a text whose author is not known" },
   fr: { today: "Aujourd'hui", evolution: "Comment cela a évolué", path: "Cheminement", links: "Liens", sources: "Sources", changed: "Ce qui change", undated: "date du fichier, pas de ce qui est dit", index: "Mémoire", once: "Mentionné une fois", timeline: "Chronologie", log: "Journal",
     idea: "Idées", project: "Projets", person: "Personnes", experience: "Expériences", book: "Livres", waits: "Une question sur ce nom attend une réponse ; sa page n'est pas encore écrite.",
     first: "Première mention", last: "Dernière mention", moment: "moment", moments: "moments", added: "sources lues", pages: "pages",
-    byAgent: "Écrit par une IA à partir du cheminement ci-dessous. Seules les citations du cheminement sont des paroles dites.", owner: "paroles du propriétaire", unknown: "une voix ou un texte dont l'auteur n'est pas connu" },
+    byAgent: "Écrit par une IA à partir du cheminement ci-dessous. Seules les citations du cheminement sont des paroles dites.", owner: "paroles du propriétaire", voice: "la voix", unknown: "une voix ou un texte dont l'auteur n'est pas connu" },
 };
 const SOURCE_WORDS = { en: { chatgpt: "ChatGPT conversation", claude: "Claude conversation", audio: "Audio note", video: "Video", photo: "Photo of a note", note: "Note" },
   fr: { chatgpt: "Conversation ChatGPT", claude: "Conversation Claude", audio: "Note audio", video: "Vidéo", photo: "Photo de note", note: "Note" } };
@@ -465,7 +465,7 @@ export function writeWiki(home, lang) {
     for (const m of list) {
       const s = records.get(m.source);
       parts.push(`### ${m.date}${m.dated === "file" ? ` (${w.undated})` : ""}`, "", inert(m.said.trim()), "");
-      if (m.quote) parts.push(`> ${inert(m.quote.trim().replace(/\n+/g, " "))}`, ">", `> *(${m.speaker === "owner" ? w.owner : w.unknown})*`, "");
+      if (m.quote) parts.push(`> ${inert(m.quote.trim().replace(/\n+/g, " "))}`, ">", `> *(${m.speaker === "owner" ? w.owner : m.voice ? `${w.voice} ${inert(m.voice)}` : w.unknown})*`, "");
       if (syn?.changes?.[m.source]) parts.push(`**${w.changed}.** ${inert(syn.changes[m.source].trim())}`, "");
       if (s) parts.push(sourceLink(path, s), "");
     }
@@ -499,7 +499,7 @@ export function writeWiki(home, lang) {
   for (const e of paged) {
     const list = moments[e.id], syn = synthesis(home, e.id);
     nodes.push({ id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", first: list[0].date, last: list.at(-1).date, moments: list.length, page: pagePath(e), ...(syn ? { today: line(syn.today, 400) } : {}),
-      path: list.slice(0, 200).map(m => ({ date: m.date, source: m.source, said: line(m.said, 240), ...(m.quote ? { quote: line(m.quote, 200) } : {}) })) });
+      path: list.slice(0, 200).map(m => ({ date: m.date, source: m.source, said: line(m.said, 240), ...(m.quote ? { quote: line(m.quote, 200), who: m.speaker === "owner" ? "owner" : line(m.voice ?? "", 40) } : {}) })) });
   }
   for (const [k, n] of links) { const [a, b] = k.split("\n"); edges.push({ from: a, to: b, weight: n }); }
   const fed = new Set();
