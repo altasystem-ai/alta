@@ -144,3 +144,13 @@ Bindings as kept in a release record (need id → provider), and back.
 ```ts
 const bindingIds = (b: Record<string, Binding>): Record<string, string> => …
 ```
+
+### `recordedIds` <Badge type="info" text="const" />
+
+What a release record keeps of its needs (alta-chart-0.1 §4): the provider of each bound need, and `none` for an
+optional need the owner left unticked (rule 0), so that the steps, an upgrade and the guard leave it out too. A need
+left out because nothing is connected keeps nothing: it is decided again when something is.
+
+```ts
+const recordedIds = (b: Record<string, Binding>): Record<string, string> => …
+```
