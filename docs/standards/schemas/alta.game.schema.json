@@ -378,6 +378,7 @@
                               "postgres",
                               "wacli",
                               "rmapi",
+                              "plaud",
                               "practice"
                             ],
                             "description": "The sign-in tool whose sign-in the owner has on this machine (`signin`: claude, codex, gh, openai, voyage, gemini, antigravity, practice), read only by the tool's own status command."

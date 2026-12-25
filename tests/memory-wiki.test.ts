@@ -12,6 +12,9 @@ import { dirname, join } from "node:path";
 import { Script } from "node:vm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chartProblems, type Chart } from "../core/charts/chart";
+import { signinTool } from "../core/runs/signin";
+import { chartToQuests } from "../core/quests/from-chart";
+import { REF_HOSTS } from "../core/platform/platform";
 import "../core/os/extension";
 import { checkFlow, type Flow } from "../core/flows/flow";
 import { readChartFolder } from "../packages/sdk/src/node";
@@ -102,6 +105,34 @@ describe("the guard rails", () => {
     for (const id of ["import-sources", "answer-questions"]) expect((flowOf(id).services ?? []).filter(s => s.secret), id).toEqual([]);
     expect(flowOf("import-sources").steps.map(s => s.id)).not.toContain("transcribe-cloud");
     expect(script("import-sources", "lib.mjs")).toMatch(/"-vn"[^\n]*small\]/);
+  });
+  it("Plaud is optional: no part waits for it, its sign-in is offered and never waited for, and the proofs of the memory do not name it", () => {
+    // Nothing of the install names Plaud: the memory is added and proven ready without it.
+    expect(JSON.stringify([c.parts, c.proofs, c.requires, c.values ?? {}])).not.toMatch(/plaud/i);
+    // The sign-in is the standard's: the tool plaud of the closed table, its own browser flow, proven by its status.
+    expect(c.signins.plaud).toMatchObject({ use: "signin.cli", args: { tool: "plaud", flow: "tool-browser" }, proof: { type: "signin", tool: "plaud" }, optional: true });
+    expect(signinTool("plaud")).toMatchObject({ program: "plaud", pkg: "plaud" });
+    expect(existsSync(join(ROOT, "tests/fakes/bin/plaud"))).toBe(true);
+    // In the plan it is an optional step: offered with its card, never waited for.
+    const step = (chartToQuests(c as Chart, { host: REF_HOSTS.local }).quests[0].steps as any[]).find(s => s.id === "signin-plaud");
+    expect(step).toMatchObject({ optional: true, run: { do: "signin.cli", args: { tool: "plaud", flow: "tool-browser" } }, check: { type: "signin", tool: "plaud" } });
+    expect(step.hint).toEqual(c.signins.plaud.why);
+  });
+  it("what connecting Plaud means is said in both languages: the program, Plaud's warning, what is allowed, where the session is, how it ends", () => {
+    const { en, fr } = c.signins.plaud.why;
+    for (const t of [en, fr]) for (const w of ["Unverified application", "plaud logout"]) expect(t, w).toContain(w);
+    expect(en).toMatch(/^Optional: the memory works without it\. Plaud's own program reads the transcripts Plaud already made/);
+    expect(fr).toMatch(/^Facultatif : la mémoire fonctionne sans\. Le programme de Plaud lit les transcriptions que Plaud a déjà faites/);
+    expect(en).toMatch(/reading every recording and every transcript of the account/);
+    expect(fr).toMatch(/lire tous les enregistrements et toutes les transcriptions du compte/);
+    expect(en).toMatch(/The memory sends nothing to Plaud/);
+    expect(fr).toMatch(/La mémoire n'envoie rien à Plaud/);
+    expect(en).toMatch(/kept by Plaud's program on this machine/);
+    expect(fr).toMatch(/gardée par le programme de Plaud sur cette machine/);
+    // The same structure in both: six sentences.
+    expect(en.split(". ").length).toBe(fr.split(". ").length);
+    // The service row says the same of what leaves the machine: nothing, and names the sign-in that reaches it.
+    expect(c.external.services.find((s: any) => s.id === "plaud")).toMatchObject({ data: [], phase: ["run"], signin: "plaud" });
   });
   it("one lot that fails does not stop the others (partial joins)", () => {
     const steps = flowOf("import-sources").steps;

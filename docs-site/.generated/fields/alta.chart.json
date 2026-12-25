@@ -3591,6 +3591,38 @@
      "description": "The exact version of each package the plugin leaves open: `npm:<package>` or `pypi:<project>`."
     },
     {
+     "name": "plugins.<id>.names",
+     "anchor": "chart-plugins-names",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "Another name here for a skill or a server of the plugin."
+    },
+    {
+     "name": "plugins.<id>.names.$comment",
+     "anchor": "chart-plugins-names-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "plugins.<id>.names.skills",
+     "anchor": "chart-plugins-names-skills",
+     "depth": 2,
+     "type": "map of string",
+     "required": false,
+     "description": "By skill (its folder)."
+    },
+    {
+     "name": "plugins.<id>.names.servers",
+     "anchor": "chart-plugins-names-servers",
+     "depth": 2,
+     "type": "map of string",
+     "required": false,
+     "description": "By server (its id)."
+    },
+    {
      "name": "plugins.<id>.asks",
      "anchor": "chart-plugins-asks",
      "depth": 1,

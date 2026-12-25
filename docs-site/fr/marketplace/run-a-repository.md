@@ -77,6 +77,8 @@ Un chart de l'index, tel que les machines le lisent : chaque version avec son em
 
 Trois champs sont calculés, jamais copiés de l'auteur. `locality` est recalculée d'après ce que le chart nomme (ses services et ses besoins, au pire cas des fournisseurs qu'un besoin peut prendre), et `localityCheck: "linted"` le dit. `risk` est calculé d'après ce que le chart demande. `audit` vient de `moderation.json`. Les anciennes versions se gardent avec `--previous <ancien index.json>`.
 
+Un dossier de `charts/`, ou une copie de travail, peut contenir un Agent Plugin seul : un `plugin.json` et pas de `chart.json`. L'index le liste comme un chart, marqué `plugin`, avec ce qui en est repris et ce qui est laissé de côté. Son dossier ou son pointeur porte le nom du plugin, et son éditeur est l'auteur du plugin. Quand le plugin laisse ouverte la version d'un paquet, écrire cette version dans son pointeur : `"versions": { "npm:un-paquet": "1.2.3" }`. À partir de sa deuxième version, le pointeur dit aussi ce qui a changé, dans `changes`.
+
 </Step>
 
 <Step title="Signer et servir" id="serve">

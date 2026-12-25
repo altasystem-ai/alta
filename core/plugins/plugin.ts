@@ -69,7 +69,8 @@ export interface Plugin {
 }
 
 /** Why something of the plugin is not taken: `invalid`, a mistake of its author; `ignored`, a thing Alta does not use. */
-export interface PluginLeft { what: "manifest" | "skill" | "mcp" | "server" | "hooks" | "extension" | "other"; name: string; why: "invalid" | "ignored"; msg: Said }
+export const PLUGIN_LEFT = ["manifest", "skill", "mcp", "server", "hooks", "extension", "other"] as const;
+export interface PluginLeft { what: (typeof PLUGIN_LEFT)[number]; name: string; why: "invalid" | "ignored"; msg: Said }
 export type PluginRead = { ok: true; plugin: Plugin; left: PluginLeft[] } | { ok: false; problems: Said[] };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);

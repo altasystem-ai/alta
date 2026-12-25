@@ -2,7 +2,7 @@
 // Host and Origin checks as every route. The server downloads only on the owner's press (POST /api/market/update,
 // capability install), through the `alta` command it carries.
 //
-//   GET /api/market?words=&locality=&kind=&tier=&free=&fits=   { repos, charts: [{ repo, id, …, versions: [{ installable, pulled, installed }] }] }
+//   GET /api/market?words=&locality=&kind=&tier=&plugin=&free=&fits=   { repos, charts: [{ repo, id, …, versions: [{ installable, pulled, installed }] }] }
 //   GET /api/market/chart?id=&repo=                            one chart, every version
 //   GET /api/market/update                                     the plan of an update of the catalog (its repositories,
 //                                                              what is not pulled yet, what it writes) and its progress:
