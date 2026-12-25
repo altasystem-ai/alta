@@ -54,7 +54,7 @@ journal (a step's `agent.asked` is said when the step begins, before the agent i
 
 | Where | What happens to a message held back |
 |---|---|
-| a step of a flow (`server/flows/doers.mjs`, both engines) | the agent is not reached; the step fails with no retry (`final`), its error says the cap; the owner tries the run again another day (`alta-flow retry`) or raises the cap |
+| a step of a flow (`server/flows/doers.mjs`, both engines) | the agent is not reached; the step waits for the owner's next day (`until`, alta-flow-0.1 §4: no try is counted, what is done stays done, one step asks again sooner in case the cap was raised) and its `error` says the cap. A cap of 0 is lifted by no day: the step fails with no retry (`final`) |
 | a mission (`POST /api/missions`) | refused, 429 `{ reason: "Capped" }`; nothing is sent |
 | a turn of a thread (`server/threads/relay.mjs`) | the turn is not sent; the thread closes `stopped` with the cap as its reason, and its opener is not told (that would be one more message) |
 | a message an agent gives another with the runtime's own tools | the runtime refuses the call and tells the agent that gives it why; the other one is not reached (alta-runtime-0.1 §3.7, for a runtime that is linked) |

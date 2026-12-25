@@ -9,7 +9,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 
 | Files | Exports | |
 |---|---|---|
-| [`core/activity/activity.ts`](./activity-activity) | 25 | The activity of a space, alta.activity/0.1 (docs/standards/alta-activity-0.1.md, RFC 0034): |
+| [`core/activity/activity.ts`](./activity-activity) | 26 | The activity of a space, alta.activity/0.1 (docs/standards/alta-activity-0.1.md, RFC 0034): |
 | [`core/activity/runtime.ts`](./activity-runtime) | 4 | What the engine makes of the facts a runtime tells it (core/runtimes/listen.ts, docs/standards/alta-runtime-0.1.md §3.7, RFC 0048): |
 | [`core/agents/conversation.ts`](./agents-conversation) | 11 | The words of the conversation that makes an agent (docs/standards/alta-agent-draft-0.1.md §3): |
 | [`core/agents/draft.ts`](./agents-draft) | 27 | An agent made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0062). |

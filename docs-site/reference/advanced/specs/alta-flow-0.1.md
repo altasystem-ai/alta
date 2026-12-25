@@ -273,6 +273,9 @@ reads names and writes names; the engine never looks inside what they write.
   the latest. A limit may be lifted before the end it announced: one waiting step of the run asks again sooner, after an
   eighth of the time left (ten minutes at least, two hours at most), and once an agent has worked the others begin at once. It is
   not a failed try, whatever `retry` says, and `error` holds what was said. The other steps go on.
+- **An agent at its cap of the day.** When the engine holds a message back because the agent, or its space, reached its
+  cap of messages of the day (alta-activity-0.1 §3), the same holds, with `until` the start of the owner's next day. A
+  cap of 0 is lifted by no day: the step fails at once.
 - **A service out of reach.** When what an agent thinks with says that its service cannot be reached (the Internet is cut),
   the same holds: the instance goes back to `waiting`, with `until` five minutes later, as many times as it takes. It is
   said in `error`, and the run is stopped like any other.
@@ -493,7 +496,7 @@ StepRun {
   step, item?, state: "waiting" | "running" | "asking" | "done" | "skipped" | "failed"
   round, tries, attempt                  attempt: how many times it began; an engine names each attempt by it
   comments: { round, from, text, at }[], verdict?, note?, error?, startedAt?, endedAt?
-  until?: string                         waiting for the agents' account or service (§4)
+  until?: string                         waiting for the agents' account, cap or service (§4)
   refused?: true                         the step said it will not do the work (§5.3); `error` holds why
   by?: "owner" | "cli" | "agreement"     a human step: who answered it, set by the server from where the answer
                                          came (the page, the command line, a standing agreement); absent in a run

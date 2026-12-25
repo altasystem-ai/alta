@@ -73,6 +73,18 @@ export function messageTo(e: ActivityEvent): { agent: string; via: MessageVia } 
 /** The owner's day (YYYY-MM-DD) of a time, in a time zone. */
 export const dayOf = (iso: string, tz?: string): string => localTime(iso, tz).day;
 
+/** When the owner's next day begins (ISO, to the second): the messages held back by the day's cap may go then. */
+export function nextDay(iso: string, tz?: string): string {
+  const day = dayOf(iso, tz);
+  // Searched, not computed: a day has 23 or 25 hours when the clocks change.
+  let before = Math.floor(Date.parse(iso) / 1000), after = before + 26 * 3600;
+  while (after - before > 1) {
+    const mid = Math.floor((before + after) / 2);
+    if (dayOf(new Date(mid * 1000).toISOString(), tz) === day) before = mid; else after = mid;
+  }
+  return new Date(after * 1000).toISOString();
+}
+
 /** Is this event of this scope (a space id, or undefined: the machine scope) and of this day of the owner? */
 const inScope = (e: ActivityEvent, space: string | undefined) => (space === undefined ? e.space === undefined : e.space === space);
 const onDay = (e: ActivityEvent, day: string, tz?: string) => typeof e.at === "string" && Number.isFinite(Date.parse(e.at)) && localTime(e.at, tz).day === day;
