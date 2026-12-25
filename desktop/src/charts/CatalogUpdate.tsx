@@ -36,11 +36,12 @@ export function CatalogUpdate({ session, lang, onDone }: { session: Session; lan
     return () => { gone = true; };
   }, [session]);
 
-  // While it runs, its progress once a second; at its end, the catalog is read again.
+  // While it runs, its progress once a second; at its end, the catalog is read again (`idle`: the server read it by
+  // itself, and says nothing more of it).
   useEffect(() => {
     if (s?.state !== "running") return;
     const t = setInterval(() => {
-      call(session.token, "GET").then(x => { setS(x); if (x.state === "done") onDone(); }, () => {});
+      call(session.token, "GET").then(x => { setS(x); if (x.state === "done" || x.state === "idle") onDone(); }, () => {});
     }, 1000);
     return () => clearInterval(t);
   }, [s?.state, session, onDone]);
@@ -49,7 +50,10 @@ export function CatalogUpdate({ session, lang, onDone }: { session: Session; lan
   const repo = s.repos[0];
   const go = () => {
     setRefused(undefined);
-    call(session.token, "POST").then(x => { setPlanning(false); setS(x); }, e => setRefused((e as Error).message));
+    call(session.token, "POST").then(x => { setPlanning(false); setS(x); }, e => {
+      // The server reads it by itself just now: its progress is shown, in place of a refusal.
+      call(session.token, "GET").then(x => { if (x.state === "running") { setPlanning(false); setS(x); } else setRefused((e as Error).message); }, () => setRefused((e as Error).message));
+    });
   };
 
   return (

@@ -933,7 +933,7 @@ settings) and its needs (their provider, with "Change"); "Comes with"
 names each required chart with its state; "Lately" lists the revisions (`GET /api/charts/history`) and the repairs
 the guard made, newest first ("Updated by itself" for an upgrade the automatic updates made). "Version" has the
 automatic-updates switch: on unless the release is pinned; while it is on, the server upgrades the chart when the
-catalog has a newer version, with its values and bindings (`updateDueCharts`, every six hours with `--allow-install`).
+catalog has a newer version, with its values and bindings (`updateDueCharts`, every six hours with `--allow-install`, the catalog read first).
 A newer version is a row of its own ("Available"): how it comes, and "Update", which updates now; a version that asks for
 more than the one installed only comes this way. No button while the updates are off. While the server runs the steps of the update (`driven`), the state says so.
 

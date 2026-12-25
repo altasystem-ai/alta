@@ -63,7 +63,7 @@ export function repositories() {
     const index = readJson(join(dir, "index.json"));
     const meta = readJson(join(dir, "meta.json")) ?? {};
     const ok = index && IX.checkIndex(index, rules()).length === 0;
-    return { name: r.name, url: r.url, ...(meta.updatedAt ? { updated: meta.updatedAt } : {}), ...(ok ? { index } : index ? { invalid: true } : {}) };
+    return { name: r.name, url: r.url, ...(r.unsigned ? { unsigned: true } : {}), ...(meta.updatedAt ? { updated: meta.updatedAt } : {}), ...(ok ? { index } : index ? { invalid: true } : {}) };
   });
 }
 
