@@ -766,8 +766,8 @@ export const plaud = (args, timeout = 120_000) => {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.max(asked * 1000, least) * (turn + 1));
   }
   if (r.code !== 0) {
-    // What Plaud says of the failure is its line with a code in brackets, not the id of the request that ends its answer.
-    const lines = (r.err || r.out).trim().split("\n"), said = lines.find(l => /^\s*\[[A-Z_]+\]/.test(l)) ?? lines.pop();
+    // What Plaud says of the failure is its line with a code in brackets (a mark may stand before it), not the id of the request that ends its answer.
+    const lines = (r.err || r.out).trim().split("\n"), said = (lines.find(l => /^[^\[\w]*\[[A-Z_]+\]/.test(l)) ?? lines.pop()).replace(/^[^\[\w]+/, "");
     return { why: /\[AUTH\]/.test(r.err + r.out) || (!/\[[A-Z_]+\]/.test(r.err + r.out) && /login|logged|auth|token|session/i.test(r.err + r.out)) ? "Plaud is not connected (plaud login)" : `plaud ${args.slice(0, 2).join(" ")} failed: ${line(said, 160)}` };
   }
   try { return { json: JSON.parse(r.out) }; } catch { return { why: `plaud ${args.slice(0, 2).join(" ")} did not answer JSON` }; }
