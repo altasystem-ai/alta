@@ -38,7 +38,7 @@ describe("an update due is no breakdown (reason outdated)", () => {
     expect(say(due(), none, auto({ paused: true }))).toMatchObject({ reason: "paused" });
     expect(say(due(), none, state())).toMatchObject({ reason: "not-granted" });
     expect(say(due(), none, auto({ busy: "apply" }))).toMatchObject({ do: "wait", reason: "busy" });
-    expect(say(due(), { runs: Array.from({ length: 10 }, () => ({ at: T0 - 1, chart: "x", repair: "y", kind: "service.restart" as const })), incidents: [] })).toMatchObject({ reason: "circuit-breaker" });
+    expect(say(due(), { runs: Array.from({ length: 20 }, () => ({ at: T0 - 1, chart: "x", repair: "y", kind: "service.restart" as const })), incidents: [] })).toMatchObject({ reason: "circuit-breaker" });
     expect(say(due({ attempts: { "restart-ollama": { count: 3, last: T0 } } }), none, auto(), T0 + 600_000)).toMatchObject({ do: "give-up" });
   });
   it("an update that becomes a breakdown is a new incident, which keeps the last run", () => {
@@ -112,9 +112,9 @@ describe("decideRepair: every row of the table", () => {
     const incidents = [0, 1, 2].map(k => ({ at: T0 - k * 3_600_000, chart: "alta-os", proof: "ollama-up", space: "atelier" }));
     expect(decideRepair(incident(), chart, G, { runs: [], incidents }, state({ space: "atelier" }), T0)).toMatchObject({ do: "ask", reason: "flapping" });
     expect(decideRepair(incident(), chart, G, { runs: [], incidents }, state(), T0)).toMatchObject({ do: "run" });
-    // The circuit breaker stays the machine's: ten runs in any spaces pause everything.
-    const ten = Array.from({ length: 10 }, (_, k) => ({ at: T0 - k * 60_000, chart: "alta-os", repair: "r", kind: "service.restart" as const, space: k % 2 ? "atelier" : "nord" }));
-    expect(decideRepair(incident(), chart, G, { ...none, runs: ten }, state(), T0)).toMatchObject({ reason: "circuit-breaker" });
+    // The circuit breaker stays the machine's: twenty runs in any spaces pause everything.
+    const twenty = Array.from({ length: 20 }, (_, k) => ({ at: T0 - k * 60_000, chart: "alta-os", repair: "r", kind: "service.restart" as const, space: k % 2 ? "atelier" : "nord" }));
+    expect(decideRepair(incident(), chart, G, { ...none, runs: twenty }, state(), T0)).toMatchObject({ reason: "circuit-breaker" });
   });
   it("daily cap of automation.rerun is 1 (and it is never granted anyway)", async () => {
     const { repairKind } = await import("../core/charts/repairs");
@@ -124,8 +124,8 @@ describe("decideRepair: every row of the table", () => {
     const incidents = [0, 1, 2].map(k => ({ at: T0 - k * 3_600_000, chart: "alta-os", proof: "ollama-up" }));
     expect(decideRepair(incident(), chart, G, { runs: [], incidents }, state(), T0)).toMatchObject({ do: "ask", reason: "flapping" });
   });
-  it("circuit breaker: 10 automatic runs on the machine in 24 h pause everything and tell the owner", () => {
-    const runs = Array.from({ length: 10 }, (_, k) => ({ at: T0 - k * 60_000, chart: `c${k}`, repair: "r", kind: "service.restart" as const }));
+  it("circuit breaker: 20 automatic runs on the machine in 24 h pause everything and tell the owner", () => {
+    const runs = Array.from({ length: 20 }, (_, k) => ({ at: T0 - k * 60_000, chart: `c${k}`, repair: "r", kind: "service.restart" as const }));
     expect(decideRepair(incident(), chart, G, { ...none, runs }, state(), T0)).toMatchObject({ do: "ask", reason: "circuit-breaker", pause: true });
   });
   it("never while: the machine switch is off (every repair is asked)", () => {
@@ -150,7 +150,7 @@ describe("classes (RFC 0004 section 5b): closed, in code, on the repair kinds", 
   it("each kind has its class: safe, person, money or data", () => {
     expect(REPAIR_CLASSES).toEqual(["safe", "person", "money", "data"]);
     expect(Object.fromEntries(REPAIR_KINDS.map(k => [k.kind, k.class]))).toEqual({
-      "service.restart": "safe", "model.pull": "safe", "runtime.recover": "safe", "runtime.rollback": "safe", "instructions.restore": "safe", "runtime.link": "safe",
+      "service.restart": "safe", "model.pull": "safe", "runtime.recover": "safe", "runtime.rollback": "safe", "runtime.settings": "safe", "disk.clean": "safe", "instructions.restore": "safe", "runtime.link": "safe",
       "signin.refresh": "person", "channel.reconnect": "person", "signin.again": "person", "channel.pair": "person",
       "part.reapply": "person", "automation.rerun": "money",
     });
@@ -260,7 +260,7 @@ describe("decideRepair: the policy (auto | ask)", () => {
     expect(decideRepair(incident(), chart, emptyGrants(), none, auto({ paused: true }), T0)).toMatchObject({ do: "ask", reason: "paused" });
   });
   it("5e auto: 3 attempts of one repair in one incident, then give up (today's numbers)", () => {
-    expect(REPAIR_RULES).toMatchObject({ attempts: 3, flapping: 3, circuit: 10, backoffS: [0, 60, 300] });
+    expect(REPAIR_RULES).toMatchObject({ attempts: 3, flapping: 3, circuit: 20, backoffS: [0, 60, 300] });
     const used = incident({ attempts: { "restart-ollama": { count: 3, last: T0 } } });
     expect(decideRepair(used, chart, emptyGrants(), none, auto(), T0 + 600_000)).toEqual({ do: "give-up", reason: "RepairGaveUp", condition: "Drifted" });
   });
@@ -268,8 +268,8 @@ describe("decideRepair: the policy (auto | ask)", () => {
     const incidents = [0, 1, 2].map(k => ({ at: T0 - k * 3_600_000, chart: "alta-os", proof: "ollama-up" }));
     expect(decideRepair(incident(), chart, emptyGrants(), { runs: [], incidents }, auto(), T0)).toMatchObject({ do: "ask", reason: "flapping" });
   });
-  it("5e auto: 10 automatic runs on the machine in 24 h pause everything (circuit breaker)", () => {
-    const runs = Array.from({ length: 10 }, (_, k) => ({ at: T0 - k * 60_000, chart: `c${k}`, repair: "r", kind: "service.restart" as const }));
+  it("5e auto: 20 automatic runs on the machine in 24 h pause everything (circuit breaker)", () => {
+    const runs = Array.from({ length: 20 }, (_, k) => ({ at: T0 - k * 60_000, chart: `c${k}`, repair: "r", kind: "service.restart" as const }));
     expect(decideRepair(incident(), chart, emptyGrants(), { ...none, runs }, auto(), T0)).toMatchObject({ do: "ask", reason: "circuit-breaker", pause: true });
   });
   it("5e auto: the daily cap and the backoff hold as under a grant", () => {
@@ -382,18 +382,22 @@ describe("what the owner agrees to at install (RFC 0004 sections 5c and \"How it
   });
   it("alta-os: its repairs, and those of its embeddings provider, run by themselves under auto", () => {
     const of = (agent: string) => repairPlan(chart, "auto", { agent }).map(r => [r.id, r.alone]);
-    expect(of("openclaw")).toEqual([["restart-ollama", true], ["restart-openclaw", true], ["rollback-openclaw", true], ["link-runtime", true], ["restore-instructions", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
+    expect(of("openclaw")).toEqual([["clean-disk", true], ["restart-ollama", true], ["settings-openclaw", true], ["restart-openclaw", true], ["rollback-openclaw", true], ["link-runtime", true], ["restore-instructions", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
+    // The memory's own server only when the memory is the one that has it.
+    expect(repairPlan(chart, "auto", { agent: "openclaw", memory: "gbrain" }).map(r => r.id)).toContain("restart-memory");
     // The repairs of the runtime that was not chosen are never listed; with no answer given, all are.
-    expect(of("hermes")).toEqual([["restart-ollama", true], ["restore-instructions", true], ["restart-hermes", true], ["link-hermes", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
-    expect(repairPlan(chart, "auto")).toHaveLength(9);
+    expect(of("hermes")).toEqual([["clean-disk", true], ["restart-ollama", true], ["restore-instructions", true], ["restart-hermes", true], ["link-hermes", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
+    expect(repairPlan(chart, "auto")).toHaveLength(12);
   });
-  it("alta-os: OpenClaw stopped is restarted by itself, three times, then the version that worked comes back, then the guard gives up; three stops in a day are flapping", () => {
+  it("alta-os: OpenClaw stopped gets its settings back when they are the cause, else is restarted by itself, three times, then the version that worked comes back, then the guard gives up; three stops in a day are flapping", () => {
     const down = (o: object = {}) => incident({ proof: "openclaw-up", ...o });
-    expect(decideRepair(down(), chart, emptyGrants(), none, state({ policy: "auto" }), T0)).toMatchObject({ do: "run", repair: { id: "restart-openclaw", args: { id: "openclaw" } }, class: "safe", attempt: 1 });
+    expect(decideRepair(down(), chart, emptyGrants(), none, state({ policy: "auto" }), T0)).toMatchObject({ do: "run", repair: { id: "settings-openclaw" }, class: "safe", attempt: 1 });
+    // The settings are read: that repair has nothing to do.
+    expect(decideRepair(down(), chart, emptyGrants(), none, state({ policy: "auto", idle: ["settings-openclaw"] }), T0)).toMatchObject({ do: "run", repair: { id: "restart-openclaw", args: { id: "openclaw" } }, class: "safe", attempt: 1 });
     const thrice = down({ attempts: { "restart-openclaw": { count: 3, last: T0 } } });
-    expect(decideRepair(thrice, chart, emptyGrants(), none, state({ policy: "auto" }), T0 + 3_600_000)).toMatchObject({ do: "run", repair: { id: "rollback-openclaw" }, class: "safe", attempt: 1 });
+    expect(decideRepair(thrice, chart, emptyGrants(), none, state({ policy: "auto", idle: ["settings-openclaw"] }), T0 + 3_600_000)).toMatchObject({ do: "run", repair: { id: "rollback-openclaw" }, class: "safe", attempt: 1 });
     // No version to go back to: nothing is left to run.
-    expect(decideRepair(thrice, chart, emptyGrants(), none, state({ policy: "auto", idle: ["rollback-openclaw"] }), T0 + 3_600_000)).toMatchObject({ do: "give-up", reason: "RepairGaveUp" });
+    expect(decideRepair(thrice, chart, emptyGrants(), none, state({ policy: "auto", idle: ["settings-openclaw", "rollback-openclaw"] }), T0 + 3_600_000)).toMatchObject({ do: "give-up", reason: "RepairGaveUp" });
     const incidents = [0, 1, 2].map(k => ({ at: T0 - k * 3_600_000, chart: "alta-os", proof: "openclaw-up" }));
     expect(decideRepair(down(), chart, emptyGrants(), { ...none, incidents }, state({ policy: "auto" }), T0)).toMatchObject({ do: "ask", reason: "flapping" });
   });

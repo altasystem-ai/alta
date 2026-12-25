@@ -9,7 +9,9 @@
 // The Engine command `alta-database` answers (the program of the sign-in tool `postgres`, core/runs/signin.ts): it
 // reads the address file, never a password aloud. `alta-database check <own|existing> [--feature F] [--name N]`:
 // exit 0 it holds, else one line on standard output says which part does not: a word of REASONS, or `no-answer` when
-// the Postgres does not answer at all (whether the rest holds cannot be told then: unverifiable).
+// the Postgres does not answer at all. Alta runs its own (`postgres-own`): one that does not answer is down, it fails and its
+// service is restarted. The owner's (`postgres-existing`) may be stopped on purpose, and whether the rest holds cannot be
+// told then: unverifiable.
 // Read only: one command, 10 s. The password is never read, printed or returned; of the command's output only a known
 // word is kept.
 
@@ -41,7 +43,7 @@ export default async function database(k, env, via = "") {
   const what = `${row.label.en}${k.name !== undefined ? `, database ${k.name}` : ""}${k.feature !== undefined ? `, with ${k.feature}` : ""}`;
   if (r.ok) return { status: "pass", detail: `${what}: it answers${via}` };
   const words = String(r.out ?? "").split("\n").map(l => l.trim());
-  if (words.includes("no-answer")) return { status: "unverifiable", detail: `${what}: Postgres does not answer${via}` };
+  if (words.includes("no-answer")) return { status: row.id === "postgres-own" ? "fail" : "unverifiable", detail: `${what}: Postgres does not answer${via}` };
   const word = words.find(l => Object.hasOwn(REASONS, l));
   return { status: "fail", detail: `${what}: ${word ? REASONS[word] : "it does not hold"}${via}` };
 }

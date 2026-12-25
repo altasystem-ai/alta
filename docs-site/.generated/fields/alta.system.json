@@ -1155,6 +1155,8 @@
       "instructions.restore",
       "runtime.link",
       "runtime.rollback",
+      "runtime.settings",
+      "disk.clean",
       "signin.refresh",
       "channel.reconnect",
       "automation.rerun",
