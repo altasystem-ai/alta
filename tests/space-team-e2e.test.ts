@@ -162,7 +162,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
       expect(ran.includes("part-flow-seo-audit")).toBe(seo);
       // The audit reads Search Console itself: its sign-in comes with the audit, and only with it.
       expect(signins).toEqual(seo ? ["signin-search-console"] : []);
-      expect(ran).toContain("part-flow-week");
+      expect(ran).toContain("part-flow-marketing-week");
       expect(ran).not.toContain("part-flow-ai-visibility");
     }
     for (const space of [A, B]) for (const chart of ["team-lead", "marketing-machine"])
@@ -269,7 +269,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     const lines = systemLines(d, { space: A });
     expect(lines.join("\n")).toMatch(/Maison Lune \(maison-lune\)/);
     expect(lines.some(l => /^ +team-lead +0\.2\.0/.test(l))).toBe(true);
-    expect(lines.some(l => /^ +marketing-machine +0\.3\.0/.test(l))).toBe(true);
+    expect(lines.some(l => /^ +marketing-machine +0\.3\.1/.test(l))).toBe(true);
 
     // A skill taken out of the director's folder: missing, and a todo of the step that creates the agent names it.
     const ws = added()[`${A}--director`].workspace;
@@ -372,12 +372,12 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     });
     const out = await Promise.all(started.map(async s => ({ key: s.key, r: await s.r })));
     const runs = readdirSync(join(HOME, ".local/state/alta/flows/runs")).map(id => json(join(HOME, ".local/state/alta/flows/runs", id, "run.json")));
-    const weeks = runs.filter((r: any) => r.flow.id === "week" && r.cause?.event === ev.name);
+    const weeks = runs.filter((r: any) => r.flow.id === "marketing-week" && r.cause?.event === ev.name);
     expect(weeks.map((r: any) => r.space)).toEqual([B]);
     expect(weeks[0].inputs).toMatchObject({ week: "2026-W51" });
-    expect(out.find(x => x.key === `${B}--week`)?.r).toMatchObject({ started: true });
-    expect(out.find(x => x.key === `${A}--week`)?.r).toEqual({ started: false, why: `the event is not of the space ${A}` });
-    expect(runs.some((r: any) => r.flow.id === "week" && r.space === A)).toBe(false);
+    expect(out.find(x => x.key === `${B}--marketing-week`)?.r).toMatchObject({ started: true });
+    expect(out.find(x => x.key === `${A}--marketing-week`)?.r).toEqual({ started: false, why: `the event is not of the space ${A}` });
+    expect(runs.some((r: any) => r.flow.id === "marketing-week" && r.space === A)).toBe(false);
   }, 60000);
 
   it("7. a pick of the audit offers its fixes; the owner keeps two; only those reach the site's git folder", async () => {
@@ -457,8 +457,8 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect(oc()["mcp.servers"][altaName(A, "marketing-machine")]).toBeDefined();
     expect(existsSync(state("spaces", B, "charts/marketing-machine/release.json"))).toBe(false);
     expect(existsSync(state("spaces", A, "charts/marketing-machine/release.json"))).toBe(true);
-    expect(existsSync(join(HOME, ".local/state/alta/flows/spaces", B, "week"))).toBe(false);
-    expect(existsSync(join(HOME, ".local/state/alta/flows/spaces", A, "week"))).toBe(true);
+    expect(existsSync(join(HOME, ".local/state/alta/flows/spaces", B, "marketing-week"))).toBe(false);
+    expect(existsSync(join(HOME, ".local/state/alta/flows/spaces", A, "marketing-week"))).toBe(true);
     // A thread of A still waiting when its space goes: the marketer takes its time over it (the scenario).
     const o = await mcp(tokenOf(A, "team-lead"), "thread_open", { to: "role:member", subject: "The spring candles", text: "Prepare the spring range.", task: "ad" });
     expect(o.isError, JSON.stringify(o)).toBe(false);

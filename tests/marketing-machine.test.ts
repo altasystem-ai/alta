@@ -22,7 +22,7 @@ const MODULE = join(ROOT, "modules/marketing-machine");
 const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const MISSIONS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create"] as const;
-const FLOWS = [...MISSIONS, "week"];
+const FLOWS = [...MISSIONS, "marketing-week"];
 // Not a mission of its own: the switch `lovable` says the site is a Lovable project, and adds the flow that publishes it.
 const ALL_FLOWS = [...FLOWS, "site-publish"];
 // The read tools of Meta's ads MCP server the ads analyst may call (never a tool that creates, changes or activates).
@@ -44,7 +44,7 @@ const CONTRACT = {
     kinds: ["week", "seo-audit", "article", "ai-visibility", "ai-measurement", "ads-review", "ad-draft"],
     tasks: ["article", "page-fix", "ad"],
     events: { "report.ready": ["week", "file"], "audit.ready": [], "article.drafted": [], "article.published": [], "fixes.applied": [], "site.published": [], "ads.review-ready": [], "ad.drafted": [], "visibility.ready": [] } as Record<string, string[]>,
-    weekFlow: { id: "week", on: "chart.team-lead.report.requested" },
+    weekFlow: { id: "marketing-week", on: "chart.team-lead.report.requested" },
   },
 };
 
@@ -89,7 +89,7 @@ describe("the contract with the lead", () => {
     }
     const week = flowOf(m.weekFlow.id);
     expect(week.on).toEqual([{ event: m.weekFlow.on, inputs: { week: { from: "week" } } }]);
-    expect(readFileSync(join(MODULE, "flows/week/briefs/write.md"), "utf8")).toMatch(/kind `week`[\s\S]*"name": "report\.ready"[\s\S]*"week"[\s\S]*"file"/);
+    expect(readFileSync(join(MODULE, "flows/marketing-week/briefs/write.md"), "utf8")).toMatch(/kind `week`[\s\S]*"name": "report\.ready"[\s\S]*"week"[\s\S]*"file"/);
   });
   // The lead chart is written apart; once it is in this checkout, its side is checked here too.
   const leadDir = join(ROOT, "modules", CONTRACT.lead.id);
@@ -119,13 +119,13 @@ describe("the install plan follows the missions", () => {
   const parts = (values: Record<string, boolean>) => installPlan(chart(), { values, space: "maison-lune" } as never).install.steps
     .filter((s: any) => s.run?.do === "flow.add").map((s: any) => s.run.args.flow);
   it("by default: Google ranking, the blog and AI visibility, and always the part of the week", () => {
-    expect(parts({}).sort()).toEqual(["ai-visibility", "blog-daily", "seo-audit", "week"]);
+    expect(parts({}).sort()).toEqual(["ai-visibility", "blog-daily", "marketing-week", "seo-audit"]);
   });
   it("each mission on alone adds its flow, and only it; all off leaves the agent and the week", () => {
-    expect(parts(off)).toEqual(["week"]);
+    expect(parts(off)).toEqual(["marketing-week"]);
     expect(parts(on).sort()).toEqual([...FLOWS].sort());
-    expect(parts({ ...off, lovable: true }).sort()).toEqual(["site-publish", "week"]);
-    for (const x of MISSIONS) expect(parts({ ...off, [x]: true }).sort(), x).toEqual([x, "week"].sort());
+    expect(parts({ ...off, lovable: true }).sort()).toEqual(["marketing-week", "site-publish"]);
+    for (const x of MISSIONS) expect(parts({ ...off, [x]: true }).sort(), x).toEqual([x, "marketing-week"].sort());
   });
   it("a mission off installs nothing that runs: no flow, and its online services leave the consent", () => {
     const consent = (values: Record<string, boolean>) => (installPlan(chart(), { values, space: "maison-lune" } as never).install.steps.find((s: any) => s.id === "consent") as any).hint.en as string;

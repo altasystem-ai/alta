@@ -26,7 +26,7 @@ const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/sales");
 const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8"));
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8"));
-const FLOWS = ["outreach", "replies", "week"];
+const FLOWS = ["outreach", "replies", "sales-week"];
 const LEAD = { blocks: ["offer", "audience", "positioning", "goals", "voice", "material"], report: "chart.team-lead.report.requested" };
 
 describe("the chart passes alta lint --strict", () => {
@@ -58,14 +58,14 @@ describe("the contract with the lead", () => {
     expect(c.knowledge.blocks.map((b: any) => [b.id, b.scope])).toEqual([["targets", "chart"], ["sender", "chart"], ["pitch", "chart"]]);
     expect(c.knowledge.writes.map((k: any) => k.kind)).toEqual(["week", "prospects", "replies"]);
     expect(c.events.find((e: any) => e.name === "report.ready").needs).toEqual(["week", "file"]);
-    expect(flowOf("week").on).toEqual([{ event: LEAD.report, inputs: { week: { from: "week" } } }]);
-    expect(readFileSync(join(MODULE, "flows/week/briefs/write.md"), "utf8")).toMatch(/kind `week`[\s\S]*"name": "report\.ready"[\s\S]*"week"[\s\S]*"file"/);
+    expect(flowOf("sales-week").on).toEqual([{ event: LEAD.report, inputs: { week: { from: "week" } } }]);
+    expect(readFileSync(join(MODULE, "flows/sales-week/briefs/write.md"), "utf8")).toMatch(/kind `week`[\s\S]*"name": "report\.ready"[\s\S]*"week"[\s\S]*"file"/);
   });
   it("the install plan: the agent first, replies only when its value is on", () => {
     const flows = (values: Record<string, boolean>) => installPlan(c, { values, space: "atelier" } as never).install.steps
       .filter((s: any) => s.run?.do === "flow.add").map((s: any) => s.run.args.flow).sort();
-    expect(flows({})).toEqual(["outreach", "replies", "week"]);
-    expect(flows({ replies: false })).toEqual(["outreach", "week"]);
+    expect(flows({})).toEqual(["outreach", "replies", "sales-week"]);
+    expect(flows({ replies: false })).toEqual(["outreach", "sales-week"]);
     const ids = installPlan(c, { values: {}, space: "atelier" } as never).install.steps.map((s: any) => s.id);
     expect(ids.indexOf("part-agent")).toBeLessThan(ids.indexOf("part-flow-outreach"));
   });

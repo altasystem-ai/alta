@@ -2,7 +2,7 @@
   "$comment": "The marketing of a space: one member who works with the lead, one recipe per mission (a skill, a flow, a source, an event, a switch), and an analyst who reads the Meta ads and answers no other agent. Every write to the site and every spend is a script step after a step the owner answers; the member who answers the lead has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "kind": "team",
   "title": {
     "en": "Marketing",
@@ -853,7 +853,7 @@
     "flows/ai-visibility",
     "flows/ads-review",
     "flows/ads-create",
-    "flows/week"
+    "flows/marketing-week"
   ],
   "parts": [
     {
@@ -1036,10 +1036,10 @@
       }
     },
     {
-      "id": "flow-week",
+      "id": "flow-marketing-week",
       "do": "flow.add",
       "args": {
-        "flow": "week"
+        "flow": "marketing-week"
       },
       "requires": [
         "agent"
@@ -1048,7 +1048,7 @@
       "proof": [
         {
           "type": "flow",
-          "id": "week"
+          "id": "marketing-week"
         }
       ]
     }
@@ -1061,7 +1061,7 @@
       },
       {
         "type": "flow",
-        "id": "week"
+        "id": "marketing-week"
       }
     ]
   },

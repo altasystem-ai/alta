@@ -21,7 +21,7 @@ alta install modules/social-media --space <space>   # the plan first; --yes runs
 | `flows/post/` | always: on `chart.video-editor.video.ready` (or started by the owner with a video), the captions and the hour prepared, the owner's decision, the cadence, then each account posted from its phone and its link found |
 | `flows/performance/` | value `performance` (on): each day at 06:30, the figures of the videos of the last 30 days and their hooks |
 | `flows/watch/` | value `watch` (on): each day at 07:00, the niche's public sources, a watch with references, hook ideas and subjects, the owner's pick, the requests to the video editor |
-| `flows/week/` | always: on `chart.team-lead.report.requested`, the part of the week for the lead's report |
+| `flows/social-week/` | always: on `chart.team-lead.report.requested`, the part of the week for the lead's report |
 
 ## Blocks
 

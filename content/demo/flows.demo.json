@@ -272,7 +272,7 @@
         }
       },
       {
-        "id": "week",
+        "id": "marketing-week",
         "version": "0.1.0",
         "title": {
           "en": "Marketing's part of the week",
@@ -282,7 +282,7 @@
           "en": "When the lead asks for the week, writes what marketing did, what it found and what it proposes, as one document for the lead's report.",
           "fr": "Quand le responsable demande la semaine, écrit ce que le marketing a fait, ce qu'il a trouvé et ce qu'il propose, en un document pour le rapport du responsable."
         },
-        "key": "bakery--week",
+        "key": "bakery--marketing-week",
         "space": "bakery",
         "chart": "marketing-machine",
         "steps": 1,
@@ -2656,11 +2656,11 @@
         }
       }
     },
-    "bakery--week": {
+    "bakery--marketing-week": {
       "flow": {
         "$comment": "The member's part of the weekly report: started by the lead's event report.requested (any lead chart that declares it as team-lead does), it writes a document of kind marketing-machine.week and says report.ready with the facts week and file (the document's id), which the agent says itself with the events tool, since a flow's emit carries no fact a step wrote.",
         "schema": "alta.flow/0.1",
-        "id": "week",
+        "id": "marketing-week",
         "version": "0.1.0",
         "title": {
           "en": "Marketing's part of the week",
@@ -2744,7 +2744,7 @@
       ],
       "unapproved": [],
       "summary": {
-        "id": "week",
+        "id": "marketing-week",
         "version": "0.1.0",
         "title": {
           "en": "Marketing's part of the week",
@@ -2754,7 +2754,7 @@
           "en": "When the lead asks for the week, writes what marketing did, what it found and what it proposes, as one document for the lead's report.",
           "fr": "Quand le responsable demande la semaine, écrit ce que le marketing a fait, ce qu'il a trouvé et ce qu'il propose, en un document pour le rapport du responsable."
         },
-        "key": "bakery--week",
+        "key": "bakery--marketing-week",
         "space": "bakery",
         "chart": "marketing-machine",
         "steps": 1,
@@ -3062,15 +3062,15 @@
       "size": 966,
       "text": "// Meta's Graph API (the Marketing API and Instagram), with the token of the step's service in a header, never in an\n// address or a log.\nimport { call } from \"./lib.mjs\";\n\nexport const GRAPH = `https://graph.facebook.com/${/^v\\d+\\.\\d+$/.test(process.env.FLOW_META_GRAPH_VERSION ?? \"\") ? process.env.FLOW_META_GRAPH_VERSION : \"v23.0\"}`;\n\n/** GET a path of the Graph API with query fields. */\nexport const graphGet = (token, path, query = {}) =>\n  call(`${GRAPH}/${path}?${new URLSearchParams(query)}`, { headers: { authorization: `Bearer ${token}` } });\n\n/** POST a form to a path of the Graph API. */\nexport const graphPost = (token, path, form) =>\n  call(`${GRAPH}/${path}`, { method: \"POST\", headers: { authorization: `Bearer ${token}` }, form });\n\n/** An ad account id as the API names it: act_<digits>, or undefined. */\nexport function adAccount(id) {\n  const m = /^(?:act_)?(\\d{5,20})$/.exec(String(id ?? \"\").trim());\n  return m ? `act_${m[1]}` : undefined;\n}\n"
     },
-    "bakery--week:briefs/write.md": {
+    "bakery--marketing-week:briefs/write.md": {
       "path": "briefs/write.md",
       "size": 1453,
       "text": "Write marketing's part of the week the choice `week` names, for the lead's weekly report.\n\nRead the profile (`goals` first, then `offer`, `audience`) with `knowledge.read`. Search this chart's documents of\nthat week with `knowledge.search` (`since` the Monday of that week): the kinds `marketing-machine.seo-audit`,\n`marketing-machine.article`, `marketing-machine.ai-visibility`, `marketing-machine.ads-review`,\n`marketing-machine.ad-draft`. Read the ones you use.\n\nThe part, one page at most:\n\n1. Four figures at most that say where the goals stand, each with its source and period (clicks from Google, answers\n   of the assistants that cite the brand, ad spend against the budget, requests the site received).\n2. Three priorities for next week, each in one line with why (\"Rework the hotels page: position 11 for “candle\n   hotel”, one place from page 1 (Search Console, read from Google)\").\n3. What waits for the owner: fixes to keep, drafts to review, an ad paused.\n4. What was not done and why (a missing key, an empty block).\n\nOnly what the documents say; a mission that wrote nothing this week is said in one line.\n\nWrite it with `knowledge.write`, kind `week`, a title with the week, `about: [\"goals\"]`, and the same text in\n`part/part.md`. Then say the event `report.ready` with `mcp.alta.event_emit`: `{ \"name\": \"report.ready\", \"data\": {\n\"week\": \"<the week>\", \"file\": \"<the document's id>\" } }`. End with `{\"note\":\"<the document's id>\"}`.\n"
     },
-    "bakery--week:flow.json": {
+    "bakery--marketing-week:flow.json": {
       "path": "flow.json",
-      "size": 1714,
-      "text": "{\n  \"$comment\": \"The member's part of the weekly report: started by the lead's event report.requested (any lead chart that declares it as team-lead does), it writes a document of kind marketing-machine.week and says report.ready with the facts week and file (the document's id), which the agent says itself with the events tool, since a flow's emit carries no fact a step wrote.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"week\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Marketing's part of the week\", \"fr\": \"La part du marketing dans la semaine\" },\n  \"summary\": {\n    \"en\": \"When the lead asks for the week, writes what marketing did, what it found and what it proposes, as one document for the lead's report.\",\n    \"fr\": \"Quand le responsable demande la semaine, écrit ce que le marketing a fait, ce qu'il a trouvé et ce qu'il propose, en un document pour le rapport du responsable.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"goals\": \"proposed\" } },\n  \"inputs\": {\n    \"week\": { \"kind\": \"text\", \"label\": { \"en\": \"The week\", \"fr\": \"La semaine\" }, \"hint\": { \"en\": \"The week asked for: 2026-W50\", \"fr\": \"La semaine demandée : 2026-W50\" } }\n  },\n  \"on\": [{ \"event\": \"chart.team-lead.report.requested\", \"inputs\": { \"week\": { \"from\": \"week\" } } }],\n  \"steps\": [\n    { \"id\": \"write\", \"title\": { \"en\": \"Write the part of the week\", \"fr\": \"Écrire la part de la semaine\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/write.md\",\n      \"reads\": [\"week\"], \"writes\": [\"part\"], \"tools\": [\"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\", \"mcp.alta.event_emit\"],\n      \"spends\": \"model\", \"timeout\": \"30m\", \"retry\": { \"times\": 1, \"wait\": \"5m\" } }\n  ],\n  \"outputs\": [\"part\"]\n}\n"
+      "size": 1724,
+      "text": "{\n  \"$comment\": \"The member's part of the weekly report: started by the lead's event report.requested (any lead chart that declares it as team-lead does), it writes a document of kind marketing-machine.week and says report.ready with the facts week and file (the document's id), which the agent says itself with the events tool, since a flow's emit carries no fact a step wrote.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"marketing-week\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Marketing's part of the week\", \"fr\": \"La part du marketing dans la semaine\" },\n  \"summary\": {\n    \"en\": \"When the lead asks for the week, writes what marketing did, what it found and what it proposes, as one document for the lead's report.\",\n    \"fr\": \"Quand le responsable demande la semaine, écrit ce que le marketing a fait, ce qu'il a trouvé et ce qu'il propose, en un document pour le rapport du responsable.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"goals\": \"proposed\" } },\n  \"inputs\": {\n    \"week\": { \"kind\": \"text\", \"label\": { \"en\": \"The week\", \"fr\": \"La semaine\" }, \"hint\": { \"en\": \"The week asked for: 2026-W50\", \"fr\": \"La semaine demandée : 2026-W50\" } }\n  },\n  \"on\": [{ \"event\": \"chart.team-lead.report.requested\", \"inputs\": { \"week\": { \"from\": \"week\" } } }],\n  \"steps\": [\n    { \"id\": \"write\", \"title\": { \"en\": \"Write the part of the week\", \"fr\": \"Écrire la part de la semaine\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/write.md\",\n      \"reads\": [\"week\"], \"writes\": [\"part\"], \"tools\": [\"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\", \"mcp.alta.event_emit\"],\n      \"spends\": \"model\", \"timeout\": \"30m\", \"retry\": { \"times\": 1, \"wait\": \"5m\" } }\n  ],\n  \"outputs\": [\"part\"]\n}\n"
     }
   },
   "runs": {
@@ -8859,9 +8859,9 @@
       "scripts/lib.mjs": "89374e7577e31d6aec46dd86b31991ac1bf3e7b4d1089bb67c3c964248f9d77d",
       "scripts/meta.mjs": "a7f64d8323787136aceede3ea95611c93ed7f45d054813d097f925279c7f0590"
     },
-    "bakery--week": {
+    "bakery--marketing-week": {
       "briefs/write.md": "8200ee665534f056c2b0e136de772b90cf8babc655b863a9b07c0a0301a129d2",
-      "flow.json": "babab1fdec4a310009af5bd61600287b6ca121b29b5b9996ed6704c40534b965"
+      "flow.json": "f7219cc745aa77d64f18223102c10d74a915f296ee39bf4323485b32394288cc"
     }
   }
 }
