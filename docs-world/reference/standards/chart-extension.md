@@ -23,7 +23,7 @@ A chart that carries only game data is of kind `content`: no part, no capability
 
 A content chart that adds one quest and gives the game's words to its consent step.
 
-<!-- example: examples/chart-content/evening-words/chart.json#/extensions -->
+<!-- example: examples/chart-content/evening-words/chart.json#/extensions/alta.world -->
 ```json [evening-words/chart.json]
 (drawn from the example)
 ```

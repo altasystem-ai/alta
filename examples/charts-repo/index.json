@@ -88,7 +88,7 @@
         {
           "version": "0.1.0",
           "created": "2026-12-06T07:30:17Z",
-          "digest": "52138c9166ac2ecd7a3718011f5467c601d721151b63695db9c5ac2e3023c941",
+          "digest": "f0bbea5ac4d69672e23fd5b4a3ed850026e14850471706efb7f624e39ff7fc15",
           "source": {
             "git": "https://git.example.org/quiet-lab/sky-notes",
             "commit": "1111111111111111111111111111111111111111",
@@ -163,7 +163,7 @@
         {
           "version": "0.1.0",
           "created": "2026-12-06T07:30:17Z",
-          "digest": "756195de52748c7255f0a6b8d9ff5bd74c77c369ea2b6db34eeec131dc1c13a7",
+          "digest": "3c457232ee6e2a77655028ab3bd012229d6e63b430d742a3d23987dbc8ab22a0",
           "source": {
             "git": "https://git.example.org/quiet-lab/tea-timer",
             "commit": "2222222222222222222222222222222222222222"

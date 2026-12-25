@@ -149,7 +149,7 @@ error: steps[0].inputs[0]: input token is not used by run.args [step.input-ref]
 
 ## `scaffold` {#scaffold}
 
-**New chart from a skeleton.** Writes the skeleton of a chart (alta.chart/0.2: what it asks, its parts, its proofs, its repairs) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: agent, team, module, skill, content. Edit the texts afterwards (read, write) and check again. The content of the app alta.world is world_scaffold.
+**New chart from a skeleton.** Writes the skeleton of a chart (alta.chart/0.2: who the agent is, its tools, its instructions) into a folder of the root (default: a folder named after the id), valid as written, then checks it. kind: agent, team, module, skill, content. Edit the texts afterwards (read, write) and check again. The content of the app alta.world is world_scaffold.
 
 | Nom | Type | Requis | Description |
 |---|---|---|---|

@@ -521,7 +521,7 @@
   "id": "chart.id",
   "standard": "chart",
   "space": "protocol",
-  "summary": "The chart name is reserved, malformed, or differs from the folder name.",
+  "summary": "The chart name is malformed, reserved, or differs from the folder name.",
   "anchor": "chart-id"
  },
  {

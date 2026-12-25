@@ -488,57 +488,6 @@
    ]
   },
   {
-   "object": "chartSource",
-   "anchor": "chartsource",
-   "description": "Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree.",
-   "fields": [
-    {
-     "name": "$comment",
-     "anchor": "chartsource-comment",
-     "depth": 0,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "git",
-     "anchor": "chartsource-git",
-     "depth": 0,
-     "type": "string",
-     "required": true,
-     "description": "The repository, an `https://` address without credentials.",
-     "bounds": "matches `^https://[a-zA-Z0-9.-]+(:\\d+)?/\\S+$`"
-    },
-    {
-     "name": "ref",
-     "anchor": "chartsource-ref",
-     "depth": 0,
-     "type": "string",
-     "required": false,
-     "description": "The branch or tag it was read from.",
-     "bounds": "matches `^[A-Za-z0-9._/-]{1,100}$`"
-    },
-    {
-     "name": "commit",
-     "anchor": "chartsource-commit",
-     "depth": 0,
-     "type": "string",
-     "required": true,
-     "description": "The full commit (40 hexadecimal characters).",
-     "bounds": "matches `^[0-9a-f]{40}$`"
-    },
-    {
-     "name": "sha256",
-     "anchor": "chartsource-sha256",
-     "depth": 0,
-     "type": "string",
-     "required": true,
-     "description": "The digest of the chart tree, printed by `alta package` (64 hexadecimal characters).",
-     "bounds": "matches `^[0-9a-f]{64}$`"
-    }
-   ]
-  },
-  {
    "object": "value",
    "anchor": "value",
    "description": "Something the owner chooses at install; never a secret.",

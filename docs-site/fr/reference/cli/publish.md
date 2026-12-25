@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta publish: dry run: checks the folder is committed and pushed, prints the source block; sends nothing."
+description: "alta publish: dry run: checks the folder is committed and pushed, prints the pointer a charts repository keeps; sends nothing."
 ---
 
 
 # `alta publish`
 
-Dry run: checks the folder is committed and pushed, prints the source block; sends nothing.
+Dry run: checks the folder is committed and pushed, prints the pointer a charts repository keeps; sends nothing.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 

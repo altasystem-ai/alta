@@ -80,12 +80,6 @@ export const CHART_DEFS: Record<string, Schema> = {
     from: d("A choice value of the chart asks this need, written `$<value>`: each of its answers is a provider of the kind, or `none` (RFC 0064). A channel, a voice, a transcription or embeddings only; no other key but `why` and `features`.", str({ pattern: "^\\$[a-z][a-z0-9-]*$" })),
     sites: d(`A browser only: the sites where the agent must be signed in, host names such as mail.google.com (1 to ${MAX_SITES}, no wildcard). Each one is a sign-in step and an online service.`, arr(str({ pattern: "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$" }), { minItems: 1, maxItems: MAX_SITES, uniqueItems: true })),
   })] }),
-  chartSource: d("Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree.", obj({
-    git: d("The repository, an `https://` address without credentials.", str({ pattern: "^https://[a-zA-Z0-9.-]+(:\\d+)?/\\S+$" })),
-    ref: d("The branch or tag it was read from.", str({ pattern: "^[A-Za-z0-9._/-]{1,100}$" })),
-    commit: d("The full commit (40 hexadecimal characters).", str({ pattern: "^[0-9a-f]{40}$" })),
-    sha256: d("The digest of the chart tree, printed by `alta package` (64 hexadecimal characters).", str({ pattern: "^[0-9a-f]{64}$" })),
-  }, ["git", "commit", "sha256"])),
   value: d("Something the owner chooses at install; never a secret.", obj({
     kind: d(`The kind of the value: ${VALUE_KINDS.join(", ")}.`, { enum: [...VALUE_KINDS] }),
     label: text("The question the owner sees"),

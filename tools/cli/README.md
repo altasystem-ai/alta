@@ -42,23 +42,22 @@ What it prints, with some lines left out (the first line is the installed versio
 
 ```text
 0.13.0
-created my-chart/chart.json, my-chart/README.md, my-chart/agents/my-chart/SOUL.md, my-chart/agents/my-chart/AGENTS.md (chart, id my-chart)
+created my-chart/chart.json, my-chart/README.md, my-chart/AGENTS.md (chart, id my-chart)
 ok   my-chart (chart)
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-1 checked, 0 errors, 1 warning
+     runs on: openclaw, hermes (without fs.read)
+1 checked, 0 errors, 0 warnings
 my-chart 0.1.0 (agent) on local: installable
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
-  agent                agent.create {"agent":"my-chart","chart":"my-chart"}   undo: agent.archive
+  agent-my-chart       agent.create {"agent":"my-chart","chart":"my-chart"}   undo: agent.archive
 proofs:
   model
   agent my-chart
-  archive sha256: 618cb00d939a400641f70aec1c58d86ac074299fcb753eb481010d367040ade6
-  tree digest (the source.sha256 of a chart): 395a064f1d8bc71f23eb4631ccdb2639d5a8c3175ed06f94ef723be93fc1aa2c
+  archive sha256: 502fe3797de5633cd113120e5554205b1749492c828207d068d5161d94c19475
+  tree digest (the sha256 of the chart's pointer): d3bb395aed9630ddc6efc9ae9fa014790f8778bb9bc9d40424e68e9aa3d012f9
 ```
 
-- `chart new` writes an agent chart that passes `lint`. The one warning is expected: `source` holds placeholders until
-  the chart is published.
+- `chart new` writes an agent chart that passes `lint`.
 - `template` prints what an install would do: the parts, each with its undo, and the proofs. It installs nothing.
 - `package` writes `my-chart.alta.tar`. The same files give the same two digests on any machine.
 

@@ -23,7 +23,7 @@ Un chart qui ne porte que des données de jeu est de kind `content` : aucune par
 
 Un chart de contenu qui ajoute une quête et donne les mots du jeu à son étape de consentement.
 
-<!-- example: examples/chart-content/evening-words/chart.json#/extensions -->
+<!-- example: examples/chart-content/evening-words/chart.json#/extensions/alta.world -->
 ```json [evening-words/chart.json]
 (tiré de l'exemple)
 ```

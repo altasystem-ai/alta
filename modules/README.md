@@ -37,7 +37,7 @@ Rules that follow:
 
 ```
 INTERFACE.md              how alta-bootstrap resolves and installs a module from this folder
-<id>/chart.json           the chart: kind module, package, agent or team, version, requires.charts, values, hooks, support,
+<id>/chart.json           the chart: kind module, package, agent or team, version, questions; hooks, support, required charts in the engine's extension,
                           package.scripts (install / check / checkArgs / selftest per OS)
 <id>/plugins/<name>/      an Agent Plugin: plugin.json, skills/<skill>/SKILL.md (its skills and MCP servers, readable elsewhere)
 <id>/scripts/install.sh   idempotent; links commands into ~/.local/bin, copies skills; never deletes (archives)
@@ -65,8 +65,8 @@ The install of a module in a fresh HOME is tested by `engine/tests/test_bootstra
 | `local-voice` | ready, Apple silicon only | package `local-tts` |
 | `memory-upkeep` | ready | the memory part of Alta OS |
 | `flows-inngest` | ready | node and Homebrew (the machine part); Valkey from Homebrew for its queue, unless the machine has it or a Redis; the machine's database (the need `database`, which the memory part sets up): Inngest gets a database of its own in it |
-| `library` | ready | package `library-tools` (`>=0.3, <0.4`; Python 3.10 or later); the flows of Alta OS; a mind for its three agents (`librarian`, `library-reader`, `library-reviewer`) |
-| [`alta-architecture`](alta-architecture/README.md) | ready, once per project | a space with the role `cto` (the chart `cto`); a mind, and a second one that checks |
+| `library` | ready | package `library-tools` (`>=0.3, <0.4`; Python 3.10 or later); the flows of Alta OS; a model for its three agents (`librarian`, `library-reader`, `library-reviewer`) |
+| [`alta-architecture`](alta-architecture/README.md) | ready, once per project | a space with the role `cto` (the chart `cto`); a model, and a second one that checks |
 
 ## Agent charts
 
@@ -76,15 +76,15 @@ by `alta-bootstrap`. Its part `agent.create` creates the agent in the runtime, w
 
 | id | status | needs |
 |---|---|---|
-| [`team-lead`](team-lead/README.md) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`) for the weekly report and the questions to the owner. The lead of a space (`space.roles.lead`) |
-| [`cto`](cto/README.md) | ready | a mind; a lead in its space (`space.requires: ["lead"]`). It holds the role `cto` |
-| [`marketing-machine`](marketing-machine/README.md) (a team) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space (`space.requires: ["lead"]`); for each mission turned on, its accounts (Search Console, Meta, the AI assistants' keys, a site to write to) |
-| [`social-media`](social-media/README.md) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space (`space.requires: ["lead"]`); an Android phone per account (RFC 0036), linked to the machine with adb (`--allow-phone-files`); for the daily report and watch, a Meta token and YouTube keys; `local-transcription` for the hooks |
-| [`sales`](sales/README.md) | ready | a mind; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space; a Google account connected for the replies and the sending |
-| [`video-editor`](video-editor/README.md) | ready | a mind; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space; `ffmpeg` |
-| [`doctor`](doctor/README.md) | ready | a mind and a channel. An adviser in Chinese medicine, qigong, Ayurveda, acupuncture and herbs; not a physician |
-| `spirit-guide` | ready | a mind; a channel for the morning and evening messages. Its skills carry the dates of the moon, computed by the Engine's `alta_rhythm` (`tests/lunar-table.py`) |
-| [`memory-wiki`](memory-wiki/README.md) | import, answers and a Plaud transcript played on a real machine with an invented sample; the followed sources, ElevenLabs and the comparison only on the fakes | a mind; the flows of Alta OS with Inngest (`flows-inngest`); the memory part of Alta OS (gbrain) for the index; `unzip`, and `ffmpeg` for recordings; `local-transcription` or an ElevenLabs key to put recordings into words |
+| [`team-lead`](team-lead/README.md) | ready | a model and a channel; the flows of Alta OS with Inngest (`flows-inngest`) for the weekly report and the questions to the owner. The lead of a space (`space.roles.lead`) |
+| [`cto`](cto/README.md) | ready | a model; a lead in its space (`space.requires: ["lead"]`). It holds the role `cto` |
+| [`marketing-machine`](marketing-machine/README.md) (a team) | ready | a model and a channel; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space (`space.requires: ["lead"]`); for each mission turned on, its accounts (Search Console, Meta, the AI assistants' keys, a site to write to) |
+| [`social-media`](social-media/README.md) | ready | a model and a channel; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space (`space.requires: ["lead"]`); an Android phone per account (RFC 0036), linked to the machine with adb (`--allow-phone-files`); for the daily report and watch, a Meta token and YouTube keys; `local-transcription` for the hooks |
+| [`sales`](sales/README.md) | ready | a model; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space; a Google account connected for the replies and the sending |
+| [`video-editor`](video-editor/README.md) | ready | a model; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space; `ffmpeg` |
+| [`doctor`](doctor/README.md) | ready | a model and a channel. An adviser in Chinese medicine, qigong, Ayurveda, acupuncture and herbs; not a physician |
+| `spirit-guide` | ready | a model; a channel for the morning and evening messages. Its skills carry the dates of the moon, computed by the Engine's `alta_rhythm` (`tests/lunar-table.py`) |
+| [`memory-wiki`](memory-wiki/README.md) | import, answers and a Plaud transcript played on a real machine with an invented sample; the followed sources, ElevenLabs and the comparison only on the fakes | a model; the flows of Alta OS with Inngest (`flows-inngest`); the memory part of Alta OS (gbrain) for the index; `unzip`, and `ffmpeg` for recordings; `local-transcription` or an ElevenLabs key to put recordings into words |
 
 `draft` means listed but refused by `alta-bootstrap` until its dependencies are released.
 

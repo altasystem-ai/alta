@@ -15,17 +15,20 @@ du joueur.
 ## Les fichiers
 
 Une chart est un dossier : `chart.json`, plus les fichiers qu'il nomme (les textes de ses agents, par exemple). Le
-dossier porte le nom de l'`id`.
+dossier porte le nom du chart (`name`).
 
 ### 1. La fiche
 
-`id` (minuscules, 2 à 41 caractères), `version` semver, `kind`, `title`, `summary`, `why` facultatif, `author`,
-`license`, `price` (`free` ou `paid` : **le montant est dans le catalogue, jamais dans la chart**), `origin`
-(`alta` ou `community`, guide 6).
+`name` (minuscules, 2 à 41 caractères), `version` à trois nombres, `displayName`, `description`, `author`, `license`.
+Dans `extensions["ai.altasystem.store"]` : `why`, facultatif, et `price` (`free` ou `paid` : **le montant est dans le
+catalogue, jamais dans la chart**).
 
-### 2. Les systèmes (obligatoire)
+### 2. Les systèmes
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/support -->
+`platforms` liste les systèmes : `macos`, `linux`, `windows`. Pour en dire plus, `support` dans
+`extensions["ai.altasystem.engine"]` le remplace :
+
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/extensions/ai.altasystem.engine/support -->
 ```json
 {
   "platforms": [
@@ -41,26 +44,37 @@ dossier porte le nom de l'`id`.
 
 `hosted` : `ok` (exige `linux` et aucun besoin local), `limited` (exige une note `linux`), `no`.
 
-### 3. Les parts, et ce qui les prouve
+### 3. L'agent et ce qu'il fait
 
-Chaque part est une étape du plan : un exécuteur (`do`), ses arguments, ce qui la défait (`undo`) et la
-vérification en lecture seule qui prouve qu'elle tient (`proof`). `requires` donne l'ordre.
+`agents` déclare l'agent : son nom, ses instructions, son modèle, ses outils. `automations` dit ce qu'il fait tout seul,
+et `checks` ce qu'il faut surveiller :
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/parts -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/automations -->
 ```json
-[
-  { "id": "agent", "do": "agent.create", "args": { "agent": "editor" }, "undo": "archive", "proof": [{ "type": "agent", "id": "editor" }] },
-  { "id": "watch", "do": "automation.enable", "args": { "key": "teaser-editor-watch" }, "requires": ["agent"], "undo": "auto", "proof": [{ "type": "automation", "key": "teaser-editor-watch", "enabled": true }] }
-]
+{
+  "watch": {
+    "title": {
+      "en": "Watch the rushes",
+      "fr": "Surveiller les rushes"
+    },
+    "schedule": {
+      "every": "15m"
+    },
+    "prompt": {
+      "file": "automations/teaser-editor-watch.message.md"
+    }
+  }
+}
 ```
 
-Une chart de données (kind `content`) ne fait tourner aucune part, n'a aucune capacité, et
-`package: { "type": "data" }`.
+Le moteur en déduit les étapes de l'installation, leur ordre, ce qui défait chacune et la vérification en lecture seule
+qui prouve qu'elle tient : `alta template` les affiche. Une chart de données (`kind` `content` dans l'extension du
+moteur) n'a aucune étape.
 
 ### 4. Ce qui apparaît dans le monde
 
-`agents` déclare l'agent lui-même (son nom, ses fichiers, son modèle, ses permissions) ; `spawn.entity` est l'entité
-neutre que chaque univers nomme avec son propre vocabulaire. `scene` : la scène d'apparition (une scène du guide 4),
+`extensions["alta.world"].spawn.entity` est l'entité
+neutre que chaque univers nomme avec son propre vocabulaire. `scene`, au même endroit : la scène d'apparition (une scène du guide 4),
 jouée quand la chart arrive.
 
 ### 5. Les quêtes de la chart
@@ -94,7 +108,7 @@ Le jeu lit un catalogue, pas les charts une par une. Une entrée donne l'emprein
 
 <!-- example: examples/catalog.json#/charts/2 -->
 ```json
-{ "id": "teaser-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "edcebfa51ea27a1d0ab463f2572e92f7e306ec3acd3c63fd481977bb3c8e90cc", "path": "chart-agent/teaser-editor", "origin": "alta" }
+{ "id": "teaser-editor", "version": "0.2.0", "kind": "agent", "price": "paid", "amount": 9, "currency": "EUR", "sha256": "acd8deb1afcd6b38cd59c776f130b9971c95c337e3950fd3731011906958e2be", "path": "chart-agent/teaser-editor", "origin": "alta" }
 ```
 
 Le montant de l'exemple est un **substitut** : les prix sont une décision du propriétaire. Un catalogue distant doit

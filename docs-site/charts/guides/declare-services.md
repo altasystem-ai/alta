@@ -59,6 +59,10 @@ This passes: the engine knows which address that sign-in reaches, and says so to
 
 To say why, and what leaves the machine, write the service beside `signins`. From then on the chart answers for the whole list. Here it forgets `github.com`, where the sign-in happens:
 
+```sh [Terminal]
+alta lint morning-brief
+```
+
 <!-- example: docs-site/.generated/services/lint-signin.txt -->
 ```text [Output, with "hosts": ["api.github.com"]]
 (drawn from the CLI)
@@ -69,6 +73,10 @@ With both hosts:
 <!-- example: docs-site/.generated/services/external.json -->
 ```json [morning-brief/chart.json: extensions → ai.altasystem.engine]
 (drawn from the CLI)
+```
+
+```sh [Terminal]
+alta lint morning-brief
 ```
 
 <!-- example: docs-site/.generated/services/lint-ok.txt -->
@@ -87,6 +95,10 @@ A chat app is never declared here: it is a need, and the owner picks theirs. Und
 <!-- example: docs-site/.generated/services/needs.json -->
 ```json [morning-brief/chart.json: needs]
 (drawn from the CLI)
+```
+
+```sh [Terminal]
+alta lint morning-brief
 ```
 
 <!-- example: docs-site/.generated/services/lint-need.txt -->

@@ -165,7 +165,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     examples: [{ title: "Lint a chart", command: "alta lint my-agent" }, { title: "JSON for a CI or an editor", command: "alta lint my-agent --json" }, { title: "Warnings fail too", command: "alta lint my-agent --strict" }],
     docs: `${DOCS_URL}/reference/cli/lint` },
   { verb: "package", aliases: ["pack"], usage: "alta package <dir> [--out <file.alta.tar>] [--public] [--json]",
-    summary: "lints, then writes a deterministic archive; prints its sha256 and the tree digest (source.sha256)",
+    summary: "lints, then writes a deterministic archive; prints its sha256 and the digest of the folder",
     args: [{ name: "dir", required: true, description: "The folder to package." }],
     options: [
       { name: "out", type: "string", default: "<dir>.alta.tar", description: "Where to write the archive." },
@@ -532,7 +532,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     docs: `${DOCS_URL}/reference/cli/runtime` },
   { verb: "publish", usage: "alta publish <dir> [--json]",
-    summary: "dry run: checks the folder is committed and pushed, prints the source block; sends nothing",
+    summary: "dry run: checks the folder is committed and pushed, prints the pointer a charts repository keeps; sends nothing",
     args: [{ name: "dir", required: true, description: "A folder inside a git repository." }],
     options: [JSON_OPT("the result")],
     examples: [{ title: "What a folder still needs before it can be published", command: "alta publish my-agent" }],
@@ -721,8 +721,8 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
     io.out(opt.json ? JSON.stringify(result, null, 2) : [
       `packaged ${p.files.length} file${p.files.length === 1 ? "" : "s"} into ${out} (${p.archive.length} bytes)`,
       `  archive sha256: ${p.sha256}`,
-      `  tree digest (the source.sha256 of a chart): ${p.tree}`,
-      "  source block (the commit and the address come from `alta publish`):",
+      `  tree digest (the sha256 of the chart's pointer): ${p.tree}`,
+      "  pointer, sources/<name>.json in a charts repository (the commit and the address come from `alta publish`):",
       ...JSON.stringify(result.source, null, 2).split("\n").map(l => `    ${l}`),
     ].join("\n"));
     return EXIT.ok;

@@ -4,13 +4,13 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta package: lints, then writes a deterministic archive; prints its sha256 and the tree digest (source.sha256)."
+description: "alta package: lints, then writes a deterministic archive; prints its sha256 and the digest of the folder."
 ---
 
 
 # `alta package`
 
-Lints, then writes a deterministic archive; prints its sha256 and the tree digest (source.sha256).
+Lints, then writes a deterministic archive; prints its sha256 and the digest of the folder.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 
@@ -79,8 +79,8 @@ alta package my-agent
 ```text [Sortie]
 packaged 3 files into my-agent.alta.tar (4096 bytes)
   archive sha256: c6b9ead896794125250138b61b4eb749d91c3be00424270776c01f9174f394e8
-  tree digest (the source.sha256 of a chart): f8b96bc64d844eaf631dd6041042b0dfd59def647c76d5b31be24ccf4c9cd2c9
-  source block (the commit and the address come from `alta publish`):
+  tree digest (the sha256 of the chart's pointer): f8b96bc64d844eaf631dd6041042b0dfd59def647c76d5b31be24ccf4c9cd2c9
+  pointer, sources/<name>.json in a charts repository (the commit and the address come from `alta publish`):
     {
       "git": "https://<your repository>",
       "commit": "<full commit of the push>",

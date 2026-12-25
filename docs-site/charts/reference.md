@@ -26,7 +26,7 @@ The author commands run on any machine with Node 20 and change nothing outside t
 | [`alta lint`](/reference/cli/lint) | checks a chart with the same rules as the engine; exits 1 on a problem |
 | [`alta template`](/reference/cli/template) | prints what installing the chart would do: its questions, sign-ins, steps and proofs. Read only |
 | [`alta package`](/reference/cli/package) | lints, then writes a deterministic archive and prints its sha256 and the tree digest; `--public` refuses a personal chart ([Share an agent](/charts/guides/share)) |
-| [`alta publish`](/reference/cli/publish) | a dry run: checks that the folder is committed and pushed, prints the source block, sends nothing |
+| [`alta publish`](/reference/cli/publish) | a dry run: checks that the folder is committed and pushed, prints the pointer, sends nothing |
 | [`alta verify`](/reference/cli/verify) | recomputes the tree digest, checks an attestation offline, prints the chart's risk level |
 
 The repository commands read and fetch the indexes of the repositories added to a machine.

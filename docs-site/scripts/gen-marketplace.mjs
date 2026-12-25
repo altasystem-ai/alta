@@ -58,7 +58,6 @@ export const COMMANDS = {
     'git commit -m "Morning brief"',
     "git push",
     "alta publish morning-brief",
-    "alta lint morning-brief",
   ],
 };
 const SOURCE_DATE_EPOCH = "1796428800"; // 2026-12-05T00:00:00Z, for a stable index

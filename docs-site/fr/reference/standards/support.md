@@ -19,7 +19,7 @@ Le bloc `support` dit où un chart peut être installé : sur quels systèmes, s
 
 Un agent pour les Mac récents à puce Apple et pour Linux, `limited` sur une machine hébergée, avec une note qui dit ce qui change là.
 
-<!-- example: examples/chart-agent/teaser-editor/chart.json#/support -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/extensions/ai.altasystem.engine/support -->
 ```json [chart.json]
 (tiré de l'exemple)
 ```

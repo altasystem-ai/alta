@@ -900,7 +900,7 @@ export const FIELD_DEFAULTS: Record<string, unknown> = {
 export const FIELD_EXAMPLES: Record<string, unknown[]> = {
   "step.id": ["name"], "step.saves": ["answers.daemon.name"], "input.saves": ["answers.do-it.name"],
   "step.run.do": ["agent.render-main"], "support.platforms.min": ["14"], "chart.version": ["1.0.0"],
-  "chartSource.git": ["https://github.com/someone/their-pack"], "catalog.charts.currency": ["EUR"],
+  "catalog.charts.currency": ["EUR"],
 };
 
 /** Adds an app's descriptions of its fields (by `<definition>.<field>` path), of the fields named after its closed

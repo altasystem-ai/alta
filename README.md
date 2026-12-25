@@ -28,7 +28,7 @@ they call. Alta is three things that take care of that:
 
 | | What it is | State |
 |---|---|---|
-| **Agent Charts** | An open standard (`alta.chart/0.2`, Apache-2.0). A chart is one folder with a `chart.json` that says what an agent needs: values, needs, sign-ins, parts, proofs and repairs. | Alpha: the format can still change before its 1.0. |
+| **Agent Charts** | An open standard (`alta.chart/0.2`, Apache-2.0). A chart is one folder with a `chart.json` that says what an agent needs: values, needs, sign-ins, steps, proofs and repairs. | Alpha: the format can still change before its 1.0. |
 | **Alta OS** | The engine that installs a chart on a machine, proves each part with a read-only check, and repairs what stops. Its source is available under FSL-1.1-ALv2. | A Mac app with its server inside. A Linux server is in alpha. The cloud is coming soon. |
 | **The store** | The public listing of charts at [registry.altasystem.ai](https://registry.altasystem.ai). The `alta` command knows it by default. | Live. Every chart there is free; paid charts are not open. |
 
@@ -65,7 +65,7 @@ npm install --global @altasystem/cli
 
 alta chart new morning-brief --kind agent   # a folder: chart.json, a README, the agent's files
 alta lint morning-brief                     # the engine's rules, each problem with its fix
-alta template morning-brief                 # what an install would do: sign-ins, parts, proofs
+alta template morning-brief                 # what an install would do: sign-ins, steps, proofs
 alta package morning-brief                  # a deterministic archive and its digests
 ```
 
@@ -74,19 +74,18 @@ Below is what `alta` 0.13.0 prints for each, with some lines left out.
 **`alta chart new`** writes the folder:
 
 ```text
-created morning-brief/chart.json, morning-brief/README.md, morning-brief/agents/morning-brief/SOUL.md, morning-brief/agents/morning-brief/AGENTS.md (chart, id morning-brief)
+created morning-brief/chart.json, morning-brief/README.md, morning-brief/AGENTS.md (chart, id morning-brief)
 ```
 
 **`alta lint`** checks it with the rules the engine applies at install:
 
 ```text
 ok   morning-brief (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-1 checked, 0 errors, 1 warning
+     runs on: openclaw, hermes (without fs.read)
+1 checked, 0 errors, 0 warnings
 ```
 
-`0 errors` is the line to look for. The warning is expected: `source` holds placeholders until the chart is published.
+`0 errors` is the line to look for.
 
 **`alta template`** prints what an install would do, and installs nothing:
 
@@ -96,7 +95,7 @@ sign-ins:
   need-claude          signin.cli
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
-  agent                agent.create {"agent":"morning-brief","chart":"morning-brief"}   undo: agent.archive
+  agent-morning-brief  agent.create {"agent":"morning-brief","chart":"morning-brief"}   undo: agent.archive
 proofs:
   model
   agent morning-brief
@@ -108,8 +107,8 @@ list, and each proof is a read-only check.
 **`alta package`** writes `morning-brief.alta.tar` and prints two digests:
 
 ```text
-  archive sha256: 07204c8d7ca16689bdee428fb7cf62c247542a1a63d8984489ccc9ad67a6228a
-  tree digest (the source.sha256 of a chart): 8fe9a59505cf1e87372f9a4403485c66760870d7be2e37dfc674d12743e5e3d9
+  archive sha256: 36636a95b4728f52d5002048d2c2663cd43fcb2f9bd7022da6901b3e5bcce26a
+  tree digest (the sha256 of the chart's pointer): f4af106e779f2971b7658ae4255446e526b6917ec15d9ff276f5cb13c15c6ce3
 ```
 
 The archive is deterministic: the same files give the same two digests on any machine.
@@ -119,7 +118,7 @@ The archive is deterministic: the same files give the same two digests on any ma
 - **Install.** With the Alta OS app open, `alta install ./morning-brief` prints the plan and installs nothing. With
   `--yes`, each part runs in order and shows its proofs. `alta status` then reads the state of every release.
 - **Publish.** `alta publish ./morning-brief` is a dry run: it checks that the folder is committed and pushed, and
-  prints the `source` block that pins the chart to a commit and a digest. A pull request to the
+  prints the pointer that pins the chart to a commit and a digest. A pull request to the
   [community registry](https://github.com/altasystem-ai/registry) then lists the chart on the store:
   [Publish a chart](https://docs.altasystem.ai/marketplace/publish).
 

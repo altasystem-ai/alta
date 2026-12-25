@@ -26,7 +26,7 @@ Protocol tools, for charts and step packs:
 | `list`, `read` | read | the root's files |
 | `write` | writes in the root | a `.json`/`.md`/`.txt` file; JSON must parse; its folder is checked right after |
 | `check` | read | validation, each problem with file, field, rule and errors page |
-| `pack` | read | dry run of `alta package`: archive sha256, tree digest, source block; writes nothing |
+| `pack` | read | dry run of `alta package`: archive sha256, tree digest, pointer; writes nothing |
 
 Alta World tools, for its content (quest packs, guides, universes):
 

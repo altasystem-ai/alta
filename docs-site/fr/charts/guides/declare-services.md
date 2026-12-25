@@ -59,6 +59,10 @@ Cela passe : le moteur sait quelle adresse cette connexion contacte, et le dit a
 
 Pour dire pourquoi, et ce qui sort de la machine, écrire le service à côté de `signins`. À partir de là, le chart répond de toute la liste. Ici il oublie `github.com`, où se fait la connexion :
 
+```sh [Terminal]
+alta lint morning-brief
+```
+
 <!-- example: docs-site/.generated/services/lint-signin.txt -->
 ```text [Sortie, avec "hosts": ["api.github.com"]]
 (drawn from the CLI)
@@ -69,6 +73,10 @@ Avec les deux hôtes :
 <!-- example: docs-site/.generated/services/external.json -->
 ```json [morning-brief/chart.json : extensions → ai.altasystem.engine]
 (drawn from the CLI)
+```
+
+```sh [Terminal]
+alta lint morning-brief
 ```
 
 <!-- example: docs-site/.generated/services/lint-ok.txt -->
@@ -87,6 +95,10 @@ Une messagerie ne se déclare jamais ici : c'est un besoin, et le propriétaire 
 <!-- example: docs-site/.generated/services/needs.json -->
 ```json [morning-brief/chart.json : needs]
 (drawn from the CLI)
+```
+
+```sh [Terminal]
+alta lint morning-brief
 ```
 
 <!-- example: docs-site/.generated/services/lint-need.txt -->

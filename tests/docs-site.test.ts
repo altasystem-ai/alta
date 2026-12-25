@@ -193,7 +193,7 @@ describe("for agents: the index (docs-site/scripts/llms.mjs)", () => {
     expect(new Set(docs.first).size).toBe(docs.first.length);
     expect(docs.asked.filter(([, f]) => existsSync(join(SITE, f))).map(([, f]) => f)).toEqual(expect.arrayContaining(["start/quickstart.md", "reference/cli/index.md", "reference/standards/chart.md", "reference/errors.md"]));
     // The summary says what is true today (the brief of the docs: an open standard, a Mac app, Linux in alpha).
-    expect(docs.summary).toMatch(/open standard \(`alta\.chart\/0\.1`\)/);
+    expect(docs.summary).toMatch(/open standard \(`alta\.chart\/0\.2`\)/);
     expect(docs.summary).toContain(`Node ${JSON.parse(read("tools/cli/package.json")).engines.node.replace(">=", "")} or later`);
     expect(docs.summary).not.toMatch(/open source|marketplace/i);
   });

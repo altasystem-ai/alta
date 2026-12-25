@@ -57,7 +57,7 @@ page.
 | `@altasystem/sdk/world` | the formats of Alta World, an app built on Alta OS; importing it registers them, and `validate`, `SCHEMAS` and the rules then know them too |
 
 `pack` gives the same archive and the same digests for the same files. `treeDigest` is the digest a published chart
-carries in `source.sha256`.
+carries in the `sha256` of its pointer.
 
 The `node` entry touches only the folder it is given. `emit` calls the machine's own server on its loopback address
 and never throws.

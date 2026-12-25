@@ -2713,45 +2713,6 @@
       ],
       "description": "Something the chart needs (a mind, a channel, a browser, embeddings, a ranking, a database), bound by the owner to a provider. `{}` or `true`: any provider of its kind, the owner's own choice."
     },
-    "chartSource": {
-      "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "git": {
-          "type": "string",
-          "pattern": "^https://[a-zA-Z0-9.-]+(:\\d+)?/\\S+$",
-          "description": "The repository, an `https://` address without credentials.",
-          "examples": [
-            "https://github.com/someone/their-pack"
-          ]
-        },
-        "ref": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9._/-]{1,100}$",
-          "description": "The branch or tag it was read from."
-        },
-        "commit": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{40}$",
-          "description": "The full commit (40 hexadecimal characters)."
-        },
-        "sha256": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$",
-          "description": "The digest of the chart tree, printed by `alta package` (64 hexadecimal characters)."
-        }
-      },
-      "required": [
-        "git",
-        "commit",
-        "sha256"
-      ],
-      "additionalProperties": false,
-      "description": "Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree."
-    },
     "value": {
       "type": "object",
       "properties": {

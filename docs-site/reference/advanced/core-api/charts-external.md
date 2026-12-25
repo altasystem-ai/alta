@@ -255,6 +255,14 @@ The floor of a chart for these values: the least local level what it names allow
 function localityFloor(c: ChartLike, o: { values?: Record<string, unknown>; executors?: readonly ExecutorInfo[] } = {}): { level: Locality; reasons: { field: string; why: string; hosts?: readonly string[] }[] }
 ```
 
+### `localityWorkedOut` <Badge type="info" text="function" />
+
+The level of a chart whose author did not say it: its floor, and the services it lists, with its default answers.
+
+```ts
+function localityWorkedOut(c: ChartLike): Locality
+```
+
 ### `localityOf` <Badge type="info" text="function" />
 
 The level of one release, from the values its owner chose: its floor, and the declared services that apply.

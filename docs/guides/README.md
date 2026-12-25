@@ -12,7 +12,7 @@ doute, ouvrir l'exemple complet.
 | 3 | [Créer une variante d'onboarding pour un axe](onboarding-axe.md) | `alta.onboarding/0.2` | `examples/axes/` |
 | 4 | [Créer une cinématique et une mission](cinematique-mission.md) | `alta.cinematics/0.1`, missions | `examples/cinematics/`, `examples/mission/` |
 | 5 | [Créer une chart pour le store](article-store.md) | `alta.chart/0.2`, `alta.catalog/0.2` | `examples/chart-data/`, `examples/chart-agent/teaser-editor/` |
-| 6 | [Publier depuis un dépôt git](publier-depuis-git.md) | `alta.chart/0.2` (`origin: community`) | `examples/chart-community/` |
+| 6 | [Publier depuis un dépôt git](publier-depuis-git.md) | `alta.chart/0.2` | `examples/chart-community/`, `examples/charts-repo/` |
 | 7 | [Créer du contenu avec le MCP auteur](mcp-auteur.md) | tous les genres | `tools/mcp/author/e2e.mjs` |
 
 ## Les mots

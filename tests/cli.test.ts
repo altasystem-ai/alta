@@ -335,7 +335,7 @@ describe("alta publish (dry run)", () => {
     if (cmd === "ls-files") return { code: 0, out: readTree(cwd).map(f => f.path).join("\0") };
     return { code: 1, out: "" };
   };
-  it("prints the source block of a clean, pushed repository, with only read-only git and no connection", async () => {
+  it("prints the pointer of a clean, pushed repository, with only read-only git and no connection", async () => {
     const d = tmp();
     await alta(["chart", "new", join(d, "repo", "pack")]);
     const calls: string[][] = [];
