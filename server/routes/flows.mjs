@@ -42,7 +42,7 @@ import { queueSoon } from "../decisions/build.mjs";
 import { createLocalEngine } from "../flows/local.mjs";
 import { flowSecrets, secretProblems, secretsPlace } from "../flows/doers.mjs";
 import { defaultEngine, inngestAvailable, inngestDashboard, inngestRunOf, inngestRunPage, notServed, sendEvent } from "../flows/inngest.mjs";
-import { approve, flowKey, keyOf, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer, writeRetry } from "../flows/store.mjs";
+import { approve, flowKey, keyOf, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, runFlowJson, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer, writeRetry } from "../flows/store.mjs";
 import { askingRows, fileView, flowSummary, MAX_FILE_VIEW, newestFirst, runSummary } from "../flows/views.mjs";
 import { flowWaitLines } from "../knowledge/requires.mjs";
 import { flowSpace } from "../lib/charts.mjs";
@@ -117,14 +117,9 @@ export function safeFile(root, rel, { prefixes } = {}) {
   } catch { return null; }
 }
 
-const flowCopies = new Map();
-/** The flow a run started with (its own copy, which never changes). */
+/** The flow a run goes by (its own copy: another one only after `retry --flow`), or null. */
 function runFlowOf(id) {
-  if (flowCopies.has(id)) return flowCopies.get(id);
-  let flow = null;
-  try { flow = JSON.parse(readFileSync(join(runDir(id), "flow", "flow.json"), "utf8")); } catch { /* no copy of the flow in the run: null */ }
-  if (flow) flowCopies.set(id, flow);
-  return flow;
+  try { return runFlowJson(id); } catch { return null; }
 }
 
 /** A flow of the machine with what the page needs: its problems and the files to approve. */

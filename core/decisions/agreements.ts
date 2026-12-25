@@ -63,8 +63,8 @@ export const NEVER_UNDER_AGREEMENT = [
 export interface AgreementItem {
   kind: DecisionKind;
   space?: string; chart?: string; flow?: string; step?: string;
-  /** The step instance's round (1 the first time; more after a no sent the work back). */
-  round?: number;
+  /** The step is asked again after a no (`askedAgain` of core/flows/run.ts). */
+  again?: boolean;
 }
 export interface AgreementCase {
   agreement: Pick<Agreement, "space" | "chart" | "flow" | "step"> & { answer?: unknown };
@@ -93,7 +93,7 @@ export function agreementProblems(c: AgreementCase): string[] {
   if (c.instance === false) p.push("the instance was removed: its agreements are gone");
   if ((a.space ?? undefined) !== (item.space ?? undefined) || a.chart !== item.chart) p.push("the item is of another space or another instance");
   if (a.flow !== item.flow || a.step !== item.step) p.push("the item is another flow's or another step's");
-  if (item.round !== undefined && item.round > 1) p.push("a step sent back after a no is asked again");
+  if (item.again) p.push("a step sent back after a no is asked again");
   const flow = c.flow;
   const step = flow?.steps?.find(s => s?.id === a.step);
   if (!flow || !step) { p.push("the flow or the step is not on the machine"); return p; }
