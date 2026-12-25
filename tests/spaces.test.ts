@@ -19,12 +19,15 @@ import { validate } from "../packages/sdk/src/kinds";
 import { readChartFolder } from "../packages/sdk/src/node";
 import { RULES, ruleInfo } from "../packages/sdk/src/rules";
 import { SCHEMAS, validateSchema } from "../packages/sdk/src/schemas";
+import { chartWithoutPlugins } from "./helpers/chart";
 
 const ROOT = join(__dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const SPACES = () => json("examples/spaces/spaces.json");
 const SOCIAL = (): Chart => json("examples/chart-agent/social-posts/chart.json");
-const LEAD = (): Chart => json("examples/chart-agent/space-lead/chart.json");
+/** The lead with its shared server in `mcp`, what the rules of a space read; LEAD_WRITTEN: with its plugin, as its author wrote it. */
+const LEAD = (): Chart => chartWithoutPlugins("examples/chart-agent/space-lead");
+const LEAD_WRITTEN = (): Chart => json("examples/chart-agent/space-lead/chart.json");
 const spaceRules = (d: unknown) => spacesProblems(d).map(p => p.rule);
 const chartRules = (c: unknown) => checkChart(c).map(x => chartRuleOf(x));
 const edit = <T>(x: T, f: (d: any) => void): T => { const d = structuredClone(x); f(d); return d; };
@@ -114,6 +117,9 @@ describe("the scope of a chart and its `space`", () => {
     expect(chartRules(edit(SOCIAL(), d => { d.space.scope = "space"; d.agents[0].permissions.tools.allow.push("mcp.gbrain.recall"); }))).toEqual(["chart.space-cross"]);
     expect(chartRules(edit(SOCIAL(), d => { d.space = { uses: ["mcp:gbrain"] }; }))).toContain("chart.space-cross");
     expect(chartRules(edit(LEAD(), d => { d.space = { scope: "machine" }; }))).toEqual(["chart.space-cross"]);
+    // The same said on the plugin that brings the server.
+    const files = readChartFolder(join(ROOT, "examples/chart-agent/space-lead"));
+    expect(checkChart(edit(LEAD_WRITTEN(), d => { d.space = { scope: "machine" }; }), { files }).map(x => chartRuleOf(x))).toEqual(["chart.space-cross"]);
     // A chart of the machine scope keeps the machine's memory.
     expect(chartRules(edit(SOCIAL(), d => { d.space = { scope: "machine" }; d.agents[0].permissions.tools.allow = ["mcp.gbrain.recall"]; }))).toEqual([]);
   });
@@ -137,8 +143,8 @@ describe("the scope of a chart and its `space`", () => {
     expect(OWNER_RENDER_NAMES).toContain("space");
     expect(OWNER_RENDER_NAMES).toContain("space_title");
     const files = readChartFolder(join(ROOT, "examples/chart-agent/space-lead"));
-    expect(checkChart(LEAD(), { files, folder: "space-lead" })).toEqual([]);
-    expect(chartWarnings(LEAD(), { files, folder: "space-lead" }).filter(w => /render/.test(w))).toEqual([]);
+    expect(checkChart(LEAD_WRITTEN(), { files, folder: "space-lead" })).toEqual([]);
+    expect(chartWarnings(LEAD_WRITTEN(), { files, folder: "space-lead" }).filter(w => /render/.test(w))).toEqual([]);
   });
   it("a new role, a role required, a shared server used: a widening", () => {
     const old = edit(SOCIAL(), d => { d.space = {}; });

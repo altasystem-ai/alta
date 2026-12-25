@@ -3591,6 +3591,17 @@
      "description": "The exact version of each package the plugin leaves open: `npm:<package>` or `pypi:<project>`."
     },
     {
+     "name": "plugins.<id>.share",
+     "anchor": "chart-plugins-share",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "`space`: its servers are registered once per space, their secrets asked once. A chart of space scope only.",
+     "values": [
+      "space"
+     ]
+    },
+    {
      "name": "plugins.<id>.names",
      "anchor": "chart-plugins-names",
      "depth": 1,

@@ -153,6 +153,18 @@ def _hook(h):
     return {keys.get(k, k): v for k, v in h.items() if k != "$comment"}
 
 
+def plugin_skills(folder, c):
+    """[names] of the skills of the chart's plugins (alta-chart §10b): the folders of plugins/<plugin>/skills/ that hold a
+    SKILL.md, under the name the chart gives them (`names.skills`), else their own."""
+    out = []
+    for pid, d in (c.get("plugins") or {}).items():
+        at = os.path.join(folder, "plugins", pid, "skills")
+        names = ((d or {}).get("names") or {}).get("skills") or {}
+        out += [names.get(s, s) for s in (sorted(os.listdir(at)) if os.path.isdir(at) else [])
+                if os.path.isfile(os.path.join(at, s, "SKILL.md"))]
+    return out
+
+
 def module(folder):
     """One module or package chart as the engine's module contract; None when the folder has no chart."""
     c = load(folder)
@@ -163,7 +175,7 @@ def module(folder):
     first = next(iter(scripts.values()), {}) if scripts else {}
     install = {k: v for k, v in (("script", first.get("install")), ("check", first.get("check")),
                                 ("check_args", first.get("checkArgs")), ("selftest", first.get("selftest"))) if v}
-    skills = [s.get("slug") for s in c.get("skills") or [] if isinstance(s, dict) and s.get("slug")]
+    skills = [s.get("slug") for s in c.get("skills") or [] if isinstance(s, dict) and s.get("slug")] + plugin_skills(folder, c)
     if skills:
         install["skills"] = skills
     params = {}

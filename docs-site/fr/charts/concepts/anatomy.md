@@ -31,7 +31,7 @@ Voici un chart d'agent complet : un point du matin qui écrit à son propriétai
 | `needs` | Un esprit, un canal, un navigateur : nommés par leur sorte, liés à un fournisseur par le propriétaire | [besoins](/fr/charts/concepts/needs) |
 | `values`, `groups` | Ce que le propriétaire choisit, et les questions posées ensemble | [valeurs](/fr/charts/concepts/values) |
 | `signins` | Les comptes qui sont ceux du chart | [connexions](/fr/charts/concepts/sign-ins) |
-| `agents`, `skills`, `automations`, `events`, `flows`, `mcp`, `services`, `hooks` | Ce que le chart ajoute | [comment tout s'imbrique](/fr/charts/concepts/overview) |
+| `agents`, `plugins`, `automations`, `events`, `flows`, `services`, `hooks` | Ce que le chart ajoute | [comment tout s'imbrique](/fr/charts/concepts/overview) |
 | `space`, `knowledge` | Où le chart s'installe, et ce qu'il lit de son espace | [espaces](/fr/charts/guides/spaces), [connaissance](/fr/charts/guides/space-knowledge) |
 | `connects`, `personalize`, `output` | Ce qu'un connecteur relie, ce qu'un agent demande au propriétaire pour adapter le chart, ce que le chart produit | [connecteur](/fr/charts/guides/connector), [personnaliser](/fr/charts/guides/personalise), [sortie](/fr/charts/guides/output) |
 | `parts` | Les changements, dans l'ordre, chacun avec son annulation et sa preuve | [parties](/fr/charts/concepts/parts) |

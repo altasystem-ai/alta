@@ -29,7 +29,7 @@ consent:
   - An agent writes on a messaging channel (Telegram).
   - An agent may reach the network where it chooses (channel.send).
   - Its agents send tool calls to online MCP servers (posts: mcp.example.com).
-  - It talks to online services while it runs (posts, Claude, Telegram).
+  - It talks to online services while it runs (plugin-posts, Claude, Telegram).
   - It needs a sign-in (Claude, www.instagram.com).
   - An agent may reach the network where it chooses (web.browse).
   - It talks to online services while it runs (Claude, www.instagram.com).

@@ -122,6 +122,7 @@ A chart gives plugins to its own agents. Copy the plugin, unchanged, into `plugi
 | `names` | another name here for a skill or a server: `{ "servers": { "memory": "people-memory" } }` |
 | `asks` | the words to ask for a variable with, when the author did not write them |
 | `when` | give the plugin only while a [value](/charts/concepts/values) holds |
+| `share` | `"space"`: its servers are registered once for the whole [space](/charts/guides/spaces#share) |
 
 Then name the plugin in each agent that gets it:
 
@@ -130,7 +131,7 @@ Then name the plugin in each agent that gets it:
 (drawn from the example)
 ```
 
-The agent gets the skills and every tool of the servers: nothing to add in `skills`, `mcp` or `permissions.tools.allow`. A tool in `deny` stays denied. A chart with no agent gives its plugins to the main agent.
+The agent gets the skills and every tool of the servers: nothing to add in `permissions.tools.allow`. To give it only some tools of a server, name them there (`mcp.<server>.<tool>`): it gets those and no other. A tool in `deny` stays denied. A chart with no agent gives its plugins to the main agent.
 
 ```sh [Terminal]
 alta lint people-notes
@@ -154,6 +155,6 @@ Installed alone, a plugin does the same: a skill or a server whose name is alrea
 
 <NextSteps :items="[
   { title: 'Publish a plugin', text: 'Write one that installs here and in the other programs that read the format.', link: '/marketplace/publish-a-plugin', kind: 'guide' },
-  { title: 'Install MCP servers', text: 'Declare a server in the chart itself, with no plugin.', link: '/charts/guides/mcp-servers', kind: 'guide' },
+  { title: 'Install MCP servers', text: 'Write a plugin with a server, its key and its tools, in a chart.', link: '/charts/guides/mcp-servers', kind: 'guide' },
   { title: 'alta-plugin 0.1', text: 'What Alta reads of a plugin, field by field.', link: '/reference/advanced/specs/alta-plugin-0.1', kind: 'reference' },
 ]" />

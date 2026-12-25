@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "library",
+  "version": "1.0.0",
+  "description": "How an agent learns a subject from books, articles and talks, finds what the library already says, and gets a book. Works with the programs of the Library module of Alta.",
+  "author": {
+    "name": "Alta System"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "alta-library": {
+          "title": {
+            "en": "The library",
+            "fr": "La bibliothèque"
+          }
+        }
+      }
+    }
+  }
+}

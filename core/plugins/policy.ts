@@ -98,6 +98,15 @@ export function askWords(asks: unknown): Record<string, AskWords> {
       && [a.secret, a.optional].every(b => b === undefined || typeof b === "boolean") && (a.server === undefined || typeof a.server === "string") ? [[name, a as unknown as AskWords]] : [])));
 }
 
+/**
+ * The name for people of a skill or a server, in `extensions["ai.altasystem"]`: `skills: { <skill>: { title } }`,
+ * `servers: { <server>: { title } }`, in English and French.
+ */
+export function titleIn(p: Pick<Plugin, "alta">, what: "skills" | "servers", id: string): Said | undefined {
+  const all = p.alta?.[what], one = isObj(all) && Object.hasOwn(all, id) ? all[id] : undefined;
+  return isObj(one) && said(one.title) ? { en: one.title.en, fr: one.title.fr } : undefined;
+}
+
 /** What the owner is asked for: each open variable and header, then what the author (or the chart, `more`) declares besides. */
 export function pluginAsks(p: Pick<Plugin, "servers" | "alta">, more?: unknown): PluginAsk[] {
   const words = { ...askWords(p.alta?.asks), ...askWords(more) };
