@@ -9,7 +9,7 @@ import type { ExternalService } from "../charts/external";
 import { whenProblems, type Value, type When } from "../charts/values";
 import type { PluginLeft, PluginRead } from "./plugin";
 import { pluginsIn, type FileOf } from "./files";
-import { isPin, judgePlugin, type AskWords, type PluginVerdict } from "./policy";
+import { isPin, judgePlugin, titleIn, type AskWords, type PluginVerdict } from "./policy";
 
 export const PLUGIN_ID = /^[a-z][a-z0-9-]{0,31}$/;
 export const MAX_PLUGINS = 16;
@@ -23,6 +23,8 @@ export interface ChartPlugin {
   asks?: Record<string, AskWords>;
   /** Another name here for a skill (its folder) or a server (its id) of the plugin. */
   names?: { skills?: Record<string, string>; servers?: Record<string, string> };
+  /** `space`: its servers are registered once per space, for every chart that brings them, their secrets asked once (RFC 0020 §9). */
+  share?: "space";
   when?: When;
 }
 export const pluginFolder = (id: string): string => `plugins/${id}`;
@@ -99,7 +101,8 @@ export function withPlugins<T>(chart: T, read: (folder: string) => PluginRead | 
       const has = (n: string) => kept.skills.has(n) || skills.some(x => "slug" in x && x.slug === n);
       const name = namedIn(d.names?.skills, s.slug, SKILL_NAME) ?? free([s.slug, `${id}-${s.slug}`.slice(0, 64)], has, 64);
       out.skills[s.slug] = name;
-      skills.push({ slug: name, path: `${pluginFolder(id)}/${s.path}`, plugin: id, ...(s.programs.length ? { programs: true as const } : {}), ...when });
+      const title = titleIn(r.plugin, "skills", s.slug);
+      skills.push({ slug: name, path: `${pluginFolder(id)}/${s.path}`, plugin: id, ...(title ? { title } : {}), ...(s.programs.length ? { programs: true as const } : {}), ...when });
     }
     for (const run of verdict.runs) {
       if (run.way === "package" && !run.version) continue;
@@ -122,7 +125,8 @@ export function withPlugins<T>(chart: T, read: (folder: string) => PluginRead | 
         extra[(a.env ?? a.header)!] = ref;
       }
       const filled = (m: Record<string, string>) => { const x = { ...m, ...extra }; return Object.keys(x).length ? x : undefined; };
-      const base = { plugin: id, ...(Object.keys(secrets).length ? { secrets } : {}), ...when };
+      const title = titleIn(r.plugin, "servers", run.id);
+      const base = { plugin: id, ...(title ? { title } : {}), ...(d.share !== undefined ? { share: d.share } : {}), ...(Object.keys(secrets).length ? { secrets } : {}), ...when };
       if (run.way === "online") {
         const headers = filled(run.headers);
         mcp[name] = { from: run.from, ...(headers ? { headers } : {}), ...base };
@@ -144,15 +148,19 @@ export function withPlugins<T>(chart: T, read: (folder: string) => PluginRead | 
     const names = Array.isArray(a?.plugins) ? a.plugins.filter(p => Object.hasOwn(done, p)) : [];
     if (!names.length) return a;
     const got = names.map(ofPlugin), tools = a.permissions?.tools;
+    // An agent that names tools of a server gets those; any other gets them all.
+    const named = (all: string) => (tools?.allow ?? []).some(t => typeof t === "string" && t.startsWith(all.slice(0, -1)));
     return { ...a, skills: [...new Set([...(a.skills ?? []), ...got.flatMap(g => g.skills)])],
-      permissions: { ...a.permissions, tools: { ...tools, allow: [...new Set([...(tools?.allow ?? []), ...got.flatMap(g => g.tools)])] } } } as Agent;
+      permissions: { ...a.permissions, tools: { ...tools, allow: [...new Set([...(tools?.allow ?? []), ...got.flatMap(g => g.tools).filter(t => !named(t))])] } } } as Agent;
   });
   const parts = [...(Array.isArray(c.parts) ? c.parts : [])];
   // A module of the engine installs its skills itself (`workflow.install`); any other chart with no agent gives them to
   // the main agent, through the same part an agent of its own would have.
-  const guest = !own.length && !parts.some(p => p?.do === "workflow.install");
+  // Servers for a whole space go to the agents that use them.
+  const mine = Object.keys(done).filter(id => pluginsOf(c)[id].share !== "space" || Object.keys(done[id].skills).length);
+  const guest = !own.length && mine.length > 0 && !parts.some(p => p?.do === "workflow.install");
   if (guest) {
-    const got = Object.keys(done).map(ofPlugin);
+    const got = mine.map(ofPlugin);
     agents.push({ id: GUEST_AGENT, on: "main", name: { en: "The main agent", fr: "L'agent principal" }, files: [], skills: got.flatMap(g => g.skills),
       permissions: { tools: { allow: got.flatMap(g => g.tools), deny: [] } } } as unknown as Agent);
     if (got.some(g => g.skills.length)) parts.unshift({ id: GUEST_AGENT, title: { en: "Give its skills to the main agent", fr: "Donner ses skills à l'agent principal" }, do: "agent.create", args: { agent: GUEST_AGENT }, undo: "archive", proof: [{ type: "agent", id: GUEST_AGENT }] });
@@ -181,7 +189,7 @@ function serviceOf(id: string, s: McpServer, name: string, account: boolean): Ex
 
 /** A problem of a chart's plugins, as core/charts/chart.ts writes them. */
 export interface ChartPluginProblem { rule: string; field: string; msg: string; level?: "warning" }
-const DECLARED = ["$comment", "from", "versions", "asks", "names", "when"];
+const DECLARED = ["$comment", "from", "versions", "asks", "names", "share", "when"];
 const FROM = ["git", "commit", "path", "sha256"];
 
 /** The problems of what a chart says of its plugins, and of the plugins themselves when its files are given. */
@@ -202,7 +210,7 @@ export function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; va
     });
   });
   if (c.plugins === undefined) return out;
-  if (!isObj(c.plugins)) { say("chart.plugin", "plugins", "{ <name>: { from?, versions?, asks?, when? } }: the Agent Plugins the chart gives its agents"); return out; }
+  if (!isObj(c.plugins)) { say("chart.plugin", "plugins", "{ <name>: { from?, versions?, asks?, names?, share?, when? } }: the Agent Plugins the chart gives its agents"); return out; }
   if (["content", "runtime", "bundle"].includes(String(c.kind))) say("chart.plugin", "plugins", `a ${String(c.kind)} chart gives no plugin`);
   const ids = Object.keys(c.plugins);
   if (!ids.length) say("chart.plugin", "plugins", "one plugin at least, or no plugins");
@@ -211,7 +219,7 @@ export function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; va
   for (const [id, d] of Object.entries(c.plugins)) {
     const at = `plugins.${id}`;
     if (!PLUGIN_ID.test(id)) { say("chart.plugin", at, `a plugin's name is ${PLUGIN_ID.source}: lower-case letters, digits, -`); continue; }
-    if (!isObj(d)) { say("chart.plugin", at, "{ from?, versions?, asks?, when? }"); continue; }
+    if (!isObj(d)) { say("chart.plugin", at, "{ from?, versions?, asks?, names?, share?, when? }"); continue; }
     for (const k of Object.keys(d)) if (!DECLARED.includes(k)) say("chart.unknown-key", `${at}.${k}`, `unknown key ${k}`);
     if (d.from !== undefined) {
       const f = d.from;
@@ -225,6 +233,7 @@ export function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; va
       }
     }
     if (d.when !== undefined) for (const p of whenProblems(`${at}.when`, d.when as When, (isObj(c.values) ? c.values : {}) as Record<string, Value>, {} as never)) { const i = p.indexOf(": "); say("chart.when", p.slice(0, i), p.slice(i + 2)); }
+    if (d.share !== undefined && d.share !== "space") say("chart.plugin", `${at}.share`, `share is "space"`);
     if (d.asks !== undefined && !isObj(d.asks)) say("chart.plugin", `${at}.asks`, "{ <variable>: { label, hint?, secret?, optional? } }");
     if (d.names !== undefined && (!isObj(d.names) || Object.entries(d.names).some(([k, m]) => !["skills", "servers"].includes(k) || !isObj(m)))) say("chart.plugin", `${at}.names`, "{ skills?: { <skill>: <name> }, servers?: { <server>: <name> } }");
     if (d.versions !== undefined && !isObj(d.versions)) say("chart.plugin-version", `${at}.versions`, `{ "npm:<package>": "1.2.3", "pypi:<project>": "1.2.3" }`);

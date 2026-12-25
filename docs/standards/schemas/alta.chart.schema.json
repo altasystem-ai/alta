@@ -1328,6 +1328,12 @@
             },
             "description": "The exact version of each package the plugin leaves open: `npm:<package>` or `pypi:<project>`."
           },
+          "share": {
+            "enum": [
+              "space"
+            ],
+            "description": "`space`: its servers are registered once per space, their secrets asked once. A chart of space scope only."
+          },
           "names": {
             "type": "object",
             "properties": {

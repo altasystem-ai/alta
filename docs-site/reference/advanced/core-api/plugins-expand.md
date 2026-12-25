@@ -45,6 +45,8 @@ interface ChartPlugin {
   asks?: Record<string, AskWords>;
   /** Another name here for a skill (its folder) or a server (its id) of the plugin. */
   names?: { skills?: Record<string, string>; servers?: Record<string, string> };
+  /** `space`: its servers are registered once per space, for every chart that brings them, their secrets asked once (RFC 0020 §9). */
+  share?: "space";
   when?: When;
 }
 ```

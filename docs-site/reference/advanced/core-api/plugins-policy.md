@@ -102,6 +102,15 @@ interface AskWords { label?: Said; hint?: Said; secret?: boolean; optional?: boo
 function askWords(asks: unknown): Record<string, AskWords>
 ```
 
+### `titleIn` <Badge type="info" text="function" />
+
+The name for people of a skill or a server, in `extensions["ai.altasystem"]`: `skills: { <skill>: { title } }`,
+`servers: { <server>: { title } }`, in English and French.
+
+```ts
+function titleIn(p: Pick<Plugin, "alta">, what: "skills" | "servers", id: string): Said | undefined
+```
+
 ### `pluginAsks` <Badge type="info" text="function" />
 
 What the owner is asked for: each open variable and header, then what the author (or the chart, `more`) declares besides.
