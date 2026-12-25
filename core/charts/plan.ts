@@ -206,6 +206,7 @@ export function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: str
 function secretLabel(exId: string, k: string, given: Record<string, unknown>): T2 {
   if (exId === "channel.connect" && given.channel === "slack") return k === "app_token" ? t("The app-level token (xapp-…)", "Le jeton d'app (xapp-…)") : t("The bot token (xoxb-…)", "Le jeton du bot (xoxb-…)");
   if (exId === "channel.connect" && (given.channel === "discord" || given.channel === "telegram")) return t("The bot token", "Le jeton du bot");
+  if (exId === "flow.secret") return t("The password or key", "Le mot de passe ou la clé");
   return t("Paste it here", "À coller ici");
 }
 
@@ -234,7 +235,8 @@ const TOKEN_SOURCE: Record<string, NonNullable<Input["get"]>> = {
 /** How the pairing code is got, under its field. */
 const pairHint = (channel: unknown): T2 => { const n = (provider(String(channel))?.label as T2 | undefined)?.en ?? String(channel); return t(`Send any message to the bot in ${n}: it answers with this code.`, `Envoyer un message au bot dans ${n} : il répond avec ce code.`); };
 
-function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> } {
+/** The fields an executor asks the owner for, the arguments given left out: a generated step's, or its card's `asks`. */
+export function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> } {
   const spec = EXECUTORS.find(e => e.id === exId)?.args ?? {};
   const inputs: Input[] = [], args: Record<string, unknown> = {};
   for (const [k, s] of Object.entries(spec) as [string, ParamSpec][]) {

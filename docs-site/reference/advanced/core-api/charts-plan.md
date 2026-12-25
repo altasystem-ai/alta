@@ -94,6 +94,14 @@ agent), the automation an `automation.enable` turns on. In the chart's order of 
 function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: string[] }
 ```
 
+### `askedInputs` <Badge type="info" text="function" />
+
+The fields an executor asks the owner for, the arguments given left out: a generated step's, or its card's `asks`.
+
+```ts
+function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> }
+```
+
 ### `networkLines` <Badge type="info" text="function" />
 
 What the chart needs of the network, as the consent step says it (and `alta template`): one line for the level, then

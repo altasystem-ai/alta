@@ -1518,8 +1518,8 @@ Rules:
   that has its file on the machine (macOS `launchctl bootout`, Linux `systemctl --user disable --now`) and moves that
   file to the archive.
 - **One owner per object.** An installed chart **owns** the agents it declares (`agents[].id`), its automations
-  (`automations[].key`) and the MCP servers it connects (their name in the runtime; the shared Alta server is
-  nobody's) ([`core/charts/owners.ts`](/reference/advanced/core-api/charts-owners)). Two installed charts never own the same one: the install, upgrade or rollback of
+  (`automations[].key`), the flows it ships (their id, so a flow's id says its chart: `sales-week`, never `week`) and the
+  MCP servers it connects (their name in the runtime; the shared Alta server is nobody's) ([`core/charts/owners.ts`](/reference/advanced/core-api/charts-owners)). Two installed charts never own the same one: the install, upgrade or rollback of
   a chart that declares an object another installed chart owns is refused before anything is recorded (`409`, reason
   `ObjectOwned`, `owned: [{ kind, id, owner }]`), and the refusal names the owner and what to rename (for an agent,
   its folder `agents/<id>/` and its `id` in `agents`). Between two installed charts, the one installed first owns it.
@@ -2206,7 +2206,7 @@ Rules of the grant:
 - **Logged.** Every use and every refusal is one line of the Guardian's ledger
   (`~/.local/share/lifecycle/guardian/actions.jsonl`): `{ ts, ts_s, verb: "repair", marker, at, chart, repair, kind,
   proof, attempt, result, ms, grant?, object, class, policy, target }`, `result` one of `ran`, `failed`, `fixed`,
-  `asked` (with a `reason`), `gave-up`, `paused`, `told` (below, "Telling"). A `repair` value in `system.toml` that is neither `auto` nor `ask`,
+  `asked` (with a `reason`), `gave-up`, `paused`, `again` (below, "Trying again"), `told` (below, "Telling"). A `repair` value in `system.toml` that is neither `auto` nor `ask`,
   or a file that cannot be read, is read as `ask` and written once, again only when the problem changes:
   `{ marker: "WARN", result: "asked", reason: "policy", problem, policy: "ask", target? }`, with no chart. `grant` is on a run a grant allowed (under `ask`) only; `object` is
   the proof's object id in the machine's document ([alta-system-1](alta-system-1)) and `target` the machine's name,
@@ -2292,6 +2292,15 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 | Success | only the proof passing again; the run's own exit code proves nothing |
 | Give up | `gave-up` in the ledger, reason `RepairGaveUp`; the owner is asked; no further automatic attempt in that incident. The release's condition is not written yet: the ledger is the record |
 | A stop | giving up, flapping, the circuit breaker or the pause: the proof's object in the machine's document is `degraded` with the reason `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` (the guard's state keeps it on the incident as `stop`) until the proof passes or a repair runs again |
+
+**Trying again.** The owner asks for a repair the guard stopped (given up, flapping, its daily cap) with
+`alta repairs again <chart> <repair>`, or on the pages of System, which show every proof whose repair stopped. It is
+`POST /api/repairs/again { chart, repair, space? }`: one line of the journal, `{ marker: "DONE", result: "again", chart,
+repair, space? }`. From the next round, for the proofs that name this repair, the incidents and the runs before that line
+count no more, and the open incident starts its attempts over. The switch, the pause and the policy still hold.
+
+A repair that ended well through a runtime or a channel makes every connection's reading old: the document of the same
+round shows them as they are after it (alta-system-1 §3b).
 
 ### Who does what
 

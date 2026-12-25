@@ -1,4 +1,4 @@
-# RFC 0070: The secrets of a flow are asked by the install
+# RFC 0071: The secrets of a flow are asked by the install
 
 | | |
 |---|---|

@@ -197,7 +197,7 @@
             true
           ]
         },
-        "signin": "meta-ads"
+        "signin": "meta-ads-create"
       },
       {
         "id": "lovable",
@@ -396,8 +396,36 @@
       },
       "optional": true,
       "why": {
-        "en": "An access token of the Meta ad account: the figures of the ads are read, and drafts are made paused.",
-        "fr": "Un jeton d'accès du compte publicitaire Meta : les chiffres des publicités sont lus, et les brouillons créés en pause."
+        "en": "An access token of the Meta ad account, read only: the figures of the ads.",
+        "fr": "Un jeton d'accès du compte publicitaire Meta, en lecture : les chiffres des publicités."
+      },
+      "when": {
+        "value": "ads-review",
+        "is": [
+          true
+        ]
+      }
+    },
+    "meta-ads-create": {
+      "use": "flow.secret",
+      "args": {
+        "name": "META_ADS_TOKEN",
+        "label": "Meta ads"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "META_ADS_TOKEN"
+      },
+      "optional": true,
+      "why": {
+        "en": "An access token of the Meta ad account: the drafts of ads are made there, paused.",
+        "fr": "Un jeton d'accès du compte publicitaire Meta : les brouillons de publicités y sont créés, en pause."
+      },
+      "when": {
+        "value": "ads-create",
+        "is": [
+          true
+        ]
       }
     },
     "lovable": {
@@ -963,7 +991,7 @@
     "flows/ai-visibility",
     "flows/ads-review",
     "flows/ads-create",
-    "flows/week"
+    "flows/marketing-week"
   ],
   "parts": [
     {
@@ -1146,10 +1174,10 @@
       }
     },
     {
-      "id": "flow-week",
+      "id": "flow-marketing-week",
       "do": "flow.add",
       "args": {
-        "flow": "week"
+        "flow": "marketing-week"
       },
       "requires": [
         "agent"
@@ -1158,7 +1186,7 @@
       "proof": [
         {
           "type": "flow",
-          "id": "week"
+          "id": "marketing-week"
         }
       ]
     }
@@ -1171,7 +1199,7 @@
       },
       {
         "type": "flow",
-        "id": "week"
+        "id": "marketing-week"
       }
     ]
   },

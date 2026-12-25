@@ -121,3 +121,6 @@
   .acc-accounts li { grid-template-columns: 28px 1fr; }
   .acc-state, .acc-acts { grid-column: 2; justify-self: start; }
 }
+
+/* The fields a sign-in asks, above its card. */
+.sys-signin > [data-part="values"] { display: block; margin: 24px 0; }

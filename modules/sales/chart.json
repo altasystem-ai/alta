@@ -413,7 +413,7 @@
   "flows": [
     "flows/outreach",
     "flows/replies",
-    "flows/week"
+    "flows/sales-week"
   ],
   "parts": [
     {
@@ -474,10 +474,10 @@
       }
     },
     {
-      "id": "flow-week",
+      "id": "flow-sales-week",
       "do": "flow.add",
       "args": {
-        "flow": "week"
+        "flow": "sales-week"
       },
       "requires": [
         "agent"
@@ -486,7 +486,7 @@
       "proof": [
         {
           "type": "flow",
-          "id": "week"
+          "id": "sales-week"
         }
       ]
     }
@@ -509,7 +509,7 @@
       },
       {
         "type": "flow",
-        "id": "week"
+        "id": "sales-week"
       }
     ],
     "alive": [

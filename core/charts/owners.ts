@@ -1,19 +1,19 @@
 // What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it
-// declares, its automations (by key) and the MCP servers it connects (by their name in the runtime, the shared Alta
-// server left out). Two installed charts never own the same object: an install that would is refused before anything
+// declares, its automations (by key), the flows it ships (by id) and the MCP servers it connects (by their name in the
+// runtime, the shared Alta server left out). Two installed charts never own the same object: an install that would is refused before anything
 // is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also
 // declares. With spaces (RFC 0020 §5) "installed" means "in the same set of runtime names" (`nameSet`). Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
 
-import type { Chart, ChartPart } from "./chart";
+import { CHART_FLOW, type Chart, type ChartPart } from "./chart";
 import { ALTA_SERVER, mcpName, mcpOf, type McpServer } from "./mcp";
 import { DEFAULT_SPACE } from "../spaces/space-id";
 
 /** The machine scope's word (RFC 0020 §1), as core/spaces/spaces.ts names it. */
 const MACHINE_SCOPE = "machine";
 
-export const OWNED_KINDS = ["agent", "automation", "mcp"] as const;
+export const OWNED_KINDS = ["agent", "automation", "flow", "mcp"] as const;
 export type OwnedKind = (typeof OWNED_KINDS)[number];
-/** One object a chart owns: its kind and its id (an agent id, an automation key, an MCP server's name). */
+/** One object a chart owns: its kind and its id (an agent id, an automation key, a flow id, an MCP server's name). */
 export interface Owned { kind: OwnedKind; id: string }
 /** An object a chart would own that another installed chart owns already. */
 export interface OwnerConflict extends Owned { owner: string }
@@ -30,19 +30,21 @@ export const sameNameSet = (a: string, b: string): boolean => nameSet(a) === nam
 export const ownedKey = (o: Owned) => `${o.kind}:${o.id}`;
 
 /** The objects a chart owns once installed. */
-export function ownedBy(c: Pick<Chart, "agents" | "automations" | "mcp">): Owned[] {
+export function ownedBy(c: Pick<Chart, "agents" | "automations" | "flows" | "mcp">): Owned[] {
   const out = new Map<string, Owned>();
   const add = (kind: OwnedKind, id: unknown) => { if (typeof id === "string" && id && id !== "main") out.set(`${kind}:${id}`, { kind, id }); };
   for (const a of Array.isArray(c.agents) ? c.agents : []) add("agent", a?.id);
   for (const a of Array.isArray(c.automations) ? c.automations : []) add("automation", a?.key);
+  for (const f of Array.isArray(c.flows) ? c.flows : []) add("flow", typeof f === "string" ? CHART_FLOW.exec(f)?.[1] : undefined);
   for (const [id, s] of Object.entries(mcpOf(c))) { const name = mcpName(id, s as McpServer); if (name !== ALTA_SERVER) add("mcp", name); }
   return [...out.values()];
 }
 
-/** The object a part's undo would put away (agent.create, automation.enable, mcp.add), or undefined. */
+/** The object a part's undo would put away (agent.create, automation.enable, flow.add, mcp.add), or undefined. */
 export function ownedByPart(p: Pick<ChartPart, "do" | "args">, args: Record<string, unknown> = p.args ?? {}, c?: Pick<Chart, "mcp">): Owned | undefined {
   if (p.do === "agent.create" && typeof args.agent === "string") return { kind: "agent", id: args.agent };
   if ((p.do === "automation.enable" || p.do === "automation.disable") && typeof args.key === "string") return { kind: "automation", id: args.key };
+  if (p.do === "flow.add" && typeof args.flow === "string") return { kind: "flow", id: args.flow };
   if (p.do === "mcp.add" && typeof args.server === "string") {
     const s = c ? (mcpOf(c)[args.server] as McpServer | undefined) : undefined;
     return { kind: "mcp", id: s ? mcpName(args.server, s) : args.server };
@@ -54,7 +56,7 @@ export function ownedByPart(p: Pick<ChartPart, "do" | "args">, args: Record<stri
  * The objects `c` would own that one of `others` (installed charts, never `c` itself) owns already, in the order of
  * `others`: the first chart that declares an object is its owner.
  */
-export function ownerConflicts(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): OwnerConflict[] {
+export function ownerConflicts(c: Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">[]): OwnerConflict[] {
   const mine = spaceShared(c);
   return heldBy(c, others).filter(x => !(x.kind === "mcp" && mine.has(x.id) && x.shared)).map(({ shared: _s, ...x }) => x);
 }
@@ -64,7 +66,7 @@ const spaceShared = (c: Pick<Chart, "mcp">): Set<string> =>
   new Set(Object.entries(mcpOf(c)).filter(([, s]) => (s as McpServer)?.share === "space").map(([id, s]) => mcpName(id, s as McpServer)));
 
 /** Every object of `c` one of `others` declares too, with whether that one shares it with the space (`share: "space"`). */
-function heldBy(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): (OwnerConflict & { shared: boolean })[] {
+function heldBy(c: Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">[]): (OwnerConflict & { shared: boolean })[] {
   const held = new Map<string, { owner: string; shared: boolean }>();
   for (const o of others) if (o.id !== c.id) {
     const shared = spaceShared(o);
@@ -78,7 +80,7 @@ function heldBy(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others:
  * instances of a space declare with `share: "space"` is one server of the space (RFC 0020 §9): never a conflict, kept
  * while one of them is installed.
  */
-export function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "mcp" | "space">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp" | "space">[]): Record<string, string> {
+export function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp" | "space">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp" | "space">[]): Record<string, string> {
   const keep: Record<string, string> = Object.fromEntries(heldBy(c, others).map(x => [ownedKey(x), x.owner]));
   // A server of the space `c` declares that another instance only uses (`space.uses`) stays too (RFC 0020 §9).
   for (const [id, s] of Object.entries(mcpOf(c))) {
@@ -109,7 +111,7 @@ export function usedLast(c: Pick<Chart, "id" | "space">, others: readonly Pick<C
  * The servers `c` declares with `share: "space"` that one of `others` (the instances of its space installed before it)
  * declares the same way: registered once per space, by the first; `c`'s own step only proves it is there.
  */
-export function sharedHeld(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): string[] {
+export function sharedHeld(c: Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">[]): string[] {
   const mine = spaceShared(c);
   return [...new Set(heldBy(c, others).filter(x => x.kind === "mcp" && x.shared && mine.has(x.id)).map(x => x.id))];
 }
@@ -118,10 +120,11 @@ export function sharedHeld(c: Pick<Chart, "id" | "agents" | "automations" | "mcp
 export function renameHint(x: Owned): string {
   if (x.kind === "agent") return `rename the agent: its folder agents/${x.id}/ and its "id" in "agents" (and the parts and proofs that name ${x.id})`;
   if (x.kind === "automation") return `change the automation's "key" in "automations" (and the parts and proofs that name ${x.id})`;
+  if (x.kind === "flow") return `rename the flow: its folder flows/${x.id}/, the "id" of its flow.json and its line in "flows" (and the parts and proofs that name ${x.id})`;
   return `rename the MCP server ${x.id} in "mcp" (and the tools that name it)`;
 }
 
-const WORD: Record<OwnedKind, string> = { agent: "the agent", automation: "the automation", mcp: "the MCP server" };
+const WORD: Record<OwnedKind, string> = { agent: "the agent", automation: "the automation", flow: "the flow", mcp: "the MCP server" };
 
 /** The refusal of an install whose chart would own objects another installed chart owns: one sentence per object. */
 export function conflictDetail(id: string, conflicts: readonly OwnerConflict[]): string {

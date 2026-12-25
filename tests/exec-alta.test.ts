@@ -32,7 +32,8 @@ const baseBrew = (await import("../server/exec/setup-brew.mjs" as any)).default;
 
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "keychain", "audio", "sudo"] };
 const caps = { ask: true, install: true, setup: true, forge: false, pay: false };
-const engine = createEngine({ caps, host: mac });
+const journal = join(home, "runs.jsonl");
+const engine = createEngine({ caps, host: mac, journal });
 const play = async (id: string, args: Record<string, unknown>) => {
   const p = await engine.plan(id, args);
   const r = await engine.run(p.planId, { agree: true, wait: true });
@@ -84,6 +85,9 @@ describe("the whole install, part by part, from a virgin machine", () => {
       expect(run.result.fails).toHaveLength(2);
       expect(run.result.fails[0]).toMatchObject({ kind: "FAIL", where: "R6 openclaw", text: expect.stringMatching(/failed \(FAKE_ALTA_STEP_FAIL\)/) });
       expect(run.log.some((l: any) => /^FAIL\s+R6/.test(l.msg))).toBe(true);
+      // Kept once the run is forgotten: the journal has the same lines.
+      const end = readFileSync(journal, "utf8").trim().split("\n").map(l => JSON.parse(l)).at(-1);
+      expect(end).toMatchObject({ event: "end", state: "failed", executor: "setup.alta-apply", fails: run.result.fails.map((f: any) => `${f.where}: ${f.text}`.slice(0, 300)) });
     } finally { delete process.env.FAKE_ALTA_STEP_FAIL; }
   });
 

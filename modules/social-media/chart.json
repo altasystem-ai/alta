@@ -229,8 +229,36 @@
       },
       "optional": true,
       "why": {
-        "en": "An access token of the Instagram business account, read only: the figures of the posts and the accounts watched.",
-        "fr": "Un jeton d'accès du compte professionnel Instagram, en lecture : les chiffres des posts et les comptes suivis."
+        "en": "An access token of the Instagram business account, read only: the figures of the posts.",
+        "fr": "Un jeton d'accès du compte professionnel Instagram, en lecture : les chiffres des posts."
+      },
+      "when": {
+        "value": "performance",
+        "is": [
+          true
+        ]
+      }
+    },
+    "instagram-watch": {
+      "use": "flow.secret",
+      "args": {
+        "name": "INSTAGRAM_TOKEN",
+        "label": "Instagram"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "INSTAGRAM_TOKEN"
+      },
+      "optional": true,
+      "why": {
+        "en": "An access token of the Instagram business account, read only: the public posts of the accounts watched.",
+        "fr": "Un jeton d'accès du compte professionnel Instagram, en lecture : les posts publics des comptes suivis."
+      },
+      "when": {
+        "value": "watch",
+        "is": [
+          true
+        ]
       }
     },
     "youtube-analytics": {
@@ -551,7 +579,7 @@
     "flows/post",
     "flows/performance",
     "flows/watch",
-    "flows/week"
+    "flows/social-week"
   ],
   "parts": [
     {
@@ -636,10 +664,10 @@
       }
     },
     {
-      "id": "flow-week",
+      "id": "flow-social-week",
       "do": "flow.add",
       "args": {
-        "flow": "week"
+        "flow": "social-week"
       },
       "requires": [
         "agent"
@@ -648,7 +676,7 @@
       "proof": [
         {
           "type": "flow",
-          "id": "week"
+          "id": "social-week"
         }
       ]
     }
@@ -665,7 +693,7 @@
       },
       {
         "type": "flow",
-        "id": "week"
+        "id": "social-week"
       }
     ]
   },

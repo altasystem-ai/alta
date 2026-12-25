@@ -35,7 +35,7 @@ const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/social-media");
 const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8"));
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8"));
-const FLOWS = ["post", "performance", "watch", "week"];
+const FLOWS = ["post", "performance", "watch", "social-week"];
 const MISSIONS = ["performance", "watch"];
 const TIKTOK = "com.zhiliaoapp.musically";
 
@@ -91,8 +91,8 @@ describe("the contract with the lead and with the video editor", () => {
       expect(e, name).toBeTruthy();
       for (const f of facts) expect(e.needs ?? [], `${name} ${f}`).toContain(f);
     }
-    expect(flowOf("week").on).toEqual([{ event: CONTRACT.lead.report, inputs: { week: { from: "week" } } }]);
-    expect(readFileSync(join(MODULE, "flows/week/briefs/write.md"), "utf8")).toMatch(/kind `week`[\s\S]*"name": "report\.ready"[\s\S]*"week"[\s\S]*"file"/);
+    expect(flowOf("social-week").on).toEqual([{ event: CONTRACT.lead.report, inputs: { week: { from: "week" } } }]);
+    expect(readFileSync(join(MODULE, "flows/social-week/briefs/write.md"), "utf8")).toMatch(/kind `week`[\s\S]*"name": "report\.ready"[\s\S]*"week"[\s\S]*"file"/);
   });
   it("Eden's side: post starts on video.ready with its file, its brief and aiMade; Sacha opens threads to video-editor/editor", () => {
     const post = flowOf("post");
@@ -131,8 +131,8 @@ describe("the install plan follows the missions", () => {
   it("by default every flow; a mission off installs nothing that runs; post and week always", () => {
     expect(parts({}).sort()).toEqual([...FLOWS].sort());
     expect(parts(on).sort()).toEqual([...FLOWS].sort());
-    expect(parts(off).sort()).toEqual(["post", "week"]);
-    for (const x of MISSIONS) expect(parts({ ...off, [x]: true }).sort(), x).toEqual([x, "post", "week"].sort());
+    expect(parts(off).sort()).toEqual(["post", "social-week"]);
+    for (const x of MISSIONS) expect(parts({ ...off, [x]: true }).sort(), x).toEqual([x, "post", "social-week"].sort());
   });
   it("the agent and the instance's Alta server come before the flows; the consent names the services in both languages", () => {
     const plan = installPlan(chart(), { values: on, space: "atelier" } as never).install.steps;

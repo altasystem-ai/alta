@@ -67,6 +67,7 @@ import { ensureTarget } from "../lib/target.mjs";
 import { describeHost } from "../lib/mode.mjs";
 import { answers, boundRuntime, call } from "../runtimes/index.mjs";
 import { cleanLine } from "../exec/proc.mjs";
+import { noteSignedIn } from "../system/signins.mjs";
 
 const R = await core("charts/repairs.ts");
 const C = await core("charts/chart.ts");
@@ -148,9 +149,14 @@ async function runRepair(repair) {
   const ac = new AbortController();
   try {
     const r = await ex.run(args, { signal: ac.signal, log() {}, progress() {}, keep() {}, state: undefined, env: { actor: "guard" } });
+    // What was read before it says nothing any more: the connections are read again with this round's document.
+    if (r?.ok) noteSignedIn(info.id, args);
     return r?.ok ? { ok: true } : { ok: false, error: String(r?.error ?? "failed").slice(0, 200) };
   } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 200) }; }
 }
+
+/** An incident whose repair the owner asked to try again: its attempts and the guard's stop are forgotten. */
+const afresh = ({ stop: _s, asked: _a, gaveUp: _g, ...inc }, again) => ({ ...inc, attempts: {}, again });
 
 /** The repairs of a chart that put its runtime back to a version that worked (alta-runtime §3.9). */
 const rollbacks = chart => (chart.repairs ?? []).filter(r => r.kind === "runtime.rollback").map(r => r.id);
@@ -354,6 +360,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
     ...(target ? { object: S.objectId(target, spaceOfScope(instanceScope(chart, record)), chart.id, "proof", S.proofLocalId("alive", proof.id), record?.project), target } : {}), policy,
   });
   const runs = ledgerLines(500).filter(l => l.result === "ran" || l.result === "failed").map(l => ({ at: Date.parse(l.at), chart: l.chart, repair: l.repair, kind: l.kind, ...(typeof l.space === "string" ? { space: l.space } : {}) }));
+  // The repairs the owner asked to try again (`POST /api/repairs/again`): what came before counts no more.
+  const agains = ledgerLines(500).filter(l => l.result === "again");
   const env = { home: HOME, map: readJson(MAP), bridges: null };
   const out = [];
   let pausedNow = !!grants.paused;
@@ -381,7 +389,10 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       // unverifiable reading is kept (`unreadableSince`); the document shows `Unreadable` after 24 h of it.
       if (res.status === "unverifiable") { st.proofs[key] = { ...ps, unreadableSince: Number.isFinite(ps.unreadableSince) ? ps.unreadableSince : now }; out.push({ chart: id, ...where, proof: proof.id, status: res.status }); continue; }
       const passed = res.status === "pass";
-      const before = ps.incident;
+      const mine = x => x.chart === id && (x.space ?? undefined) === (where.space ?? undefined);
+      const again = Math.max(0, ...agains.filter(l => mine(l) && (proof.repair ?? []).includes(l.repair)).map(l => Date.parse(l.at)));
+      if (again) st.incidents = st.incidents.filter(i => !(mine(i) && i.proof === proof.id && i.at <= again));
+      const before = ps.incident && again > (ps.incident.again ?? ps.incident.openedAt) ? afresh(ps.incident, again) : ps.incident;
       // `outdated` (core/steps/checks.ts): what is there works and waits for the version Alta ships. The repair brings it;
       // no incident is counted, so new versions never stop the proof's automatic repair.
       const inc = R.nextIncident(before, id, proof.id, passed, now, res.reason === "outdated");
@@ -400,7 +411,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       if (!inc.outdated && inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id, ...where }); inc.counted = true; }
       const back = (proof.repair ?? []).filter(r => rollbacks(ic.chart).includes(r));
       const idle = back.length && inc.failures > 1 && !(await rollBack(id)) ? back : [];
-      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, at), { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, idle, ...where }, now);
+      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, at), { runs: again ? runs.filter(r => !(mine(r) && (proof.repair ?? []).includes(r.repair) && r.at <= again)) : runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, idle, ...where }, now);
       /** @type {Record<string, any>} */
       const row = { chart: id, ...where, proof: proof.id, status: res.status, decision: decision.do };
       // A stop sets the object's reason until the incident closes; a run or another request clears it, a wait keeps it.

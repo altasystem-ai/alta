@@ -230,7 +230,7 @@ describe("/api/flows in demo, and without --allow-flows", () => {
     const idx = await dget("/api/flows");
     expect(idx.body.demo).toBe(true);
     expect(idx.body.can).toEqual({ write: false });
-    expect(idx.body.flows.map((f: any) => f.id)).toEqual(["course-localization", "translate-review", "seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create", "week"]);
+    expect(idx.body.flows.map((f: any) => f.id)).toEqual(["course-localization", "translate-review", "seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create", "marketing-week"]);
     expect(idx.body.flows.slice(2).filter((f: any) => f.runs.total).map((f: any) => [f.key, f.space, f.chart, f.runs.asking])).toEqual([["bakery--seo-audit", "bakery", "marketing-machine", 1], ["bakery--ads-create", "bakery", "marketing-machine", 1]]);
     expect(idx.body.flows.slice(2).every((f: any) => f.space === "bakery" && f.chart === "marketing-machine" && f.key === `bakery--${f.id}`)).toBe(true);
     // A pick of the space's run: what it offers, as the engine would read it, and an item's file.

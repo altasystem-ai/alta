@@ -38,6 +38,7 @@ export default {
       items: [{ name: a.label, what: t("the password or key, kept on this machine", "le mot de passe ou la clé, gardé sur cette machine") }],
       writes: [`${secretsPlace()} (the line ${a.name}, mode 600)`],
       reversible: true,
+      fill: ["key"],
       undo: { how: "command", command: `remove the line ${a.name} from ${secretsPlace()}`, text: t(`The line ${a.name} is removed from ${secretsPlace()}.`, `La ligne ${a.name} se retire de ${secretsPlace()}.`) },
     };
     if (probe?.set === "environment") card.blocked = t(`${a.name} is set in the environment of Alta's server, which comes first: change it there.`, `${a.name} est défini dans l'environnement du serveur d'Alta, qui passe en premier : le changer là.`);

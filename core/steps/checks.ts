@@ -86,7 +86,7 @@ export const CHECK_TYPE_IDS = [
   "agent", "chart", "need", "runtime",
   // A flow is among the flows of the machine, approved as it is now (alta-flow-0.1 §7).
   "flow",
-  // A secret a flow's service names is set on this machine, its value never read out (RFC 0070).
+  // A secret a flow's service names is set on this machine, its value never read out (RFC 0071).
   "flow-secret",
   // An MCP server is registered in the runtime, on (alta-chart-0.1 §10a; alta-runtime §4).
   "mcp",

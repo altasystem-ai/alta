@@ -5,10 +5,10 @@ import { wordsOf } from "../spaces/words";
 
 const EN = {
   "title": "Dashboards",
-  "lead": "Made by the agents of the workspace. Each one is a page its agent writes and keeps up to date.",
+  "lead": "Made by the agents and the flows of the workspace. Each one is a page written again when its figures change.",
   "reading": "Reading the dashboards…",
   "failed": "The dashboards could not be read. {error}",
-  "empty": "No dashboard yet. An agent makes one by writing two files in the folder dashboards of its working folder, or of a project: a page and its title.",
+  "empty": "No dashboard yet. An agent, or a flow of a chart, makes one by writing two files in a folder dashboards: a page and its title.",
   "filter": "Filter by place",
   "all": "All",
   "space": "Workspace",
@@ -25,10 +25,10 @@ const EN = {
 
 const FR: Record<keyof typeof EN, string> = {
   "title": "Tableaux de bord",
-  "lead": "Faits par les agents de l'espace de travail. Chacun est une page que son agent écrit et tient à jour.",
+  "lead": "Faits par les agents et les flows de l'espace de travail. Chacun est une page réécrite quand ses chiffres changent.",
   "reading": "Lecture des tableaux de bord…",
   "failed": "Les tableaux de bord n'ont pas pu être lus. {error}",
-  "empty": "Aucun tableau de bord pour l'instant. Un agent en fait un en écrivant deux fichiers dans le dossier dashboards de son dossier de travail, ou d'un projet : une page et son titre.",
+  "empty": "Aucun tableau de bord pour l'instant. Un agent, ou un flow d'une chart, en fait un en écrivant deux fichiers dans un dossier dashboards : une page et son titre.",
   "filter": "Filtrer par emplacement",
   "all": "Tous",
   "space": "Espace de travail",

@@ -11,7 +11,7 @@
 //                         core's own resolveArgs (core/runs/inputs.ts), on this host's system.
 //   run(planId, agree)    the agreement must be explicit (with the secrets typed in the card, if any); a run starts
 //                         only when no run going holds a target it needs (Locks, below); a structured journal (no argument values: an instruction to an agent may be private;
-//                         a failed run's `error`, one cleaned line);
+//                         a failed run's `error`, one cleaned line, and its `fails`, every line that failed);
 //                         cancel through an AbortSignal; live `progress` for an executor that declares it: the phase
 //                         going (an id of the card's `phases`, from the core's table) and the percentage of the whole
 //                         run, counted here from the phases' weights (core/runs/card.ts phasePercent), never going back.
@@ -516,7 +516,9 @@ export function createEngine(env) {
         // A failed run's reason (its result's `error`, scrubbed, one cleaned line of 300 characters at most): what an
         // owner reads afterwards to know why it stopped.
         const why = r.state === "failed" && typeof r.result?.error === "string" ? cleanLine(r.result.error) : null;
-        await journal({ at: r.endedAt, run: r.id, executor: r.executor, ...where, event: of ? "undo-end" : "end", state: r.state, ...(why ? { error: why } : {}) });
+        // A step of several checks says each one that failed (`fails` of its result): kept too, since the run is forgotten.
+        const fails = r.state === "failed" && Array.isArray(r.result?.fails) ? r.result.fails.slice(0, 12).map(f => cleanLine([f?.where, f?.text].filter(Boolean).join(": "))).filter(Boolean) : [];
+        await journal({ at: r.endedAt, run: r.id, executor: r.executor, ...where, event: of ? "undo-end" : "end", state: r.state, ...(why ? { error: why } : {}), ...(fails.length ? { fails } : {}) });
         // What the server does once a run ended (the machine's document computed again): it never fails the run.
         // `tag`: what the caller attached to the plan (a chart's part step), with the run's result (scrubbed) when it
         // ended well; `error`: why it failed; `job`: the job the run left going, if any.

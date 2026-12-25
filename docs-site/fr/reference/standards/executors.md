@@ -975,7 +975,7 @@ Keeps a password or a key a flow needs: typed in the card, written in the flows'
 |---|---|---|---|
 | `name` | text | `^[A-Z][A-Z0-9_]{1,63}$` | oui |
 | `label` | text | at most 60 characters | oui |
-| `key` | secret |  | oui |
+| `key` | secret |  | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Secret** page
 

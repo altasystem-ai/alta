@@ -107,4 +107,5 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0066](0066-the-ranking-of-a-search.md) | Who ranks what the memory finds: the need kind `rerank`, a provider that works `beside` another, a question drawn as a switch | `alta.chart/0.1`, `alta.system/1`, `alta.onboarding/0.3` | accepted |
 | [0067](0067-a-model-brought-by-a-line.md) | The local AI model a line of the install downloads, by the machine's memory, and a line whose download came before (`models`, `there`) | `alta.onboarding/0.3` | accepted |
 | [0068](0068-where-a-section-is-shown.md) | A section of an output shown in some renderings only (`sections.<id>.renderings`) | `alta.chart/0.1` | accepted |
-| [0070](0070-the-secrets-of-a-flow.md) | A password or key a flow needs is asked by the chart's install (`flow.secret`, `flow-secret`) | `alta.chart/0.1` | accepted |
+| [0069](0069-a-dashboard-a-flow-writes.md) | A dashboard in a chart instance's own folder, written by a script step of a flow (`c~<chart>~<name>`) | `alta.dashboard/0.1` | accepted |
+| [0071](0071-the-secrets-of-a-flow.md) | A password or key a flow needs is asked by the chart's install (`flow.secret`, `flow-secret`) | `alta.chart/0.1` | accepted |

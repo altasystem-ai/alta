@@ -435,3 +435,19 @@ test("the list of steps: a tablet paired before its program is there is shown on
   await held.locator('[data-part="held-keep"]').click();
   await expect(list.locator('[data-part="list"] > [data-step="signin-remarkable"]')).toHaveAttribute("data-state", "done", { timeout: 15_000 });
 });
+
+test("System's sources: Connect on Google asks the account's address, then connects it", async ({ page }) => {
+  test.setTimeout(90_000);
+  parts();
+  await post("/api/charts/consent", { id: "google" });
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [{ module: "google-tools", state: "running" }] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  await page.goto(`${base}/?t=${token}#system/sources`);
+  const row = page.locator('[data-part="row"][data-id="chart/google"]');
+  await row.locator('[data-part="signin-action"]').first().click({ timeout: 30_000 });
+  const drawer = page.locator(".sys-signin");
+  await drawer.getByRole("textbox").fill("new@example.com", { timeout: 30_000 });
+  await expect(drawer.locator("alta-plan-card")).toHaveAttribute("data-state", "planned", { timeout: 30_000 });
+  await drawer.locator('alta-plan-card [data-part="action"]').click();
+  await expect.poll(() => { try { return readFileSync(join(home, ".fake-google.json"), "utf8"); } catch { return ""; } }, { timeout: 30_000 }).toContain("new@example.com");
+});

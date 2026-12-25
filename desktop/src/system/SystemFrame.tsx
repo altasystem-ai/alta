@@ -17,6 +17,7 @@ import { ConnectionsPage } from "./ConnectionsPage";
 import { MachinePage } from "./MachinePage";
 import { ObjectsPage } from "./ObjectsPage";
 import { OverviewPage } from "./OverviewPage";
+import { StoppedRepairs } from "./StoppedRepairs";
 import type { SystemDoc } from "./source";
 import type { Rest } from "../setup/rest";
 
@@ -55,6 +56,7 @@ export function SystemFrame({ session, lang, setLang, route, system, source, rel
     <main className="main system" id="system" data-view={route.view}>
       <div className="page page-wide">
         {system.state === "ready" && system.demo && route.view !== "objects" && <p className="notice" role="note">{tr(lang, "system.demo")}</p>}
+        {doc && route.view !== "objects" && <StoppedRepairs doc={doc} lang={lang} token={session.token} />}
         {body}
       </div>
     </main>

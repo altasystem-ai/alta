@@ -37,7 +37,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/personalize.ts`](./charts-personalize) | 13 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056). |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan-uid.ts`](./charts-plan-uid) | 3 | The uid of an instance's generated plan sections (alta-onboarding-0.3, "A chart's install"; RFC 0020 §3): |
-| [`core/charts/plan.ts`](./charts-plan) | 30 |  |
+| [`core/charts/plan.ts`](./charts-plan) | 31 |  |
 | [`core/charts/repairs.ts`](./charts-repairs) | 43 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
 | [`core/charts/requires.ts`](./charts-requires) | 2 | The charts a chart requires (alta.chart/0.1 §7, `requires.charts`), for the values chosen: |

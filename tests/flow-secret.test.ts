@@ -1,4 +1,4 @@
-// flow.secret and the check flow-secret (RFC 0070): a password or key a flow needs, typed in the card, kept in the flows'
+// flow.secret and the check flow-secret (RFC 0071): a password or key a flow needs, typed in the card, kept in the flows'
 // secrets file and nowhere else.
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
