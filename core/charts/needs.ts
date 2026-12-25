@@ -27,7 +27,7 @@ export const NEED_FEATURES: Readonly<Record<NeedKind, readonly string[]>> = {
   transcription: [],
 };
 export const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/;
-export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "tier", "features", "prefer", "default", "reuse", "optional", "sites", "from"] as const;
+export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "tier", "features", "prefer", "default", "reuse", "optional", "apart", "sites", "from"] as const;
 /**
  * How strong a model a mind need asks for (RFC 0028, closed): the agent is given the model of that tier of the
  * provider the need is bound to (`Provider.tiers`). A mind need with neither `tier` nor `model` takes `strong`.
@@ -79,6 +79,8 @@ export interface Need {
   /** A candidate bound with no question when the owner has no default of the kind (rule 4b of `bind`, RFC 0005 §1). */
   default?: string;
   reuse?: "owner" | "ask";
+  /** Another need of the chart, of the same kind: this one never goes with the provider that one goes with (RFC 0079). */
+  apart?: string;
   optional?: boolean;
   /** A browser only: the sites where the agent must be signed in (host names, one sign-in step each). */
   sites?: string[];
@@ -736,6 +738,8 @@ function unmetReason(n: NeedOf, host: Host | undefined, localOnly: boolean): Tex
   return t(`Asks for ${what.en} this machine cannot run.`, `Demande ${what.fr} que cette machine ne peut pas faire tourner.`);
 }
 
+/** Why an optional need kept apart from another one is left out until its provider is picked. */
+const apartReason = (n: NeedOf): Text => t(`Not used until a provider other than the one of ${n.apart} is chosen.`, `Non utilisé tant qu'un autre fournisseur que celui de ${n.apart} n'est pas choisi.`);
 /** Why an optional need is left out when none of its candidates is connected: it asks for no connection by itself. */
 function notConnectedReason(n: NeedOf): Text {
   const what = NEED_WHAT[n.kind];
@@ -823,9 +827,13 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
   const all = Object.values(needsOf(chart));
   const after = followers(), last = (x: NeedOf) => after.includes(x.kind);
   const going = (): Beside => ({ ...setup.owner, ...Object.fromEntries(Object.values(out).filter(b => b.provider && b.status !== "skip" && b.status !== "unmet").reverse().map(b => [b.kind, b.provider])) });
-  for (const n of [...all.filter(x => !x.optional && !last(x)), ...all.filter(x => x.optional && !last(x)), ...all.filter(last)]) {
+  // A need kept apart from another one (`apart`, RFC 0079) comes after it: its candidates leave out the other's provider.
+  const order = [...all.filter(x => !x.optional && !last(x)), ...all.filter(x => x.optional && !last(x)), ...all.filter(last)];
+  for (const n of [...order.filter(x => x.apart === undefined), ...order.filter(x => x.apart !== undefined)]) {
     const beside = last(n) ? going() : {};
-    const here = fitting(n, machine, !!setup.localOnly, enabled, beside);
+    const far = n.apart !== undefined ? out[n.apart] : undefined;
+    const away = far?.provider && far.status !== "skip" && far.status !== "unmet" ? far.provider : undefined;
+    const here = fitting(n, machine, !!setup.localOnly, enabled, beside).filter(p => p.id !== away);
     const fit = here.filter(p => runtimeCarries(p, setup.carried));
     const no = n.kind === "mind" ? here.filter(p => !fit.includes(p)).map(p => p.id) : [];
     const ids = fit.map(p => p.id);
@@ -840,6 +848,9 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
     if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: here.length ? notCarriedReason(n) : unmetReason(n, machine, !!setup.localOnly) }; continue; }
     const picked = fit.find(p => p.id === pick);
     if (picked) { out[n.id] = decided(picked, 0); continue; }
+    // An optional need kept apart from another one is a second provider, so more data sent: it is bound only when the
+    // owner picks its provider (rule 0). With no pick it is left out, unticked, whatever is connected.
+    if (n.optional && n.apart !== undefined && fit.length) { out[n.id] = { ...base, status: "skip", rule: 2, reason: apartReason(n) }; continue; }
     // An optional need asks for no connection by itself: only a candidate already connected (or that needs none), or
     // one another need of this chart goes with (bound, or to connect), is kept; none: it is left out, unticked, and the
     // owner who ticks it picks its provider (rule 0, above), connection included.

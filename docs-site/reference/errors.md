@@ -869,6 +869,12 @@ A need asked by a value (`from`) names no choice value of the chart, has an answ
 
 **Fix:** Leave the default out: `{}` already means any provider, the owner's own choice.
 
+### `chart.need-apart` {#chart-need-apart}
+
+A need's `apart` names no other need of the chart, a need of another kind, a need itself kept apart, or an optional need while this one is not.
+
+**Fix:** Name the need this one must not share a provider with, of the same kind and always there: `"mind-second": { "optional": true, "apart": "mind" }`.
+
 ### `chart.need-default-provider` {#chart-need-default-provider}
 
 A need's `default` is not one of its candidates (a provider of its kind, inside `accept`), or comes with `model`.

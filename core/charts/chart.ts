@@ -792,6 +792,14 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (o.reuse !== undefined && o.reuse !== "owner" && o.reuse !== "ask") say("chart.need-kind", `${at}.reuse`, "owner (the default: the owner's own choice) or ask");
     if (o.optional !== undefined && typeof o.optional !== "boolean") say("chart.need-kind", `${at}.optional`, "true or false");
     if (o.reuse === "owner") warn("chart.need-default", `${at}.reuse`, "owner is the default: leave it out");
+    // A need kept apart from another one (RFC 0079): another need of this chart, of the same kind, itself kept apart from none.
+    if (o.apart !== undefined) {
+      const far = typeof o.apart === "string" ? needs[o.apart] : undefined;
+      if (typeof o.apart !== "string" || o.apart === id || !far) say("chart.need-apart", `${at}.apart`, "the id of another need of this chart");
+      else if (far.kind !== kind) say("chart.need-apart", `${at}.apart`, `${o.apart} is a ${far.kind}, this need a ${kind}: two needs kept apart have the same kind`);
+      else if (far.apart !== undefined) say("chart.need-apart", `${at}.apart`, `${o.apart} is itself kept apart from ${String(far.apart)}: name a need that is kept apart from none`);
+      else if (far.optional && !o.optional) say("chart.need-apart", `${at}.apart`, `${o.apart} is optional and this need is not: the need named is the one the chart always has`);
+    }
     if (o.optional === false) warn("chart.need-default", `${at}.optional`, "false is the default: leave it out");
     const n = needs[id];
     // A need's `default` (RFC 0005 §1): one of its candidates, bound with no question by rule 4b; never with a pin.
