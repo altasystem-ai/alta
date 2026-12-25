@@ -2558,6 +2558,7 @@ rest waits for the guard's next round:
 | the run starts | `Running` |
 | the run failed or was cancelled | `Failed` / `ApplyFailed` |
 | the run ended well and left a job going | `Running` until the job ends; a late failure: `Failed` / `JobFailed`; a job lost at a restart: `Unknown` / `JobLost` |
+| the run ended well and opened a Terminal window (a sign-in a person finishes there) | `Running` while the window's program runs; a window never closed: `Unknown` |
 | then the step's proof is read | `pass`: `Ready`; `fail`: `Failed` / `ProofFails`; `unverifiable`, or no proof: `Unknown` |
 
 Running the step again after `Failed` starts over at `Running`. There is no key for a need, a value or a sign-in step,
