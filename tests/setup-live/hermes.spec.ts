@@ -1,6 +1,7 @@
 // The setup with Hermes chosen, on a blank Mac played by the fakes: the same questions as with OpenClaw, a model of this
 // Mac greyed with its reason, no line for the team nor the voice, then an install that asks for nothing, until a
-// conversation held in the app. OpenClaw is not on that Mac. Its own server and home. ALTA_SHOTS=<dir> keeps a picture of each stop.
+// conversation held in the app. OpenClaw is not on that Mac. Hermes is only announced for now: the server
+// is run from a copy where it can be chosen. Its own server and home. ALTA_SHOTS=<dir> keeps a picture of each stop.
 import { expect, test, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -8,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sandbox, setupServerEnv } from "../../playwright.config";
 import { SERVERS } from "../e2e/fixtures";
+import { hermesOpen } from "../helpers/hermes-open";
 
 const port = SERVERS.setup.port - 4, base = `http://127.0.0.1:${port}`, token = "e2e-hermes-token";
 const SHOTS = process.env.ALTA_SHOTS, FAKES = join(process.cwd(), "tests", "fakes", "hermes");
@@ -24,7 +26,7 @@ test.beforeAll(async () => {
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
   // Memory enough for a model of this Mac: it is greyed because of Hermes, not of the machine.
   const env = { ...sandbox(home), ...setupServerEnv(home, ["codex", "claude", "openclaw"]), ALTA_OPENCLAW: file("bin/openclaw"), ALTA_HOST_MACHINE: "cpu:12,memory:64Gi,disk:500Gi,gpu:1", ALTA_TOKEN: token, ALTA_HERMES: join(FAKES, "hermes"), ALTA_HERMES_INSTALLER: join(FAKES, "install"), FAKE_HERMES_REPLY: "It answers." };
-  server = spawn("node", ["server/server.mjs", "--port", String(port), "--allow-ask", "--allow-install", "--allow-setup", "--allow-flows", "--ui", join(process.env.ALTA_E2E_SETUP_HOME!, "ui")], { env: { ...process.env, ...env }, stdio: "ignore" });
+  server = spawn("node", [join(hermesOpen(file("app")), "server/server.mjs"), "--port", String(port), "--allow-ask", "--allow-install", "--allow-setup", "--allow-flows", "--ui", join(process.env.ALTA_E2E_SETUP_HOME!, "ui")], { env: { ...process.env, ...env }, stdio: "ignore" });
   await expect.poll(() => fetch(`${base}/index.html`).then(r => r.ok, () => false), { timeout: 30_000 }).toBe(true);
 });
 test.afterAll(async () => {

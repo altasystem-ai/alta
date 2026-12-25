@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -335,7 +335,8 @@
           "hint": {
             "en": "By Nous Research. Answers in the app and on Telegram. No team of agents yet.",
             "fr": "Par Nous Research. Répond dans l'app et sur Telegram. Pas encore d'équipe d'agents."
-          }
+          },
+          "soon": true
         },
         {
           "id": "nanoclaw",

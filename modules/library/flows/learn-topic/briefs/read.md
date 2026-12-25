@@ -48,7 +48,9 @@ What only a careful reader marks: the claims that are not obvious, the numbers, 
 book contradicts common practice or another author, what is dated. Nothing from the two sections above.
 
 ## Cautions
-What the book warns against, and what a reader should not do on its word alone.
+What the book warns against, and what a reader should not do on its word alone. For each practice of the body or the
+mind the note describes: who must not do it, and the signs to stop, as the source gives them; when it gives none, write
+"the source does not say who should not do this".
 
 ## Claims
 - One line per factual claim of the note, with where it comes from: (ch. <label>) or (survey: <url>).
