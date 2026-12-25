@@ -24,7 +24,7 @@ alta install modules/marketing-machine --space <space>   # the plan first; --yes
 | `flows/ai-visibility/` | value `ai-visibility` (on): a fixed list of questions sent each week to OpenAI, Anthropic and Perplexity through their APIs (paid by use, a key each), the answers that cite the brand counted |
 | `flows/ads-review/` | value `ads-review` (off): the spend and results of each Meta campaign over seven days, read, with an opinion on each |
 | `flows/ads-create/` | value `ads-create` (off): an ad created paused in the Meta ad account; it goes online only when the owner keeps it, on an account with a spending limit |
-| `flows/week/` | always: on `chart.team-lead.report.requested`, the part of the week for the lead's report |
+| `flows/marketing-week/` | always: on `chart.team-lead.report.requested`, the part of the week for the lead's report |
 
 The social media accounts (posting, their figures, the watch of the niche) are the work of the chart
 [`social-media`](../social-media/README.md).

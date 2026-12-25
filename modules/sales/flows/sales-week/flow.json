@@ -1,7 +1,7 @@
 {
   "$comment": "The member's part of the weekly report: started by the lead's event report.requested (any lead chart that declares it as team-lead does), it writes a document of kind sales.week and says report.ready with the facts week and file (the document's id), which the agent says itself with the events tool, since a flow's emit carries no fact a step wrote.",
   "schema": "alta.flow/0.1",
-  "id": "week",
+  "id": "sales-week",
   "version": "0.1.0",
   "title": { "en": "Sales' part of the week", "fr": "La part des ventes dans la semaine" },
   "summary": {

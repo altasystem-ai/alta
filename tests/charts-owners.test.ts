@@ -66,6 +66,23 @@ describe("owners (core/charts/owners.ts)", () => {
     expect(sharedWith(b, [a])).toEqual({ "agent:morning-brief": "morning-brief", "automation:brief.daily": "morning-brief" });
     expect(conflictDetail("evening-note", ownerConflicts(b, [a]))).toMatch(/^the agent morning-brief is owned by the chart morning-brief, installed here; .*in evening-note, rename the agent: its folder agents\/morning-brief\/ and its "id" in "agents"/);
   });
+  it("a flow: two charts with a flow of the same id never meet in one place, and the refusal says what to rename", () => {
+    const one = { ...scaffold("morning-brief"), flows: ["flows/week"] }, two = { ...scaffold("evening-note"), flows: ["flows/week", "flows/evening-post"] };
+    expect(ownerConflicts(two, [one])).toEqual([{ kind: "flow", id: "week", owner: "morning-brief" }]);
+    expect(sharedWith(two, [one])).toEqual({ "flow:week": "morning-brief" });
+    expect(conflictDetail("evening-note", ownerConflicts(two, [one]))).toMatch(/^the flow week is owned by the chart morning-brief, installed here; .*rename the flow: its folder flows\/week\//);
+  });
+  it("no two charts of the catalog own the same object: they can all live in one space", () => {
+    const dir = join(ROOT, "modules"), seen: Record<string, string> = {}, twice: string[] = [];
+    for (const id of readdirSync(dir)) {
+      if (!existsSync(join(dir, id, "chart.json"))) continue;
+      for (const o of ownedBy(JSON.parse(readFileSync(join(dir, id, "chart.json"), "utf8")))) {
+        const k = `${o.kind}:${o.id}`;
+        if (seen[k]) twice.push(`${k}: ${seen[k]}, ${id}`); else seen[k] = id;
+      }
+    }
+    expect(twice).toEqual([]);
+  });
   it("the removal plan leaves out the undo of what another chart declares too", () => {
     const c = scaffold("evening-note");
     expect(installPlan(c).remove.steps.map(s => s.run?.do)).toEqual(["agent.archive"]);

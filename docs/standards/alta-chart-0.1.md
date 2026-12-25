@@ -1507,8 +1507,8 @@ Rules:
   that has its file on the machine (macOS `launchctl bootout`, Linux `systemctl --user disable --now`) and moves that
   file to the archive.
 - **One owner per object.** An installed chart **owns** the agents it declares (`agents[].id`), its automations
-  (`automations[].key`) and the MCP servers it connects (their name in the runtime; the shared Alta server is
-  nobody's) (`core/charts/owners.ts`). Two installed charts never own the same one: the install, upgrade or rollback of
+  (`automations[].key`), the flows it ships (their id, so a flow's id says its chart: `sales-week`, never `week`) and the
+  MCP servers it connects (their name in the runtime; the shared Alta server is nobody's) (`core/charts/owners.ts`). Two installed charts never own the same one: the install, upgrade or rollback of
   a chart that declares an object another installed chart owns is refused before anything is recorded (`409`, reason
   `ObjectOwned`, `owned: [{ kind, id, owner }]`), and the refusal names the owner and what to rename (for an agent,
   its folder `agents/<id>/` and its `id` in `agents`). Between two installed charts, the one installed first owns it.

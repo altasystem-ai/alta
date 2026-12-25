@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/owners.ts"><code>core/charts/owners.ts</code></a> · <code>npm run docs:gen</code></p>
 
-What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it declares, its automations (by key) and the MCP servers it connects (by their name in the runtime, the shared Alta server left out). Two installed charts never own the same object: an install that would is refused before anything is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also declares. With spaces (RFC 0020 §5) "installed" means "in the same set of runtime names" (`nameSet`). Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
+What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it declares, its automations (by key), the flows it ships (by id) and the MCP servers it connects (by their name in the runtime, the shared Alta server left out). Two installed charts never own the same object: an install that would is refused before anything is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also declares. With spaces (RFC 0020 §5) "installed" means "in the same set of runtime names" (`nameSet`). Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
@@ -17,7 +17,7 @@ What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "On
 ### `OWNED_KINDS` <Badge type="info" text="const" />
 
 ```ts
-const OWNED_KINDS = ["agent", "automation", "mcp"] as const
+const OWNED_KINDS = ["agent", "automation", "flow", "mcp"] as const
 ```
 
 ### `OwnedKind` <Badge type="info" text="type" />
@@ -28,7 +28,7 @@ type OwnedKind = (typeof OWNED_KINDS)[number];
 
 ### `Owned` <Badge type="info" text="interface" />
 
-One object a chart owns: its kind and its id (an agent id, an automation key, an MCP server's name).
+One object a chart owns: its kind and its id (an agent id, an automation key, a flow id, an MCP server's name).
 
 ```ts
 interface Owned { kind: OwnedKind; id: string }
@@ -72,12 +72,12 @@ const ownedKey = (o: Owned) => …
 The objects a chart owns once installed.
 
 ```ts
-function ownedBy(c: Pick<Chart, "agents" | "automations" | "mcp">): Owned[]
+function ownedBy(c: Pick<Chart, "agents" | "automations" | "flows" | "mcp">): Owned[]
 ```
 
 ### `ownedByPart` <Badge type="info" text="function" />
 
-The object a part's undo would put away (agent.create, automation.enable, mcp.add), or undefined.
+The object a part's undo would put away (agent.create, automation.enable, flow.add, mcp.add), or undefined.
 
 ```ts
 function ownedByPart(p: Pick<ChartPart, "do" | "args">, args: Record<string, unknown> = p.args ?? {}, c?: Pick<Chart, "mcp">): Owned | undefined
@@ -89,7 +89,7 @@ The objects `c` would own that one of `others` (installed charts, never `c` itse
 `others`: the first chart that declares an object is its owner.
 
 ```ts
-function ownerConflicts(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): OwnerConflict[]
+function ownerConflicts(c: Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">[]): OwnerConflict[]
 ```
 
 ### `sharedWith` <Badge type="info" text="function" />
@@ -99,7 +99,7 @@ instances of a space declare with `share: "space"` is one server of the space (R
 while one of them is installed.
 
 ```ts
-function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "mcp" | "space">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp" | "space">[]): Record<string, string>
+function sharedWith(c: Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp" | "space">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp" | "space">[]): Record<string, string>
 ```
 
 ### `usedLast` <Badge type="info" text="function" />
@@ -118,7 +118,7 @@ The servers `c` declares with `share: "space"` that one of `others` (the instanc
 declares the same way: registered once per space, by the first; `c`'s own step only proves it is there.
 
 ```ts
-function sharedHeld(c: Pick<Chart, "id" | "agents" | "automations" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "mcp">[]): string[]
+function sharedHeld(c: Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">[]): string[]
 ```
 
 ### `renameHint` <Badge type="info" text="function" />

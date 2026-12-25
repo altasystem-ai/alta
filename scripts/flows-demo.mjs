@@ -191,7 +191,7 @@ const RUNS = [
 
 const SPACE = "bakery";
 /** The flows of marketing-machine, in the order of its chart's `flows`. */
-const SPACE_FLOWS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create", "week"];
+const SPACE_FLOWS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create", "marketing-week"];
 const P = await core("flows/pick.ts");
 function readSpaceFlow(id) {
   const dir = join(ROOT, "modules/marketing-machine/flows", id);

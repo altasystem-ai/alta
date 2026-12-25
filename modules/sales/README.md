@@ -22,7 +22,7 @@ alta install modules/sales --space <space>   # the plan first; --yes runs it, on
 | `skills/deliverability` | the daily number, checked addresses, the domain's records, stops, the law in the EU |
 | `flows/outreach/` | always, weekdays at 08:00: the search, the sites read, the addresses checked and the follow-ups due, the emails written, the owner's pick, the sending |
 | `flows/replies/` | value `replies` (on), weekdays at 09:30 and 16:30: the replies and the delivery failures read in Gmail, read only; stops and bounces marked; the rest sorted with answers prepared |
-| `flows/week/` | always: on `chart.team-lead.report.requested`, the part of the week for the lead's report |
+| `flows/sales-week/` | always: on `chart.team-lead.report.requested`, the part of the week for the lead's report |
 
 ## Blocks
 
