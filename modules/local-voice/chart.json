@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "local-voice",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "kind": "module",
   "connects": {
     "kind": "machine"
@@ -49,8 +49,8 @@
         "id": "huggingface",
         "name": "Hugging Face",
         "purpose": {
-          "en": "Downloads the voice models once (about 4 GB); then everything runs on this Mac.",
-          "fr": "Télécharge les modèles de voix une fois (environ 4 Go) ; ensuite tout tourne sur ce Mac."
+          "en": "Downloads the voice models once (about 3.3 GB); then everything runs on this Mac.",
+          "fr": "Télécharge les modèles de voix une fois (environ 3,3 Go) ; ensuite tout tourne sur ce Mac."
         },
         "hosts": [
           "huggingface.co",
@@ -76,8 +76,8 @@
     ],
     "notes": {
       "macos": {
-        "en": "Qwen3-TTS on MLX (mlx-audio) and a LaunchAgent: Apple silicon Macs only; about 4 GB downloaded once.",
-        "fr": "Qwen3-TTS sur MLX (mlx-audio) et un LaunchAgent : Mac Apple silicon seulement ; environ 4 Go téléchargés une fois."
+        "en": "Qwen3-TTS on MLX (mlx-audio) and a LaunchAgent: Apple silicon Macs only; about 3.3 GB downloaded once.",
+        "fr": "Qwen3-TTS sur MLX (mlx-audio) et un LaunchAgent : Mac Apple silicon seulement ; environ 3,3 Go téléchargés une fois."
       }
     }
   },

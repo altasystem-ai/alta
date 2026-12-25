@@ -4,7 +4,7 @@
 # Idempotent installer of the Daemon's local voice (Apple silicon):
 #   1. the engine: mlx-audio (pinned, with its server) as a uv tool, Python 3.12
 #   2. the models, pinned to a Hugging Face commit, in ~/.local/share/alta/models/tts/ (+ SOURCE.md):
-#      base and custom (about 4 GB); design (3.1 GB) only with --with-design or later on demand
+#      base and custom (about 3.3 GB downloaded: a file they share is taken once); design (3.1 GB) only with --with-design or later on demand
 #   3. the command: ~/.local/bin/local-voice
 #   4. a first voice when there is none: the preset "ryan", in the owner's language (the owner changes it in the quest
 #      "Give me a voice")
@@ -51,6 +51,18 @@ for n in $WANT; do
   print "DOWNLOAD model $n: $repo @ ${rev[1,8]} ($(lv_field $e 4), once)"
   (( DRY )) && continue
   mkdir -p $dir
+  # The models share one large file (the speech tokenizer, 682 MB): copied from a model already here, without taking its
+  # place twice on the disk (APFS). huggingface_hub reads its SHA-256 and downloads it only when this model has another one.
+  if [[ ! -f $dir/$LV_SHARED ]]; then
+    for o in $LV_MODEL_LIST; do
+      o=$(lv_field $o 1); from=$(lv_model_dir $o)/$LV_SHARED
+      if [[ $o != $n && -f $from ]] && lv_model_ok $o; then
+        mkdir -p ${dir}/${LV_SHARED:h}
+        { cp -c $from $dir/$LV_SHARED.copy 2>/dev/null || cp $from $dir/$LV_SHARED.copy } && mv $dir/$LV_SHARED.copy $dir/$LV_SHARED && print "COPY $LV_SHARED from the model $o: downloaded once"
+        break
+      fi
+    done
+  fi
   HF_HUB_DISABLE_TELEMETRY=1 "$(lv_python)" -I -c 'import sys; from huggingface_hub import snapshot_download as s; s(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])' \
        $repo $rev $dir >/dev/null 2>&1 & pid=$!
   if lv_watch $pid $LV_MODELS $mb "the voice models" && [[ -f $dir/config.json ]]; then
