@@ -101,7 +101,7 @@ local-voice              0.1.12     module      local           modules        A
 memory-upkeep            0.1.0      module      local           modules        The background service that sorts and links what the memory holds, with a model on this machine (5.2 GB) when the memory works locally.
 rhythms                  0.1.2      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
 team-lead                0.2.0      agent       local           modules        The lead agent of a workspace: it holds the profile of the workspace with the owner, hands work to the other agents of the workspace, and writes the weekly report.
-video-editor             0.1.2      agent       local           modules        A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.
+video-editor             0.1.3      agent       local           modules        A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.
 alta-os                  0.10.2     system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the tools, the memory, the agents, the map and the modules, each a part to plan, apply and check.
 ```
 
@@ -169,14 +169,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "social-media",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "kind": "agent",
       "summary": "A social media member of a workspace: publishes the videos the owner keeps on the company's accounts, from the Android phones that hold them, reads their figures and their hooks, watches the niche each morning and asks the video editor for the ideas the owner keeps.",
       "title": "Social media",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.2"
+      "installableVersion": "0.1.3"
     },
     {
       "repo": "modules",
@@ -205,14 +205,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "video-editor",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "kind": "agent",
       "summary": "A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.",
       "title": "Video editing",
       "locality": "local",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.2"
+      "installableVersion": "0.1.3"
     }
   ]
 }

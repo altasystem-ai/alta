@@ -2,7 +2,7 @@
   "$comment": "The video editor of a space: one agent that writes cut lists and fills templates, never a line of code or a command. Every video is rendered by a fixed script of the chart with ffmpeg, reviewed by the owner (keep, or redo with a note), and only a kept video is announced to the other agents of the space.",
   "schema": "alta.chart/0.1",
   "id": "video-editor",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "kind": "agent",
   "title": {
     "en": "Video editing",
@@ -151,8 +151,8 @@
           ]
         }
       },
-      "skills": [
-        "edit-rushes",
+      "plugins": [
+        "rushes-editing",
         "motion-design"
       ],
       "threads": {
@@ -256,14 +256,8 @@
       }
     ]
   },
-  "skills": [
-    {
-      "slug": "edit-rushes",
-      "path": "skills/edit-rushes",
-      "title": {
-        "en": "Editing from the rushes: the index and the cut list",
-        "fr": "Monter à partir des rushes : l'index et la liste de montage"
-      },
+  "plugins": {
+    "rushes-editing": {
       "when": {
         "value": "edit-rushes",
         "is": [
@@ -271,13 +265,7 @@
         ]
       }
     },
-    {
-      "slug": "motion-design",
-      "path": "skills/motion-design",
-      "title": {
-        "en": "Motion design: filling a template",
-        "fr": "Motion design : remplir un modèle"
-      },
+    "motion-design": {
       "when": {
         "value": "motion-design",
         "is": [
@@ -285,7 +273,7 @@
         ]
       }
     }
-  ],
+  },
   "events": [
     {
       "name": "video.ready",

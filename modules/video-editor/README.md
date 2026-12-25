@@ -15,7 +15,7 @@ alta install modules/video-editor --space <space>   # the plan first; --yes runs
 | | |
 |---|---|
 | `agents/editor/` | Eden (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`): files of its workspace, knowledge tools, `thread.read` to read a request; no command, no web, no `channel.send` |
-| `skills/<mission>/` | how the agent does each mission's agent steps |
+| `plugins/rushes-editing/`, `plugins/motion-design/` | values `edit-rushes` and `motion-design`: how the agent does each mission's agent steps |
 | `flows/index-rushes/` | value `edit-rushes` (on): four times a day, the new video files of the rushes folder are read with ffprobe (duration, size, rotation), cut in shots (ffmpeg's scene detection), their words transcribed with their times (whisper-cli and the model of the chart `local-transcription`, on this machine), kept in the instance's folder and recorded as `rushes` documents |
 | `flows/from-rushes/` | value `edit-rushes` (on): on a thread with the task `video`, or a person's start: the agent writes a cut list, the script renders it (trims, 1080x1920 fill, burnt subtitles from the words of the kept ranges, music under the voices, loudness at -14 LUFS, H.264 and AAC), the owner keeps it or sends it back with a note (three rounds at most) |
 | `flows/motion/` | value `motion-design` (on): on a thread with the task `motion`, or a person's start: the agent fills in the words of a template of `templates/`, the script renders it with ffmpeg alone (colour cards, `drawtext`, `drawbox`, `xfade`), the owner reviews it; the video is marked as made with AI |

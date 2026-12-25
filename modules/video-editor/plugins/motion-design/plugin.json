@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "motion-design",
+  "version": "1.0.0",
+  "description": "Makes short text videos in motion design: choosing a template, filling in its words, and the review.",
+  "author": {
+    "name": "Alta System"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "motion-design": {
+          "title": {
+            "en": "Motion design: filling a template",
+            "fr": "Motion design : remplir un modèle"
+          }
+        }
+      }
+    }
+  }
+}
