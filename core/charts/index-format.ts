@@ -7,6 +7,8 @@ import { CHART_KINDS, isContentChart, RESERVED_PREFIXES, reservedPrefix } from "
 import { compare, parseVersion } from "./semver";
 import { withAsked } from "./asked";
 import { candidates, NEED_KINDS, needsOf, PROVIDER_IDS, sitesOf, type NeedKind } from "./needs";
+import { pluginAlone } from "../plugins/expand";
+import { PLUGIN_LEFT, type PluginLeft } from "../plugins/plugin";
 import { supports, type Host, type Support } from "../platform/platform";
 
 export const INDEX_SCHEMA = "alta.index/0.1";
@@ -34,6 +36,8 @@ export const ATTESTATION_TYPES = ["publish", "review", "provenance"] as const;
 
 export interface IndexNeed { id: string; kind: NeedKind; providers: string[]; local: boolean; optional?: boolean; sites?: string[] }
 export interface IndexService { id: string; name: string; hosts: string[]; phase: ("install" | "run")[]; required: boolean; account: "none" | "free" | "paid" }
+/** What Alta takes of an Agent Plugin, by the names it has there, and what it leaves out, each with its sentence. */
+export interface IndexPlugin { skills: string[]; servers: string[]; left: Pick<PluginLeft, "what" | "name" | "msg">[] }
 export interface IndexVersion {
   version: string; created: string;
   digest: string;
@@ -47,6 +51,8 @@ export interface IndexVersion {
   services: IndexService[];
   /** What it needs (a mind, a channel), each with the providers it may be bound to and whether one is local. */
   needs?: IndexNeed[];
+  /** Only on a chart that is one Agent Plugin and nothing else. */
+  plugin?: IndexPlugin;
   capabilities: string[];
   risk?: (typeof RISKS)[number];
   support: Support;
@@ -197,6 +203,12 @@ export function checkIndex(x: unknown, rules: UrlRules = {}): string[] {
           if (!isObj(n) || typeof n.id !== "string" || !oneOf(NEED_KINDS, n.kind) || !Array.isArray(n.providers) || !n.providers.every(x => oneOf(PROVIDER_IDS, x)) || typeof n.local !== "boolean") p.push(`${vat}: a need is { id, kind (${NEED_KINDS.join(", ")}), providers, local }`);
         }
       }
+      if (v.plugin !== undefined) {
+        const g = v.plugin, names = (x: unknown) => Array.isArray(x) && x.every(n => typeof n === "string" && n);
+        if (c.kind !== "skill") p.push(`${vat}: plugin: only a skill chart is an Agent Plugin`);
+        if (!isObj(g) || !names(g.skills) || !names(g.servers) || !Array.isArray(g.left) || !g.left.every(l => isObj(l) && oneOf(PLUGIN_LEFT, l.what) && typeof l.name === "string" && isText(l.msg)))
+          p.push(`${vat}: plugin is { skills, servers, left: [ { what (${PLUGIN_LEFT.join(", ")}), name, msg: en and fr } ] }`);
+      }
       if (!Array.isArray(v.capabilities) || !v.capabilities.every(x => typeof x === "string")) p.push(`${vat}: capabilities must be a list`);
       if (v.risk !== undefined && !oneOf(RISKS, v.risk)) p.push(`${vat}: risk must be low, medium or high`);
       if (!isObj(v.support) || !Array.isArray(v.support.platforms)) p.push(`${vat}: support needed (copied from the chart)`);
@@ -235,7 +247,7 @@ export function newestInstallable(c: IndexChart): IndexVersion | undefined {
   return c.versions.find(v => installable(c, v).ok);
 }
 
-export interface SearchQuery { words?: string[]; locality?: Locality; kind?: string; tier?: Tier; free?: boolean; fits?: Host }
+export interface SearchQuery { words?: string[]; locality?: Locality; kind?: string; tier?: Tier; free?: boolean; fits?: Host; /** true: the plugins only; false: the other charts only. */ plugin?: boolean }
 export interface SearchHit {
   id: string; kind: string; title: Text; summary: Text; publisher: string; tier: Tier;
   /** The newest version listed, and the newest one that is installable. */
@@ -244,6 +256,8 @@ export interface SearchHit {
   price: "free" | "paid";
   installable: Installable;
   deprecated?: boolean; replacedBy?: string;
+  /** It is an Agent Plugin (its newest version has `plugin`). */
+  plugin?: true;
 }
 
 /** The tier a chart shows: its publisher's. */
@@ -264,6 +278,7 @@ export function searchIndex(index: Index, q: SearchQuery = {}): SearchHit[] {
     if (!head) continue;
     const tier = tierOf(index, c);
     if (q.kind && c.kind !== q.kind) continue;
+    if (q.plugin !== undefined && q.plugin !== !!head.plugin) continue;
     if (q.tier && tier !== q.tier) continue;
     if (q.free && head.price !== "free") continue;
     let note: SearchHit["localityNote"];
@@ -284,6 +299,7 @@ export function searchIndex(index: Index, q: SearchQuery = {}): SearchHit[] {
       ...(head.locality ? { locality: head.locality } : {}), ...(note ? { localityNote: note } : {}),
       price: head.price, installable: installable(c, good ?? head),
       ...(c.deprecated ? { deprecated: true } : {}), ...(c.replacedBy ? { replacedBy: c.replacedBy } : {}),
+      ...(head.plugin ? { plugin: true as const } : {}),
     });
   }
   return out;
@@ -348,9 +364,10 @@ export function chartEntryOf(chart: Json, publisher: string): Omit<IndexChart, "
   };
 }
 
-/** One version of an index entry, from a chart.json and what the builder knows about it. */
+/** One version of an index entry, from a chart (its plugins expanded, core/plugins/expand.ts) and what the builder knows about it. */
 export function versionOf(chart: Json, o: { digest: string; created: string; source: IndexVersion["source"]; archive?: IndexVersion["archive"]; audit?: IndexVersion["audit"] }): IndexVersion {
   const c = chart ?? {};
+  const plugin = pluginAlone(c);
   return {
     version: c.version, created: o.created, digest: o.digest,
     ...(o.archive ? { archive: o.archive } : {}),
@@ -361,6 +378,7 @@ export function versionOf(chart: Json, o: { digest: string; created: string; sou
     localityCheck: "declared",
     services: servicesOf(c),
     ...(needsListOf(c).length ? { needs: needsListOf(c) } : {}),
+    ...(plugin ? { plugin: { skills: Object.keys(plugin.skills), servers: Object.keys(plugin.servers), left: plugin.left.map(({ what, name, msg }) => ({ what, name, msg })) } } : {}),
     capabilities: Array.isArray(c.capabilities) ? c.capabilities.filter((x: unknown) => typeof x === "string") : [],
     support: c.support,
     ...(c.resources !== undefined ? { resources: c.resources } : {}),

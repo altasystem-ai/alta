@@ -136,7 +136,7 @@ function versionsOf(repo, id, chart, taken) {
     const can = taken ? { ok: false, why: TAKEN } : IX.installable(chart, v);
     return {
       version: v.version, created: v.created, ...(v.locality ? { locality: v.locality } : {}), ...(v.localityRange ? { localityRange: v.localityRange } : {}),
-      localityCheck: v.localityCheck, services: [...(v.services ?? []), ...needCandidateServices(v.needs)], ...(v.needs ? { needs: v.needs } : {}), capabilities: v.capabilities, ...(v.risk ? { risk: v.risk } : {}), audit: v.audit,
+      localityCheck: v.localityCheck, services: [...(v.services ?? []), ...needCandidateServices(v.needs)], ...(v.needs ? { needs: v.needs } : {}), ...(v.plugin ? { plugin: v.plugin } : {}), capabilities: v.capabilities, ...(v.risk ? { risk: v.risk } : {}), audit: v.audit,
       ...(v.changes ? { changes: v.changes } : {}), ...(v.withdrawn ? { withdrawn: v.withdrawn } : {}),
       installable: can.ok, ...(can.ok ? (can.note ? { note: can.note } : {}) : { why: can.why }),
       pulled: pulled === v.version, installed: installed === v.version,
@@ -144,7 +144,7 @@ function versionsOf(repo, id, chart, taken) {
   });
 }
 
-/** Parses the query of GET /api/market: words, locality, kind, tier, free, fits. */
+/** Parses the query of GET /api/market: words, locality, kind, tier, plugin (1: the plugins, 0: the other charts), free, fits. */
 export function queryOf(params, host) {
   const q = {};
   const words = String(params.get("words") ?? "").trim();
@@ -155,6 +155,8 @@ export function queryOf(params, host) {
   if (kind) q.kind = kind;
   const tier = params.get("tier");
   if (tier) { if (!IX.TIERS.includes(tier)) throw err(400, `tier: one of ${IX.TIERS.join(", ")}`); q.tier = tier; }
+  const plugin = params.get("plugin");
+  if (plugin) { if (plugin !== "1" && plugin !== "0") throw err(400, "plugin: 1 or 0"); q.plugin = plugin === "1"; }
   if (params.get("free") === "1" || params.get("free") === "true") q.free = true;
   if (params.get("fits") === "1" || params.get("fits") === "true") q.fits = host;
   return q;

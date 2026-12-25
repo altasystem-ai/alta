@@ -1240,6 +1240,11 @@
   "summary": "`risk` is not low, medium or high."
  },
  {
+  "id": "index.plugin",
+  "space": "protocol",
+  "summary": "`plugin` is not `{ skills, servers, left: [{ what, name, msg }] }`, or is on a chart that is not a skill chart."
+ },
+ {
   "id": "index.audit",
   "space": "protocol",
   "summary": "A version's `audit.status` is outside its closed list, or `audit.at` is not an ISO date."

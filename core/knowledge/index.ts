@@ -25,7 +25,7 @@ export interface IndexedRow extends IndexRow { status: DocumentStatus }
 export const documentPath = (id: string) => `documents/${id.slice(2, 6)}/${id}.md`;
 
 /** The first characters of a text, on one line. */
-export const excerptOf = (body: string) => { const s = body.replace(/\s+/g, " ").trim(); return [...s].length > EXCERPT_CHARS ? `${[...s].slice(0, EXCERPT_CHARS - 1).join("")}…` : s; };
+export const excerptOf = (body: string) => { const s = body.replace(/^#{1,6}[ \t]+/gm, "").replace(/\s+/g, " ").trim(); return [...s].length > EXCERPT_CHARS ? `${[...s].slice(0, EXCERPT_CHARS - 1).join("")}…` : s; };
 
 /** The row of one document. `bytes`: given for a file of the owner (the file's size), else the text's. */
 export function indexRow(h: DocumentHeader, body: string, bytes?: number): IndexRow {

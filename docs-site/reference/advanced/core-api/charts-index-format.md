@@ -124,6 +124,14 @@ interface IndexNeed { id: string; kind: NeedKind; providers: string[]; local: bo
 interface IndexService { id: string; name: string; hosts: string[]; phase: ("install" | "run")[]; required: boolean; account: "none" | "free" | "paid" }
 ```
 
+### `IndexPlugin` <Badge type="info" text="interface" />
+
+What Alta takes of an Agent Plugin, by the names it has there, and what it leaves out, each with its sentence.
+
+```ts
+interface IndexPlugin { skills: string[]; servers: string[]; left: Pick<PluginLeft, "what" | "name" | "msg">[] }
+```
+
 ### `IndexVersion` <Badge type="info" text="interface" />
 
 ```ts
@@ -140,6 +148,8 @@ interface IndexVersion {
   services: IndexService[];
   /** What it needs (a mind, a channel), each with the providers it may be bound to and whether one is local. */
   needs?: IndexNeed[];
+  /** Only on a chart that is one Agent Plugin and nothing else. */
+  plugin?: IndexPlugin;
   capabilities: string[];
   risk?: (typeof RISKS)[number];
   support: Support;
@@ -227,7 +237,7 @@ function newestInstallable(c: IndexChart): IndexVersion | undefined
 ### `SearchQuery` <Badge type="info" text="interface" />
 
 ```ts
-interface SearchQuery { words?: string[]; locality?: Locality; kind?: string; tier?: Tier; free?: boolean; fits?: Host }
+interface SearchQuery { words?: string[]; locality?: Locality; kind?: string; tier?: Tier; free?: boolean; fits?: Host; /** true: the plugins only; false: the other charts only. */ plugin?: boolean }
 ```
 
 ### `SearchHit` <Badge type="info" text="interface" />
@@ -241,6 +251,8 @@ interface SearchHit {
   price: "free" | "paid";
   installable: Installable;
   deprecated?: boolean; replacedBy?: string;
+  /** It is an Agent Plugin (its newest version has `plugin`). */
+  plugin?: true;
 }
 ```
 
@@ -295,7 +307,7 @@ function chartEntryOf(chart: Json, publisher: string): Omit<IndexChart, "version
 
 ### `versionOf` <Badge type="info" text="function" />
 
-One version of an index entry, from a chart.json and what the builder knows about it.
+One version of an index entry, from a chart (its plugins expanded, core/plugins/expand.ts) and what the builder knows about it.
 
 ```ts
 function versionOf(chart: Json, o: { digest: string; created: string; source: IndexVersion["source"]; archive?: IndexVersion["archive"]; audit?: IndexVersion["audit"] }): IndexVersion

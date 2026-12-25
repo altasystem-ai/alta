@@ -10,6 +10,8 @@ By the end of this page, an agent chart declares an MCP server, its agent may ca
 
 An agent uses the tools of an MCP server like any other tool: `mcp.<server>.<tool>` in its `permissions.tools`. A server declared in `mcp` is installed the way every part is: a plan card, the owner's agreement, a proof. Removing the chart takes it away. Nothing is registered by hand.
 
+The server already comes in an Agent Plugin, a folder with a `plugin.json`? [Put the plugin in the chart](/marketplace/install-a-plugin#chart) instead: its servers and its skills come together.
+
 <Prereqs time="15 minutes">
 
 - The [Quickstart](/start/quickstart): `alta chart new`, `alta lint` and `alta template`.
@@ -42,7 +44,7 @@ Add `mcp` to `chart.json`, one entry per server:
 
 | `from` | What the runtime does |
 |---|---|
-| `{ "npm": "<package>", "version": "1.2.3" }` | starts `npx -y <package>@1.2.3` on the machine |
+| `{ "npm": "<package>", "version": "1.2.3" }` | starts `npx -y --prefer-offline <package>@1.2.3` on the machine; the install downloads the package, so the server starts with no network |
 | `{ "pypi": "<project>", "version": "1.2.3" }` | starts `uvx <project>==1.2.3` on the machine |
 | `{ "url": "https://…" }` | connects to that online server (`"transport": "sse"` for an older one) |
 
