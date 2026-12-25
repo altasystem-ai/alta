@@ -265,17 +265,17 @@ export function extractionProblems(x) {
 
 export const CLAIM_KINDS = ["decision", "commitment", "preference", "belief", "fact", "event", "idea"];
 export const SPEAKERS = ["owner", "person", "assistant", "unknown"];
-/** The kinds that are the owner's only in the owner's own words. */
-const OWN_ONLY = new Set(["decision", "commitment", "preference"]);
 export const BRIEF_VERSION = "extract/2";
 
 /**
  * The turns of a source's text: `[{ speaker: "owner" | "assistant" | "unknown", voice?, at, words }]`. A conversation
  * (lines that start with **Me:** or **<assistant>:**) has the owner's turns and the assistant's; a transcript (lines
- * that start with [mm:ss]) has voices, each unknown unless `ownerVoice` names it (a transcript with one unnamed voice:
- * the voice ""); any other text is one turn the owner wrote.
+ * that start with [mm:ss]) has voices, each unknown unless `ownerVoice` (one voice or a list) names it (a transcript with one unnamed voice:
+ * the voice ""); any other text is one turn, the owner's only when `author` is "owner" (a note the memory was told the
+ * owner wrote, a photo of a handwritten page): a text nobody vouched for may have been written by an AI.
  */
-export function turnsOf(text, ownerVoice) {
+export function turnsOf(text, { ownerVoice, author } = {}) {
+  const owners = (Array.isArray(ownerVoice) ? ownerVoice : [ownerVoice]).filter(v => typeof v === "string");
   const body = String(text).replace(/^---\n[\s\S]*?\n---\n/, "");
   const lines = body.split("\n");
   if (lines.some(l => /^\*\*Me:\*\* /.test(l))) {
@@ -292,7 +292,7 @@ export function turnsOf(text, ownerVoice) {
     const turns = [];
     for (const l of lines) {
       const m = /^\[(\d{2,}:\d{2}(?::\d{2})?)\] (?:([^:\n]{1,40}): )?(.*)$/.exec(l);
-      if (m) { const voice = (m[2] ?? "").trim(); turns.push({ speaker: ownerVoice !== undefined && voice === ownerVoice ? "owner" : "unknown", voice, at: m[1], raw: [m[3]] }); }
+      if (m) { const voice = (m[2] ?? "").trim(); turns.push({ speaker: owners.includes(voice) ? "owner" : "unknown", voice, at: m[1], raw: [m[3]] }); }
       else if (turns.length) turns.at(-1).raw.push(l);
     }
     // Words said across two lines of the same voice are one passage: a quote may run over them.
@@ -300,7 +300,7 @@ export function turnsOf(text, ownerVoice) {
     for (const t of turns) { const last = joined.at(-1); if (last && last.voice === t.voice) last.raw.push(...t.raw); else joined.push({ ...t, raw: [...t.raw] }); }
     return joined.map(({ raw, ...t }) => ({ ...t, words: norm(raw.join(" ")) }));
   }
-  return [{ speaker: "owner", at: "1", words: norm(body) }];
+  return [{ speaker: author === "owner" ? "owner" : "unknown", at: "1", words: norm(body) }];
 }
 
 /** The turn that holds a quote, word for word (an ellipsis may join two passages of the same turn), among the turns of these speakers. */
@@ -326,21 +326,24 @@ export function claimProblems(c, i) {
 /**
  * The claims of a reading, as they may be kept (rules 1 to 4 of the origin of a fact): a claim is `stated` only when
  * its quote is in a turn of its speaker; a quote found nowhere, or only in another speaker's turn, makes it an
- * interpretation of the reader (`speaker: assistant`); in a recording the owner is a voice only when the memory was
- * told which; a decision, a commitment or a preference is the owner's only as owner + stated; an agreement
- * (`accepts`) is kept only with the owner's own words. `reader` is who read: `{ model, brief }`.
+ * interpretation of the reader; in a recording the owner is a voice only when the memory was told which; what is
+ * interpreted is always the reader's (`speaker: assistant`), whoever it is about, so a decision, a commitment or a
+ * preference is the owner's only as owner + stated; an agreement (`accepts`) is kept only with the owner's own words.
+ * `reader` is who read: `{ model, brief }`.
  */
 export function keptClaims(source, turns, claims, reader) {
   const out = [], seen = new Set();
   for (const c of claims) {
     let speaker = c.speaker, basis = c.basis, quote = line(c.quote, 400), at = line(c.at, 20);
-    const classes = speaker === "owner" ? ["owner"] : speaker === "assistant" ? ["assistant"] : ["unknown"];
-    let turn = quote ? turnOfQuote(turns, quote, classes) : undefined;
-    // In a recording nobody told the owner's voice of, what was read as the owner's is a voice not known.
-    if (!turn && speaker === "owner" && quote) { turn = turnOfQuote(turns, quote, ["unknown"]); if (turn) speaker = "unknown"; }
-    if (basis === "stated" && !turn) { basis = "interpreted"; speaker = "assistant"; }
+    // Whose turn holds the quote decides who says it, not the reader: in a recording nobody told the owner's voice
+    // of, what was read as the owner's is a voice not known; a voice the memory knows as the owner's is the owner.
+    const turn = quote ? turnOfQuote(turns, quote, speaker === "assistant" ? ["assistant"] : ["owner", "unknown"]) : undefined;
+    if (turn?.speaker === "owner") speaker = "owner";
+    else if (turn && speaker === "owner") speaker = "unknown";
+    if (basis === "stated" && !turn) basis = "interpreted";
     if (turn) at = turn.at;
-    if (OWN_ONLY.has(c.kind) && !(speaker === "owner" && basis === "stated")) basis = "interpreted";
+    // What a reader understood is the reader's: nobody said it in these words.
+    if (basis === "interpreted") speaker = "assistant";
     const agreed = c.accepts?.quote ? turnOfQuote(turns, c.accepts.quote, ["owner"]) : undefined;
     const id = sha(`${source}\n${speaker}\n${norm(quote || c.text)}`).slice(0, 16);
     if (seen.has(id)) continue;
@@ -406,10 +409,12 @@ export function synthesisProblems(x) {
 const WORDS = {
   en: { today: "Today", evolution: "How it changed", path: "The path", links: "Linked", sources: "Sources", changed: "What changes", undated: "date of the file, not of what is said", index: "Memory", once: "Mentioned once", timeline: "Timeline", log: "Log",
     idea: "Ideas", project: "Projects", person: "People", experience: "Experiences", book: "Books", waits: "A question about this name waits for an answer; its page is not written yet.",
-    first: "First mention", last: "Last mention", moment: "moment", moments: "moments", added: "sources read", pages: "pages" },
+    first: "First mention", last: "Last mention", moment: "moment", moments: "moments", added: "sources read", pages: "pages",
+    byAgent: "Written by an AI from the path below. Only the quotes of the path are words that were said.", owner: "the owner's words", unknown: "a voice or a text whose author is not known" },
   fr: { today: "Aujourd'hui", evolution: "Comment cela a évolué", path: "Cheminement", links: "Liens", sources: "Sources", changed: "Ce qui change", undated: "date du fichier, pas de ce qui est dit", index: "Mémoire", once: "Mentionné une fois", timeline: "Chronologie", log: "Journal",
     idea: "Idées", project: "Projets", person: "Personnes", experience: "Expériences", book: "Livres", waits: "Une question sur ce nom attend une réponse ; sa page n'est pas encore écrite.",
-    first: "Première mention", last: "Dernière mention", moment: "moment", moments: "moments", added: "sources lues", pages: "pages" },
+    first: "Première mention", last: "Dernière mention", moment: "moment", moments: "moments", added: "sources lues", pages: "pages",
+    byAgent: "Écrit par une IA à partir du cheminement ci-dessous. Seules les citations du cheminement sont des paroles dites.", owner: "paroles du propriétaire", unknown: "une voix ou un texte dont l'auteur n'est pas connu" },
 };
 const SOURCE_WORDS = { en: { chatgpt: "ChatGPT conversation", claude: "Claude conversation", audio: "Audio note", video: "Video", photo: "Photo of a note", note: "Note" },
   fr: { chatgpt: "Conversation ChatGPT", claude: "Conversation Claude", audio: "Note audio", video: "Vidéo", photo: "Photo de note", note: "Note" } };
@@ -453,14 +458,14 @@ export function writeWiki(home, lang) {
     const parts = [`# ${inert(e.title)}`, ""];
     if (e.about) parts.push(inert(e.about), "");
     if (syn) {
-      parts.push(`## ${w.today}`, "", inert(syn.today.trim()), "");
+      parts.push(`## ${w.today}`, "", `*${w.byAgent}*`, "", inert(syn.today.trim()), "");
       if (syn.evolution?.trim()) parts.push(`## ${w.evolution}`, "", inert(syn.evolution.trim()), "");
     }
     parts.push(`## ${w.path}`, "");
     for (const m of list) {
       const s = records.get(m.source);
       parts.push(`### ${m.date}${m.dated === "file" ? ` (${w.undated})` : ""}`, "", inert(m.said.trim()), "");
-      if (m.quote) parts.push(`> ${inert(m.quote.trim().replace(/\n+/g, " "))}`, "");
+      if (m.quote) parts.push(`> ${inert(m.quote.trim().replace(/\n+/g, " "))}`, ">", `> *(${m.speaker === "owner" ? w.owner : w.unknown})*`, "");
       if (syn?.changes?.[m.source]) parts.push(`**${w.changed}.** ${inert(syn.changes[m.source].trim())}`, "");
       if (s) parts.push(sourceLink(path, s), "");
     }

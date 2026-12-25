@@ -113,6 +113,8 @@ function keepFile(path, kind, beside) {
     record.text = `${dir}/${id}.md`;
     record.chars = body.length;
     record.state = "texted";
+    // A note is the owner's words only when the import was told so: a folder may hold texts an AI wrote.
+    if (input.inputs?.notes === "owner") record.author = "owner";
     writeText(join(home, record.text), markdown({ title, type: "source", source: kind, date: created, id }, body));
   } else {
     record.file = `${dir}/${id}.${ext}`;
