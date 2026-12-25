@@ -17,10 +17,10 @@ const NOTICE = { en: "A notice of this step, read before it runs.", fr: "Un avis
 const sep = { ...agent, hint: NOTICE };
 const key = (c: any) => JSON.stringify(Object.keys(c).sort().reduce((o: any, k) => ({ ...o, [k]: c[k] }), {}));
 
-/** A stand-in for the machine's server: the quest holds only the agent's step; its check passes or not. */
-function server(passes: boolean) {
+/** A stand-in for the machine's server: the quest holds only one step (the agent's); its check passes or not. */
+function server(passes: boolean, step = sep) {
   const uid = "core.atelier-nord.hello.install";
-  const game = { game: { branches: [{ quests: [{ uid, steps: [sep] }] }] }, checks: { [key(sep.check)]: { status: passes ? "pass" : "fail" } } };
+  const game = { game: { branches: [{ quests: [{ uid, steps: [step] }] }] }, checks: { [key(step.check)]: { status: passes ? "pass" : "fail" } } };
   const s = {
     base: "http://stand-in",
     get: async (p: string) => (p.startsWith("/api/game") ? { status: 200, body: game } : { status: 200, body: { state: "ok" } }),
@@ -41,5 +41,23 @@ describe("alta install --yes prints a step's notice", () => {
     const code = await drive(s as never, uid, { out: x => { out += x + "\n"; }, err: x => { out += x + "\n"; }, cwd: ROOT }, 5000);
     expect(code).toBe(0);
     expect(out).toContain(passes ? `${sep.id}: already there\n      ${NOTICE.en}` : `${sep.id}: Create the agent atelier-nord--hello\n      ${NOTICE.en}`);
+  }, 20000);
+});
+
+describe("alta install --yes goes on without an optional sign-in", () => {
+  it("the key of sales' mailbox: left out and said, nothing planned, the install ends well", async () => {
+    const sales = JSON.parse(readFileSync(join(ROOT, "modules/sales/chart.json"), "utf8"));
+    const signin = (installPlan(sales, { runtime: "openclaw", space: "atelier-nord" }).install.steps as any[]).find(x => x.id === "signin-mailbox");
+    expect(signin).toMatchObject({ optional: true, run: { do: "flow.secret" } });
+    const { s, uid } = server(false, signin);
+    const posted: string[] = [];
+    let out = "", err = "";
+    const code = await drive({ ...s, post: async (p: string) => { posted.push(p); return s.post(p); } } as never, uid, { out: x => { out += x + "\n"; }, err: x => { err += x + "\n"; }, cwd: ROOT }, 5000);
+    expect(code, err).toBe(0);
+    expect(posted).toEqual([]);
+    expect(out).toContain("signin-mailbox: left out, it is optional; the app offers it");
+    // Its proof is said left out too, and is not something still to do.
+    expect(out).toContain("  left out ");
+    expect(out).not.toContain("some proofs do not hold yet");
   }, 20000);
 });

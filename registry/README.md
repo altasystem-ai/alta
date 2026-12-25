@@ -17,14 +17,8 @@ alta pull note-keeper       # download one chart and check its digests against t
 alta install note-keeper    # print the install plan; add --yes to run it (needs Alta OS running)
 ```
 
-`alta repo update` refuses an index whose signature is missing or does not hold, and keeps the one fetched before.
-Only when `alta repo list` no longer shows `alta`, add it again with the key
-([MODERATION.md](MODERATION.md#the-index-key)):
-
-```sh
-curl -fsSLO https://raw.githubusercontent.com/altasystem-ai/registry/main/index-key.pub
-alta repo add alta https://registry.altasystem.ai/index.json --key index-key.pub
-```
+`index-key.pub` is the public key of this repository's index ([MODERATION.md](MODERATION.md#the-index-key)); `alta`
+carries it. `alta repo update` refuses an index whose signature is missing or does not hold, and keeps the one fetched before.
 
 Nothing talks to this repository unless you type `alta repo update` or `alta pull`. No install count, no telemetry.
 

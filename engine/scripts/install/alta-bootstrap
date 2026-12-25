@@ -197,7 +197,8 @@ ALTA_BOOTSTRAP_TZ (stand-ins for id -F, the macOS locale and /etc/localtime), AL
 /usr/sbin/lsof), ALTA_BOOTSTRAP_PG_WAIT / ALTA_BOOTSTRAP_PG_POLL (seconds, default 60 / 1: wait for Postgres after
 brew services start or stop), ALTA_OLLAMA_URL / ALTA_OLLAMA_WAIT / ALTA_OLLAMA_POLL / ALTA_OLLAMA_RETRIES /
 ALTA_OLLAMA_RETRY_SLEEP (S3 embeddings: the server probed, default http://127.0.0.1:11434, 90 s, 1 s, 3 attempts, 5 s
-doubled; lib/alta_ollama.py), ALTA_BOOTSTRAP_WB_WAIT (seconds, default 60: Workboard methods after the plugin enable). Add-on supabase only: ALTA_BOOTSTRAP_DOCKER (binary, default docker), ALTA_BOOTSTRAP_DOCKER_APP
+doubled; lib/alta_ollama.py), ALTA_RETRY_PAUSES (seconds, default 5,20,45: the pauses before an install that failed to download is tried again),
+ALTA_GBRAIN_WAIT (seconds, default 60: the first answer of the memory's server), ALTA_BOOTSTRAP_WB_WAIT (seconds, default 60: Workboard methods after the plugin enable). Add-on supabase only: ALTA_BOOTSTRAP_DOCKER (binary, default docker), ALTA_BOOTSTRAP_DOCKER_APP
 (default /Applications/Docker.app), ALTA_BOOTSTRAP_OPEN (default /usr/bin/open), ALTA_BOOTSTRAP_DOCKER_WAIT /
 ALTA_BOOTSTRAP_DOCKER_POLL (seconds, default 600 / 5), ALTA_BOOTSTRAP_SUPABASE_REPO (git URL of the Supabase release,
 default https://github.com/supabase/supabase).
@@ -3870,7 +3871,8 @@ def s3_postgres_own(opts, port):
             if not os.access(brew, os.X_OK):
                 return blocked("need", f"Homebrew not found (install.sh installs it first): cannot install "
                                f"{' '.join(missing)}, then re-run", answer="re-run once brew works")
-            rc, out, err = run([brew, "install", "--quiet"] + missing, env=brew_env(), timeout=1800)
+            rc, out, err = P.tried_again(lambda: run([brew, "install", "--quiet"] + missing, env=brew_env(), timeout=1800),
+                                         lambda r: r[0] in (0, 124, 127), lambda text: print(f"  {text}", flush=True))
             if rc != 0 or [f for f in (pgf, "pgvector") if not formula_installed(f)]:
                 tail = ((err or out).strip().splitlines() or [""])[-1]
                 return blocked("need", f"brew install {' '.join(missing)} failed (exit {rc}: {tail[:200]}), then re-run",
@@ -4085,11 +4087,11 @@ def s3_brain(opts, ctx):
     prog = gbrain_prog()
     if not prog:
         return "ok"   # S2 / the serve step report the missing or broken template
-    if not os.access(prog, os.X_OK):
-        R.line("WARN", w, f"gbrain not installed at {short(prog)} (install.sh step 6): the brain and the shared serve "
-               "wait for it")
+    if not os.access(prog, os.X_OK):   # a memory without its program is no memory: never "ok"
+        R.line("FAIL" if apply else "DIFF", w, f"gbrain is not installed at {short(prog)} (R1 installs it): the brain and "
+               "the shared serve wait for it")
         S3["brain"] = "nogbrain"
-        return "ok"
+        return "fail" if apply else "diff"
     if not brain_configured(prog):
         R.line("DIFF", w, f"create the brain: gbrain init --non-interactive, GBRAIN_DATABASE_URL={pg_shown()} by "
                "environment")
@@ -4152,8 +4154,7 @@ def s3_gbrain_serve(opts, ctx):
         R.line("FAIL", w, f"{GBRAIN_MCP}.plist: " + "; ".join(problems))
         return "fail"
     if S3.get("brain") == "nogbrain":
-        R.line("WARN", w, "gbrain not installed: the shared serve waits for it")
-        return "ok"
+        return "diff"   # plan, check: the brain step says it
     dst = os.path.join(LA_DIR, GBRAIN_MCP + ".plist")
     status = "ok"
     if os.path.exists(dst):
@@ -4562,8 +4563,8 @@ def upkeep_gate(w, opts):
     if not prog:
         return None, "ok"   # S2 reports the missing or broken template
     if not os.access(prog, os.X_OK):
-        R.line("WARN", w, "gbrain not installed: the memory's upkeep waits for it")   # as S3 says it, never a stop
-        return None, "ok"
+        R.line("FAIL" if apply else "DIFF", w, "gbrain is not installed: the memory's upkeep works on it (part memory)")
+        return None, "fail" if apply else "diff"
     if not brain_configured(prog):
         R.line("FAIL" if apply else "DIFF", w, "no brain yet: it comes with the part memory")
         return None, "fail" if apply else "diff"
@@ -6546,7 +6547,7 @@ def selftest(section=None):
            "BOOTSTRAP_FAKE_STATE": state, "ALTA_BOOTSTRAP_GLAB": os.path.join(bindir, "glab"),
            "ALTA_BOOTSTRAP_OPENCLAW": os.path.join(bindir, "openclaw"), "ALTA_BOOTSTRAP_GIT_BASE": "file://" + gitbase,
            "ALTA_BOOTSTRAP_LAUNCHCTL": os.path.join(bindir, "launchctl"), "ALTA_PLATFORM_OS": "macos",
-           "ALTA_BOOTSTRAP_OLLAMA": os.path.join(bindir, "ollama"), "ALTA_OLLAMA_WAIT": "2",
+           "ALTA_BOOTSTRAP_OLLAMA": os.path.join(bindir, "ollama"), "ALTA_RETRY_PAUSES": "", "ALTA_OLLAMA_WAIT": "2",
            "ALTA_OLLAMA_POLL": "0.1", "ALTA_OLLAMA_RETRY_SLEEP": "0.1", "ALTA_PULL_POLL": "0.05",
            "ALTA_BOOTSTRAP_DOCKER": os.path.join(bindir, "docker"), "ALTA_BOOTSTRAP_DOCKER_APP": os.path.join(tmp, "no-Docker.app"),
            "ALTA_BOOTSTRAP_SUPABASE_REPO": "file://" + sbrepo,
@@ -6773,6 +6774,17 @@ def selftest(section=None):
           re.search(r"^  OK    S3 embeddings +local Ollama: ai\.altasystem\.ollama loaded.*\(kept\)$", out, re.M)
           and not any(c["argv"][:2] in (["config", "set"], ["migrate", "embeddings"]) for c in gb_calls(h)[n_gb:])
           and not any(c[:1] == ["pull"] for c in oll(s)["calls"][n_ol:]), out[-500:])
+        # A fresh VM (2026-12-25) said "ok" with no gbrain at all: its download had been cut
+        h, s = s3_home("no-gbrain")
+        os.unlink(os.path.join(h, ".bun", "bin", "gbrain"))
+        rc, out = s3_run("apply", h, s)
+        t("no gbrain: the part memory fails and says it, no Ollama, no upkeep after it",
+          rc != 0 and re.search(r"^  FAIL  S3 brain +gbrain is not installed", out, re.M) and "== step S6" not in out
+          and not oll(s)["models"], out[-700:])
+        rc, out = s3_run("check", h, s)
+        t("no gbrain: check says a difference for the memory and for its upkeep",
+          rc != 0 and re.search(r"^  DIFF  S3 brain +gbrain is not installed", out, re.M)
+          and re.search(r"^  DIFF  S6 memory model +gbrain is not installed", out, re.M), out[-900:])
         # One Ollama per Mac (two fresh-VM runs: the mind step had started Homebrew's job, the memory step loaded the Alta
         # job next to it, and the first pull failed): Homebrew's job is retired and archived, the pull waits and retries.
         if P.NAME == "macos":
@@ -8264,6 +8276,7 @@ def selftest(section=None):
     _selftest_lap(clock, '6')
     # 6. Telegram skipped: topic steps SKIP, not FAIL; no token, no API call
     home2, gitbase2, state2 = os.path.join(tmp, "home2"), os.path.join(tmp, "git2"), os.path.join(tmp, "state2.json")
+    fake_gbrain(home2)
     for d in (os.path.join(home2, ".local", "bin"), gitbase2):
         os.makedirs(d)
     shutil.copy(os.path.join(home, ".gitconfig"), os.path.join(home2, ".gitconfig"))

@@ -82,7 +82,7 @@ version of OpenClaw whose Gateway stops as soon as it starts, then touches nothi
 to the version before by itself, and the agent has to answer. About an hour at most; the log is `broken-update.log`,
 next to the run's, and ends on a `RESULT:` line.
 
-## Six breakdowns repaired alone
+## Seven breakdowns repaired alone
 
 `zsh scripts/vm-test/breakdowns.sh <vm> [name…]`, on the same kind of VM: each breakdown is caused, then nothing is
 touched. The guard reads its proofs every 5 minutes and acts at the second failure, so each takes 10 to 20 minutes;
@@ -97,6 +97,10 @@ and the agent must answer. The log is `breakdowns.log`: a line `PASS` or `FAIL` 
 | `postgres` | Alta's own Postgres taken out of launchd | `need-postgres-own-restart` |
 | `disk` | 3 GB of old cache, and the limit put 1 GB above what is free (put back after) | `clean-disk` |
 | `download` | the embeddings model removed, then the guard and its download killed in the middle | `need-ollama-pull`, started again |
+| `network` | 20 minutes without Internet (the firewall of the VM, which puts it back by itself) | nothing, or `need-<channel>-reconnect` for a channel that gave up: all that was healthy is healthy again within 25 minutes of its return |
+
+`network` tries a channel only when one is connected in the VM (`npm run test:accounts` has the Telegram bot of the tests);
+WhatsApp, the one that gives up, needs a phone that scans its code. The log says which channels were there.
 
 ## The app used, step by step
 
@@ -106,7 +110,7 @@ the only one asked is the agent's own, a few short questions.
 | Step | What is clicked | What proves it |
 |---|---|---|
 | `agent` | a new session, a question | the right answer in the session |
-| `memory` | two new sessions, a fact in one, its question in the other | the fact in the second answer |
+| `memory` | the memory read in the VM without the agent (its program, its server, its models), a note put in it and searched; then two new sessions, a fact in one, its question in the other | the note found by the memory's own search, and the fact in the second answer |
 | `restart` | nothing: Hermes' gateway stopped by its own command (with `--runtime hermes` only) | it runs again, started by Alta, and the agent answers |
 | `transcription` | nothing: a voice note made with `say` | the agent program writes down its words |
 | `voice` | Local voice added from Charts | it says a sentence, whose words are written down |

@@ -494,6 +494,15 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     // A channel as an account: every sign-in passes, its pairing included (RFC 0041 §6).
     signedIn: id => SI.accountSignedIn(id, signinReadings),
     toPair: id => SI.channelToPair(id, signinReadings),
+    // A channel no chart is bound to: the system chart carries its proof (withHeldChannels, core/charts/bindings.ts).
+    held: id => {
+      const proof = (system?.chart?.proofs?.alive ?? []).find(p => p.id === `need-${id}`);
+      if (!proof) return undefined;
+      const k = SP.guardKey(S.releaseScope(system.raw ?? system.chart, system.record), system.record.chart, proof.id);
+      const h = proofHealth(proof, entries[k], rows.get(k), atMs);
+      // Not read yet (the channel was just connected): its sign-ins hold, no health is said.
+      return !h.readAt ? undefined : { health: h.status, ...(h.reason ? { reason: h.reason } : {}) };
+    },
     // Each account's logins (RFC 0039 §1): the runtime's answer to `accounts`, in the owner's order.
     accounts: id => (logins?.[id] ? AC.accountsOf(logins[id], accountsFile, id, at) : undefined),
   });
@@ -690,7 +699,7 @@ let started = 0, written = 0;
  * server/charts/grants.mjs, when not given), the repairs journal's lines, how a runtime is observed (the dispatcher's
  * `observe`, read only) and `cached` (the last observation this process holds, no call: `observeRuntimes`). Nothing
  * is written while the machine has no name (no `target` in system.toml), when the document fails `checkSystem`, or
- * when a write that started later already wrote or the machine was renamed meanwhile (`stale`). Resolves to `{ written, path, doc?, problems?, stale? }`.
+ * when a write that started later already wrote or the machine was renamed meanwhile (`stale`; `renamed` for the second). Resolves to `{ written, path, doc?, problems?, stale?, renamed? }`.
  * @param {{ guard?: any, round?: any[], now?: number, repair?: any, journal?: any[], observe?: (id?: any, ctx?: any) => Promise<any>, cached?: boolean }} [opts]
  */
 export async function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [], observe: ask = observe, cached = false } = {}) {
@@ -717,7 +726,8 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   // A newer write is there, or the machine was renamed while this one was read: it would put back what is no more.
-  if (ticket < written || readTarget(HOME).target !== target) return { written: false, path, doc, stale: true };
+  if (readTarget(HOME).target !== target) return { written: false, path, doc, stale: true, renamed: true };
+  if (ticket < written) return { written: false, path, doc, stale: true };
   written = ticket;
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const tmp = `${path}.${randomBytes(3).toString("hex")}`;

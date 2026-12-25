@@ -596,8 +596,12 @@ var PROVIDERS = [
 			type: "channel",
 			id: "slack"
 		},
-		repairs: [],
 		names: true,
+		repairs: [{
+			id: "need-slack-reconnect",
+			kind: "channel.reconnect",
+			args: { channel: "slack" }
+		}],
 		phrase: t("on Slack", "sur Slack")
 	},
 	{
@@ -649,6 +653,10 @@ var PROVIDERS = [
 			state: "paired"
 		},
 		repairs: [{
+			id: "need-discord-reconnect",
+			kind: "channel.reconnect",
+			args: { channel: "discord" }
+		}, {
 			id: "need-discord-pair",
 			kind: "channel.pair",
 			args: { channel: "discord" }

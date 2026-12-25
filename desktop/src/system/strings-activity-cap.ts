@@ -15,6 +15,8 @@ const EN = {
   "problems": "The table [activity] of system.toml is not used: {problems}. The defaults apply.",
   "refused": "Refused by the server: {error}.",
   "loading": "Reading the cap…",
+  "failed": "The cap could not be read: {error}.",
+  "again": "Try again",
 };
 const FR: typeof EN = {
   "title": "Messages aux agents",
@@ -29,6 +31,8 @@ const FR: typeof EN = {
   "problems": "La table [activity] de system.toml n'est pas utilisée : {problems}. Les valeurs par défaut s'appliquent.",
   "refused": "Refusé par le serveur : {error}.",
   "loading": "Lecture du plafond…",
+  "failed": "Le plafond n'a pas pu être lu : {error}.",
+  "again": "Réessayer",
 };
 
 export const t = wordsOf(EN, FR);

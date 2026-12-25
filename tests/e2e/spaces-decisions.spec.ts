@@ -105,18 +105,26 @@ test.describe("on the demo machine", () => {
 
 test.describe("a page that meets an error", () => {
   test("stops alone: the left bar stays, a notice names the page and leads back; another address clears it", async ({ page }) => {
-    // A machine's document the page cannot read (no spaces): the page of spaces throws while it renders.
-    await page.route("**/api/system", r => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
-    await page.goto(demo("#spaces"));
+    // A profile the page cannot read (no blocks): the page of the space throws while it renders.
+    await page.route("**/api/spaces/bakery/profile", r => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await page.goto(demo("#spaces/bakery/knowledge"));
     const stopped = page.locator('[data-part="page-stopped"]');
     await expect(stopped.locator("strong")).toHaveText("The page Workspaces stopped on an error");
     await expect(stopped.locator('[data-part="error"]')).not.toBeEmpty();
     await expect(page.locator(".shell > aside.sidebar")).toBeVisible();
     await expect(stopped.locator('[data-part="back"]')).toHaveText("Back to System");
-    await page.unroute("**/api/system");
+    await page.unroute("**/api/spaces/bakery/profile");
     await page.goto(demo("#decisions"));
     await expect(page.locator("#decisions h1")).toHaveText("Decisions");
     await expect(stopped).toHaveCount(0);
+  });
+
+  test("a machine's document the standard refuses is said, instead of a page that waits", async ({ page }) => {
+    await page.route("**/api/system", r => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await page.goto(demo("#spaces"));
+    await expect(page.locator("#spaces [role=alert]")).toContainText("The workspaces cannot be read: ");
+    await page.unroute("**/api/system");
+    await expect(page.locator(".spaces-card, [data-space]").first()).toBeVisible({ timeout: 15_000 });   // asked for again alone
   });
 });
 

@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "local-transcription",
-  "version": "0.1.6",
+  "version": "0.1.7",
+  "changes": {
+    "en": "The voice model can be downloaded ahead of the install, and is never downloaded twice at the same time: a second install says how far the first one is.",
+    "fr": "Le modèle de voix peut se télécharger avant l'installation, et jamais deux fois en même temps : une deuxième installation dit où en est la première."
+  },
   "kind": "module",
   "connects": { "kind": "machine" },
   "title": {

@@ -47,9 +47,10 @@ consent:
   - www.instagram.com: The agent signs in to www.instagram.com in its browser and uses it for the owner. An account is needed. What leaves this machine: what the agent does on the site, in the owner's name.
   - mail.google.com: The agent signs in to mail.google.com in its browser and uses it for the owner. Optional. An account is needed. What leaves this machine: what the agent does on the site, in the owner's name.
   
+  Fixed without asking, and reported:
+  - Reconnect Telegram
   Always asked:
   - Sign in to Claude again: a person must act.
-  - Reconnect Telegram: a person must act.
   - Pair Telegram again: a person must act.
   - Run morning-brief again: it may cost money.
 

@@ -127,7 +127,8 @@ export interface AltaClient {
    *  `quests`: those the page plays, whose checks alone are waited for (the others are served as last read, `checking`). */
   game(fresh?: boolean, install?: readonly string[], quests?: readonly string[]): Promise<unknown>;
   save(): Promise<unknown>;
-  storeSave(save: unknown): Promise<unknown>;
+  /** POST /api/save/changes: what changes in the save (JSON merge patch); the rest stays as it is on the server. */
+  changeSave(changes: unknown): Promise<unknown>;
   world(): Promise<unknown>;
   /**
    * Optional: whether a step's proof passes now. The game plugs its own (it evaluates the quest); the fake client
@@ -358,7 +359,7 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
       return call("GET", q.length ? `/api/game?${q.join("&")}` : "/api/game");
     },
     save: () => call("GET", "/api/save"),
-    storeSave: save => call("POST", "/api/save", save),
+    changeSave: changes => call("POST", "/api/save/changes", changes),
     world: () => call("GET", "/api/world"),
     chartConsent: (id, o) => call<ChartAnswered>("POST", "/api/charts/consent", { id, ...(o?.adding ? { adding: true } : {}) }),
     chartDrive: (id, rewrite) => call("POST", "/api/charts/drive", { id, ...(rewrite?.length ? { rewrite } : {}) }),

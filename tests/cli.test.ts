@@ -82,7 +82,7 @@ describe("verbs", () => {
     const j = JSON.parse((await alta(["template", mb, "--json", "--host", "hosted-paid"])).out);
     expect(j).toMatchObject({ schema: "alta.template/1", chart: "morning-brief", host: "hosted-paid", values: { hour: "07:30" } });
     // What it repairs by itself and what it always asks, under the policy auto (the default on every machine).
-    expect(q.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Always asked:\n {2}- Run morning-brief again: it may cost money\./);
+    expect(q.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Fixed without asking, and reported:\n {2}- Reconnect Telegram\n {2}Always asked:\n {2}- Run morning-brief again: it may cost money\./);
     expect(j.repairPolicy).toBe("auto");
     // The consent step, in the protocol's own rendering: the same words as the plan's step, and what they are made of.
     expect(j.consent.title).toEqual({ en: "What this asks for", fr: "Ce que ça demande" });

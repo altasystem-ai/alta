@@ -22,6 +22,11 @@ for kind in meta recordings; do
     # 3) file modification time
     [ -z "$d" ] && d=$(stat -f '%Sm' -t '%Y-%m-%d' "$f")
     dest="$out/${d:0:4}/$d"; mkdir -p "$dest"
-    [ -e "$dest/$name" ] || ln "$f" "$dest/$name" 2>/dev/null || cp -p "$f" "$dest/$name"
+    # another file of that name on that day (a second device, another folder): "name (2).ext", never left out
+    t="$dest/$name"; n=1; ext="${name:e}"
+    while [ -e "$t" ] && ! [ "$t" -ef "$f" ] && ! cmp -s "$t" "$f"; do
+      n=$((n + 1)); t="$dest/${name:r} ($n)${ext:+.$ext}"
+    done
+    [ -e "$t" ] || ln "$f" "$t" 2>/dev/null || cp -p "$f" "$t"
   done
 done

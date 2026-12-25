@@ -315,6 +315,13 @@
   "anchor": "check-rerank"
  },
  {
+  "id": "check.memory",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "A `memory` check takes `provider` (the provider of the memory's embeddings: `ollama`, `openai` or `voyage`) and `upkeep` (`true`), both optional.",
+  "anchor": "check-memory"
+ },
+ {
   "id": "check.disk",
   "standard": "steps",
   "space": "protocol",
@@ -619,7 +626,7 @@
   "id": "chart.privacy-secret",
   "standard": "chart",
   "space": "protocol",
-  "summary": "A shareable chart holds something that looks like a secret (a key, a password, a token).",
+  "summary": "A shareable chart holds something that looks like a secret (a key, a password, a token), or a file of secrets (`.env`, `.npmrc`, a private key, a key store).",
   "anchor": "chart-privacy-secret"
  },
  {
