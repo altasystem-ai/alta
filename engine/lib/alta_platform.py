@@ -239,6 +239,21 @@ def power_describe():
     return ", ".join(f"{k} {s[k]}" for k, _ in SERVER_POWER if k in s)
 
 
+# ------------------------------------------------------------------ an install that downloads, tried again
+def tried_again(go, done, say=None):
+    """go() until done(its result), tried again after each pause of ALTA_RETRY_PAUSES (seconds, "5,20,45"): a network cut
+    for a moment is no failed install. The last result. Each caller says a failure that lasts as a FAIL, never a WARN."""
+    got = go()
+    for pause in [float(x) for x in os.environ.get("ALTA_RETRY_PAUSES", "5,20,45").split(",") if x.strip()]:
+        if done(got):
+            break
+        if say:
+            say(f"the download stopped: trying again in {pause:g} s")
+        time.sleep(pause)
+        got = go()
+    return got
+
+
 # ------------------------------------------------------------------ packages (Homebrew)
 def brew_bin():
     b = os.environ.get("ALTA_BOOTSTRAP_BREW") or shutil.which("brew")

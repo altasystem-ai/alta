@@ -106,7 +106,7 @@ the only one asked is the agent's own, a few short questions.
 | Step | What is clicked | What proves it |
 |---|---|---|
 | `agent` | a new session, a question | the right answer in the session |
-| `memory` | two new sessions, a fact in one, its question in the other | the fact in the second answer |
+| `memory` | the memory read in the VM without the agent (its program, its server, its models), a note put in it and searched; then two new sessions, a fact in one, its question in the other | the note found by the memory's own search, and the fact in the second answer |
 | `restart` | nothing: Hermes' gateway stopped by its own command (with `--runtime hermes` only) | it runs again, started by Alta, and the agent answers |
 | `transcription` | nothing: a voice note made with `say` | the agent program writes down its words |
 | `voice` | Local voice added from Charts | it says a sentence, whose words are written down |

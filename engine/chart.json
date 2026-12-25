@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -731,6 +731,10 @@
             "rerank": "need:rerank",
             "database": "need:database"
           }
+        },
+        {
+          "type": "memory",
+          "provider": "need:embeddings"
         }
       ],
       "when": {
