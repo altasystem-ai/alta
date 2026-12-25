@@ -168,11 +168,11 @@ function needs(part, mode, o, ans, st) {
     else if (mode === "apply" && model === "claude" && existsSync(join(HOME, ".fake-claude-refused"))) n.push({ key: "claude_refused", question: "Claude is signed in but refuses to answer: a payment is past due" });
     else if (mode === "apply" && model === "codex" && !existsSync(join(HOME, ".fake-codex-login"))) n.push({ key: "openclaw_onboard", question: "set up OpenClaw's model provider (sign-in on the terminal)" });
   }
-  // The model of this machine, too slow here (~/.fake-local-slow: the minutes), unless it is kept all the same.
+  // The model of this machine, too slow here (~/.fake-local-slow is there), unless it is kept all the same.
   const slow = join(HOME, ".fake-local-slow"), was = read(join(STATE, "mind.json"), {})?.inputs ?? {};
   if (part === "mind" && o.slow === undefined && o.model === "local" && was.model === "local" && was.slow === "keep") o.slow = "keep";
   if (part === "mind" && mode === "apply" && (o.model ?? st.model) === "local" && o.slow !== "keep" && existsSync(slow)) {
-    n.push({ key: "local_slow", question: "this computer is slow for this model: 8 tokens read a second", minutes: Number(readFileSync(slow, "utf8")) || 12 });
+    n.push({ key: "local_slow", question: "this computer is slow for this model: 8 tokens read a second" });
   }
   const memoryKey = p => read(join(HOME, ".gbrain", "config.json"), {})?.[`${p}_api_key`];
   if (part === "memory" && mode !== "check" && o.rerank === "voyage" && o.embeddings !== "voyage" && !memoryKey("voyage")) {

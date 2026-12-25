@@ -282,9 +282,9 @@ export const NEEDS = {
     "Claude est connecté, mais le compte est refusé : un paiement en retard, une limite d'usage atteinte ou un accès fermé par l'organisation. À régler sur claude.ai/settings/billing, puis réessayer.") },
   // The model of this machine answers, too slowly for an agent: another mind, or this one all the same.
   local_slow: { human: "external",
-    text: n => { const m = Math.max(1, Math.min(999, Math.round(Number(n.minutes)) || 1)); return t(
-      `This machine is slow for this AI: about ${m} minute${m > 1 ? "s" : ""} before a first answer. An online AI, such as Claude or ChatGPT, answers much faster.`,
-      `Cette machine est lente pour cette IA : environ ${m} minute${m > 1 ? "s" : ""} avant une première réponse. Une IA en ligne, comme Claude ou ChatGPT, répond bien plus vite.`); },
+    text: t(
+      "This machine is not suited to this AI: in a conversation, an answer can take many minutes, or never come. An online AI, such as Claude or ChatGPT, answers much faster.",
+      "Cette machine ne convient pas à cette IA : dans une conversation, une réponse peut prendre de longues minutes, ou ne jamais arriver. Une IA en ligne, comme Claude ou ChatGPT, répond bien plus vite."),
     settle: [{ need: "mind", label: t("Choose another AI", "Choisir une autre IA") }, { args: { slow: "keep" }, label: t("Keep this AI", "Garder cette IA") }] },
   // The runtime must think with the mind the owner signed in to: the bound runtime's `bind` (alta-runtime §3).
   openclaw_onboard: { then: { do: "runtime.bind", args: { kind: "mind", provider: "claude" } }, text: t("Needs its mind connected first.", "Demande d'abord son esprit branché.") },
@@ -326,7 +326,7 @@ export function mapNeed(n, { model } = {}) {
   if (known.human) out.human = known.human;
   if (known.signin) out.signin = known.signin;
   if (known.retry) out.retry = true;
-  if (known.text) out.text = typeof known.text === "function" ? known.text(n) : known.text;
+  if (known.text) out.text = known.text;
   if (known.settle) out.settle = known.settle;
   return out;
 }

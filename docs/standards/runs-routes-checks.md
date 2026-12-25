@@ -454,7 +454,7 @@ for `openai_key` and `voyage_key`, the key of a cloud embeddings provider or of 
 `secret` field (the Telegram bot token), or `retry`. `settle` lists what a person can choose, each with its `label`: a need
 of the chart answered otherwise (`need`), or the same step run with more arguments (`args`: the plan is asked for the step
 with `settle`, and takes only what a need offers). `local_slow` has both: the model of
-this machine would take more than 3 minutes before a first answer (measured by the engine, `minutes`), so another `mind` is
+this machine would take more than 3 minutes before a first answer (estimated by the engine from its speed on 4000 tokens; no number is given to the person, since a conversation only gets longer), so another `mind` is
 chosen, or this one is kept (`slow: "keep"`). An unknown key keeps the engine's question.
 
 **Progress.** The engine's report (its standard error) reaches the run's journal line by line, cleaned (control

@@ -1231,37 +1231,44 @@ LOCAL_DENY = ["apply_patch", "ask_user", "github_read", "github_search", "opencl
 # How long the model stays in memory after an answer. Ollama keeps what the model has read as long as it is loaded; the
 # service's own 2 minutes (engine/scripts/brain) made it read everything again at almost every question.
 LOCAL_KEEP = "1h"
+# How long OpenClaw waits for the next words of the model, in seconds. Its own 5 minutes cut a slow answer while the model
+# still read the question, then asked everything again; the summary of a long conversation had 3 (VM of 16 GB, 2026-12-25).
+LOCAL_WAIT = 1800
 
 
 def oc_local_profile(m):
     """OpenClaw's settings for a model of this computer, each only when unset: the tools it does without
-    (`tools.byProvider.ollama`, which touches no other provider) and how long it stays loaded (the `keep_alive` of its
-    requests). Docs: gateway/config-tools/tool-policy, providers/ollama/recipes."""
+    (`tools.byProvider.ollama`, which touches no other provider), how long it stays loaded (the `keep_alive` of its
+    requests), and how long its answers and the summaries of a conversation are waited for. Docs:
+    gateway/config-tools/tool-policy, providers/ollama/recipes, gateway/local-models, concepts/agent-loop (timeouts)."""
     ref = oc_default_model()
     if not m.writes or not ref.startswith("ollama/"):
         return
     done = []
-    for path, value in (("tools.byProvider.ollama", {"deny": LOCAL_DENY}), (f'agents.defaults.models["{ref}"].params.keep_alive', LOCAL_KEEP)):
+    for path, value in (("tools.byProvider.ollama", {"deny": LOCAL_DENY}), (f'agents.defaults.models["{ref}"].params.keep_alive', LOCAL_KEEP),
+                        ("models.providers.ollama.timeoutSeconds", LOCAL_WAIT), ("agents.defaults.compaction.timeoutSeconds", LOCAL_WAIT)):
         rc, out, _ = run(["openclaw", "config", "get", path], timeout=60)
         if rc == 0 and out.strip():
             continue
         done.append(append_log_run(["openclaw", "config", "set", path, json.dumps(value, separators=(",", ":")), "--strict-json"],
                                    m.log, timeout=60) == 0)
     if done and all(done):
-        m.out.ok("OpenClaw set for a model of this computer: fewer tools to read, and it stays loaded between questions")
+        m.out.ok("OpenClaw set for a model of this computer: fewer tools to read, it stays loaded between questions, and a slow answer is waited for")
     elif done:
         m.out.warn("OpenClaw did not accept the settings of a model of this computer: its first answers take longer")
 
 
 # What the main agent reads before its first answer, in tokens: OpenClaw's own words, the engine's blocks, the tools left
-# by LOCAL_DENY (47,000 characters). And the longest a first answer may take before the person is told.
-LOCAL_READS, LOCAL_WRITES, LOCAL_SLOW_S = 12000, 80, 180
+# by LOCAL_DENY (47,000 characters), then the first words of a conversation. And the longest a first answer may take before the person is told.
+LOCAL_READS, LOCAL_WRITES, LOCAL_SLOW_S = 14000, 80, 180
 
 
 def local_speed(m):
     """A model of this computer answers the test question, which is short, long before it can answer as the agent: its
     speed is measured, and a computer too slow for it is said, for the person to choose (VM of 16 GB, 2026-12-24: 7 to
-    19 tokens a second, no answer in 5 minutes, and the install said it was ready). ALTA_LOCAL_SLOW=keep: chosen."""
+    19 tokens a second, no answer in 5 minutes, and the install said it was ready). The estimate stays in the log: past
+    LOCAL_SLOW_S it is no promise, since a conversation only gets longer (said 6 min, the first answer took 28, and the
+    next never came, 2026-12-25). ALTA_LOCAL_SLOW=keep: chosen."""
     ref = oc_default_model()
     if not ref.startswith("ollama/"):
         return
@@ -1278,7 +1285,7 @@ def local_speed(m):
     elif env("ALTA_LOCAL_SLOW") == "keep":
         m.out.warn(f"{said} (kept, as chosen)")
     else:
-        m.out.need("local_slow", f"this computer is slow for this model: {said}", minutes=minutes,
+        m.out.need("local_slow", f"this computer is slow for this model: {said}",
                    answer="alta-step mind apply --model claude|codex, or --model local --slow keep")
         m.out.warn(f"this computer is slow for this model: {said}")
 

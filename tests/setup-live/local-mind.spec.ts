@@ -83,22 +83,21 @@ test("the test question of the agent's AI: said to be long, and the percentage d
   await expect(row(page, "local")).toHaveAttribute("data-state", "done", { timeout: 90_000 });
 });
 
-test("a Mac too slow for its AI: the install says how long a first answer takes, and goes on with this AI once it is kept", async ({ page }) => {
+test("a Mac too slow for its AI: the install says so, and goes on with this AI once it is kept", async ({ page }) => {
   test.setTimeout(180_000);
-  writeFileSync(join(home, ".fake-local-slow"), "12");
+  writeFileSync(join(home, ".fake-local-slow"), "");
   await toReady(page);
   await part(page, "install").click();
-  await expect(part(page, "trouble-why")).toContainText("about 12 minutes before a first answer", { timeout: 60_000 });
+  await expect(part(page, "trouble-why")).toContainText("This machine is not suited to this AI", { timeout: 60_000 });
   await expect(part(page, "settle")).toHaveText(["Choose another AI", "Keep this AI"]);
   await expect(part(page, "try")).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("slow.png"), animations: "disabled" });
   // The page closed and opened again: asked at once, from what was measured, and nothing of the step is done again.
   const shown = await percent(page);
-  writeFileSync(join(home, ".fake-local-slow"), "99");
   const runs: string[] = [];
   page.on("request", r => { if (/\/api\/runs\/(plan|run)$/.test(r.url())) runs.push(r.url()); });
   await page.reload();
-  await expect(part(page, "trouble-why")).toContainText("about 12 minutes before a first answer", { timeout: 15_000 });
+  await expect(part(page, "trouble-why")).toContainText("This machine is not suited to this AI", { timeout: 15_000 });
   await expect(part(page, "settle")).toHaveText(["Choose another AI", "Keep this AI"]);
   expect(await percent(page)).toBeGreaterThanOrEqual(shown);
   expect(runs).toEqual([]);
@@ -109,7 +108,7 @@ test("a Mac too slow for its AI: the install says how long a first answer takes,
 
 test("a Mac too slow for its AI: another one chosen instead, and the install goes on with it", async ({ page }) => {
   test.setTimeout(180_000);
-  writeFileSync(join(home, ".fake-local-slow"), "12");
+  writeFileSync(join(home, ".fake-local-slow"), "");
   // Claude Code is there and signed in: its account is only confirmed.
   writeFileSync(join(home, ".fake-claude-login"), "");
   await toReady(page);
