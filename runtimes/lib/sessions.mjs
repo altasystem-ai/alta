@@ -23,7 +23,7 @@
 // The argv is a constant, never a shell; what the owner writes goes on standard input inside `session/prompt`.
 
 import { isAbsolute } from "node:path";
-import { limitEnd } from "../../server/lib/limit.mjs";
+import { accountLimit } from "../../server/lib/limit.mjs";
 import { ACP_VERSION, connect, initializeParams } from "./acp.mjs";
 
 const AGENT = /^[a-z][a-z0-9-]{0,63}$/;
@@ -40,8 +40,8 @@ const TURN_MS = 48 * 60 * 60 * 1000;
 
 export const fail = (error, code) => ({ error: String(error ?? "").slice(0, 300) || "the runtime did not answer", code });
 export const failed = e => fail(e?.message, e?.code === "AcpClosed" ? "SessionClosed" : e?.code === "AcpTimeout" ? "RuntimeSilent" : "RuntimeRefused");
-/** The runtime gave up a turn: its words, and until when when the account it thinks with is at its limit. */
-const refused = why => { const until = limitEnd(why); return { ...fail(why, until ? "LimitReached" : "RuntimeRefused"), ...(until ? { until } : {}) }; };
+/** The runtime gave up a turn: its words and, when the account it thinks with is at its limit, until when, or when to try again. */
+const refused = why => { const limit = accountLimit(why); return { ...fail(why, limit ? "LimitReached" : "RuntimeRefused"), ...limit }; };
 const badId = id => typeof id !== "string" || !id || id.length > MAX_ID;
 const notOpen = () => fail("the session is not open", "SessionClosed");
 
