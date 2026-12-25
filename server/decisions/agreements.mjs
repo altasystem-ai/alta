@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { HOME } from "../lib/paths.mjs";
-import { libraryDir, listFiles, readFlowFolder, scriptDigests, unapproved } from "../flows/store.mjs";
+import { flowKey, libraryDir, listFiles, readFlowFolder, scriptDigests, unapproved } from "../flows/store.mjs";
 import { agreementsPath, journal, journalLines, writePrivate } from "./store.mjs";
 
 const A = await core("decisions/agreements.ts");
@@ -34,11 +34,11 @@ export function flowDigest(dir, flow) {
 
 /**
  * The flow of an instance on this machine and its digest now; undefined when the flow is not on the machine or another
- * chart ships it. The machine's flows are one library (alta-flow-0.1 §7): the space names the instance, the flow's
- * `chart` the chart.
+ * chart ships it. A flow of a space other than default is that space's own (RFC 0020 §7), never the machine's of the
+ * same id.
  */
-export function flowOf(chart, id) {
-  const dir = libraryDir(id);
+export function flowOf(space, chart, id) {
+  const dir = libraryDir(flowKey(id, space));
   if (!dir) return undefined;
   try {
     const { flow } = readFlowFolder(dir);

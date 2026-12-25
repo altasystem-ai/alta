@@ -4,6 +4,8 @@
 // Pure: no disk, no clock of its own, no network. The protocol names no app.
 
 import { OBJECT_NAME } from "../runtimes/observe.ts";
+import { parseCron, zoneOk } from "./cron.ts";
+export { parseCron };
 import { framedContext, runtimeSessionOf, sessionId, withoutContext, type AgentRef } from "../sessions/session.ts";
 
 /** When an automation runs: a cron expression of five fields (with its time zone), an interval, or one time. */
@@ -83,39 +85,7 @@ export function keyOfId(id: unknown): string | null {
   return key && OBJECT_NAME.test(key) && automationId(key) === id ? key : null;
 }
 
-// ---------------------------------------------------------------- cron, five fields
-
-interface Cron { minute: Set<number>; hour: Set<number>; day: Set<number>; month: Set<number>; week: Set<number>; anyDay: boolean; anyWeek: boolean }
-const FIELDS: [number, number][] = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
-
-function fieldOf(src: string, [lo, hi]: [number, number]): Set<number> | null {
-  const out = new Set<number>();
-  for (const part of src.split(",")) {
-    const m = /^(\*|\d{1,2}(?:-\d{1,2})?)(?:\/(\d{1,2}))?$/.exec(part);
-    if (!m) return null;
-    const step = m[2] === undefined ? 1 : Number(m[2]);
-    if (step < 1) return null;
-    let a = lo, b = hi;
-    if (m[1] !== "*") {
-      const [x, y] = m[1]!.split("-").map(Number) as [number, number | undefined];
-      a = x; b = y ?? (m[2] === undefined ? x : hi);
-    }
-    if (a < lo || b > hi || a > b) return null;
-    for (let v = a; v <= b; v += step) out.add(v);
-  }
-  return out;
-}
-/** A cron expression of five fields (numbers, `*`, lists, ranges, steps), or null. Sunday is 0 or 7. */
-export function parseCron(expr: unknown): Cron | null {
-  if (typeof expr !== "string" || expr.length > 100) return null;
-  const f = expr.trim().split(/\s+/);
-  if (f.length !== 5) return null;
-  const sets = f.map((x, i) => fieldOf(x, FIELDS[i]!));
-  if (sets.some(s => !s)) return null;
-  const [minute, hour, day, month, week] = sets as Set<number>[];
-  if (week!.has(7)) { week!.delete(7); week!.add(0); }
-  return { minute: minute!, hour: hour!, day: day!, month: month!, week: week!, anyDay: f[2] === "*", anyWeek: f[4] === "*" };
-}
+// ---------------------------------------------------------------- when it runs
 
 /** The problems of a `when` an owner gives: none when it can be kept. */
 export function whenProblems(w: unknown, at = "when"): string[] {
@@ -131,9 +101,6 @@ export function whenProblems(w: unknown, at = "when"): string[] {
   if (typeof w.every === "string") return keys.length === 1 && EVERY.test(w.every) ? [] : [`${at}.every: a number and m, h or d (30m, 2h, 1d)`];
   if (typeof w.at === "string") return keys.length === 1 && ISO.test(w.at) && Number.isFinite(Date.parse(w.at)) ? [] : [`${at}.at: an ISO time with its zone`];
   return [`${at}: { cron, tz? }, { every } or { at }`];
-}
-function zoneOk(tz: string): boolean {
-  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch { return false; }
 }
 /** A `when` as a runtime gave it, kept only when it is well formed. */
 export const whenOf = (w: unknown): When | undefined => (whenProblems(w).length ? undefined : (w as When));

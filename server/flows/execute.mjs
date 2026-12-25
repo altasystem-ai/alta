@@ -1,11 +1,11 @@
 // One instance of a step, done: the bridge between the pure run rules (core/flows/run.ts) and the doers. Both engines
 // (local.mjs here, runners/inngest/) call `doStep` for an agent or a script step, and `answerOf` for a person's answer.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { doAgent, doScript } from "./doers.mjs";
-import { changedInRun, copyAll } from "./store.mjs";
+import { changedInRun, copyAll, ledgerDir } from "./store.mjs";
 import { keepSkill } from "../skills/store.mjs";
 import { lend, takeBack } from "../phones/lease.mjs";
 import { phoneFiles, pushFiles, serialOf } from "../phones/adb.mjs";
@@ -99,7 +99,7 @@ export async function withPhone({ flow, run, key, step, input, dir, timeoutMs, s
     format: PH.LEASE_FORMAT, scope: run.space ?? "machine", chart: flow.chart, agent: step.agent, node,
     apps: [...step.phone.apps], acts: step.phone.acts ?? PH.DEFAULT_PHONE_ACTS, left: step.phone.acts ?? PH.DEFAULT_PHONE_ACTS,
     ...(covers ? { covers } : {}), ...(files ? { files: files.list.map(f => f.name) } : {}),
-    run: run.id, step: key, dir, journal: join(dir, "logs", `${key}.r${r.round}.phone.jsonl`),
+    run: run.id, step: key, dir: ledgerDir(run.id), journal: join(dir, "logs", `${key}.r${r.round}.phone.jsonl`),
     startedAt: new Date(now).toISOString(), expires: new Date(now + timeoutMs).toISOString(),
   };
   const lent = lend(lease, { now });
@@ -294,7 +294,13 @@ export function keepAnswer({ flow, run, key, dir, answer }) {
   mkdirSync(into, { recursive: true });
   if (step.ask === "files") {
     for (const f of answer.files) if (!existsSync(f) || !statSync(f).isFile()) throw new Error(`no file ${f}`);
-    copyAll(answer.files, into);
+    // Files given again take the place of the refused ones: copied beside first, since they may come from that folder.
+    const next = `${into}.new`;
+    rmSync(next, { recursive: true, force: true });
+    mkdirSync(next);
+    copyAll(answer.files, next);
+    rmSync(into, { recursive: true, force: true });
+    renameSync(next, into);
   }
   if (step.ask === "text") writeFileSync(join(into, "text.md"), String(answer.text));
   if (step.ask === "pick") writeFileSync(join(into, P.PICKED_FILE), JSON.stringify(P.pickedOf(answer.items, answer), null, 2) + "\n");

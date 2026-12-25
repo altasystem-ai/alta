@@ -3,7 +3,7 @@
 // the top, and what is memoized comes back in the order it first ended (so a `Promise.race` picks the same winner at
 // every replay); steps started together run together; a wait for an event stays pending until the event comes. The
 // run must end as the local engine's does.
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -373,5 +373,81 @@ describe("a service's limit on Inngest", () => {
     const failing = fakeInngest(handler({ agents: refuses, failed: (m: string) => new Error(`fatal: ${m}`) }), { data: { run: id5, flow: flow.id } });
     await expect(failing.invoke()).rejects.toThrow(/^fatal: call@en: the agent did not answer: OAuth session expired/);
     expect(store.loadRun(id5)).toMatchObject({ state: "failed" });
+  });
+});
+
+describe("what moves while the runner is busy", () => {
+  const agent = (id: string, o: any) => ({ id, title: { en: id }, by: "agent", agent: "architect", brief: "briefs/a.md", timeout: "1m", ...o });
+  const put = (c: any, text: string) => { for (const d of Object.values(c.input.writes)) writeFileSync(join(d as string, "x.md"), text); };
+  const setup = async (id: string, steps: any[]) => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-busy-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const store = await import("../server/flows/store.mjs" as any);
+    const { R } = await import("../server/flows/execute.mjs" as any);
+    const { handler } = await import("../runners/inngest/function.mjs" as any);
+    const folder = join(home, "busy");
+    mkdirSync(join(folder, "briefs"), { recursive: true });
+    writeFileSync(join(folder, "briefs/a.md"), "Do it.\n");
+    writeFileSync(join(folder, "flow.json"), JSON.stringify({ schema: "alta.flow/0.1", id: "busy", version: "0.1.0", title: { en: "B" }, chart: "my-team", inputs: {}, steps }));
+    const { flow } = store.readFlowFolder(folder);
+    store.saveRun({ ...R.startRun(flow, id, store.prepareRun(id, folder, flow, {}), "2026-12-25T00:00:00.000Z"), engine: "inngest" });
+    return { store, handler, data: { run: id, flow: flow.id } };
+  };
+
+  it("a step sent back while it runs is done again on the corrected work", async () => {
+    const { store, handler, data } = await setup("20261225-stale1", [agent("draft", { writes: ["text"] }),
+      agent("check", { after: ["draft"], reads: ["text"], verdict: { back: "draft" } }), agent("slow", { after: ["draft"], reads: ["text"], writes: ["out"] })]);
+    let release = () => {};
+    const gate = new Promise<void>(r => { release = r; });
+    const agents = async (_a: string, _t: string, c: any) => {
+      if (c.input.step === "draft") { put(c, `round ${c.input.round}`); return { ok: true, reply: "{}" }; }
+      const text = readFileSync(join(c.input.reads.text, "x.md"), "utf8");
+      if (c.input.step === "check") return { ok: true, reply: text === "round 1" ? '{"verdict":"no","comment":"wrong price"}' : '{"verdict":"yes"}' };
+      await gate;
+      put(c, `made from ${text}`);
+      return { ok: true, reply: "{}" };
+    };
+    const inngest = fakeInngest(handler({ agents }), { data });
+    await inngest.invoke(["do-slow#1"]);
+    expect(store.loadRun(data.run).steps).toMatchObject({ draft: { round: 2, state: "done" }, slow: { state: "waiting", attempt: 1 } });
+    release();
+    expect(await inngest.invoke()).toMatchObject({ done: true, result: { state: "done" } });
+    expect(inngest.ran.filter(s => s.startsWith("do-slow"))).toEqual(["do-slow#1", "do-slow#2"]);
+    expect(readFileSync(join(store.runDir(data.run), "work/out/x.md"), "utf8")).toBe("made from round 2");
+  });
+
+  it("a run cancelled while Inngest did not hear of it stays cancelled, and starts nothing more", async () => {
+    const { store, handler, data } = await setup("20261225-cancel", [agent("one", { writes: ["a"] }), agent("publish", { after: ["one"], reads: ["a"], writes: ["out"] })]);
+    const { cancelled } = await import("../runners/inngest/function.mjs" as any);
+    let release = () => {};
+    const gate = new Promise<void>(r => { release = r; }), did: string[] = [];
+    const agents = async (_a: string, _t: string, c: any) => { did.push(c.input.step); await gate; put(c, "x"); return { ok: true, reply: "{}" }; };
+    const inngest = fakeInngest(handler({ agents }), { data });
+    await inngest.invoke(["do-one#1"]);
+    cancelled(data.run);
+    release();
+    expect(await inngest.invoke()).toMatchObject({ done: true, result: { state: "cancelled" } });
+    expect(store.loadRun(data.run).state).toBe("cancelled");
+    expect(did).toEqual(["one"]);
+  });
+
+  it("an answer given twice counts for the version it was given for, never for the next one", async () => {
+    const { store, handler, data } = await setup("20261225-double", [agent("draft", { writes: ["text"] }),
+      { id: "approve", title: { en: "A" }, by: "human", ask: "review", after: ["draft"], reads: ["text"], verdict: { back: "draft" } }]);
+    const no = () => store.writeAnswer(data.run, "approve", { decision: "no", comment: "change the title" });
+    const run = handler({ agents: async (_a: string, _t: string, c: any) => { put(c, `r${c.input.round}`); return { ok: true, reply: "{}" }; } });
+    let twice = false;
+    // the second click comes once the first answer is taken, before the run is saved
+    const inngest = fakeInngest(ctx => run({ ...ctx, step: { ...ctx.step, run: (id: string, fn: any) => ctx.step.run(id, () => {
+      const v = fn();
+      if (!twice && /^(take|peek)-/.test(id) && (Array.isArray(v) ? v : v.given ?? []).length) { twice = true; no(); }
+      return v;
+    }) } }), { data });
+    await inngest.invoke();
+    no();
+    inngest.send({ run: data.run, key: "approve" });
+    await inngest.invoke();
+    expect(twice).toBe(true);
+    expect(store.loadRun(data.run).steps).toMatchObject({ draft: { round: 2, comments: [{ text: "change the title" }] }, approve: { state: "asking", attempt: 2 } });
   });
 });
