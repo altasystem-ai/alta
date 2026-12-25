@@ -17,6 +17,7 @@ import {
 import { spacesHash, type SpacesRoute } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
+import { titled } from "../system/source";
 import { t } from "./strings";
 import { SpacePage } from "./SpacePage";
 import { InstancePage } from "./InstancePage";
@@ -44,7 +45,7 @@ const AGAIN_MS = 1500;
 const NOT_READ_POLL_MS = 5000;
 
 /** The machine's document and the queue, read once and again on demand; `changed`: the window reads its own again too. */
-function useMachine(source: SpacesSource, changed: () => void) {
+function useMachine(source: SpacesSource, lang: Lang, changed: () => void) {
   const [system, setSystem] = useState<SystemDocument>();
   const [queue, setQueue] = useState<Decisions | null>();
   const [error, setError] = useState<string>();
@@ -74,11 +75,12 @@ function useMachine(source: SpacesSource, changed: () => void) {
     return () => clearTimeout(t);
   }, [system]);
   const refresh = useCallback(() => { const read = () => { setN(x => x + 1); changed(); }; read(); setTimeout(read, AGAIN_MS); }, [changed]);
-  return { system, queue, error, notRead, refresh };
+  const said = useMemo(() => system && titled(system, lang), [system, lang]);
+  return { system: said, queue, error, notRead, refresh };
 }
 
 export function SpacesPage({ session, lang, route, source, changed }: { session: Session; lang: Lang; route: SpacesRoute; source: SpacesSource; changed(): void }) {
-  const { system, queue, error, notRead, refresh } = useMachine(source, changed);
+  const { system, queue, error, notRead, refresh } = useMachine(source, lang, changed);
   const view = useMemo(() => (system ? spacesView(system, queue) : undefined), [system, queue]);
   const example = source.mode() === "demo";
   if (error) return <Frame id="spaces"><p className="notice" role="alert">{t(lang, "list.failed", { error })}</p></Frame>;

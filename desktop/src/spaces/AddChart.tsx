@@ -74,7 +74,7 @@ export function AddChart(p: AddChartProps) {
         <p className="eyebrow"><a className="spaces-back" href={list}>{title}</a></p>
         {why && <p className="notice" role="note" data-part="shown">{why}</p>}
         {row ? <ChartCard lang={lang} row={row} space={space.id} project={project?.id} full /> : <p className="notice" role="alert">{t(lang, project ? "project.missing" : "missing", { chart })}</p>}
-        <p><a className="link" href={team}>{t(lang, project ? "project.back" : "back")}</a></p>
+        <p className="space-add-back"><a className="link" href={team}>{t(lang, project ? "project.back" : "back")}</a></p>
       </Frame>
     );
   }

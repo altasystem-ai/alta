@@ -50,7 +50,7 @@ test("from the card of the team to an agent that can be tried", async ({ page })
   await page.locator("#sessions textarea").fill("usage-limit");
   await page.keyboard.press("Enter");
   const failed = page.locator('[data-part="turn-error"]');
-  await expect(failed).toContainText(/a atteint sa limite d'usage\. Reprise possible à \d+ h \d\d/);
+  await expect(failed).toContainText(/a atteint sa limite d'usage\. Reprise possible à \d+:\d\d/);
   await expect(page.locator("#sessions")).not.toContainText("interruption");
   await shot("2b-limite");
 

@@ -58,6 +58,6 @@
   font: inherit; font-size: 14px; padding: 7px 10px; max-width: 220px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-canvas); color: inherit;
 }
 .decisions-agree-sentence { font-size: 14px; padding: 10px 12px; border-left: 2px solid var(--aui-color-ink); background: var(--aui-color-surface); }
-.decisions-problems { margin: 6px 0 10px; padding-left: 20px; font-size: 14px; }
+.decisions-problems { list-style: disc; margin: 6px 0 10px; padding-left: 20px; font-size: 14px; }
 .decisions-section > p { margin: 0; }
 @media (max-width: 900px) { .decisions-open-body { flex-direction: column; } .decisions-open-side { max-width: none; align-self: stretch; } .decisions-row { grid-template-columns: 1fr; } .decisions-row-ask { grid-row: auto; } }

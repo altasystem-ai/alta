@@ -89,7 +89,7 @@ test.describe("the projects of the example space", () => {
     await page.locator("#space-project .eyebrow a").click();
     await expect(page).toHaveURL(/#spaces\/bakery\/projects$/);
     await open(page, "spaces/bakery/projects/nowhere");
-    await expect(page.locator('[data-part="missing"]')).toHaveText("No project nowhere in Corner Bakery.");
+    await expect(page.locator('[data-part="missing"]')).toHaveText("Corner Bakery has no project “nowhere”.");
     expect(errors).toEqual([]);
   });
 

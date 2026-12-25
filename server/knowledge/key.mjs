@@ -31,10 +31,10 @@ const security = () => "/usr/bin/security";
 const NOT_THERE = 44;
 
 /**
- * The key kept in the keychain, made when it is not there (`create`). Throws when the keychain does not answer, or
+ * The key kept in the keychain, made when it is not there. Throws when the keychain does not answer, or
  * holds something else under that name: a new key in its place would undo every confirmation of the owner.
  */
-export function fromKeychain(create, exec = execFileSync) {
+export function fromKeychain(exec = execFileSync) {
   const read = () => {
     let v;
     try {
@@ -47,7 +47,7 @@ export function fromKeychain(create, exec = execFileSync) {
     return v;
   };
   const there = read();
-  if (there || !create) return there;
+  if (there) return there;
   exec(security(), ["-i"], { input: `add-generic-password -s "${KEYCHAIN.service}" -a "${KEYCHAIN.account}" -w "${randomBytes(32).toString("hex")}"\n`, timeout: 15000, stdio: ["pipe", "ignore", "ignore"] });
   // Read back: `security -i` ends well even when the item was not kept, and another server may have made it first.
   const kept = read();
@@ -55,7 +55,7 @@ export function fromKeychain(create, exec = execFileSync) {
   return kept;
 }
 
-function fromFile(home, create) {
+function fromFile(home) {
   const f = keyFile(home);
   if (existsSync(f)) {
     const there = readFileSync(f, "utf8").trim();
@@ -63,7 +63,6 @@ function fromFile(home, create) {
     chmodSync(f, 0o600);
     return there;
   }
-  if (!create) return null;
   const v = randomBytes(32).toString("hex");
   mkdirSync(dirname(f), { recursive: true, mode: 0o700 });
   const tmp = `${f}.${randomBytes(3).toString("hex")}`;
@@ -74,16 +73,10 @@ function fromFile(home, create) {
   return v;
 }
 
-/**
- * The seal key of this home, made when absent (`create`, default true). Null only when it is absent and not made.
- * Kept in memory for the life of the process.
- */
-export function sealKey(home = HOME, { create = true } = {}) {
+/** The seal key of this home, made when absent. Kept in memory for the life of the process. */
+export function sealKey(home = HOME) {
   if (cache.has(home)) return cache.get(home);
-  const v = useKeychain(home) ? fromKeychain(create) : fromFile(home, create);
-  if (v) cache.set(home, v);
+  const v = useKeychain(home) ? fromKeychain() : fromFile(home);
+  cache.set(home, v);
   return v;
 }
-
-/** Forgets the keys kept in memory (a test that removes a home). */
-export const forgetKeys = () => cache.clear();

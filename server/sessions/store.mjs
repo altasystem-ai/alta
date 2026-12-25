@@ -89,7 +89,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
   async function verb(id, name, input, ctx) {
     let r;
     try { r = await runtime.call(id, name, input, ctx); } catch (e) { r = { error: S.oneLine(e?.message, 300) || "the runtime did not answer", code: e?.code ?? "RuntimeRefused" }; }
-    if (isObj(r) && typeof r.error === "string") throw Object.assign(new Error(S.oneLine(r.error, 300) || "the runtime did not answer"), { code: typeof r.code === "string" ? r.code : "RuntimeRefused", ...(r.code === "LimitReached" && Number.isFinite(Date.parse(r.until)) ? { until: r.until } : {}) });
+    if (isObj(r) && typeof r.error === "string") throw Object.assign(new Error(S.oneLine(r.error, 300) || "the runtime did not answer"), { code: typeof r.code === "string" ? r.code : "RuntimeRefused", ...(r.code === "LimitReached" ? Object.fromEntries(["until", "retryAt"].filter(k => Number.isFinite(Date.parse(r[k]))).map(k => [k, r[k]])) : {}) });
     return isObj(r) ? r : {};
   }
   const runtimeFailed = e => refuse(502, S.oneLine(e?.message, 300) || "the runtime did not answer", { reason: "Runtime" });
@@ -325,10 +325,10 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     };
   };
 
-  /** `quiet`: the text is the engine's, not shown as words of the owner. `done(ok, why, until)`: whether the agent answered, what the runtime said when it did not, and until when the account is at its limit. `at`: when the owner's words came in, before the runtime opened their session (default: now). */
+  /** `quiet`: the text is the engine's, not shown as words of the owner. `done(ok, why, until)`: whether the agent answered, what the runtime said when it did not, and, when the account is at its limit, when to try again. `at`: when the owner's words came in, before the runtime opened their session (default: now). */
   /** @param {any} h @param {string} text @param {string} [context] @param {{ quiet?: boolean, done?: (ok: boolean, why?: string, until?: string) => void, at?: string }} [how] */
   async function turn(h, text, context, { quiet = false, done, at = iso() } = {}) {
-    let ok = false, why;
+    let ok = false, why, again;
     h.failed = undefined;
     const before = h.shown.items.length;
     h.live = true;
@@ -354,10 +354,11 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       why = S.oneLine(e?.message, 300) || "the runtime did not answer";
       console.error(`session: a turn failed (${why})`);
       h.failed = { error: why, ...(e?.until ? { until: e.until } : {}) };
+      again = e?.until ?? e?.retryAt;
       emit(h, "error", h.failed);
     }
     h.live = false;
-    done?.(ok, why, h.failed?.until);
+    done?.(ok, why, again);
     h.shown.at = iso();
     h.rs = { ...h.rs, at: h.shown.at };
     listed = null;

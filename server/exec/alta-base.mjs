@@ -31,7 +31,7 @@ import { altaStep, baseScript } from "./alta.mjs";
 import { passwordLine, servePassword } from "./askpass.mjs";
 import { runProgram } from "./proc.mjs";
 import { engineEnv, engineRoot, insideApp } from "../lib/alta-os.mjs";
-import { openInTerminal } from "./terminal.mjs";
+import { openInTerminal, terminalHere } from "./terminal.mjs";
 
 const t = (en, fr) => ({ en, fr });
 const found = name => bin(name).includes("/");
@@ -57,9 +57,6 @@ export function askpassPath() {
   const p = join(engineRoot(), "engine", "scripts", "install", "alta-askpass");
   return existsSync(p) ? p : null;
 }
-
-/** Can a Terminal window open here? A local machine with a terminal and a screen. */
-const terminalHere = env => env?.host?.mode !== "hosted" && ["terminal", "gui"].every(n => (env?.host?.has ?? []).includes(n));
 
 export function probeBase(env) {
   return { script: !!basePath(), askpass: !!askpassPath(), terminal: terminalHere(env), brew: found("brew"), git: found("git"), python: found("python3.13"), engine: !!altaStep()?.cmd };

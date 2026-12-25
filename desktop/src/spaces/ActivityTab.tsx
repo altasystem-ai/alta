@@ -53,6 +53,13 @@ export function ActivityTab({ lang, source, space, example, day }: SpaceProps & 
     }, () => {});
     return () => { gone = true; };
   }, [source, space.id]);
+  // The threads the events name, by id: a line says what each is about.
+  const [subjects, setSubjects] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    let gone = false;
+    source.threads(space.id, { n: 200 }).then(r => { if (!gone) setSubjects(new Map(r.threads.map(x => [x.id, x.subject]))); }, () => {});
+    return () => { gone = true; };
+  }, [source, space.id]);
   if (error !== undefined) return <p className="notice" role="alert">{t(lang, "failed", { error: refusedWords(error, lang) })}</p>;
   if (!doc) return <p className="lead" aria-busy="true">{t(lang, "loading")}</p>;
   const hash = (d?: string) => spacesHash({ view: "space", space: space.id, tab: "activity", ...(d ? { day: d } : {}) });
@@ -130,7 +137,7 @@ export function ActivityTab({ lang, source, space, example, day }: SpaceProps & 
                 {e.decision && <DecisionNamed lang={lang} e={e} known={named.get(e.decision)} />}
                 {e.agent && <span className="spaces-muted">{name(e.agent)}</span>}
                 {e.thread
-                  ? <a className="link" href={spacesHash({ view: "space", space: space.id, tab: "threads", thread: e.thread })}>{e.thread}</a>
+                  ? <a className="link" href={spacesHash({ view: "space", space: space.id, tab: "threads", thread: e.thread })}>{subjects.get(e.thread) ?? t(lang, "recent.thread")}</a>
                   : e.flow ? <span className="spaces-muted">{e.flow}</span> : null}
               </li>
             ))}

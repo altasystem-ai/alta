@@ -17,22 +17,13 @@
 
 import { platform } from "node:os";
 import { existsSync } from "node:fs";
-import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
+import { oc, say, shown, why } from "../lib/oc.mjs";
+import { BCP47, current, setArgs, undoArgs } from "./config-set.mjs";
 
-const BCP47 = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$/;
 const ABS = /^\/[^\0\n]{1,500}$/;
 const MODEL = /\/\.local\/share\/alta\/models\/whisper\/[A-Za-z0-9._-]{1,80}\.bin$/;
 const PATHS = ["tools.media.models", "tools.media.audio.enabled", "talk.provider", "talk.speechLocale"];
 const mac = () => platform() === "darwin";
-
-/** The value of a path now: { set: true, value } or { set: false }; null when OpenClaw did not answer. */
-async function current(path, signal) {
-  const r = await ocJson(["config", "get", path, "--json"], { signal, timeout: 20000 });
-  if (r.ok && r.json !== null && r.json !== undefined && !(typeof r.json === "object" && r.json?.ok === false)) return { set: true, value: r.json };
-  if (r.json && typeof r.json === "object" && r.json.ok === false) return { set: false };
-  if (r.code === 1 && !r.out.trim()) return { set: false };
-  return null;
-}
 
 /** Is an audio model already named in OpenClaw's media models (the owner's own, or ours)? */
 export const audioSet = v => Array.isArray(v) && v.some(e => e && typeof e === "object" && (e.capabilities ?? []).includes("audio"));
@@ -53,8 +44,6 @@ export function writesOf(a, before) {
   }
   return out;
 }
-const setArgs = (path, v) => ["config", "set", path, JSON.stringify(v), "--strict-json"];
-const undoArgs = (path, b) => (b?.set ? setArgs(path, b.value) : ["config", "unset", path]);
 
 export default {
   id: "transcription.connect",

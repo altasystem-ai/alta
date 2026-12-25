@@ -14,12 +14,6 @@ An agent made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0062). The
 
 ## Exports
 
-### `DRAFT_SCHEMA` <Badge type="info" text="const" />
-
-```ts
-const DRAFT_SCHEMA = "alta.agent-draft/0.1"
-```
-
 ### `DAYS` <Badge type="info" text="const" />
 
 ```ts

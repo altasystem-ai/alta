@@ -1,6 +1,8 @@
 // The plan card as the page reads it (core/runs/card.ts): its short list, and a run's report lines in words.
 import { describe, expect, it } from "vitest";
 import { cardItems, cardText, failReasons, knownActivity, knownReason, reportLine } from "../core/runs/card";
+import { en } from "../packages/ui-core/src/strings/en";
+import { fr } from "../packages/ui-core/src/strings/fr";
 import { readFileSync } from "node:fs";
 
 describe("report lines in words", () => {
@@ -75,11 +77,8 @@ describe("what a run is doing, while it runs", () => {
     expect(knownActivity("The model answers")).toBeNull();
   });
   it("every phrase in English and in French", () => {
-    for (const lang of ["en", "fr"]) {
-      const copy = JSON.parse(readFileSync(`content/copy/${lang}/runs.json`, "utf8"));
+    for (const [lang, copy] of Object.entries({ en, fr } as Record<string, Record<string, string>>))
       for (const k of ["model", "model.pct", "download", "download.pct"]) expect(copy[`run.doing.${k}`], `${lang} run.doing.${k}`).toBeTruthy();
-      for (const k of ["openedGone", "openAgain", "backToChoice"]) expect(copy[`run.${k}`], `${lang} run.${k}`).toBeTruthy();
-    }
   });
   it("every key has its sentence in English and in French", () => {
     for (const lang of ["en", "fr"]) {

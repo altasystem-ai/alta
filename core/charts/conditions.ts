@@ -80,19 +80,6 @@ export function worst(list: readonly (Condition | undefined)[], since = new Date
   return cond("Unknown", undefined, since);
 }
 
-/** Problems of a condition read from a file (a release record): state and reason in the closed lists. */
-export function conditionProblems(at: string, c: unknown): string[] {
-  const p: string[] = [];
-  if (!c || typeof c !== "object") return [`${at}: a condition is an object`];
-  const x = c as Record<string, unknown>;
-  if (!(CONDITION_STATES as readonly unknown[]).includes(x.state)) p.push(`${at}.state: one of ${CONDITION_STATES.join(", ")}`);
-  if (x.reason !== undefined && !(CONDITION_REASONS as readonly unknown[]).includes(x.reason)) p.push(`${at}.reason: ${String(x.reason)} is not a known reason`);
-  if (typeof x.since !== "string" || Number.isNaN(Date.parse(x.since))) p.push(`${at}.since: an ISO date`);
-  return p;
-}
-
-/** The copy key of a state or a reason, for the page (content/copy/<lang>/conditions.json). */
-export const conditionKey = (c: Pick<Condition, "state" | "reason">) => (c.reason ? `condition.reason.${c.reason}` : `condition.state.${c.state}`);
 
 // ---------------------------------------------------------------- a release record's `conditions` (§14)
 

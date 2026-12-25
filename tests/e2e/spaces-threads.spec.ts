@@ -76,7 +76,7 @@ test.describe("on the demo machine", () => {
     await expect(page.locator('[data-part="refused"]')).toHaveText("Refused by the server: turned off.");
 
     await page.goto(demo("spaces/bakery/threads/th-000000000000"));
-    await expect(page.locator('[data-part="missing"]')).toHaveText("No thread th-000000000000 in this workspace.");
+    await expect(page.locator('[data-part="missing"]')).toHaveText("This workspace has no thread “th-000000000000”.");
     expect(errors).toEqual([]);
   });
 

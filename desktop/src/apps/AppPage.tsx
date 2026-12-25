@@ -38,7 +38,7 @@ export function AppPage({ app, route, lang, token, onNav }: { app: App | undefin
     addEventListener("message", on);
     return () => removeEventListener("message", on);
   }, [app, onNav]);
-  if (!app) return <main className="page app-missing"><p>{tr(lang, "apps.missing")}</p></main>;
+  if (!app) return <main className="main"><div className="page"><p className="notice" role="alert" data-part="missing">{tr(lang, "apps.missing")} <a className="link" href="#apps">{tr(lang, "apps.all")}</a></p></div></main>;
   const entry = app.nav.find(n => n.id === route.nav) ?? app.nav[0];
   return (
     <main className="app-frame" id={`app-${app.id}`}>
