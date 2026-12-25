@@ -89,7 +89,7 @@ async function until(what, ms, words, every = 3000) {
   for (const end = Date.now() + ms; ;) {
     const v = await what();
     if (v) return v;
-    if (Date.now() > end) throw new Error(`${words} (waited ${Math.round(ms / 1000)} s)`);
+    if (Date.now() > end) throw new Error(`${typeof words === "function" ? words() : words} (waited ${Math.round(ms / 1000)} s)`);
     await sleep(every);
   }
 }
@@ -287,7 +287,8 @@ async function resume(m) {
   };
   await until(stays, 40 * 60_000, "its install left on the way does not end, and the page of Briefs shows nothing to resume");
   if (ready(m, "briefing", BRIEFS)) {
-    if (!ready(m, chosen)) throw new Error(`Briefs is installed without the ${tablet()}: ${JSON.stringify(record(m, chosen).conditions?.["part-install"] ?? "no record of it")}`);
+    // The tablet's own record may be written just after Briefs' last one.
+    await until(() => ready(m, chosen), 60_000, () => `Briefs is installed without the ${tablet()}: ${JSON.stringify(record(m, chosen).conditions?.["part-install"] ?? "no record of it")}`, 1000);
     return "left after its first answer, it goes on from there; left while it installs, it ends with no page open";
   }
   const says = (await row.first().innerText()).replace(/\s+/g, " ");
