@@ -125,20 +125,22 @@ export async function addPlugin({ source, write = false }, { versions = fixVersi
       writeFileSync(join(top, "chart.json"), JSON.stringify(chart, null, 2) + "\n");
       const verdict = judgePlugin(plugin.plugin, { pins: fixed.pins });
       const out = { id: chart.id, version: chart.version, title: chart.title, left: r.left, risk: verdict.risk, reasons: verdict.reasons, asks: verdict.asks.map(a => ({ name: a.name, label: a.label, secret: a.secret, optional: a.optional })), digest: digest(top) };
-      if (write) keep(top, chart.id);
-      return out;
+      const replaced = write ? keep(top, chart.id) : undefined;
+      return replaced ? { ...out, replaced } : out;
     } finally { rmSync(top, { recursive: true, force: true }); }
   } finally { at.done(); }
 }
 
-/** Puts a chart folder in the owner's own (`local`): a copy beside it, then one rename; the one before to the archive. */
+/** Puts a chart folder in the owner's own (`local`): a copy beside it, then one rename. The one before goes to the archive: where, returned. */
 function keep(folder, id) {
   const root = join(pulledRoot(), LOCAL_COPIES), dest = join(root, id), staging = join(pulledRoot(), `.plugin-${process.pid}-${Date.now()}`);
   mkdirSync(root, { recursive: true, mode: 0o700 });
   const walk = (from, to) => { mkdirSync(to, { recursive: true }); for (const n of readdirSync(from)) { const f = join(from, n), t = join(to, n); if (statSync(f).isDirectory()) walk(f, t); else writeFileSync(t, readFileSync(f), { mode: 0o644 }); } };
   try {
     walk(folder, staging);
-    if (existsSync(dest)) { const slot = archiveSlot("charts"); mkdirSync(slot.dir, { recursive: true, mode: 0o700 }); renameSync(dest, join(slot.dir, `local-${id}.${slot.stamp}`)); }
+    let before;
+    if (existsSync(dest)) { const slot = archiveSlot("charts"); mkdirSync(slot.dir, { recursive: true, mode: 0o700 }); before = join(slot.dir, `local-${id}.${slot.stamp}`); renameSync(dest, before); }
     renameSync(staging, dest);
+    return before;
   } finally { rmSync(staging, { recursive: true, force: true }); }
 }

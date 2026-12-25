@@ -4,7 +4,7 @@
 // another installed chart declares too. And the scaffold names the agent after the chart, so two charts made with
 // `alta chart new --kind agent` do not collide.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync, existsSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -146,6 +146,10 @@ describe("two charts, one agent, through the server", () => {
       expect(r.out).not.toMatch(/already there|recorded/);
     }
     expect(existsSync(join(state, "evening-note"))).toBe(false);
+    // The refusal left no copy of it; read from the catalog, the server refuses it too.
+    const copy = join(home, ".local/share/alta/charts/local/evening-note");
+    expect(existsSync(copy)).toBe(false);
+    cpSync(join(work, "evening-note"), copy, { recursive: true });
     const t = await post("/api/charts/template", { id: "evening-note" });
     expect(t.status).toBe(200);
     expect(t.body.refused).toMatchObject({ reason: "ObjectOwned", owned: [{ kind: "agent", id: "helper", owner: "morning-brief" }] });

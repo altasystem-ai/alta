@@ -568,17 +568,20 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   if (!v.values) { io.err(v.error!); return 2; }
   if (o.agent !== undefined) v.values[GUEST_VALUE] = o.agent;
   const verb = o.upgrade ? "upgrade" : "install";
-  let id = arg, copied: string | undefined;
   const plugin = pluginArg(arg, io.cwd);
-  if (plugin) {
-    const c = await addPlugin(plugin, s, io);
-    if (typeof c === "number") return c;
-    id = c.id; copied = c.digest;
-  } else if (isFolderArg(arg, io.cwd)) {
-    const c = await copyLocal(arg, s, io);
-    if (typeof c === "number") return c;
-    id = c.id; copied = c.digest;
-  }
+  const c = plugin ? await addPlugin(plugin, s, io) : isFolderArg(arg, io.cwd) ? await copyLocal(arg, s, io) : undefined;
+  if (typeof c === "number") return c;
+  // Refused before anything is recorded: the copy just made is taken back, so that the chart is read as before.
+  const at = { recorded: false };
+  let code = 1;
+  try { code = await installRead(arg, c?.id ?? arg, c?.digest, { ...o, verb, values: v.values }, s, sp, at, io); } finally { if (code !== 0 && !at.recorded) c?.undo(); }
+  return code;
+}
+
+type InstallOptions = Omit<Parameters<typeof install>[1], "values"> & { verb: "install" | "upgrade"; values: Json };
+/** The install or the upgrade of a chart the server reads; `at.recorded` once the server was asked to record it. `arg`: what the owner typed. */
+async function installRead(arg: string, id: string, copied: string | undefined, o: InstallOptions, s: Server, sp: { space?: string; project?: string }, at: { recorded: boolean }, io: ChartIO): Promise<number> {
+  const { verb } = o, v = { values: o.values }, named = copied ? arg : id;
   let t;
   // The first read only asks what is installed: a value still unanswered is not a problem yet (partial).
   try { t = await s.post("/api/charts/template", { id, partial: true, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
@@ -593,10 +596,10 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
     // not installed. The machine's document says which (its health), never this command.
     const health = await releaseHealth(s, id, t.body);
     if (health === "degraded" || health === "missing" || health === "progressing") { io.err(`${id} ${rel.version} is recorded${where || " here"} (revision ${rel.revision}) but does not work yet (health: ${health})\n${resumeHint(id, sp)}`); return 1; }
-    io.err(`${id} ${rel.version} is installed${where || " here"} (revision ${rel.revision}): \`alta upgrade ${id}${inSpace(sp)}\` makes a new revision`);
+    io.err(`${id} ${rel.version} is installed${where || " here"} (revision ${rel.revision}): \`alta upgrade ${named}${inSpace(sp)}\` makes a new revision`);
     return 1;
   }
-  if (o.upgrade && !rel) { io.err(`${id} is not installed${where || " here"}: \`alta install ${id}${inSpace(sp)}\``); return 1; }
+  if (o.upgrade && !rel) { io.err(`${id} is not installed${where || " here"}: \`alta install ${named}${inSpace(sp)}\``); return 1; }
   // A pinned release is never upgraded, not even with --yes: it is skipped with its reason.
   if (rel?.pinned) { io.err(`${id} skipped: pinned at ${rel.version}${rel.pinReason ? ` (${rel.pinReason})` : ""}; \`alta chart unpin ${id}\` first`); return 1; }
   // An upgrade keeps the release's values; --values changes some of them.
@@ -621,14 +624,16 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   const rewrite = (t.body.rewrite ?? []) as string[];
   if (rewrite.length) io.out(`written again (the new version changes their files): ${rewrite.map(x => x.replace(/^part-/, "")).join(", ")}`);
   if (o.upgrade) io.out(changeLines(t.body.changes, rel!, id).join("\n"));
-  const ed = editedLines(t.body.edited, o.upgrade ? "upgrade" : "install", id, !!o.replaceEdited);
+  const ed = editedLines(t.body.edited, o.upgrade ? "upgrade" : "install", named, !!o.replaceEdited);
   if (ed.lines.length) (ed.stop ? io.err : io.out)(ed.lines.join("\n"));
   if (ed.stop) return 1;
   if (!t.body.installable?.ok) return 1;
   const missing = ((t.body.plan?.install?.steps ?? []) as Json[]).filter(x => String(x.id).startsWith("requires-")).map(x => String(x.check?.id));
   if (missing.length) { io.err(`\n${id} requires ${missing.join(", ")}, not installed here: ${missing.map(m => `alta install ${m}`).join(", then ")}, first`); return 1; }
   if (!o.yes) { io.out(`\n${copied ? "Nothing installed (only the copy above was made)" : "Nothing changed"}. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
+  at.recorded = true;   // no answer: it may be
   const a = await s.post("/api/charts/install", { id, values, ...need, ...sp, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
+  at.recorded = a.status === 200;
   if (a.status !== 200) { io.err(`${id}: ${why(a.body)}`); return 1; }
   io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}${whereOf(a.body)}: recorded`);
   // A bundle (RFC 0037): each member recorded with this one yes goes on with its own install on the server; what it
