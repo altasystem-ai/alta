@@ -47,6 +47,9 @@ const read = (p, d) => { try { return JSON.parse(readFileSync(p, "utf8")); } cat
 const fake = () => read(FAKE, {});
 const saveFake = s => writeFileSync(FAKE, JSON.stringify(s, null, 1) + "\n");
 const marker = p => { const m = read(join(STATE, `${p}.json`), null); return m?.status === "ok" ? m : null; };
+/** What an update of the agents' automations waits for (.fake-automations.json, as the fake alta-bootstrap says it): the part's apply allows it. */
+const WAITS = join(HOME, ".fake-automations.json");
+const waiting = () => read(WAITS, {}).waits ?? [];
 const workflows = () => {   // the module charts of the repository (modules/<id>/chart.json, kind module)
   const dir = join(ROOT, "modules");
   if (!existsSync(dir)) return [];
@@ -144,7 +147,8 @@ function lines(part, o, ans, st) {
       ["O6 language", `language ${ans.language ?? "from the system"}`, "language recorded"], ["O6 timezone", `timezone ${ans.timezone ?? "from the system"}`, "timezone recorded"],
       ["M1 main", "Engine blocks in the main workspace", "main workspace ready"],
       ["O7 telegram", "record the Telegram group or skip", "Telegram recorded"], ["O8 topics", "one topic per agent", "topics ready"],
-      ...["operator", "reviewer", "guardian", "architect"].flatMap((a, i) => [[`${i * 2 + 1} ${a}`, `workspace, links and Gateway entry of ${a}`, `${a} ready`], [`${i * 2 + 2} ${a}`, `automations of ${a} (created turned off)`, `${a} automations created`]]),
+      // The words of the real engine: `<agent> <step> <what>`.
+      ...["operator", "reviewer", "guardian", "architect"].flatMap(a => [[`${a} 1 render`, `workspace, links and Gateway entry of ${a}`, `${a} ready`], [`${a} 4 approvals`, `add the commands of ${a}`, `the commands of ${a} are allowed`], [`${a} 6 automations`, `automations of ${a} (created turned off)`, `${a} automations created`]]),
     ];
     case "map": return [["S5 map", "alta-map collect and its 15-min job; the pulse job", "system map written"]];
     case "upkeep": return [
@@ -190,8 +194,9 @@ function needs(part, mode, o, ans, st) {
     const slug = o.slug ?? ans.slug ?? st.slug;
     if (!slug) n.push({ key: "slug", question: "Owner slug: lowercase letters and digits, starting with a letter (e.g. the first name)", pattern: "^[a-z][a-z0-9]*$" });
     const tg = o.channel === "none" || ans.channel === "none" ? "skip" : ans.telegram ?? st.telegram;
-    if (!tg) n.push({ key: "telegram", question: "Telegram group chat id (-100..., forum topics on), or no Telegram" });
-    else if (tg !== "skip" && !o.secrets.TELEGRAM_BOT_TOKEN) n.push({ key: "telegram_bot_token", question: "the Telegram bot token for this one run (never typed in a chat)" });
+    // As the real engine: Telegram with no group is left to the channel's page, and topics already there ask no token.
+    if (!tg) { if (o.channel !== "telegram") n.push({ key: "telegram", question: "Telegram group chat id (-100..., forum topics on), or no Telegram" }); }
+    else if (tg !== "skip" && !(marker(part) && tg === st.telegram) && !o.secrets.TELEGRAM_BOT_TOKEN) n.push({ key: "telegram_bot_token", question: "the Telegram bot token for this one run (never typed in a chat)" });
   }
   return n;
 }
@@ -247,6 +252,8 @@ async function part(pid, rest) {
       begin(where);
       if (newGroup && where === "O8 topics") { await say("DIFF", where, what, out); continue; }
       if (pid === "agents" && where === "O7 telegram" && o.channel === "telegram" && !ans.telegram && !/^-100/.test(st.telegram ?? "")) { await say("SKIP", where, "no group yet: the agents answer in the bot's own conversation", out); continue; }
+      const lacks = waiting().find(w => where === `${w.agent} 4 approvals`);
+      if (done && lacks) { await say("DIFF", where, `add ${lacks.commands} entries`, out); continue; }
       await say(done ? (did ? "OK" : "SKIP") : did ? "DIFF" : "SKIP", where, done ? (did ?? what) : what, out);
     }
     for (const n of out.needs) await say("NEED", n.key, n.question, out);
@@ -331,6 +338,7 @@ async function part(pid, rest) {
     mkdirSync(dirname(at), { recursive: true });
     writeFileSync(at, JSON.stringify({ ...read(at, {}), "search.reranker.enabled": String(o.rerank === "voyage") }) + "\n", { mode: 0o600 });
   }
+  if (pid === "agents" && waiting().length) writeFileSync(WAITS, JSON.stringify({ ...read(WAITS, {}), waits: [] }));
   if (pid === "agents") { s.slug = o.slug ?? ans.slug ?? s.slug; s.telegram = o.channel === "none" ? "skip" : ans.telegram ?? s.telegram; }
   if (pid === "modules" && o.with) s.modules = [...new Set([...(s.modules ?? []), ...o.with.split(",")])];
   // The module local-transcription downloads its voice model (modules/local-transcription/scripts/install.sh): a small

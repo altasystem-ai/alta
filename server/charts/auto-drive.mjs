@@ -9,7 +9,7 @@
 // Each step that runs (`run`), asks for no input and whose proof does not hold yet is planned and run with that yes,
 // one at a time, in the plan's order, after the run going (one run at a time) ends; the first that fails stops the
 // drive, and its card waits for the owner like any other. Never a secret, a typed value or a sign-in: a step that asks
-// for an input is left to the owner. One drive at a time per instance.
+// for an input is left to the owner, as is one whose proof says that an update waits for an agreement. One drive at a time per instance.
 
 import { freshen, game } from "../game.mjs";
 import { readSave } from "../save.mjs";
@@ -56,7 +56,8 @@ export async function driveAgreed(id, { space, rewrite = [], timeoutMs = 20 * 60
       const g = await game({ install: [key] });
       const q = (g.game?.branches ?? []).flatMap(b => b.quests ?? []).find(x => x.uid === uid);
       if (!q) return { ran, stopped: { step: uid, state: "not-served" } };
-      const passes = c => !!c && g.checks?.[CK.checkKey(c)]?.status === "pass";
+      // `outdated`: what is there works, and the update waits for the owner (one more command, RFC 0078): never agreed to here.
+      const passes = c => { const r = c && g.checks?.[CK.checkKey(c)]; return r?.status === "pass" || (r?.status === "fail" && r.reason === "outdated"); };
       // A sign-in is the owner's, even one that asks for nothing typed (a browser login): never run from here.
       const step = (q.steps ?? []).find(s => s.run && !tried.has(s.id) && !String(s.id).startsWith("signin-") && (rewrite.includes(s.id) || !passes(s.check)) && !(s.inputs ?? []).some(i => i.required !== false));
       if (!step) return { ran };

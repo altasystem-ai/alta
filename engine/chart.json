@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "alta-os",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "displayName": {
     "en": "Alta OS",
     "fr": "Alta OS"
@@ -759,6 +759,10 @@
               "inputs": {
                 "channel": "need:channel"
               }
+            },
+            {
+              "type": "automations",
+              "state": "allowed"
             }
           ],
           "when": {

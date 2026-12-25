@@ -2064,7 +2064,10 @@ Rules:
   a proof that names the need: `{ "type": "model", "mind": "need:mind" }` (section 4a, "References"). Its step is
   proven by its first proof and by each proof that names a need: the engine builds `all { of: [ … ] }` when that makes
   more than one (section 12; an `all` among them gives its own checks, so the list is never nested). A new provider
-  then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds. The step of a
+  then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds. A proof
+  `automations` joins them too: what an update waits for is agreed to in the part's step, which is to do again until then
+  (section 13, `UpdateAsks`). Such a failure (`outdated`) is no drift of the part, and no automatic drive runs that step: it
+  waits for the owner. The step of a
   part `agent.create` is also proven by `skill { name, agent }` for each skill its agent's entry lists (section 9),
   unless the part's proofs already check it (`agentSkillChecks`, `core/charts/plan.ts`): an agent created without one
   of its skills is not done.

@@ -1103,7 +1103,7 @@ A chart's proof may write the mind as `"need:<id>"` (`model { mind: "need:mind" 
 need is bound to (alta-chart §4a, "References"). `all { of: [ … ] }` (1 to 16 checks, never nested) passes when each
 passes, fails with the first that fails (`of[<i>] <type>: <its message>`, with its reason), and is unverifiable when none
 fails but one cannot be read ([`server/checks/all.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/all.mjs)). An author may declare it; the engine builds one for the step of a
-chart's part: its first proof and each proof that names a need.
+chart's part: its first proof, each proof that names a need and a proof `automations`.
 
 | Check | Passes when (read only) | Fails with |
 |---|---|---|

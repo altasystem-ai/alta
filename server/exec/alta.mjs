@@ -182,7 +182,8 @@ export const PART_ITEMS = {
     items: [
       { ids: ["O1", "O2", "O3", "O4", "O6"], name: t("The owner's settings", "Les réglages du propriétaire"), what: t("name, language, time zone", "nom, langue, fuseau horaire") },
       { ids: ["M1"], name: t("The main workspace", "L'espace de travail principal"), what: t("where the main agent works", "là où l'agent principal travaille") },
-      { only: "openclaw", ids: ["1", "2", "3", "4", "5", "6", "7", "8"], name: t("Four agents", "Quatre agents"), what: t("operator, reviewer, guardian, architect", "opérateur, relecteur, gardien, architecte") },
+      { only: "openclaw", ids: ["1", "2", "3", "5", "6", "7", "8"], name: t("Four agents", "Quatre agents"), what: t("operator, reviewer, guardian, architect", "opérateur, relecteur, gardien, architecte") },
+      { only: "openclaw", ids: ["4"], name: t("The commands they may run", "Les commandes permises"), what: t("each agent runs these ones, and no other", "chaque agent lance celles-là, et aucune autre") },
       { only: "openclaw", ids: ["O7", "O8"], name: t("Telegram topics", "Sujets Telegram"), what: t("one per agent", "un par agent") },
     ],
   },
@@ -223,8 +224,8 @@ export const partWords = (part, runtime = "openclaw") => ({ ...PART_WORDS[part],
 /** The apps the tools part can install, by the engine's name (engine/lib/alta_machine.py CASKS_GUI). */
 export const APP_NAMES = { "google-chrome": "Google Chrome", obsidian: "Obsidian", "tailscale-app": "Tailscale" };
 
-/** The sub-step id of a report line's `where` ("R10 openclaw-in" → "R10"). */
-const subId = where => String(where ?? "").split(/\s+/)[0];
+/** The sub-step id of a report line's `where` ("R10 openclaw-in" → "R10"; an agent's own, "architect 4 approvals" → "4"). */
+const subId = where => { const [a, b] = String(where ?? "").split(/\s+/); return /^\d+$/.test(b ?? "") ? b : a; };
 
 /**
  * The card's items of a part, from its plan's report lines when there is one: an item whose lines are all OK is

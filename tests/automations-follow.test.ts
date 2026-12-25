@@ -80,9 +80,23 @@ describe("the system chart", () => {
     const incident = { ...nextIncident(null, "alta-os", "automations-allowed", false, NOW, true)!, asked: "nothing-declared" };
     const h = proofHealth({ id: "automations-allowed" }, { lastAt: NOW, incident }, undefined, NOW);
     expect(h).toMatchObject({ status: "degraded", reason: "UpdateAsks" });
+    // Agreed to since that reading: nothing is asked until the next one.
+    expect(proofHealth({ id: "automations-allowed" }, { lastAt: NOW, incident }, undefined, NOW, NOW + 1)).toMatchObject({ status: "healthy" });
+    expect(proofHealth({ id: "automations-allowed" }, { lastAt: NOW, incident }, undefined, NOW, NOW - 1)).toMatchObject({ reason: "UpdateAsks" });
     const todo = releaseTodos({ chart, raw: chart, record: { chart: "alta-os", version: chart.version, values: {}, bindings: {} }, incidents: { "automations-allowed": incident },
       objects: [{ kind: "proof", id: "mac/machine/alta-os/proof/alive/automations-allowed", health: h.status, reason: h.reason }] } as any);
     expect(todo).toContainEqual(expect.objectContaining({ step: "part-agents", why: "UpdateAsks", needs: "person" }));
+  });
+  it("the step of the agents is where it is agreed to: to do again while a command waits, done once it is allowed", async () => {
+    const { installPlan } = await import("../core/charts/plan");
+    const { bind } = await import("../core/charts/needs");
+    const step = installPlan(chart, { values: { agent: "openclaw" }, bindings: bind(chart, { picked: { channel: "telegram" } }) } as any).install.steps.find((s: any) => s.id === "part-agents") as any;
+    expect(step.check).toMatchObject({ type: "all", of: [{ type: "part", id: "agents" }, { type: "automations", state: "allowed" }] });
+    const k = { type: "all", of: [{ type: "part", id: "agents" }, step.check.of[1]] };
+    applied(); says(WAITS);
+    expect(await runCheck(k, { home })).toMatchObject({ status: "fail", reason: "outdated" });
+    says({});
+    expect((await runCheck(k, { home })).status).toBe("pass");
   });
   it("the owner is told of an agreement to give, never of a breakdown", () => {
     const l = { verb: "repair", chart: "alta-os", proof: "automations-allowed", result: "asked", reason: "nothing-declared", outdated: true, at: "2026-12-25T10:00:00Z" };
@@ -103,5 +117,21 @@ describe("the system chart", () => {
       run: async (r: any) => { ran.push(r.id); return { ok: true }; }, send: async (t: string) => { sent.push(t); return { ok: true, where: "telegram-bot" }; } });
     expect(ran).toEqual([]);
     expect(sent).toEqual(["Alta OS · Les commandes des agents d'Alta : une mise à jour demande une autorisation de plus et attend un accord dans Alta."]);
+    // Its part is no drift: what is there works.
+    expect(JSON.parse(readFileSync(join(home, ".local/state/alta/guard/state.json"), "utf8")).parts["alta-os/agents"].status).toBe("ok");
   });
+  it("an update the server drives never gives that agreement itself", async () => {
+    const { driveAgreed } = await import("../server/charts/auto-drive.mjs" as any);
+    const played = async () => {
+      const run = { planStep: async (s: any) => ({ planId: s.id, card: {} }), run: async (id: string) => ({ id }), get: () => ({ state: "ok" }) };
+      return (await driveAgreed("alta-os", { run })).ran;
+    };
+    const { game } = await import("../server/game.mjs" as any);
+    const step = (await game({ install: ["alta-os"] })).game.branches.flatMap((b: any) => b.quests).flatMap((q: any) => q.steps).find((x: any) => x.id === "part-agents");
+    writeFileSync(join(home, ".local/state/alta/steps/agents.json"), JSON.stringify({ status: "ok", at: "2026-12-25T00:00:00Z", inputs: { channel: "none" } }));
+    says(WAITS);
+    expect(await played()).not.toContain("part-agents");
+    writeFileSync(join(home, ".local/state/alta/steps/agents.json"), JSON.stringify({ status: "failed" }));
+    expect(await played()).toContain("part-agents");   // one that is not applied is run as before
+  }, 60_000);
 });

@@ -134,13 +134,14 @@ export function skillMdName(file) {
  * (`incident.stop`: `RepairGaveUp`, `RepairFlapping`, `RepairsPaused`; RFC 0004 §5e). A proof that was not due this
  * round is in its last state: unreadable (`unreadableSince`), failing (an open incident), else it last passed.
  * An update due (`incident.outdated`) is `healthy`, what is there works, until the guard stops on it or asks for it
- * (`UpdateAsks`).
+ * (`UpdateAsks`); an update asked for whose part was applied since that reading (`appliedAt`, in ms: the agreement was
+ * given there) is `healthy` until the next reading.
  * A proof that has read `unverifiable` at every reading for 24 hours (`unreadableSince`, alta-chart §13, "The
  * decision") is `unknown` with the reason `Unreadable` and a message that says since when. `now`: the document's
  * time, in ms.
  */
 export const UNREADABLE_AFTER_MS = 24 * 3600 * 1000;
-export function proofHealth(proof, entry, row, now = Date.now()) {
+export function proofHealth(proof, entry, row, now = Date.now(), appliedAt = 0) {
   if (!entry?.lastAt) return { status: "unknown" };
   const readAt = iso(entry.lastAt);
   if (row?.result === "ran") return { status: "progressing", readAt };
@@ -154,7 +155,7 @@ export function proofHealth(proof, entry, row, now = Date.now()) {
   }
   const grace = proof?.grace ?? R.REPAIR_RULES.grace;
   const inc = entry.incident;
-  if (inc?.outdated ? !inc.stop && !inc.asked : (inc?.failures ?? 0) < grace) return { status: "healthy", readAt };
+  if (inc?.outdated ? !inc.stop && (!inc.asked || appliedAt > entry.lastAt) : (inc?.failures ?? 0) < grace) return { status: "healthy", readAt };
   return { status: "degraded", reason: inc?.stop ?? (inc?.outdated ? "UpdateAsks" : "ProofFails"), readAt };
 }
 
@@ -236,7 +237,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const seen = new Set();
     const alive = (chart?.proofs?.alive ?? []).filter(p => V.holds(p.when, chosen));
     const key = local => SP.guardKey(scopeWord, id, local);
-    const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[key(p.id)], rows.get(key(p.id)), atMs)]));
+    const appliedAt = p => { const c = typeof p.part === "string" ? record.conditions?.[`part-${p.part}`] : undefined; return c?.state === "Ready" ? Date.parse(c.since) || 0 : 0; };
+    const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[key(p.id)], rows.get(key(p.id)), atMs, appliedAt(p))]));
     const answer = answerOf(runtime);
     const seenAt = readOf(runtime);
     // The owner label of the instance (alta-runtime §3.2): its space, absent for the machine scope (RFC 0020 §5).
