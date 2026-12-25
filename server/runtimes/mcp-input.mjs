@@ -9,7 +9,7 @@
 //                   space (`share: "space"`) carries the space's label too: `space` always, `share: "space"`
 //   name            the name the runtime registers it under: its runtime name (RFC 0020 §5), the id in the machine
 //                   scope and in `default`, `<space>--<id>` in another space (30 characters at most)
-//   stdio           a server the runtime starts: { command, args, env }. npm: `npx -y <package>@<version> …args`;
+//   stdio           a server the runtime starts: { command, args, env }. npm: `npx -y --prefer-offline <package>@<version> …args` (downloaded by the install, so it starts with no network);
 //                   PyPI: `uvx <package>==<version> …args`. The program is the absolute path found on this machine,
 //                   else its name. (Alta's own server is no chart's: alta.connect gives its input, server/alta-mcp/.)
 //                   A plugin's server also has `cwd`, and its env the plugin's two folders (`ofPlugin`).
@@ -109,7 +109,7 @@ export function mcpInput({ chart, server, space, state } = {}) {
   const out = { chart, server, owner, name, ...(agents ? { agents } : {}), secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };
   if (spec.way === "url") return { ...out, http: { url: spec.url, transport: spec.transport, headers: spec.headers } };
   const run = spec.way === "npm"
-    ? { command: program("npx"), args: ["-y", ...(spec.bin ? ["--package", `${spec.package}@${spec.version}`, spec.bin] : [`${spec.package}@${spec.version}`]), ...spec.args] }
+    ? { command: program("npx"), args: ["-y", "--prefer-offline", ...(spec.bin ? ["--package", `${spec.package}@${spec.version}`, spec.bin] : [`${spec.package}@${spec.version}`]), ...spec.args] }
     : spec.way === "pypi" ? { command: program("uvx"), args: [...(spec.bin ? ["--from", `${spec.package}==${spec.version}`, spec.bin] : [`${spec.package}==${spec.version}`]), ...spec.args] }
       : { command: spec.program, args: spec.args, ...(spec.cwd ? { cwd: spec.cwd } : {}) };
   return { ...out, stdio: spec.plugin ? ofPlugin({ ...run, env: spec.env }, spec.plugin, c, scope0) : { ...run, env: spec.env } };

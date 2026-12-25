@@ -2,7 +2,7 @@
 // "Install" can run and the sentence when it cannot, the risk reasons, the files a chart names, the pull command.
 // Pure: no DOM, no fetch (tests/market-window.test.ts).
 
-import { installable as installableOf, LOCALITIES, TIERS, type Locality, type Tier } from "../../../core/charts/index-format";
+import { installable as installableOf, LOCALITIES, TIERS, type IndexPlugin, type Locality, type Tier } from "../../../core/charts/index-format";
 import { riskOf, type RiskReason } from "../../../core/charts/risk";
 import { agentDir } from "../../../core/charts/chart";
 
@@ -13,7 +13,7 @@ export interface MarketService { id: string; name: string; hosts: string[]; phas
 export interface MarketVersion {
   version: string; created: string;
   locality?: Locality; localityRange?: { best: Locality; worst: Locality }; localityCheck?: "declared" | "linted" | "tested";
-  services: MarketService[]; capabilities: string[]; risk?: "low" | "medium" | "high" | "critical";
+  services: MarketService[]; plugin?: IndexPlugin; capabilities: string[]; risk?: "low" | "medium" | "high" | "critical";
   audit: { status: string; at?: string; by?: string };
   changes?: Text; withdrawn?: { at: string; reason: Text };
   installable: boolean; note?: string; why?: string;
@@ -22,19 +22,19 @@ export interface MarketVersion {
 export interface MarketChart {
   repo: string; id: string; kind: string; title: Text; summary: Text; publisher: string; tier: Tier;
   version: string; installableVersion?: string; locality?: Locality; localityNote?: string; price: "free" | "paid";
-  deprecated?: boolean; replacedBy?: string;
+  deprecated?: boolean; replacedBy?: string; plugin?: true;
   versions: MarketVersion[];
 }
 export interface MarketRepo { name: string; url: string; updated?: string; title?: Text; tier?: Tier; charts: number; invalid?: boolean }
 /** GET /api/market/chart: one chart, with its repository's report link and its publisher's name. */
-export interface MarketDetail extends Omit<MarketChart, "repo" | "version" | "installableVersion" | "price" | "localityNote"> {
+export interface MarketDetail extends Omit<MarketChart, "repo" | "version" | "installableVersion" | "price" | "localityNote" | "plugin"> {
   repo: { name: string; url: string; title?: Text; tier?: Tier; report?: string };
   publisherName: string;
 }
 
 /** The filters of the window. */
-export interface Filters { words: string; fits: boolean; locality: "" | Locality; tier: "" | Tier; free: boolean }
-export const NO_FILTERS: Filters = { words: "", fits: false, locality: "", tier: "", free: false };
+export interface Filters { words: string; fits: boolean; locality: "" | Locality; tier: "" | Tier; type: "" | "chart" | "plugin"; free: boolean }
+export const NO_FILTERS: Filters = { words: "", fits: false, locality: "", tier: "", type: "", free: false };
 export { LOCALITIES, TIERS };
 
 /** The query string of GET /api/market for these filters (empty values left out). */
@@ -44,6 +44,7 @@ export function queryOf(f: Filters): string {
   if (words) p.set("words", words);
   if (f.locality && LOCALITIES.includes(f.locality)) p.set("locality", f.locality);
   if (f.tier && (TIERS as readonly string[]).includes(f.tier)) p.set("tier", f.tier);
+  if (f.type) p.set("plugin", f.type === "plugin" ? "1" : "0");
   if (f.free) p.set("free", "1");
   if (f.fits) p.set("fits", "1");
   const s = p.toString();
