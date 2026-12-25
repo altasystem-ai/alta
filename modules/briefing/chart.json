@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "kind": "module",
   "title": {
     "en": "Briefs",
@@ -1035,6 +1035,7 @@
         "collect_bedtime": "bedtime-collect.sh",
         "annotation_watch": "briefing-annot-watch.sh",
         "news": "ai-news.py",
+        "plaud": "plaud-recent.py",
         "selftest": "briefing-selftest.sh",
         "brief": "brief.py",
         "voice_cloud": "cloud-speech.py"
