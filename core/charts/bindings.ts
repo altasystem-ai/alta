@@ -7,7 +7,7 @@ import { isBundle, withBundleProofs } from "./bundle";
 import { isProjectChart } from "../projects/chart";
 import type { Check } from "../steps/checks";
 import type { AliveProof, Chart, ChartAgent, ChartPart, Signin } from "./chart";
-import { bindingValues, bindsRuntime, needRefOf, needsOf, provider, resolveCheckNeeds, type Binding, type Provider } from "./needs";
+import { bindingValues, bindsRuntime, needRefOf, needsOf, NO_PROVIDER, provider, resolveCheckNeeds, type Binding, type Provider } from "./needs";
 import { withAsked } from "./asked";
 import type { Repair } from "./repairs";
 import { runtimeById } from "../runtimes/registry";
@@ -281,3 +281,10 @@ export const withBindings = (values: Record<string, unknown>, b: Record<string, 
 /** Bindings as kept in a release record (need id → provider), and back. */
 export const bindingIds = (b: Record<string, Binding>): Record<string, string> =>
   Object.fromEntries(Object.values(b).filter(x => x.provider && x.status !== "unmet" && x.status !== "skip").map(x => [x.need, x.provider!]));
+/**
+ * What a release record keeps of its needs (alta-chart-0.1 §4): the provider of each bound need, and `none` for an
+ * optional need the owner left unticked (rule 0), so that the steps, an upgrade and the guard leave it out too. A need
+ * left out because nothing is connected keeps nothing: it is decided again when something is.
+ */
+export const recordedIds = (b: Record<string, Binding>): Record<string, string> =>
+  ({ ...bindingIds(b), ...Object.fromEntries(Object.values(b).filter(x => x.status === "skip" && x.rule === 0).map(x => [x.need, NO_PROVIDER])) });
