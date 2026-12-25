@@ -184,9 +184,7 @@ export function claudeAgent(flowDir, id) {
   if (!agent) return { preamble: "" };
   const m = modelOf(chart, agent);
   if (m && !m.startsWith("anthropic/")) return { error: `the agent ${id} is pinned to ${m}: Claude Code runs Claude models only (run the flow on the machine's runtime, or call that model from a script step)` };
-  const files = (agent.files ?? []).flatMap(f => {
-    try { return [`## ${f}\n\n${readFileSync(join(flowDir, CHART_COPY, "agents", id, f), "utf8").trim()}`]; } catch { return []; }
-  });
+  const files = (agent.files ?? []).flatMap(f => f.from ?? []).flatMap(f => { try { return [readFileSync(join(flowDir, CHART_COPY, f), "utf8").trim()]; } catch { return []; } });
   return { ...(m ? { model: m.slice("anthropic/".length) } : {}), preamble: files.length ? `# Who you are: ${id}\n\n${files.join("\n\n")}\n\n---\n\n` : "" };
 }
 

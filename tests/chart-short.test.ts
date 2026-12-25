@@ -44,7 +44,11 @@ describe("a chart of the short format", () => {
 
   it("fills the texts with the answers, and with the defaults", () => {
     const dir = join(EXAMPLES, "meeting-hours"), c = serverChart(dir), render = { owner_display: "Ada", language: "English" };
-    expect(agentTexts(dir, c.agents[0], withAnswers(render, c, { colleague: "Asia/Seoul" }))).toEqual({ files: { "AGENTS.md": "You tell Ada what time it is for a colleague whose time zone is Asia/Seoul. You answer in English, in one sentence.\n" }, left: [] });
+    expect(agentTexts(dir, c.agents[0], withAnswers(render, c, { colleague: "Asia/Seoul" }))).toEqual({ files: {
+      "AGENTS.md": "You tell Ada what time it is for a colleague whose time zone is Asia/Seoul. You answer in English, in one sentence.\n",
+      "SOUL.md": "# Meeting hours\n\nNotes each morning what time it is for a colleague far away.\n\nHow you work is in AGENTS.md.\n",
+      "IDENTITY.md": "# Identity\n\n- **Name:** Meeting hours\n",
+    }, left: [] });
     expect(withAnswers(render, c, {})).toMatchObject({ "answers.colleague": "Asia/Tokyo", "answers.daily": "yes", "answers.hour": "08:00" });
   });
 

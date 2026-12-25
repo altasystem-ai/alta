@@ -120,17 +120,18 @@ export async function addPlugin({ source, write = false }, { versions = fixVersi
       const plugin = readPluginFolder(files);
       if (!plugin.ok) throw refuse(422, "PluginInvalid", plugin.problems.map(p => p.en).join(" "), plugin.problems.map(p => p.fr).join(" "));
       const chart = chartOfPlugin(plugin.plugin, { versions: fixed.pins, ...(at.from ? { from: { ...at.from, sha256: digest(files) } } : {}), taken });
-      const from = catalogFrom(chart.id);
-      if (from && from !== LOCAL_COPIES) throw refuse(409, "PluginName", `A chart is already named ${chart.id}.`, `Un chart s'appelle déjà ${chart.id}.`);
+      const from = catalogFrom(chart.name);
+      if (from && from !== LOCAL_COPIES) throw refuse(409, "PluginName", `A chart is already named ${chart.name}.`, `Un chart s'appelle déjà ${chart.name}.`);
       writeFileSync(join(top, "chart.json"), JSON.stringify(chart, null, 2) + "\n");
       const verdict = judgePlugin(plugin.plugin, { pins: fixed.pins });
-      const out = { id: chart.id, version: chart.version, title: chart.title, left: r.left, risk: verdict.risk, reasons: verdict.reasons, asks: verdict.asks.map(a => ({ name: a.name, label: a.label, secret: a.secret, optional: a.optional })), digest: digest(top) };
-      if (write) keep(top, chart.id);
+      const out = { id: chart.name, version: chart.version, title: same(chart.displayName ?? plugin.plugin.name), left: r.left, risk: verdict.risk, reasons: verdict.reasons, asks: verdict.asks.map(a => ({ name: a.name, label: a.label, secret: a.secret, optional: a.optional })), digest: digest(top) };
+      if (write) keep(top, chart.name);
       return out;
     } finally { rmSync(top, { recursive: true, force: true }); }
   } finally { at.done(); }
 }
 
+const same = s => ({ en: s, fr: s });
 /** Puts a chart folder in the owner's own (`local`): a copy beside it, then one rename; the one before to the archive. */
 function keep(folder, id) {
   const root = join(pulledRoot(), LOCAL_COPIES), dest = join(root, id), staging = join(pulledRoot(), `.plugin-${process.pid}-${Date.now()}`);

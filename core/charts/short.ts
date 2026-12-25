@@ -29,7 +29,8 @@ interface Automation { schedule: Schedule; prompt: string | { file: string }; ag
 interface Check { title: Said; automation?: string; late?: string; file?: string; url?: string; run?: string; when?: Cond }
 interface Need { why?: Said; features?: string[]; strength?: string; optional?: boolean }
 
-const TOOLS = ["fs.read", "fs.write", "fs.edit", "shell.run", "web.search", "web.fetch", "web.browse", "channel.send", "agent.send"];
+/** The tools of the core page; the engine's extension names the others. */
+export const CORE_TOOLS = ["fs.read", "fs.write", "fs.edit", "shell.run", "web.search", "web.fetch", "web.browse", "channel.send", "agent.send"];
 const FEATURES: Record<string, string[]> = { model: ["tools", "vision", "long-context", "json"], channel: ["push", "reply", "files", "voice", "buttons"] };
 const STRENGTHS = ["light", "mid", "strong", "strongest"], TYPES = ["text", "number", "boolean", "time", "choice"], MARKS = ["owner", "language", "timezone"];
 const KEYS: Record<string, readonly string[]> = {
@@ -175,7 +176,7 @@ export function shortProblems(c: Json, folder?: ShortFolder): ShortProblem[] {
     for (const k of ["tools", "deny"]) {
       if (a[k] === undefined) continue;
       if (!Array.isArray(a[k])) { say(`${at}.${k}`, "a list of tools"); continue; }
-      for (const t of a[k]) if (!TOOLS.includes(String(t)) && !MCP.test(String(t))) say(`${at}.${k}`, `${String(t)} is not a tool: ${TOOLS.join(", ")}, or mcp.<server>.<tool>`);
+      for (const t of a[k]) if (!CORE_TOOLS.includes(String(t)) && !MCP.test(String(t))) say(`${at}.${k}`, `${String(t)} is not a tool: ${CORE_TOOLS.join(", ")}, or mcp.<server>.<tool>`);
     }
     const model = String(a.model ?? "model"), channel = a.channel === false ? undefined : a.channel ?? (needs.channel ? "channel" : undefined);
     if (kindOf(model) !== "model" || (model !== "model" && !needs[model])) say(`${at}.model`, `${model} is not a need of kind model of this chart`);
@@ -254,7 +255,7 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
       id, name: a.displayName ? both(a.displayName) : c.agent ? title : both(id), summary: a.description ? both(a.description) : about,
       files: [{ as: "AGENTS.md", from: list(a.instructions) }, ...list(files as string[] | undefined)], model: `need:${needId(model)}`, ...(via ? { channel: via } : {}), ...(uses.length ? { plugins: uses } : {}),
       // What the list leaves out is refused by name too: a runtime that reads one of the two lists is as strict.
-      permissions: { tools: { allow: tools, deny: [...new Set([...TOOLS.filter(t => !tools.includes(t)), ...deny])] }, ...(exec ? { exec } : {}), ...(via ? { channels: [via] } : {}) },
+      permissions: { tools: { allow: tools, deny: [...new Set([...CORE_TOOLS.filter(t => !tools.includes(t)), ...deny])] }, ...(exec ? { exec } : {}), ...(via ? { channels: [via] } : {}) },
       ...(when ? { when } : {}), ...more,
     };
   });
@@ -295,7 +296,7 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   const { parts: _parts, proofs, repairs: moreRepairs, needs: moreNeeds, values: _values, agents: _agents, automations: _automations, plugins: _plugins, ...rest } = own;
   const proven = (proofs ?? {}) as Record<string, Json[]>;
   const chart: Json = {
-    schema: "alta.chart/0.1", id: name, version: c.version, kind: agents.length > 1 ? "team" : agents.length ? "agent" : "module", title, summary: about,
+    schema: "alta.chart/0.1", id: name, version: c.version, kind: agents.length > 1 ? "team" : agents.length ? "agent" : plugins.length && !autos.length ? "skill" : "module", title, summary: about,
     author: (c.author as Json | undefined)?.name ?? "unknown", license: c.license ?? "LicenseRef-Unknown", price: "free", origin: "community",
     ...(c.homepage ? { homepage: c.homepage } : {}), ...(c.keywords ? { keywords: c.keywords } : {}), ...(folder?.has("assets/icon.png") ? { icon: "assets/icon.png" } : {}),
     support: { platforms: list((c.platforms as string[] | undefined) ?? ["macos", "linux"]).map(os => ({ os })), hosted: "ok" },
@@ -305,6 +306,7 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   put("extensions", Object.fromEntries(Object.entries(ext).filter(([k]) => !KNOWN_EXTENSIONS.includes(k))));
   for (const [id, n] of Object.entries((moreNeeds ?? {}) as Record<string, Json>)) needsOut[needId(id)] = { ...needsOut[needId(id)], ...n };
   put("needs", needsOut); put("values", values); put("plugins", pluginsOut); put("agents", agents); put("automations", automations);
+  if (chart.kind === "content" && !proven.ready) ready.push({ type: "chart", id: name });
   chart.parts = [...steps.filter(p => !p.last), ...parts, ...steps.filter(p => p.last).map(({ last: _, ...p }) => p)];
   chart.proofs = { ...(proven.installed ? { installed: proven.installed } : {}), ready: [...ready, ...(proven.ready ?? [])], ...(alive.length || proven.alive ? { alive: [...alive, ...(proven.alive ?? [])] } : {}) };
   if (chart.status) { delete chart.parts; delete chart.proofs; }

@@ -15,7 +15,8 @@
 
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import { withAnswers } from "../lib/agent-texts.mjs";
 import { readChart } from "../lib/chart-file.mjs";
 import { archiveSlot, CHART_ID, installedChart, instances, releaseScope } from "../lib/charts.mjs";
 import { catalogFolders, LOCAL_COPIES } from "../lib/catalog.mjs";
@@ -257,9 +258,10 @@ function material(id, d) {
     skills[s] = { files, ...(typeof own.get(s)?.title === "object" ? { title: own.get(s).title } : {}) };
   }
   if (!base) return { skills };
-  const a = chartOf(base.dir).agents[0];
-  // Its own texts, under one name each beside the new agent's.
-  const files = (a.files ?? []).filter(f => f !== "IDENTITY.md").map(f => ({ path: `BASE-${f}`, content: readText(join(base.dir, "agents", a.id, f)) }));
+  const c = chartOf(base.dir), a = c.agents[0], said = withAnswers({}, c, {});
+  // Its own texts, under one name each beside the new agent's; its questions are not asked here, so their first answers are written.
+  const files = (a.files ?? []).flatMap(f => f.from ?? []).filter(f => basename(f) !== "IDENTITY.md")
+    .map(f => ({ path: `base-${basename(f)}`, content: readText(join(base.dir, f)).replace(/\{\{\s*(answers\.[a-z0-9-]+)\s*\}\}/g, (m, k) => said[k] ?? m) }));
   return { skills, base: { files, allow: a.permissions?.tools?.allow ?? [] } };
 }
 const taken = id => catalogFolders().has(id) || existsSync(join(pulledRoot(), LOCAL_COPIES, id)) || instances().some(x => x.id === id);
@@ -270,9 +272,8 @@ function made(id, d) {
   const chart = D.chartIdOf(d.name, taken);
   if (!CHART_ID.test(chart)) throw new Error("name: a name with letters");
   const files = D.chartFiles({ ...d, skills: skillsOf(d, base) }, { id: chart, material: material(id, d) });
-  const c = JSON.parse(files.find(f => f.path === "chart.json").content);
   const asRead = Object.fromEntries(files.map(f => [f.path, { size: Buffer.byteLength(f.content), text: f.content }]));
-  return { chart, files, problems: C.checkChart(c, { files: asRead, folder: chart }) };
+  return { chart, files, problems: C.checkChart(JSON.parse(files.find(f => f.path === "chart.json").content), { files: asRead, folder: chart }) };
 }
 const lint = (id, d) => made(id, d).problems.map(p => (typeof p === "string" ? p : `${p.field}: ${p.msg}`));
 

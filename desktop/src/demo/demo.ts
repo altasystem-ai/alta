@@ -13,6 +13,7 @@ import type { Host } from "@alta/core/platform/platform";
 import { servedGame, type FakeRelease } from "@alta/packages/ui/harness/wake";
 import { chartToQuests } from "@alta/core/quests/from-chart";
 import type { Chart } from "@alta/core/charts/chart";
+import { fromShort } from "@alta/core/charts/short";
 import { DEMO_CATALOG } from "@altasystem/ui-core/testing";
 import { allQuests, checkKey, type Check, type CheckResult, type Game, type QuestDef } from "@alta/core/quests/standard";
 
@@ -152,8 +153,8 @@ export function demoClient(o: { slow?: boolean; memory?: number } = {}): AltaCli
 }
 
 /** The charts of this repository's modules/, as the demo's catalog lists them. */
-const MODULES = import.meta.glob("../../../modules/*/chart.json", { eager: true, import: "default" }) as Record<string, Chart>;
-const chartById = (id: string) => MODULES[`../../../modules/${id}/chart.json`];
+const MODULES = import.meta.glob("../../../modules/*/chart.json", { eager: true, import: "default" }) as Record<string, Record<string, unknown>>;
+const chartById = (id: string) => { const c = MODULES[`../../../modules/${id}/chart.json`]; return c && fromShort(c) as unknown as Chart; };
 /** The charts the demo machine has (its catalog's `installed`). */
 const HAVE: Record<string, string> = Object.fromEntries(DEMO_CATALOG.filter(c => c.installed).map(c => [c.id, c.installed!]));
 

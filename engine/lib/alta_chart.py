@@ -138,7 +138,7 @@ def expand(c, folder=None):
     named = c.get("plugins") or {}
     plugins = {p: {**{k: v for k, v in (named.get(p) or {}).items() if k != "when"}, **_when(named.get(p) or {}), **((own.get("plugins") or {}).get(p) or {})}
                for p in sorted(os.path.basename(os.path.dirname(f)) for f in glob.glob(os.path.join(folder, "plugins", "*", "plugin.json")))} if folder else named
-    out = {"id": c["name"], "version": c.get("version"), "kind": "team" if len(agents) > 1 else "agent" if agents else "module",
+    out = {"id": c["name"], "version": c.get("version"), "kind": "team" if len(agents) > 1 else "agent" if agents else "skill" if plugins and not c.get("automations") else "module",
            "title": _both(c.get("displayName") or c["name"]), "summary": _both(c.get("description") or ""), "author": (c.get("author") or {}).get("name") or "unknown",
            "origin": "community", "support": {"platforms": [{"os": o} for o in c.get("platforms") or ["macos", "linux"]], "hosted": "ok"}}
     out.update(ext.get("ai.altasystem.store") or {})

@@ -77,7 +77,7 @@ function writePluginChart(dir: string, files: PackFile[], source: IndexVersion["
   if (!r) return "the plugin has no file";
   if (!r.ok) return r.problems.map(x => x.en).join(" ");
   const from = { git: source.git, commit: source.commit, ...(source.path ? { path: source.path } : {}), sha256: treeDigest(files) };
-  const chart = { ...chartOfPlugin(r.plugin, { from, versions: said.versions }), ...(said.changes !== undefined ? { changes: said.changes } : {}) };
+  const chart = chartOfPlugin(r.plugin, { from, versions: said.versions, changes: said.changes });
   for (const f of files) { const at = join(to, pluginFolder(PLUGIN_SELF), f.path); mkdirSync(dirname(at), { recursive: true }); writeFileSync(at, f.bytes); }
   writeFileSync(join(to, "chart.json"), JSON.stringify(chart, null, 2) + "\n");
   return undefined;

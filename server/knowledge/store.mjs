@@ -20,6 +20,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { readChart } from "../lib/chart-file.mjs";
 import { core } from "../lib/core.mjs";
 import { HOME, ROOT } from "../lib/paths.mjs";
 import { listSpaces, spaceHome, spaceState } from "../spaces/paths.mjs";
@@ -97,11 +98,11 @@ export function openSpace(space, { home = HOME, extra = [] } = {}) {
  * marketing-machine), read only, sealed with the demo's key.
  */
 export const DEMO_DIR = join(ROOT, "content/demo/space");
-const DEMO_CHARTS = ["team-lead", "marketing-machine"].map(id => join(ROOT, "modules", id, "chart.json"));
+const DEMO_CHARTS = ["team-lead", "marketing-machine"].map(id => join(ROOT, "modules", id));
 export const DEMO_KEY = "the key of the examples, never a real one";
 export function openDemo(space) {
   const profile = readJson(join(DEMO_DIR, "profile.json"));
-  const charts = DEMO_CHARTS.map(readJson).filter(Boolean);
+  const charts = DEMO_CHARTS.map(readChart).filter(Boolean);
   const mine = profile?.space === space;
   return {
     space, home: null, readOnly: true, demo: true,

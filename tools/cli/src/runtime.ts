@@ -216,18 +216,18 @@ test("every answer is JSON", async () => {
 });
 `;
   const chart = {
-    schema: "alta.chart/0.1", id: `runtime-${id}`, version: "0.1.0", kind: "runtime", runtime: id,
-    title: { en: title, fr: title },
-    summary: { en: `The runtime the agents run on: ${title}, installed on this machine and kept alive.`, fr: `Le runtime sur lequel tournent les agents : ${title}, installé sur cette machine et maintenu en vie.` },
-    author: "Alta", license: "Apache-2.0", price: "free", origin: "alta", locality: "local",
-    support: { platforms: [{ os: "macos" }, { os: "linux" }] },
-    capabilities: ["install"],
-    parts: [{ id: "runtime", title: { en: title, fr: title }, do: "runtime.install", args: { runtime: id }, undo: "command", proof: [{ type: "runtime", id }] }],
-    proofs: {
-      installed: [{ type: "runtime", id }],
-      ready: [{ type: "runtime", id }],
-      alive: [{ id: "runtime-alive", check: { type: "runtime", id, state: "alive" }, every: "5m" }],
-    },
+    schema: "alta.chart/0.2", name: `runtime-${id}`, version: "0.1.0", displayName: title,
+    description: { en: `The runtime the agents run on: ${title}, installed on this machine and kept alive.`, fr: `Le runtime sur lequel tournent les agents : ${title}, installé sur cette machine et maintenu en vie.` },
+    author: { name: "Alta" }, license: "Apache-2.0", requires: ["ai.altasystem.engine"],
+    extensions: { "ai.altasystem.engine": {
+      origin: "alta", kind: "runtime", runtime: id, locality: "local", support: { platforms: [{ os: "macos" }, { os: "linux" }] },
+      parts: [{ id: "runtime", title: { en: title, fr: title }, do: "runtime.install", args: { runtime: id }, undo: "command", proof: [{ type: "runtime", id }] }],
+      proofs: {
+        installed: [{ type: "runtime", id }],
+        ready: [{ type: "runtime", id }],
+        alive: [{ id: "runtime-alive", check: { type: "runtime", id, state: "alive" }, every: "5m" }],
+      },
+    } },
   };
   return [
     { path: "runtime.json", content: JSON.stringify(manifest, null, 2) + "\n" },

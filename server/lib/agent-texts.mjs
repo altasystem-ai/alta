@@ -26,10 +26,14 @@ export function agentTexts(folder, entry, render) {
   const files = {};
   const left = new Set();
   const put = text => text.replace(RENDER, (m, n) => (typeof render[n] === "string" ? render[n] : (left.add(n), m)));
+  const lang = /^fr/i.test(String(render.language ?? "")) ? "fr" : "en", say = t => t?.[lang];
   for (const rel of entry?.files ?? []) {
     if (typeof rel === "object") {   // a file made of several of the chart's (core/charts/short.ts)
       const texts = rel.from.map(p => inside(folder, p)).filter(p => p && existsSync(p)).map(p => readFileSync(p, "utf8").trim());
       if (texts.length) files[rel.as] = `${put(texts.join("\n\n"))}\n`;
+      // Without them a runtime writes its own: who the agent is would then be the runtime's to say.
+      files["SOUL.md"] = `# ${say(entry.name) ?? entry.id}\n\n${say(entry.summary) ?? ""}\n\nHow you work is in AGENTS.md.\n`;
+      files["IDENTITY.md"] = `# Identity\n\n- **Name:** ${say(entry.name) ?? entry.id}\n${entry.emoji ? `- **Emoji:** ${entry.emoji}\n` : ""}`;
       continue;
     }
     const src = inside(join(folder, "agents", entry.id), rel) ?? inside(folder, rel);

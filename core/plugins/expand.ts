@@ -168,10 +168,13 @@ export function withPlugins<T>(chart: T, read: (folder: string) => PluginRead | 
   }
   // The author of a short chart does not say whether it goes online: a server that does makes it so.
   const online = shortOf(c) && (c as { locality?: unknown }).locality === "local" && services.some(s => s.phase.includes("run")) ? { locality: "local-first" } : {};
+  // A short chart with plugins alone is ready when the main agent has their skills and the runtime their servers.
+  const ready = shortOf(c) && c.kind === "skill" && !(c.proofs?.ready ?? []).length ? { proofs: { ...c.proofs, ready: [
+    ...skills.flatMap(s => ("slug" in s ? [{ type: "skill", name: s.slug, agent: GUEST_AGENT }] : [])), ...Object.keys(mcp).map(server => ({ type: "mcp", server }))] } } : {};
   const caps = new Set(Array.isArray(c.capabilities) ? c.capabilities : []);
   if (Object.keys(mcp).length || guest) caps.add("install");
   const out = {
-    ...c, ...online, skills, ...(Object.keys(mcp).length ? { mcp } : {}), ...(Object.keys(values).length ? { values } : {}), ...(services.length ? { external: { ...c.external, services } } : {}),
+    ...c, ...online, ...ready, skills, ...(Object.keys(mcp).length ? { mcp } : {}), ...(Object.keys(values).length ? { values } : {}), ...(services.length ? { external: { ...c.external, services } } : {}),
     ...(agents.length ? { agents } : {}), parts, capabilities: [...caps], [EXPANDED]: { written: chart, plugins: done } satisfies Expanded,
   };
   return out as unknown as T;
