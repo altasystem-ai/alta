@@ -250,13 +250,120 @@ export function extractionProblems(x) {
     if (m?.quote !== undefined && typeof m.quote !== "string") p.push(`mentions[${i}].quote is not a text`);
     if (m?.date !== undefined && !isDay(m.date)) p.push(`mentions[${i}].date is not YYYY-MM-DD`);
   });
+  if (x.claims !== undefined) {
+    if (!Array.isArray(x.claims)) p.push("claims is not a list");
+    else { if (x.claims.length > 40) p.push("more than 40 claims"); x.claims.forEach((c, i) => p.push(...claimProblems(c, i))); }
+  }
   return p;
+}
+
+// ---- The origin of a fact (memory-wiki.claim/1) ----
+// A reading says claims: one sentence each, with who says it and whether it is said (quoted) or interpreted. The
+// scripts, not the agent, decide what may be kept as said: the quote must be found word for word in a turn of that
+// same speaker. Who the owner is in a recording is never guessed: a voice is the owner's only when state/voices.json
+// says so (the owner's own answer).
+
+export const CLAIM_KINDS = ["decision", "commitment", "preference", "belief", "fact", "event", "idea"];
+export const SPEAKERS = ["owner", "person", "assistant", "unknown"];
+/** The kinds that are the owner's only in the owner's own words. */
+const OWN_ONLY = new Set(["decision", "commitment", "preference"]);
+export const BRIEF_VERSION = "extract/2";
+
+/**
+ * The turns of a source's text: `[{ speaker: "owner" | "assistant" | "unknown", voice?, at, words }]`. A conversation
+ * (lines that start with **Me:** or **<assistant>:**) has the owner's turns and the assistant's; a transcript (lines
+ * that start with [mm:ss]) has voices, each unknown unless `ownerVoice` names it (a transcript with one unnamed voice:
+ * the voice ""); any other text is one turn the owner wrote.
+ */
+export function turnsOf(text, ownerVoice) {
+  const body = String(text).replace(/^---\n[\s\S]*?\n---\n/, "");
+  const lines = body.split("\n");
+  if (lines.some(l => /^\*\*Me:\*\* /.test(l))) {
+    const turns = [];
+    for (const l of lines) {
+      const who = /^\*\*([^*:]{1,40}):\*\* (.*)$/.exec(l);
+      if (who) turns.push({ speaker: who[1] === "Me" ? "owner" : "assistant", at: String(turns.length + 1), raw: [who[2]] });
+      else if (turns.length && !/^## \d{4}-\d{2}-\d{2}$/.test(l) && !/^# /.test(l)) turns.at(-1).raw.push(l);
+    }
+    return turns.map(({ raw, ...t }) => ({ ...t, words: norm(raw.join(" ")) }));
+  }
+  const timed = lines.filter(l => /^\[\d{2,}:\d{2}(?::\d{2})?\] /.test(l));
+  if (timed.length >= 1 && timed.length >= lines.filter(l => l.trim()).length / 2) {
+    const turns = [];
+    for (const l of lines) {
+      const m = /^\[(\d{2,}:\d{2}(?::\d{2})?)\] (?:([^:\n]{1,40}): )?(.*)$/.exec(l);
+      if (m) { const voice = (m[2] ?? "").trim(); turns.push({ speaker: ownerVoice !== undefined && voice === ownerVoice ? "owner" : "unknown", voice, at: m[1], raw: [m[3]] }); }
+      else if (turns.length) turns.at(-1).raw.push(l);
+    }
+    // Words said across two lines of the same voice are one passage: a quote may run over them.
+    const joined = [];
+    for (const t of turns) { const last = joined.at(-1); if (last && last.voice === t.voice) last.raw.push(...t.raw); else joined.push({ ...t, raw: [...t.raw] }); }
+    return joined.map(({ raw, ...t }) => ({ ...t, words: norm(raw.join(" ")) }));
+  }
+  return [{ speaker: "owner", at: "1", words: norm(body) }];
+}
+
+/** The turn that holds a quote, word for word (an ellipsis may join two passages of the same turn), among the turns of these speakers. */
+export function turnOfQuote(turns, quote, speakers) {
+  const parts = String(quote ?? "").split(/…|\.{3}/).map(norm).filter(Boolean);
+  if (!parts.length) return undefined;
+  return turns.find(t => speakers.includes(t.speaker) && parts.every(p => ` ${t.words} `.includes(` ${p} `)));
+}
+
+/** What one claim of a reading must look like; the reasons it does not. */
+export function claimProblems(c, i) {
+  const p = [];
+  if (!c || typeof c !== "object") return [`claims[${i}] is not an object`];
+  if (typeof c.text !== "string" || !c.text.trim()) p.push(`claims[${i}].text is missing`);
+  if (!CLAIM_KINDS.includes(c.kind)) p.push(`claims[${i}].kind is not one of ${CLAIM_KINDS.join(", ")}`);
+  if (!SPEAKERS.includes(c.speaker)) p.push(`claims[${i}].speaker is not one of ${SPEAKERS.join(", ")}`);
+  if (c.basis !== "stated" && c.basis !== "interpreted") p.push(`claims[${i}].basis is not stated or interpreted`);
+  if (c.quote !== undefined && typeof c.quote !== "string") p.push(`claims[${i}].quote is not a text`);
+  if (c.date !== undefined && !isDay(c.date)) p.push(`claims[${i}].date is not YYYY-MM-DD`);
+  return p;
+}
+
+/**
+ * The claims of a reading, as they may be kept (rules 1 to 4 of the origin of a fact): a claim is `stated` only when
+ * its quote is in a turn of its speaker; a quote found nowhere, or only in another speaker's turn, makes it an
+ * interpretation of the reader (`speaker: assistant`); in a recording the owner is a voice only when the memory was
+ * told which; a decision, a commitment or a preference is the owner's only as owner + stated; an agreement
+ * (`accepts`) is kept only with the owner's own words. `reader` is who read: `{ model, brief }`.
+ */
+export function keptClaims(source, turns, claims, reader) {
+  const out = [], seen = new Set();
+  for (const c of claims) {
+    let speaker = c.speaker, basis = c.basis, quote = line(c.quote, 400), at = line(c.at, 20);
+    const classes = speaker === "owner" ? ["owner"] : speaker === "assistant" ? ["assistant"] : ["unknown"];
+    let turn = quote ? turnOfQuote(turns, quote, classes) : undefined;
+    // In a recording nobody told the owner's voice of, what was read as the owner's is a voice not known.
+    if (!turn && speaker === "owner" && quote) { turn = turnOfQuote(turns, quote, ["unknown"]); if (turn) speaker = "unknown"; }
+    if (basis === "stated" && !turn) { basis = "interpreted"; speaker = "assistant"; }
+    if (turn) at = turn.at;
+    if (OWN_ONLY.has(c.kind) && !(speaker === "owner" && basis === "stated")) basis = "interpreted";
+    const agreed = c.accepts?.quote ? turnOfQuote(turns, c.accepts.quote, ["owner"]) : undefined;
+    const id = sha(`${source}\n${speaker}\n${norm(quote || c.text)}`).slice(0, 16);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, source, ...(at ? { at } : {}), ...(c.date ? { date: c.date } : {}), text: line(c.text, 400), kind: c.kind, speaker,
+      ...(speaker === "person" && c.person ? { person: line(c.person, 80) } : {}), ...(turn?.voice ? { voice: turn.voice } : {}), basis,
+      ...(quote && (basis === "stated" || turn) ? { quote } : {}), ...(agreed ? { accepts: { quote: line(c.accepts.quote, 300), at: agreed.at } } : {}),
+      reader, review: "none" });
+  }
+  return out;
+}
+
+/** The claims kept of one source (state/claims/<id>.json), or none. */
+export function claims(home, id) {
+  const j = readJsonOr(join(home, "state/claims", `${id}.json`), undefined);
+  return j?.schema === "memory-wiki.claims/1" && Array.isArray(j.claims) ? j.claims : [];
 }
 
 /**
  * Every moment of the memory, by entity: each mention of each source that was read, given to the entity its name
  * leads to (a split name: the sense its source was given). `{ moments: { <entity id>: Moment[] }, unknown: Map<name,
- * Mention[]> }`, the moments sorted by date. A moment: `{ source, kind, title, date, dated, said, quote?, name }`.
+ * Mention[]> }`, the moments sorted by date. A moment: `{ source, kind, title, date, dated, said, quote?, speaker?, name }`
+ * (`speaker`: who says the quote, `owner` or `unknown`: a voice of a recording nobody named).
  */
 export function momentsOf(home, all = entities(home)) {
   const index = nameIndex(all), given = assigned(home);
@@ -266,7 +373,7 @@ export function momentsOf(home, all = entities(home)) {
     if (!x) continue;
     for (const m of x.mentions) {
       const n = norm(m.name);
-      const moment = { source: s.id, kind: s.kind, title: s.title, date: m.date ?? x.date ?? s.created, dated: m.date || x.date ? "source" : s.dated, said: m.said, ...(m.quote ? { quote: m.quote } : {}), name: m.name, as: m.kind };
+      const moment = { source: s.id, kind: s.kind, title: s.title, date: m.date ?? x.date ?? s.created, dated: m.date || x.date ? "source" : s.dated, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown" } : {}), name: m.name, as: m.kind };
       const id = given[`${s.id}\n${n}`] ?? index.get(n);
       if (id && all[id]) (moments[id] ??= []).push(moment);
       else { if (!unknown.has(n)) unknown.set(n, []); unknown.get(n).push(moment); }
@@ -435,7 +542,7 @@ export function planPages(home, out, only) {
     // A path longer than 150 moments is given by its first 50 and its last 100: the start, and what is new.
     const shown = list.length > 150 ? [...list.slice(0, 50), ...list.slice(-100)] : list;
     writeJson(join(out, `${e.id}.json`), { id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", moments: list.length, shown: shown.length,
-      path: shown.map(m => ({ source: m.source, what: records.get(m.source)?.kind, date: m.date, said: m.said, ...(m.quote ? { quote: m.quote } : {}) })),
+      path: shown.map(m => ({ source: m.source, what: records.get(m.source)?.kind, date: m.date, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown" } : {}) })),
       ...(syn ? { before: { today: syn.today, evolution: syn.evolution ?? "" } } : {}) });
     items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id, moments: list.length, of: momentsKey(list) });
   }

@@ -78,6 +78,34 @@ describe("the day a Plaud recording was made", () => {
   });
 });
 
+describe("the origin of a fact: what a reading claims is checked against the source", () => {
+  it("stated means quoted in a turn of that speaker; the owner is never a voice by guess; a decision is the owner's only in the owner's words", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { keptClaims, turnsOf } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
+    const reader = { model: "m", brief: "extract/2" };
+    const talk = turnsOf("# A talk\n\n## 2024-01-02\n\n**Me:** I think I should stop the newsletter.\n\n**ChatGPT:** You decided to stop the newsletter and to write a book.\n\n**Me:** Yes, do that for the newsletter.\n");
+    expect(talk.map((t: any) => t.speaker)).toEqual(["owner", "assistant", "owner"]);
+    const c = keptClaims("chatgpt-1", talk, [
+      { text: "The owner thinks of stopping the newsletter.", kind: "belief", speaker: "owner", basis: "stated", quote: "I think I should stop the newsletter" },
+      // The assistant's words given as the owner's decision: not found in a turn of the owner.
+      { text: "The owner decided to write a book.", kind: "decision", speaker: "owner", basis: "stated", quote: "You decided to stop the newsletter and to write a book" },
+      { text: "The assistant proposed to stop the newsletter; the owner agreed.", kind: "decision", speaker: "assistant", basis: "stated", quote: "You decided to stop the newsletter", accepts: { quote: "Yes, do that for the newsletter" } },
+      { text: "The owner prefers short texts.", kind: "preference", speaker: "owner", basis: "interpreted" },
+      { text: "An agreement that was never said.", kind: "idea", speaker: "assistant", basis: "interpreted", accepts: { quote: "ok great" } },
+    ], reader);
+    expect(c.map((x: any) => [x.speaker, x.basis, x.at ?? "", !!x.accepts])).toEqual([["owner", "stated", "1", false], ["assistant", "interpreted", "", false], ["assistant", "interpreted", "2", true], ["owner", "interpreted", "", false], ["assistant", "interpreted", "", false]]);
+    expect(c[2].accepts).toEqual({ quote: "Yes, do that for the newsletter", at: "3" });
+    expect(c.every((x: any) => /^[0-9a-f]{16}$/.test(x.id) && x.review === "none" && x.reader === reader)).toBe(true);
+    // A recording: a voice is unknown, alone or not, until the memory was told which one is the owner.
+    const rec = "# A walk\n\nA recording of 2024-06-01, 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: I will call the bank on Monday.\n[00:05] Speaker 2: Good idea.\n[00:09] Speaker 2: I would wait.";
+    const said = [{ text: "A call to the bank on Monday.", kind: "commitment", speaker: "owner", basis: "stated", quote: "I will call the bank on Monday" }, { text: "Waiting is advised.", kind: "idea", speaker: "person", person: "Claire", basis: "stated", quote: "Good idea … I would wait" }];
+    expect(keptClaims("note-1", turnsOf(rec), said, reader).map((x: any) => [x.speaker, x.basis, x.voice, x.at])).toEqual([["unknown", "interpreted", "Speaker 1", "00:00"], ["person", "stated", "Speaker 2", "00:05"]]);
+    expect(keptClaims("note-1", turnsOf(rec, "Speaker 1"), said, reader).map((x: any) => [x.speaker, x.basis])).toEqual([["owner", "stated"], ["person", "stated"]]);
+    // A note the owner wrote is one turn of the owner.
+    expect(keptClaims("note-2", turnsOf("I stop coffee in March."), [{ text: "No more coffee from March.", kind: "decision", speaker: "owner", basis: "stated", quote: "I stop coffee in March" }], reader)[0]).toMatchObject({ speaker: "owner", basis: "stated", kind: "decision" });
+  });
+});
+
 describe("the guard rails", () => {
   const c = chart();
   it("the agent reads and writes files, and nothing else", () => {
@@ -413,7 +441,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const r = play("import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots, extracted } });
     expect(r.code, r.last + r.err).toBe(0);
     // A quote that is not in its source is not shown as the owner's words: only one source says "my method".
-    expect(r.note).toBe("7 sources read, 1 readings refused, 3 quotes not in their source left out, 5 new names");
+    expect(r.note).toBe("7 sources read, 1 readings refused, 3 quotes not in their source left out, 0 claims kept with their origin, 5 new names");
     expect(records().flatMap(s => json(join(memory, "state/extractions", `${s.id}.json`)).mentions).filter((m: any) => m.quote).map((m: any) => m.said)).toEqual(["Said on 2023-03-12."]);
     const names = json(join(r.out.mentions, "names.json"));
     expect(names.names.map((n: any) => [n.name, n.kind, n.count])).toEqual([["Elan OS", "idea", 4], ["Back pain", "idea", 3], ["The book", "book", 2], ["Marc", "person", 1], ["Marc D.", "person", 1]].sort((a: any, b: any) => b[2] - a[2] || norm(a[0]).localeCompare(norm(b[0]))));
@@ -591,7 +619,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const id = json(join(l.out.lots, "lot-001/lot.json")).sources[0].id;
     put(join(work, "agent2/lot-001/extract.json"), { sources: [{ id, summary: "Again.", mentions: [{ name: "Elan OS", kind: "project", said: "Still running." }, { name: "Marcus", kind: "person", said: "New." }, { name: "Marco", kind: "person", said: "New." }] }] });
     const g = play("import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots: l.out.lots, extracted: { "lot-001": join(work, "agent2/lot-001") } } });
-    expect(g.note).toBe("1 sources read, 2 new names");
+    expect(g.note).toBe("1 sources read, 0 claims kept with their origin, 2 new names");
     expect(json(join(g.out.mentions, "rules.json")).rules.length).toBe(2);
     put(join(work, "agent2/resolved/resolution.json"), { entities: [], questions: [{ kind: "merge", names: ["Marcus", "Marco"], statement: "« Marcus » and « Marco » are the same person", why: "Close." }] });
     put(join(memory, "state/rules.json"), { schema: "memory-wiki.rules/1", rules: [...json(join(memory, "state/rules.json")).rules, { key: "merge\nmarco\nmarcus", kind: "merge", statement: "s", decision: "yes", at: "2026-01-01T00:00:00Z" }] });
