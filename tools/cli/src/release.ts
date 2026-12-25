@@ -30,7 +30,7 @@ import { readChart, readChartFolder } from "../../../packages/sdk/src/node";
 import { repoRoot } from "./repo";
 import { server, type Server } from "./net";
 import { copyLocal, copyProblem, folderHint, isFolderArg, LOCAL_REPO, readFolderArg } from "./local";
-import { machinePaths, remoteRows, repoAdd, repoRemove, repoUpdate } from "./repos";
+import { machinePaths, remoteRows, repoAdd, repoRemove, reposProblem, repoUpdate } from "./repos";
 import { repoIndex } from "./index-build";
 import { search } from "./search";
 import { planRuntime, runtimeJson, runtimeLines } from "./runtime";
@@ -388,6 +388,8 @@ export interface RepoOptions {
  */
 export async function repo(sub: string | undefined, words: string[], o: RepoOptions, io: ChartIO): Promise<number> {
   if (sub === "list") {
+    const unread = reposProblem();
+    if (unread) { io.err(unread); return 1; }
     const rows = repoFolders().map(r => ({ ...r, charts: chartsIn(r.path).length }));
     const remote = remoteRows();
     if (o.json) { io.out(JSON.stringify({ schema: "alta.repos/1", repos: rows, remote }, null, 2)); return 0; }
@@ -572,6 +574,8 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   if (t.body.refused) { io.err(`${id}: ${t.body.refused.detail}`); return 1; }
   if (o.upgrade) io.out(`upgrade ${id}: revision ${rel!.revision} (${rel!.version}) → revision ${Number(rel!.revision) + 1} (${t.body.chart.version})`);
   io.out(planLines(t.body.chart, t.body.values, sectionOf(t.body.plan), t.body.installable, s.base, t.body.bindings ?? {}).join("\n"));
+  // Which repository its files come from, and who says they wrote it: two repositories may list one id.
+  if (typeof t.body.from === "string" && !([...LOCAL_REPO_FOLDERS, LOCAL_REPO, "ALTA_CHARTS"] as string[]).includes(t.body.from)) io.out(`from: the repository ${t.body.from}, author ${t.body.chart.author}`);
   // A bundle (RFC 0037): its members, each with its state here, then the one consent that sums theirs.
   const members = (Array.isArray(t.body.members) ? t.body.members : []) as Json[];
   if (members.length) {

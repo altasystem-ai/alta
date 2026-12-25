@@ -5,8 +5,8 @@
 // file must be readable by its owner only. Its content is never printed, logged or written anywhere else.
 
 import { sign as edSign } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import { chartStatement, envelopeOf, indexStatement, type AttestationType } from "../../../core/charts/attest";
 import { AUDIT_STATUSES, INDEX_SCHEMA, TIERS } from "../../../core/charts/index-format";
 import { sha256 } from "../../../packages/sdk/src/index";
@@ -44,6 +44,10 @@ export async function attest(path: string | undefined, o: AttestOptions, io: Att
     : { chart: s.id, version: s.version, tier: o.tier, audit: { status: o.audit, at: now } };
   const env = envelopeOf(chartStatement({ id: s.id, version: s.version, tree: s.tree, type, predicate }), m => new Uint8Array(edSign(null, m, k.key)), keyid);
   const out = resolve(io.cwd, o.out ?? `${s.id}-${s.version}.${type}.intoto.json`);
+  const signed = resolve(io.cwd, path);
+  if (statSync(signed, { throwIfNoEntry: false })?.isDirectory() && out.startsWith(signed + sep)) {
+    io.err(`alta attest: ${out} is inside the chart folder, whose files are what is signed: give a file outside it with --out (../${s.id}-${s.version}.${type}.intoto.json)`); return 2;
+  }
   writeFileSync(out, JSON.stringify(env, null, 2) + "\n");
   io.out(o.json ? JSON.stringify({ schema: "alta.attest/1", out, type, subject: `${s.id}@${s.version}`, tree: s.tree, keyid }, null, 2) : [
     `signed a ${type} attestation of ${s.id}@${s.version} into ${out}`,

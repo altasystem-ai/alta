@@ -6,7 +6,7 @@ import { hostOf, REF_HOSTS } from "../../../core/platform/platform";
 import { LOCALITIES, TIERS, searchIndex, versionOf, chartEntryOf, type Index, type IndexChart, type Locality, type SearchHit, type Tier } from "../../../core/charts/index-format";
 import { CHART_KINDS } from "../../../core/charts/chart";
 import { chartsIn, repoFolders } from "./release";
-import { cachedIndexes, repoNames, type RepoIO } from "./repos";
+import { cachedIndexes, repoNames, reposProblem, type RepoIO } from "./repos";
 
 type Json = Record<string, any>;
 export interface SearchRow {
@@ -35,6 +35,8 @@ export function search(words: string[], o: { locality?: string; kind?: string; t
   if (o.locality !== undefined && !(LOCALITIES as readonly string[]).includes(o.locality)) { io.err(`--locality: one of ${LOCALITIES.join(", ")}`); return 2; }
   if (o.kind !== undefined && !(CHART_KINDS as readonly string[]).includes(o.kind)) { io.err(`--kind: one of ${CHART_KINDS.join(", ")}`); return 2; }
   if (o.tier !== undefined && !(TIERS as readonly string[]).includes(o.tier)) { io.err(`--tier: one of ${TIERS.join(", ")}`); return 2; }
+  const unread = reposProblem();
+  if (unread) { io.err(unread); return 1; }
   const locals = repoFolders();
   const remoteNames = repoNames();
   if (o.repo && !locals.some(r => r.name === o.repo) && !remoteNames.includes(o.repo)) { io.err(`--repo: no repository named ${o.repo} (alta repo list)`); return 2; }

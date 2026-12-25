@@ -38,6 +38,7 @@
 | `Draft` | Un brouillon : pas encore proposé. |
 | `Soon` | Annoncé : pas encore prêt. |
 | `NotAlone` | Un outil d'autres charts : installé avec eux, jamais seul. |
+| `NotOffered` | Retirée ou bloquée : cette version ne s'installe plus. |
 | `NeedUnmet` | Aucun esprit ni canal utilisable ne convient à ce qu'il demande. |
 | `RuntimeMissing` | Aucun moteur capable de le faire tourner n'est installé ou disponible ici. |
 | `RuntimeLacks` | Le moteur de cette machine ne sait pas faire une chose dont il a besoin. |

@@ -155,7 +155,7 @@ export const RULES: RuleInfo[] = [
     ["chart.source", "The source is malformed.", "Give an https repository without credentials, a 40-character commit and a 64-character sha256."],
     ["chart.source-placeholder", "The source still holds placeholders (zeros).", "Replace them with the commit git prints and the digest `alta package` prints."],
     ["chart.privacy", "`privacy` is not `personal` or `shareable`, or this kind of chart has no privacy.", "Write `\"privacy\": \"personal\"` (the default: kept private) or `\"shareable\"` (may be published), on an agent, team, module, package or skill chart only."],
-    ["chart.privacy-secret", "A shareable chart holds something that looks like a secret (a key, a password, a token).", "Remove it: a secret goes in a sign-in, never in a chart or its files. Or keep the chart personal."],
+    ["chart.privacy-secret", "A shareable chart holds something that looks like a secret (a key, a password, a token), or a file of secrets (`.env`, `.npmrc`, a private key, a key store).", "Remove it: a secret goes in a sign-in, never in a chart or its files. Or keep the chart personal."],
     ["chart.privacy-token", "A shareable chart holds a long token-shaped string (letters and digits mixed, 32 characters or more).", "Remove it, or keep the chart personal (`\"privacy\": \"personal\"`)."],
     ["chart.privacy-home-path", "A shareable chart holds an absolute path in someone's home folder (`/Users/<name>`, `/home/<name>`).", "Write `~/…` instead: it is the home of whoever installs it."],
     ["chart.privacy-email", "A shareable chart holds an e-mail address.", "Remove it, or use an address at example.com (or a .invalid domain) in an example."],

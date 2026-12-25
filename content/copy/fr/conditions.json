@@ -33,6 +33,7 @@
  "condition.reason.EngineSilent": "Le moteur d'installation n'a pas répondu.",
  "condition.reason.Draft": "Un brouillon : pas encore proposé.",
  "condition.reason.Soon": "Annoncé : pas encore prêt.",
+ "condition.reason.NotOffered": "Retirée ou bloquée : cette version ne s'installe plus.",
  "condition.reason.NotAlone": "Un outil d'autres charts : installé avec eux, jamais seul.",
  "condition.reason.NeedUnmet": "Aucun esprit ni canal utilisable ne convient à ce qu'il demande.",
  "condition.reason.RuntimeMissing": "Aucun moteur capable de le faire tourner n'est installé ou disponible ici.",

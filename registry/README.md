@@ -10,18 +10,15 @@ anything happens.
 ## Use it
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/altasystem-ai/registry/main/index-key.pub
-alta repo remove alta     # alta knows this catalogue by default, as "alta", without its key: add it again with it
-alta repo add alta https://registry.altasystem.ai/index.json --key index-key.pub
-alta repo update alta
+alta repo update alta     # alta knows this catalogue by default, as "alta", with its key
 alta search notes
 alta pull note-keeper
 alta install note-keeper
 ```
 
-`index-key.pub` is the public key of this repository's index ([MODERATION.md](MODERATION.md#the-index-key)). This
-version of `alta` stores the signature next to the index
-and says "signature present, not checked in this version"; it never says "verified" for it.
+`index-key.pub` is the public key of this repository's index ([MODERATION.md](MODERATION.md#the-index-key)); `alta`
+carries it. `alta repo update` checks `index.json.sig` with it before it keeps anything: an index that is not signed,
+or signed by another key, is refused.
 
 Nothing talks to this repository unless you type `alta repo update` or `alta pull`. No install count, no telemetry.
 

@@ -2462,7 +2462,8 @@ Reasons (closed, each with English and French words in [`content/copy`](https://
 `ArchNotListed`, `HostedNo`, `NeedsMissing`, `ResourcesShort`, `RequiresMissing`, `PartFirst`, `SigninFirst`,
 `CapabilityOff`, `ServiceOwned`, `ValueMissing`, `SigninMissing`, `AnswerMissing`, `Busy`, `JobLost`, `ProofFails`,
 `RepairGaveUp`, `RepairFlapping`, `RepairsPaused`, `ApplyFailed`, `JobFailed`, `EngineSilent`, `Draft`, `NotAlone`
-(a `package` chart with no part of its own: it is installed with the modules that name it), `NeedUnmet`
+(a `package` chart with no part of its own: it is installed with the modules that name it), `NotOffered` (a pulled
+chart that is listed and never installed, section 16), `NeedUnmet`
 (`Blocked`: no provider fits a need of the chart on this machine or with the owner's preset; the reason sentence of
 `bind` says which), `RuntimeMissing` (`Blocked`: no runtime of the registry fits, or the bound one is not installed),
 `RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),
@@ -2495,7 +2496,9 @@ The release's condition is the worst of its parts and proofs, in the order `Fail
 `~/.local/state/alta/charts/<id>/release.json` for a chart of the machine scope, and
 `~/.local/state/alta/spaces/<space>/charts/<id>/release.json` for an instance of a chart of space scope (section 3b,
 [alta-spaces-0.1](alta-spaces-0.1) §7): `{ chart, space, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating? }`, mode 600, never a secret.
+conditions, reason, replaced?, from?, repo?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating? }`, mode 600, never a secret.
+`repo` is the repository its files were pulled from (absent for a carried chart and a folder of the owner's): its
+updates are read from that one only (section 16).
 `space` is the instance's scope: a space id, or `machine`. `talk` maps each channel need that goes to a channel group
 of the space to that group's id (`{ "messages": "main" }`, alta-spaces-0.1 §3): written at the consent, kept by an
 upgrade; the need's connection steps then run for that group (§15).
@@ -2787,7 +2790,14 @@ The machine's server reads each chart id from one folder (`pickPlace`, [`core/ch
    `announced/`) and the one pulled from a repository whose index is signed with Alta's key
    ([alta-index-0.1](alta-index-0.1) §7a). At the same version, the carried one; a chart only announced gives way;
 3. else the chart another repository listed (`~/.local/share/alta/charts/<repo>/<id>/`, what `alta pull` kept). An id
-   that is Alta's (carried, or listed as Alta's own in its signed index) is never read from there.
+   that is Alta's (carried, or listed as Alta's own in its signed index) is never read from there. A chart installed
+   from a repository (`repo` of its release, section 14) is read from that repository only: one added later that lists
+   the same id never takes over its updates.
+
+A pulled chart of point 3 is listed and never installed, updated nor gone back to (409, reason `NotOffered`, with why)
+when the cached index of its repository says its version is not installable ([alta-index-0.1](alta-index-0.1) §4:
+withdrawn or blocked since it was pulled), or when its `origin` is `alta`: that word lifts the rules of a community
+chart, and only a chart of points 1 and 2 may say it. Such a repository's charts are shown with the origin `community`.
 
 Two kinds of chart come with Alta OS and nothing replaces them: Alta OS itself (`engine/`, `agents/`); and, where the
 server runs a checkout, the modules the engine installs (a package, a part `workflow.install`), which are changed in that
