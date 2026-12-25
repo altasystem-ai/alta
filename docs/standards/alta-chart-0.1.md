@@ -1989,7 +1989,9 @@ its skills itself, for the main agent, whatever agents it has: its plugins need 
 
 **What a server finds.** A server the runtime starts gets `PLUGIN_ROOT` (the plugin's folder in the installed version)
 and `PLUGIN_DATA` (`~/.local/share/alta/plugins/<space>/<chart>/<name>/`, made before it starts, kept from one
-version to the next, and moved to the archive when the chart is removed) in its environment, and in its arguments, variables and folder.
+version to the next, and moved to the archive when the chart is removed) in its environment, and in its arguments, variables and folder. For a server with
+`"share": "space"`, `PLUGIN_DATA` is the space's: `~/.local/share/alta/plugins/<space>/.shared/<server>/`, moved to the
+archive with the last instance that declares or uses it.
 
 **What is refused.** A plugin that brings a program of its own is refused, unless the chart is Alta's own
 (`chart.plugin-refused`, alta-plugin-0.1 §4); then the risk of the chart is `critical` (`risk.plugin-program`). What Alta
