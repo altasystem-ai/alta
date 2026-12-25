@@ -67,15 +67,25 @@ function followPlaud(state) {
   let wrote = 0, waiting = 0;
   for (const r of got.list) {
     if (kept[r.file_id]) continue;
-    if (r.file_task_status !== 1) { waiting++; continue; }
+    // Plaud gives a state to few recordings: 1 when its work is done, another number while it works or when it failed,
+    // and none at all for most, which have their transcript. Only another number waits; reading says the rest.
+    if (r.file_task_status != null && r.file_task_status !== 1) { waiting++; continue; }
     if (wrote >= MOST) { waiting++; continue; }
     const t = transcribePlaud({ id: r.file_id, ready: true });
     if (t.why) {
       // No word heard, no transcript: not asked again. Anything else (the network, the session) is tried at the next look.
-      if (/no word|no transcript/.test(t.why)) kept[r.file_id] = { at: now(), empty: true }; else s.problem = t.why;
+      // A recording of the last day may still be on its way: it waits. An older one is not asked again.
+      const fresh = Date.now() - (Number(r.created_at_ms) || 0) < 24 * 60 * 60_000;
+      if (!/no word|no transcript/.test(t.why)) s.problem = t.why;
+      else if (fresh) waiting++;
+      else kept[r.file_id] = { at: now(), empty: true };
       continue;
     }
-    const made = day(Number(r.created_at_ms)) ?? now().slice(0, 10), name = line(r.name ?? "", 120) || "Recording", minutes = Math.max(1, Math.round((Number(r.duration_ms) || 0) / 60_000));
+    // Plaud keeps the day a recording reached the account. A day written in its name (Plaud names a recording by the
+    // moment it was made) and not later than that day is the day it was made.
+    const reached = day(Number(r.created_at_ms)) ?? now().slice(0, 10), inName = String(r.name ?? "").match(/(20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])/);
+    const named = inName ? `${inName[1]}-${inName[2]}-${inName[3]}` : undefined;
+    const made = named && named <= reached && !isNaN(Date.parse(named)) ? named : reached, name = line(r.name ?? "", 120) || "Recording", minutes = Math.max(1, Math.round((Number(r.duration_ms) || 0) / 60_000));
     writeText(join(inbox, "plaud", `${made} ${fileName(name)} ${sha(r.file_id).slice(0, 6)}.md`),
       `# ${name}\n\nA recording of ${made}, ${minutes} min, ${t.speakers} ${t.speakers > 1 ? "voices" : "voice"}, put into words by Plaud.\n\n${t.text}\n`);
     kept[r.file_id] = { at: now() };

@@ -639,6 +639,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // Started by the hour before anyone chose: only the inbox is followed, nothing is read elsewhere.
     put(join(home, ".plaud-fake.json"), { recordings: [
       { file_id: "f_walk", name: "Walk: with/Claire", duration_ms: 125000, created_at_ms: Date.parse("2024-06-01T10:00:00"), file_task_status: 1, items: [{ start_time: 0, end_time: 900, content: "Bonjour Claire.", speaker: "Speaker 1" }, { start_time: 1000, end_time: 1500, content: "Bonjour.", speaker: "Speaker 2" }] },
+      { file_id: "f_old", name: "2023-11-20 09:15:00 No state", duration_ms: 61000, created_at_ms: Date.parse("2024-05-01T10:00:00"), items: [{ start_time: 0, end_time: 900, content: "Un mot.", speaker: "Speaker 1" }] },
       { file_id: "f_busy", name: "Not ready", duration_ms: 60000, created_at_ms: Date.parse("2024-06-02T10:00:00"), file_task_status: 0 },
       { file_id: "f_mute", name: "Silence", duration_ms: 60000, created_at_ms: Date.parse("2024-06-03T10:00:00"), file_task_status: 1, items: [] }] });
     const at = (day: string, hour: string) => `${day}T${hour}:00.000`;
@@ -663,10 +664,11 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // A person chooses both: the ready recording and the finished day with enough typed become notes.
     const chosen = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env, inputs: { sources: ["plaud", "claude-code"] } });
     expect(chosen.code, chosen.last + chosen.err).toBe(0);
-    expect(chosen.note).toMatch(/^1 recordings of Plaud, 1 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: /);
+    expect(chosen.note).toMatch(/^2 recordings of Plaud, 1 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: /);
     expect(json(join(memory, "state/follow.json")).owed).toBe(true);
-    expect(inbox("plaud")).toEqual([expect.stringMatching(/^2024-06-01 Walk with Claire [0-9a-f]{6}\.md$/)]);
-    const walk = readFileSync(join(memory, "inbox/plaud", inbox("plaud")[0]), "utf8");
+    // A recording Plaud gives no state to has its transcript: it is taken, at the day its name says it was made; one with another state waits.
+    expect(inbox("plaud")).toEqual([expect.stringMatching(/^2023-11-20 2023-11-20 09 15 00 No state [0-9a-f]{6}\.md$/), expect.stringMatching(/^2024-06-01 Walk with Claire [0-9a-f]{6}\.md$/)]);
+    const walk = readFileSync(join(memory, "inbox/plaud", inbox("plaud")[1]), "utf8");
     expect(walk).toContain("# Walk: with/Claire\n\nA recording of 2024-06-01, 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: Bonjour Claire.\n[00:01] Speaker 2: Bonjour.");
     expect(inbox("claude-code")).toEqual(["2025-02-03 garden 0a1b2c3d.md"]);
     const session = readFileSync(join(memory, "inbox/claude-code/2025-02-03 garden 0a1b2c3d.md"), "utf8");
@@ -674,14 +676,14 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(session).toContain("**Claude:** Here is the plan.");
     expect(session).toContain("Use the key [secret] and token=[secret] for the weather.");
     for (const never of ["hidden", "TOOL OUTPUT", "command-name", "a side talk", "sk-abc", "abcdefgh12345678", "Still going today"]) expect(session, never).not.toContain(never);
-    expect(state().plaud).toMatchObject({ on: true, kept: 1, waiting: 1 });
+    expect(state().plaud).toMatchObject({ on: true, kept: 2, waiting: 1 });
     expect(state()["claude-code"]).toMatchObject({ on: true, waiting: 0 });
     // The next hour, with nothing chosen again: the choice is kept, nothing is written twice, nothing is announced.
     const again = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env });
     // The event could not be said (no server here): the arrival stays owed, and this look asks again.
     expect(again.note).toMatch(/^0 recordings of Plaud, 0 days of Claude Code sessions; the import was not asked for, it will be at the next look: /);
     expect(json(join(memory, "state/follow.json")).owed).toBe(true);
-    expect([inbox("plaud").length, inbox("claude-code").length]).toEqual([1, 1]);
+    expect([inbox("plaud").length, inbox("claude-code").length]).toEqual([2, 1]);
     // A file dropped in the inbox is an arrival; Plaud signed out is said, and the rest goes on.
     put(join(memory, "inbox/a note of the day.md"), "A thought.");
     spawnSync("rm", ["-f", join(home, ".plaud-fake.json")]);
