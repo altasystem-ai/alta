@@ -1,4 +1,4 @@
-// What a channel's page opens on once the machine's document says its connection holds (connected and healthy), RFC
+// What a channel's page opens on once the machine's document says its connection holds (signed in, nothing left to do), RFC
 // 0039: every agent answers on it, a reply goes back where the message was written, and whether it is the machine's
 // default channel (the document's `defaults`, kind `channel`), with a way to make it so. A connection that answers is
 // never played again by "Manage". It reads the document; it computes nothing of the machine's state.
@@ -9,12 +9,12 @@ import { channelName, t } from "./strings";
 import type { Lang } from "../../i18n/strings";
 
 /**
- * Whether the document says the connection holds: connected, and healthy where something uses it. A channel connected
- * that no agent or chart uses yet carries no health (alta.system/1 §4): its sign-ins all pass, so it holds too.
+ * Whether the document says the connection holds: connected, with nothing left to sign in to. A channel that stopped, or
+ * whose proof could not be read (an outage of the network), is still signed in: it is not connected again by hand (RFC 0076).
  */
 export const holdsIn = (doc: ConnectionPageProps["doc"], connection: string): boolean => {
   const c = doc.connections.find(x => x.id === connection);
-  return c?.status === "connected" && (c.health ?? "healthy") === "healthy";
+  return c?.status === "connected" && !c.waits && c.health !== "missing" && c.health !== "progressing" && (c.health !== "degraded" || (c.signins ?? []).every(s => s.state === "ok"));
 };
 
 /** The machine's default channel, as the document says it (`defaults`, kind `channel`). */
@@ -42,6 +42,7 @@ export function ConnectedChannel({ lang, doc, provider, name, lead, onAdd, onDef
       <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.eyebrow")}</a></p>
       <h1>{name}</h1>
       <p className="lead">{lead}</p>
+      {doc.connections.find(x => x.id === `provider/${provider}`)?.health === "degraded" && <p className="notice" role="status" data-part="stopped">{t(lang, "ch.stopped", { name })}</p>}
       {children}
       <section className="channels-panel" data-part="connected">
         <DefaultLine lang={lang} doc={doc} provider={provider} name={name} onDefault={onDefault} />

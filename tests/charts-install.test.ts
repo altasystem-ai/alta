@@ -34,8 +34,8 @@ describe("chartToQuests", () => {
   });
   it("the consent step says what the chart repairs by itself and reports, and what is always asked (RFC 0004 5c)", () => {
     const hint = (o = {}) => (chartToQuests(chartOf("examples/chart-agent/morning-brief"), o).quests[0].steps[0] as any).hint;
-    expect(hint().en).toMatch(/\n\nAlways asked:\n- Run morning-brief again: it may cost money\.\n- Sign in to Claude again: a person must act\./);
-    expect(hint().fr).toMatch(/\n\nToujours demandé :\n- Refaire tourner morning-brief : ça peut coûter de l'argent\./);
+    expect(hint().en).toMatch(/\n\nFixed without asking, and reported:\n- Reconnect Telegram\nAlways asked:\n- Run morning-brief again: it may cost money\.\n- Sign in to Claude again: a person must act\./);
+    expect(hint().fr).toMatch(/\n\nRéparé sans demander, et signalé :\n- Reconnecter Telegram\nToujours demandé :\n- Refaire tourner morning-brief : ça peut coûter de l'argent\./);
     const os = chartToQuests(chartOf("engine"), { values: { name: "Nova" } }).quests[0].steps[0] as any;
     expect(os.hint.en).toContain("Fixed without asking, and reported:\n- Free disk space\n- Restart Ollama\n- Restart the memory's server\n- Put back OpenClaw's last settings that worked\n- Restart OpenClaw\n- Go back to the last OpenClaw version that worked\n- Link Alta to OpenClaw\n- Put Alta's rules back in the agent's instructions\n- Download qwen3-embedding:0.6b again");
     expect(os.hint.fr).toContain("Réparé sans demander, et signalé :\n- Libérer de la place sur le disque\n- Relancer Ollama");

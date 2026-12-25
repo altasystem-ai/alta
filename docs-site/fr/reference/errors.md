@@ -573,7 +573,7 @@ The source still holds placeholders (zeros).
 
 ### `chart.privacy-secret` {#chart-privacy-secret}
 
-A shareable chart holds something that looks like a secret (a key, a password, a token).
+A shareable chart holds something that looks like a secret (a key, a password, a token), or a file of secrets (`.env`, `.npmrc`, a private key, a key store).
 
 **Réparer :** Remove it: a secret goes in a sign-in, never in a chart or its files. Or keep the chart personal.
 

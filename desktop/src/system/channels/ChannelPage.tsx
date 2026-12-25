@@ -9,7 +9,7 @@
 // `defaults`); it computes nothing of the machine's state. A channel's steps are its own (./own-steps) or the common ones
 // (./ChannelSteps): how to make the bot in the service, the card of `channel.connect`, the pairing. Then what is
 // connected, what the channel offers next (OWN_AFTER), and a way to make it the default channel.
-// Once the document says the connection holds (connected and healthy), the page opens on what is connected
+// Once the document says the connection holds (signed in, nothing left to do), the page opens on what is connected
 // (ConnectedChannel). A workspace's own group in a channel is the workspace's ("Where to talk", SpacesPage.tsx), not
 // this page's. The demo shows the steps and connects nothing.
 import { useEffect, useRef, useState } from "react";

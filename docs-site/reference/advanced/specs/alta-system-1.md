@@ -380,7 +380,8 @@ How the server builds them:
   `from: "owner"`, used by none: it was signed in from System.
 - **A channel bound by none whose account the machine holds** (the proof of the sign-in that connects it, read once
   for the machine, `channelHeld`): `connected`, `from: "owner"`, used by none: it is there, no agent
-  talks on it yet.
+  talks on it yet. Its `health` and `reason` are those of its proof, which the installed system chart carries
+  (`need-<id>`, [alta-chart-0.1](alta-chart-0.1) §13): a channel that stopped is `degraded`, never only `connected`.
 - **A channel whose bot answers with nobody paired on it** (the sign-in that connects it passes and its pairing fails,
   as last read, `channelToPair`): `waits: "pairing"`, bound or not. A pairing that could not be read says nothing.
 - **A provider that is the absence of a service** (`none`: the memory's own order) is never listed. One that works beside

@@ -3,8 +3,10 @@
 Refreshes rmapi's tree cache (cheap: one root-hash call when nothing changed), diffs per-document hashes
 against ~/.local/share/rm-watch/snapshot.json and prints one line per change:
   CHANGED <path> | NEW <path> | DELETED <id>
-First run only records a baseline. Paths come from an id->path map built with `rmapi find` + `stat`, refreshed for unknown ids."""
-import json, os, subprocess, re
+First run only records a baseline. Paths come from an id->path map built with `rmapi find` + `stat`, refreshed for unknown
+ids and for a changed document that is no longer at its path (renamed, moved).
+When the cloud does not answer: nothing on stdout, the reason on stderr, exit 1, and the changes are said by the next run."""
+import json, os, subprocess, re, sys
 def find_rmapi():   # rmapi: config "rmapi" key, else PATH, else the XDG user bin dir
     import json as _j, shutil as _s
     try:
@@ -20,8 +22,16 @@ def find_rmapi():   # rmapi: config "rmapi" key, else PATH, else the XDG user bi
 RM = find_rmapi(); C = os.path.expanduser("~/Library/Caches/rmapi/tree.cache")
 S = os.path.expanduser("~/.local/share/rm-watch"); os.makedirs(S, exist_ok=True)
 SNAP, MAP = os.path.join(S, "snapshot.json"), os.path.join(S, "idmap.json")
-run = lambda *a: subprocess.run([RM, *a], capture_output=True, text=True, timeout=120).stdout
-run("ls", "/")                                            # sync tree cache
+def rmapi(*a): return subprocess.run([RM, *a], capture_output=True, text=True, timeout=120)
+def need(*a):   # without this answer nothing true can be said
+    try: r = rmapi(*a); why = "" if r.returncode == 0 else (r.stderr or r.stdout).strip()[-200:] or f"exit {r.returncode}"
+    except (OSError, subprocess.TimeoutExpired) as e: why = e.__class__.__name__
+    if why: sys.exit(f"rm-watch: rmapi {a[0]} failed: {' '.join(why.split())}")
+    return r.stdout
+def doc_at(path):   # the id of the document at that path now
+    m = re.search(r'"ID":\s*"([^"]+)"', rmapi("stat", path).stdout)
+    return m and m[1]
+need("ls", "/")                                           # sync tree cache
 tree = json.load(open(C)); cur = {d["DocumentID"]: d["Hash"] for d in tree.get("Docs", []) if d.get("DocumentID")}
 old = json.load(open(SNAP)) if os.path.exists(SNAP) else None
 def seen():   # once the changes are said: a run that stops before says them again
@@ -31,13 +41,16 @@ if old is None: seen(); print("BASELINE", len(cur)); raise SystemExit
 changed = [i for i in cur if i in old and cur[i] != old[i]]; new = [i for i in cur if i not in old]; gone = [i for i in old if i not in cur]
 if not (changed or new or gone): raise SystemExit   # the snapshot already says it
 idmap = json.load(open(MAP)) if os.path.exists(MAP) else {}
+deleted = [idmap.pop(i, i) for i in gone]                 # a freed name may be another document's now
+for i in changed:
+    if i in idmap and doc_at(idmap[i]) != i: del idmap[i]
 if any(i not in idmap for i in changed + new):
     known = set(idmap.values())
-    for line in run("find", "/").splitlines():
+    for line in need("find", "/").splitlines():
         m = re.match(r"\[f\] (.+)$", line)
         if not m or m[1] in known: continue
-        sid = re.search(r'"ID":\s*"([^"]+)"', run("stat", m[1]))
-        if sid: idmap[sid[1]] = m[1]
+        sid = doc_at(m[1])
+        if sid: idmap[sid] = m[1]
     json.dump(idmap, open(MAP, "w"))
 own = lambda i: idmap.get(i, i).endswith("(propre)")   # agent redraws next to originals: never react to them
 AW = os.path.join(S, "agent-writes.json")            # docs the agent itself wrote (rm-write-queue.py): skip once, within 30 min
@@ -50,6 +63,6 @@ for i in changed:
     print("CHANGED", idmap.get(i, i))   # the owner annotates redraws as feedback: keep CHANGED
 for i in new:
     if not own(i): print("NEW", idmap.get(i, i))
-for i in gone: print("DELETED", idmap.pop(i, i))
+for d in deleted: print("DELETED", d)
 json.dump(idmap, open(MAP, "w"))
 seen()

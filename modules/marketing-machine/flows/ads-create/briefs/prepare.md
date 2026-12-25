@@ -10,7 +10,7 @@ Refuse, writing nothing, when:
   `{"refused":"Set a spending limit on the Meta ad account, and say so in the block budget."}`;
 - the block budget names no ad account or no Facebook page: say which in the refusal;
 - the ad would spend more this month than the monthly budget of the block allows, after what the last ads review
-  says was spent.
+  says was spent (the next step also counts the ads this flow put online and that have not ended).
 
 Write `spec/ad.json`:
 

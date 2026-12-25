@@ -22,8 +22,9 @@ A besoin de services en ligne pour marcher.
 - Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.
 - Telegram : Il envoie ses messages sur Telegram. Il faut un compte. Ce qui sort de cette machine : des messages.
 
+Réparé sans demander, et signalé :
+- Reconnecter Telegram
 Toujours demandé :
 - Refaire tourner triage-hourly : ça peut coûter de l'argent.
 - Se reconnecter à Claude : quelqu'un doit agir.
-- Reconnecter Telegram : quelqu'un doit agir.
 - Appairer Telegram de nouveau : quelqu'un doit agir.

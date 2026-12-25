@@ -1,10 +1,10 @@
 {
   "schema": "alta.chart/0.1",
   "id": "spirit-guide",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "changes": {
-    "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
-    "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
+    "en": "The hours of the morning and evening messages are picked with a clock. The guide says something is remembered only once it is kept. A skill given on the same subject comes first for the method, with the cautions of both. An answer starts with the answer, not with the files the guide opens. Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+    "fr": "L'heure des messages du matin et du soir se choisit sur une horloge. Le guide dit qu'une chose est retenue seulement une fois qu'elle est gardée. Un skill donné sur le même sujet passe d'abord pour la méthode, avec les précautions des deux. Une réponse commence par la réponse, sans annoncer les fichiers ouverts. Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
   },
   "kind": "agent",
   "title": {

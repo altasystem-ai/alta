@@ -45,9 +45,10 @@ export function KnowledgeDocument({ lang, doc, source, space, example, go, refre
     if (r.value) setView(r.value);
     setDone(t(lang, `doc.done.${g}` as Key));
   };
-  const openFile = async () => {
+  /** The file goes to the downloads, under its own name: a window of the app opens no page of a file. */
+  const saveFile = async (name: string) => {
     const r = await send(() => writes.fileOf(space.id, doc));
-    if (r.ok) { const url = URL.createObjectURL(r.value); window.open(url, "_blank", "noopener"); setTimeout(() => URL.revokeObjectURL(url), 60_000); }
+    if (r.ok) { const url = URL.createObjectURL(r.value); Object.assign(document.createElement("a"), { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 60_000); }
   };
   const back = <p className="kn-back"><a className="link" href={tab}>← {t(lang, "doc.back")}</a></p>;
   if (failed !== undefined) return <section className="kn kn-doc">{back}<p className="notice" role="alert">{t(lang, "doc.failed", { error: failed instanceof AltaError ? failed.code : String(failed) })}</p></section>;
@@ -72,7 +73,7 @@ export function KnowledgeDocument({ lang, doc, source, space, example, go, refre
         {h.thread && <div><dt>{t(lang, "doc.thread")}</dt><dd><a className="link" href={spacesHash({ view: "space", space: space.id, tab: "threads", thread: h.thread })}>{t(lang, "doc.threadOpen")}</a></dd></div>}
         {h.run && <div><dt>{t(lang, "doc.run")}</dt><dd>{h.run}</dd></div>}
         <div><dt>{t(lang, "doc.id")}</dt><dd className="kn-mono">{h.id}</dd></div>
-        {h.file && <div><dt>{t(lang, "doc.file")}</dt><dd><button type="button" className="spaces-link" onClick={openFile} disabled={busy || example}>{t(lang, "doc.fileOpen")}</button> <span className="kn-muted kn-mono">{h.file.slice(6)}</span></dd></div>}
+        {h.file && <div><dt>{t(lang, "doc.file")}</dt><dd><button type="button" className="spaces-link" onClick={() => void saveFile(h.file!.slice(6))} disabled={busy || example}>{t(lang, "doc.fileSave")}</button> <span className="kn-muted kn-mono">{h.file.slice(6)}</span></dd></div>}
       </dl>
       <section className="kn-doc-body" aria-label={t(lang, "doc.text")} data-part="body">
         <MarkdownText text={view.body} />

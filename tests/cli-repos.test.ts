@@ -2,7 +2,7 @@
 // port), with a temporary home (ALTA_HOME). Nothing here reads or writes the real home, and nothing leaves 127.0.0.1.
 import { createServer, type Server } from "node:http";
 import { generateKeyPairSync } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -182,6 +182,23 @@ describe("a repository served on 127.0.0.1", () => {
     } finally { files.set(name, good); serveIndex(index); await alta(["repo", "update", "demo"]); }
   });
 
+  it("pull: a chart that says it is Alta's own, from a publisher that is not official, is refused and leaves nothing", async () => {
+    const name = "/archives/night-reading-1.0.0.alta.tar";
+    const good = files.get(name)!;
+    const theirs = pack(unpack(good).map(f => (f.path === "chart.json" ? { ...f, bytes: new TextEncoder().encode(JSON.stringify({ ...JSON.parse(new TextDecoder().decode(f.bytes)), origin: "alta" })) } : f)));
+    const i = structuredClone(index);
+    const v = i.charts["night-reading"].versions[0];
+    v.digest = theirs.tree; v.archive!.sha256 = theirs.sha256; v.archive!.size = theirs.archive.length;
+    files.set(name, theirs.archive); serveIndex(i);
+    try {
+      expect((await alta(["repo", "update", "demo"])).code).toBe(EXIT.ok);
+      const r = await alta(["pull", "night-reading"]);
+      expect(r.code).toBe(EXIT.problems);
+      expect(r.err).toMatch(/says it is Alta's own chart \(origin "alta"\), and its publisher \S+ is not official/);
+      expect(existsSync(join(home, ".local/share/alta/charts/demo/night-reading"))).toBe(false);
+    } finally { files.set(name, good); serveIndex(index); await alta(["repo", "update", "demo"]); }
+  });
+
   it("pull: digest checked, linted, kept for alta install; alta lint accepts the folder", async () => {
     const r = await alta(["pull", "night-reading"]);
     expect(r.code, r.err).toBe(EXIT.ok);
@@ -333,6 +350,17 @@ describe("alta repo index", () => {
     expect(r.index).toEqual(committed);
     // Nothing installable unless a review says so: the pending default.
     expect(committed.charts["tea-timer"].versions[0].audit).toEqual({ status: "pending" });
+  });
+
+  it("refuses a chart that says it is Alta's own in a community repository", async () => {
+    const dir = tmp();
+    cpSync(FIXTURE, dir, { recursive: true });
+    const file = join(dir, "charts/night-reading/chart.json"), c = JSON.parse(readFileSync(file, "utf8"));
+    delete c.source;
+    writeFileSync(file, JSON.stringify({ ...c, origin: "alta" }));
+    const r = await buildIndex(dir, { checkouts: join(FIXTURE, "checkouts"), commit: "3".repeat(40) }, ROOT);
+    expect(r.index).toBeUndefined();
+    expect(r.problems).toEqual([expect.stringMatching(/charts\/night-reading: origin "alta" is only for an official publisher/)]);
   });
 
   it("refuses a pointer whose checkout is not the commit it names, and a chart without a publisher file", async () => {

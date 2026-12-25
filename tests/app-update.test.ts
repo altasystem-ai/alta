@@ -212,6 +212,24 @@ describe("an update, from the check to the swap", () => {
     expect(s.error?.code).toBe("network");
   });
 
+  it("a check of the server's own that fails says nothing; the one a person asked for says it, joined or not", async () => {
+    releases = [withDownload("0.2.7")];
+    let down = true;
+    const { u } = updater({ fetchFn: (async (x: string, init?: RequestInit) => { if (down) throw new Error("offline"); return fakeFetch(x, init); }) as typeof fetch });
+    expect(await u.check({ own: true })).toMatchObject({ state: "idle", error: null, checkedAt: null });
+    // A press while the server's own check runs: one check, whose failure is said.
+    const [, pressed] = await Promise.all([u.check({ own: true }), u.check()]);
+    expect(pressed).toMatchObject({ state: "error", error: { code: "network" } });
+    // What a press was told stays until a check succeeds.
+    expect(await u.check({ own: true })).toMatchObject({ state: "error", error: { code: "network" } });
+    down = false;
+    expect(await u.check({ own: true })).toMatchObject({ state: "available", error: null });
+    down = true;
+    // Two checks at once keep the version already found.
+    await Promise.all([u.check(), u.check()]);
+    expect(u.state()).toMatchObject({ state: "available", latest: { version: "0.2.7" } });
+  });
+
   it("removes the downloads of versions that are not newer", () => {
     const { u, home } = updater();
     for (const v of ["0.2.5", "0.2.6", "0.2.7"]) { mkdirSync(join(home, "cache", v), { recursive: true }); writeFileSync(join(home, "cache", v, "ready.json"), "{}"); }
