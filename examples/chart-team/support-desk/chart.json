@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "support-desk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "team",
   "title": {
     "en": "Support desk",
@@ -60,7 +60,7 @@
   "external": {
     "services": [
       {
-        "id": "linear",
+        "id": "plugin-linear",
         "name": "Linear",
         "purpose": {
           "en": "Reads the new tickets through its MCP server.",
@@ -81,31 +81,8 @@
       }
     ]
   },
-  "mcp": {
-    "linear": {
-      "title": {
-        "en": "The tickets in Linear",
-        "fr": "Les tickets dans Linear"
-      },
-      "from": {
-        "url": "https://mcp.linear.app/mcp"
-      },
-      "headers": {
-        "Authorization": "Bearer secret:key"
-      },
-      "secrets": {
-        "key": {
-          "label": {
-            "en": "A Linear API key",
-            "fr": "Une clé d'API Linear"
-          },
-          "hint": {
-            "en": "Linear, Settings, Security & access, Personal API keys.",
-            "fr": "Linear, Settings, Security & access, Personal API keys."
-          }
-        }
-      }
-    }
+  "plugins": {
+    "linear": {}
   },
   "agents": [
     {
@@ -124,6 +101,9 @@
       ],
       "model": "need:mind",
       "channel": "need:channel",
+      "plugins": [
+        "linear"
+      ],
       "permissions": {
         "tools": {
           "allow": [
@@ -162,6 +142,9 @@
         "AGENTS.md"
       ],
       "model": "need:mind",
+      "plugins": [
+        "linear"
+      ],
       "permissions": {
         "tools": {
           "allow": [

@@ -137,8 +137,8 @@ A chart says its scope and the roles of its agents in its field `space` ([alta-c
   the main agent, or off it, is refused (`MainChanged`): it is removed, then added again. An instance of `default`
   recorded before the machine chart gave its main agent the role keeps its own agent; the document names the main
   agent as the holder.
-- A server of a chart with `mcp.<server>.share: "space"` is registered once for its space; another instance names it
-  in `space.uses` (`mcp:<server>`).
+- A server of a plugin the chart gives with `"share": "space"` ([alta-chart-0.1](alta-chart-0.1.md) §10b) is registered
+  once for its space; another instance names it in `space.uses` (`mcp:<server>`).
 
 What the server checks of a space before an install, an upgrade or a removal, pure functions over the instances of the
 space, each read from its chart (`SpaceChart { id, kind, space, mcp }`):

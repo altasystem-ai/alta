@@ -30,7 +30,7 @@ This is a full agent chart: a morning brief that writes to its owner on the chan
 | `needs` | A mind, a channel, a browser: named by kind, bound to a provider by the owner | [needs](/charts/concepts/needs) |
 | `values` | What the owner chooses | [values](/charts/concepts/values) |
 | `signins` | The accounts that are the chart's own | [sign-ins](/charts/concepts/sign-ins) |
-| `agents`, `skills`, `automations`, `events`, `flows`, `mcp`, `services`, `hooks` | What the chart adds | [how it fits together](/charts/concepts/overview) |
+| `agents`, `plugins`, `automations`, `events`, `flows`, `services`, `hooks` | What the chart adds | [how it fits together](/charts/concepts/overview) |
 | `parts` | The changes, in order, each with its undo and its proof | [parts](/charts/concepts/parts) |
 | `proofs` | How the machine shows it is installed, ready and still alive | [proofs](/charts/concepts/proofs) |
 | `repairs` | The fixes the chart may offer when a proof fails | [repairs](/charts/concepts/repairs) |

@@ -55,17 +55,31 @@ The first line starts with `ok`. A kind outside the list, a channel or a source 
 
 The connection itself is the chart's own parts, sign-ins and proofs. The skeleton ships a daily automation, which is a capability of its own: remove `values` and `automations` (the message file under `automations/` is then unused).
 
-Then add `space` and `mcp`, and replace `parts` and `proofs`. Here, the connection is an online MCP server shared by the space, its key asked once and kept in the runtime's secret store.
+Then add `space` and `plugins`, and replace `parts` and `proofs`. Here, the connection is an [Agent Plugin](/marketplace/install-a-plugin) with one online MCP server, shared by the space, its key asked once and kept in the runtime's secret store.
 
 <!-- example: examples/chart-module/connector/chart.json#/space -->
 ```json [tracker-link/chart.json: space]
 (drawn from the example)
 ```
 
-<!-- example: examples/chart-module/connector/chart.json#/mcp -->
-```json [tracker-link/chart.json: mcp]
+<!-- example: examples/chart-module/connector/chart.json#/plugins -->
+```json [tracker-link/chart.json: plugins]
 (drawn from the example)
 ```
+
+The plugin is a folder of the chart, `plugins/issue-tracker/`, with two files:
+
+<!-- example: examples/chart-module/connector/plugins/issue-tracker/mcp.json -->
+```json [tracker-link/plugins/issue-tracker/mcp.json]
+(drawn from the example)
+```
+
+<!-- example: examples/chart-module/connector/plugins/issue-tracker/plugin.json -->
+```json [tracker-link/plugins/issue-tracker/plugin.json]
+(drawn from the example)
+```
+
+A module always has a part of its own: here, the one that connects the server.
 
 <!-- example: examples/chart-module/connector/chart.json#/parts -->
 ```json [tracker-link/chart.json: parts]
@@ -77,13 +91,13 @@ Then add `space` and `mcp`, and replace `parts` and `proofs`. Here, the connecti
 (drawn from the example)
 ```
 
-`"share": "space"` registers the server once per space, and only a chart of space scope may say it (<ErrorRef id="chart.space-cross" />). `connects` widens nothing: the plan, the consent and the risk come from these fields alone.
+`"share": "space"` on the plugin registers its servers once per space, and only a chart of space scope may say it (<ErrorRef id="chart.space-cross" />). `connects` widens nothing: the plan, the consent and the risk come from these fields alone.
 
 </Step>
 
 <Step title="Declare what reaches the network" id="network">
 
-An online server is a network use at run time. Add its service to `external`, and change `"locality"` from `"local"` to `"cloud"`:
+An online server is a network use at run time: change `"locality"` from `"local"` to `"cloud"`. Alta declares the address of the server by itself, in general words. To say which account it needs and what leaves the machine, add its service to `external` with the id `plugin-<server>`, which takes the place of the generated one:
 
 <!-- example: examples/chart-module/connector/chart.json#/external -->
 ```json [tracker-link/chart.json: external]
@@ -94,7 +108,7 @@ An online server is a network use at run time. Add its service to `external`, an
 alta lint tracker-link
 ```
 
-The first line starts with `ok` and the last one counts `0 errors`. Without the service, lint answers <ErrorRef id="external.undeclared" />; with `local` left in place, <ErrorRef id="chart.locality-floor" />.
+The first line starts with `ok` and the last one counts `0 errors`. With `local` left in place, lint answers <ErrorRef id="chart.locality-floor" />.
 
 </Step>
 

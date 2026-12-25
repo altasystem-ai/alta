@@ -42,6 +42,7 @@ README.md                                   for people; never parsed
 agents/triage/SOUL.md, AGENTS.md            the triage agent
 agents/writer/SOUL.md, AGENTS.md            the agent that drafts the replies
 automations/triage-hourly.message.md        the hourly instruction
+plugins/linear/plugin.json, mcp.json        the plugin that connects Linear
 flows/answer-ticket/flow.json               the flow that starts on an urgent ticket
 flows/answer-ticket/briefs/draft.md         the agent step's instruction
 flows/answer-ticket/scripts/check-reply.mjs the script that checks the reply
@@ -53,12 +54,12 @@ To start a team of your own instead, `alta chart new <name> --kind team` writes 
 
 ## What a chart does with MCP
 
-A chart **declares** its MCP servers, and **allows** their tools to its agents. A server installs like any other part.
+A chart **holds** its MCP servers in plugins, and **gives** them to its agents. A server installs like any other part.
 
-- A server is declared in the chart's `mcp` field: where it comes from (an npm or PyPI package at an exact version, or an online address), its configuration, and the secrets the owner must type. See [Install MCP servers](/charts/guides/mcp-servers).
+- A server comes in an [Agent Plugin](/marketplace/install-a-plugin), a folder under `plugins/`. Its `mcp.json` says where the server comes from (an npm or PyPI package at an exact version, or an online address) and which variables the owner must give. The chart lists the plugin in `plugins`, and each agent that gets it names it. See [Install MCP servers](/charts/guides/mcp-servers).
 - Each server becomes a part `mcp-<server>`: a plan card, a proof that the runtime knows it, a repair, an undo. A secret goes from the page to the runtime's secret store, never in a command line or a file of the chart.
-- An MCP tool is written `mcp.<server>.<tool>` in an agent's `permissions.tools.allow`, like any Alta tool: `mcp.linear.list_issues`. The runtime turns it into its own name (OpenClaw: `linear__list_issues`). A tool that is not listed is refused, and `alta lint` checks that the server is declared.
-- What the server sends off the machine is declared in `external.services`: the consent step shows it, and `alta lint` checks it against `locality`.
+- An MCP tool is written `mcp.<server>.<tool>` in an agent's `permissions.tools.allow`, like any Alta tool: `mcp.linear.list_issues`. The runtime turns it into its own name (OpenClaw: `linear__list_issues`). An agent that names tools of a server gets those and no other; one that names none gets them all. `alta lint` checks that a plugin brings the server.
+- The address of an online server is declared by itself. What it sends off the machine is said in `external.services`: the consent step shows it, and `alta lint` checks it against `locality`.
 - `mcp.alta.event_emit` is a tool of Alta's own MCP server, which no chart declares. A chart whose agents allow one of its tools gets a generated part, `alta`, placed before every other part: it connects that server to the chart's agents. The tool lets an agent say an event without `shell.run`.
 
 The limits are at the end of the page, in [What is missing today](#what-is-missing-today).
@@ -74,12 +75,22 @@ Open `support-desk/chart.json`. Five sections say what the chart needs before it
 
 `alta-os` is the base system. `flows-inngest` is the engine that listens to events and times: without it, a flow starts only by hand.
 
-<!-- example: examples/chart-team/support-desk/chart.json#/mcp -->
-```json [chart.json: mcp]
+<!-- example: examples/chart-team/support-desk/chart.json#/plugins -->
+```json [chart.json: plugins]
 (drawn from the example)
 ```
 
-Linear's MCP server, online. Its key is a secret: the header says where it goes (`Bearer secret:key`), and the install step asks for it.
+<!-- example: examples/chart-team/support-desk/plugins/linear/mcp.json -->
+```json [plugins/linear/mcp.json]
+(drawn from the example)
+```
+
+<!-- example: examples/chart-team/support-desk/plugins/linear/plugin.json -->
+```json [plugins/linear/plugin.json]
+(drawn from the example)
+```
+
+Linear's MCP server, online, in a plugin of its own. Its key is a secret: the header leaves its place open (`Bearer ${LINEAR_API_KEY}`), `asks` gives the words to ask for it with, and the install step asks for it.
 
 <!-- example: examples/chart-team/support-desk/chart.json#/needs -->
 ```json [chart.json: needs]
@@ -93,7 +104,7 @@ A mind to think with, and a channel that can write first. The chart names neithe
 (drawn from the example)
 ```
 
-Linear, what leaves the machine (messages, identifiers), and that a paid account is needed. The chart does not work without it, so it says `"locality": "cloud"`.
+Linear, what leaves the machine (messages, identifiers), and that a paid account is needed. The id `plugin-linear` makes it the service of the server `linear`, in place of the general one Alta would write. The chart does not work without it, so it says `"locality": "cloud"`.
 
 The fifth section is one line: `"capabilities": ["ask", "install"]`, what the machine's server must be allowed to do. `alta lint` asks for the exact list the parts and the repairs need (<ErrorRef id="chart.capabilities" />).
 
@@ -104,7 +115,7 @@ The fifth section is one line: `"capabilities": ["ask", "install"]`, what the ma
 (drawn from the example)
 ```
 
-The triage agent reads Linear and says events, but writes no file. The writer reads a ticket and writes a draft, but writes to nobody. `deny` always wins over `allow`.
+`plugins` gives the server to both agents, and `allow` keeps the tools each one needs. The triage agent reads Linear and says events, but writes no file. The writer reads a ticket and writes a draft, but writes to nobody. `deny` always wins over `allow`.
 
 What the agent does with its tools is in its own files, as text:
 
@@ -344,8 +355,8 @@ To remove the chart: `alta uninstall support-desk` undoes each part in reverse o
 
 ## What is missing today
 
-- **An MCP server that signs in with OAuth** is not covered: the chart gives a key (a header or a variable). A server whose only sign-in is in a browser is still registered by hand.
-- **`alta lint` knows the tools of an MCP server only when the chart lists them.** With `tools` in the server's entry, a mistyped name (`mcp.linear.list_issue`) is an error (<ErrorRef id="chart.mcp-tool" />); without it, any well-formed `mcp.<server>.<tool>` passes and the mistake is found when the agent runs.
+- **An MCP server that signs in with OAuth** is not covered: the plugin asks for a key (a header or a variable). A server whose only sign-in is in a browser is still registered by hand.
+- **`alta lint` does not know the tools of an MCP server.** A mistyped server is a warning (<ErrorRef id="chart.mcp-tool" />), but a mistyped tool (`mcp.linear.list_issue`) passes, and the mistake is found when the agent runs.
 - **A flow starts by itself only with Inngest.** The local engine runs the same steps, but only when a person starts the run. The `flows-inngest` module runs on macOS only for now.
 - **Hermes Agent runs this team with fewer tools.** `alta lint` names them after `runs on:`. OpenClaw gives them all.
 
