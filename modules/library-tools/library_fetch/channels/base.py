@@ -71,9 +71,12 @@ def words(s):
     return found - SMALL_WORDS or found
 
 
+TITLE_BREAK = r"\s*[:;(\[\uff1a]\s*|\s+[-\u2013\u2014]\s+"
+
+
 def main_title(s):
     """The title without its subtitle: what comes before a colon, a dash between spaces, or a bracket."""
-    return re.split(r"\s*[:;(\[\uff1a]\s*|\s+[-\u2013\u2014]\s+", (s or "").strip(), maxsplit=1)[0] or (s or "")
+    return re.split(TITLE_BREAK, (s or "").strip(), maxsplit=1)[0] or (s or "")
 
 
 def mended(text, known):

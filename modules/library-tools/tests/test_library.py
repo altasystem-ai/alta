@@ -132,6 +132,28 @@ class Library(unittest.TestCase):
         self.assertIn("SKIP 1 results are other texts, not this book", out)
         self.assertFalse(os.path.exists(os.path.join(self.lib, "books", "jones")), out)
 
+    def test_get_a_file_of_the_owner_named_by_its_author_and_title(self):
+        name = "Bolesław Prus - Katarynka.txt"
+        fixture_book(os.path.join(self.lib, "inbox", name))
+        for asked in ("Katarynka Bolesław Prus", "Katarynka Prus", "Katarynka"):
+            code, out = run(self.env, "get", asked, "--topic", "tales", "--dry-run")
+            self.assertEqual(code, 0, out)
+            self.assertIn(f"CHOSEN inbox:{name}", out)
+        code, out = run(self.env, "get", "Katarynka", "--topic", "tales")
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"NEXT set it: alta-library get 'inbox:{name}' --topic tales", out)
+        # The command it prints runs as it is, with no search before it.
+        slug = next(line.rsplit("-> ", 1)[1] for line in out.splitlines() if line.startswith("CHOSEN"))
+        code, out = run(self.env, "get", f"inbox:{name}", "--topic", "tales", "--slug", slug, "--author", "Bolesław Prus")
+        self.assertEqual(code, 0, out)
+        self.assertIn("author: Bolesław Prus", open(os.path.join(self.lib, "books", slug, "book.yaml"), encoding="utf-8").read())
+        # Another book of the same author is another book: refused, and the file is named for the owner to say.
+        for asked in ("Lalka Bolesław Prus", "Lalka Prus"):
+            code, out = run(self.env, "get", asked, "--topic", "tales", "--dry-run")
+            self.assertEqual(code, 2, out)
+            self.assertNotIn("CHOSEN", out)
+        self.assertIn(f"NEXT if this file of the inbox is the book: alta-library get 'inbox:{name}' --topic tales", out)
+
     def test_books_looked_for_at_the_same_time_keep_their_own_results(self):
         import subprocess
         names = ["alpha", "bravo", "cargo", "delta", "eagle", "flint"]
