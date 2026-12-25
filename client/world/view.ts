@@ -119,5 +119,5 @@ function draw(t: number) {
     showTip(mouse.x, mouse.y, title, line, `${kindLabel(e)} — ${kindGloss(e)}`);
   } else if (mouse.x >= 0 && registry.layers.length && pickLayer(mouse.x, mouse.y)) {
     showTip(mouse.x, mouse.y, pickLayer(mouse.x, mouse.y)!.tip, T("ui.clickHint"));
-  } else if (mouse.x >= 0 && $("tooltip").dataset.owner !== "skills") hideTip();
+  } else if (mouse.x >= 0) hideTip();
 }

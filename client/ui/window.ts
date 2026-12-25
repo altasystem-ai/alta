@@ -9,7 +9,7 @@ import { characterWindow } from "../windows/character";
 import { configWindow } from "../windows/config";
 import { skillsWindow } from "../windows/skills";
 import { closePanel } from "./panel";
-import { registry, shownTabs } from "../app/registry";
+import { shownTabs } from "../app/registry";
 
 const CORE: WinTab[] = ["quests", "character", "skills", "openclaw"];
 

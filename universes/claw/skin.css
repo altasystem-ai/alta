@@ -2,8 +2,6 @@
    Only the --q-* variables of client/styles/base.css and a few touches of the card. Loaded only in this universe. */
 :root {
   --q-radius: 24px; --q-step-radius: 20px; --q-bubble-radius: 22px; --q-node: 14px;
-  --q-frame: color-mix(in srgb, #0c4a63 55%, var(--panel));
-  --q-edge: color-mix(in srgb, var(--accent) 60%, #2f7c93);
   --q-glow: 0 0 22px color-mix(in srgb, #5ce1b5 30%, transparent), 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent);
   --q-proof: #5ce1b5; --q-word: #f2c14e;
   --q-card: color-mix(in srgb, #0c4a63 35%, var(--panel));
