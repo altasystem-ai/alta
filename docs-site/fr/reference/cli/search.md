@@ -104,7 +104,7 @@ memory-upkeep            0.1.1      module      local           modules        T
 rhythms                  0.1.2      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
 team-lead                0.2.0      agent       local           modules        The lead agent of a workspace: it holds the profile of the workspace with the owner, hands work to the other agents of the workspace, and writes the weekly report.
 video-editor             0.1.2      agent       local           modules        A video editor member of a workspace: indexes the team's rushes, edits short 9:16 videos from them or in motion design from the chart's templates, and hands each video the owner keeps to the agent that asked.
-alta-os                  0.10.3     system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the tools, the memory, the agents, the map and the modules, each a part to plan, apply and check.
+alta-os                  0.11.1     system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the tools, the memory, the agents, the map and the modules, each a part to plan, apply and check.
 ```
 
 </template>
@@ -147,14 +147,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "memory-wiki",
-      "version": "0.5.0",
+      "version": "0.5.2",
       "kind": "agent",
       "summary": "Years of conversations, recordings, videos, photos and notes become a wiki: one page per idea, project, person, experience and book, with how it changed over time and the source of every moment.",
       "title": "Memory wiki",
       "locality": "cloud",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.5.0"
+      "installableVersion": "0.5.2"
     },
     {
       "repo": "modules",
@@ -171,26 +171,26 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "social-media",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "kind": "agent",
       "summary": "A social media member of a workspace: publishes the videos the owner keeps on the company's accounts, from the Android phones that hold them, reads their figures and their hooks, watches the niche each morning and asks the video editor for the ideas the owner keeps.",
       "title": "Social media",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.2"
+      "installableVersion": "0.1.3"
     },
     {
       "repo": "modules",
       "chart": "spirit-guide",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "kind": "agent",
       "summary": "A guide to talk with about meditation, yoga, qigong and Joe Dispenza's work, which helps keep a daily practice and follows the cycles of the moon.",
       "title": "Spirit guide",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.3"
+      "installableVersion": "0.1.4"
     },
     {
       "repo": "modules",

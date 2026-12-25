@@ -46,14 +46,6 @@ type Target = "macos" | "docker";
 const TARGETS: readonly Target[]
 ```
 
-### `TARGET_OS` <Badge type="info" text="const" />
-
-The OS a target runs on (docker = the Linux image).
-
-```ts
-const TARGET_OS: Readonly<Record<Target, OS>>
-```
-
 ### `Verb` <Badge type="info" text="type" />
 
 ```ts
@@ -90,12 +82,6 @@ interface PartCheck { schema: typeof INSTALL_SCHEMA; part: Part; target: Target;
 
 ```ts
 interface PartApply { schema: typeof INSTALL_SCHEMA; part: Part; target: Target; ok: boolean; did: string[]; skipped: string[]; error?: string }
-```
-
-### `InstallOutput` <Badge type="info" text="type" />
-
-```ts
-type InstallOutput = PartPlan | PartCheck | PartApply;
 ```
 
 ### `installArgs` <Badge type="info" text="function" />

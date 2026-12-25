@@ -83,6 +83,32 @@ describe("a demo server", () => {
     expect((await get("/api/spaces/bakery/documents?thread=th-k3v9q2m7x1pa")).body.rows.map((r: { id: string }) => r.id)).toEqual(["d-20261214-t4r7nd"]);
     expect((await get("/api/spaces/bakery/documents/d-20261214-k3p9qa")).body.header.kind).toBe("marketing-machine.article");
   });
+  it("gives the titles of every id the knowledge names, so that a page shows none (alta-knowledge-0.1 §9)", async () => {
+    const profile = (await get("/api/spaces/bakery/profile")).body, page = (await get("/api/spaces/bakery/documents")).body;
+    const one = (await get("/api/spaces/bakery/documents/d-20261214-k3p9qa")).body;
+    expect(page.titles).toEqual(profile.titles);
+    expect(one.titles).toEqual(profile.titles);
+    const { kinds, charts, agents, blocks } = profile.titles;
+    for (const k of page.choices.kinds) expect(kinds[k], k).toMatchObject({ en: expect.any(String), fr: expect.any(String) });
+    for (const x of page.choices.by) if (x !== "owner" && x !== "engine") expect(charts[x], x).toBeDefined();
+    for (const r of page.rows) {
+      if (r.agent) expect(agents[`${r.by}/${r.agent}`], r.id).toBeDefined();
+      for (const b of r.about ?? []) expect(blocks[b], b).toBeDefined();
+    }
+    for (const b of Object.values(profile.blocks) as { declared: string[] }[]) for (const c of b.declared) expect(charts[c], c).toBeDefined();
+  });
+  it("serves the install of every chart its catalog offers, so that a page to add one opens", async () => {
+    const charts = (await get("/api/charts")).body.charts as { id: string; installable?: { ok: boolean } }[];
+    const ids = charts.filter(c => c.installable?.ok).map(c => c.id);
+    expect(ids).toContain("local-voice");
+    const missing: string[] = [];
+    for (const id of ids) {
+      const g = (await get(`/api/game?install=${id}`)).body.game;
+      const q = g.branches.flatMap((b: { quests: { uid?: string; steps: { id: string }[] }[] }) => b.quests).find((x: { uid?: string }) => x.uid === `core.${id}.install`);
+      if (!q?.steps.length) missing.push(id);
+    }
+    expect(missing).toEqual([]);
+  });
   it("changes nothing", async () => {
     expect(await post(`/api/threads/th-p7w2n5c8r4ze/stop`)).toBe(403);
     expect(await post("/api/threads/pause", { space: "bakery", paused: true })).toBe(403);

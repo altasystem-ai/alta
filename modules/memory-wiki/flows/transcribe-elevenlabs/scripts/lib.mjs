@@ -616,7 +616,7 @@ const plaud = (args, timeout = 120_000) => {
   try { return { json: JSON.parse(r.out) }; } catch { return { why: `plaud ${args.slice(0, 2).join(" ")} did not answer JSON` }; }
 };
 
-/** The recordings of the account whose transcript is ready: `{ recordings: [{ id, key, ms }] }` or `{ why }`. 5000 at most. */
+/** The recordings of the account whose transcript is ready: `{ recordings: [{ id, key, ms }] }` or `{ why }`. 5000 at most. Plaud gives a state to few recordings (1: done, another number: at work or failed) and none to most, which have their transcript: only another number is not ready. */
 export function plaudRecordings() {
   const recordings = [];
   let cursor;
@@ -624,7 +624,7 @@ export function plaudRecordings() {
     const r = plaud(["recordings", "list", "--limit", "100", ...(cursor ? ["--cursor", String(cursor)] : [])]);
     if (r.why) return { why: r.why };
     for (const x of Array.isArray(r.json.recordings) ? r.json.recordings : []) {
-      if (typeof x?.file_id === "string" && typeof x.name === "string") recordings.push({ id: x.file_id, key: norm(x.name), ms: Number(x.duration_ms) || 0, ready: x.file_task_status === 1 });
+      if (typeof x?.file_id === "string" && typeof x.name === "string") recordings.push({ id: x.file_id, key: norm(x.name), ms: Number(x.duration_ms) || 0, ready: x.file_task_status === 1 || x.file_task_status == null });
     }
     cursor = r.json.next_cursor;
     if (!cursor) break;

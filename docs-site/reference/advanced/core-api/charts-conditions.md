@@ -99,22 +99,6 @@ The worst of several conditions (a release's condition); Unknown when there are 
 function worst(list: readonly (Condition | undefined)[], since = new Date(0).toISOString()): Condition
 ```
 
-### `conditionProblems` <Badge type="info" text="function" />
-
-Problems of a condition read from a file (a release record): state and reason in the closed lists.
-
-```ts
-function conditionProblems(at: string, c: unknown): string[]
-```
-
-### `conditionKey` <Badge type="info" text="const" />
-
-The copy key of a state or a reason, for the page (content/copy/&lt;lang&gt;/conditions.json).
-
-```ts
-const conditionKey = (c: Pick<Condition, "state" | "reason">) => …
-```
-
 ### `PART_CONDITION_KEY` <Badge type="info" text="const" />
 
 The keys of a release record's `conditions`: one per part, `part-<part id>`, the id of the part's step in the chart's

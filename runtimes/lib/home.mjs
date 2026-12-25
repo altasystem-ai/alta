@@ -28,12 +28,6 @@ export function runtimeHome(manifest, profile = RUNTIME_PROFILE, home = HOME) {
   return { home: expand(shown, home), shown, profile, ...(manifest.profile.env ? { env: manifest.profile.env } : {}) };
 }
 
-/** The environment a program of the runtime runs with so that it uses the same install: { <profile.env>: profile } or {}. */
-export function profileEnv(manifest, profile = RUNTIME_PROFILE) {
-  const h = runtimeHome(manifest, profile);
-  return h.profile && h.env ? { [h.env]: h.profile } : {};
-}
-
 /** The answer of `locate` about the runtime itself: { home, profile? }. */
 export function locateRuntime(manifest, ctx = {}) {
   const h = runtimeHome(manifest, ctx.profile ?? RUNTIME_PROFILE);

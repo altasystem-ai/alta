@@ -13,10 +13,12 @@ its guard mode, which reads the alive proofs of the installed charts and runs on
   node           the first `node` of /opt/homebrew/bin, /usr/local/bin, then PATH.
 
 No model, no Gateway, no network beyond 127.0.0.1 checks of the server itself. Argv only, never a shell. --dry-run prints
-the command and runs nothing. Python 3.9, standard library.
+the command and runs nothing. A round that never ends would keep every later one from starting (launchd and systemd run
+one at a time): it is stopped after MAX_ROUND_S. Python 3.9, standard library.
 """
 import os
 import shutil
+import signal
 import sys
 
 sys.dont_write_bytecode = True
@@ -24,6 +26,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "lib"))
 import alta_owner  # noqa: E402
 
+MAX_ROUND_S = 4 * 3600   # longer than the longest repair, a local model downloaded again (3 h at most)
 NODE_DIRS = ("/opt/homebrew/bin", "/usr/local/bin")
 
 
@@ -51,6 +54,11 @@ def command(cfg, node):
     return argv, None
 
 
+def run(cmd, limit=MAX_ROUND_S):
+    signal.alarm(limit)   # kept across exec: SIGALRM ends the round
+    os.execv(cmd[0], cmd)
+
+
 def selftest():
     import tempfile
     n = [0, 0]
@@ -74,6 +82,11 @@ def selftest():
         t("a server_dir without its server: skipped", argv is None and "not found" in why)
         argv, why = command({"server_dir": d}, None)
         t("no node: skipped", argv is None and why == "node not found")
+    pid = os.fork()   # the limit of a round holds across exec
+    if pid == 0:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), 2)
+        run([sys.executable, "-c", "import time; time.sleep(20)"], 1)
+    t("a round that never ends is stopped", os.WIFSIGNALED(st := os.waitpid(pid, 0)[1]) and os.WTERMSIG(st) == signal.SIGALRM)
     print(f"{'OK' if not n[1] else 'FAIL'} selftest: {n[0] - n[1]}/{n[0]} passed")
     return 1 if n[1] else 0
 
@@ -96,7 +109,7 @@ def main(argv):
     if argv == ["--dry-run"]:
         print(" ".join(cmd))
         return 0
-    os.execv(cmd[0], cmd)
+    run(cmd)
 
 
 if __name__ == "__main__":

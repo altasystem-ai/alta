@@ -15,8 +15,6 @@ import { PACKAGED } from "./args.mjs";
 import { SANDBOX, assertSandbox } from "./sandbox.mjs";
 import { profileEnvs, runtimeBins } from "../runtimes/manifests.mjs";
 
-export const KNOWN = ["python3.13", "git", "brew", "claude"];
-
 // ~/.bun/bin: gbrain (the memory part installs it with Bun).
 // A program a desktop app brings with it, in /Applications or ~/Applications, searched last: Codex comes with the
 // ChatGPT app (ChatGPT.app/Contents/Resources/codex-cli/bin/codex), and a Mac that has the app has Codex.

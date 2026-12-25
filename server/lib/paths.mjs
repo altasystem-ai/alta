@@ -9,8 +9,6 @@ import { PACKAGED, flag, opt } from "./args.mjs";
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const HOME = process.env.ALTA_USER_HOME ?? homedir();
 export const MAP = opt("--map", process.env.ALTA_MAP ?? join(HOME, ".local/share/galaxy/system-map.json"));
-// The game's build (Alta World's page, served under /apps/alta.world/: apps/world/view links to it).
-export const DIST = join(ROOT, "dist");
 // Alta OS's own page (desktop/, `npm run build`): what the server serves at `/`.
 export const DESKTOP_UI = join(ROOT, "desktop", "ui-dist");
 // --ui <dir>: the static files of another interface, served instead of Alta OS's page. Everything else (the

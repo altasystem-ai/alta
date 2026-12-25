@@ -121,6 +121,7 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
           when(isType("channel"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,31}$" }), state: { enum: [...CHANNEL_STATES] } } }),
           when(isType("account"), { required: ["service"], properties: { service: { enum: Object.keys(ACCOUNT_SCOPES) }, scope: { enum: [...new Set(Object.values(ACCOUNT_SCOPES).flat())] } } }),
           when(isType("backup"), { properties: { maxAgeHours: { type: "number", exclusiveMinimum: 0, maximum: 24 * 366 }, restoreTested: { const: true } } }),
+          when(isType("disk"), { required: ["minFreeGb"], properties: { minFreeGb: { type: "number", exclusiveMinimum: 0, maximum: 1000 } } }),
           when(isType("host"), { required: ["mode"], properties: { mode: { enum: ["local", "hosted"] } } }),
           when(isType("part"), { required: ["id"], properties: { id: { enum: [...INSTALL_PARTS] }, inputs: { type: "object", minProperties: 1, properties: Object.fromEntries(PART_INPUTS.map(k => [k, str({ pattern: "^(need:)?[a-z][a-z0-9-]{0,31}$" })])), additionalProperties: false } } }),
           // chart { id, version? } | { id, value } | { id, need }: one of value and need, never with version.

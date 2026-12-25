@@ -10,7 +10,7 @@
 
   /* What each direction means: a term and its sentence, side by side. */
   :where([data-aui="connection-list"]) > :where([data-part="legend"]) {
-    display: grid; grid-template-columns: auto 1fr; gap: var(--aui-space-1) var(--aui-space-2); margin: 0; max-width: 64rem;
+    display: grid; grid-template-columns: auto 1fr; gap: var(--aui-space-2) var(--aui-space-4); margin: 0; max-width: 64rem;
     font-size: var(--aui-text-sm); color: var(--aui-color-ink-soft);
   }
   :where([data-aui="connection-list"]) :where([data-part="legend-dir"]) { font-weight: var(--aui-weight-medium); color: var(--aui-color-ink); }
@@ -113,7 +113,7 @@
   }
   :where([data-aui="connection-list"]) :where([data-part="signin"]):where([data-state="expiring"]) { border-left-color: var(--aui-color-warn); }
   :where([data-aui="connection-list"]) :where([data-part="signin"]):where([data-state="expired"], [data-state="missing"]) { border-left-color: var(--aui-color-bad); }
-  :where([data-aui="connection-list"]) :where([data-part="signin-name"]) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--aui-color-ink); }
+  :where([data-aui="connection-list"]) :where([data-part="signin-name"]) { overflow-wrap: anywhere; color: var(--aui-color-ink); }
   :where([data-aui="connection-list"]) :where([data-part="signin-state"]) { color: var(--aui-color-ink-soft); }
   :where([data-aui="connection-list"]) :where([data-part="signin-state"]):where([data-state="expired"], [data-state="missing"]) { color: var(--aui-color-bad); font-weight: var(--aui-weight-medium); }
   :where([data-aui="connection-list"]) :where([data-part="signin-state"][data-state="expiring"]) { font-weight: var(--aui-weight-medium); }

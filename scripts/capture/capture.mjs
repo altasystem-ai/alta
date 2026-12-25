@@ -187,7 +187,8 @@ const state = page => page.evaluate(() => {
  * Plays the quest log like a player: every step that can be ticked, quest by quest, branch by branch. `stop(before,
  * after, tick)` is called after each tick; when it returns true the walk stops. Returns the number of ticks.
  */
-async function tickAll(page, stop = () => false, limit = 200) {
+async function tickAll(page, stop = () => false) {
+  const limit = 200;
   const journal = async t => {
     if (await page.locator("#window").isHidden()) await page.keyboard.press("l");
     await page.locator("#window .branchTabs button").nth(t).click();
@@ -236,7 +237,7 @@ async function explore(env) {
 }
 
 /** Replays one found tick on a paused clock and renders its effect frame by frame. */
-async function effect(env, name, tick, seconds = 3.4, key = 0.9) {
+async function effect(env, name, tick) {
   if (!tick) return { name, skipped: "no tick of the demo gives it" };
   const p = await open(env, { save: tick.save });
   const { page } = p;
@@ -250,10 +251,10 @@ async function effect(env, name, tick, seconds = 3.4, key = 0.9) {
   await pause(page);
   await page.clock.runFor(200);
   await button.dispatchEvent("click");
-  const dir = await frames(env, page, name, Math.round(seconds * env.fps));
+  const dir = await frames(env, page, name, Math.round(3.4 * env.fps));
   const after = await state(page);
   await close(env, p);
-  return { name, quest: tick.uid, step: tick.step, level: after.level, files: finish(env, dir, name, Math.round(key * env.fps)) };
+  return { name, quest: tick.uid, step: tick.step, level: after.level, files: finish(env, dir, name, Math.round(0.9 * env.fps)) };
 }
 
 async function loop(env) {

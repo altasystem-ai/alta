@@ -23,7 +23,7 @@ const { default: configSet } = await import("../server/exec/runtime-config-set.m
 const { default: mainName } = await import("../server/exec/agent-render-main.mjs" as any);
 const { default: toggle } = await import("../server/exec/automation-toggle.mjs" as any);
 const { whoOn, pairedPath } = await import("../server/lib/paired.mjs" as any);
-const lib = await import("../server/lib/identity-md.mjs" as any);
+const lib = await import("../runtimes/openclaw/lib/identity-md.mjs" as any);
 
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
 const hosted = { os: "linux", arch: "x64", mode: "hosted", has: [] };
@@ -508,7 +508,7 @@ describe("agent.render-main", () => {
   });
 });
 
-describe("the Daemon's name in IDENTITY.md and OpenClaw's config (server/lib/identity-md.mjs)", () => {
+describe("the Daemon's name in IDENTITY.md and OpenClaw's config (runtimes/openclaw/lib/identity-md.mjs)", () => {
   it("reads a name on the same line or under the label; a template hint reads as empty", () => {
     expect(lib.nameInText("- **Name:** Nova\n")).toBe("Nova");
     expect(lib.nameInText("- **Name:**\n  Nova\n- **Vibe:**\n")).toBe("Nova");

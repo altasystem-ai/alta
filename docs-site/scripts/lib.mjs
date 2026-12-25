@@ -44,10 +44,6 @@ export function sourceOf(path) {
   return undefined;
 }
 export const REPO = "https://github.com/altasystem-ai/alta";
-export const LOCALES = [
-  { prefix: "", lang: "en" },
-  { prefix: "fr/", lang: "fr" },
-];
 
 export const read = (p, root = ROOT) => readFileSync(join(root, p), "utf8");
 export const json = (p, root = ROOT) => JSON.parse(read(p, root));

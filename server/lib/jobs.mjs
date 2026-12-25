@@ -86,6 +86,19 @@ export function jobState(id) {
 }
 
 /**
+ * Every job this process started is over. A process that is about to exit waits for it: the program of a job is its
+ * child, and a download cut there would start from nothing again.
+ */
+export async function allJobsEnded() { await Promise.all([...JOBS.keys()].map(whenJobEnds)); }
+
+/** Is the server process that wrote this record still there? (A machine that stopped leaves its jobs `running`.) */
+export function jobAlive(record) {
+  const pid = Number(String(record?.server ?? "").split("-")[0]);
+  if (!Number.isInteger(pid) || pid <= 1) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
+}
+
+/**
  * The end of a job: resolves with its jobState once it is no longer running (at once when it already ended, or was
  * lost); undefined for a job this machine does not know. Only a job of this server process can still be waited for.
  */

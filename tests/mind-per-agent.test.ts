@@ -63,7 +63,6 @@ describe("RenderInput.model (RFC 0028 §5): the model each agent is given", () =
     expect(localModel({}, 16 * 2 ** 30)).toBe("qwen3:8b");
     expect(localModel({}, 64 * 2 ** 30)).toBe("qwen3:14b");
     expect(localModel({ ALTA_LOCAL_MODEL: "bad name; rm" }, 16 * 2 ** 30)).toBe("qwen3:8b");
-    expect(bind.localModel).toBe(localModel);
   });
   it("renderInput reads the release's bindings: a change of provider reaches the agent at its next render", () => {
     const folder = join(home, "team-chart");

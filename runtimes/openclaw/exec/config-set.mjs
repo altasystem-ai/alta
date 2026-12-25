@@ -11,7 +11,7 @@
 
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 
-const BCP47 = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$/;
+export const BCP47 = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$/;
 /** path → { parse(text) → JSON value | undefined } */
 export const PATHS = {
   "talk.provider": { parse: v => (/^[a-z0-9][a-z0-9._-]{0,63}$/.test(v) ? v : undefined), hint: "a provider id (system, mlx, …)" },
@@ -22,10 +22,10 @@ export const PATHS = {
 const CREDENTIAL = /token|secret|key|password|auth/i;
 
 const valueOf = a => PATHS[a.path].parse(String(a.value));
-const setArgs = (path, v) => ["config", "set", path, JSON.stringify(v), "--strict-json"];
+export const setArgs = (path, v) => ["config", "set", path, JSON.stringify(v), "--strict-json"];
 
 /** The value of a path now: { set: true, value } or { set: false }; null when OpenClaw did not answer. */
-async function current(path, signal) {
+export async function current(path, signal) {
   const r = await ocJson(["config", "get", path, "--json"], { signal, timeout: 20000 });
   if (r.ok && r.json !== null && r.json !== undefined && !(typeof r.json === "object" && r.json?.ok === false)) return { set: true, value: r.json };
   if (r.json && typeof r.json === "object" && r.json.ok === false) return { set: false };
@@ -33,7 +33,7 @@ async function current(path, signal) {
   return null;
 }
 
-function undoArgs(path, before) {
+export function undoArgs(path, before) {
   return before?.set ? setArgs(path, before.value) : ["config", "unset", path];
 }
 

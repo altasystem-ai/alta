@@ -270,7 +270,7 @@ function runtimeSessionOf(id: unknown): string | null
 The title of a session that has none of the runtime's: the first words of the owner's first text.
 
 ```ts
-function titleOfText(text: unknown, max = 60): string
+function titleOfText(text: unknown): string
 ```
 
 ### `modesOf` <Badge type="info" text="function" />
