@@ -74,6 +74,9 @@ describe("a secret a flow needs", () => {
     expect([secretValue("SMTP_PASSWORD"), secretValue("SMTP_PASSWORD", "shop")]).toEqual(["mine", "of-the-shop"]);
     expect(statSync(secretsFile("shop")).mode & 0o777).toBe(0o600);
   });
+  it("a word that is no space id is refused, never kept for `default`", async () => {
+    for (const space of ["a--b", "a-"]) await expect(engine.plan("flow.secret", { ...args, space })).rejects.toThrow(/bad arguments/);
+  });
   it("the plan: asked for its space, required when one mission requires it, said to stay at the removal", () => {
     const chart = JSON.parse(readFileSync("modules/sales/chart.json", "utf8")), own = chart.signins[Object.keys(chart.signins)[0]];
     const signins = { first: { ...own, optional: true }, second: { ...own, optional: undefined } };
@@ -81,6 +84,10 @@ describe("a secret a flow needs", () => {
     const asked = plan.install.steps.filter((s: any) => s.run?.do === "flow.secret") as any[];
     expect(asked.map(s => [s.id, !!s.optional, s.run.args.space, s.check.space])).toEqual([["signin-second", false, "shop", "shop"]]);
     expect(plan.remove.summary.en).toContain("(SMTP_PASSWORD)");
+    // A mission not chosen never asked its own: the removal does not name it.
+    const values = { ...chart.values, extra: { kind: "boolean", label: { en: "Extra", fr: "Extra" }, default: false } };
+    const off = installPlan({ ...chart, values, signins: { extra: { ...own, when: { value: "extra", is: [true] } } } });
+    expect(off.remove.summary.en).not.toContain("SMTP_PASSWORD");
   });
   it("read again as soon as it is typed, in its own space only", () => {
     const only = signinsOfRun("flow.secret", { ...args, space: "shop" }), of = (space: string, name = "SMTP_PASSWORD") => only({ space, chart: "sales", check: { type: "flow-secret", name } });

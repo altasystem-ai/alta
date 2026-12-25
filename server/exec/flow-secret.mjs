@@ -7,6 +7,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { dirname } from "node:path";
 import { core } from "../lib/core.mjs";
 import { secretKept, secretsFile, secretsPlace } from "../flows/doers.mjs";
+import { isSpace } from "../flows/store.mjs";
 import { argsProblems } from "./args.mjs";
 
 const { engineSecret } = await core("flows/flow.ts");
@@ -27,7 +28,9 @@ function keep(name, value, space) {
 
 export default {
   id: "flow.secret",
-  validate(a) { return [...argsProblems("flow.secret", a), ...(typeof a?.name === "string" && engineSecret(a.name) ? [`name: ${a.name} is a variable of the engine itself`] : [])]; },
+  validate(a) { return [...argsProblems("flow.secret", a), ...(typeof a?.name === "string" && engineSecret(a.name) ? [`name: ${a.name} is a variable of the engine itself`] : []),
+    // Never written in the file of `default` in silence.
+    ...(a?.space !== undefined && !isSpace(a.space) ? ["space: not a space id"] : [])]; },
   async probe(a) { return { set: secretKept(a.name, a.space) }; },
   plan(a, probe) {
     const card = {

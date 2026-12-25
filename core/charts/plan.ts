@@ -967,7 +967,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     : t("Each change is undone, the newest first. What an agent wrote is copied to the archive before the runtime deletes the agent; each card says what goes to the archive and what the runtime deletes.",
       "Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface.");
   // A secret stays in its file: another chart of the space may use the same one.
-  const given = [...new Set(Object.values(c.signins ?? {}).filter(s => s.use === "flow.secret").map(s => String(s.args?.name)))].join(", ");
+  const given = [...new Set(Object.values(c.signins ?? {}).filter(s => s.use === "flow.secret" && holds(s.when, chosen)).map(s => String(s.args?.name)))].join(", ");
   const left = t(given ? ` The passwords and keys given for its flows stay on this machine, in the secrets file of the flows of this space (${given}): remove their lines there when nothing else uses them.` : "",
     given ? ` Les mots de passe et clés donnés pour ses flows restent sur cette machine, dans le fichier de secrets des flows de cet espace (${given}) : y retirer leurs lignes quand rien d'autre ne s'en sert.` : "");
   return {
