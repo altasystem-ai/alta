@@ -700,7 +700,10 @@ PROTECTED_HOME = ["Documents", "Desktop", "Downloads", "Pictures", "Movies", "Mu
                   ".docker", ".kube", ".aws"]
 PROTECTED_EXCEPT = [".openclaw/logs"]          # old log files in there may go, never the folder itself
 PROTECTED_WORDS = ("tailscale", "backup", "restic", "keychain", "1password")
-GIT_ENV_EXTRA = {"GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
+# A repository found in a temp folder may be a stranger's (an unpacked archive brings its own .git/config): the settings
+# that make git start a program are off, and no transport is allowed (a missing object is never fetched).
+GIT_ENV_EXTRA = {"GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "GIT_ALLOW_PROTOCOL": "", "GIT_NO_LAZY_FETCH": "1"}
+GIT_SAFE = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "log.showSignature=false"]
 
 
 def user_tmp():
@@ -717,17 +720,25 @@ def delete_roots():
 
 def git_ro(repo, shape, path=None, timeout=20):
     """The only git calls: fixed read-only shapes. -> (exit, stdout)."""
-    shapes = {"status": ["status", "--porcelain", "--untracked-files=all"],
+    shapes = {"filters": ["config", "--show-scope", "--name-only", "--get-regexp", r"^filter\..*\.(clean|process)$"],
+              "dirs": ["rev-parse", "--git-dir", "--git-common-dir"],
+              # a submodule is a repo of its own for nested_repos: here only its recorded commit is compared
+              "status": ["status", "--porcelain", "--untracked-files=all", "--ignore-submodules=dirty"],
               "on-remote": ["branch", "-r", "--contains", "HEAD"],
               "remotes": ["remote"],
-              "unpushed": ["log", "--branches", "--not", "--remotes", "--oneline", "-1"],
+              # every ref (branches, stash, notes) and the HEAD of each worktree. Not the tags: a clone brings the
+              # remote's, some on no remote branch, and nothing tells them from a local one
+              "unpushed": ["log", "--exclude=refs/tags/*", "--all", "--not", "--remotes", "--oneline", "-1"],
               "ignored": ["check-ignore", "-q", "--"]}
-    return _exec(["git", "-C", repo] + shapes[shape] + ([path] if shape == "ignored" else []), timeout,
+    return _exec(["git", *GIT_SAFE, "-C", repo] + shapes[shape] + ([path] if shape == "ignored" else []), timeout,
                  dict(ENV, **GIT_ENV_EXTRA))
 
 
 def repo_backed_up(repo):
     """None when the repo at `repo` (a dir holding .git) has nothing that exists only here; else the reason."""
+    code, out = git_ro(repo, "filters")                      # `git status` runs them: the owner's own are trusted
+    if code not in (0, 1) or any(x.split("\t")[0] in ("local", "worktree") for x in out.splitlines()):
+        return "its git settings start a program, or are unreadable (not checked)"
     code, out = git_ro(repo, "status")
     if code != 0:
         return "git status unreadable"
@@ -736,25 +747,28 @@ def repo_backed_up(repo):
     code, out = git_ro(repo, "remotes")
     if code != 0 or not out.strip():
         return "no remote (not backed up)"
-    if os.path.isfile(os.path.join(repo, ".git")):          # linked worktree: only its own HEAD lives here
+    code, out = git_ro(repo, "dirs")
+    dirs = [os.path.realpath(os.path.join(repo, x)) for x in out.splitlines()]
+    if code != 0 or len(dirs) != 2:
+        return "git folder unreadable"
+    if dirs[0] != dirs[1]:                                   # linked worktree: only its own HEAD lives here
         code, out = git_ro(repo, "on-remote")
         if code != 0 or not out.strip():
             return "HEAD on no remote branch (unpushed)"
         return None
-    code, out = git_ro(repo, "unpushed")                     # a standalone clone: every local branch
+    code, out = git_ro(repo, "unpushed")                     # a standalone clone or a submodule: all it holds
     if code != 0 or out.strip():
         return "commits on no remote (unpushed)"
     return None
 
 
-def nested_repos(path, depth=4):
-    """Git repos inside `path`, itself included (bounded walk, node_modules skipped): dirs holding a .git entry."""
+def nested_repos(path):
+    """Git repos inside `path`, itself included, at any depth (node_modules skipped): dirs holding a .git entry."""
     found = []
-    base = path.rstrip("/").count("/")
     for d, dirs, files in os.walk(path):
         if ".git" in dirs or ".git" in files:
             found.append(d)
-        dirs[:] = [] if d.count("/") - base >= depth else [x for x in dirs if x not in (".git", "node_modules")]
+        dirs[:] = [x for x in dirs if x not in (".git", "node_modules")]
     return found
 
 
@@ -1179,6 +1193,46 @@ def selftest():
             mk("tmp/clone/f.txt", "changed")
             g("commit", "-qam", "local", cwd=work)
             expect("veto unpushed clone: ask", V(work), "ask")
+            def clone(name):
+                q = os.path.join(TMP_ROOT, name)
+                g("clone", "-q", bare, q)
+                g("checkout", "-q", "-B", "main", "origin/main", cwd=q)
+                return q
+            q = clone("detached")
+            g("checkout", "-q", "--detach", cwd=q)
+            expect("veto detached on a pushed commit ok", V(q), "ok")
+            mk("tmp/detached/f.txt", "only here")
+            g("commit", "-qam", "only here", cwd=q)
+            expect("veto commit on a detached HEAD: ask", veto(q), ("ask", "git commits on no remote (unpushed)"))
+            q = clone("stashed")
+            mk("tmp/stashed/f.txt", "only here")
+            g("stash", "-q", cwd=q)
+            expect("veto stash: ask", veto(q), ("ask", "git commits on no remote (unpushed)"))
+            q = os.path.join(TMP_ROOT, "deep", "a", "b", "c", "d", "e", "repo")
+            os.makedirs(q)
+            g("init", "-q", q)
+            mk("tmp/deep/a/b/c/d/e/repo/novel.txt")
+            expect("veto repo far down: ask", V(os.path.join(TMP_ROOT, "deep")), "ask")
+            q = clone("super")
+            g("-c", "protocol.file.allow=always", "submodule", "add", "-q", bare, "sub", cwd=q)
+            g("commit", "-qam", "sub", cwd=q)
+            g("push", "-q", "origin", "HEAD:super", cwd=q)
+            expect("veto clean submodule ok", V(q), "ok")
+            mk("tmp/super/sub/f.txt", "only here")
+            g("stash", "-q", cwd=os.path.join(q, "sub"))
+            expect("veto stash of a submodule: ask", V(q), "ask")
+            # an unpacked archive with settings of its own: nothing of it runs
+            pwned = os.path.join(rt, "pwned")
+            q = clone("unzipped")
+            for k, v in (("core.fsmonitor", f"touch {pwned}; false"), ("log.showSignature", "true"),
+                         ("gpg.program", f"touch {pwned}; false")):
+                g("config", k, v, cwd=q)
+            expect("veto settings that start a program: clean clone ok", V(q), "ok")
+            g("config", "filter.x.clean", f"touch {pwned}; cat", cwd=q)
+            open(os.path.join(q, ".git", "info", "attributes"), "w").write("* filter=x\n")
+            os.utime(os.path.join(q, "f.txt"), (1, 1))
+            expect("veto filter of its own: ask", V(q), "ask")
+            expect("veto runs nothing of the repo", os.path.exists(pwned), False)
             lone = os.path.join(TMP_ROOT, "fixture", "repo")
             os.makedirs(lone)
             g("init", "-q", lone)

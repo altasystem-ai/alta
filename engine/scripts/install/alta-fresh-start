@@ -1043,6 +1043,22 @@ def cmd_check():
     return answer("check", "drift", rule="active", active=signs)
 
 
+def split_kept(m, folder):
+    """A folder of KEEP_INSIDE moved whole (it had no kept child then) whose place holds a newer install's kept children
+    now: its item becomes one item per entry, so that they are put back beside them, each recorded as the others."""
+    out = []
+    for it in m["moves"]:
+        src, dst = os.path.join(folder, it["to"]), untilde(it["from"])
+        if it["kind"] == "folder" and it.get("done") and not it.get("absent") and not it.get("back") \
+                and os.path.relpath(dst, HOME) in KEEP_INSIDE and all(os.path.isdir(p) and not os.path.islink(p) for p in (src, dst)):
+            out += [dict(it, **{"from": it["from"] + "/" + n, "to": it["to"] + "/" + n, "kind": "entry"})
+                    for n in sorted(os.listdir(src)) if n != ".DS_Store"]
+        else:
+            out.append(it)
+    m["moves"] = out
+    save(folder, m)
+
+
 def cmd_restore(ref):
     root = backups_root()
     folder = ref if os.path.isabs(untilde(ref)) else os.path.join(root, ref)
@@ -1085,6 +1101,7 @@ def cmd_restore(ref):
         rm["status"], rm["done"] = "done", iso()
         save(rpath, rm)
         # 2. The folders and files back, in reverse order.
+        split_kept(m, folder)
         for it in reversed(m["moves"]):
             if not it.get("done") or it.get("absent") or it.get("back"):
                 continue

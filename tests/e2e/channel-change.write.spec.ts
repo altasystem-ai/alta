@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { answerChart, api, expect, forgetRelease, freshChecks, openGame, openInRail, pick, proven, railStep, readCalls, resetSave, stepState, test, nameMain } from "./fixtures";
+import { memoryThere } from "../fakes/lib/memory.mjs";
 
 const HOME = process.env.ALTA_E2E_WRITE_HOME!;
 const STEPS = join(HOME, ".local/state/alta/steps");
@@ -31,6 +32,7 @@ function homeBuilt() {
   mkdirSync(STEPS, { recursive: true });
   const marks: [string, Record<string, string>][] = [["machine", {}], ["mind", { model: "claude" }], ["tools", {}], ["memory", { embeddings: "ollama", rerank: "none", database: "own" }], ["agents", { channel: "none" }]];
   for (const [p, inputs] of marks) writeFileSync(join(STEPS, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
+  memoryThere(HOME, { embeddings: "ollama" });   // what the marker says is there
   writeFileSync(join(HOME, ".fake-alta.json"), JSON.stringify({ model: "claude", slug: "nova", telegram: "skip" }));
   nameMain(HOME, "Nova");
   writeFileSync(join(HOME, ".fake-claude-login"), "");

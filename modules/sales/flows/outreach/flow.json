@@ -1,8 +1,8 @@
 {
-  "$comment": "Each weekday morning: the agent turns the block targets into a search; OpenStreetMap gives the companies of those kinds in those areas, with a site, that were never found before in this space; the agent reads each site (a few public pages) for a reason to write, the person to write to and an address published there; a script checks each address and lists the follow-ups due; the agent writes each email; the owner keeps some; a script sends only those, to the addresses checked, with the footer and within the daily number.",
+  "$comment": "Each weekday morning: the agent turns the block targets into a search; OpenStreetMap gives the companies of those kinds in those areas, with a site, that were never found before in this space; the agent reads each site (a few public pages) for a reason to write, the person to write to and an address published there; a script checks each address and lists the follow-ups due (none while the replies of the last day are not read); the agent writes each email; a script lays each one out as it will leave, footer included; the owner keeps some; a script sends only those, to the addresses checked, with the footer and within the daily number.",
   "schema": "alta.flow/0.1",
   "id": "outreach",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": { "en": "Write to new companies", "fr": "Écrire à de nouvelles entreprises" },
   "summary": {
     "en": "Finds new companies that fit, reads their sites, checks the addresses, writes the first emails and the follow-ups due, and sends the ones the owner keeps.",
@@ -29,10 +29,12 @@
     { "id": "check", "title": { "en": "Check the addresses and the follow-ups due", "fr": "Vérifier les adresses et les relances dues" }, "by": "script", "run": "scripts/check.mjs",
       "after": ["research"], "reads": ["companies", "leads"], "writes": ["todo"], "spends": "none", "timeout": "5m" },
     { "id": "write", "title": { "en": "Write the emails", "fr": "Écrire les emails" }, "by": "agent", "agent": "sales", "brief": "briefs/write.md",
-      "after": ["check"], "reads": ["leads", "todo"], "writes": ["drafts"], "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search"],
+      "after": ["check"], "reads": ["leads", "todo"], "writes": ["written"], "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search"],
       "spends": "model", "timeout": "30m", "retry": { "times": 1, "wait": "5m" } },
+    { "id": "layout", "title": { "en": "Lay the emails out as they will leave", "fr": "Présenter les emails tels qu'ils partiront" }, "by": "script", "run": "scripts/layout.mjs",
+      "after": ["write"], "reads": ["written", "todo"], "writes": ["drafts"], "spends": "none", "timeout": "1m" },
     { "id": "choose", "title": { "en": "Keep the emails to send", "fr": "Garder les emails à envoyer" }, "by": "human", "ask": "pick", "items": "drafts",
-      "brief": "briefs/choose.md", "to": { "en": "the owner", "fr": "le propriétaire" }, "after": ["write"], "reads": ["drafts"], "writes": ["kept"] },
+      "brief": "briefs/choose.md", "to": { "en": "the owner", "fr": "le propriétaire" }, "after": ["layout"], "reads": ["drafts"], "writes": ["kept"] },
     { "id": "send", "title": { "en": "Send the emails kept", "fr": "Envoyer les emails gardés" }, "by": "script", "run": "scripts/send.mjs", "service": "mailbox",
       "after": ["choose"], "reads": ["drafts", "todo", "kept"], "writes": ["sent"], "spends": "none", "timeout": "20m",
       "emits": [{ "event": "chart.sales.emails.sent" }] }

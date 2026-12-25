@@ -37,7 +37,7 @@ Exit: 0 ok, 1 failed, 2 bad usage, 3 not connected, 4 connected without that ser
 import argparse, datetime, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
-VERSION = "0.2.8"
+VERSION = "0.2.9"
 HERE = Path(__file__).resolve().parent
 CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "alta" / "google"
 G = "https://www.googleapis.com/auth/"
@@ -80,6 +80,11 @@ def read_json(path):
         return json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def one_line(s):
+    """Words written by someone else (a subject, a title, a place), on one line: never a heading or a line of their own."""
+    return re.sub(r"\s+", " ", str(s or "")).strip()
 
 
 def account():
@@ -308,8 +313,8 @@ def gmail_search(query="is:unread newer_than:2d", n=8):
     d = gog(["-a", e, "--readonly", "--json", "gmail", "messages", "search", query, "--max", str(n), "--include-body"])
     out = []
     for m in (d.get("messages") if isinstance(d, dict) else None) or []:
-        body = re.sub(r"\s+", " ", m.get("body") or "").strip()
-        out.append({"id": m.get("id"), "thread": m.get("threadId"), "from": m.get("from", ""), "subject": m.get("subject", ""),
+        body = one_line(m.get("body"))
+        out.append({"id": m.get("id"), "thread": m.get("threadId"), "from": one_line(m.get("from")), "subject": one_line(m.get("subject")),
                     "date": m.get("date", ""), "snippet": body[:200], "unread": "UNREAD" in (m.get("labels") or [])})
     return out
 
@@ -326,11 +331,19 @@ def calendar_events(days=1, n=50):
             continue
         st, en = x.get("start") or {}, x.get("end") or {}
         cal = x.get("calendarId") or ""
-        out.append({"id": x.get("id"), "title": x.get("summary") or "(no title)", "calendar": "" if cal in ("primary", e) else cal,
+        out.append({"id": x.get("id"), "title": one_line(x.get("summary")) or "(no title)", "calendar": "" if cal in ("primary", e) else cal,
                     "start": st.get("dateTime") or st.get("date"), "end": en.get("dateTime") or en.get("date"),
-                    "all_day": "date" in st, "location": x.get("location", ""),
+                    "all_day": "date" in st, "location": one_line(x.get("location")),
                     "attendees": len(x.get("attendees") or []), "link": x.get("hangoutLink", "")})
     return out
+
+
+def when(x):
+    """The time of an event in words. Google ends a whole-day event on the day after its last one."""
+    if not x["all_day"]:
+        return f"{x['start']} {x['end']}"
+    last = (datetime.date.fromisoformat(x["end"]) - datetime.timedelta(days=1)).isoformat() if x["end"] else x["start"]
+    return (x["start"] if last <= x["start"] else f"{x['start']} to {last}") + " all day"
 
 
 # ---------------------------------------------------------------- Search Console and Analytics, read only
@@ -387,7 +400,7 @@ def sc_query(prop, days=28, end=None, scope="web", dimensions="query", n=1000):
         if not isinstance(r, dict):
             continue
         keys = r.get("keys") or []
-        row = {k: (keys[i] if i < len(keys) else "") for i, k in enumerate(dims)}
+        row = {k: (one_line(keys[i]) if i < len(keys) else "") for i, k in enumerate(dims)}
         row.update(clicks=num(r.get("clicks")), impressions=num(r.get("impressions")),
                    ctr=num(r.get("ctr"), 4), position=num(r.get("position"), 2))
         rows.append(row)
@@ -406,7 +419,7 @@ def ga_properties():
     for acc in ((d.get("account_summaries") if isinstance(d, dict) else None) or []):
         for p in (acc.get("propertySummaries") or []) if isinstance(acc, dict) else []:
             if isinstance(p, dict) and p.get("property"):
-                out.append({"property": p["property"], "name": p.get("displayName", ""), "account": acc.get("displayName", "")})
+                out.append({"property": p["property"], "name": one_line(p.get("displayName")), "account": one_line(acc.get("displayName"))})
     return out
 
 
@@ -424,7 +437,7 @@ def ga_sources(prop, days=28, end=None, n=250):
     for r in ((d.get("rows") if isinstance(d, dict) else None) or []):
         if not isinstance(r, dict):
             continue
-        dv = [x.get("value", "") if isinstance(x, dict) else "" for x in (r.get("dimensionValues") or [])] + ["", ""]
+        dv = [one_line(x.get("value")) if isinstance(x, dict) else "" for x in (r.get("dimensionValues") or [])] + ["", ""]
         mv = [x.get("value", 0) if isinstance(x, dict) else 0 for x in (r.get("metricValues") or [])] + [0, 0, 0]
         rows.append({"source": dv[0], "medium": dv[1], "sessions": num(mv[0]), "engaged_sessions": num(mv[1]),
                      "key_events": num(mv[2]), "ai": bool(AI_SOURCES.search(dv[0] or ""))})
@@ -505,7 +518,7 @@ def main(argv):
             return 0
         if o.cmd == "events":
             r = calendar_events(days=o.days)
-            emit(o, r, "\n".join(f"{x['start']} {x['end']} {x['title']}" + (f" [{x['calendar']}]" if x['calendar'] else "") for x in r))
+            emit(o, r, "\n".join(f"{when(x)} {x['title']}" + (f" [{x['calendar']}]" if x['calendar'] else "") for x in r))
             return 0
         if o.cmd == "searchconsole" and o.sub == "sites":
             r = sc_sites()

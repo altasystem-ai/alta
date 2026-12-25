@@ -82,6 +82,7 @@
       idea: "Ideas", project: "Projects", person: "People", experience: "Experiences", book: "Books",
       one: { idea: "Idea", project: "Project", person: "Person", experience: "Experience", book: "Book" },
       today: "Today", evolution: "How it changed", path: "Its path", linked: "Linked to", moments: "moments", from: "from", to: "to", close: "Close",
+      byAgent: "Written by an AI from the path below. Only the quotes of the path are words that were said.", owner: "the owner's words", voice: "the voice", unknown: "a voice or a text whose author is not known",
       more: "earlier and later moments are in the page of the wiki", page: "Page", source: { chatgpt: "ChatGPT conversation", claude: "Claude conversation", audio: "Recording", video: "Video", photo: "Photo of a note", note: "Note" },
       noQuestions: "No question waits for an answer.", questionsLead: "These names are kept out of the pages until their question is answered, in the decisions of the workspace.",
       sources: "sources kept", read: "sources read", pages: "pages", waiting: "questions waiting", updated: "Written on", empty: "The memory holds no page yet. The first import writes them.", nothing: "Nothing matches.",
@@ -92,6 +93,7 @@
       idea: "Idées", project: "Projets", person: "Personnes", experience: "Expériences", book: "Livres",
       one: { idea: "Idée", project: "Projet", person: "Personne", experience: "Expérience", book: "Livre" },
       today: "Aujourd'hui", evolution: "Son évolution", path: "Son cheminement", linked: "En lien avec", moments: "moments", from: "du", to: "au", close: "Fermer",
+      byAgent: "Écrit par une IA à partir du cheminement ci-dessous. Seules les citations du cheminement sont des paroles dites.", owner: "paroles du propriétaire", voice: "la voix", unknown: "une voix ou un texte dont l'auteur n'est pas connu",
       more: "les autres moments sont dans la page du wiki", page: "Page", source: { chatgpt: "Conversation ChatGPT", claude: "Conversation Claude", audio: "Enregistrement", video: "Vidéo", photo: "Photo d'une note", note: "Note" },
       noQuestions: "Aucune question n'attend de réponse.", questionsLead: "Ces noms restent hors des pages tant que leur question n'a pas de réponse, dans les décisions de l'espace de travail.",
       sources: "sources gardées", read: "sources lues", pages: "pages", waiting: "questions en attente", updated: "Écrit le", empty: "La mémoire n'a pas encore de page. Le premier import les écrit.", nothing: "Rien ne correspond.",
@@ -242,14 +244,14 @@
       el("div", { class: "meta" }, el("span", { class: "dot", style: `color:${c}` }), ` ${W.one[n.kind]} · ${n.moments} ${W.moments} · ${W.from} ${n.first} ${W.to} ${n.last}`),
       el("h2", { text: n.title }));
     if (n.about) card.append(el("p", { class: "meta", text: n.about }));
-    if (n.today) card.append(el("h3", { text: W.today }), el("p", { text: n.today }));
+    if (n.today) card.append(el("h3", { text: W.today }), el("p", { class: "meta", text: W.byAgent }), el("p", { text: n.today }));
     if (n.evolution) card.append(el("h3", { text: W.evolution }), el("p", { text: n.evolution }));
     if (n.path.length) {
       card.append(el("h3", { text: W.path }));
       for (const m of n.path) {
         const origin = (D.sources || [])[m[1]] || [];
         const box = el("div", { class: "moment", style: `--c:${c}` }, el("time", { text: m[0] }), el("div", { text: m[2] }));
-        if (m[3]) box.append(el("q", { text: m[3] }));
+        if (m[3]) box.append(el("q", { text: m[3] }), el("div", { class: "meta", text: m[5] === "owner" ? W.owner : m[5] ? `${W.voice} ${m[5]}` : W.unknown }));
         if (m[4]) box.append(el("div", { class: "what", text: m[4] }));
         box.append(el("div", { class: "meta", text: [W.source[origin[0]] || origin[0], origin[1]].filter(Boolean).join(" · ") }));
         card.append(box);

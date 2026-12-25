@@ -49,7 +49,7 @@ The flow `post`:
 3. `decide` (the owner, `ask: "pick"`): the publish decision, the video, the accounts, the captions, the hour. Keeping
    none with a comment sends the captions back.
 4. `schedule` (script): the **cadence** (at most two posts a day per account, the input `per-day` lowers it; counted
-   from the runs of this flow on the machine, published, going or failed, never from an agent's word), then the wait
+   from the runs of this flow on the machine, published, going, planned or failed, one run at a time, never from an agent's word), then the wait
    for the hour (24 hours at most). It writes one list per network, each item on its phone.
 5. `publish-<network>` (agent, once per account): the step's `phone` lends the item's phone (`node: { item: "phone" }`)
    with only the network's app and Android's photo picker, 40 acts, the captions the owner kept (`covers`) and the

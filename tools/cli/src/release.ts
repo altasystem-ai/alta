@@ -486,6 +486,8 @@ export async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: numb
     // A step's notice (its hint, the words its card has the owner read before it) is printed even when the step is
     // already there: what it says still holds.
     if (passes(step.check) && !rewrite.includes(String(step.id))) { io.out(`  ${step.id}: already there${notice(step)}`); continue; }
+    // An optional sign-in is offered, never waited for (alta-chart §5): this command has no field for a key, so it goes on.
+    if (step.optional) { io.out(`  ${step.id}: left out, it is optional; the app offers it${notice(step)}`); continue; }
     if ((step.inputs ?? []).some((i: Json) => i.required !== false)) {
       io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version; give it in the app, then run the command again`);
       return 1;
@@ -495,8 +497,8 @@ export async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: numb
   }
   g = await freshGame(s, last, uid);
   const proofs = (q.steps as Json[]).filter(x => x.check && !String(x.id).startsWith("requires-"));
-  const ok = proofs.every(x => passes(x.check));
-  if (proofs.length) io.out(["proofs:", ...[...new Map(proofs.map(x => [checkKey(x.check), x.check])).values()].map(c => `  ${passes(c) ? "ok     " : "not yet"} ${checkText(c)}`)].join("\n"));
+  const ok = proofs.every(x => x.optional || passes(x.check));
+  if (proofs.length) io.out(["proofs:", ...[...new Map(proofs.map(x => [checkKey(x.check), x])).values()].map(x => `  ${passes(x.check) ? "ok     " : x.optional ? "left out" : "not yet"} ${checkText(x.check)}`)].join("\n"));
   // Every change ran: the release is installed. A proof that does not hold yet is its state (`alta status`), not a failure.
   if (!ok) io.out("some proofs do not hold yet: `alta status` follows them");
   return 0;

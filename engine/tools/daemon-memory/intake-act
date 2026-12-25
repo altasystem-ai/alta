@@ -83,6 +83,7 @@ def expand(p):
 
 
 def seen_set(seen=SEEN):
+    """The paths of a ledger, one per line (a file name may hold spaces)."""
     try:
         return set(open(seen, encoding="utf-8").read().split("\n")) - {""}
     except OSError:
@@ -201,12 +202,13 @@ def clean_digest(obj):
 
 
 def reader_turn(prompt):
-    """One model turn, every tool denied, in an empty temp dir. Returns the final text or None."""
+    """One model turn, every tool denied, in an empty temp dir. Returns the final text or None. The prompt holds the
+    item's text: it goes on stdin, never in argv, which every program of the machine can read."""
     d = tempfile.mkdtemp(prefix="collector-reader-")
     try:
         r = subprocess.run(["openclaw", "agent", "exec", "--json", "--cwd", d, "--timeout", "240",
-                            "--config-override", '{"tools":{"deny":["*"]}}', prompt],
-                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300, cwd=d)
+                            "--config-override", '{"tools":{"deny":["*"]}}', "--message-file", "-"],
+                           input=prompt, capture_output=True, text=True, timeout=300, cwd=d)
         if r.returncode != 0:
             return None
         return (json.loads(r.stdout or "{}").get("final") or "")
@@ -275,7 +277,7 @@ def consolidate(digests=None, now=None):
     never validated = archived (long-term storage: kept and searchable, out of active memory; nothing is forgotten).
     habits = patterns seen 3+ times (same task, same topic from the same collector), for procedural memory."""
     now = now or time.time()
-    paths = digests if digests is not None else sorted(set(open(DIGESTS, encoding="utf-8").read().split()) if os.path.exists(DIGESTS) else [])
+    paths = digests if digests is not None else sorted(seen_set(DIGESTS))
     out = {"promote": [], "keep": [], "archived": [], "habits": habits()}
     for dp in paths:
         try:
@@ -437,6 +439,19 @@ def selftest():
         set_status(dgp, "consolidated"); assert consolidate([dgp])["promote"] == []; ok += 1
         set_status(dgp, "quarantine"); dgj = json.load(open(dgp)); dgj["trust"] = "review"; json.dump(dgj, open(dgp, "w"))
         os.utime(dgp, (1, 1)); res = consolidate([dgp]); assert res["archived"] == [dgp]; ok += 1   # 30 days unconfirmed: archived
+        f3 = os.path.join(root, "p", "New Recording 3.md"); open(f3, "w").write("my private note")
+        bind = os.path.join(tmp, "bin"); os.makedirs(bind)      # a stand-in openclaw that keeps its argv and its stdin
+        with open(os.path.join(bind, "openclaw"), "w") as f:
+            f.write(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{tmp}/argv"\ncat > "{tmp}/stdin"\necho \'{{"final": "{{}}"}}\'\n')
+        os.chmod(os.path.join(bind, "openclaw"), 0o755)
+        path0 = os.environ.get("PATH", ""); os.environ["PATH"] = bind + os.pathsep + path0
+        try:
+            assert digest(f3, cols)[0] == 0; ok += 1
+        finally:
+            os.environ["PATH"] = path0
+        assert "my private note" in open(os.path.join(tmp, "stdin")).read(); ok += 1
+        assert "my private note" not in open(os.path.join(tmp, "argv")).read(); ok += 1     # never on a command line
+        assert "New Recording 3.md" in " ".join(x["provenance"] for x in consolidate()["promote"]); ok += 1   # a name with spaces
         pl = os.path.join(tmp, "p.json")
         for _ in range(3):
             note_patterns({"tasks": [{"text": "Call Bob about the invoice!", "for": "owner"}], "topics": ["money"], "collector": "plaud", "item": "x"}, pl)

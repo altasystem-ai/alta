@@ -5,7 +5,7 @@
 // changes nothing, a step only the player can do, and a secret field whose value goes with the agreement to the
 // program's standard input only.
 import type { Page, Request } from "@playwright/test";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { api, expect, openGame, openInRail, railNow, readCalls, resetSave, stepState, test, W } from "./fixtures";
 
@@ -30,6 +30,8 @@ function forgetTelegram(home = HOME) {
   const ch = join(home, ".fake-openclaw-channels.json");
   if (existsSync(ch)) { const s = JSON.parse(readFileSync(ch, "utf8")); delete s.telegram; writeFileSync(ch, JSON.stringify(s)); }
 }
+/** The Ollama a memory installed by an earlier file left in this home (tests/fakes/lib/memory.mjs): out of the way here, where Ollama is what is installed. */
+const OLLAMA = join(HOME, ".local/bin/ollama"), ASIDE = `${OLLAMA}.aside`;
 const field = (page: Page, id: string) => cur(page).locator('[data-part="field"]').filter({ has: page.locator(`[id$="-${id}"], [aria-labelledby$="-${id}-l"]`) });
 const plan = (page: Page) => cur(page).locator('alta-plan-card[data-part="plan"]');
 const agree = (page: Page) => plan(page).locator('alta-agreement [data-part="action"]');
@@ -40,6 +42,8 @@ const cur = (page: Page) => page.locator('#rail [data-part="step"]').first();
 const settle = (page: Page) => page.waitForTimeout(400);
 
 test.describe.configure({ mode: "serial" });
+test.beforeAll(() => { if (existsSync(OLLAMA)) renameSync(OLLAMA, ASIDE); });
+test.afterAll(() => { if (existsSync(ASIDE)) renameSync(ASIDE, OLLAMA); });
 
 test("a form of every kind: problems in words, the card, the run live, then the proof ticks the step by itself", async ({ page, request }) => {
   test.setTimeout(60_000);
