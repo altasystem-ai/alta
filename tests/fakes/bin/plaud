@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+// A fake `plaud` (Plaud's own program, @plaud-ai/cli) for the tests. It reads the account written in
+// $HOME/.plaud-fake.json: { recordings: [{ file_id, name, duration_ms, file_task_status, items: [{ start_time,
+// end_time, content, speaker }] }] }. Without that file it is not signed in. It answers the three commands the real
+// one answers with the owner's agreement, in pages when asked, and refuses the others as the real one does:
+//   recordings list --json [--limit n] [--cursor c]
+//   recordings get <file_id> --json
+//   recordings content <file_id> --content-id <id> --json [--limit n] [--cursor c]
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { logCall } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("plaud", argv);
+const opt = name => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+let account;
+try { account = JSON.parse(readFileSync(join(process.env.HOME ?? "/nonexistent", ".plaud-fake.json"), "utf8")); } catch { process.stderr.write("[AUTH] Not logged in. Run `plaud login`.\n"); process.exit(1); }
+const all = account.recordings ?? [];
+const page = (list, key) => { const from = Number(opt("--cursor") ?? 0), n = Math.max(1, Math.min(500, Number(opt("--limit") ?? 20))); return { [key]: list.slice(from, from + n), next_cursor: from + n < list.length ? String(from + n) : null }; };
+if (argv[0] === "recordings" && argv[1] === "list") {
+  const p = page(all.map(({ items, ...r }) => r), "recordings");
+  process.stdout.write(JSON.stringify(p) + "\n");
+} else if (argv[0] === "recordings" && argv[1] === "get" && argv[2]) {
+  const r = all.find(x => x.file_id === argv[2]);
+  if (!r) { process.stderr.write("[NOT_FOUND] recording\n"); process.exit(1); }
+  process.stdout.write(JSON.stringify({ metadata: { file_id: r.file_id, name: r.name }, contents: [{ content_id: "c-audio", content_type: "AUDIO" }, ...(r.items ? [{ content_id: `c-${r.file_id}`, content_type: "TRANSCRIPT", language: "fr" }] : [])] }) + "\n");
+} else if (argv[0] === "recordings" && argv[1] === "content" && argv[2]) {
+  const r = all.find(x => x.file_id === argv[2]);
+  if (!r || opt("--content-id") !== `c-${r.file_id}`) { process.stderr.write("[NOT_FOUND] content\n"); process.exit(1); }
+  const p = page(r.items ?? [], "items");
+  process.stdout.write(JSON.stringify({ total: (r.items ?? []).length, returned: p.items.length, complete: p.next_cursor === null, ...p }) + "\n");
+} else { process.stderr.write(`[UNSUPPORTED] ${argv.slice(0, 2).join(" ")} is not available with this sign-in\n`); process.exit(1); }

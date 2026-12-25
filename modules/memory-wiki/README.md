@@ -32,7 +32,7 @@ alta install modules/memory-wiki --space <space>   # the plan first; --yes runs 
 | `flows/import-sources/` | started by a person, with a folder (optional) and a language. Archives what is new, puts the recordings into words, packs the sources in lots, has the agent read each lot (who, what, when, with a quote), places the names, has the agent write the synthesis of each page that changed, writes the wiki, and gives `raw/` and `wiki/` to gbrain. A run takes 100 lots at most; the rest waits for the next run. One lot that fails does not stop the others |
 | `flows/answer-questions/` | starts on the event `chart.memory-wiki.questions.asked`. A name the agent is not sure of (two names that may be one person, one name used for several things over the years) is held out of the pages and shown to the owner as a statement to keep or to leave. Each answer is kept as a rule and applied at every later import: a question is asked once. An import never waits for an answer |
 | `flows/transcribe-elevenlabs/` | started by a person who has an ElevenLabs key, before an import of the same folder: the recordings and videos are archived and put into words by ElevenLabs, each voice told apart. A flow of its own because a flow's secret is asked when a run starts: the import needs none |
-| `flows/compare-transcripts/` | started by a person with a few recordings (and, when there are some, transcripts made elsewhere): each engine writes its text, and the agent marks them (words, names, voices told apart, times) and says which one to use for one voice and for several |
+| `flows/compare-transcripts/` | started by a person with a few recordings (the Plaud account's transcripts of the same recordings are read when Plaud is connected; transcripts made elsewhere can be given too): each engine writes its text, and the agent marks them (words, names, voices told apart, times) and says which one to use for one voice and for several |
 
 ## The page of the memory
 
@@ -48,6 +48,13 @@ the end of each path; the wiki holds everything.
 
 - A transcript left beside a recording (the same name with `.txt`, `.srt`, `.vtt`, `.md` or `.plaud.txt`) is taken as
   it is: this is the way for an app that transcribes but has no interface for programs.
+- From the Plaud account, when Plaud's own program is connected: a recording Plaud already transcribed (made with a
+  Plaud device, or dropped in the import page of Plaud's site) is found in the account by its name and its length, and
+  its transcript is taken with its voices and times. Nothing is sent to Plaud by the flow. To connect it, once:
+  `npm install -g @plaud-ai/cli`, then `plaud login`: a page of Plaud opens in the browser and asks to allow the
+  program (Plaud shows "Unverified application" for its own program too). What is allowed is reading every recording
+  of the account; `plaud logout` takes it back. Two recordings of the account with the same name and length are not
+  told apart: neither is taken.
 - On the machine: `whisper-cli` and the model of the chart `local-transcription`. Nothing leaves the machine; voices
   are not told apart.
 - ElevenLabs, with the flow `transcribe-elevenlabs`: only the sound is sent (a small file made with ffmpeg; a
