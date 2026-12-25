@@ -33,7 +33,8 @@ Envelope: {v:1, id, type, tv (type version), source, ts (UTC), parent, data}. da
 capped, known secret formats replaced by [REDACTED]. Event data is never executed and never put into a card, a wake
 text or a prompt: routes carry the event id only, and readers use `show`, which prints the data as quoted JSON.
 Journal: ~/.local/share/events/journal-YYYY-MM.jsonl, append-only (records `event` and `route`); a witness file
-(.witness.json: size + sha256 per journal file) lets `check` prove that no earlier byte was rewritten.
+(.witness.json: size + sha256 per journal file) lets `check` prove that no earlier byte was rewritten. A rewrite seen
+when an event is added stays in the witness (`rewritten`: when it was seen), so `check` goes on saying it.
 Routes (three targets only): `card` (openclaw workboard create, assignee main), `wake` (openclaw system event,
 fixed text naming only the event id), `report` (one line in report.log: time, id, type, enum value; no event text).
 States: journaled (no live route), delivered, failed (route command failed; replayable), pending (no route record).
@@ -435,10 +436,20 @@ def read_witness():
         return {}
 
 
-def update_witness(p):
+def differs(p, seen):
+    """How the journal file p differs from its witness entry, or None."""
+    b, size = os.path.basename(p), seen.get("size")
+    if not isinstance(size, int) or os.path.getsize(p) < size:
+        return f"{b} is shorter than its witness: truncated or rewritten"
+    if sha_prefix(p, size) != seen.get("sha256"):
+        return f"{b}: first {size} bytes differ from the witness: the journal was rewritten"
+    return None
+
+
+def update_witness(p, rewritten=None):
     w = read_witness()
     size = os.path.getsize(p)
-    w[os.path.basename(p)] = {"size": size, "sha256": sha_prefix(p, size)}
+    w[os.path.basename(p)] = {"size": size, "sha256": sha_prefix(p, size), **({"rewritten": rewritten} if rewritten else {})}
     tmp = witness_path() + f".tmp-{os.getpid()}"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
@@ -453,6 +464,8 @@ def append(rec):
     d = journal_dir()
     os.makedirs(d, mode=0o700, exist_ok=True)
     p = os.path.join(d, "journal-" + datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m") + ".jsonl")
+    seen = read_witness().get(os.path.basename(p)) or {}
+    rewritten = seen.get("rewritten") or (now_utc() if seen and (not os.path.exists(p) or differs(p, seen)) else None)
     line = (json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
     fd = os.open(p, os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o600)
     try:
@@ -467,7 +480,7 @@ def append(rec):
         os.close(fd)
     if done != len(line):
         raise Fail("the journal could not be written: no space left")
-    update_witness(p)
+    update_witness(p, rewritten)
 
 
 def read_journal():
@@ -747,11 +760,11 @@ def check_journal():
         if b not in w:
             problems.append(f"{b} has no witness entry (written outside alta-event?)")
             continue
-        size, want = w[b].get("size"), w[b].get("sha256")
-        if not isinstance(size, int) or os.path.getsize(p) < size:
-            problems.append(f"{b} is shorter than its witness: truncated or rewritten")
-        elif sha_prefix(p, size) != want:
-            problems.append(f"{b}: first {size} bytes differ from the witness: the journal was rewritten")
+        if w[b].get("rewritten"):
+            problems.append(f"{b}: earlier bytes were rewritten or removed (seen on {w[b]['rewritten']})")
+        problem = differs(p, w[b])
+        if problem:
+            problems.append(problem)
     for b in sorted(set(w) - seen):
         problems.append(f"{b} is in the witness but missing: a journal file was removed")
     return problems, events, last
