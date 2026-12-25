@@ -64,7 +64,7 @@ export function signature(file, name) {
   return { doc, sig: sig.replace(/\s+/g, " ").trim() };
 }
 
-function page(p, outs, lang, world = false) {
+function page(p, lang, world = false) {
   const t = T[lang], pre = lang === "fr" ? "/fr" : "";
   const ex = world ? `world/${p.name}` : p.name;
   const title = typeof p.title === "string" ? p.title : p.title[lang];
@@ -114,9 +114,9 @@ export async function generate() {
   for (const p of WORLD_PAGES) files[`.generated/sdk/world/${p.name}.txt`] = (await runExample(`examples/sdk/world/${p.name}.mjs`)).replace(/\n+$/, "\n");
   for (const lang of ["en", "fr"]) {
     const at = lang === "fr" ? "fr/" : "";
-    for (const p of PAGES) files[`${at}reference/sdk/${p.name}.md`] = page(p, files, lang);
+    for (const p of PAGES) files[`${at}reference/sdk/${p.name}.md`] = page(p, lang);
     world[`${at}reference/sdk/index.md`] = worldIndex(lang);
-    for (const p of WORLD_PAGES) world[`${at}reference/sdk/${p.name}.md`] = page(p, files, lang, true);
+    for (const p of WORLD_PAGES) world[`${at}reference/sdk/${p.name}.md`] = page(p, lang, true);
   }
   return { files, world };
 }

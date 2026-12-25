@@ -134,7 +134,7 @@ function messagesOn(events: readonly ActivityEvent[], { space, day, tz }: { spac
 ### `CapCheck` <Badge type="info" text="type" />
 
 ```ts
-type CapCheck = { ok: true; used: number; spaceUsed: number } | { ok: false; over: CapKind; cap: number; used: number };
+type CapCheck = { ok: true; used: number } | { ok: false; over: CapKind; cap: number; used: number };
 ```
 
 ### `capCheck` <Badge type="info" text="function" />

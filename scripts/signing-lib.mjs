@@ -42,7 +42,8 @@ export function parseEnv(text) {
 }
 
 /** "~/x" → absolute path. */
-export function expandHome(p, home = homedir()) {
+export function expandHome(p) {
+  const home = homedir();
   return p === "~" ? home : p.startsWith("~/") ? join(home, p.slice(2)) : p;
 }
 
@@ -87,14 +88,14 @@ export function describeValues(values) {
 }
 
 /** The .p8 key: present, private, outside the repository, named AuthKey_<key id>.p8. No byte of it is read. */
-export function describeKeyFile(values, { root = ROOT } = {}) {
+export function describeKeyFile(values) {
   const p = values.APPLE_API_KEY;
   if (!p) return { state: "missing", problems: [] };
   const problems = [];
   const info = fileMode(p);
   if (!info.exists) return { state: "not found", problems: ["APPLE_API_KEY names a file that does not exist"] };
   if (!info.private) problems.push(`the key file must be readable by you only (it is ${info.mode}): chmod 600 <key file>`);
-  const rel = relative(root, p);
+  const rel = relative(ROOT, p);
   if (!rel.startsWith("..") && !isAbsolute(rel)) problems.push("the key file is inside the repository: move it to ~/.alta-signing/");
   if (!/\.p8$/.test(p)) problems.push("the key file should be the AuthKey_<key id>.p8 downloaded from App Store Connect");
   else if (values.APPLE_API_KEY_ID && !p.endsWith(`AuthKey_${values.APPLE_API_KEY_ID}.p8`)) problems.push("the key file name does not match APPLE_API_KEY_ID");
@@ -114,9 +115,9 @@ export function parseIdentities(text) {
 }
 
 /** The Developer ID Application identities of the login Keychain (valid ones only: certificate + private key). */
-export function findIdentities({ run = execFileSync } = {}) {
+export function findIdentities() {
   try {
-    return parseIdentities(run("/usr/bin/security", ["find-identity", "-v", "-p", "codesigning"], { encoding: "utf8" }));
+    return parseIdentities(execFileSync("/usr/bin/security", ["find-identity", "-v", "-p", "codesigning"], { encoding: "utf8" }));
   } catch {
     return [];
   }
