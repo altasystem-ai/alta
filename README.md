@@ -8,7 +8,7 @@ Package an agent as an Agent Chart. Alta OS installs it, proves that every part 
 
 Alpha · Mac app for Apple silicon (macOS 13 or later) · Linux server in alpha · Cloud coming soon
 
-[Download for Mac](https://github.com/altasystem-ai/alta/releases/latest) ·
+[Download for Mac](https://github.com/altasystem-ai/alta/releases/tag/v0.2.24) ·
 [Docs](https://docs.altasystem.ai) ·
 [Quickstart](https://docs.altasystem.ai/start/quickstart) ·
 [Store](https://registry.altasystem.ai)
@@ -43,7 +43,7 @@ There are two ways in: [run an agent](#run-an-agent) with the Mac app, or
 
 For a person who wants an agent on a Mac. It needs Apple silicon (M1 or later) and macOS 13 or later, and no terminal.
 
-1. Download the `.dmg` of the [latest release](https://github.com/altasystem-ai/alta/releases/latest).
+1. Download the `.dmg` of the [Alta OS 0.2.24 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.24).
 2. Move **Alta OS** to Applications and open it.
 3. Answer the Setup: the agent (OpenClaw today), the AI it thinks with (a Claude or ChatGPT subscription, or a model
    that runs on the Mac), its memory and its name. The last screen lists every program the install adds, and
@@ -69,7 +69,7 @@ alta template morning-brief                 # what an install would do: sign-ins
 alta package morning-brief                  # a deterministic archive and its digests
 ```
 
-Below is what `alta` 0.11.0 prints for each, with some lines left out.
+Below is what `alta` 0.13.0 prints for each, with some lines left out.
 
 **`alta chart new`** writes the folder:
 
@@ -116,7 +116,7 @@ The archive is deterministic: the same files give the same two digests on any ma
 
 ### Then install it and publish it
 
-- **Install.** With the Alta OS app open, `alta install ./morning-brief` prints the plan and changes nothing. With
+- **Install.** With the Alta OS app open, `alta install ./morning-brief` prints the plan and installs nothing. With
   `--yes`, each part runs in order and shows its proofs. `alta status` then reads the state of every release.
 - **Publish.** `alta publish ./morning-brief` is a dry run: it checks that the folder is committed and pushed, and
   prints the `source` block that pins the chart to a commit and a digest. A pull request to the
@@ -179,7 +179,7 @@ What comes next, in order: [ROADMAP.md](ROADMAP.md).
 | `rfcs/` | how a format changes, and every RFC |
 | `engine/`, `server/` | the Alta OS engine and its local server |
 | `modules/`, `agents/` | Alta's own module charts and core agents |
-| `desktop/` | the Mac app: Setup, System, Charts, Flows, Apps |
+| `desktop/` | the Mac app: Setup, Home, Sessions, Charts, Flows, Apps, System |
 | `apps/` | the apps built into Alta OS ([`alta.app/0.1`](docs/standards/alta-app-0.1.md)) |
 | `registry/` | the template of a charts repository |
 | `docs-site/` | the documentation at [docs.altasystem.ai](https://docs.altasystem.ai) |

@@ -43,7 +43,9 @@ La décision d'un modérateur l'emporte toujours sur le statut automatique. Un c
 
 `alta search` dit pourquoi une version ne peut pas être installée, et `alta pull` la refuse avec la même phrase. Sous une version installable, la commande ajoute `the review left a warning` pour `warn` et `a maintainer has yet to read it` pour `review`.
 
-Une version peut aussi être **retirée** plus tard, avec une raison : elle reste dans l'index pour que les machines l'apprennent, et personne ne peut la récupérer. Le store cesse aussi de servir son archive.
+Une version peut aussi être **retirée** plus tard, avec une raison : elle reste dans l'index pour que les machines l'apprennent, et `alta pull` la refuse avant de télécharger quoi que ce soit.
+
+Les charts d'Alta sont des pointeurs vers le dépôt d'Alta, listés par un modérateur. Leur statut est `pass`, fixé par Alta, leur auteur.
 
 ## Ce qu'une relecture ne fait pas
 

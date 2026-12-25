@@ -323,7 +323,7 @@ Prepares the whole machine, in a Terminal window the owner watches.
 
 Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Progression** oui
 
@@ -493,7 +493,7 @@ Signs the owner in with a tool's own command line (claude, codex, gh…), from t
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `plaud`, `practice` | oui |
 | `flow` | choice | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | non |
 | `hosts` | text | at most 2000 characters, `^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$` | non |
 | `token` | secret |  | non |
@@ -521,6 +521,7 @@ Une liste fermée, ajoutée dans le code du moteur. Le premier parcours est celu
 | `postgres` | `alta-database` | `secret` | – | `alta-database status` |
 | `wacli` | `wacli` | `tool-browser` | – | `wacli --read-only --json auth status` |
 | `rmapi` | `rmapi` | `page-code` | `my.remarkable.com` | `rmapi` |
+| `plaud` | `plaud` | `tool-browser` | – | `plaud recordings list --limit 1 --json` |
 | `practice` | `alta-signin-practice` | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | `signin.example.com` | `alta-signin-practice status` |
 
 ## `pkg.install` {#pkg-install}
@@ -529,7 +530,7 @@ Installs a program of a closed list with Homebrew (`brew install`), with progres
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `pkg` | choice | `claude`, `codex`, `antigravity`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli` | oui |
+| `pkg` | choice | `claude`, `codex`, `antigravity`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli`, `plaud` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Progression** oui
 
@@ -881,7 +882,7 @@ Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal w
 
 Records a few seconds in the card and says what it heard; keeps nothing.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** non · **Annuler** – · **Capacité** `ask` (`--allow-ask`) · **Systèmes** macos · **Besoins** audio
 
@@ -1149,7 +1150,7 @@ Renews a tool's session with its own refresh command: same account, nothing type
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `plaud`, `practice` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -1175,7 +1176,7 @@ Reconnects a chat channel with what it already holds. In the list, not in this v
 
 Recovers the runtime when it is stuck (its adapter's own safety checks, else it changes nothing). A repair a grant may run; a runtime chart or the system chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -1187,7 +1188,7 @@ Aucun argument : écris `"args": {}`.
 
 Puts the engine's rules back in the main agent's instructions file: a missing or differing block of the engine's templates, the file from the runtime's own template when absent; the previous text is copied first; a hand-written section or broken markers are left to a person. A repair a grant may run; the system chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -1199,7 +1200,7 @@ Aucun argument : écris `"args": {}`.
 
 Puts the engine's own plugin in the runtime, or its current version (its adapter does it, the runtime keeps running): the runtime then tells the engine what happens in it and holds the cap of messages between agents. A repair a grant may run; the system chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -1211,7 +1212,7 @@ Aucun argument : écris `"args": {}`.
 
 Puts the runtime back to the last version that worked, when it stopped answering after a new version (its adapter does it; data that version cannot read is replaced by the copy made while it worked, and kept aside). A repair a grant may run; the system chart or a runtime chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -1223,7 +1224,7 @@ Aucun argument : écris `"args": {}`.
 
 Puts back the last settings of the runtime that worked, when it can no longer read its own (its adapter does it; the broken file is kept aside, and nothing is done while the settings are read). A repair a grant may run; the system chart or a runtime chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -1235,7 +1236,7 @@ Aucun argument : écris `"args": {}`.
 
 Frees disk space now, as the engine does at night: old temporary files, package caches, build products and old logs, each path vetted first. Never a document, a backup, a model or a memory. A repair a grant may run; the system chart only.
 
-Aucun argument : écris `"args": {}`.
+Aucun argument : écrire `"args": {}`.
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 

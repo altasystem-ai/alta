@@ -1,7 +1,7 @@
 ---
 title: Give an agent a skill learned from books or a person
 type: guide
-description: "Start the flow learn-topic of the module library: from a subject or a person to its sources, one checked reading note per source, and a skill an agent can be given."
+description: "Start the flow learn-topic: from a subject or a person to its sources, one checked reading note per source, and a skill an agent can be given."
 ---
 
 # Give an agent a skill learned from books or a person
@@ -23,12 +23,12 @@ An agent that answers on a subject needs more than a prompt: it needs what the b
 <Step title="Install the module and start a run" id="start">
 
 ```sh [Terminal]
-alta install library
+alta install library --yes
 alta flow start learn-topic topic="Qigong" count=n3 --title "Qigong"
 alta flow status <run>
 ```
 
-`alta flow start` prints the id of the run, to write in place of `<run>`. `count=n3` reads three books, enough to see the result: the next section says what a run costs. The run then waits with the list of what it found: `alta flow answer <run> choose --pick <id>,<id>` keeps the sources to read, and `unasked=yes` at the start reads them all. `alta flow status` shows the run step by step, and the **Flows** page of Alta OS shows the same run.
+`alta flow start` prints the id of the run, to write in place of `<run>`. `count=n3` reads three sources, enough to see the result: [What it costs](#what-it-costs) says how many model calls a run makes. The run then waits with the list of what it found: `alta flow answer <run> choose --pick <id>,<id>` keeps the sources to read, and `unasked=yes` at the start reads them all. `alta flow status` shows the run step by step, and the **Flows** page of Alta OS shows the same run.
 
 </Step>
 
@@ -36,14 +36,14 @@ alta flow status <run>
 
 Four more inputs decide what is read:
 
-- `books`: one title and its author per line. Given, only those books are read. Left out, the reference books are chosen: `count=n3`, `n5`, `n10` or `n20` (20 by default).
+- `books`: one title and its author per line. Given, only those books are read. Left out, the sources are chosen, reference books first, with articles and podcasts that can be read in full: `count=n3`, `n5`, `n10` or `n20` (20 by default).
 - `copies`: files you own (`.epub`, `.pdf`, `.docx`, `.txt`). They are read in place of a search.
 - `folder`: a folder of books on the Mac, by its full path. The books on the subject are proposed in the list; they are read where they are, and nothing in the folder is moved or changed. The text of a scanned PDF is recognised on the Mac. A book in another format and a copy protected by DRM are named with the reason, never read another way.
 - `lens`: how the books are read and for whom, in a few words.
 
 ```sh [Terminal]
 alta flow start learn-topic topic="Qigong" \
-  books="The Root of Chinese Qigong, Yang Jwing-Ming" copies=~/Books/root-of-qigong.epub
+  books="The Root of Chinese Qigong, Yang Jwing-Ming" copies="$HOME/Books/root-of-qigong.epub"
 ```
 
 </Step>
@@ -57,7 +57,7 @@ alta flow start learn-topic topic="Education by Maria Montessori" person="Maria 
   sources=articles,videos count=n5
 ```
 
-`sources` says which kinds to use: `articles`, `books`, `podcasts`, `videos`. The choice is kept for the next runs; until one is made, videos are left out. A video or a podcast is transcribed on the Mac with the module **local-transcription**, then its sound is deleted. The first one installs yt-dlp in a folder of its own.
+`sources` says which kinds to use: `articles`, `books`, `podcasts`, `videos`. The choice is kept for the next runs; until one is made, videos are left out. A video or a podcast is transcribed on the Mac with the module **local-transcription** (`alta install local-transcription --yes`), then its sound is deleted. The first one installs yt-dlp in a folder of its own.
 
 ::: warning
 YouTube's terms do not allow a video to be downloaded without permission. Choosing `videos` is a decision of the person who runs the flow. Only public pages are read, with no account.
@@ -113,7 +113,8 @@ The plan card says which revision goes into which agent's folder, and nothing is
 | Put the files in the library | a script | the files of `copies`, in `inbox/` |
 | Choose the sources | the agent `librarian` | what was found: 20 sources, or exactly the books you named |
 | Check the list | a script | the sources of the kinds chosen, at a public address |
-| Keep the sources to read | you | the list |
+| Keep the sources to read | you | the sources you keep |
+| Write the list | a script | the list the next steps run on |
 | Find the source (once per source) | a script | the text split into chapters, a transcript, or "no copy that may be read" |
 | Gather what is public about the source (once per source) | `librarian`, with the web | a page of sources |
 | Write the reading note (once per source) | the agent `library-reader`, no web, no command | the note, in three depths |

@@ -116,5 +116,5 @@ export const CHART_CASES = [
     say: T("Without a known check type, the chart could never be proven ready.", "Sans un type de vérification connu, le chart ne pourrait jamais être prouvé prêt.") },
   { rule: "chart.alive-every", title: T("A proof of life without its period", "Une preuve de vie sans sa période"),
     before: d => { d.proofs.alive[0].every = "soon"; }, after: d => d, b: '"every": "soon"', a: '"every": "1h"',
-    say: T("How often the machine checks it: a number and a unit, at least a minute.", "La fréquence à laquelle la machine le vérifie : un nombre et une unité, au moins une minute.") },
+    say: T("How often the machine checks it: a number and a unit, five minutes at least.", "La fréquence à laquelle la machine le vérifie : un nombre et une unité, cinq minutes au moins.") },
 ];

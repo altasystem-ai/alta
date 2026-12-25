@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The reference of the UI components (docs/ui/PLAN.md P10), generated from packages/ui/src/manifest.ts and
+// The reference of the UI components, generated from packages/ui/src/manifest.ts and
 // packages/ui/styles/tokens.css, in English and French: ui/components/index.md (every component at a glance),
 // ui/components/<name>.md (its tag, states, attributes, events, parts, slots, string keys) and ui/tokens.md (every
 // token with its default value). Anchors are the names themselves, so a link to `#state-running` stays.
@@ -57,7 +57,7 @@ const T = {
     states: "States", statesLead: "The closed list `data-state` takes on the element.", noStates: "No state: it only passes things down.",
     attrs: "Other attributes", attrsLead: "On the element, or on a part (`part: attribute`). A list of values is closed.", attr: "Attribute", on: "On", values: "Values", anyValue: "any", flag: "present or absent",
     events: "Events", eventsLead: "Dispatched on the element, bubbling. Listen with `addEventListener`.", noEvents: "No event.",
-    parts: "Parts", partsLead: "Every node you can style, as `[data-part=\"…\"]`.", slots: "Slots", slotsLead: "Children with `slot=\"…\"` replace or add to these places.",
+    parts: "Parts", partsLead: "Every node you can style, as `[data-part=\"…\"]`.", slots: "Slots", slotsLead: "Children with `data-slot=\"…\"` replace or add to these places.",
     nests: "Draws inside itself", strings: "Words it reads", stringsLead: "Keys of the string tables (override them on `<alta-provider>`).", files: "Files",
     host: "the element", style: "Style it", example: "For example",
     tokTitle: "Tokens", tokLead: "Every `--aui-*` custom property and its neutral default. A theme (`galaxy`, `alta`) or your own CSS changes the values; components read only these names.", token: "Token", def: "Default",
@@ -71,7 +71,7 @@ const T = {
     states: "États", statesLead: "La liste fermée que prend `data-state` sur l'élément.", noStates: "Aucun état : il ne fait que transmettre.",
     attrs: "Autres attributs", attrsLead: "Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs est fermée.", attr: "Attribut", on: "Sur", values: "Valeurs", anyValue: "libre", flag: "présent ou absent",
     events: "Événements", eventsLead: "Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.", worldEventsLead: "Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.", noEvents: "Aucun événement.",
-    parts: "Parties", partsLead: "Chaque nœud stylable, en `[data-part=\"…\"]`.", slots: "Emplacements", slotsLead: "Des enfants avec `slot=\"…\"` remplacent ou complètent ces endroits.",
+    parts: "Parties", partsLead: "Chaque nœud stylable, en `[data-part=\"…\"]`.", slots: "Emplacements", slotsLead: "Des enfants avec `data-slot=\"…\"` remplacent ou complètent ces endroits.",
     nests: "Dessine en lui-même", strings: "Mots qu'il lit", stringsLead: "Clés des tables de textes (à surcharger sur `<alta-provider>`).", files: "Fichiers",
     host: "l'élément", style: "Le styliser", example: "Par exemple",
     tokTitle: "Jetons", tokLead: "Chaque propriété `--aui-*` et sa valeur neutre par défaut. Un thème (`galaxy`, `alta`) ou la CSS de la page change les valeurs ; les composants ne lisent que ces noms.", token: "Jeton", def: "Défaut",

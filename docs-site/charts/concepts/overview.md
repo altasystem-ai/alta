@@ -142,7 +142,7 @@ At install:
 
 At work:
 
-1. The writer says `chart.studio.draft.ready` with the draft's file.
+1. A draft is ready: the event `chart.studio.draft.ready` is said with the draft's file, for example with `flows-inngest event emit`.
 2. The flow `review-draft` starts: the editor writes its notes, then the owner approves them. A no sends the notes back to the editor, three times at most.
 3. The approval says `chart.studio.review.done`. On weekdays at six in the evening, the automation wakes the editor for the evening review.
 

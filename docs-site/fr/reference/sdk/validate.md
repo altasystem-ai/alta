@@ -18,7 +18,7 @@ Vérifier un document en mémoire : sa sorte est lue dans son champ `schema`, et
 (drawn from the example)
 ```
 
-Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
+À lancer depuis un dossier où le paquet est installé : `node example.mjs`.
 
 <!-- example: docs-site/.generated/sdk/validate.txt -->
 ```text [Sortie]

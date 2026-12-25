@@ -116,7 +116,7 @@ ok   my-pack/quests.json (quests)
 
 <TryIt cmd="alta world dev my-pack">
 
-Open the address it prints, press <kbd>L</kbd> for the quests, then open **Give your notes a home**. The demo plays a Mac on its own machine: you see the macOS folder step and the macOS command, not the Linux ones.
+Open the address it prints, press <kbd>L</kbd> for the quests, then open **Give your notes a home**. The demo plays the system of your own machine: on a Mac, you see the macOS folder step and the macOS command, not the Linux ones. Add `&host=local` to the address to play a Mac from any machine, or `&host=hosted` to play a hosted world.
 
 </TryIt>
 
@@ -138,7 +138,7 @@ A `check` cannot be a per-system table: it is refused as a check with no type. M
 - [Executors](https://docs.altasystem.ai/reference/standards/executors): the systems of each action.
 
 <NextSteps :items="[
-  { title: 'Make a step that does it', text: 'Ask, run after a yes, prove.', link: '/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Make a step that does it', text: 'Ask for what it needs, run it, prove it.', link: '/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Platforms', text: 'Systems and hosted worlds.', link: '/concepts/platforms', kind: 'concept' },
   { title: 'Validate in CI', text: 'alta lint --json on each push.', link: '/guides/tools/validate-ci', kind: 'guide' },
 ]" />

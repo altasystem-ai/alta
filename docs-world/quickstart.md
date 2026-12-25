@@ -12,8 +12,8 @@ You create a quest pack, check it, and see your quest in the game on your machin
 
 <Prereqs time="5 minutes">
 
-- Node 20 or later, and git.
-- The `alta` command: [install the CLI](https://docs.altasystem.ai/start/install) (one minute).
+- Node 22.18 or later, and git.
+- The `alta` command, [installed from the repository](https://docs.altasystem.ai/start/install#from-the-repository): it plays your pack in the game that is there.
 
 </Prereqs>
 
@@ -25,7 +25,7 @@ Paste this into Claude Code or Cursor, in an empty folder:
 ```text [Prompt]
 Run `alta world new quest-pack my-first-pack`, then `alta lint my-first-pack`, and tell me what the pack contains.
 Then run `alta world dev my-first-pack` and give me the address it prints. If `alta` is missing, follow
-https://docs.altasystem.ai/start/install first.
+https://docs.altasystem.ai/start/install#from-the-repository first.
 ```
 
 </details>
@@ -95,7 +95,7 @@ The terminal prints `Open: http://127.0.0.1:8797/?t=…` (or the next free port,
 
 <Step title="Change a text and look again" id="change">
 
-Stop the server with <kbd>Ctrl</kbd>+<kbd>C</kbd>. In `quests.json`, change the English title of the first quest, for example to `"My First Pack: hello"`. Run `alta world dev my-first-pack` again and reload the page: the new title is there.
+Stop the server with <kbd>Ctrl</kbd>+<kbd>C</kbd>. In `quests.json`, change the English title of the first quest, for example to `"My First Pack: hello"`. Run `alta world dev my-first-pack` again and open the new address it prints: the new title is there.
 
 </Step>
 

@@ -186,7 +186,7 @@ const verbs = {
 
 export default { manifest, verbs };
 `;
-  const test = `// The skeleton's own test: node --test runtimes/${id}/
+  const test = `// The skeleton's own test: node --test runtimes/${id}/adapter.test.mjs
 // The conformance charts run with \`alta runtime test ${id}\`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -246,7 +246,7 @@ export function runtimeNew(id: string | undefined, io: RuntimeIO): number {
   for (const f of files) { mkdirSync(dirname(join(dir, f.path)), { recursive: true }); writeFileSync(join(dir, f.path), f.content); }
   io.out([`created ${files.map(f => join("runtimes", id, f.path)).join(", ")}`,
     "next: fill runtime.json honestly (a capability it cannot enforce stays \"none\"), write detect, then each verb's plan first;",
-    `      \`alta runtime test ${id}\` runs the conformance charts; add the manifest to core/runtimes/registry.ts when it passes`].join("\n"));
+    `      \`alta runtime test ${id}\` runs the conformance charts; when it passes, \`npm run runtimes:gen\` adds the adapter to the registry`].join("\n"));
   return 0;
 }
 

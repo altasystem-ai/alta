@@ -21,7 +21,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`module`](#module) | that module runs. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | le serveur du propriétaire, en lisant la machine | 0.1 |
-| [`file`](#file) | that file exists under the owner's home folder. | le serveur du propriétaire, en lisant la machine | 0.1 |
+| [`file`](#file) | that file exists, under the owner's home folder or where the runtime keeps that agent's files. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`skill`](#skill) | that skill is installed on the runtime, for that agent when one is named. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`agent`](#agent) | that agent is in the runtime's list of agents (and, with `server`, reaches that server). | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -33,10 +33,10 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), answers its own status (`alive`), and tells the engine what happens in it (`linked`: the engine's plugin is loaded in it). | le serveur du propriétaire, en lisant la machine | 0.3 |
-| [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | le serveur du propriétaire, en lisant la machine | 0.2 |
+| [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command, such as `claude auth status`, `codex login status` or `gh auth status`; with `live`, the account answers too). | le serveur du propriétaire, en lisant la machine | 0.2 |
 | [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`browser`](#browser) | the agent's own browser keeps a session for the site: at least one persistent cookie of the site (or a parent domain) not yet expired. It reads their expiry only, never a cookie's name or value, and says until when the session is kept; it cannot tell whether the site still accepts it. Answered by the runtime that owns the agent's browser (RFC 0038). | le serveur du propriétaire, en lisant la machine | 0.3 |
-| [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`embeddings`](#embeddings) | the memory can index with that provider: with `ollama`, its embeddings model is on this machine (`ollama list`); with `openai` or `voyage`, the memory is set to a model of that provider and its key is set (never read or returned). Not the runtime's mind: see `model`. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`flow-secret`](#flow-secret) | that secret is in the secrets file of the flows of its space. Its value is never read out, and the service is not asked whether it accepts it. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`rerank`](#rerank) | the memory's search is ranked by that provider: with `voyage-rerank`, the ranking is turned on and a Voyage AI key is set; with `memory-order`, it is turned off and nothing of a search is sent. Read only; the key is never read or returned, and the service is not called. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`database`](#database) | that Postgres answers and lets Alta in (Alta's own: on the loopback only), holds the database when one is named, and can create the extension when a feature is given. Read only; the password is never read or returned. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -140,11 +140,11 @@ Passe quand : that setting of the runtime is set (to this value, when asked). Th
 
 ## `file` {#file}
 
-Passe quand : that file exists under the owner's home folder.
+Passe quand : that file exists, under the owner's home folder or where the runtime keeps that agent's files.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `path` | a path under `~/` | oui |
+| `path` | a path under `~/`, or a file of an agent of the chart, `agent:<id>/<path>` | oui |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.1
 
@@ -321,11 +321,12 @@ Passe quand : that runtime is installed in a version its adapter speaks to (`ins
 
 ## `signin` {#signin}
 
-Passe quand : the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`).
+Passe quand : the owner is signed in to that tool on this machine (its own status command, such as `claude auth status`, `codex login status` or `gh auth status`; with `live`, the account answers too).
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `tool` | a sign-in tool: `claude`, `codex`, `gh` or `practice` (or `mind`: `claude` or `codex`) | oui |
+| `tool` | a sign-in tool: `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `plaud`, `practice` (or, in its place, `mind`: `claude` or `codex`) | oui |
+| `live` | `true`: the account answers now, asked to its provider; absent: only what is kept on the machine is read | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.2
 
@@ -363,11 +364,11 @@ Passe quand : the agent's own browser keeps a session for the site: at least one
 
 ## `embeddings` {#embeddings}
 
-Passe quand : the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`.
+Passe quand : the memory can index with that provider: with `ollama`, its embeddings model is on this machine (`ollama list`); with `openai` or `voyage`, the memory is set to a model of that provider and its key is set (never read or returned). Not the runtime's mind: see `model`.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `provider` | `ollama`: the only provider today | oui |
+| `provider` | the provider of the need `embeddings`: `ollama`, `openai` or `voyage` | oui |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
@@ -487,6 +488,7 @@ Passe quand : the channel has an account (`configured`), and someone was paired 
 | `state` | `configured` (default), `paired` or `default` (RFC 0041) | non |
 | `group` | a channel group of a space, by its runtime name (`<space>--<talk id>`; set by the engine) | non |
 | `agent` | with `group`: an agent's runtime name, whose route in the group is read (set by the engine) | non |
+| `live` | `true`: the channel answers now (a bot's token accepted, a WhatsApp session connected); absent: only what the runtime holds is read | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
@@ -501,7 +503,8 @@ Passe quand : the account is connected (with that scope).
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `service` | `google` | oui |
-| `scope` | `gmail` or `calendar` | non |
+| `scope` | `gmail`, `calendar`, `search_console`, `analytics` or `gmail_send` | non |
+| `live` | `true`: the account answers now, asked to its provider; absent: only what is kept on the machine is read | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
@@ -544,7 +547,7 @@ Passe quand : the install engine says that part is done (its marker), applied wi
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `id` | a part of the Alta install: machine, mind, memory, agents, map or modules | oui |
+| `id` | a part of the Alta install: machine, mind, tools, memory, agents, map, modules or upkeep | oui |
 | `inputs` | what the part must have been applied with: `{ "channel": "need:channel" }` in a chart (the need's provider), `model`, `channel`, `embeddings`, `rerank` or `database` | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
