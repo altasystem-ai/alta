@@ -57,15 +57,18 @@ export function goalContext(g: Goal): string {
   ].join("\n\n");
 }
 
+/** Said again with each turn: an agent forgets by then how it began. */
+export const SAME_ADDRESS = "Address the owner exactly as in your first message, with the same form (in French, the same \"vous\" or \"tu\" to the end).";
+
 /** What the agent is given with each later text of the owner: what is kept is read on the disk, not remembered. */
 export const goalReminder = (g: { draft: string; now: string }): string =>
-  `${g.now} When the owner wants something else, write the whole draft again to ${g.draft}: nothing changes until then. Alta checks it after your answer.`;
+  `${g.now} When the owner wants something else, write the whole draft again to ${g.draft}: nothing changes until then. Alta checks it after your answer. ${SAME_ADDRESS}`;
 
 /** What the agent is given once its draft is checked. `answer`: what the check says; `ok`: it is kept. */
 export function goalChecked(g: { ok: boolean; answer: string; draft: string; then: string; last?: boolean }): string {
   const said = `The check says:\n\n${g.answer.trim()}\n\n`;
   if (g.ok) {
-    return `Your draft is kept. ${said}${g.last ? "" : `Compare it with what the owner asked for. When something is missing or different, write the whole corrected file to ${g.draft} now, and it is checked again. When all of it is there, do not write the file. `}${g.then}`;
+    return `Your draft is kept. ${said}${g.last ? "" : `Compare it with what the owner asked for. When something is missing or different, write the whole corrected file to ${g.draft} now, and it is checked again. When all of it is there, do not write the file. `}${g.then} ${SAME_ADDRESS}`;
   }
   return `Your draft is NOT kept, nothing changed. ${said}${g.last
     ? "Do not write it again now. Tell the owner in one or two sentences that this change is not made, whatever you said before, and what you can do instead."

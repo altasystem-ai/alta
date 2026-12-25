@@ -89,7 +89,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 15 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
-| [`core/sessions/goal.ts`](./sessions-goal) | 7 | A conversation the engine opens with an agent, for a purpose: |
+| [`core/sessions/goal.ts`](./sessions-goal) | 8 | A conversation the engine opens with an agent, for a purpose: |
 | [`core/sessions/session.ts`](./sessions-session) | 50 | Sessions (RFC "Sessions": |
 | [`core/skills/store.ts`](./skills-store) | 20 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
 | [`core/skills/view.ts`](./skills-view) | 4 | The skills made on this machine as one space sees them (docs/standards/alta-skill-0.1.md §5): |

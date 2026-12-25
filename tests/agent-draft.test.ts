@@ -11,6 +11,7 @@ import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server"
 import { chartFiles, chartIdOf, draftProblems, scheduleOf, skillsWith, slugOf, sourcesProblems, tidied, type AgentDraft } from "../core/agents/draft";
 import { draftReminder, isLong, keptText, missingDraft, openingContext } from "../core/agents/conversation";
 import { closest } from "../core/agents/match";
+import { goalChecked, SAME_ADDRESS } from "../core/sessions/goal";
 import { MAX_SESSION_CONTEXT } from "../core/sessions/session";
 import { checkChart } from "../core/charts/chart";
 
@@ -111,6 +112,7 @@ describe("what the agent is told of a catalog", () => {
     const words = "selling méditation agent number shop kind word";
     expect(openingContext({ language: "French", file: "/h/a.json" }).length).toBeLessThan(MAX_SESSION_CONTEXT);
     for (const c of [told(words), told("rien"), told(words, DRAFT()), told(words, long)]) expect(c.length).toBeLessThan(MAX_SESSION_CONTEXT);
+    for (const c of [told("Oui."), told("Oui.", DRAFT()), goalChecked({ ok: true, answer: "x", draft: "/h/a.json", then: "y" })]) expect(c).toContain(SAME_ADDRESS);
     expect(told("un guide spirituel")).toContain("- spirit-guide: Guide spirituel. Une pratique chaque matin.");
     expect(told("rien")).toContain("agent-number-3 (Agent 3 of the shop)");
   });
