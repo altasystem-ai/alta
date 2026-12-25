@@ -17,7 +17,8 @@
 # A release of the Mac app waits for this script to pass on the machine that builds it (docs/oss/RELEASE-PROCESS.md).
 #
 # Nothing of the account's own OpenClaw is read or changed:
-#   - HOME and ALTA_USER_HOME are a new folder under RUNNER_TEMP (or TMPDIR), removed at the end;
+#   - HOME and ALTA_USER_HOME are a new folder under the system's temporary folder (TMPDIR), removed at the end. Not
+#     under RUNNER_TEMP: a runner of the account keeps it inside the account's home, which the sandbox refuses;
 #   - the OpenClaw profile "alta-ci" (its own state folder, its own service name: a `gateway restart` never names the
 #     account's service), every OPENCLAW_* variable inherited from the caller dropped;
 #   - its own Gateway port (ALTA_LIVE_PORT, default 29789, far from 18789 and the ports derived from it), refused when
@@ -48,7 +49,7 @@ command -v node >/dev/null || die "node is not on PATH"
 command -v npm >/dev/null || die "npm is not on PATH"
 if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then die "something already listens on 127.0.0.1:$PORT"; fi
 
-BASE="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+BASE="${TMPDIR:-/tmp}"
 WORK="$(mktemp -d "${BASE%/}/alta-live.XXXXXX")"
 WORK="$(cd "$WORK" && pwd -P)"
 case "$WORK" in

@@ -32,7 +32,8 @@ export default function makeWASocket(config) {
   const { creds } = config.auth;
   let closed = false, qr = 0;
   const timers = [];
-  Object.assign(ws, { get isOpen() { return !closed; }, get isClosed() { return closed; }, get isClosing() { return false; }, get isConnecting() { return false; }, close: async () => end() });
+  // Defined, never assigned: Object.assign would keep the values of this moment, and OpenClaw waits for `isClosed`.
+  Object.defineProperties(ws, { isOpen: { get: () => !closed }, isClosed: { get: () => closed }, isClosing: { value: false }, isConnecting: { value: false }, close: { value: async () => end() } });
   const end = error => {
     if (closed) return;
     closed = true;
