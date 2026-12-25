@@ -141,6 +141,7 @@ Le propriétaire règle le reste avec `alta repairs`, sur une machine où [Alta 
 | `alta repairs policy ask` | demande avant chaque réparation : écrit `repair = "ask"` dans `system.toml`, cette ligne et rien d'autre |
 | `alta repairs list` | liste les réparations de chaque chart installé, avec la classe de chacune |
 | `alta repairs grant <chart> <repair>` | avec `ask`, laisse une réparation `safe` tourner sans question ; `alta repairs revoke` retire cet accord |
+| `alta repairs again <chart> <repair>` | relance une réparation qui s'est arrêtée, sans attendre le lendemain ; les pages de Système ont le même bouton |
 | `alta repairs pause`, `alta repairs resume` | arrête tout de suite chaque réparation automatique, les relance |
 | `alta repairs log` | montre ce qui a été réparé, demandé ou abandonné |
 

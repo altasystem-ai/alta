@@ -1639,6 +1639,7 @@ def repair_switch_step(cfg, apply):
 def placeholder_values(aid, ctx):
     cfg = ctx.get("cfg") or {}
     a = (cfg.get("agents") or {}).get(aid, {})
+    group = None if telegram_skipped(cfg) else cfg.get("telegram_group")
     vals = {"owner_slug": ctx.get("slug"), "template_ref": engine_ref() or cfg.get("engine_version") or "untagged",
             "home": HOME, "os_repo": expand(cfg.get("os_repo", f"~/alta_system/{ctx.get('group')}/core")),
             "engine": ENGINE, "agents": AGENTS_ROOT, "language": cfg.get("language"), "timezone": cfg.get("timezone"),
@@ -1647,8 +1648,10 @@ def placeholder_values(aid, ctx):
             # so agents rendered before the workflows step agree with the record it writes (no check drift after apply)
             "workflows": expand(cfg.get("workflows") if cfg.get("workflows") and not stale_path("workflows", cfg["workflows"])
                                 else default_workflows_path()),
-            "telegram_group": "none" if telegram_skipped(cfg) else cfg.get("telegram_group"),
-            "telegram_topic": "none" if telegram_skipped(cfg) else a.get("telegram_topic"),
+            # no group given to this install (Telegram skipped, or connected with the owner's own conversation only): the
+            # automations are the same in both, and their message goes through the main agent
+            "telegram_group": group or "none",
+            "telegram_topic": a.get("telegram_topic") if group else "none",
             "agent_name": a.get("display_name") or f"{aid.capitalize()} (core)", "agent_emoji": a.get("emoji") or DEFAULT_EMOJI.get(aid),
             "model_primary": decision_choice(f"{aid}-model", cfg),
             "model_long_review": decision_choice(f"{aid}-long-review-model", cfg),
@@ -8313,6 +8316,18 @@ def selftest(section=None):
       rc == 0 and re.search(r"^  SKIP  O7 telegram +no group yet", out, re.M) and re.search(r"^  SKIP  O8 topics", out, re.M)
       and all(re.search(rf"^  SKIP  {a} 5 topic", out, re.M) for a in CORE_AGENTS) and not re.search(r"^  FAIL ", out, re.M)
       and "telegram" not in text2 and len(tg["calls"]) == calls_before, f"rc={rc}\n" + out[-900:] + "\n" + text2)
+    t("channel quest, no group: the automations made without a channel are still those of their templates",
+      "not compared with its template" not in out and "differs from its template" not in out, out[-900:])
+    # the same with Telegram chosen from the start: no automation is there yet, and none asks for a group to be made
+    st2 = json.load(open(state2))
+    st2["jobs"] = []
+    json.dump(st2, open(state2, "w"))
+    rc, out = bs("apply", "--slug", "skipper", "--yes", "--non-interactive", "--channel", "telegram", extra=skip_env,
+                 drop=("ALTA_TELEGRAM", "ALTA_TELEGRAM_GROUP", "TELEGRAM_BOT_TOKEN"))
+    keys2 = {j.get("declarationKey") for j in json.load(open(state2))["jobs"]}
+    t("Telegram from the first install, no group: every automation of the agents is made",
+      rc == 0 and not re.search(r"^  FAIL ", out, re.M)
+      and {agent_automation_key(a, p) for a in CORE_AGENTS for p in automation_templates(a)} <= keys2, f"rc={rc}\n" + out[-900:])
     _selftest_lap(clock, '6b')
     # 6b. G9: a stdio gbrain entry in the Gateway -> apply stops at S3, the shared serve is neither installed nor loaded
     home3, state3 = os.path.join(tmp, "home3"), os.path.join(tmp, "state3.json")

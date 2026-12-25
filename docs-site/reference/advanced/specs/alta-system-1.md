@@ -442,8 +442,9 @@ Which sign-ins a row lists:
 
 The server reads each sign-in's proof (a read-only check, [runs-routes-checks](runs-routes-checks)), every account's
 whether a chart uses it or not, at most once every 30 minutes, the same check of a space once for every instance, and keeps the readings in
-`~/.local/state/alta/signins.json` (mode 600). An unverifiable reading keeps what was known. Once a run that signs in or connects something ended well, every
-reading made before it is read again at the next document, whatever its age. A sign-in run that ended
+`~/.local/state/alta/signins.json` (mode 600). An unverifiable reading keeps what was known. Once a run that signs in, connects something or changes the
+runtime (`runtime.link`, `runtime.update`, …) ended well, the owner's or a repair of the guard, every
+reading made before it is read again at the next document, whatever its age; while it cannot be read, at each document. A sign-in run that ended
 well (`signin.cli`, `llm.signin`, `connector.connect`) is noted there too: the next reading of that account that passes
 dates from it (`at`), so a renewal shows its own date even when the account was already signed in. `POST
 /api/system/signins/check` reads them all again and writes the document.

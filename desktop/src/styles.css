@@ -182,6 +182,7 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 .system-quiet { margin: 0; color: var(--aui-color-muted); font-size: 14px; }
 .system-error { margin: 0 0 12px; color: var(--aui-color-bad); }
 .system-note { margin-top: 12px; font-size: 12px; }
+.system-stopped { margin: 0 0 44px; }
 .system-todo { list-style: none; margin: 0; padding: 4px 20px; border: 1.5px solid var(--aui-color-ink); background: var(--aui-color-surface); }
 .system-todo-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; }
 .system-todo-row + .system-todo-row { border-top: 1px solid var(--aui-color-line); }

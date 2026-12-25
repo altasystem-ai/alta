@@ -664,7 +664,9 @@ A service's limit is held in that process, over the runs it moves: a ready step 
 - Inngest calls a function again (3 times) when a call to the worker fails, so a run goes on after the worker
   restarts: a step that was running runs again. When the flow's function fails for good, the run ends `failed` with
   what Inngest said (`stop`, §6): a run is never left `running` with nothing behind it. A run that ends `failed` is
-  also a function that failed in Inngest's own interface (its error is the run's), never one shown as completed.
+  also a function that failed in Inngest's own interface (its error is the run's), never one shown as completed;
+- **the worker follows an update of Alta**: the app refreshes the copy the worker runs from; once the copy is whole, the
+  worker ends between two steps and its service starts it again on the new code (`runners/inngest/update.mjs`).
 
 - a flow that names events in `on` (§3.1) has one more function per trigger, `alta-flow-<id>-on-<n>`, triggered by
   the event `alta/<event name>` with the trigger's `when` as Inngest's own filter and its `batch` as Inngest's

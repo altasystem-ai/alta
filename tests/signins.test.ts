@@ -214,6 +214,21 @@ describe("a renewal dates the sign-in from when it ended", () => {
     await read(4002);
     expect(reads).toBe(4);
   });
+  it("the runtime linked or changed: every channel is read again at once, and again while it does not answer yet", async () => {
+    const home = dir(), t0 = Date.parse(NOW), key = accountSigninKey("whatsapp", "signin-need-whatsapp");
+    let now = "fail";
+    const check = async (k: any) => ({ status: k.type === "channel" && k.id === "whatsapp" ? now : "fail" });
+    const read = (s: number, only?: any) => server.readSignins([], { now: t0 + s * 1000, only, home, check });
+    expect((await read(0))[key].status).toBe("fail");
+    server.noteSignedIn("runtime.link", {}, { now: t0 + 60_000, home });
+    const only = server.signinsOfRun("runtime.link", {});
+    expect(only({ key, check: { type: "channel", id: "whatsapp" }, chart: "", space: "machine" })).toBe(true);
+    expect(only({ key: "k", check: { type: "signin", tool: "claude" }, chart: "", space: "machine" })).toBe(false);
+    now = "unverifiable";   // the Gateway restarts
+    expect((await read(61, only))[key].status).toBe("fail");
+    now = "pass";
+    expect((await read(70))[key].status).toBe("pass");
+  });
   it("after a channel connected, only that channel's sign-ins are read at once; every other one is kept for the slower reading", async () => {
     const home = dir(), t0 = Date.parse(NOW);
     const asked: string[] = [];

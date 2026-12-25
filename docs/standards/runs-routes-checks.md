@@ -605,6 +605,8 @@ The card gains `undo: { how: "auto" | "command" | "none", command?, text }` (`te
 (from the table's `installs`). Two cards, two agreements: a plan with something missing does not run (409 `missing`).
 `fill: string[]` names the optional arguments this machine needs typed (`connector.connect`: the address of the first
 Google account); an empty list, none. A step whose fields may all be left empty shows only those, once the plan is read.
+`asks: Input[]` gives these fields themselves (their words, their kind, as the step of a chart has them): an action
+played with no step, a sign-in from the machine's lists, shows them above its card, and its plan follows them.
 
 While a run goes, `progress: { phase, percent, at }` shows where it is (`RunProgress` of `core/runs/card.ts`):
 `phase` the id of the card's phase going now, `percent` the percentage of the WHOLE run, never going back, counted
@@ -623,7 +625,8 @@ memory (`ctx.keep`), never shown and lost when the server restarts. The one clic
 A `planId` is single-use and bound to its arguments. An undo is a run. The journal
 (`<save dir>/logs/runs.jsonl`) holds only `at`, `run`, `executor`, `event` (`start`, `end`, `undo-start`,
 `undo-end`), `state` and, for a failed run, `error` (its result's error, scrubbed, one cleaned line of 300 characters at
-most: why it stopped), and, for an executor that says where it acts (`where(args)`: `project.run`), the ids `space` and
+most: why it stopped) and, when its result lists what failed (`fails`: `{ where, text }`, a part of the engine), `fails`:
+these lines, scrubbed and cleaned the same way, 12 at most; and, for an executor that says where it acts (`where(args)`: `project.run`), the ids `space` and
 `project`: no other argument value, no log line, no other part of the result.
 
 ## Routes
