@@ -1657,6 +1657,7 @@ def placeholder_values(aid, ctx):
             "model_long_review": decision_choice(f"{aid}-long-review-model", cfg),
             # automation templates (step 6, M3): the owner's display name (O4) and the main agent id (default main)
             "owner_name": cfg.get("display_name") or (ctx.get("slug") or "").capitalize() or None,
+            "owner": cfg.get("display_name") or (ctx.get("slug") or "").capitalize() or None,
             "main_agent": cfg.get("main_agent") or "main"}
     # owner values the stage scrubbed into {{OWNER_*}} (scripts/engine-flip/alta-engine-stage step 2); the rest stays a comment WARN
     vals.update(OWNER_HOME=HOME, OWNER_SLUG=ctx.get("slug"), OWNER_NAME=(ctx.get("slug") or "").capitalize() or None,

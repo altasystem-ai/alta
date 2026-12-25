@@ -15,6 +15,7 @@ import { choiceLookProblems, choicesFor, type Step } from "../steps/step";
 import { AGENT_ROLES, type AgentRole } from "../platform/entities";
 import { checkSupport, hostedLevel, HOST_CONDS, isHostCond, isPerOSTable, onHost, REF_HOST_IDS, REF_HOSTS, supports, type Host, type HostCond, type OS, type PerOS, type Support } from "../platform/platform";
 import { checkResources, missing, SMALLEST_MACHINE, type Resources } from "../platform/resources";
+import { ENGINE_RENDER_NAMES, OWNER_RENDER_NAMES, RENDER_NAMES } from "./marks";
 import { fromShort, SHORT_SCHEMA, shortFolderOf, shortOf } from "./short";
 import { EXECUTORS, paramKind, paramValues, type Capability, type ExecutorInfo } from "../runs/executors";
 import { paramProblems, pathProblems, looksSecret, TIME } from "../runs/inputs";
@@ -35,7 +36,7 @@ import { chartPluginProblems, expandedOf, withPlugins, writtenOf, type ChartPlug
 import { pluginsIn } from "../plugins/files";
 import { altaPart, mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
 import { chartRequires, chartRoles, chartSpaceProblems, chartUses, DEFAULT_SPACE, isRole, type ChartSpace } from "../spaces/spaces";
-import { chartProjectProblems, isProjectChart, projectMarkProblems, PROJECT_RENDER_NAMES } from "../projects/chart";
+import { chartProjectProblems, isProjectChart, projectMarkProblems } from "../projects/chart";
 import { connectsProblems, type Connects } from "./connects";
 import { bundleProblems, isBundle } from "./bundle";
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
@@ -81,16 +82,7 @@ export const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.co
 export const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/;
 export const MAX_CHART_FLOWS = 8;
 
-/**
- * `{{name}}` marks the engine replaces in an agent's text files when it renders the workspace (alta-chart §9, "Render
- * marks"): the owner marks always get a value on any machine; an engine mark only on a machine the engine set up, else
- * it stays as written (`chart.render-engine`, a warning in a community chart).
- */
-export const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "space", "space_title"] as const;
-export const ENGINE_RENDER_NAMES = ["agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const;
-/** The marks of a project instance (RFC 0029 §3): `project`, `project_title`; `project_path` only for executors (`chart.project-mark`). */
-export { PROJECT_RENDER_NAMES };
-export const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES, ...PROJECT_RENDER_NAMES] as const;
+export { ENGINE_RENDER_NAMES, OWNER_RENDER_NAMES, PROJECT_RENDER_NAMES, RENDER_NAMES } from "./marks";
 export const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const;
 /**
  * Check types of the protocol a chart's proof may not name: `answer` is the owner's answer, held by the renderer, not
@@ -633,6 +625,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (p.startsWith("agents/") && f.text) {
         const engineMarks = new Set<string>();
         for (const m of f.text.matchAll(/\{\{\s*([^}]*?)\s*\}\}/g)) {
+          if (short && /^(owner|answers\..+)$/.test(m[1])) continue; // read by core/charts/short.ts
           if (!(RENDER_NAMES as readonly string[]).includes(m[1])) say("chart.render-name", "", `${p}: {{${m[1]}}} is not a render name (${RENDER_NAMES.join(", ")})`);
           else if (c.origin !== "alta" && (ENGINE_RENDER_NAMES as readonly string[]).includes(m[1])) engineMarks.add(m[1]);
         }

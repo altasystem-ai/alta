@@ -6,12 +6,13 @@
 
 import { EXECUTORS } from "../runs/executors";
 import { localityFloor } from "./external";
+import { RENDER_NAMES } from "./marks";
 import { repairKind } from "./repairs";
 
 export const SHORT_SCHEMA = "alta.chart/0.2";
-/** The extensions this engine applies; any other is left out, or refuses the chart when `requires` names it. */
+/** The extensions this engine applies; any other is an app's to read (core/charts/extensions.ts), or refuses the chart when `requires` names it. */
 export const ENGINE_EXTENSION = "ai.altasystem.engine", OUTPUT_EXTENSION = "ai.altasystem.output", STORE_EXTENSION = "ai.altasystem.store";
-export const KNOWN_EXTENSIONS: readonly string[] = [ENGINE_EXTENSION, OUTPUT_EXTENSION, STORE_EXTENSION, "ai.altasystem.app"];
+export const KNOWN_EXTENSIONS: readonly string[] = [ENGINE_EXTENSION, OUTPUT_EXTENSION, STORE_EXTENSION];
 
 /** What is read of a chart folder: a text file by its path (undefined when it is not there), the folders of `plugins/` that hold a plugin.json, whether a file is there. */
 export interface ShortFolder { text: (path: string) => string | undefined; has: (path: string) => boolean; plugins: string[] }
@@ -130,20 +131,22 @@ export function shortProblems(c: Json, folder?: ShortFolder): ShortProblem[] {
     if (own !== undefined && (k === own || q.when !== undefined)) say(at, `${k}: the question it depends on is always asked, and is another one`);
     if (!list(is).length || list(is).some(v => !allowed(q, v))) say(at, `${JSON.stringify(is)} is not an answer of ${k}`);
   };
+  const soon = (k: string): object => (((c.extensions as Json | undefined)?.[ENGINE_EXTENSION] as Json | undefined)?.values as Record<string, Json> | undefined)?.[k]?.soon ?? {};
   table(c.questions, "questions", "question", (k, q, at) => {
     text(q.ask, `${at}.ask`, true); text(q.hint, `${at}.hint`); bool(q.optional, `${at}.optional`); when(q.when, `${at}.when`, k);
     if (!TYPES.includes(String(q.type))) say(`${at}.type`, `one of ${TYPES.join(", ")}`);
-    if (q.type === "choice" ? !isObj(q.choices) || Object.keys(q.choices).length < 2 : q.choices !== undefined) say(`${at}.choices`, `with "type": "choice" only: { "<id>": "its words", … }, two or more`);
+    if (q.type === "choice" ? !isObj(q.choices) || Object.keys(q.choices).length + Object.keys(soon(k)).length < 2 : q.choices !== undefined) say(`${at}.choices`, `with "type": "choice" only: { "<id>": "its words", … }, two or more`);
     else if (isObj(q.choices)) for (const [i, t] of Object.entries(q.choices)) {
       const here = `${at}.choices.${i}`, said = choiceOf(t as Said);
       id(i, here); text(said.label, here, true); text(said.hint, `${here}.hint`); keys(said as unknown as Json, "choice", here);
     }
     if (q.default !== undefined && TYPES.includes(String(q.type)) && !allowed(q as unknown as Question, q.default)) say(`${at}.default`, `not an answer of type ${String(q.type)}`);
   });
+  const beyond = isObj(c.extensions) && isObj(c.extensions[ENGINE_EXTENSION]), MORE: readonly string[] = beyond ? [...MARKS, ...RENDER_NAMES] : MARKS;
   const marks = (s: string, at: string) => {
     for (const [, m] of s.matchAll(MARK)) {
       const a = /^answers\.(.+)$/.exec(m)?.[1];
-      if (a !== undefined ? !asked(a) : !MARKS.includes(m)) say(at, a !== undefined ? `{{${m}}}: ${a} is not a question of this chart` : `{{${m}}} is not a mark: {{answers.<question>}}, ${MARKS.map(x => `{{${x}}}`).join(", ")}`);
+      if (a !== undefined ? !asked(a) : !MORE.includes(m)) say(at, a !== undefined ? `{{${m}}}: ${a} is not a question of this chart` : `{{${m}}} is not a mark: {{answers.<question>}}, ${MARKS.map(x => `{{${x}}}`).join(", ")}`);
     }
   };
 
@@ -160,7 +163,7 @@ export function shortProblems(c: Json, folder?: ShortFolder): ShortProblem[] {
   const plugins = folder?.plugins ?? (isObj(c.plugins) ? Object.keys(c.plugins) : []);
   table(c.plugins, "plugins", "plugin", (k, p, at) => { if (folder && !plugins.includes(k)) say(at, `there is no plugin in plugins/${k}/ (a folder with a plugin.json)`); when(p.when, `${at}.when`); });
 
-  if (c.agent !== undefined && c.agents !== undefined) say("agents", "agent for one, agents for two or more, not both");
+  if (c.agent !== undefined && c.agents !== undefined) say("agents", "agent, or agents when they have names of their own, not both");
   const own: string[] = [], given = new Set<string>();
   const one = (k: string, a: Json, at: string) => {
     own.push(k);
@@ -182,13 +185,12 @@ export function shortProblems(c: Json, folder?: ShortFolder): ShortProblem[] {
   };
   if (c.agent !== undefined && object(c.agent, "agent", `{ "instructions": "AGENTS.md" }`)) { keys(c.agent, "agent", "agent"); one(String(c.name), c.agent, "agent"); }
   table(c.agents, "agents", "agent", (k, a, at) => { if (k === "main") say(at, "main is the main agent of the machine: choose another id"); one(k, a, at); });
-  if (isObj(c.agents) && Object.keys(c.agents).length < 2) say("agents", "two agents or more; for one, write agent");
-  if (own.length) for (const p of plugins) if (!given.has(p)) say(`plugins.${p}`, `no agent uses it: add ${p} to the plugins of one`);
+  if (own.length && !beyond) for (const p of plugins) if (!given.has(p)) say(`plugins.${p}`, `no agent uses it: add ${p} to the plugins of one`);
 
   const autos = isObj(c.automations) ? c.automations : {};
   table(c.automations, "automations", "automation", (_, a, at) => {
     text(a.title, `${at}.title`); when(a.when, `${at}.when`);
-    const who = a.agent ?? (c.agents ? undefined : own[0] ?? "main");
+    const who = a.agent ?? (own.length > 1 ? undefined : own[0] ?? "main");
     if (who === undefined || (who !== "main" && !own.includes(String(who)))) say(`${at}.agent`, `one of ${[...own, "main"].join(", ")}`);
     const s = a.schedule, form = isObj(s) ? Object.keys(s).filter(x => x !== "timezone") : [];
     if (!isObj(s) || form.length !== 1 || !["daily", "every", "cron"].includes(form[0]) || ("timezone" in s && form[0] !== "cron")) say(`${at}.schedule`, `{ "daily": "09:00" }, { "every": "6h" } or { "cron": "0 8 * * 1-5" }`);
@@ -239,54 +241,58 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   const steps = list(own.parts as Json[] | undefined), first = steps.filter(p => !p.last).map(p => String(p.id));
   const parts: Json[] = [], ready: Json[] = [], alive: Json[] = [], repairs: Json[] = [];
 
+  const moreAgents = (own.agents ?? {}) as Record<string, Json>, moreAutomations = (own.automations ?? {}) as Record<string, Json>;
   const agents = Object.entries(written).map(([id, a]) => {
+    const { files, tools: otherTools, exec, when, ...more } = moreAgents[id] ?? {};
     const model = a.model ?? "model", channel = a.channel === false ? undefined : a.channel ?? (needs.channel ? "channel" : undefined);
     needs[model] ??= {};
-    const deny = a.deny ?? [], tools = [...new Set(["fs.read", ...(channel ? ["channel.send"] : []), ...(a.tools ?? [])])].filter(t => !deny.includes(t));
+    const deny = a.deny ?? [], tools = [...new Set(["fs.read", ...(channel ? ["channel.send"] : []), ...(a.tools ?? []), ...list(otherTools as string[] | undefined)])].filter(t => !deny.includes(t));
     const via = channel && `need:${needId(channel)}`, uses = a.plugins ?? plugins;
-    parts.push({ id: agentStep(id), do: "agent.create", args: { agent: id }, requires: [...first, `need:${needId(model)}`, ...(channel && !needs[channel].optional ? [via] : [])], undo: "archive", proof: [{ type: "agent", id }] });
-    ready.push({ type: "agent", id });
+    parts.push({ id: agentStep(id), do: "agent.create", args: { agent: id }, requires: [...first, `need:${needId(model)}`, ...(channel && !needs[channel].optional ? [via] : [])], undo: "archive", ...(when ? { when } : {}), proof: [{ type: "agent", id }] });
+    if (!when) ready.push({ type: "agent", id });
     return {
       id, name: a.displayName ? both(a.displayName) : c.agent ? title : both(id), summary: a.description ? both(a.description) : about,
-      files: [{ as: "AGENTS.md", from: list(a.instructions) }], model: `need:${needId(model)}`, ...(via ? { channel: via } : {}), ...(uses.length ? { plugins: uses } : {}),
+      files: [{ as: "AGENTS.md", from: list(a.instructions) }, ...list(files as string[] | undefined)], model: `need:${needId(model)}`, ...(via ? { channel: via } : {}), ...(uses.length ? { plugins: uses } : {}),
       // What the list leaves out is refused by name too: a runtime that reads one of the two lists is as strict.
-      permissions: { tools: { allow: tools, deny: [...new Set([...TOOLS.filter(t => !tools.includes(t)), ...deny])] }, ...(via ? { channels: [via] } : {}) },
-      ...(own.agents as Record<string, Json> | undefined)?.[id],
+      permissions: { tools: { allow: tools, deny: [...new Set([...TOOLS.filter(t => !tools.includes(t)), ...deny])] }, ...(exec ? { exec } : {}), ...(via ? { channels: [via] } : {}) },
+      ...(when ? { when } : {}), ...more,
     };
   });
 
   const autos = Object.entries((c.automations ?? {}) as unknown as Record<string, Automation>), checks = Object.entries((c.checks ?? {}) as unknown as Record<string, Check>);
-  const keyOf = (k: string) => (k === name || k.startsWith(`${name}-`) ? k : `${name}-${k}`), again = (k: string) => cut(`again-${k}`);
+  const keyOf = (k: string) => typeof moreAutomations[k]?.key === "string" ? moreAutomations[k].key as string : (k === name || k.startsWith(`${name}-`) ? k : `${name}-${k}`), again = (k: string) => cut(`again-${k}`);
   const automations = autos.map(([k, a]) => {
     const key = keyOf(k), agent = a.agent ?? Object.keys(written)[0] ?? "main", s = a.schedule;
     parts.push({ id: automationStep(k), do: "automation.enable", args: { key }, requires: agent === "main" ? first : [agentStep(agent)], undo: "auto", ...cond(a.when), proof: [{ type: "automation", key, enabled: true }] });
     if (!checks.some(([, x]) => x.automation === k)) alive.push({ id: cut(`ran-${k}`), title: both(a.title ?? { en: `${k} runs on time`, fr: `${k} tourne à l'heure` }), check: { type: "automation", key, ranWithinHours: lateAfter(s) }, every: "1h", ...cond(a.when), part: automationStep(k), repair: [again(k)] });
-    return { key, title: both(a.title ?? k), agent, schedule: s.cron ? { cron: s.cron, tz: s.timezone ?? "owner" } : s, message: typeof a.prompt === "string" ? { text: a.prompt } : a.prompt.file, spends: "model", ...cond(a.when), ...(own.automations as Record<string, Json> | undefined)?.[k] };
+    return { key, title: both(a.title ?? k), agent, schedule: s.cron ? { cron: s.cron, tz: s.timezone ?? "owner" } : s, message: typeof a.prompt === "string" ? { text: a.prompt } : a.prompt.file, spends: "model", ...cond(a.when), ...moreAutomations[k] };
   });
+  // One the core has no word for (started by a program, not by the clock) is whole in the extension, its step too.
+  automations.push(...Object.entries(moreAutomations).filter(([k]) => !autos.some(([a]) => a === k)).map(([k, a]) => ({ key: k, ...a }) as typeof automations[number]));
   for (const [k, x] of checks) {
     const check = x.automation ? { type: "automation", key: keyOf(x.automation), ranWithinHours: lateAfter(autos.find(([a]) => a === x.automation)![1].schedule, x.late) } : x.file ? { type: "file", path: x.file } : { type: "service", url: x.url };
     const run = x.run ?? x.automation;
     alive.push({ id: k, title: both(x.title), check, every: "1h", ...cond(x.when), ...(run ? { part: automationStep(run), repair: [again(run)] } : {}) });
   }
   for (const [k] of autos) if (alive.some(x => (x.repair as string[] | undefined)?.includes(again(k)))) repairs.push({ id: again(k), kind: "automation.rerun", args: { key: keyOf(k) } });
-  if (!agents.length) ready.push(...automations.filter(a => !a.when).map(a => ({ type: "automation", key: a.key, enabled: true })));
+  if (!agents.length) ready.push(...automations.slice(0, autos.length).filter(a => !a.when).map(a => ({ type: "automation", key: a.key, enabled: true })));
 
   const needsOut = Object.fromEntries(Object.entries(needs).map(([id, n]) => [needId(id), { ...(id === "model" || id === "channel" ? {} : { kind: kindOf(id) === "model" ? "mind" : "channel" }), ...(n.why ? { why: both(n.why) } : {}), ...(n.features ? { features: n.features } : {}), ...(n.strength ? { tier: n.strength } : {}), ...(n.optional ? { optional: true } : {}) }]));
   for (const [id, n] of Object.entries(needs)) if (kindOf(id) === "channel" && !n.optional) ready.push({ type: "need", id });
 
   const rules = (own.values ?? {}) as Record<string, Json>;
   const values = Object.fromEntries(Object.entries((c.questions ?? {}) as unknown as Record<string, Question>).map(([k, q]) => {
-    const { soon, ...more } = rules[k] ?? {};
+    const { soon, choices: moreOf, ...more } = rules[k] ?? {};
     const choices = q.choices && [
-      ...Object.entries(q.choices).map(([id, x]) => { const { label, hint } = choiceOf(x); return { id, label: both(label), ...(hint ? { hint: both(hint) } : {}), ...(q.default === id ? { recommended: true } : {}) }; }),
+      ...Object.entries(q.choices).map(([id, x]) => { const { label, hint } = choiceOf(x); return { id, label: both(label), ...(hint ? { hint: both(hint) } : {}), ...(q.default === id ? { recommended: true } : {}), ...(moreOf as Record<string, Json> | undefined)?.[id] }; }),
       ...Object.entries((soon ?? {}) as Record<string, Said>).map(([id, label]) => ({ id, label: both(label), soon: true })),
     ];
     return [k, { kind: q.type, label: both(q.ask), ...(q.hint ? { hint: both(q.hint) } : {}), ...(choices ? { choices } : {}), ...(q.default !== undefined ? { default: q.default } : {}), ...(q.optional ? { required: false } : {}), ...cond(q.when), ...more }];
   }));
   const declared = (isObj(c.plugins) ? c.plugins : {}) as Record<string, Json>, words = (o: Json) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === "label" || k === "hint" ? both(v as Said) : v]));
-  const pluginsOut = Object.fromEntries(plugins.map(p => { const { when, asks, ...d } = declared[p] ?? {}; return [p, { ...d, ...(isObj(asks) ? { asks: Object.fromEntries(Object.entries(asks).map(([n, a]) => [n, isObj(a) ? words(a) : a])) } : {}), ...cond(when as Cond | undefined) }]; }));
+  const pluginsOut = Object.fromEntries(plugins.map(p => { const { when, asks, ...d } = declared[p] ?? {}; return [p, { ...d, ...(isObj(asks) ? { asks: Object.fromEntries(Object.entries(asks).map(([n, a]) => [n, isObj(a) ? words(a) : a])) } : {}), ...cond(when as Cond | undefined), ...(own.plugins as Record<string, Json> | undefined)?.[p] }]; }));
 
-  const { parts: _parts, proofs, repairs: moreRepairs, needs: moreNeeds, values: _values, agents: _agents, automations: _automations, ...rest } = own;
+  const { parts: _parts, proofs, repairs: moreRepairs, needs: moreNeeds, values: _values, agents: _agents, automations: _automations, plugins: _plugins, ...rest } = own;
   const proven = (proofs ?? {}) as Record<string, Json[]>;
   const chart: Json = {
     schema: "alta.chart/0.1", id: name, version: c.version, kind: agents.length > 1 ? "team" : agents.length ? "agent" : "module", title, summary: about,
@@ -294,17 +300,19 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
     ...(c.homepage ? { homepage: c.homepage } : {}), ...(c.keywords ? { keywords: c.keywords } : {}), ...(folder?.has("assets/icon.png") ? { icon: "assets/icon.png" } : {}),
     support: { platforms: list((c.platforms as string[] | undefined) ?? ["macos", "linux"]).map(os => ({ os })), hosted: "ok" },
     ...shop, ...made, ...rest,
-    ...(isObj(ext["ai.altasystem.app"]) ? { extensions: { "alta.os": ext["ai.altasystem.app"] } } : {}),
   };
   const put = (k: string, v: object | undefined) => { if (v && Object.keys(v).length) chart[k] = v; };
-  put("needs", { ...needsOut, ...(moreNeeds as Json | undefined) }); put("values", values); put("plugins", pluginsOut); put("agents", agents); put("automations", automations);
+  put("extensions", Object.fromEntries(Object.entries(ext).filter(([k]) => !KNOWN_EXTENSIONS.includes(k))));
+  for (const [id, n] of Object.entries((moreNeeds ?? {}) as Record<string, Json>)) needsOut[needId(id)] = { ...needsOut[needId(id)], ...n };
+  put("needs", needsOut); put("values", values); put("plugins", pluginsOut); put("agents", agents); put("automations", automations);
   chart.parts = [...steps.filter(p => !p.last), ...parts, ...steps.filter(p => p.last).map(({ last: _, ...p }) => p)];
   chart.proofs = { ...(proven.installed ? { installed: proven.installed } : {}), ready: [...ready, ...(proven.ready ?? [])], ...(alive.length || proven.alive ? { alive: [...alive, ...(proven.alive ?? [])] } : {}) };
+  if (chart.status) { delete chart.parts; delete chart.proofs; }
   put("repairs", [...repairs, ...list(moreRepairs as Json[] | undefined)]);
   // The rights its steps need of the server, and whether it goes online.
-  const uses = [...(chart.parts as Json[]).map(p => p.do), ...Object.values((chart.signins ?? {}) as Record<string, Json>).map(s => s.use), ...((chart.repairs ?? []) as Json[]).map(r => repairKind(r.kind)?.executor)];
+  const uses = [...((chart.parts ?? []) as Json[]).map(p => p.do), ...Object.values((chart.signins ?? {}) as Record<string, Json>).map(s => s.use), ...((chart.repairs ?? []) as Json[]).map(r => repairKind(r.kind)?.executor)];
   chart.capabilities = [...new Set(uses.map(u => EXECUTORS.find(e => e.id === u)?.cap).filter(Boolean))];
-  chart.locality ??= localityFloor(chart as Parameters<typeof localityFloor>[0]).level === "local" ? "local" : "local-first";
+  if (chart.kind !== "content" && chart.kind !== "bundle") chart.locality ??= localityFloor(chart as Parameters<typeof localityFloor>[0]).level;
   return chart;
 }
 

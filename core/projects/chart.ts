@@ -11,8 +11,6 @@ import { chartRequires } from "../spaces/spaces";
 export const PROJECT_EXECUTORS = ["project.kit", "automation.enable"] as const;
 /** Those only a project chart names. */
 export const PROJECT_ONLY_EXECUTORS = ["project.kit"] as const;
-/** The render marks of a project instance (alta-chart §9): its id, its title, its real path (given to executors only). */
-export const PROJECT_RENDER_NAMES = ["project", "project_title", "project_path"] as const;
 /** What a project chart never declares. */
 export const PROJECT_FORBIDDEN = ["agents", "mcp", "flows", "services", "hooks"] as const;
 /** The most minds a part `project.kit` names. */

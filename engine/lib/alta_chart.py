@@ -32,17 +32,122 @@ the runtimes are read by lib/alta_runtime.py.
 Value ids are written with dashes in a chart (`journal-folder`); the engine's params keep their underscore names
 (`journal_folder`): the two are the same name.
 """
+import glob
 import json
 import os
 import re
 
 CHART = "chart.json"
-SCHEMA = "alta.chart/0.1"
+SCHEMA = "alta.chart/0.2"
+TOOLS = ("fs.read", "fs.write", "fs.edit", "shell.run", "web.search", "web.fetch", "web.browse", "channel.send", "agent.send")
 RUNTIMES = "runtimes"
 
 
 class ChartError(ValueError):
-    """A chart.json that is not valid JSON or not alta.chart/0.1."""
+    """A chart.json that is not valid JSON or not alta.chart/0.2."""
+
+
+def _both(t):
+    if isinstance(t, str):
+        return {"en": t, "fr": t}
+    en = t.get("en") or next(iter(t.values()), "")
+    return {**t, "en": en, "fr": t.get("fr") or en}
+
+
+def _when(o):
+    w = o.get("when")
+    if not isinstance(w, dict) or not w:
+        return {}
+    k, v = next(iter(w.items()))
+    return {"when": {"value": k, "is": v if isinstance(v, list) else [v]}}
+
+
+def _agents(c, own):
+    name, needs = c["name"], c.get("needs") or {}
+    out = []
+    for aid, a in ({name: c["agent"]} if c.get("agent") else c.get("agents") or {}).items():
+        more = dict((own.get("agents") or {}).get(aid) or {})
+        named = lambda n: "need:" + ("mind" + n[5:] if n.split("-")[0] == "model" else n)
+        channel = None if a.get("channel") is False else a.get("channel") or ("channel" if "channel" in needs else None)
+        deny, said = a.get("deny") or [], a.get("instructions")
+        allow = ["fs.read"] + (["channel.send"] if channel else []) + (a.get("tools") or []) + (more.pop("tools", None) or [])
+        allow = [t for t in dict.fromkeys(allow) if t not in deny]
+        row = {"id": aid, "name": _both(a["displayName"]) if a.get("displayName") else _both(c.get("displayName") or name) if c.get("agent") else _both(aid),
+               "summary": _both(a.get("description") or c.get("description") or ""),
+               "files": [{"as": "AGENTS.md", "from": [said] if isinstance(said, str) else said or []}] + (more.pop("files", None) or []),
+               "model": named(a.get("model") or "model"),
+               "permissions": {"tools": {"allow": allow, "deny": list(dict.fromkeys([t for t in TOOLS if t not in allow] + deny))}}}
+        if "exec" in more:
+            row["permissions"]["exec"] = more.pop("exec")
+        if channel:
+            row["channel"] = named(channel)
+            row["permissions"]["channels"] = [named(channel)]
+        out.append({**row, **more})
+    return out
+
+
+def _automations(c, own, first):
+    name, more, out = c["name"], own.get("automations") or {}, []
+    for k, a in (c.get("automations") or {}).items():
+        s, p = a["schedule"], a["prompt"]
+        out.append({"key": k if k == name or k.startswith(name + "-") else name + "-" + k, "title": _both(a.get("title") or k),
+                    "agent": a.get("agent") or first or "main",
+                    "schedule": {"cron": s["cron"], "tz": s.get("timezone") or "owner"} if "cron" in s else s,
+                    "message": {"text": p} if isinstance(p, str) else p["file"], "spends": "model", **_when(a), **(more.get(k) or {})})
+    return out + [{"key": k, **a} for k, a in more.items() if k not in (c.get("automations") or {})]
+
+
+def _values(c, own):
+    out = {}
+    for k, q in (c.get("questions") or {}).items():
+        more = dict((own.get("values") or {}).get(k) or {})
+        soon, extra = more.pop("soon", None) or {}, more.pop("choices", None) or {}
+        v = {"kind": q["type"], "label": _both(q["ask"])}
+        if q.get("hint"):
+            v["hint"] = _both(q["hint"])
+        if q.get("choices"):
+            rows = []
+            for i, x in q["choices"].items():
+                full = isinstance(x, dict) and "label" in x
+                rows.append({"id": i, "label": _both(x["label"] if full else x), **({"hint": _both(x["hint"])} if full and x.get("hint") else {}),
+                             **({"recommended": True} if q.get("default") == i else {}), **(extra.get(i) or {})})
+            v["choices"] = rows + [{"id": i, "label": _both(x), "soon": True} for i, x in soon.items()]
+        if "default" in q:
+            v["default"] = q["default"]
+        if q.get("optional"):
+            v["required"] = False
+        out[k] = {**v, **_when(q), **more}
+    return out
+
+
+def expand(c, folder=None):
+    """What the engine's scripts read of a chart, from what its author wrote (alta.chart/0.2): core/charts/short.ts is the whole
+    of it, for the server; tests/chart-python.test.ts checks that both say the same of every chart of the repository."""
+    ext = c.get("extensions") or {}
+    own = ext.get("ai.altasystem.engine") or {}
+    agents = _agents(c, own)
+    needs = {}
+    for k, n in (c.get("needs") or {}).items():
+        n = {"tier" if x == "strength" else x: _both(y) if x == "why" else y for x, y in n.items()}
+        needs["mind" + k[5:] if k.split("-")[0] == "model" else k] = {**({} if k in ("model", "channel") else {"kind": "mind" if k.split("-")[0] == "model" else "channel"}), **n}
+    for k, n in (own.get("needs") or {}).items():
+        k = "mind" + k[5:] if k.split("-")[0] == "model" else k
+        needs[k] = {**(needs.get(k) or {}), **n}
+    for a in agents:
+        needs.setdefault(a["model"][5:], {})
+    named = c.get("plugins") or {}
+    plugins = {p: {**{k: v for k, v in (named.get(p) or {}).items() if k != "when"}, **_when(named.get(p) or {}), **((own.get("plugins") or {}).get(p) or {})}
+               for p in sorted(os.path.basename(os.path.dirname(f)) for f in glob.glob(os.path.join(folder, "plugins", "*", "plugin.json")))} if folder else named
+    out = {"id": c["name"], "version": c.get("version"), "kind": "team" if len(agents) > 1 else "agent" if agents else "module",
+           "title": _both(c.get("displayName") or c["name"]), "summary": _both(c.get("description") or ""), "author": (c.get("author") or {}).get("name") or "unknown",
+           "origin": "community", "support": {"platforms": [{"os": o} for o in c.get("platforms") or ["macos", "linux"]], "hosted": "ok"}}
+    out.update(ext.get("ai.altasystem.store") or {})
+    out.update(ext.get("ai.altasystem.output") or {})
+    out.update({k: v for k, v in own.items() if k not in ("proofs", "repairs", "parts")})
+    if c.get("repository"):
+        out["repository"] = c["repository"]
+    out.update({"agents": agents, "automations": _automations(c, own, agents[0]["id"] if agents else None), "values": _values(c, own), "needs": needs, "plugins": plugins})
+    return {k: v for k, v in out.items() if v not in ({}, [])}
 
 
 def load(folder):
@@ -54,9 +159,12 @@ def load(folder):
             c = json.load(f)
     except (OSError, ValueError) as e:
         raise ChartError(f"{p}: {e}")
-    if not isinstance(c, dict) or c.get("schema") != SCHEMA or not isinstance(c.get("id"), str):
+    if not isinstance(c, dict) or c.get("schema") != SCHEMA or not isinstance(c.get("name"), str):
         raise ChartError(f"{p}: not an {SCHEMA} chart")
-    return c
+    try:
+        return expand(c, folder)
+    except (AttributeError, KeyError, TypeError, ValueError) as e:
+        raise ChartError(f"{p}: not a chart alta lint accepts ({type(e).__name__}: {e})")
 
 
 def charts(modules_dir):
@@ -392,7 +500,7 @@ def agent(agents_dir, aid):
         if k in eng:
             d[k] = eng.pop(k)
     d["watch"] = a.get("watch") or {}
-    d["link"] = {"files": list(a.get("files") or [])}
+    d["link"] = {"files": [os.path.basename(f["from"][0]) if isinstance(f, dict) else f for f in a.get("files") or []]}
     d["instance"] = {"paths": list(a.get("instance") or [])}
     hooks = eng.pop("hooks", None)
     d.update(eng)
