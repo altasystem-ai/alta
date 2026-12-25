@@ -12,12 +12,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AltaError, TURNED_OFF, channelProviders, spaceIdFrom, spacesView, statusWord, TALK_FOR,
-  type Decisions, type SpaceRemovePlan, type SpaceRow, type SpacesSource, type SystemDocument, type Talk, type TalkFor,
+  type Decisions, type SpaceRemovePlan, type SpaceRow, type SpacesSource, type Talk, type TalkFor,
 } from "@altasystem/ui-core";
 import { spacesHash, type SpacesRoute } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
+import type { SystemDoc } from "../system/source";
 import type { Session } from "../journey/session";
-import { titled } from "../system/source";
 import { t } from "./strings";
 import { SpacePage } from "./SpacePage";
 import { InstancePage } from "./InstancePage";

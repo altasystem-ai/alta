@@ -2,7 +2,7 @@
 // document names them), one field, the project it starts in, four suggestions. Sending calls POST /api/sessions and
 // opens the session it made. The same field, compact, is at the top of Home (SessionStart with `compact`: the agent is
 // picked in the field's own row).
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AltaError, SESSION_TEXT_MAX, agentKey, type SessionAgent, type SessionsSource } from "@altasystem/ui-core";
 import { sessionsHash, spacesHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
