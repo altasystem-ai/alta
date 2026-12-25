@@ -251,6 +251,9 @@ def test_ipad(tmp, pdf, venv_ok):
     t("ipad pull: evicted, not downloaded in time -> NOTSYNCED", rc == 0 and o == "NOTSYNCED", o)
     t("ipad pull: brctl download asked for the evicted file",
       os.path.exists(os.path.join(tmp, "fakebin/brctl.log")) and "download" in open(os.path.join(tmp, "fakebin/brctl.log")).read())
+    write_exec(os.path.join(tmp, "stuck/brctl"), "#!/bin/sh\nexec sleep 20\n")
+    rc, o, e = run([IPAD, "pull", "Alta", "Evicted", out], dict(env, ALTA_IPAD_BRCTL=os.path.join(tmp, "stuck/brctl")))
+    t("ipad pull: brctl that never answers -> NOTSYNCED, exit 0", rc == 0 and o == "NOTSYNCED" and "Traceback" not in e, f"{rc} {o!r}")
     rc, o, e = run([IPAD, "pull", "Alta", "Brief", out], env)
     t("ipad pull: identical bytes -> NONE", rc == 0 and o == "NONE", o)
     rc, o, e = run([IPAD, "pull", "Alta", "Brief"], env)

@@ -7,7 +7,8 @@
 
 apply skips a doc whose ModifiedClient is younger than --quiet-min minutes (the owner may be on it) and retries
 next night. Each write goes through rm-append-lines.py --apply (backup, change check right before upload,
-byte-for-byte verification). An item that could not be written is tried again the next nights, 3 times in all; one
+byte-for-byte verification). An item that could not be written is tried again the next nights, 3 times in all (a
+night it is deferred is not one of them); one
 whose upload went out but could not be verified is never written twice: it is FAILED at once, to be looked at.
 Written doc IDs go to ~/.local/share/rm-watch/agent-writes.json so the watcher
 ignores the agent's own change. With --report-dir DIR (or $RM_REPORT_DIR), apply also appends its results to
@@ -78,16 +79,16 @@ else:
     if not pend: print("EMPTY"); sys.exit(0)
     out = []; written = set()   # docs this run already wrote: their fresh ModifiedClient is our own edit, not the owner's
     for it in pend:
-        it["tries"] += 1; st = stat(it["doc"])
+        st = stat(it["doc"])
         if not st:   # not in the cloud, or the cloud not reached: rmapi does not tell them apart
-            msg = f'FAILED {it["doc"]}: document not found'
+            it["tries"] += 1; msg = f'FAILED {it["doc"]}: document not found'
             if it["tries"] >= 3: it["status"] = "failed"
         else:
             mod = datetime.datetime.fromisoformat(st["ModifiedClient"].replace("Z", "+00:00"))
             age = (datetime.datetime.now(datetime.timezone.utc) - mod).total_seconds() / 60
             if age < a.quiet_min and it["doc"] not in written: msg = f'DEFERRED {it["doc"]}: edited {age:.0f} min ago'
             else:
-                ok, unsure, said = append(it)
+                it["tries"] += 1; ok, unsure, said = append(it)
                 if ok or unsure:
                     aw = json.load(open(AW)) if os.path.exists(AW) else {}
                     aw[st["ID"]] = time.time(); os.makedirs(os.path.dirname(AW), exist_ok=True); write(AW, aw)

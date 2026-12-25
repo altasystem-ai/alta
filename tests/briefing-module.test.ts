@@ -34,7 +34,7 @@ describe("one brief from its text to the owner (brief.py)", () => {
     writeFileSync(join(h, "choices.json"), JSON.stringify({ timezone: "UTC", ...choices }));
     program(join(bin, "alta-hook"), `#!/usr/bin/env python3\nimport json,sys\na=sys.argv[1:]\nif a[0]=="param": print(json.load(open("${h}/choices.json")).get(a[2],""))\nelif a[:3]==["run","briefing","title"]: print("Brief of "+a[4])\n`);
     program(join(bin, "rmapi"), `#!/bin/sh\necho "rmapi $*" >> "${said}"\n[ "$1" = ls ] && cat "${h}/tablet" 2>/dev/null\nexit 0\n`);
-    program(join(bin, "openclaw"), `#!/usr/bin/env python3\nimport json,os,sys\na=sys.argv[1:]\nif a[:2]==["channels","status"]: print(json.dumps({"channels":{"whatsapp":{"self":{"e164":"+33600000000"}}}})); sys.exit()\nopen("${said}","a").write("openclaw "+json.dumps(a)+"\\n")\nassert os.path.getsize(a[a.index("--media")+1])\nsys.exit(1 if os.path.exists("${h}/refuse") else 0)\n`);
+    program(join(bin, "openclaw"), `#!/usr/bin/env python3\nimport json,os,sys\na=sys.argv[1:]\nif a[:2]==["channels","status"]: print(json.dumps({"channels":{"whatsapp":{"self":{"e164":"+33600000000"}}}})); sys.exit()\nopen("${said}","a").write("openclaw "+json.dumps(a)+"\\n")\nassert os.path.getsize(a[a.index("--media")+1])\nsys.exit(int(open("${h}/refuse").read() or 1) if os.path.exists("${h}/refuse") else 0)\n`);
     // The browser prints one page; the shell program gathers the inputs.
     const browser = program(join(bin, "browser"), `#!/usr/bin/env python3\nimport sys\nopen(next(a[15:] for a in sys.argv if a.startswith("--print-to-pdf=")),"w").write("/Type /Page\\n")\n`);
     mkdirSync(join(h, ".local/state/alta/charts/briefing"), { recursive: true });
@@ -111,6 +111,14 @@ describe("one brief from its text to the owner (brief.py)", () => {
     expect(m.calls().filter(x => x.startsWith("rmapi put "))).toHaveLength(1);
     expect(m.notes().split("\n").filter(x => x.includes(ENTRY))).toHaveLength(1);
     expect(m.notes()).toContain("audio brief: sent on telegram");
+  });
+
+  it("an audio brief the channel did not confirm in time is never sent a second time, and it is said", () => {
+    const m = home({ audio: "local", audio_channel: "telegram" });
+    m.write(BRIEF);
+    writeFileSync(join(m.h, "refuse"), "124"); // the exit code brief.py gives to a command that is too long
+    for (let i = 0; i < 2; i++) expect(m.run("finish").stdout).toContain("AUDIO FAIL telegram did not confirm it in time: it may have left, so it is not sent again");
+    expect(m.sent()).toHaveLength(1);
   });
 
   it("a channel that is not connected is said, and a brief already on the tablet is left alone", () => {
