@@ -11,7 +11,7 @@ import type { Ed25519Verify } from "../../../core/charts/attest";
 import { sha256 } from "../../../packages/sdk/src/index";
 
 // SPKI DER of an Ed25519 public key: this 12-byte header, then the 32 raw bytes.
-const SPKI_ED25519 = [0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00];
+export const SPKI_ED25519 = [0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00];
 /** The SPKI DER of a raw 32-byte Ed25519 public key. */
 export const spkiOf = (pub: Uint8Array): Uint8Array => Uint8Array.from([...SPKI_ED25519, ...pub]);
 

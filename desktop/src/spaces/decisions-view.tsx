@@ -128,8 +128,11 @@ function BlockHere(p: Loaded & { inSpace: string; block: string }) {
 const titleOf = (p: Pick<DecisionsViewProps, "titles" | "lang">, space?: string) =>
   space ? p.titles.find(s => s.id === space)?.title ?? space : t(p.lang, "machine");
 
+/** "2h" as it is read: "2 h", "30 min". */
+const gapWords = (gap: string) => gap.replace(/^(\d+)m$/, "$1 min").replace(/^(\d+)h$/, "$1 h");
+
 function askWord(lang: Lang, d: Pick<Decision, "ask" | "count">) {
-  return d.ask === "pick" && d.count ? t(lang, "ask.pickAmong", { n: d.count }) : t(lang, `ask.${d.ask}` as const);
+  return d.ask === "pick" && d.count && d.count > 1 ? t(lang, "ask.pickAmong", { n: d.count }) : t(lang, `ask.${d.ask}` as const);
 }
 
 function Queue(p: Loaded) {
@@ -428,7 +431,7 @@ function PickForm(p: Loaded & { run: string; stepKey: string; onAnswered(s: RunS
   const full = picked.length >= view.max;
   return (
     <form className="spaces-form decisions-answer" onSubmit={submit} data-part="pick-form" noValidate>
-      <p className="spaces-panel-lead">{view.min === 0 && view.verdict ? t(lang, "pick.leadNone", { max: view.max }) : t(lang, "pick.lead", { min: view.min, max: view.max })}</p>
+      <p className="spaces-panel-lead">{view.min === 0 && view.verdict ? t(lang, "pick.leadNone", { max: view.max }) : view.min === 0 ? t(lang, "pick.leadMost", { max: view.max }) : t(lang, "pick.lead", { min: view.min, max: view.max })}</p>
       <ul className="decisions-items">
         {view.items.map(it => (
           <li key={it.id} data-item={it.id} data-kept={kept.has(it.id) || undefined}>
@@ -595,7 +598,7 @@ function Budget(p: Loaded & { notify: Notify }) {
     const r = await send(() => p.decisions.notify({ perDay: Number(perDay), quiet, gap }));
     if (r) { setSaved(true); setOpen(false); p.reload(); }
   };
-  let line: ReactNode = n.perDay === 0 ? t(lang, "notify.none") : t(lang, "notify.line", { perDay: n.perDay, from, to, gap: n.gap, used: n.used });
+  let line: ReactNode = n.perDay === 0 ? t(lang, "notify.none") : t(lang, "notify.line", { perDay: n.perDay, from, to, gap: gapWords(n.gap), used: n.used });
   if (n.next) line = <>{line} {t(lang, "notify.next", { when: when(n.next, lang) })}</>;
   return (
     <section className="decisions-section" aria-labelledby="decisions-notify" data-part="notify">

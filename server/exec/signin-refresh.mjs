@@ -7,13 +7,11 @@
 //
 // Nothing to undo. Proof: the check `signin { tool }`.
 
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { bin } from "../lib/bins.mjs";
+import { core } from "../lib/core.mjs";
 import { runProgram } from "./proc.mjs";
 
-const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
-const S = await import(pathToFileURL(join(CORE, "runs", "signin.ts")).href);
+const S = await core("runs/signin.ts");
 const say = (en, fr) => ({ en, fr });
 
 export default {

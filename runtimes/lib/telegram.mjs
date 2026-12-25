@@ -2,10 +2,11 @@
 // one call. The token is only in the request's URL path (the API's only place for it), over HTTPS, and never in a log, a
 // result or an error: every error is scrubbed of it. ALTA_TELEGRAM_API (a fake Bot API) is read only under ALTA_SANDBOX=1.
 
+import { trimmed } from "../../server/lib/secrets.mjs";
+
 const API = "https://api.telegram.org";
 const base = () => (process.env.ALTA_SANDBOX === "1" && process.env.ALTA_TELEGRAM_API ? process.env.ALTA_TELEGRAM_API : API).replace(/\/+$/, "");
 
-const isSpace = b => b === 0x20 || b === 0x09 || b === 0x0a || b === 0x0d;
 const isDigit = b => b >= 0x30 && b <= 0x39;
 const isTail = b => isDigit(b) || (b >= 0x41 && b <= 0x5a) || (b >= 0x61 && b <= 0x7a) || b === 0x5f || b === 0x2d;
 /**
@@ -13,10 +14,7 @@ const isTail = b => isDigit(b) || (b >= 0x41 && b <= 0x5a) || (b >= 0x61 && b <=
  * the shape of a Telegram bot token (digits, ":", 30 to 64 of A-Z a-z 0-9 _ -). The value is never put in a message.
  */
 export function botToken(buf) {
-  let s = 0, e = buf.length;
-  while (s < e && isSpace(buf[s])) s++;
-  while (e > s && isSpace(buf[e - 1])) e--;
-  const t = buf.subarray(s, e);
+  const t = trimmed(buf);
   const colon = t.indexOf(0x3a);
   if (colon < 5 || colon > 12) return null;
   for (let i = 0; i < colon; i++) if (!isDigit(t[i])) return null;

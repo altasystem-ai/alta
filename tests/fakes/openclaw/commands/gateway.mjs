@@ -4,9 +4,10 @@
 // ($ALTA_USER_HOME/.fake-launchd.json); `gateway start` and `gateway restart` (runtime.bind, after the sign-in) load it
 // again (only when that file exists: a test without a fake launchd only sees the call). `gateway call web.login.start`
 // and `web.login.wait` play WhatsApp's QR login as the plugin answers it (../lib/whatsapp-login.mjs); the
-// methods of Alta's own plugin: ../lib/whatsapp-link.mjs. Any other `gateway`
+// methods of Alta's own plugin: ../lib/whatsapp-link.mjs. `gateway call sessions.create` makes the session a flow's step
+// works in, rooted in its `cwd` (refused, as by OpenClaw 2026.12.20, when that folder is not there). Any other `gateway`
 // command is refused: the game never installs the Gateway from here.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { broken } from "../lib/version.mjs";
 import { linkCall } from "../lib/whatsapp-link.mjs";
@@ -34,6 +35,11 @@ export default async ({ argv, env }) => {
     return { stdout: `${argv[0] === "start" ? "Started" : "Restarted"} LaunchAgent: gui/501/${LABEL}\n` };
   }
   if (argv[0] === "call" && argv[1]?.startsWith("alta-link.whatsapp.")) return linkCall({ argv, env });
+  if (argv[0] === "call" && argv[1] === "sessions.create") {
+    const { key, cwd } = JSON.parse(argv[argv.indexOf("--params") + 1]);
+    if (!existsSync(cwd)) return { code: 1, stdout: JSON.stringify({ ok: false, error: { message: `sessions.create cwd is unavailable: ENOENT: no such file or directory, realpath '${cwd}'` } }) + "\n" };
+    return { stdout: JSON.stringify({ ok: true, key, entry: { sessionRoot: cwd, spawnedCwd: cwd } }) + "\n" };
+  }
   if (argv[0] === "call") return webLogin({ argv, env });
   if (argv[0] !== "status") return { code: 2, stderr: "only `gateway status`, `stop`, `start` and `restart` are faked\n" };
   const up = env.FAKE_OPENCLAW_GATEWAY !== "down" && !broken("NOSTART");

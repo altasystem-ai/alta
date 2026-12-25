@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type MarkdownIt from "markdown-it";
-import type { DefaultTheme, HeadConfig, UserConfig } from "vitepress";
+import type { HeadConfig, UserConfig } from "vitepress";
 import { examplesPlugin } from "./markdown.ts";
 // @ts-ignore: plain ESM scripts of the docs
 import { ORIGIN, linkTarget, pathOf, spaceById } from "../scripts/sites.mjs";
@@ -65,23 +65,6 @@ export const notFoundHtml = (id: string): NonNullable<UserConfig["transformHtml"
     + `<li><a href="${esc(l.llms)}">llms.txt</a>${esc(w.llms)}</li></ul><p class="alta-notfound-home"><a href="${esc(l.home)}">${esc(w.home)}</a></p></div>`;
   if (!code.includes('<div id="app"></div>')) throw new Error("docs: 404.html has no empty #app to put the list of pages before");
   return code.replace('<div id="app"></div>', `${block}\n    <div id="app"></div>`);
-};
-
-export const searchFr = {
-  button: { buttonText: "Rechercher", buttonAriaLabel: "Rechercher" },
-  modal: {
-    displayDetails: "Afficher le détail", resetButtonTitle: "Effacer", backButtonTitle: "Fermer la recherche",
-    noResultsText: "Aucun résultat pour", footer: { selectText: "choisir", navigateText: "parcourir", closeText: "fermer" },
-  },
-};
-
-/** The words of the default theme, in French. */
-export const frThemeWords: DefaultTheme.Config = {
-  outline: { level: [2, 3], label: "Sur cette page" },
-  docFooter: { prev: "Page précédente", next: "Page suivante" },
-  darkModeSwitchLabel: "Apparence", lightModeSwitchTitle: "Passer en clair", darkModeSwitchTitle: "Passer en sombre",
-  sidebarMenuLabel: "Menu", returnToTopLabel: "Haut de page", langMenuLabel: "Langue", skipToContentLabel: "Aller au contenu",
-  notFound: { title: "Page introuvable", quote: "Cette page n'existe pas, ou plus.", linkLabel: "Accueil", linkText: "Retour à l'accueil" },
 };
 
 /** The UI components are Custom Elements (alta-*): Vue leaves them to the browser. */

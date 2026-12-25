@@ -21,7 +21,6 @@ import { engineRoot, engineRoots, insideApp } from "../lib/alta-os.mjs";
 
 const t = (en, fr) => ({ en, fr });
 export const PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"];
-export const REQUIRES = { machine: [], mind: ["machine"], tools: ["machine"], memory: ["machine", "mind", "tools"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"], upkeep: ["memory"] };
 /** Sub-step ids of each part, in their order (engine/STEPS.md §2): progress counts them as the engine reports them. */
 export const SUBSTEPS = {
   machine: ["H1", "H2", "H5", "H6", "R6", "S4", "S1", "S2"],

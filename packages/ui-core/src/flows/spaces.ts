@@ -19,7 +19,7 @@ import type { DocumentHeader, DocumentStatus } from "../../../../core/knowledge/
 import type { IndexedRow } from "../../../../core/knowledge/index";
 import type { BlockState, BlockReason, Proposed, Declined } from "../../../../core/knowledge/profile";
 import type { Space, Talk, TalkFor } from "../../../../core/spaces/spaces";
-import { TALK_FOR, TALK_ID, SPACE_TITLE_MAX, LEAD_ROLE, MAIN_AGENT, MACHINE_SCOPE } from "../../../../core/spaces/spaces";
+import { DEFAULT_SPACE_TITLE, TALK_FOR, TALK_ID, SPACE_TITLE_MAX, LEAD_ROLE, MAIN_AGENT, MACHINE_SCOPE } from "../../../../core/spaces/spaces";
 import { DEFAULT_SPACE, RESERVED_SPACE_IDS, isSpaceId } from "../../../../core/spaces/space-id";
 import { PROVIDERS } from "../../../../core/charts/needs";
 import { AltaError, callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
@@ -27,6 +27,16 @@ import type { Text } from "../model";
 
 export type { Decisions, Decision, Closed, Waiting, Thread, ThreadResultState, DocumentHeader, DocumentStatus, BlockState, BlockReason, Space, Talk, TalkFor, SystemSpace, SystemProject };
 export { TALK_FOR, TALK_ID, SPACE_TITLE_MAX, DEFAULT_SPACE, LEAD_ROLE, isSpaceId };
+
+/**
+ * The spaces of a document, titled for a page's language: `default` keeps the title the server gave it when it wrote
+ * the file until the owner renames it, and that title is a word of Alta's, said in the language of the page. A title the
+ * owner wrote is shown as written.
+ */
+export function titledSpaces<T extends { id: string; title: string }>(spaces: readonly T[], lang: "en" | "fr"): T[] {
+  const given: readonly string[] = Object.values(DEFAULT_SPACE_TITLE);
+  return spaces.map(s => (s.id === DEFAULT_SPACE && given.includes(s.title) ? { ...s, title: DEFAULT_SPACE_TITLE[lang] } : s));
+}
 
 // ---------------------------------------------------------------- the routes' answers
 

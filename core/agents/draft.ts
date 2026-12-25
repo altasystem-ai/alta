@@ -6,7 +6,6 @@
 import { safePath } from "../charts/chart";
 import { SKILL_FILE, skillFront } from "../skills/store";
 
-export const DRAFT_SCHEMA = "alta.agent-draft/0.1";
 export const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
 export type Day = (typeof DAYS)[number];
 /** What an agent may be allowed besides answering, remembering and reading its own files. Closed: a program is never one. */

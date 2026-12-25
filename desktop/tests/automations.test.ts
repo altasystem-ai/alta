@@ -7,12 +7,21 @@ import { addressWords } from "@alta/core/charts/chart";
 import { automationGroups, dayIn, shapeOf, weekCells, weekOf, whenOfShape, zoneInstant, type When } from "@altasystem/ui-core";
 import { automationsDemo } from "@altasystem/ui-core/testing";
 import { PAGES, automationsHash, automationsRouteOf, pageOf, spacesHash, spacesRouteOf } from "../src/chrome/pages";
-import { FRESH, fieldsOf, nameOf, whenOfFields } from "../src/automations/AutomationForm";
+import { FRESH, agentsFor, fieldsOf, nameOf, whenOfFields } from "../src/automations/AutomationForm";
 import { momentWords, t, tookWords, whenWords } from "../src/automations/strings";
 
 const PARIS = "Europe/Paris";
 // Monday 21 December 2026, 15:55 in Paris.
 const NOW = Date.parse("2026-12-21T14:55:00Z");
+
+describe("the agents a form offers", () => {
+  const ada = { chart: "team-lead", agent: "ada", title: "Ada" } as never, iris = { chart: "marketing", agent: "iris", title: "Iris" } as never;
+  it("the automation's own stays the one picked when the workspace no longer lists it", () => {
+    expect(agentsFor([ada, iris])).toEqual([ada, iris]);
+    expect(agentsFor([ada, iris], iris)).toEqual([ada, iris]);
+    expect(agentsFor([ada], iris)).toEqual([iris, ada]);
+  });
+});
 
 describe("the addresses", () => {
   it("#automations is the list; the week, a new one, one automation and its form have their own", () => {

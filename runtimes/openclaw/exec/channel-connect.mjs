@@ -34,7 +34,8 @@
 
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { openInTerminal } from "../../../server/exec/terminal.mjs";
+import { openInTerminal, terminalHere } from "../../../server/exec/terminal.mjs";
+import { trimmed } from "../../../server/lib/secrets.mjs";
 import { oc, ocJson, say, shown } from "../lib/oc.mjs";
 import { STATUS, linkedOf, whyNot } from "../lib/linked.mjs";
 import { botToken } from "../../lib/telegram.mjs";
@@ -99,7 +100,7 @@ async function configWrite(channel, { signal, more } = {}) {
     const held = back.ok && (w.ref ? back.json?.source === w.ref.source && back.json?.provider === w.ref.provider : JSON.stringify(back.json) === JSON.stringify(w.value));
     if (!held) return r;
   }
-  return { ...r, ok: true, readBack: true };
+  return { ...r, ok: true };
 }
 
 /** The commands of each way, in order. `page[channel]`: each token stored then referred to, then the settings. */
@@ -117,9 +118,6 @@ export const COMMANDS = {
 export const undoCommands = (channel, page) => (page
   ? [["config", "unset", `channels.${channel}`], ...(TOKENS[channel] ?? []).map(x => ["secrets", "store", "rm", x.store, "--yes"])]
   : [["channels", "remove", "--channel", channel, "--delete"]]);
-
-/** Can a Terminal window open here? A local Mac or Linux desktop with a terminal and a screen. */
-const terminalHere = env => env?.host?.mode !== "hosted" && ["terminal", "gui"].every(n => (env?.host?.has ?? []).includes(n));
 
 /** Alta's own copy of the token, for the later Telegram steps (the group found from the owner's hello, the topics):
  *  OpenClaw's store is write-only. The login keychain through `security -i` on standard input (never an argv); on a
@@ -145,17 +143,9 @@ function takeSecret(ctx, name = "token") {
   return Buffer.isBuffer(s) ? s : Buffer.from(String(s), "utf8");
 }
 
-const isSpace = b => b === 0x20 || b === 0x09 || b === 0x0a || b === 0x0d;
 const isDigit = b => b >= 0x30 && b <= 0x39;
 const isTail = b => isDigit(b) || (b >= 0x41 && b <= 0x5a) || (b >= 0x61 && b <= 0x7a) || b === 0x5f || b === 0x2d;
 
-/** The value without surrounding spaces, as a view of the same Buffer. */
-function trimmed(buf) {
-  let s = 0, e = buf.length;
-  while (s < e && isSpace(buf[s])) s++;
-  while (e > s && isSpace(buf[e - 1])) e--;
-  return buf.subarray(s, e);
-}
 const isWord = b => isDigit(b) || (b >= 0x41 && b <= 0x5a) || (b >= 0x61 && b <= 0x7a);
 /** A Slack token of the given prefix (`xoxb-`, `xapp-`): the prefix, then 20 to 250 of A-Z a-z 0-9 and -. Or null. */
 export function slackToken(buf, prefix) {

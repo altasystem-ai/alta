@@ -7,7 +7,7 @@ The package the module [`library`](../library/README.md) uses. Three commands:
   and splits the book into chapters (`books/<slug>/chapters/NN.txt` with an `INDEX.md`). A paid or lending-only book
   is reported (`NEEDS_PURCHASE`, `BORROW`), never bought.
 - `alta-library page <url> --slug <id>`: the words of a public web page, without its menus. A page behind a
-  subscription is said, never opened another way.
+  subscription is said, never opened another way; so is a part of a guide that could not be read. One `<id>` is one address.
 - `alta-library listen <url> --slug <id>`: the words of a public video or podcast episode. The sound is taken with
   yt-dlp (installed the first time, in a folder of its own), transcribed on this machine with the model of the chart
   `local-transcription`, then deleted; the transcript is kept in parts of ten minutes, like the chapters of a book. No
@@ -15,7 +15,7 @@ The package the module [`library`](../library/README.md) uses. Three commands:
 - `library-fetch`: the fetch layer itself, with its connectors. A new source of books is a connector:
   [docs/CONNECTORS.md](docs/CONNECTORS.md).
 
-Every output line starts with a marker (`CAND NEW SKIP CHOSEN NEEDS_PURCHASE BORROW INSTALL UPDATE LISTEN REASON OK WARN FAIL ALERT NEXT END`).
+Every output line starts with a marker (`CAND NEW SKIP CHOSEN NEEDS_PURCHASE BORROW INSTALL UPDATE LISTEN REASON OFFLINE OK WARN FAIL ALERT NEXT END`).
 
 ## Install and check
 

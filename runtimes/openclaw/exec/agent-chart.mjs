@@ -275,7 +275,9 @@ const MULTI = new Set(multiTools());
  *              of its own instance (`instanceAgents`) when its chart allows a multi tool (or gives no tools at all),
  *              else []: never an agent of another instance, so a send across spaces is refused; and for an agent of
  *              a space (`owner.space`) that may write on a channel, `message.crossContext` off, so it writes only in
- *              the conversation it is in
+ *              the conversation it is in; and `fs.workspaceOnly` for an agent whose chart gives tools without
+ *              `shell.run`: its file tools stay in its own folder, or in the folder its turn is given (`send`'s `dir`).
+ *              With `shell.run` it would hold nothing: its programs open any file of the account
  *   subagents  { allowAgents }: itself, and the other agents of its instance when it may start or spawn one
  * Written for every agent, so that OpenClaw's own default (any agent reaches any other) never applies to a chart's.
  */
@@ -288,9 +290,10 @@ export function agentConfig(a) {
   const multi = allowed ? [...allowed].some(t => MULTI.has(t)) : true;
   /** @type {{ allow?: string[], deny?: string[] }} */
   const lists = a.tools ? toolsOf(a.tools, a.alta) : {};
+  const inside = !!allowed && !may("shell.run");
   const quiet = typeof a.owner?.space === "string" && a.owner.space && may("channel.send");
   return {
-    tools: { ...lists, agentToAgent: { send: multi ? others : [] }, ...(quiet ? { message: { crossContext: { allowWithinProvider: false, allowAcrossProviders: false } } } : {}) },
+    tools: { ...lists, ...(inside ? { fs: { workspaceOnly: true } } : {}), agentToAgent: { send: multi ? others : [] }, ...(quiet ? { message: { crossContext: { allowWithinProvider: false, allowAcrossProviders: false } } } : {}) },
     subagents: { allowAgents: [self, ...(may("agent.spawn") || may("agent.start") ? others : [])] },
   };
 }

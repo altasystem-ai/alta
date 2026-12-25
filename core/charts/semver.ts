@@ -8,7 +8,6 @@
 export interface Version { major: number; minor: number; patch: number; pre: string[]; build?: string }
 
 const VERSION_RE = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
-export const VERSION_PATTERN = VERSION_RE.source;
 
 export function parseVersion(v: unknown): Version | null {
   const m = typeof v === "string" ? VERSION_RE.exec(v) : null;

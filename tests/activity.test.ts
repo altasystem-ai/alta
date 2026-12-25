@@ -53,7 +53,7 @@ describe("the cap", () => {
   const now = "2026-12-14T12:00:00Z";
   const three = [asked("writer", "2026-12-14T08:00:00Z"), asked("writer", "2026-12-14T09:00:00Z"), asked("editor", "2026-12-14T10:00:00Z")];
   it("holds back the message that would pass the agent's cap, or the space's", () => {
-    expect(capCheck(three, { space: "bakery", agent: "mm/writer", now, tz: "UTC", settings: { perAgent: 3 } })).toEqual({ ok: true, used: 2, spaceUsed: 3 });
+    expect(capCheck(three, { space: "bakery", agent: "mm/writer", now, tz: "UTC", settings: { perAgent: 3 } })).toEqual({ ok: true, used: 2 });
     expect(capCheck(three, { space: "bakery", agent: "mm/writer", now, tz: "UTC", settings: { perAgent: 2 } })).toEqual({ ok: false, over: "agent", cap: 2, used: 2 });
     // A message already journaled (a step's agent.asked) is left out of its own count.
     expect(capCheck(three, { space: "bakery", agent: "mm/writer", now, tz: "UTC", settings: { perAgent: 2 }, counted: true })).toMatchObject({ ok: true, used: 1 });
