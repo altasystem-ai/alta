@@ -21,7 +21,7 @@ export type Text = { en: string; fr: string };
 export type Locality = "local" | "local-first" | "cloud";
 export const LOCALITIES: readonly Locality[] = ["local", "local-first", "cloud"];
 export const LOCALITY_CHECKS = ["declared", "linted", "tested"] as const;
-export const RISKS = ["low", "medium", "high"] as const;
+export const RISKS = ["low", "medium", "high", "critical"] as const;
 export const AUDIT_STATUSES = ["pass", "review", "warn", "malicious", "pending", "error"] as const;
 export type AuditStatus = (typeof AUDIT_STATUSES)[number];
 /** The statuses that let a version be installed; the others block it. */

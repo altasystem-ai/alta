@@ -15,6 +15,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { readChart } from "../lib/chart-file.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
 import { DEFAULT_SPACE, spaceState } from "./paths.mjs";
@@ -34,7 +35,7 @@ function writePrivate(file, data) {
 }
 
 /** The chart file a release was installed from: its kept copy, else its folder. */
-const chartOf = r => [r?.kept, r?.folder].map(f => (typeof f === "string" ? readJson(join(f, "chart.json")) : null)).find(c => c?.id === r?.chart) ?? null;
+const chartOf = r => [r?.kept, r?.folder].map(f => (typeof f === "string" ? readChart(f) : null)).find(c => c?.id === r?.chart) ?? null;
 
 /** An object id written before the scope segment, rewritten with it; null when it is not one. */
 export function scopedObjectId(oid, scopeOf) {

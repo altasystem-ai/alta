@@ -31,6 +31,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
+import { readChart } from "./chart-file.mjs";
 import { HOME, ROOT } from "./paths.mjs";
 import { adding, addingPath, answersPath, archiveSlot, carriesFor, CHART_ID, chartsDir, installedChart, instances, MACHINE, mainHolderOf, release, releaseBindings, releaseArchiveSub, releasePath, releaseScope, sources, ownerSetup, STATE } from "./charts.mjs";
 import { DEFAULT_SPACE, isProjectScope, listSpaces, projectScope, scopeFields, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
@@ -49,6 +50,7 @@ import { consentPeers } from "../threads/index.mjs";
 import { releaseChart, releaseFolder } from "./release-folder.mjs";
 import { forgetPersonalized } from "../charts/personalize.mjs";
 import { beforePathOf, preferencesPathOf } from "../runtimes/render-input.mjs";
+import { pluginsDataDir } from "../runtimes/mcp-input.mjs";
 
 const C = await core("charts/chart.ts");
 const P = await core("charts/plan.ts");
@@ -73,12 +75,13 @@ const questOf = (id, scope, what = "install") => { const { space, project } = sc
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 const sha = b => createHash("sha256").update(b).digest("hex");
+const { HEAD_BYTES, runs } = await core("plugins/plugin.ts");
 const TEXT_EXT = /\.(md|json|txt|toml|ya?ml|sh|py|js|mjs|ts)$/i;
 
 /** The files of a chart folder as checkChart takes them. */
 function filesOf(dir) {
   const out = {};
-  for (const f of tree(dir)) out[f.path] = f.bytes ? { size: f.bytes.length, ...(TEXT_EXT.test(f.path) && f.bytes.length <= 1 << 20 ? { text: f.bytes.toString("utf8") } : {}) } : { size: 0, escapes: true };
+  for (const f of tree(dir)) out[f.path] = f.bytes ? { size: f.bytes.length, ...(TEXT_EXT.test(f.path) && f.bytes.length <= 1 << 20 ? { text: f.bytes.toString("utf8") } : {}), ...(f.path.startsWith("plugins/") && runs(f.path, f.bytes.subarray(0, HEAD_BYTES)) ? { runs: true } : {}) } : { size: 0, escapes: true };
   return out;
 }
 
@@ -188,7 +191,7 @@ function projectCharts(space) {
  * consent, its `space.main` role when the main agent holds it there.
  */
 function onMainFor(c, scope) {
-  if (scope === MACHINE) return [];
+  if (scope === MACHINE) return SP.guestAgents(c);
   const r = release(c.id, scope);
   if (r) return Array.isArray(r.main) ? r.main : [];
   return SP.onMainAgents(c, spaceCharts(scope, c.id));
@@ -198,6 +201,7 @@ function refuseMainChange(before, c, scope) {
   if (scope === MACHINE || !before) return;
   const was = Array.isArray(before.main) ? before.main : [];
   const next = SP.onMainAgents(c, spaceCharts(scope, c.id));
+  if (SP.guestAgents(c).length) return;   // its plugins go to the main agent, before as after
   if (JSON.stringify(was) !== JSON.stringify(next)) throw err(409, was.length
     ? `${c.id} works as the main agent in ${scope}; this version would create its agent: remove it, then add it again`
     : `${c.id} has its own agent in ${scope}, whose role the main agent holds now: remove it, then add it again: its agent is put in the archive, then its work goes to the main agent`, { reason: "MainChanged" });
@@ -259,7 +263,7 @@ export function catalogAgents(c, values = {}) {
 export function catalogFile(id, file) {
   const folder = catalogFolders().get(id);
   if (!folder) throw err(404, "not found");
-  const c = readJson(join(folder, "chart.json"));
+  const c = readChart(folder);
   if (!L.servedFiles(c).includes(file)) throw err(404, "not found");
   const path = join(folder, file);
   let real;
@@ -301,7 +305,7 @@ export function catalog(host, space, demo) {
   });
   // What each chart uses (RFC 0031 §7): which charts it requires are connectors, and which are installed here.
   const folders = [...catalogFolders()];
-  const charts = Object.fromEntries(folders.map(([id, folder]) => [id, readJson(join(folder, "chart.json"))]));
+  const charts = Object.fromEntries(folders.map(([id, folder]) => [id, readChart(folder)]));
   const everywhere = demo ? [...new Set(demo.releases.map(x => x.chart))] : [...new Set(instances().map(x => x.id))];
   // The owner's choices and what is connected: this machine's, or the demo machine's (its defaults, its connections).
   const setup = demo ? demoSetup(demo) : ownerSetup();
@@ -314,7 +318,7 @@ export function catalog(host, space, demo) {
     const here = only !== undefined && perProject ? projects.find(x => x.project === only) : undefined;
     const blocked = r || demo ? null : spaceBlock(c, scope) ?? takenBlock(c, scope);
     // Its agent that would be, or is, the machine's main agent there (RFC 0032 §3): the option of the main agent's work.
-    const onMain = scope === MACHINE || perProject ? [] : r ? (Array.isArray(r.main) ? r.main : []) : demo ? demoOnMain(c, demo, scope) : SP.onMainAgents(c, spaceCharts(scope, id));
+    const onMain = perProject ? [] : scope === MACHINE ? SP.guestAgents(c) : r ? (Array.isArray(r.main) ? r.main : []) : demo ? demoOnMain(c, demo, scope) : SP.onMainAgents(c, spaceCharts(scope, id));
     return {
       id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price, scope: perProject ? "project" : scope,
       // A project chart: the projects of the space it is installed in, with the version there.
@@ -441,9 +445,9 @@ function vet({ id, values = {}, bindings, localOnly, partial = false, space }, h
   if (!values || typeof values !== "object" || Array.isArray(values)) throw err(400, "values: an object");
   const folder = kept ?? catalogFolders().get(id);
   if (!folder) throw err(404, `no chart ${id} here`);
-  const c = readJson(join(folder, "chart.json"));
+  const c = readChart(folder);
   if (c?.id !== id) throw err(409, `the folder of ${id} holds another chart`);
-  const others = [...catalogFolders()].filter(([x]) => x !== id).map(([, f]) => readJson(join(f, "chart.json"))).filter(Boolean);
+  const others = [...catalogFolders()].filter(([x]) => x !== id).map(([, f]) => readChart(f)).filter(Boolean);
   const problems = C.checkChart(c, { files: filesOf(folder), folder: kept ? id : basename(folder), others });
   if (problems.length) throw err(422, "this chart does not pass its check", { problems });
   if (bindings !== undefined && (!bindings || typeof bindings !== "object" || Array.isArray(bindings) || Object.values(bindings).some(x => typeof x !== "string"))) throw err(400, "bindings: an object of need id → provider");
@@ -575,7 +579,7 @@ function locatedFiles(agent, chartId) {
 export function editedFiles(r) {
   const src = sourceOf(r);
   if (!src) return { state: "unknown", files: [] };
-  const c = readJson(join(src, "chart.json"));
+  const c = readChart(src);
   const render = { home: HOME, ...(r.render ?? {}) };
   const files = [];
   for (const a of c?.agents ?? []) {
@@ -602,7 +606,9 @@ function rewriteSteps(before, c, folder, values) {
   // too: an upgrade goes on past them only with "replace edited", and then leaves none of them as it was.
   const changed = new Set([...rewrittenAgents(before, c, folder, values), ...editedFiles(before).files.map(f => f.agent)]);
   const autos = rewrittenAutomations(before, c, folder, values);
-  return (c.parts ?? []).filter(p => (p.do === "agent.create" && changed.has(String(p.args?.agent))) || (p.do === "automation.enable" && autos.has(p.args?.key))).map(p => `part-${p.id}`);
+  // A plugin's server names the folder of its version: it is registered again with the new one (alta-chart §10b).
+  const servers = Object.entries(c.mcp ?? {}).filter(([, s]) => s?.plugin).map(([id]) => `part-mcp-${id}`);
+  return (c.parts ?? []).filter(p => (p.do === "agent.create" && changed.has(String(p.args?.agent))) || (p.do === "automation.enable" && autos.has(p.args?.key))).map(p => `part-${p.id}`).concat(before.digest === digest(folder) ? [] : servers);
 }
 
 /**
@@ -610,7 +616,7 @@ function rewriteSteps(before, c, folder, values) {
  * differ from the installed revision's: the entry, its message or the values its schedule reads. Their step runs again.
  */
 function rewrittenAutomations(before, c, folder, values) {
-  const src = sourceOf(before), old = src ? readJson(join(src, "chart.json")) : null;
+  const src = sourceOf(before), old = src ? readChart(src) : null;
   const of = (root, chart, a, given) => {
     let text = null;
     try { text = readFileSync(join(root, a.message), "utf8"); } catch { /* no message: it differs from one that has it */ }
@@ -628,7 +634,7 @@ function rewrittenAutomations(before, c, folder, values) {
  */
 function rewrittenAgents(before, c, folder, values) {
   const src = sourceOf(before);
-  const old = src ? readJson(join(src, "chart.json")) : null;
+  const old = src ? readChart(src) : null;
   // The installed files with the render values they were written with; the new ones with this machine's values now,
   // which the new revision keeps (a changed name, language or zone writes the files again).
   const render = { home: HOME, ...(before.render ?? {}) }, next = renderValues(SP.isScope(before.space) ? scopeOfRecord(before) : releaseScope(before.chart) ?? MACHINE);
@@ -679,7 +685,7 @@ const labelKeys = c => [...(c?.agents ?? []).map(a => `agent/${a.id}`), ...(c?.k
 function carriedLabels(before, c, rewritten = new Set(), autos = new Set()) {
   if (!before) return undefined;
   const src = sourceOf(before) ?? releaseFolder(before);
-  const was = new Set(labelKeys(src ? readJson(join(src, "chart.json")) : null));
+  const was = new Set(labelKeys(src ? readChart(src) : null));
   const prev = before.labels && typeof before.labels === "object" ? before.labels : {};
   const out = {};
   for (const k of labelKeys(c)) {
@@ -697,7 +703,7 @@ function carriedLabels(before, c, rewritten = new Set(), autos = new Set()) {
  */
 function partChanges(before, c, folder, values) {
   const src = sourceOf(before);
-  const old = src ? readJson(join(src, "chart.json")) : null;
+  const old = src ? readChart(src) : null;
   if (!old) return null;
   const rewritten = rewrittenAgents(before, c, folder, values);
   const autos = rewrittenAutomations(before, c, folder, values);
@@ -729,7 +735,7 @@ function partChanges(before, c, folder, values) {
  */
 function retiredParts(rec, c) {
   const folder = [rec?.kept, rec?.folder].find(f => typeof f === "string" && existsSync(join(f, "chart.json")) && (!rec.digest || digest(f) === rec.digest));
-  const old = folder ? readJson(join(folder, "chart.json")) : null;
+  const old = folder ? readChart(folder) : null;
   if (!old || old.id !== c?.id) return [];
   const now = new Set(B.withMainPart(c).map(p => p.id));
   const chosen = V.withDefaults(old.values, rec.values ?? {});
@@ -778,7 +784,7 @@ function record(id, scope, before, fields) {
 /** Refuses an upgrade or a rollback whose chart says another scope than the installed one (409 ScopeChanged). */
 function refuseScopeChange(before, c) {
   const oldDir = before ? sourceOf(before) ?? releaseFolder(before) : null;
-  const old = oldDir ? readJson(join(oldDir, "chart.json")) : null;
+  const old = oldDir ? readChart(oldDir) : null;
   if (old && SP.scopeChanged(old, c)) throw err(409, `${c.id} ${c.version} is installed ${SP.chartScope(c) === "machine" ? "once per machine" : "in a space"}, the installed version the other way: remove it, then install it`, { reason: "ScopeChanged" });
 }
 
@@ -857,7 +863,7 @@ export function bundleRows(c, scope, host) {
 function bundleRow(m, scope, host, given) {
   {
     const folder = catalogFolders().get(m.id);
-    const mc = folder ? readJson(join(folder, "chart.json")) : null;
+    const mc = folder ? readChart(folder) : null;
     const row = { chart: m.id, ...(m.version ? { version: m.version } : {}), ...(m.optional ? { optional: true } : {}), title: mc?.title ?? { en: m.id, fr: m.id }, ...(mc ? { kind: mc.kind, roles: Object.keys(SP.chartRoles(mc)) } : {}) };
     if (!mc) return { ...row, state: "blocked", reason: "RequiresMissing" };
     const at = scopeFor(mc, spaceArg(scope === MACHINE ? undefined : scope));
@@ -941,7 +947,7 @@ const spaceOf = scope => (scope === MACHINE ? null : spaceOfScope(scope));
  * (RFC 0023 §9). Nothing for the machine scope.
  */
 function spacePlanOptions(c, scope, bindings) {
-  if (scope === MACHINE) return {};
+  if (scope === MACHINE) { const onMain = onMainFor(c, scope); return onMain.length ? { onMain } : {}; }
   // A project instance (RFC 0029 §3): its space and project; it has no agent, so it talks to no one.
   if (isProjectScope(scope)) return scopeFields(scope);
   const held = OWN.sharedHeld(c, otherReleases(c.id, scope, { before: true }));
@@ -1033,7 +1039,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
 
 /** What the version `c` asks for over what the owner agreed to with the release `r` (core/charts/chart.ts `widenings`). */
 function widerThan(r, c) {
-  const was = r.kept ? readJson(join(r.kept, "chart.json")) : null;
+  const was = r.kept ? readChart(r.kept) : null;
   return was ? C.widenings(was, c) : ["the installed version's files are not kept here"];
 }
 /**
@@ -1047,7 +1053,7 @@ function keptFor(r, c) {
 /** The installed chart a request names, and the newer version the catalog has of it; 409 UpToDate when there is none. */
 function newerOf(id, space) {
   const scope = scopeOfInstalled(id, space), r = release(id, scope);
-  const folder = catalogFolders().get(id), c = folder ? readJson(join(folder, "chart.json")) : null;
+  const folder = catalogFolders().get(id), c = folder ? readChart(folder) : null;
   if (r.removing) throw err(409, `${id} is being removed`, { reason: "Removing" });
   if (!SV.isVersion(c?.version) || !SV.isVersion(r.version) || SV.compare(r.version, c.version) >= 0) throw err(409, `${id} is up to date (${r.version})`, { reason: "UpToDate" });
   return { scope, at: scope === MACHINE ? {} : { space: scope }, r, c };
@@ -1118,7 +1124,7 @@ export async function updateDueCharts(host, { drivable } = {}) {
   const folders = catalogFolders();
   for (const { id, scope } of instances()) {
     const r = release(id, scope), folder = folders.get(id);
-    const c = folder ? readJson(join(folder, "chart.json")) : null;
+    const c = folder ? readChart(folder) : null;
     const offered = c?.version;
     if (!K.updateDue(r, offered)) continue;
     const at = scope === MACHINE ? {} : { space: scope };   // the instance's space; none for the machine scope
@@ -1287,7 +1293,7 @@ function unmoved(id, scope, was) {
 
 /** The chart file the catalog offers under this id, or null. */
 function catalogChart(id) {
-  const folder = catalogFolders().get(id), c = folder && readJson(join(folder, "chart.json"));
+  const folder = catalogFolders().get(id), c = folder && readChart(folder);
   return c && c.id === id ? c : null;
 }
 /** The scope a chart being added would be installed in, or null (not in the catalog, or a space not here). */
@@ -1644,6 +1650,7 @@ export function forget(id, space) {
   const wishes = join(HOME, preferencesPathOf({ ...r, space: scope }));
   for (const [f, sub] of [[wishes, ""], [beforePathOf(wishes), "/before"]]) for (const x of [f, f.replace(/\.md$/, ".blocks")]) archivePath(x, archSub(id, scope) + sub);
   forgetPersonalized(id, scope);
+  archivePath(pluginsDataDir(scope, id), `${archSub(id, scope)}/plugins`);   // what its plugins' servers wrote
   if (scope === MACHINE) unlayRemoved(id);   // the engine's folder holds the version Alta OS carries again
   return { ok: true, chart: id, space: scope };
 }
@@ -1662,7 +1669,7 @@ export function fromChart(id, host, { demo = false } = {}) {
     return { chart: kept, options: { values: r.values, installed: ownRuntime(kept, installedToTheEnd()), bindings: releaseBindings(kept, r, host), carries: carriesFor(kept), runtime: boundRuntime(id) ?? undefined, sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
   }
   const folder = catalogFolders().get(id);
-  const c = folder && readJson(join(folder, "chart.json"));
+  const c = folder && readChart(folder);
   if (!c || c.id !== id) return undefined;
   if (demo) return { chart: c, options: { installed: ownRuntime(c, {}), change, ...(host ? { host } : {}) } };
   return { chart: c, options: { installed: ownRuntime(c, installedToTheEnd()), setup: ownerSetup(), carries: carriesFor(c), sources: sources(), change, ...(host ? { host } : {}), repairPolicy: readPolicy().policy } };
@@ -1681,7 +1688,7 @@ function ownRuntime(c, have) {
   for (const req of c.requires?.charts ?? []) {
     if (out[req.id]) continue;
     const m = runtimes.find(x => x.chart === req.id);
-    const rc = m && readJson(join(dir, String(m.id ?? ""), req.id, "chart.json"));
+    const rc = m && readChart(join(dir, String(m.id ?? ""), req.id));
     if (rc?.id === req.id && rc.kind === "runtime" && typeof rc.version === "string") out[req.id] = rc.version;
   }
   return out;
