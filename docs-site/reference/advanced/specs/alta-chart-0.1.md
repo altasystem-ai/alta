@@ -194,6 +194,9 @@ value or need is refused (`chart.when`). A chart without previews is shown with 
 | `content` | data for one app or several, and nothing else | one extension at least (section 3a) | anything that acts on the machine (below) |
 | `bundle` | several published charts, each as its own instance, after one consent (RFC 0037) | `requires.charts` with 2 to 12 entries | anything of its own (below) |
 
+A **package** chart of type `alta-module` with no `parts` is installed by the engine with the modules that name it
+(`package.module.packages`). Asked for alone, it is refused with the reason `NotAlone`: nothing would be installed.
+
 A **content chart** is data for an app: everything it carries is in its `extensions`. It has no `parts` (`"parts": []`),
 no `agents`, `automations`, `services`, `signins`, `skills`, `needs`, `hooks`, `repairs`, `models`, `uses`, `runtime`
 or `main`, its `capabilities` are `[]`, and its `package` is absent or `{ "type": "data" }` (`chart.data-only`). It writes
@@ -2371,7 +2374,8 @@ Condition { state, reason?: Reason, since: ISO date, detail?: string }
 Reasons (closed, each with English and French words in [`content/copy`](https://github.com/altasystem-ai/alta/tree/main/content/copy), rule `condition.reason`): `OsNotListed`,
 `ArchNotListed`, `HostedNo`, `NeedsMissing`, `ResourcesShort`, `RequiresMissing`, `PartFirst`, `SigninFirst`,
 `CapabilityOff`, `ServiceOwned`, `ValueMissing`, `SigninMissing`, `AnswerMissing`, `Busy`, `JobLost`, `ProofFails`,
-`RepairGaveUp`, `RepairFlapping`, `RepairsPaused`, `ApplyFailed`, `JobFailed`, `EngineSilent`, `Draft`, `NeedUnmet`
+`RepairGaveUp`, `RepairFlapping`, `RepairsPaused`, `ApplyFailed`, `JobFailed`, `EngineSilent`, `Draft`, `NotAlone`
+(a `package` chart with no part of its own: it is installed with the modules that name it), `NeedUnmet`
 (`Blocked`: no provider fits a need of the chart on this machine or with the owner's preset; the reason sentence of
 `bind` says which), `RuntimeMissing` (`Blocked`: no runtime of the registry fits, or the bound one is not installed),
 `RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),

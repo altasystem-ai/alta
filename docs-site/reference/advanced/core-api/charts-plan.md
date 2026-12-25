@@ -37,6 +37,21 @@ What a machine already has: the installed charts and their versions.
 type Installed = Record<string, string>;
 ```
 
+### `notAlone` <Badge type="info" text="const" />
+
+Is this chart a tool the engine installs with the modules that name it (`package.module.packages`), with no part of
+its own? Added alone it would install nothing (alta-chart-0.1 §1), so it is refused, with these words.
+
+```ts
+const notAlone = (c: unknown): boolean => …
+```
+
+### `NOT_ALONE` <Badge type="info" text="const" />
+
+```ts
+const NOT_ALONE = t("A tool of other charts: it is installed with the charts that use it, never alone.", "Un outil d'autres charts : il …
+```
+
 ### `installability` <Badge type="info" text="function" />
 
 Can this chart be installed here, and if not, why (a condition reason and one line). `setup`: the owner's setup on this machine (a need no provider fits greys it).
