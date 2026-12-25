@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """sunrise.py [YYYY-MM-DD]  -> sunrise/sunset for that date at the owner's current place.
-sunrise.py --place      -> that place alone, for the weather: "<lat>,<lon>\t<name>" (nothing, exit 1, when none is known).
+sunrise.py --place      -> that place alone, for the weather: "<lat>,<lon>\t<name>", to about a kilometre since it is sent
+                           to a weather service (nothing, exit 1, when none is known).
 Default date: the next wake-up (today before noon local time, else tomorrow).
 Place: the phone's location via `openclaw nodes location get --node <node>` when a node is configured, else the
 cached place file {"name","lat","lon","tz"} (default ~/.local/share/bedtime-briefing/location.json, override
@@ -112,7 +113,7 @@ def main():
     if sys.argv[1:] == ["--place"]:
         p = place()
         if p:
-            print(f"{p[0]},{p[1]}\t{p[3]}")
+            print(f"{round(p[0], 2)},{round(p[1], 2)}\t{p[3]}")
         return 0 if p else 1
     now = dt.datetime.now().astimezone()
     day = dt.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else now.date() + dt.timedelta(days=0 if now.hour < 12 else 1)  # after midnight, the next wake-up is today
