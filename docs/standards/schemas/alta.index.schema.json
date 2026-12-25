@@ -520,7 +520,8 @@
                   "enum": [
                     "low",
                     "medium",
-                    "high"
+                    "high",
+                    "critical"
                   ],
                   "description": "`low`, `medium` or `high`, computed from the chart, never declared."
                 },

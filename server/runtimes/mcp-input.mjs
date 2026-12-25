@@ -12,6 +12,7 @@
 //   stdio           a server the runtime starts: { command, args, env }. npm: `npx -y <package>@<version> …args`;
 //                   PyPI: `uvx <package>==<version> …args`. The program is the absolute path found on this machine,
 //                   else its name. (Alta's own server is no chart's: alta.connect gives its input, server/alta-mcp/.)
+//                   A plugin's server also has `cwd`, and its env the plugin's two folders (`ofPlugin`).
 //   http            an online server: { url, transport, headers }
 //   agents          the runtime names of the agents of the instance that allow one of its tools (`mcp.<id>.<tool>`):
 //                   a runtime that hands a server to every agent unless told gives it to
@@ -21,11 +22,13 @@
 //
 // Read only. Never a secret: the release keeps none.
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
+import { readChart } from "../lib/chart-file.mjs";
 import { chartsDir, installedChart, MACHINE } from "../lib/charts.mjs";
 import { bin } from "../lib/bins.mjs";
 import { core } from "../lib/core.mjs";
+import { HOME } from "../lib/paths.mjs";
 import { ownerLabel } from "./render-input.mjs";
 
 const M = await core("charts/mcp.ts");
@@ -46,9 +49,27 @@ function retiredServer(c, server, scope) {
   const was = c.release.replaced?.revision;
   if (!Number.isInteger(was)) return null;
   const h = readJson(join(chartsDir(scope), c.release.chart ?? c.raw.id, "releases", `${was}.json`));
-  const old = typeof h?.kept === "string" && existsSync(join(h.kept, "chart.json")) ? readJson(join(h.kept, "chart.json")) : null;
+  const old = typeof h?.kept === "string" && existsSync(join(h.kept, "chart.json")) ? readChart(h.kept) : null;
   const def = old?.id === c.raw.id ? M.mcpOf(old)[server] : undefined;
   return def && typeof def === "object" ? { chart: old, def } : null;
+}
+
+/** Where a plugin of an installed chart keeps what it writes, from one version to the next (Agent Plugins, `PLUGIN_DATA`). */
+export const pluginDataDir = (scope, chart, plugin, home = HOME) => join(home, ".local/share/alta/plugins", scope, chart, plugin);
+
+/**
+ * The command of a plugin's server as it runs: `${PLUGIN_ROOT}` and `${PLUGIN_DATA}` replaced once, the two given in its
+ * environment, a program of its own (`./…`) by its whole path (alta-plugin-0.1 §5).
+ */
+function ofPlugin(run, plugin, c, scope) {
+  const root = realpathSync(join(c.folder, "plugins", plugin)), data = pluginDataDir(scope, c.release.chart ?? c.raw.id, plugin);
+  const put = v => (typeof v === "string" ? v.replace(/\$\{PLUGIN_(ROOT|DATA)\}/g, (_, k) => (k === "ROOT" ? root : data)) : v);
+  const at = v => { const x = put(v); return x.startsWith("./") ? join(root, x) : x; };
+  return {
+    command: run.command.startsWith("./") ? at(run.command) : isAbsolute(run.command) ? run.command : program(run.command),
+    args: run.args.map(put), env: { ...Object.fromEntries(Object.entries(run.env).map(([k, v]) => [k, put(v)])), PLUGIN_ROOT: root, PLUGIN_DATA: data },
+    cwd: run.cwd ? at(run.cwd) : root,
+  };
 }
 
 /**
@@ -86,7 +107,8 @@ export function mcpInput({ chart, server, space, state } = {}) {
   const out = { chart, server, owner, name, ...(agents ? { agents } : {}), secrets: spec.secrets.map(x => ({ arg: x.arg, label: words.get(x.arg) })) };
   if (spec.way === "url") return { ...out, http: { url: spec.url, transport: spec.transport, headers: spec.headers } };
   const run = spec.way === "npm"
-    ? { command: program("npx"), args: ["-y", `${spec.package}@${spec.version}`, ...spec.args] }
-    : { command: program("uvx"), args: [`${spec.package}==${spec.version}`, ...spec.args] };
-  return { ...out, stdio: { ...run, env: spec.env } };
+    ? { command: program("npx"), args: ["-y", ...(spec.bin ? ["--package", `${spec.package}@${spec.version}`, spec.bin] : [`${spec.package}@${spec.version}`]), ...spec.args] }
+    : spec.way === "pypi" ? { command: program("uvx"), args: [...(spec.bin ? ["--from", `${spec.package}==${spec.version}`, spec.bin] : [`${spec.package}==${spec.version}`]), ...spec.args] }
+      : { command: spec.program, args: spec.args, ...(spec.cwd ? { cwd: spec.cwd } : {}) };
+  return { ...out, stdio: spec.plugin ? ofPlugin({ ...run, env: spec.env }, spec.plugin, c, scope0) : { ...run, env: spec.env } };
 }

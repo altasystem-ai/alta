@@ -1154,7 +1154,7 @@ runtime's own.
 | `project.read` | read one thing of a project of its space (backlog, decisions, reports, questions, models, git), read only, bounded | | | | | | |
 | `phone.see` | see the screen of the phone its step lends it ([alta-flow-0.1](alta-flow-0.1) §4, `phone`; RFC 0036) | ✓ | | | | | |
 | `phone.act` | do one act on that screen (tap, type a text the owner agreed, scroll, go back), within the step's apps and acts | ✓ | ✓ | | | | |
-| `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each) | | | | | | `{server}__{tool}` |
+| `mcp.<server>.<tool>` | a tool of an MCP server (`[a-z0-9][a-z0-9_-]*` each), or `mcp.<server>.*`, every tool of a server but Alta's own | | | | | | `{server}__{tool}` |
 
 **Alta's own server.** The four `knowledge.*` tools (alta-knowledge-0.1 §4), `thread.open`, `thread.read`, `project.list`, `project.read`, `phone.see` and `phone.act` are
 served by Alta's own MCP server of the agent's chart instance (`ALTA_SERVED`, [`core/runtimes/tools.ts`](/reference/advanced/core-api/runtimes-tools), each with its

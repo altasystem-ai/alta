@@ -1,0 +1,237 @@
+// The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0072), turned into what a chart is made of: each skill given to the agents that
+// name the plugin, each MCP server a server of the chart, each thing it asks a value or a secret, each address a service.
+// Everything after (the plan, the proofs, the repairs, the removal) reads the chart so expanded, and knows no plugin.
+// Pure: the caller reads the folders (`server/lib/plugin-files.mjs`, `packages/sdk/src/node.ts`).
+
+import type { Chart } from "../charts/chart";
+import type { McpServer } from "../charts/mcp";
+import type { ExternalService } from "../charts/external";
+import { whenProblems, type Value, type When } from "../charts/values";
+import type { PluginLeft, PluginRead } from "./plugin";
+import { pluginsIn, type FileOf } from "./files";
+import { isPin, judgePlugin, type AskWords, type PluginVerdict } from "./policy";
+
+export const PLUGIN_ID = /^[a-z][a-z0-9-]{0,31}$/;
+export const MAX_PLUGINS = 16;
+/** Where a plugin that comes from elsewhere was taken: its address, its commit, its folder there, and the digest of its files (alta.tree/1). */
+export interface PluginFrom { git: string; commit: string; path?: string; sha256: string }
+export interface ChartPlugin {
+  from?: PluginFrom;
+  /** The versions of the packages the plugin leaves open: "npm:<package>" or "pypi:<project>" → version. */
+  versions?: Record<string, string>;
+  /** What to ask for its variables, as its author could say it (alta-plugin-0.1 §6). */
+  asks?: Record<string, AskWords>;
+  when?: When;
+}
+export const pluginFolder = (id: string): string => `plugins/${id}`;
+/** The plugins a chart declares (none when the field is not an object). */
+export const pluginsOf = (c: { plugins?: unknown }): Record<string, ChartPlugin> => (isObj(c?.plugins) ? (c.plugins as Record<string, ChartPlugin>) : {});
+
+/** What a plugin became: the names its skills and servers have here, by the names they have in the plugin. */
+export interface ExpandedPlugin { verdict: PluginVerdict; left: PluginLeft[]; skills: Record<string, string>; servers: Record<string, string> }
+const EXPANDED = Symbol.for("alta.plugins");
+interface Expanded { written: unknown; plugins: Record<string, ExpandedPlugin> }
+const expansion = (c: unknown): Expanded | undefined => (isObj(c) ? (c as { [EXPANDED]?: Expanded })[EXPANDED] : undefined);
+/** What each plugin of an expanded chart became; undefined when the chart is not expanded. */
+export const expandedOf = (c: unknown): Record<string, ExpandedPlugin> | undefined => expansion(c)?.plugins;
+/** The chart as its author wrote it. */
+export const writtenOf = (c: unknown): unknown => expansion(c)?.written ?? c;
+
+/** The agent a chart with none of its own gives its plugins to: the machine's main agent, under this id in the chart. */
+export const GUEST_AGENT = "main-agent";
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const slug = (s: string, max: number): string => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "").slice(0, max).replace(/-+$/, "");
+/** The first of these names that is free, else the last with a number. */
+function free(names: string[], taken: (n: string) => boolean, max: number): string {
+  const ok = names.find(n => n && !taken(n));
+  if (ok) return ok;
+  const base = names.at(-1) || "x";
+  for (let i = 2; ; i++) { const n = `${base.slice(0, max - String(i).length - 1)}-${i}`; if (!taken(n)) return n; }
+}
+
+export interface ExpandOptions {
+  /** Is its publisher verified? By default: the chart is Alta's own. */
+  verified?: boolean;
+  /** Names already chosen on this machine, "<plugin>/skills/<slug>" or "<plugin>/servers/<id>" → name: kept as long as the chart is installed. */
+  names?: Record<string, string>;
+}
+
+/**
+ * The chart with its plugins turned into skills, servers, values and services. `read`: the plugin of a folder of the chart.
+ * A plugin that cannot be read, or that the rule refuses, gives nothing here (`chart.plugin` says why). A chart without
+ * plugins, or already expanded, is given back as it is.
+ */
+export function withPlugins<T>(chart: T, read: (folder: string) => PluginRead | undefined, o: ExpandOptions = {}): T {
+  const c = chart as unknown as Chart & { plugins?: unknown };
+  const list = Object.entries(pluginsOf(c ?? {})).filter(([id, d]) => PLUGIN_ID.test(id) && isObj(d));
+  if (!list.length || expandedOf(c)) return chart;
+  const verified = o.verified ?? c.origin === "alta";
+  const skills = [...(Array.isArray(c.skills) ? c.skills : [])];
+  const mcp: Record<string, McpServer> = { ...(isObj(c.mcp) ? (c.mcp as Record<string, McpServer>) : {}) };
+  const values = { ...(isObj(c.values) ? c.values : {}) } as NonNullable<Chart["values"]>;
+  const services: ExternalService[] = [...(Array.isArray(c.external?.services) ? c.external!.services : [])];
+  const done: Record<string, ExpandedPlugin> = {};
+  const named = o.names ?? {};
+  // A name chosen for one is never another's.
+  const kept = new Set(Object.values(named));
+  for (const [id, d] of list) {
+    const r = read(pluginFolder(id));
+    if (!r?.ok) continue;
+    const verdict = judgePlugin(r.plugin, { verified, pins: d.versions, asks: d.asks });
+    const out: ExpandedPlugin = { verdict, left: r.left, skills: {}, servers: {} };
+    done[id] = out;
+    if (!verdict.ok) continue;
+    const when = d.when ? { when: d.when } : {};
+    for (const s of r.plugin.skills) {
+      const has = (n: string) => kept.has(n) || skills.some(x => "slug" in x && x.slug === n);
+      const name = named[`${id}/skills/${s.slug}`] ?? free([s.slug, `${id}-${s.slug}`.slice(0, 64)], has, 64);
+      out.skills[s.slug] = name;
+      skills.push({ slug: name, path: `${pluginFolder(id)}/${s.path}`, plugin: id, ...(s.programs.length ? { programs: true as const } : {}), ...when });
+    }
+    for (const run of verdict.runs) {
+      if (run.way === "package" && !run.version) continue;
+      const has = (n: string) => kept.has(n) || Object.hasOwn(mcp, n) || n === "alta" || n === "gbrain" || n.startsWith("alta-");
+      const name = named[`${id}/servers/${run.id}`] ?? free([slug(run.id, 28), slug(`${id}-${run.id}`, 28)], has, 28);
+      out.servers[run.id] = name;
+      const secrets: NonNullable<McpServer["secrets"]> = {};
+      const extra: Record<string, string> = {};
+      for (const a of verdict.asks.filter(x => x.server === run.id)) {
+        let ref: string;
+        if (a.secret) {
+          const sid = slug(a.name, 32) || "secret";
+          secrets[sid] = { label: a.label, ...(a.hint ? { hint: a.hint } : {}) };
+          ref = `${a.prefix ?? ""}secret:${sid}`;
+        } else {
+          const vid = free([slug(a.name, 32), slug(`${id}-${a.name}`, 32)], n => Object.hasOwn(values, n), 32);
+          values[vid] = { kind: "text", label: a.label, ...(a.hint ? { hint: a.hint } : {}), ...(a.optional ? { required: false } : {}), ...when } as (typeof values)[string];
+          ref = `$${vid}`;
+        }
+        extra[(a.env ?? a.header)!] = ref;
+      }
+      const filled = (m: Record<string, string>) => { const x = { ...m, ...extra }; return Object.keys(x).length ? x : undefined; };
+      const base = { plugin: id, ...(Object.keys(secrets).length ? { secrets } : {}), ...when };
+      if (run.way === "online") {
+        const headers = filled(run.headers);
+        mcp[name] = { from: run.from, ...(headers ? { headers } : {}), ...base };
+      } else {
+        const env = filled(run.way === "package" ? run.env : run.server.env);
+        const args = run.way === "package" ? run.args : run.server.args;
+        const from: McpServer["from"] = run.way === "program" ? { program: run.server.command, ...(run.server.cwd ? { cwd: run.server.cwd } : {}) }
+          : run.registry === "npm" ? { npm: run.name, version: run.version!, ...(run.bin ? { bin: run.bin } : {}) } : { pypi: run.name, version: run.version!, ...(run.bin ? { bin: run.bin } : {}) };
+        mcp[name] = { from, ...(args.length ? { args } : {}), ...(env ? { env } : {}), ...base };
+      }
+      const svc = serviceOf(name, mcp[name], out.servers[run.id], Object.keys(secrets).length > 0);
+      if (svc && !services.some(s => s.id === svc.id)) services.push({ ...svc, ...when } as ExternalService);
+    }
+  }
+  const ofPlugin = (id: string) => ({ skills: Object.values(done[id]?.skills ?? {}), tools: Object.values(done[id]?.servers ?? {}).map(s => `mcp.${s}.*`) });
+  type Agent = NonNullable<Chart["agents"]>[number];
+  const own = Array.isArray(c.agents) ? c.agents : [];
+  const agents: Agent[] = own.map(a => {
+    const names = Array.isArray(a?.plugins) ? a.plugins.filter(p => Object.hasOwn(done, p)) : [];
+    if (!names.length) return a;
+    const got = names.map(ofPlugin), tools = a.permissions?.tools;
+    return { ...a, skills: [...new Set([...(a.skills ?? []), ...got.flatMap(g => g.skills)])],
+      permissions: { ...a.permissions, tools: { ...tools, allow: [...new Set([...(tools?.allow ?? []), ...got.flatMap(g => g.tools)])] } } } as Agent;
+  });
+  const parts = [...(Array.isArray(c.parts) ? c.parts : [])];
+  // A module of the engine installs its skills itself (`workflow.install`); any other chart with no agent gives them to
+  // the main agent, through the same part an agent of its own would have.
+  const guest = !own.length && !parts.some(p => p?.do === "workflow.install");
+  if (guest) {
+    const got = Object.keys(done).map(ofPlugin);
+    agents.push({ id: GUEST_AGENT, on: "main", name: { en: "The main agent", fr: "L'agent principal" }, files: [], skills: got.flatMap(g => g.skills),
+      permissions: { tools: { allow: got.flatMap(g => g.tools), deny: [] } } } as unknown as Agent);
+    if (got.some(g => g.skills.length)) parts.unshift({ id: GUEST_AGENT, title: { en: "Give its skills to the main agent", fr: "Donner ses skills à l'agent principal" }, do: "agent.create", args: { agent: GUEST_AGENT }, undo: "archive", proof: [{ type: "agent", id: GUEST_AGENT }] });
+  }
+  const caps = new Set(Array.isArray(c.capabilities) ? c.capabilities : []);
+  if (Object.keys(mcp).length || guest) caps.add("install");
+  const out = {
+    ...c, skills, ...(Object.keys(mcp).length ? { mcp } : {}), ...(Object.keys(values).length ? { values } : {}), ...(services.length ? { external: { ...c.external, services } } : {}),
+    ...(agents.length ? { agents } : {}), parts, capabilities: [...caps], [EXPANDED]: { written: chart, plugins: done } satisfies Expanded,
+  };
+  return out as unknown as T;
+}
+
+/** The online service of a server: where it is reached when it runs, or where its package is downloaded from. */
+function serviceOf(id: string, s: McpServer, name: string, account: boolean): ExternalService | undefined {
+  const f = s.from as Record<string, string>;
+  const sid = `plugin-${id}`.slice(0, 32);
+  if (f.url) {
+    const host = new URL(f.url).hostname.toLowerCase();
+    if (host === "localhost" || host === "[::1]" || /^127\./.test(host)) return undefined;
+    return { id: sid, name: host.slice(0, 60), purpose: { en: `The tools of ${name} are online, at this address.`, fr: `Les outils de ${name} sont en ligne, à cette adresse.` }, hosts: [host], phase: ["run"], required: true, account: account ? "free" : "none", data: ["prompts"] };
+  }
+  if (f.npm || f.pypi) return { id: sid, name: f.npm ? "npm" : "PyPI", purpose: { en: `The program of ${name} is downloaded from there.`, fr: `Le programme de ${name} est téléchargé depuis là.` }, hosts: f.npm ? ["registry.npmjs.org"] : ["pypi.org", "files.pythonhosted.org"], phase: ["install"], required: true };
+  return undefined;
+}
+
+/** A problem of a chart's plugins, as core/charts/chart.ts writes them. */
+export interface ChartPluginProblem { rule: string; field: string; msg: string; level?: "warning" }
+const DECLARED = ["$comment", "from", "versions", "asks", "when"];
+const FROM = ["git", "commit", "path", "sha256"];
+
+/** The problems of what a chart says of its plugins, and of the plugins themselves when its files are given. */
+export function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; values?: unknown; origin?: unknown; kind?: unknown }, files?: Record<string, FileOf>): ChartPluginProblem[] {
+  const out: ChartPluginProblem[] = [];
+  const say = (rule: string, field: string, msg: string) => out.push({ rule, field, msg });
+  const declared = pluginsOf(c), cited = new Set<string>();
+  const agents = (Array.isArray(c.agents) ? c.agents : []) as Record<string, unknown>[];
+  agents.forEach((a, i) => {
+    if (!isObj(a)) return;
+    if ("on" in a) say("chart.unknown-key", `agents[${i}].on`, "unknown key on");
+    if (a.plugins === undefined) return;
+    if (!Array.isArray(a.plugins)) { say("chart.plugin", `agents[${i}].plugins`, "a list of the chart's plugins, by name"); return; }
+    a.plugins.forEach((p, j) => {
+      if (typeof p !== "string" || !Object.hasOwn(declared, p)) say("chart.plugin", `agents[${i}].plugins[${j}]`, `${String(p)} is not a plugin of this chart: add it to plugins, with its folder plugins/${String(p)}/`);
+      else if ((a.plugins as unknown[]).indexOf(p) !== j) say("chart.plugin", `agents[${i}].plugins[${j}]`, `${p} is listed twice`);
+      else cited.add(p);
+    });
+  });
+  if (c.plugins === undefined) return out;
+  if (!isObj(c.plugins)) { say("chart.plugin", "plugins", "{ <name>: { from?, versions?, asks?, when? } }: the Agent Plugins the chart gives its agents"); return out; }
+  if (["content", "runtime", "bundle"].includes(String(c.kind))) say("chart.plugin", "plugins", `a ${String(c.kind)} chart gives no plugin`);
+  const ids = Object.keys(c.plugins);
+  if (!ids.length) say("chart.plugin", "plugins", "one plugin at least, or no plugins");
+  if (ids.length > MAX_PLUGINS) say("chart.plugin", "plugins", `${MAX_PLUGINS} plugins at most`);
+  const read = files ? pluginsIn(files) : undefined;
+  for (const [id, d] of Object.entries(c.plugins)) {
+    const at = `plugins.${id}`;
+    if (!PLUGIN_ID.test(id)) { say("chart.plugin", at, `a plugin's name is ${PLUGIN_ID.source}: lower-case letters, digits, -`); continue; }
+    if (!isObj(d)) { say("chart.plugin", at, "{ from?, versions?, asks?, when? }"); continue; }
+    for (const k of Object.keys(d)) if (!DECLARED.includes(k)) say("chart.unknown-key", `${at}.${k}`, `unknown key ${k}`);
+    if (d.from !== undefined) {
+      const f = d.from;
+      if (!isObj(f)) say("chart.plugin-from", `${at}.from`, "{ git, commit, path?, sha256 }: where the plugin was taken");
+      else {
+        for (const k of Object.keys(f)) if (!FROM.includes(k)) say("chart.unknown-key", `${at}.from.${k}`, `unknown key ${k}`);
+        if (typeof f.git !== "string" || !/^https:\/\/[^\s@]+$/.test(f.git)) say("chart.plugin-from", `${at}.from.git`, "an https address, with no credentials");
+        if (!/^[0-9a-f]{40}$/.test(String(f.commit))) say("chart.plugin-from", `${at}.from.commit`, "the whole commit, 40 characters");
+        if (f.path !== undefined && (typeof f.path !== "string" || !f.path || f.path.startsWith("/") || f.path.split("/").some(x => x === ".." || x === ""))) say("chart.plugin-from", `${at}.from.path`, "a folder of the repository");
+        if (!/^[0-9a-f]{64}$/.test(String(f.sha256))) say("chart.plugin-from", `${at}.from.sha256`, "the digest of its files (alta.tree/1)");
+      }
+    }
+    if (d.when !== undefined) for (const p of whenProblems(`${at}.when`, d.when as When, (isObj(c.values) ? c.values : {}) as Record<string, Value>, {} as never)) { const i = p.indexOf(": "); say("chart.when", p.slice(0, i), p.slice(i + 2)); }
+    if (d.asks !== undefined && !isObj(d.asks)) say("chart.plugin", `${at}.asks`, "{ <variable>: { label, hint?, secret?, optional? } }");
+    if (d.versions !== undefined && !isObj(d.versions)) say("chart.plugin-version", `${at}.versions`, `{ "npm:<package>": "1.2.3", "pypi:<project>": "1.2.3" }`);
+    for (const [k, v] of Object.entries(isObj(d.versions) ? d.versions : {})) {
+      const m = /^(npm|pypi):.+$/.exec(k);
+      if (!m || !isPin(m[1] as "npm" | "pypi", v)) say("chart.plugin-version", `${at}.versions.${k}`, `"npm:<package>" or "pypi:<project>", with an exact version (1.2.3)`);
+    }
+    if (agents.length && !cited.has(id)) say("chart.plugin", at, `${id} is given to no agent: list it in agents[].plugins`);
+    if (!read) continue;
+    const r = read(pluginFolder(id));
+    if (!r) { say("chart.plugin", at, `its files are missing: put the plugin in the folder ${pluginFolder(id)}/`); continue; }
+    if (!r.ok) { for (const p of r.problems) say("chart.plugin", at, p.en); continue; }
+    const v = judgePlugin(r.plugin, { verified: c.origin === "alta", pins: d.versions as Record<string, string>, asks: d.asks });
+    for (const x of v.refused) say("chart.plugin-refused", at, x.en);
+    for (const p of v.pins) say("chart.plugin-version", `${at}.versions`, `the plugin leaves the version of ${p.name} open (${p.tag}): write "${p.registry}:${p.name}" with an exact version`);
+    const used = new Set(v.runs.flatMap(x => (x.way === "package" ? [`${x.registry}:${x.name}`] : [])));
+    for (const k of Object.keys(isObj(d.versions) ? d.versions : {})) if (!used.has(k)) say("chart.plugin-version", `${at}.versions.${k}`, `the plugin runs no ${k}`);
+    const known = new Set(v.asks.map(a => a.name));
+    for (const k of Object.keys(isObj(d.asks) ? d.asks : {})) if (!known.has(k)) say("chart.plugin", `${at}.asks.${k}`, `no server of the plugin takes ${k}`);
+    for (const l of r.left) out.push({ rule: "chart.plugin-left", field: at, msg: l.msg.en, level: "warning" });
+  }
+  return out;
+}

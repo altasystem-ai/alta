@@ -252,7 +252,7 @@ const INDEX: Schema = obj({
           id: str({ minLength: 1 }), name: str({ minLength: 1 }), hosts: arr(str({ pattern: "^(\\*\\.)?[a-z0-9.-]+$" })),
           phase: arr({ enum: ["install", "run"] }, { minItems: 1 }), required: { type: "boolean" }, account: { enum: ["none", "free", "paid"] },
         }, ["id", "name", "hosts", "phase", "required", "account"])),
-        capabilities: arr(str()), risk: { enum: ["low", "medium", "high"] },
+        capabilities: arr(str()), risk: { enum: ["low", "medium", "high", "critical"] },
         support: obj({ platforms: { type: "array" } }, ["platforms"]), resources: {}, requires: {},
         audit: obj({ status: { enum: ["pass", "review", "warn", "malicious", "pending", "error"] }, at: str({ pattern: DAY_ISO }), by: str() }, ["status"]),
         attestations: arr(obj({ type: { enum: ["publish", "review", "provenance"] }, url: HTTPS(), keyid: str() }, ["type", "url"])),

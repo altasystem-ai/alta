@@ -2,7 +2,8 @@
 // what has to be fixed or asked before, and what only a verified plugin may bring. The rule is the same for a plugin
 // of a chart and for one installed alone. Pure: the versions are looked up by server/lib/registry.mjs.
 
-import { envDenied, type McpFrom } from "../charts/mcp";
+import { bearerRefOf, envDenied, MAX_MCP_SECRETS, secretRefOf, type McpFrom } from "../charts/mcp";
+import { refOf } from "../charts/values";
 import type { Plugin, PluginOnline, PluginServer, PluginStdio, Said } from "./plugin";
 
 /** How risky it is: `low`, text only; `medium`, an online server; `high`, a published package runs here; `critical`, a program of the plugin itself does. */
@@ -157,12 +158,20 @@ export function judgePlugin(p: Plugin, { verified = false, pins = {}, asks }: { 
   }
   const refused: Said[] = programs.length && !verified ? [{ en: "This plugin brings a program of its own, and its publisher is not verified: it is not installed.", fr: "Ce plugin apporte son propre programme, et son éditeur n'est pas vérifié : il n'est pas installé." }, ...programs] : [];
   if (!p.skills.length && !p.servers.length) refused.push({ en: "This plugin gives no skill and no MCP server that Alta can take.", fr: "Ce plugin ne donne aucun skill ni aucun serveur MCP qu'Alta peut reprendre." });
+  const asked = pluginAsks(p, asks);
+  for (const s of p.servers) {
+    // Written as is, a chart's reference would hand the plugin a value or a secret that is not its own.
+    const texts = s.type === "stdio" ? [...s.args, ...Object.values(s.env)] : Object.values(s.headers);
+    const odd = texts.find(x => refOf(x) !== undefined || secretRefOf(x) !== undefined || bearerRefOf(x) !== undefined);
+    if (odd !== undefined) refused.push({ en: `The MCP server ${s.id} holds a text that Alta reads as a reference (${odd}).`, fr: `Le serveur MCP ${s.id} contient un texte qu'Alta lit comme une référence (${odd}).` });
+    if (asked.filter(a => a.server === s.id && a.secret).length > MAX_MCP_SECRETS) refused.push({ en: `The MCP server ${s.id} asks for more than ${MAX_MCP_SECRETS} secrets.`, fr: `Le serveur MCP ${s.id} demande plus de ${MAX_MCP_SECRETS} secrets.` });
+  }
   const open = runs.flatMap(r => (r.way === "package" && !r.version ? [{ registry: r.registry, name: r.name, tag: r.tag ?? "latest" }] : []));
   return {
     ok: !refused.length, refused, reasons, runs,
     risk: programs.length ? "critical" : runs.some(r => r.way === "package") ? "high" : runs.length ? "medium" : "low",
     pins: open.filter((x, i) => open.findIndex(y => y.registry === x.registry && y.name === x.name) === i),
-    asks: pluginAsks(p, asks),
+    asks: asked,
   };
 }
 

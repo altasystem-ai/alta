@@ -205,6 +205,10 @@ interface ChartAgent {
   wake?: string[];
   /** The chart's own skills this agent gets in its workspace: slugs of `skills[]` entries `{ slug, path }` (§9). */
   skills?: string[];
+  /** The chart's plugins this agent gets: names of `plugins` (§10b). Their skills and servers' tools are added to its own. */
+  plugins?: string[];
+  /** Never written by a chart: this entry is the machine's main agent (core/plugins/expand.ts). */
+  on?: "main";
   watch?: { function: string; controller: string; mother: string; watches: string[] };
   instance?: string[];
   when?: When;
@@ -515,7 +519,7 @@ interface Chart {
   agents?: ChartAgent[];
   /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). `when`: a skill of its
    *  own that its agents get only while a value holds (a mission turned on); a pinned skill's part has its own `when`. */
-  skills?: (({ slug: string; path: string; when?: When } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
+  skills?: (({ slug: string; path: string; when?: When; /** The plugin it comes from, and whether it holds programs: never written by a chart. */ plugin?: string; programs?: true } | { ref: string; version: string; sha256: string }) & { title?: Text })[];
   automations?: Automation[];
   /** The events its agents and programs say (alta-event-0.1): each is `chart.<chart id>.<name>` on the machine. */
   events?: ChartEventDecl[];
@@ -535,6 +539,8 @@ interface Chart {
   package?: Package;
   /** The MCP servers it gives its agents (§10a): each installed by a generated part `mcp-<server>`. */
   mcp?: McpServers;
+  /** The Agent Plugins it gives its agents (§10b), each in its folder `plugins/<name>/`. */
+  plugins?: Record<string, ChartPlugin>;
   parts: ChartPart[];
   proofs: Proofs;
   repairs?: Repair[];

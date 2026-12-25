@@ -3,7 +3,7 @@ import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "no
 import { homedir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { env } from "node:process";
-import { excluded, pack, type PackFile, type Packed } from "./pack";
+import { excluded, pack, treeDigest, type PackFile, type Packed } from "./pack";
 
 /** Every file under `dir`, with posix paths relative to it, without what `pack` leaves out. */
 export function readTree(dir: string): PackFile[] {
@@ -52,6 +52,13 @@ export function readChartFolder(dir: string): Record<string, { size: number; tex
   };
   walk(dir);
   return out;
+}
+
+/** The digest (alta.tree/1) of each plugin folder of a chart (`plugins/<name>/`), by name. */
+export function pluginDigests(dir: string): Record<string, string> {
+  const at = join(dir, "plugins");
+  if (!statSync(at, { throwIfNoEntry: false })?.isDirectory()) return {};
+  return Object.fromEntries(readdirSync(at).filter((n: string) => statSync(join(at, n), { throwIfNoEntry: false })?.isDirectory()).map((n: string) => [n, treeDigest(readTree(join(at, n)))]));
 }
 
 /** Packs a folder: deterministic archive, its sha256 and the tree digest (alta.tree/1). */
