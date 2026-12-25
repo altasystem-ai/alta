@@ -15,7 +15,7 @@ The game (client/, server/, core/) is the interface; it drives this engine.
 | `engine/launchagents/` | LaunchAgent templates (`systemd --user` units are generated from them on Linux) | `os/launchagents/` |
 | `engine/templates/` | owner repo seed, main workspace blocks, automation templates | `os/templates/` |
 | `engine/views/alta-map` | the system map generator: `alta-map collect` writes `~/.local/share/galaxy/system-map.json`, which the game reads | `os/views/alta-map` |
-| `engine/views/galaxy/` | the map's data code only (`galaxy_data.py`, `lens_data.py`, catalogue, examples, tests) | `os/views/galaxy/` minus `site/` |
+| `engine/views/galaxy/` | the map's data code (`lens_data.py`), catalogue, examples, tests | `os/views/galaxy/` minus its pages |
 | `engine/views/rhythms/` | the two rhythm pages `alta-rhythm pages` renders (used by module rhythms) | `os/views/rhythms/` |
 | `engine/backup/`, `engine/events/` | backup connectors and scope, event types | `os/backup/`, `os/events/` |
 | `engine/tools/daemon-memory/` | `intake-act`, `state-act` (the Daemon's memory) | `os/tools/daemon-memory/` |

@@ -12,10 +12,8 @@ Modules carry their source: `engine` (MANIFEST layer alta-engine, or agents/<id>
 
 usage: alta-map <command> [options]
   collect   [--no-checks] [--examples] [--json]   build the map and write system-map.json (read-only elsewhere)
-  build     [--open] [--no-checks]                collect + site/index.html (Galaxy), body.html, cycles.html, modules.html,
-                                                  then the rhythms pages (alta-rhythm pages: rhythms.html, universe.html)
-  live      [--write] [--json]                    the live map for the app (GET /api/map): last map + fresh automations,
-                                                  git activity and rhythm; galaxy, body and cycles data as one JSON
+  build     [--open] [--no-checks]                collect + site/modules.html, then the rhythms pages (alta-rhythm pages:
+                                                  rhythms.html, universe.html)
   check     [--quiet]                             read-only: sources parse, views, requires keys, LaunchAgent
                                                   copies, provenance counts; WARN on every mock element
   modules   [--owner X] [--state S] [--fresh]     the Modules list in the terminal
@@ -560,18 +558,6 @@ def cron_period(expr):
         return None, None
 
 
-def human_period(sec):
-    if not sec:
-        return "one-off"
-    for unit, n in (("month", 30 * 86400), ("week", 7 * 86400), ("day", 86400), ("h", 3600), ("min", 60)):
-        if sec >= n * 0.95:
-            k = round(sec / n)
-            if k == 1:
-                return "every " + {"h": "hour", "min": "minute"}.get(unit, unit)
-            return "every %d %s" % (k, unit + ("s" if unit in ("month", "week", "day") else ""))
-    return "every %d s" % sec
-
-
 def lifecycle_cfg(key):
     """One key of ~/.config/alta/lifecycle.json (ALTA_CONFIG_DIR overrides the folder), {} when absent or not a dict."""
     try:
@@ -588,16 +574,9 @@ def control_now(m):
     ALTA_LIFE_DIR (lifecycle state), ALTA_REVIEWER_STATE; limits from the "cheng" key of lifecycle.json."""
     life = os.environ.get("ALTA_LIFE_DIR") or os.path.join(HOME, ".local", "share", "lifecycle")
     rev = os.environ.get("ALTA_REVIEWER_STATE") or os.path.join(HOME, ".local", "share", "reviewer")
-    cfg = {}
     try:
-        with open(os.path.join(os.environ.get("ALTA_CONFIG_DIR") or os.path.join(HOME, ".config", "alta"),
-                               "lifecycle.json"), encoding="utf-8") as f:
-            c = json.load(f).get("cheng")
-            cfg = c if isinstance(c, dict) else {}
-    except (OSError, ValueError, AttributeError):
-        pass
-    try:
-        return lens_mod().control_signals(life, rev, m.get("activity") or {}, m.get("automations") or [], cfg=cfg)
+        return lens_mod().control_signals(life, rev, m.get("activity") or {}, m.get("automations") or [],
+                                          cfg=lifecycle_cfg("cheng"))
     except Exception as e:              # a journal shape we do not know must not break the map
         return {"error": str(e)[:200], "pairs": []}
 
@@ -1322,46 +1301,10 @@ function draw(){bar();let h="";for(const o of M.owners){const rows=M.installs.fi
 </script></body></html>"""
 
 
-GALAXY_TEMPLATE = os.path.join(VIEWS_DIR, "site", "galaxy.html")
-WELCOME_TEMPLATE = os.path.join(VIEWS_DIR, "site", "welcome.html")
-LENS_TEMPLATES = {"body": os.path.join(VIEWS_DIR, "site", "body.html"),
-                  "cycles": os.path.join(VIEWS_DIR, "site", "cycles.html")}
-
-
 def lens_mod():
     sys.path.insert(0, VIEWS_DIR)
     import lens_data
     return lens_data
-
-
-def rhythm_now():
-    """The rhythm clock (lib/alta_rhythm.py of this checkout), None when it is missing or fails."""
-    try:
-        sys.path.insert(0, os.path.join(SELF_REPO, "lib"))
-        import alta_rhythm
-        n = alta_rhythm.now()
-        if hasattr(alta_rhythm, "versions"):     # the numbered versions and their seeds (ritual records)
-            n["versions"] = alta_rhythm.versions(alta_rhythm.read_records())
-        return n
-    except Exception:            # the clock is optional for the map
-        return None
-
-
-def lens_pages(m, data):
-    """{lens: (html, data)} for the Body and Cycles lenses (views/galaxy/site/<lens>.html, data inlined)."""
-    import galaxy_data
-    lenses = lens_mod().build(m, data, rhythm_now(), main_agent_name(), lifecycle_cfg("imbalance"))
-    owner = plain(galaxy_data.owner_name(m, data))
-    out = {}
-    for k, path in LENS_TEMPLATES.items():
-        if os.path.exists(path):
-            with open(path, encoding="utf-8") as f:
-                tpl = f.read()
-            d = dict(lenses[k], owner=owner, daemon_name=main_agent_name(), generated_at=m.get("generated_at"),
-                     version=data["meta"].get("structVersion"))
-            blob = json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=str).replace("</", "<\\/")
-            out[k] = (tpl.replace("__OWNER__", owner).replace("__DATA__", blob), d)
-    return out
 
 
 NAME_LABEL = re.compile(r"^(\s*(?:[-*+]\s+)?)(\*\*Name:\*\*|\*\*Name\*\*:|Name:)[ \t]*(.*)$", re.I)
@@ -1446,11 +1389,6 @@ def daemon_name():
     return (n, {"file": tilde(cp), "key": "agents.entries.main.identity.name"}) if n else (None, None)
 
 
-def main_agent_name():
-    """The main agent's name (daemon_name), else a neutral label."""
-    return daemon_name()[0] or "your agent"
-
-
 def collect_daemon():
     """The main agent (OpenClaw's `main`, the Daemon): its workspace folder (measured), its name (IDENTITY.md or
     OpenClaw's config) and whether the config declares it. Read only; nothing else of the config is kept."""
@@ -1472,25 +1410,6 @@ def collect_daemon():
     return row
 
 
-def welcome_page(template, m, data):
-    """The welcome tour (views/galaxy/site/welcome.html): owner, main agent name and live counts, then the galaxy."""
-    sys.path.insert(0, VIEWS_DIR)
-    import galaxy_data
-    g = (data.get("galaxies") or [{}])[0]
-    nums = {k: int(v) for v, k in re.findall(r"(\d+) (modules|running|building)", str(g.get("sub", "")))}
-    live = data.get("live") or {}
-    pul = live.get("pulsars") or []
-    stats = {"modules": nums.get("modules", 0), "running": nums.get("running", 0), "building": nums.get("building", 0),
-             "pulsars": len(pul), "pulsarsAlert": sum(1 for p in pul if p.get("state") not in ("ok", "idle")),
-             "ships": len((data.get("fleet") or {}).get("ships") or []) or 1}
-    js = lambda v: json.dumps(v, ensure_ascii=False).replace("</", "<\\/")
-    return (template.replace("__OWNER_JSON__", js(galaxy_data.owner_name(m, data) or "there"))
-            .replace("__BRAIN_JSON__", js(main_agent_name())).replace("__STATS__", js(stats))
-            .replace("__PERIODS__", js([p.get("period") or 300 for p in pul])))
-LEGACY_BLOCKS = ("library", "machine", "fleet")      # computed by the old builders, carried over unchanged until M3/M4
-LEGACY_DIRS = ("fleet", "library", "agents")         # sub-pages the galaxy page links to (relative hrefs)
-
-
 def write_page(path, text):
     with open(path + ".tmp", "w", encoding="utf-8") as f:
         f.write(text)
@@ -1503,96 +1422,16 @@ def render(m, template):
     return template.replace("__OWNER__", html.escape(m["generated_on"]["owner"])).replace("__DATA__", data)
 
 
-def plain(s):
-    """A name placed inside page code (JS strings, HTML text): letters, digits, spaces and . - only."""
-    return "".join(c for c in str(s) if c.isalnum() or c in " .-_") or "?"
-
-
-def load_drawing(si):
-    """overlays/galaxy/drawing.json of the OS repo (owner module galaxy-live), or None (generic layout)."""
-    p = os.path.join(si["os_repo"], "overlays", "galaxy", "drawing.json")
-    if not os.path.exists(p):
-        return None, None
-    with open(p, encoding="utf-8") as f:
-        return json.load(f), p
-
-
-def load_legacy(drawing, site):
-    """Blocks the old page builders still compute (status collector: `live`; talents, machine room, fleet), read from
-    the legacy folder the drawing names (read-only), and the sub-pages copied next to index.html. Nothing is written
-    in the legacy folder."""
-    leg = (drawing or {}).get("legacy") or {}
-    d = expand(leg.get("dir") or "")
-    out, notes = {}, []
-    if not d or not os.path.isdir(d):
-        return out, notes
-    st = os.path.join(d, "status.json")
-    if os.path.exists(st):
-        try:
-            with open(st, encoding="utf-8") as f:
-                out["live"] = json.load(f)
-        except (OSError, ValueError) as e:
-            notes.append("legacy status.json unreadable: %s" % e)
-    idx = os.path.join(d, "index.html")
-    if os.path.exists(idx):
-        import re
-        with open(idx, encoding="utf-8") as f:
-            mm = re.search(r"/\*DATA-START\*/const GALAXY = (.*?);/\*DATA-END\*/", f.read(), re.S)
-        if mm:
-            try:
-                old = json.loads(mm.group(1).replace("<\\/", "</"))
-                out.update({k: old[k] for k in LEGACY_BLOCKS if k in old})
-            except ValueError as e:
-                notes.append("legacy page data unreadable: %s" % e)
-    for sub in LEGACY_DIRS if site else ():
-        sp = os.path.join(d, sub)
-        if os.path.isdir(sp):
-            shutil.copytree(sp, os.path.join(site, sub), dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns("__pycache__", "*.py"))
-    return out, notes
-
-
-def galaxy_page(m, si, site, template):
-    """The original interactive galaxy page (template galaxy.html) filled with page data built from the map."""
-    sys.path.insert(0, VIEWS_DIR)
-    import galaxy_data
-    drawing, _ = load_drawing(si)
-    legacy, notes = load_legacy(drawing, site)
-    data = galaxy_data.build(m, drawing, legacy)
-    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=str).replace("</", "<\\/")
-    page = (template.replace("__OWNER__", plain(galaxy_data.owner_name(m, data)))
-            .replace("__PEER__", plain(galaxy_data.peer_name(data))).replace("__DATA__", blob))
-    return page, data, notes
-
-
 def cmd_build(args):
-    """collect + site/index.html (the galaxy page, views/galaxy/site/galaxy.html) + site/modules.html."""
-    m, si, _ = collect(args)
+    """collect + site/modules.html + the rhythms pages."""
+    m, _, _ = collect(args)
     write_json(os.path.join(OUT_DIR, "system-map.json"), m)
     site = os.path.join(OUT_DIR, "site")
     os.makedirs(site, exist_ok=True)
-    write_page(os.path.join(site, "modules.html"), render(m, PAGE))
     out = os.path.join(site, "modules.html")
-    if os.path.exists(GALAXY_TEMPLATE):
-        with open(GALAXY_TEMPLATE, encoding="utf-8") as f:
-            page, data, notes = galaxy_page(m, si, site, f.read())
-        write_page(os.path.join(site, "index.html"), page)
-        write_json(os.path.join(site, "galaxy-data.json"), data)
-        if os.path.exists(WELCOME_TEMPLATE):
-            with open(WELCOME_TEMPLATE, encoding="utf-8") as f:
-                write_page(os.path.join(site, "welcome.html"), welcome_page(f.read(), m, data))
-        for k, (html_, _) in lens_pages(m, data).items():
-            write_page(os.path.join(site, k + ".html"), html_)
-        for n in notes:
-            print("WARN  %s" % n)
-        out = os.path.join(site, "index.html")
-        c = data["meta"]["counts"]
-        print("ok: galaxy page: %d drawn elements from sources, %d MAQUETTE, %d peer(s) opaque"
-              % (c["page_real"], c["page_mock"], c["peers_shown"]))
-    else:
-        print("WARN  %s missing: only the Modules list was written" % tilde(GALAXY_TEMPLATE))
+    write_page(out, render(m, PAGE))
     rhythm = os.path.join(SELF_REPO, "scripts", "run", "alta-rhythm")
-    if os.path.exists(rhythm):   # module rhythms: the live clock and "How it works", next to the galaxy page
+    if os.path.exists(rhythm):   # module rhythms: the live clock and "How it works", next to the Modules list
         rc, rout, rerr = sh([sys.executable, rhythm, "pages", "--dir", site], timeout=60)
         if rc == 0:
             print("ok: rhythms pages -> %s, %s" % (tilde(os.path.join(site, "rhythms.html")), "universe.html"))
@@ -1602,65 +1441,6 @@ def cmd_build(args):
     if args.open:
         sh(["/usr/bin/open", out], timeout=10)
     return 1 if m["notes"]["fail"] else 0
-
-
-def cmd_live(args):
-    """The live map for the app (server.py GET /api/map): the last full map from disk (probes and checks of the 15 min
-    build), its fast layers refreshed now (automations and their state, git activity, the rhythm clock), the galaxy
-    page data and the Body and Cycles lens data, one JSON on stdout. --write: when the structure changed since the
-    pages on disk were built, rewrite index.html and the lens pages, so a reload shows it (no probe, no check)."""
-    si = resolve(args)
-    p = os.path.join(OUT_DIR, "system-map.json")
-    m = None
-    try:
-        with open(p, encoding="utf-8") as f:
-            m = json.load(f)
-        if m.get("schema") != SCHEMA:
-            m = None
-    except (OSError, ValueError):
-        m = None
-    mods = {}
-    if si["manifest"]:
-        try:
-            mods = yaml_load(si["manifest"]).get("modules") or {}
-        except RuntimeError:
-            mods = {}
-    if m is None:
-        args.no_checks = True
-        m, si, mods = collect(args, si)
-    else:
-        m["automations"], _ = collect_automations(si, mods)
-        mark_orphans(m)
-        m["activity"] = lens_mod().activity(si["os_repo"], mods)
-        m["control"] = control_now(m)
-    sys.path.insert(0, VIEWS_DIR)
-    import galaxy_data
-    drawing, _ = load_drawing(si)
-    legacy, _ = load_legacy(drawing, None)
-    data = galaxy_data.build(m, drawing, legacy)
-    lenses = lens_pages(m, data)
-    out = {"schema": "alta.live/1", "generated_at": now_iso(), "map_generated_at": m.get("generated_at"),
-           "version": data["meta"]["structVersion"], "galaxy": data,
-           "body": lenses.get("body", (None, None))[1], "cycles": lenses.get("cycles", (None, None))[1],
-           "automations": m.get("automations"), "activity": m.get("activity")}
-    if getattr(args, "write", False):
-        site = os.path.join(OUT_DIR, "site")
-        try:
-            with open(os.path.join(site, "galaxy-data.json"), encoding="utf-8") as f:
-                on_disk = json.load(f).get("meta", {}).get("structVersion")
-        except (OSError, ValueError):
-            on_disk = None
-        if on_disk != data["meta"]["structVersion"] and os.path.exists(GALAXY_TEMPLATE):
-            os.makedirs(site, exist_ok=True)
-            with open(GALAXY_TEMPLATE, encoding="utf-8") as f:
-                page, _, _ = galaxy_page(m, si, None, f.read())
-            write_page(os.path.join(site, "index.html"), page)
-            write_json(os.path.join(site, "galaxy-data.json"), data)
-            for k, (html_, _) in lenses.items():
-                write_page(os.path.join(site, k + ".html"), html_)
-            out["written"] = True
-    print(json.dumps(out, ensure_ascii=False, separators=(",", ":"), default=str))
-    return 0
 
 
 def cmd_selftest(args):
@@ -1694,8 +1474,6 @@ def main(argv):
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("build", parents=[common]); p.add_argument("--no-checks", action="store_true")
     p.add_argument("--open", action="store_true")
-    p = sub.add_parser("live", parents=[common]); p.add_argument("--json", action="store_true")
-    p.add_argument("--write", action="store_true")
     p = sub.add_parser("check", parents=[common]); p.add_argument("--quiet", action="store_true")
     p = sub.add_parser("modules", parents=[common]); p.add_argument("--state"); p.add_argument("--fresh", action="store_true")
     p = sub.add_parser("catalogue", parents=[common]); p.add_argument("--out")
@@ -1703,7 +1481,7 @@ def main(argv):
     args = ap.parse_args(argv)
     try:
         return {"collect": cmd_collect, "build": cmd_build, "check": cmd_check, "modules": cmd_modules,
-                "catalogue": cmd_catalogue, "selftest": cmd_selftest, "live": cmd_live}[args.cmd](args)
+                "catalogue": cmd_catalogue, "selftest": cmd_selftest}[args.cmd](args)
     except alta_owner.SystemTomlError:
         return 2
     except (RuntimeError, OSError, tomllib.TOMLDecodeError) as e:
