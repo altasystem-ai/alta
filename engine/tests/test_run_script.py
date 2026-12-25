@@ -54,8 +54,8 @@ with tempfile.TemporaryDirectory() as T:
 
     said = io.StringIO()
     with contextlib.redirect_stdout(said):
-        rc, out, _ = bs.run_script([script("slow", 'for i in 1 2 3 4 5 6; do echo "downloading the model: ${i}0%"; sleep 0.5; done; echo "OK ready"\n')], silent=1.5)
-    t("a script that goes on is never cut, and its progress is said", rc == 0 and said.getvalue().count("downloading the model") == 6 and out == "OK ready\n", (rc, out, said.getvalue()))
+        rc, out, _ = bs.run_script([script("slow", 'for i in 1 2 3 4 5 6; do echo "downloading the model: ${i}0%"; sleep 0.5; done; echo "downloaded the model: 90 MB in 3 s (30 MB/s)"; echo "OK ready"\n')], silent=1.5)
+    t("a script that goes on is never cut, and its progress is said", rc == 0 and said.getvalue().count("downloading the model") == 6 and "(30 MB/s)" in said.getvalue() and out == "OK ready\n", (rc, out, said.getvalue()))
 
     rc, out, err = bs.run_script([script("bad", 'echo "downloading the model: 3%"; echo "FAIL no network"; echo noise >&2; exit 1\n')])
     t("a script that fails keeps its own reason", rc == 1 and bs.script_failure(out, err) == "FAIL no network", (rc, out, err))

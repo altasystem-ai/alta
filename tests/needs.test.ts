@@ -192,7 +192,7 @@ describe("locality and risk from needs", () => {
     const consent = (setup: object) => (chartToQuests(mm, { setup, host: big, values: { "seo-audit": true } } as never).quests[0].steps as any[])[0].hint.en as string;
     const connected = consent({ owner: { mind: "claude", channel: "inbox" }, connected: ["claude"] });
     expect(connected).not.toContain("It needs a sign-in (Claude)");
-    expect(connected).toContain("1 optional sign-in");
+    expect(connected).toContain("4 optional sign-ins");
     expect(connected).not.toMatch(/; 1 sign-in/);
     expect(consent({})).toMatch(/It needs a sign-in \(.*Claude/);
   });

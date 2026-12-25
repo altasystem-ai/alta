@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "course-localization-crew",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "kind": "team",
   "title": {
     "en": "Course localization crew",
@@ -46,7 +46,8 @@
     ]
   },
   "capabilities": [
-    "install"
+    "install",
+    "setup"
   ],
   "external": {
     "services": [
@@ -68,7 +69,8 @@
         "data": [
           "prompts",
           "files"
-        ]
+        ],
+        "signin": "heygen"
       }
     ]
   },
@@ -77,6 +79,23 @@
       "features": [
         "tools"
       ]
+    }
+  },
+  "signins": {
+    "heygen": {
+      "use": "flow.secret",
+      "args": {
+        "name": "HEYGEN_API_KEY",
+        "label": "HeyGen"
+      },
+      "proof": {
+        "type": "flow-secret",
+        "name": "HEYGEN_API_KEY"
+      },
+      "why": {
+        "en": "A HeyGen API key, paid by use: the talking avatar and its voice are generated there.",
+        "fr": "Une clé d'API HeyGen, payée à l'usage : l'avatar parlant et sa voix y sont générés."
+      }
     }
   },
   "agents": [

@@ -8,6 +8,7 @@ LV_VOICE=$LV_DATA/voice                                 # voice.json + reference
 LV_AGENT=ai.altasystem.local-voice
 LV_PLIST=$HOME/Library/LaunchAgents/$LV_AGENT.plist
 LV_LOG=$HOME/Library/Logs/alta-local-voice.log
+LV_DL_LOG=$LV_MODELS/.download.log                      # what the last download said
 LV_LOCAL_TTS_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/local-tts/config.json
 
 # name|Hugging Face repo|commit|size|role. "base" speaks every line with the saved reference voice (cloning);
@@ -50,6 +51,11 @@ lv_ref_text() {
     de) print -r -- "Hallo. Ich bin dein Daemon. Ab jetzt spreche ich mit dieser Stimme zu dir." ;;
     *)  print -r -- "Hello. I'm your Daemon. From now on, this is the voice I use to talk to you." ;;
   esac
+}
+# why the last download stopped, as " (…)": its last error line, without the signed part of an address; empty when it said none
+lv_dl_why() {
+  local w=$(tr '\r' '\n' < $LV_DL_LOG 2>/dev/null | grep -E '^[A-Za-z_.]*(Error|Exception)|[Rr]ate limited|HTTP Error' | tail -1 | sed -E "s/\\?[^ '\"]*//g" | cut -c1-240)
+  [[ -z $w ]] || print -r -- " ($w)"
 }
 # lv_watch <pid> <file or folder> <MB> <what>: waits for a download started in the background and says how far it is,
 # "downloading <what>: N%" (a new percentage, or a minute of the same one that still moves). Returns its exit code.

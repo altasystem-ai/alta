@@ -438,6 +438,14 @@ const SERVICE_DATA = ["prompts", "files", "messages", "media"] as const
 const SCRIPT = /^[a-z0-9][a-z0-9._/-]{0,120}\.(mjs|js|py|sh)$/
 ```
 
+### `SECRET` <Badge type="info" text="const" />
+
+The name of a secret: an environment variable.
+
+```ts
+const SECRET = /^[A-Z][A-Z0-9_]{1,63}$/
+```
+
 ### `ENGINE_SECRET_PREFIXES` <Badge type="info" text="const" />
 
 The engine's own variables (its token, the host's key, the Inngest keys): a flow never names one as its secret.

@@ -34,7 +34,7 @@ import { CHART_EVENT, CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHE
 import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, PROFILE_SCHEMA, WHY_MAX, FROM_MAX } from "../../../core/knowledge/profile";
 import { ABOUT_MAX, CHART_KIND, DOCUMENT_ID, DOCUMENT_SCHEMA, DOCUMENT_SOURCES, ENGINE_KINDS, FILE_EXTENSIONS, TITLE_MAX } from "../../../core/knowledge/document";
 import { SEAL } from "../../../core/knowledge/seal";
-import { MAX_REQUIRED_BLOCKS, REQUIRED_BLOCK } from "../../../core/flows/flow";
+import { MAX_REQUIRED_BLOCKS, SECRET, REQUIRED_BLOCK } from "../../../core/flows/flow";
 import { ENGINE_LIMITS as THREAD_ENGINE, TASK_NAME as THREAD_TASK, THREAD_AGENT, THREAD_CHART, THREAD_DURATION, THREAD_ID, THREAD_KINDS, THREAD_LIMITS, THREAD_RESULTS, THREAD_SCHEMA, THREAD_STATES } from "../../../core/threads/thread";
 import {
   SYSTEM_FORMAT, KNOWLEDGE_SEARCH, MEANING_PROVIDERS, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, TODO_OBJECTS_MAX, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
@@ -127,6 +127,7 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
           when(isType("chart"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }), value: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), need: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), undone: str({ pattern: "^undo-[a-z0-9][a-z0-9-]{0,63}$" }), adding: { const: true } },
             not: { anyOf: [{ required: ["value", "need"] }, { required: ["value", "version"] }, { required: ["need", "version"] }] } }),
           when(isType("embeddings"), { required: ["provider"], properties: { provider: { enum: [...EMBEDDINGS_PROVIDERS] } } }),
+          when(isType("flow-secret"), { required: ["name"], properties: { name: str({ pattern: SECRET.source }) } }),
           when(isType("rerank"), { required: ["provider"], properties: { provider: { enum: [...RERANK_PROVIDERS] } } }),
           when(isType("database"), { required: ["provider"], properties: { provider: { enum: [...DATABASE_PROVIDERS] }, feature: { enum: [...DATABASE_FEATURES] }, name: str({ pattern: DATABASE_NAME.source }) } }),
           when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),

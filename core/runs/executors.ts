@@ -423,6 +423,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "flow.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   // The inverse of flow.add in a chart's removal: the flow leaves the flows of the machine; its runs
   // stay, each with its own copy.
+  // A secret a flow's service names, typed in the card and kept in the flows' own secrets file (RFC 0071).
+  { id: "flow.secret", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, undo: "command", secret: { via: ["page"] },
+    args: { name: { kind: "text", pattern: "^[A-Z][A-Z0-9_]{1,63}$", prose: true }, label: { kind: "text", max: 60, prose: true }, key: { kind: "secret", required: false } } },
   { id: "flow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   // An MCP server a chart declares (alta-chart-0.1 §10a, `mcp`): mcp.add registers it in the bound runtime under its
   // name, from the installed chart and its release (server/runtimes/mcp-input.mjs); the secrets the server asks are

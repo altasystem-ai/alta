@@ -210,6 +210,11 @@
   "summary": "An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today."
  },
  {
+  "id": "check.flow-secret",
+  "space": "protocol",
+  "summary": "A `flow-secret` check must name the secret, as the flow's service names it."
+ },
+ {
   "id": "check.rerank",
   "space": "protocol",
   "summary": "A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or `memory-order`."
@@ -788,6 +793,11 @@
   "id": "chart.flows",
   "space": "protocol",
   "summary": "A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, it names an event of the chart that `events` does not declare, or an agent step needs a tool its agent's `permissions.tools` refuses."
+ },
+ {
+  "id": "chart.flow-secret",
+  "space": "protocol",
+  "summary": "A flow the chart ships needs a secret no sign-in of the chart asks, or that sign-in is not proven by the check `flow-secret`: the owner would find it out at the flow's first run."
  },
  {
   "id": "chart.owner-channel",

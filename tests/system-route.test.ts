@@ -42,7 +42,7 @@ beforeAll(async () => {
   srv = await launchServer(["--allow-install", "--allow-setup"], { env, home });
   await pastFirstDocument(home);
 }, 30000);
-afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
 describe("GET /api/system", () => {
   it("refuses a request without the token", async () => {
@@ -130,7 +130,7 @@ describe("GET /api/system", () => {
 describe("GET /api/system in demo", () => {
   let demo: Running;
   beforeAll(async () => { demo = await startServer(); }, 20000);
-  afterAll(() => { demo?.stop(); rmSync(demo?.home ?? "", { recursive: true, force: true }); });
+  afterAll(async () => { await demo?.stop(); rmSync(demo?.home ?? "", { recursive: true, force: true }); });
 
   it("serves the demo document, checked, as fresh, and reads nothing of the home", async () => {
     // A home with no machine name and a document of its own: neither is read in demo.

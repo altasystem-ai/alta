@@ -642,7 +642,8 @@ export class AltaSetup extends AltaElement {
     }
     this.unproven.delete(ref);
     if (step.kind === "signin") this.startSignin(step);
-    else if (heldAccount(step.def) && step.def.inputs?.length) { this.need("signin", step); this.startPlay(step); }
+    // A password or key to type is asked here, as an account is: the Install button never answers for it.
+    else if (step.def.inputs?.some(i => (i as { kind?: string }).kind === "secret") || heldAccount(step.def) && step.def.inputs?.length) { this.need("signin", step); this.startPlay(step); }
     else this.startRun(step);
     this.requestRender();
   }
