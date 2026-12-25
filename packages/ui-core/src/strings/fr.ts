@@ -500,6 +500,7 @@ export const fr: Record<StringKey, string> = {
   "system.repairKind.runtime.link": "Lien avec le runtime",
   "system.repairKind.runtime.settings": "Derniers réglages du runtime qui marchaient remis",
   "system.repairKind.disk.clean": "Place libérée sur le disque",
+  "system.repairKind.automations.follow": "Automatisations d'Alta mises à jour",
   "system.repairKind.runtime.rollback": "Retour à la version du runtime qui marchait",
   "system.repairKind.runtime.recover": "Remise en route du runtime",
   "system.repairKind.instructions.restore": "Règles de l'agent remises",

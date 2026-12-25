@@ -68,6 +68,7 @@ const KIND_WORDS = {
   "runtime.rollback": t("back to the last version that worked", "revenu à la dernière version qui marchait"),
   "runtime.settings": t("last settings that worked put back", "derniers réglages qui marchaient remis"),
   "disk.clean": t("space freed", "place libérée"),
+  "automations.follow": t("new text given", "nouveau texte donné"),
   "instructions.restore": t("rules put back", "règles remises"),
   "signin.refresh": t("sign-in renewed", "connexion renouvelée"),
   "channel.reconnect": t("channel reconnected", "canal rebranché"),
@@ -150,6 +151,7 @@ export function lineText(l, words = chartWords(l.chart), zone = ownerZone()) {
   if (l.reason === "outdated" && l.result === "ran") return t(`${name.en}: update started at ${at}, checking.`, `${name.fr} : mise à jour lancée à ${at}, vérification en cours.`);
   if (l.reason === "outdated" && l.result === "failed") return t(`${name.en}: the update failed at ${at}.`, `${name.fr} : la mise à jour a échoué à ${at}.`);
   if (l.reason === "outdated" && l.result === "fixed") return t(`${name.en}: up to date since ${at}.`, `${name.fr} : à jour depuis ${at}.`);
+  if (l.outdated === true && l.result === "asked") return t(`${name.en}: an update asks for one more permission and waits for an agreement in Alta.`, `${name.fr} : une mise à jour demande une autorisation de plus et attend un accord dans Alta.`);
   if (l.result === "ran") return t(`${name.en}: ${done.en} at ${at}, checking.`, `${name.fr} : ${done.fr} à ${at}, vérification en cours.`);
   if (l.result === "failed") return t(`${name.en}: the repair (${done.en}) failed at ${at}.`, `${name.fr} : la réparation (${done.fr}) a échoué à ${at}.`);
   if (l.result === "fixed") return t(`${name.en}: ${done.en} at ${at}, works again.`, `${name.fr} : ${done.fr} à ${at}, fonctionne à nouveau.`);

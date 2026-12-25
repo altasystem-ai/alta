@@ -153,7 +153,7 @@ shows its `message`, what the program said when it stopped, apart and as such.
 | | | `unknown` | it could not be read (the runtime answers `"unknown"`, or is down) |
 | `health` | does it work? | `healthy` | its proofs pass |
 | | | `progressing` | an install, an upgrade, a job or a repair runs, or a proof waits for its settle time |
-| | | `degraded` | a proof fails (after its `grace`; an update due, alta-chart §13, only once the guard stops on it or asks for it), or the last apply failed |
+| | | `degraded` | a proof fails (after its `grace`; an update due, alta-chart §13, only once the guard stops on it or asks for it: `UpdateAsks`), or the last apply failed |
 | | | `missing` | the object the release asks for is not there |
 | | | `unknown` | a proof answered `unverifiable`, or was never read |
 

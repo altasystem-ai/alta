@@ -32,6 +32,7 @@
 | `RepairGaveUp` | The repair was tried and did not work: it now waits for an answer. |
 | `RepairFlapping` | It keeps breaking: repairs stopped, it waits for an answer. |
 | `RepairsPaused` | Repairs are paused on this machine. |
+| `UpdateAsks` | An update asks for one more permission: it waits for an agreement. |
 | `ApplyFailed` | It did not install. |
 | `JobFailed` | The work in the background stopped. |
 | `EngineSilent` | The install engine did not answer. |

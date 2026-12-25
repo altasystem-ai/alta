@@ -32,6 +32,7 @@
 | `RepairGaveUp` | La réparation a été essayée sans succès : elle attend maintenant une réponse. |
 | `RepairFlapping` | Ça casse sans arrêt : les réparations s'arrêtent, ça attend une réponse. |
 | `RepairsPaused` | Les réparations sont en pause sur cette machine. |
+| `UpdateAsks` | Une mise à jour demande une autorisation de plus : elle attend un accord. |
 | `ApplyFailed` | Ça ne s'est pas installé. |
 | `JobFailed` | Le travail en arrière-plan s'est arrêté. |
 | `EngineSilent` | Le moteur d'installation n'a pas répondu. |

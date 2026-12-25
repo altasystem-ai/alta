@@ -150,7 +150,7 @@ describe("classes (RFC 0004 section 5b): closed, in code, on the repair kinds", 
   it("each kind has its class: safe, person, money or data", () => {
     expect(REPAIR_CLASSES).toEqual(["safe", "person", "money", "data"]);
     expect(Object.fromEntries(REPAIR_KINDS.map(k => [k.kind, k.class]))).toEqual({
-      "service.restart": "safe", "model.pull": "safe", "runtime.recover": "safe", "runtime.rollback": "safe", "runtime.settings": "safe", "disk.clean": "safe", "instructions.restore": "safe", "runtime.link": "safe",
+      "service.restart": "safe", "model.pull": "safe", "runtime.recover": "safe", "runtime.rollback": "safe", "runtime.settings": "safe", "disk.clean": "safe", "instructions.restore": "safe", "automations.follow": "safe", "runtime.link": "safe",
       "signin.refresh": "person", "channel.reconnect": "safe", "signin.again": "person", "channel.pair": "person",
       "part.reapply": "person", "automation.rerun": "money",
     });
@@ -382,12 +382,12 @@ describe("what the owner agrees to at install (RFC 0004 sections 5c and \"How it
   });
   it("alta-os: its repairs, and those of its embeddings provider, run by themselves under auto", () => {
     const of = (agent: string) => repairPlan(chart, "auto", { agent }).map(r => [r.id, r.alone]);
-    expect(of("openclaw")).toEqual([["clean-disk", true], ["restart-ollama", true], ["settings-openclaw", true], ["restart-openclaw", true], ["rollback-openclaw", true], ["link-runtime", true], ["restore-instructions", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
+    expect(of("openclaw")).toEqual([["clean-disk", true], ["restart-ollama", true], ["settings-openclaw", true], ["restart-openclaw", true], ["rollback-openclaw", true], ["link-runtime", true], ["restore-instructions", true], ["follow-automations", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
     // The memory's own server only when the memory is the one that has it.
     expect(repairPlan(chart, "auto", { agent: "openclaw", memory: "gbrain" }).map(r => r.id)).toContain("restart-memory");
     // The repairs of the runtime that was not chosen are never listed; with no answer given, all are.
     expect(of("hermes")).toEqual([["clean-disk", true], ["restart-ollama", true], ["restore-instructions", true], ["restart-hermes", true], ["link-hermes", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
-    expect(repairPlan(chart, "auto")).toHaveLength(12);
+    expect(repairPlan(chart, "auto")).toHaveLength(13);
   });
   it("alta-os: OpenClaw stopped gets its settings back when they are the cause, else is restarted by itself, three times, then the version that worked comes back, then the guard gives up; three stops in a day are flapping", () => {
     const down = (o: object = {}) => incident({ proof: "openclaw-up", ...o });

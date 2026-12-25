@@ -28,6 +28,7 @@
  "condition.reason.RepairGaveUp": "La réparation a été essayée sans succès : elle attend maintenant une réponse.",
  "condition.reason.RepairFlapping": "Ça casse sans arrêt : les réparations s'arrêtent, ça attend une réponse.",
  "condition.reason.RepairsPaused": "Les réparations sont en pause sur cette machine.",
+ "condition.reason.UpdateAsks": "Une mise à jour demande une autorisation de plus : elle attend un accord.",
  "condition.reason.ApplyFailed": "Ça ne s'est pas installé.",
  "condition.reason.JobFailed": "Le travail en arrière-plan s'est arrêté.",
  "condition.reason.EngineSilent": "Le moteur d'installation n'a pas répondu.",

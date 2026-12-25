@@ -235,6 +235,11 @@
   "summary": "A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most)."
  },
  {
+  "id": "check.automations",
+  "space": "protocol",
+  "summary": "An `automations` check must say what it reads: `state`, `current` or `allowed`."
+ },
+ {
   "id": "check.database",
   "space": "protocol",
   "summary": "A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name."

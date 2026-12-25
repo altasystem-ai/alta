@@ -447,7 +447,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         row.result = r.ok ? "ran" : "failed";
       } else if (decision.do === "ask" && inc.asked !== decision.reason) {
         inc.asked = decision.reason;
-        ledger({ marker: "ASK", chart: id, proof: proof.id, repairs: decision.repairs, result: "asked", reason: decision.reason, ...(decision.needs ? { class: decision.needs } : {}), ...tags }, now);
+        ledger({ marker: "ASK", chart: id, proof: proof.id, repairs: decision.repairs, result: "asked", reason: decision.reason, ...(inc.outdated ? { outdated: true } : {}), ...(decision.needs ? { class: decision.needs } : {}), ...tags }, now);
         if (decision.pause && !pausedNow) { setPaused(true); pausedNow = true; ledger({ marker: "WARN", chart: id, proof: proof.id, result: "paused", reason: "circuit-breaker", ...tags }, now); }
       } else if (decision.do === "give-up" && !inc.gaveUp) {
         inc.gaveUp = true;
