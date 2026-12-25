@@ -107,7 +107,7 @@ said to an agent, the result of a thread between agents (RFC 0023), a file the o
   files/<id>.<ext>                a file the owner added (pdf, png, jpg, webp, txt, md, csv); its header is a document
   index.json                      one row per document, rebuilt from the headers (alta knowledge reindex)
   words.json                      the word index of §4, rebuilt the same way
-  removed/                        what the owner removed, kept 30 days from then; a profile that no longer reads
+  removed/                        what the owner removed, kept 30 days from then (the server cleans it at its start and once a day); a profile that no longer reads
 ```
 
 What the server counts beside them is in `~/.local/state/alta/spaces/<space>/knowledge.json`, mode 600: the times of
@@ -311,7 +311,7 @@ The first that applies, in this order:
 |---|---|
 | `replaced` | a later document `supersedes` it |
 | `disputed` | it `disputes` a confirmed block or document, and the owner has made no gesture on it since |
-| `stale` | older than its kind's `fresh`, or marked stale by the owner |
+| `stale` | older than its kind's `fresh`, or marked stale by the owner (confirming it takes the mark away) |
 | `current` | none of the above |
 
 The engine never decides that two texts contradict each other (no model call in the engine). An agent that finds

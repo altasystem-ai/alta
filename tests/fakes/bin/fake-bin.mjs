@@ -120,7 +120,10 @@ function fakeGit(argv) {
   // `-c <name>=<value>` before the command: git's own options of one call, nothing to play.
   while (argv[0] === "-c" && argv.length > 2) argv = argv.slice(2);
   if (argv[0] !== "-C") return;
-  const [, dir, cmd, ...rest] = argv;
+  const dir = argv[1];
+  argv = argv.slice(2);
+  while (argv[0] === "-c" && argv.length > 2) argv = argv.slice(2);
+  const [cmd, ...rest] = argv;
   // A session's folder (server/sessions/git.mjs): the branch of <dir>/.git/fake-branch (else main), the default
   // branch of fake-default (else none known by the remote; `main` and `master` are commits when fake-branch names
   // another branch), one merge base, and the diff against it from fake-numstat (lines "added<TAB>removed<TAB>path")
@@ -141,6 +144,7 @@ function fakeGit(argv) {
   if (cmd === "rev-parse" && rest[0] === "HEAD") { out((read(join(dir, ".fake-git-head")).trim() || "0".repeat(40)) + "\n"); process.exit(0); }
   if (cmd === "rev-parse" && rest.includes("--abbrev-ref")) { out("main\n"); process.exit(0); }
   if (cmd === "config" && rest[0] === "core.hooksPath" && rest[1]) { writeFileSync(join(dir, ".git", "fake-hooksPath"), rest[1] + "\n"); process.exit(0); }
+  if (cmd === "config" && rest.includes("--get-regexp")) process.exit(1);   // no key of that name
   if (cmd === "log") { out(read(join(dir, ".git", "fake-log"))); process.exit(0); }
   if (cmd === "status") { out(read(join(dir, ".git", "fake-status"))); process.exit(0); }
 }

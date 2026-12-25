@@ -159,7 +159,8 @@ describe("the owner's gestures", () => {
     const said = S.searchDocuments(bakery(), { kind: "owner.said" }).rows[0];
     expect(S.documentGesture(bakery(), said.id, { do: "confirm" })).toMatchObject({ status: 409, code: "NeverConfirmed" });
     expect(S.documentGesture(bakery(), n.id, { do: "stale" }).document.status).toBe("stale");
-    expect(S.documentGesture(bakery(), n.id, { do: "unconfirm" }).document.header.confirmed).toBe(false);
+    expect(S.documentGesture(bakery(), n.id, { do: "unconfirm" }).document).toMatchObject({ header: { confirmed: false }, status: "stale" });
+    expect(S.documentGesture(bakery(), n.id, { do: "confirm" }).document).toMatchObject({ header: { confirmed: true }, status: "current" });
     expect(S.documentGesture(bakery(), n.id, { do: "remove" })).toEqual({ ok: true, removed: n.id });
     expect(S.readDocument(bakery(), n.id).code).toBe("NoDocument");
     expect(existsSync(join(home, ".local/share/alta/spaces/bakery/knowledge/removed", `${n.id}.md`))).toBe(true);
@@ -357,8 +358,18 @@ describe("the routes", () => {
     const r = await fetch(srv.base + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
     return { status: r.status, body: await r.json().catch(() => null) };
   };
-  beforeAll(async () => { srv = await launchServer([], { env: sandboxEnv(home, { ALTA_EVENTS_HOME: join(home, "events") }), home }); }, 20000);
+  const GONE = join(home, ".local/share/alta/spaces/bakery/knowledge/removed/d-20260101-aaaaaa.md");
+  beforeAll(async () => {
+    writeFileSync(GONE, "removed 40 days ago");
+    utimesSync(GONE, new Date(Date.now() - 40 * 86_400_000), new Date(Date.now() - 40 * 86_400_000));
+    srv = await launchServer([], { env: sandboxEnv(home, { ALTA_EVENTS_HOME: join(home, "events") }), home });
+  }, 20000);
   afterAll(() => srv?.stop());
+
+  it("a server that starts cleans what was removed more than 30 days ago, with nothing else removed", async () => {
+    for (let i = 0; i < 200 && existsSync(GONE); i++) await new Promise(r => setTimeout(r, 25));
+    expect(existsSync(GONE)).toBe(false);
+  });
 
   it("serves a space's profile and documents behind the token; a space that is not one answers 404", async () => {
     expect((await fetch(srv.base + "/api/spaces/bakery/profile")).status).toBe(403);
