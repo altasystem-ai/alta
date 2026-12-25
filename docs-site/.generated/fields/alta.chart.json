@@ -468,6 +468,15 @@
      "description": "True: the chart works without it."
     },
     {
+     "name": "apart",
+     "anchor": "need-apart",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Another need of the chart, of the same kind: this need never goes with the provider that one goes with (a second mind from another provider). An optional need that has it is bound only when the owner picks its provider.",
+     "bounds": "matches `^[a-z][a-z0-9-]*$`"
+    },
+    {
      "name": "from",
      "anchor": "need-from",
      "depth": 0,
@@ -3695,6 +3704,15 @@
      "type": "boolean",
      "required": false,
      "description": "True: the chart works without it."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.apart",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-apart",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "Another need of the chart, of the same kind: this need never goes with the provider that one goes with (a second mind from another provider). An optional need that has it is bound only when the owner picks its provider.",
+     "bounds": "matches `^[a-z][a-z0-9-]*$`"
     },
     {
      "name": "extensions.ai.altasystem.engine.needs.<id>.from",

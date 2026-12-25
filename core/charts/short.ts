@@ -307,7 +307,7 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   };
   const put = (k: string, v: object | undefined) => { if (v && Object.keys(v).length) chart[k] = v; };
   put("extensions", Object.fromEntries(Object.entries(ext).filter(([k]) => !KNOWN_EXTENSIONS.includes(k))));
-  for (const [id, n] of Object.entries((moreNeeds ?? {}) as Record<string, Json>)) needsOut[needId(id)] = { ...needsOut[needId(id)], ...n };
+  for (const [id, n] of Object.entries((moreNeeds ?? {}) as Record<string, Json>)) needsOut[needId(id)] = { ...needsOut[needId(id)], ...n, ...(typeof n.apart === "string" ? { apart: needId(n.apart) } : {}) };
   put("needs", needsOut); put("values", values); put("plugins", pluginsOut); put("agents", agents); put("automations", automations);
   if (chart.kind === "content" && !proven.ready) ready.push({ type: "chart", id: name });
   // `steps: "none"`: the engine's installer creates what the chart names; its steps and its proofs are the ones it writes.

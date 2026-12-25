@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "local-transcription",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "displayName": {
     "en": "Local transcription",
     "fr": "Transcription locale"
@@ -164,8 +164,8 @@
         "fr": "Les messages vocaux deviennent du texte sur cette machine : rien de ce qui est dit n'en sort."
       },
       "changes": {
-        "en": "The voice model can be downloaded ahead of the install, and is never downloaded twice at the same time: a second install says how far the first one is.",
-        "fr": "Le modèle de voix peut se télécharger avant l'installation, et jamais deux fois en même temps : une deuxième installation dit où en est la première."
+        "en": "The check says which whisper-cli it found, so that a machine that has two of them can be told apart.",
+        "fr": "Le contrôle dit quel whisper-cli il a trouvé, pour savoir lequel sert sur une machine qui en a deux."
       },
       "connects": {
         "kind": "machine"

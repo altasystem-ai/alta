@@ -1,5 +1,6 @@
 // The chart an author writes (core/charts/short.ts, `alta.chart/0.2`): read by the server, the SDK and `alta lint` alike,
 // turned into the chart the engine works with, its texts filled with the answers.
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -69,6 +70,16 @@ describe("a chart of the short format", () => {
   ])("refuses %s, and says where", (_, change, at) => {
     const dir = changed(change), said = chartProblems(serverChart(dir), { files: readChartFolder(dir) });
     expect(said.map(p => [p.rule, p.field])).toContainEqual(["chart.core", at]);
+  });
+
+  it("keeps a second model apart from the first, by the names the author writes", async () => {
+    const two = (apart: string) => changed(c => { c.extensions = { ...c.extensions, "ai.altasystem.engine": { needs: { "model-second": { optional: true, apart } } } }; }, "hello-agent");
+    const dir = two("model");
+    expect(serverChart(dir).needs["mind-second"]).toEqual({ optional: true, apart: "mind" });
+    expect((await check([dir], { cwd: work })).files.flatMap(f => f.problems)).toEqual([]);
+    expect(JSON.parse(execFileSync("python3", ["-c", "import sys, json; sys.path.insert(0, 'engine/lib'); import alta_chart; print(json.dumps(alta_chart.expand(json.load(open(sys.argv[1])))['needs']['mind-second']))", join(dir, "chart.json")], { cwd: join(import.meta.dirname, ".."), encoding: "utf8" }))).toEqual({ optional: true, apart: "mind" });
+    const wrong = chartProblems(serverChart(two("nope")), { files: readChartFolder(dir) });
+    expect(wrong.map(p => p.rule)).toContain("chart.need-apart");
   });
 
   it("refuses a package without a version", () => {

@@ -53,6 +53,7 @@ Le même endroit ajoute à un besoin du format, par son id :
 - `accept` liste les fournisseurs permis. `prefer` les ordonne quand le propriétaire doit choisir : il recommande. `default` décide : il nomme un fournisseur lié sans question quand le propriétaire n'a pas de choix par défaut de cette sorte.
 - `model` le met sur un seul modèle, comme `"anthropic/claude-sonnet-5-5"`. Il exclut `accept` et `strength`.
 - `reuse: "ask"` demande à chaque fois, même quand le propriétaire a un choix par défaut.
+- `apart` nomme un autre besoin du chart, de la même sorte, et ce besoin ne va jamais avec le fournisseur de celui-là : `"model-second": { "optional": true, "apart": "model" }` est un second modèle d'un autre fournisseur que le premier. Un besoin optionnel tenu à part n'est lié que lorsque le propriétaire choisit son fournisseur (<ErrorRef id="chart.need-apart" />).
 
 ### Demandé avec les mots du chart
 

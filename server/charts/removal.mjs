@@ -5,6 +5,7 @@ import { endInstance } from "../decisions/agreements.mjs";
 import { isProjectScope } from "../spaces/paths.mjs";
 import { threads } from "../threads/index.mjs";
 import { markRemoving } from "../lib/releases.mjs";
+import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
 
 /**
  * @param {string} id
@@ -13,5 +14,8 @@ import { markRemoving } from "../lib/releases.mjs";
 export async function startRemoval(id, space) {
   const r = markRemoving(id, space);
   if (!isProjectScope(r.space)) { await threads.stopInstance(r.space ?? "default", id); endInstance(r.space, id); }
+  // The machine's document leaves it out at once: the pages no longer show it, long before its last step.
+  refreshSystem(undefined, { cached: true });
+  refreshSoon();
   return r;
 }

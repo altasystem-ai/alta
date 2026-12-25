@@ -272,7 +272,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     // `--space` shows the space's releases.
     const lines = systemLines(d, { space: A });
     expect(lines.join("\n")).toMatch(/Maison Lune \(maison-lune\)/);
-    expect(lines.some(l => /^ +team-lead +0\.3\.0/.test(l))).toBe(true);
+    expect(lines.some(l => l.trim().startsWith("team-lead ") && l.includes(readChart(join(ROOT, "modules/team-lead")).version))).toBe(true);
     expect(lines.some(l => l.trim().startsWith("marketing-machine ") && l.includes(` ${json(join(ROOT, "modules/marketing-machine/chart.json")).version}`))).toBe(true);
 
     // A skill taken out of the director's folder: missing, and a todo of the step that creates the agent names it.

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
-import { writtenAt } from "./helpers/charts";
+import { chartAt, writtenAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -48,7 +48,7 @@ describe("the catalog of a space and its groups, as a page reads them", () => {
     const { status, body } = await get(demo, "/api/charts?space=bakery");
     expect(status).toBe(200);
     const row = (id: string) => body.charts.find((c: any) => c.id === id);
-    expect(row("team-lead")).toMatchObject({ scope: "bakery", installed: "0.3.0", roles: { lead: "director" } });
+    expect(row("team-lead")).toMatchObject({ scope: "bakery", installed: chartAt(join(ROOT, "modules/team-lead/chart.json")).version, roles: { lead: "director" } });
     expect(row("team-lead").onMain).toBeUndefined();
     // This machine: the main agent leads it; the lead's chart is its directing (RFC 0032).
     expect((await get(demo, "/api/charts?space=default")).body.charts.find((c: any) => c.id === "team-lead")).toMatchObject({ scope: "default", onMain: ["director"] });

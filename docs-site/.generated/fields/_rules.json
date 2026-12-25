@@ -938,6 +938,13 @@
   "anchor": "chart-need-default"
  },
  {
+  "id": "chart.need-apart",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A need's `apart` names no other need of the chart, a need of another kind, a need itself kept apart, or an optional need while this one is not.",
+  "anchor": "chart-need-apart"
+ },
+ {
   "id": "chart.need-default-provider",
   "standard": "chart",
   "space": "protocol",

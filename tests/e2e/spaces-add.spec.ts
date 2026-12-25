@@ -12,7 +12,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, versionOf } from "./fixtures";
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
@@ -33,7 +33,7 @@ test.describe("on the demo machine", () => {
     await expect(page.locator('[data-part="shown"]')).toBeVisible();
     const lead = card(page, "team-lead");
     await expect(lead.locator('[data-part="role"]')).toHaveText("Lead");
-    await expect(lead.locator('[data-part="not"]')).toHaveText("Already in this workspace (version 0.3.0).");
+    await expect(lead.locator('[data-part="not"]')).toHaveText(`Already in this workspace (version ${versionOf("team-lead")}).`);
     await expect(card(page, "marketing-machine").locator('[data-part="role"]')).toHaveText("Member");
     // Shown only: no Add anywhere, a link to see each.
     await expect(page.locator(".space-add-open")).toHaveCount(0);
@@ -171,6 +171,8 @@ test.describe("on a machine of its own", () => {
     await page.getByRole("button", { name: "Uninstall", exact: true }).click();
     const journey = page.locator("alta-journey");
     await expect(journey).toContainText("Take the flow marketing-week off this machine", { timeout: 15_000 });
+    // Named by its title, even when the button was pressed before the catalog answered.
+    await expect(journey).toContainText("Uninstalling Marketing");
     const remove = journey.getByRole("button", { name: "Remove", exact: true });
     await expect(remove).toBeVisible();
     await expect(journey.getByText("This cannot be undone by Alta.").filter({ visible: true })).toBeVisible();
@@ -195,7 +197,8 @@ test.describe("on a machine of its own", () => {
     await expect.poll(() => release("marketing-machine"), { timeout: 20_000 }).toBeNull();
     await expect(page).toHaveURL(/#spaces\/atelier$/, { timeout: 15_000 });
     await expect(page.locator('[data-chart="team-lead"]')).toBeVisible();
-    await expect(page.locator('[data-chart="marketing-machine"]')).toHaveCount(0);
+    // Gone as soon as the page is back, not at the next reading of the document.
+    await expect(page.locator('[data-chart="marketing-machine"]')).toHaveCount(0, { timeout: 2_000 });
 
     // The Charts page: a chart of space scope, on a machine of two spaces, goes to the workspace shown (the last one
     // opened, atelier; the left bar names it at its foot once the machine is set up), without asking which.

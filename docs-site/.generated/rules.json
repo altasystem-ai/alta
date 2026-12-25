@@ -670,6 +670,11 @@
   "summary": "(warning) A need writes a default: `reuse: \"owner\"` or `optional: false`."
  },
  {
+  "id": "chart.need-apart",
+  "space": "protocol",
+  "summary": "A need's `apart` names no other need of the chart, a need of another kind, a need itself kept apart, or an optional need while this one is not."
+ },
+ {
   "id": "chart.need-default-provider",
   "space": "protocol",
   "summary": "A need's `default` is not one of its candidates (a provider of its kind, inside `accept`), or comes with `model`."

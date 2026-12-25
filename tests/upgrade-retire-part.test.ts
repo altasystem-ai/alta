@@ -76,7 +76,7 @@ describe("flows-inngest 0.4.1 → 0.5.0 on a machine with its old `events` serve
 
   it("after the upgrade, its quest holds the step; its card names the old server; the yes takes it away", async () => {
     const a = await R.admit({ id: "flows-inngest" }, mac);
-    expect(a).toMatchObject({ version: "0.5.0", revision: 2, quest: "core.flows-inngest.install" });
+    expect(a).toMatchObject({ version: chartAt(join(ROOT, "modules/flows-inngest/chart.json")).version, revision: 2, quest: "core.flows-inngest.install" });
     const { g } = await G.quests({ install: ["flows-inngest"] });
     const q = g.branches.flatMap((b: any) => b.quests).find((x: any) => x.uid === "core.flows-inngest.install");
     const st = q.steps.find((s: any) => s.id === "retire-mcp-events");

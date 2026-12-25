@@ -480,7 +480,7 @@ function vet({ id, values = {}, bindings, localOnly, partial = false, space }, h
   // In a space, the space's defaults per kind come first (rule 4 of `bind`, RFC 0020 §9); a chart of the machine scope
   // reads the owner's.
   const where = SP.chartScope(c) === "machine" ? MACHINE : spaceArg(space) && space !== MACHINE ? space : DEFAULT_SPACE;
-  // What the installed release answered for its needs stays answered (alta-chart-0.1 §4: an upgrade reads the record's
+  // What the installed release answered for its needs stays answered (alta-chart-extensions-0.2 §4a: an upgrade reads the record's
   // bindings back): a provider, or `none` for an optional need left unticked. A new pick comes over it; an answer the
   // machine can no longer take (its provider is gone) is decided again.
   let answered = {};
@@ -737,9 +737,10 @@ function carriedLabels(before, c, rewritten = new Set(), autos = new Set()) {
  * What a new revision changes, part by part, against the installed one (read only): `{ kept, changed, added, removed }`,
  * part ids. `changed`: the part itself differs, or it creates an agent whose files the new revision writes again (or
  * ships a flow whose files differ). `removed`: parts of the installed revision the new chart no longer has; what they
- * made stays until it is removed (the plan says so). Null when the installed files are not here.
+ * made stays until it is removed (the plan says so). A part the answers leave out is in no list. Null when the
+ * installed files are not here.
  */
-function partChanges(before, c, folder, values) {
+function partChanges(before, c, folder, values, bindings = {}) {
   const src = sourceOf(before);
   const old = src ? readChart(src) : null;
   if (!old) return null;
@@ -748,7 +749,11 @@ function partChanges(before, c, folder, values) {
   const was = new Map((old.parts ?? []).map(p => [p.id, p]));
   const flowSame = f => { try { return digest(join(src, "flows", f)) === digest(join(folder, "flows", f)); } catch { return false; } };
   const out = { kept: [], changed: [], added: [], removed: [] };
+  // A part these answers leave out (its `when`: a value, or a need bound to no provider) is in none of the lists:
+  // the plan does not run it.
+  const chosen = V.withDefaults(c.values, B.withBindings(values, bindings));
   for (const p of c.parts ?? []) {
+    if (!V.holds(p.when, chosen)) continue;
     const o = was.get(p.id);
     if (!o) { out.added.push(p.id); continue; }
     const differs = K.canonicalJson(o) !== K.canonicalJson(p) || (p.do === "agent.create" && rewritten.has(String(p.args?.agent)))
@@ -891,7 +896,7 @@ export function template({ id, values: given = {}, bindings: picked, localOnly, 
     ...(r ? {
       release: { version: r.version, revision: r.revision ?? 1, values: r.values ?? {}, digest: r.digest ?? "", ...(r.removing ? { removing: true } : {}), ...(r.pinned ? { pinned: true, pinReason: r.pinReason ?? "" } : {}) },
       ...(refusal ? { refused: refusal } : {}),
-      edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder, all), changes: partChanges(r, c, folder, all),
+      edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder, all), changes: partChanges(r, c, folder, all, bindings),
     } : {}) };
 }
 

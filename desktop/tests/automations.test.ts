@@ -66,8 +66,26 @@ describe("the words", () => {
     expect(whenWords({ every: "30m" }, "fr")).toBe("Toutes les 30 min");
     expect(whenWords({ cron: "0 18 1 * *" }, "fr")).toBe("Le 1 de chaque mois à 18:00");
     expect(whenWords({ cron: "0 18 1 * *" }, "en")).toBe("Day 1 of every month at 6:00 PM");
-    expect(whenWords({ cron: "*/15 9-17 * * 1-5" }, "en")).toBe("Schedule */15 9-17 * * 1-5");
+    expect(whenWords({ cron: "*/15 9-17 * * 1-5" }, "en")).toBe("Weekdays, every 15 min from 9:00 AM to 5:45 PM");
     expect(whenWords(undefined, "en")).toBe("Time not known");
+  });
+  it("any other cron that can be read is said in words, never shown as written", () => {
+    const said: [string, string, string][] = [
+      ["30-55/5 21 * * *", "Every day, every 5 min from 9:30 PM to 9:55 PM", "Chaque jour, toutes les 5 min de 21:30 à 21:55"],
+      ["*/10 * * * *", "Every day, every 10 min", "Chaque jour, toutes les 10 min"],
+      ["* * * * *", "Every day, every minute", "Chaque jour, chaque minute"],
+      ["0 9,18 * * *", "Every day, at 9:00 AM and 6:00 PM", "Chaque jour, à 9:00 et 18:00"],
+      ["0 */6 * * *", "Every day, at 12:00 AM, 6:00 AM, 12:00 PM, and 6:00 PM", "Chaque jour, à 0:00, 6:00, 12:00 et 18:00"],
+      ["0 8-20/2 * * 1-5", "Weekdays, every 2 h from 8:00 AM to 8:00 PM", "En semaine, toutes les 2 h de 8:00 à 20:00"],
+      ["0 9-17 * * MON-FRI", "Weekdays, every hour from 9:00 AM to 5:00 PM", "En semaine, chaque heure de 9:00 à 17:00"],
+      ["*/20 8,12,19 * * *", "Every day, every 20 min in the hours of 8:00 AM, 12:00 PM, and 7:00 PM", "Chaque jour, toutes les 20 min dans les heures de 8:00, 12:00 et 19:00"],
+      ["5,20 * * * *", "Every day, at minutes 5 and 20 of every hour", "Chaque jour, aux minutes 5 et 20 de chaque heure"],
+      ["0 7 1,15 * *", "Day 1 and 15 of every month, at 7:00 AM", "Le 1 et 15 de chaque mois, à 7:00"],
+      ["0 7 1 1 *", "Day 1 of every month (January), at 7:00 AM", "Le 1 de chaque mois (janvier), à 7:00"],
+      ["0 7 1 * 1", "Day 1 of every month and Monday, at 7:00 AM", "Le 1 de chaque mois et lundi, à 7:00"],
+    ];
+    for (const [cron, en, fr] of said) expect([cron, whenWords({ cron }, "en").replace(/\u202f/g, " "), whenWords({ cron }, "fr")]).toEqual([cron, en, fr]);
+    expect(whenWords({ cron: "@reboot" }, "en")).toBe("Schedule @reboot");
   });
   it("a schedule of another zone than the machine's names it", () => {
     const w: When = { cron: "0 8 * * *", tz: PARIS };

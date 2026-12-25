@@ -44,14 +44,14 @@ function useAgent(session: Session): string | undefined {
   return name;
 }
 
-export function ChartsPage({ session, lang, route }: { session: Session; lang: Lang; route: ChartsRoute }) {
+export function ChartsPage({ session, lang, route, reload }: { session: Session; lang: Lang; route: ChartsRoute; /** Reads the document of the window again. */ reload(): void }) {
   const [example, setExample] = useState(session.demo);
   const source = useRef<SystemSource | undefined>(undefined);
   source.current ??= chartsSource(session, setExample);
   const agent = useAgent(session);
   const p = { session, lang, source: source.current, agent, example };
   if (route.chart && route.act === "add") return <ChartAdd key={route.chart} {...p} chart={route.chart} />;
-  if (route.chart && route.act === "remove") return <ChartRemove key={`${route.chart}/${route.space ?? ""}`} {...p} chart={route.chart} space={route.space} />;
+  if (route.chart && route.act === "remove") return <ChartRemove key={`${route.chart}/${route.space ?? ""}`} {...p} reload={reload} chart={route.chart} space={route.space} />;
   if (route.chart && route.act === "update") return <ChartUpdate key={`${route.chart}/${route.space ?? ""}`} {...p} chart={route.chart} space={route.space} />;
   if (route.chart && route.act === "change" && route.value) return <ChartValue key={`${route.chart}/${route.value}/${route.space ?? ""}`} {...p} chart={route.chart} value={route.value} space={route.space} />;
   if (route.chart) return <ChartDetailPage key={route.chart} {...p} chart={route.chart} />;
@@ -353,6 +353,7 @@ function useSpaceTitle(source: SystemSource, lang: Lang, space?: string): string
 }
 
 /** The title of a chart of the catalog, in the page's language; its id until it is read. */
+const chartTitleIn = (cs: readonly { id: string; title?: unknown }[], chart: string, lang: Lang): string => { const t = cs.find(c => c.id === chart)?.title; return t ? textOf(t as never, lang) : chart; };
 function useChartTitle(source: SystemSource, chart: string, lang: Lang): string {
   const [title, setTitle] = useState<unknown>();
   useEffect(() => {
@@ -363,7 +364,7 @@ function useChartTitle(source: SystemSource, chart: string, lang: Lang): string 
   return title ? textOf(title as never, lang) : chart;
 }
 
-function ChartRemove({ session, lang, source, chart, space }: P & { chart: string; space?: string }) {
+function ChartRemove({ session, lang, source, chart, space, reload }: P & { chart: string; space?: string; reload(): void }) {
   const box = useRef<HTMLDivElement>(null);
   const spaceTitle = useSpaceTitle(source, lang, space);
   const chartTitle = useChartTitle(source, chart, lang);
@@ -381,15 +382,20 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
       const client = clientIn(session, space);
       const r = await client.chartRemovePlan?.(chart);
       if (gone || !r) return;
-      const back = () => goTo(space ? backOf(chart, space) : "#charts");
+      // The window's document is read again: the page gone back to no longer shows the chart.
+      const back = () => { reload(); goTo(space ? backOf(chart, space) : "#charts"); };
       if (!r.steps) { await client.chartRemove?.(chart); await client.chartForget?.(chart); if (!gone) back(); return; }
       setBegun(r.removing);
+      // The title is read before the steps show: the page may be opened and the button pressed before the catalog answered.
+      const named = chartTitleIn(await source.charts().catch(() => []), chart, lang);
+      if (gone) return;
+      const agreed = () => { setBegun(true); reload(); };
       j = document.createElement("alta-journey") as JourneyEl;
       j.setAttribute("play", "");
       j.setAttribute("hide-skipped", "");
-      j.setAttribute("heading", tr(lang, "charts.removeSteps", { chart: chartTitle }));
-      j.addEventListener("alta-agreed", () => setBegun(true));
-      j.addEventListener("alta-run-state", () => setBegun(true));
+      j.setAttribute("heading", tr(lang, "charts.removeSteps", { chart: named }));
+      j.addEventListener("alta-agreed", agreed);
+      j.addEventListener("alta-run-state", agreed);
       j.addEventListener("alta-journey-change", async () => {
         // Its remove quest gone from the game: the server forgot it after its last step.
         const forgotten = !!j?.view?.missing?.includes(chart);
@@ -404,8 +410,7 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
       if (gone) return;
       if (e?.reason !== "InUse") { setFailed(e?.code || e?.message || "error"); setAsked(false); return; }
       const [doc, catalog] = await Promise.all([source.system().catch(() => null), source.charts().catch(() => [])]);
-      const title = catalog.find(c => c.id === chart)?.title;
-      if (!gone) setInUse({ chart: title ? textOf(title as never, lang) : chart, list: listIn(lang, (e.usedBy ?? []).map(ref => nameOf(ref, doc, catalog, lang))) });
+      if (!gone) setInUse({ chart: chartTitleIn(catalog, chart, lang), list: listIn(lang, (e.usedBy ?? []).map(ref => nameOf(ref, doc, catalog, lang))) });
       setAsked(false);
     });
     return () => { gone = true; j?.remove(); };

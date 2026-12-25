@@ -53,6 +53,7 @@ The same place adds to a need of the format, by its id:
 - `accept` lists the providers allowed. `prefer` orders them when the owner must choose: it recommends. `default` decides: it names one provider bound with no question when the owner has no default of that kind.
 - `model` puts it on one model, such as `"anthropic/claude-sonnet-5-5"`. It excludes `accept` and `strength`.
 - `reuse: "ask"` asks each time, even when the owner has a default.
+- `apart` names another need of the chart, of the same kind, and this need never goes with that one's provider: `"model-second": { "optional": true, "apart": "model" }` is a second model from another provider than the first. An optional need kept apart is bound only when the owner picks its provider (<ErrorRef id="chart.need-apart" />).
 
 ### Asked in the words of the chart
 

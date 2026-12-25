@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "external-drive-ingest",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "displayName": {
     "en": "External drive import",
     "fr": "Import depuis un disque externe"

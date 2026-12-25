@@ -133,6 +133,8 @@ def expand(c, folder=None):
     for k, n in (own.get("needs") or {}).items():
         k = "mind" + k[5:] if k.split("-")[0] == "model" else k
         needs[k] = {**(needs.get(k) or {}), **n}
+        if str(n.get("apart")).split("-")[0] == "model":
+            needs[k]["apart"] = "mind" + n["apart"][5:]
     for a in agents:
         needs.setdefault(a["model"][5:], {})
     named = c.get("plugins") or {}

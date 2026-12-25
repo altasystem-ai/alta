@@ -203,7 +203,7 @@ ALTA_BOOTSTRAP_TZ (stand-ins for id -F, the macOS locale and /etc/localtime), AL
 brew services start or stop), ALTA_OLLAMA_URL / ALTA_OLLAMA_WAIT / ALTA_OLLAMA_POLL / ALTA_OLLAMA_RETRIES /
 ALTA_OLLAMA_RETRY_SLEEP (S3 embeddings: the server probed, default http://127.0.0.1:11434, 90 s, 1 s, 3 attempts, 5 s
 doubled; lib/alta_ollama.py), ALTA_RETRY_PAUSES (seconds, default 5,20,45: the pauses before an install that failed to download is tried again),
-ALTA_GBRAIN_WAIT (seconds, default 60: the first answer of the memory's server), ALTA_BOOTSTRAP_WB_WAIT (seconds, default 60: Workboard methods after the plugin enable). Add-on supabase only: ALTA_BOOTSTRAP_DOCKER (binary, default docker), ALTA_BOOTSTRAP_DOCKER_APP
+ALTA_GBRAIN_URL / ALTA_GBRAIN_WAIT (the memory's server and the seconds it is waited for, default 180; lib/alta_brain_server.py), ALTA_BOOTSTRAP_WB_WAIT (seconds, default 60: Workboard methods after the plugin enable). Add-on supabase only: ALTA_BOOTSTRAP_DOCKER (binary, default docker), ALTA_BOOTSTRAP_DOCKER_APP
 (default /Applications/Docker.app), ALTA_BOOTSTRAP_OPEN (default /usr/bin/open), ALTA_BOOTSTRAP_DOCKER_WAIT /
 ALTA_BOOTSTRAP_DOCKER_POLL (seconds, default 600 / 5), ALTA_BOOTSTRAP_SUPABASE_REPO (git URL of the Supabase release,
 default https://github.com/supabase/supabase).
@@ -233,6 +233,7 @@ alta_python.require(__file__, "alta-bootstrap")
 import tomllib  # noqa: E402
 import alta_owner  # noqa: E402  linked_files / ENGINE_MARKER: one definition of a linked command (folder layout)
 import alta_platform as P  # noqa: E402  user services (launchd on macOS, systemd --user on Linux) and other OS calls
+import alta_brain_server as BS  # noqa: E402  whether the memory's shared server answers
 import alta_ollama as OL  # noqa: E402  the one `ollama serve` of a machine (Alta's LaunchAgent on macOS), pulls that retry
 import alta_runtime as RT  # noqa: E402  where the runtime lives (<runtime home>: ALTA_RUNTIME_HOME, else its manifest)
 AGENTS_ROOT = alta_owner.agents_root(ENGINE)     # Alta OS: <root>/agents next to <root>/engine
@@ -4716,7 +4717,7 @@ def s6_memory_model(opts, ctx):
     (facts taken out of the pages, the night's synthesis): searching, reading and remembering do without. It takes no
     sign-in to Claude or ChatGPT, only an API key, so the owner's mind cannot stand in for it. qwen3:8b is pulled
     (5.2 GB), then gbrain's unset or keyless chat routes point at it (a working cloud chat route is kept) and the shared
-    serve is restarted (it reads the config once). Embeddings in the cloud: nothing to download, the routes are the owner's."""
+    serve is restarted (it reads the config once), and waited for: the upkeep starts on a memory that answers. Embeddings in the cloud: nothing to download, the routes are the owner's."""
     w = "S6 memory model"
     apply = opts["mode"] == "apply"
     prog, status = upkeep_gate(w, opts)
@@ -4733,7 +4734,17 @@ def s6_memory_model(opts, ctx):
         return "fail" if apply else "diff"
     models = ollama_models(ob)
     routes = chat_routes_to_set(prog)
+    mcp = f"gui/{os.getuid()}/{GBRAIN_MCP}"
+
+    def answers():
+        """The part ends with a memory that answers: its server was just restarted, or was left starting by an earlier run."""
+        if not apply or not svc_loaded(mcp) or BS.wait(say=lambda text: print(f"  {text}", flush=True)):
+            return True
+        R.line("FAIL", w, BS.NO_ANSWER)
+        return False
     if models is not None and OLLAMA_CHAT in models and not routes:
+        if not answers():
+            return "fail"
         R.line("OK", w, f"{OLLAMA_CHAT} present, chat routes on ollama:{OLLAMA_CHAT}")
         return "ok"
     if models is None or OLLAMA_CHAT not in models:
@@ -4761,9 +4772,10 @@ def s6_memory_model(opts, ctx):
     if left:
         R.line("FAIL", w, f"gbrain config set did not hold for {', '.join(left)}")
         return "fail"
-    mcp = f"gui/{os.getuid()}/{GBRAIN_MCP}"
     if routes and svc_loaded(mcp):
         svc_restart(mcp)
+    if not answers():
+        return "fail"
     R.line("OK", w, f"{OLLAMA_CHAT} present, {len(routes)} chat routes set to ollama:{OLLAMA_CHAT}")
     return "ok"
 
@@ -6464,7 +6476,7 @@ def ollama_stub():
 
         def do_GET(self):
             parts = self.path.split("/")
-            ok = len(parts) == 5 and parts[3:] == ["api", "version"] and fake_ollama_up(
+            ok = self.path == "/health" or len(parts) == 5 and parts[3:] == ["api", "version"] and fake_ollama_up(
                 urllib.parse.unquote(parts[1]), urllib.parse.unquote(parts[2]))
             b = b'{"version":"0.0.0-selftest"}' if ok else b"Bad Gateway"
             self.send_response(200 if ok else 502)
@@ -6701,6 +6713,7 @@ def selftest(section=None):
            "ALTA_PLATFORM_SECURITY": os.path.join(bindir, "security"), "ALTA_TG_RELOAD_SLEEP": "0"}
     srv, tg = tg_stub()
     osrv = ollama_stub()
+    env["ALTA_GBRAIN_URL"] = f"http://127.0.0.1:{osrv.server_address[1]}"   # the memory's server, answered by the same stand-in
     env["ALTA_TELEGRAM_API"] = f"http://127.0.0.1:{srv.server_address[1]}"
     outputs = []
     me = os.path.realpath(__file__)
@@ -6911,6 +6924,9 @@ def selftest(section=None):
           re.search(r"^  OK    S3 embeddings +local Ollama: ai\.altasystem\.ollama loaded.*\(kept\)$", out, re.M)
           and not any(c["argv"][:2] in (["config", "set"], ["migrate", "embeddings"]) for c in gb_calls(h)[n_gb:])
           and not any(c[:1] == ["pull"] for c in oll(s)["calls"][n_ol:]), out[-500:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_GBRAIN_URL": "http://127.0.0.1:9", "ALTA_GBRAIN_WAIT": "0.2"})
+        t("upkeep: a memory's server that does not answer is a FAIL, never a part that ends well",
+          re.search(r"^  FAIL  S6 memory model +the memory's server does not answer", out, re.M), out[-900:])
         # A fresh VM (2026-12-25) said "ok" with no gbrain at all: its download had been cut
         h, s = s3_home("no-gbrain")
         os.unlink(os.path.join(h, ".bun", "bin", "gbrain"))
