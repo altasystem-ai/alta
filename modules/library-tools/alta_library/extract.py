@@ -45,6 +45,7 @@ _CARDINAL = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thir
 STRONG_HEADING = re.compile(
     rf"^\s*(?=[A-Z])(?i:(?:chapter|chapitre|part|partie|book|livre)\s+(?:the\s+)?(?:\d+|[ivxlcdm]+|{_CARDINAL}|{_ORDINAL}|un|deux|trois|premier|premi\u00e8re)\b"
     rf"|the\s+(?:{_ORDINAL})\s+(?:book|part|chapter)\s*[.:]?\s*$)")
+LABELLED = re.compile(r"^\s*(?:Chapter|CHAPTER|Chapitre|CHAPITRE|Part|PART|Partie|PARTIE)\s+(?:\d+|[IVXLC]+)\s*[:\u2013\u2014-]\s*\S")
 # What stands before or after the numbered chapters and is read too.
 UNNUMBERED = re.compile(r"^\s*(?-i:(?=[A-Z\u00c9]))(introduction(\s+to\s+(the\s+)?\S.{0,60})?|preface|pr\u00e9face|foreword|avant-propos|prologue|epilogue|\u00e9pilogue|conclusion|afterword|appendix)\s*[.:]?\s*$", re.I)
 
@@ -223,7 +224,8 @@ def pdf_outline(path):
 
 def split_by_headings(text):
     lines = text.splitlines()
-    idx = [i for i, l in enumerate(lines) if l.strip() and len(l.strip()) <= 90
+    # A line that gives its number then a colon or a dash ("Chapter 12: <a whole question>") may be long.
+    idx = [i for i, l in enumerate(lines) if l.strip() and len(l.strip()) <= (240 if LABELLED.match(l) else 90)
            and (HEADING.match(l) or STRONG_HEADING.match(l))]
     strong = [i for i in idx if STRONG_HEADING.match(lines[i])]
     if len(strong) >= 3:

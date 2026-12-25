@@ -219,6 +219,14 @@ class Formats(unittest.TestCase):
             text = "\n".join(["INTRODUCTION", "why", *(l for n in names for l in (n, *prose))])
             self.assertEqual([c["title"] for c in split_by_headings(text)], ["INTRODUCTION", *names])
 
+    def test_a_numbered_heading_may_be_a_whole_question(self):
+        from alta_library.extract import split_by_headings
+        long = "Chapter 2: Why does a person who wants to change keep doing the same thing every day, and what can be done about it from tomorrow morning"
+        text = "\n\n".join(h + "\n\n" + "Some words of the lesson. " * 60 for h in ["Chapter 1: Start", long, "Chapter 3: Go on", "Chapter 4: End"])
+        self.assertEqual([c["title"] for c in split_by_headings(text)], ["Chapter 1: Start", long[:90], "Chapter 3: Go on", "Chapter 4: End"])
+        prose = "\n".join(["Chapter 2 of this book says, at some length, that nothing changes in a day, whatever people were told about it before."] * 5)
+        self.assertEqual([c["title"] for c in split_by_headings(prose)], ["Full text"])
+
     def test_an_introduction_to_a_part_is_kept(self):
         from alta_library.extract import split_by_headings
         text = "INTRODUCTION TO BOOK I\nwhy\nBOOK I\nintroduction to the method, he said\nBOOK II\nb\nBOOK III\nc"
