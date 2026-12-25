@@ -4,6 +4,7 @@
 // with a transcript beside it and a photo are archived, read (the agent's answers are written by the test), placed,
 // written as pages and indexed by the fake gbrain of tests/fakes; then the question the import kept is answered.
 import { spawn, spawnSync } from "node:child_process";
+import { MAX_DASHBOARD_BYTES, checkDashboard } from "../core/dashboards/dashboard";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
@@ -49,7 +50,7 @@ describe("the chart passes alta lint --strict", () => {
   });
   it("each flow carries the same copy of the shared scripts (a flow is copied alone onto the machine)", () => {
     for (const f of FLOWS) expect(script(f, "lib.mjs"), f).toBe(script("import-sources", "lib.mjs"));
-    for (const n of ["answers.mjs", "publish.mjs", "index.mjs"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
+    for (const n of ["answers.mjs", "publish.mjs", "index.mjs", "dashboard.mjs", "memory-view.html"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
     expect(readFileSync(join(MODULE, "flows/answer-questions/briefs/synthesize.md"), "utf8")).toBe(readFileSync(join(MODULE, "flows/import-sources/briefs/synthesize.md"), "utf8"));
   });
 });
@@ -332,6 +333,19 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(graph.nodes.filter((n: any) => n.kind !== "source").map((n: any) => [n.id, n.moments, n.today])).toEqual([["back-pain", 3, "The pain stopped."], ["the-book", 2, undefined]]);
     expect(graph.counts).toMatchObject({ sources: 7, read: 7, pages: 2, questions: 2 });
     expect(JSON.stringify(graph)).not.toMatch(/elan os/i);
+
+    // The page of the memory: a dashboard in the folder of the chart's instance, one file that asks nothing of the network.
+    const board = join(home, ".local/share/alta/spaces/default/charts/memory-wiki/dashboards");
+    expect(checkDashboard(json(join(board, "memory.json")))).toEqual([]);
+    const view = readFileSync(join(board, "memory.html"), "utf8");
+    expect(Buffer.byteLength(view)).toBeLessThan(MAX_DASHBOARD_BYTES);
+    expect(view).not.toMatch(/(src|href)\s*=|https?:\/\/|\bfetch\(|XMLHttpRequest|import\(/);
+    const data = JSON.parse(/<script id="data" type="application\/json">(.*?)<\/script>/s.exec(view)![1]);
+    expect(data.nodes.map((n: any) => [n[0], n[1], n[6], n[7]])).toEqual([["ideas/back-pain", "idea", 3, "The pain stopped."], ["books/the-book", "book", 2, ""]]);
+    expect(data.nodes[0][9].map((m: any) => [m[0], data.sources[m[1]][0], m[4]])).toEqual([["2022-11-09", "photo", ""], ["2023-08-14", "note", "The pain is gone for the first time."], ["2023-08-16", "chatgpt", ""]]);
+    expect(data.questions.map((q: any) => q[0])).toEqual(["« Elan OS » is three different things", "« Marc » and « Marc D. » are the same person"]);
+    expect(data.counts).toMatchObject({ sources: 7, pages: 2, kinds: { chatgpt: 3, claude: 1, note: 1, photo: 1, audio: 1 } });
+    expect(JSON.stringify(data)).not.toMatch(/elan os \(|key-of-the-test/i);
 
     put(join(work, "agent/syn/back-pain/synthesis.json"), { today: "", changes: [] });
     expect(play("import-sources", "publish.mjs", "publish", { writes: ["published"], reads: { pages, synthesis: { "back-pain": join(work, "agent/syn/back-pain") } } }).note).toBe("2 pages, 0 syntheses written, 1 refused");

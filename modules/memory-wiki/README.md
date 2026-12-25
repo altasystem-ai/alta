@@ -33,6 +33,16 @@ alta install modules/memory-wiki --space <space>   # the plan first; --yes runs 
 | `flows/answer-questions/` | starts on the event `chart.memory-wiki.questions.asked`. A name the agent is not sure of (two names that may be one person, one name used for several things over the years) is held out of the pages and shown to the owner as a statement to keep or to leave. Each answer is kept as a rule and applied at every later import: a question is asked once. An import never waits for an answer |
 | `flows/compare-transcripts/` | started by a person with a few recordings (and, when there are some, transcripts made elsewhere): each engine writes its text, and the agent marks them (words, names, voices told apart, times) and says which one to use for one voice and for several |
 
+## The page of the memory
+
+Each publication writes a dashboard (`alta-dashboard-0.1`, RFC 0069) in the folder of the chart's instance,
+`~/.local/share/alta/spaces/<space>/charts/memory-wiki/dashboards/memory.html`, shown in the Dashboards of the space:
+the graph of the pages in three dimensions (turned, zoomed, filtered by kind, searched, replayed over the years), the
+card of a page with what it is today, how it changed and its path moment by moment with the source of each, every
+moment month by month, the questions that wait, and the state of the import. The page is one file that asks nothing of
+the network. A memory too large for one page (512 KB) is shown by its pages with the most moments and the start and
+the end of each path; the wiki holds everything.
+
 ## Recordings
 
 - A transcript left beside a recording (the same name with `.txt`, `.srt`, `.vtt`, `.md` or `.plaud.txt`) is taken as
