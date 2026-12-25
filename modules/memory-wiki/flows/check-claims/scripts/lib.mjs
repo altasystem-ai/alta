@@ -234,6 +234,24 @@ export function extraction(home, id) {
   return j?.schema === "memory-wiki.extraction/1" ? j : undefined;
 }
 
+/**
+ * The mentions of a source after it was read again: every mention kept before stays, and a new one is added when it
+ * names something the first reading did not name, or quotes words the first reading did not quote for that name. A
+ * mention said again in other words adds nothing: a page never says a thing twice.
+ */
+export function addedMentions(before, read) {
+  const names = new Set(before.map(m => norm(m.name))), quotes = new Set(before.filter(m => m.quote).map(m => `${norm(m.name)}\n${norm(m.quote)}`));
+  const more = [];
+  for (const m of read) {
+    const n = norm(m.name), q = m.quote ? `${n}\n${norm(m.quote)}` : undefined;
+    if (names.has(n) && (!q || quotes.has(q))) continue;
+    if (q) quotes.add(q);
+    more.push(m);
+  }
+  for (const m of more) names.add(norm(m.name));
+  return [...before, ...more];
+}
+
 /** What one source's reading must look like; the reasons it does not. */
 export function extractionProblems(x) {
   const p = [];
