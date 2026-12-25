@@ -28,18 +28,22 @@ Pour chaque agent qui a un rôle dans son espace et ne déclare pas de `threads`
 
 <Step title="Le responsable : à qui il demande, à qui il répond" id="lead">
 
-Dans le `chart.json` du responsable, donner à son agent un bloc `threads` et les deux outils des échanges :
+Dans le `chart.json` du responsable, donner à son agent un bloc `threads` et les deux outils des échanges. Les deux vont dans l'extension du moteur, par l'id de l'agent, avec `"requires": ["ai.altasystem.engine"]` à la racine :
 
-```json [lead/chart.json : l'agent]
-"permissions": { "tools": { "allow": ["fs.read", "fs.write", "thread.open", "thread.read"], "deny": ["shell.run", "web.browse", "channel.send"] } },
-"threads": { "open": [{ "role": "member" }], "answer": [{ "role": "member" }], "limits": { "turns": 6, "perDay": 20, "timeout": "2h" } }
+```json [lead/chart.json : extensions → ai.altasystem.engine → agents]
+"agents": {
+  "director": {
+    "tools": ["thread.open", "thread.read"],
+    "threads": { "open": [{ "role": "member" }], "answer": [{ "role": "member" }], "limits": { "turns": 6, "perDay": 20, "timeout": "2h" } }
+  }
+}
 ```
 
 - `open` liste les agents avec qui il peut ouvrir un échange ; `answer` les agents qui peuvent en ouvrir un avec lui. Un pair s'écrit `{ "role": "member" }` (tout agent de l'espace qui n'est pas le responsable), `{ "role": "lead" }` ou un autre rôle de l'espace, `{ "chart": "<id>" }` (les agents de ce chart), ou `{ "chart": "<id>", "agent": "<id>" }`.
 - `limits` borne les échanges qu'il ouvre : les tours par échange (2 à 12, 6 par défaut), les échanges par jour (1 à 50, 20 par défaut), le temps que l'autre agent peut prendre pour un tour (90s à 48h, 30m par défaut).
 - `thread.open` va à l'agent qui déclare `open`, et à lui seul. `thread.read` va avec `open` ou `answer`. Un bloc sans son outil donne <ErrorRef id="chart.threads-tool" />.
 
-Le rôle lui-même se donne dans le `space` du chart : le responsable écrit `"space": { "roles": { "lead": "director" } }`, et un membre qui a besoin d'un responsable dans son espace écrit `"space": { "requires": ["lead"] }`. Un agent qui ne tient aucun rôle est un membre.
+Le rôle lui-même se donne dans `space`, dans la même extension : le responsable écrit `"space": { "roles": { "lead": "director" } }`, et un membre qui a besoin d'un responsable dans son espace écrit `"space": { "requires": ["lead"] }`. Un agent qui ne tient aucun rôle est un membre.
 
 </Step>
 
@@ -47,7 +51,7 @@ Le rôle lui-même se donne dans le `space` du chart : le responsable écrit `"s
 
 Dans le `chart.json` du membre, `answer` nomme le responsable et `tasks` le travail qu'il accepte de lui :
 
-```json [writer/chart.json : les échanges de l'agent]
+```json [writer/chart.json : extensions → ai.altasystem.engine → agents → writer]
 "threads": {
   "answer": [{ "role": "lead" }],
   "open": [{ "role": "lead" }],
@@ -58,7 +62,7 @@ Dans le `chart.json` du membre, `answer` nomme le responsable et `tasks` le trav
 }
 ```
 
-Une tâche a un nom unique dans le chart (`post.draft`), un titre en anglais et en français, et son résultat : `note` (une note de 500 caractères) ou `files` (des fichiers écrits dans le dossier de résultat de l'échange). `tasks` demande `answer` : sans lui, `alta lint` signale <ErrorRef id="chart.threads" />. Cet agent déclare `open` et `answer` : son `allow` prend aussi `thread.open` et `thread.read`.
+Une tâche a un nom unique dans le chart (`post.draft`), un titre en anglais et en français, et son résultat : `note` (une note de 500 caractères) ou `files` (des fichiers écrits dans le dossier de résultat de l'échange). `tasks` demande `answer` : sans lui, `alta lint` signale <ErrorRef id="chart.threads" />. Cet agent déclare `open` et `answer` : ses `tools` prennent aussi `thread.open` et `thread.read`.
 
 </Step>
 

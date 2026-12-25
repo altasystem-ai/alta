@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { closeObserve, observeConformance, observeProblems, UNKNOWN_OBSERVE } from "../core/runtimes/observe";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "world-runtimes-observe-"));
@@ -129,7 +130,7 @@ describe("the owner label: given by the server, kept by the adapter, returned by
     const forbidden: string[] = [];
     for (const [c, want] of Object.entries<any>(expectFile.observe.after)) {
       installConformance(c, 2);
-      const chart = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance", c, "chart.json"), "utf8"));
+      const chart = chartAt(join(ROOT, "runtimes/conformance", c, "chart.json"));
       for (const a of chart.agents) {
         const input = renderInput({ chart: c, agent: a.id });
         expect(input.error, `${c}/${a.id}`).toBeUndefined();

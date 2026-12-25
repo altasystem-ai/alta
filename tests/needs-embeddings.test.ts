@@ -1,7 +1,6 @@
-// The need kind `embeddings` (RFC 0005 §1, docs/standards/alta-chart-0.1.md §4a): its default `why` and data, its three
+// The need kind `embeddings` (RFC 0005 §1, docs/standards/alta-chart-extensions-0.2.md §4a): its default `why` and data, its three
 // providers and their sign-ins, a need's `default` and rule 4b of `bind`, the lint rule chart.need-default-provider,
 // and what a binding adds (the service of a cloud provider, the models of a local one).
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems } from "../core/charts/chart";
@@ -13,9 +12,10 @@ import { EMBEDDINGS_PROVIDERS, checkProblems } from "../core/steps/checks";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { ruleInfo } from "../packages/sdk/src/rules";
 import { CHART_DEFS } from "../packages/sdk/src/chart-schema";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const brief = (): any => JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/morning-brief/chart.json"), "utf8"));
+const brief = (): any => chartAt(join(ROOT, "examples/chart-agent/morning-brief/chart.json"));
 const chart = (needs: unknown) => ({ needs });
 const errors = (c: unknown) => chartProblems(c as never).filter(p => p.level !== "warning");
 const roomy: Host = { ...REF_HOSTS.local, machine: { memory: 16 * 2 ** 30, disk: 200 * 2 ** 30 } } as Host;
@@ -139,7 +139,7 @@ describe("the owner's default embeddings: the engine's answers key embeddings", 
     expect(ownerFromAnswers({ embeddings: "cloud" })).toEqual({});
     expect(ownerAnswer("embeddings", "claude")).toBeUndefined();
     // The owner's default binds an alta-os install with no question (rule 4), before what the machine can carry (6).
-    const os = JSON.parse(readFileSync(join(import.meta.dirname, "..", "engine/chart.json"), "utf8"));
+    const os = chartAt(join(import.meta.dirname, "..", "engine/chart.json"));
     expect(bind(os, { owner: ownerFromAnswers({ embeddings: "voyage" }) }).embeddings).toMatchObject({ status: "bound", provider: "voyage", rule: 4 });
     expect(bind(os, {}).embeddings).toMatchObject({ status: "choose", provider: "ollama", rule: 6 });
   });

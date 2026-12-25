@@ -280,7 +280,7 @@ export function wordOf(el: { t(key: StringKey, vars?: Record<string, string | nu
   return [i.sync && statusWord("sync", i.sync, el.langOf), i.health && statusWord("health", i.health, el.langOf)].filter(Boolean).join(" · ");
 }
 
-/** The word of a chart's kind (alta.chart/0.1 §3), or "Chart" for a kind this library has no word for. */
+/** The word of a chart's kind (alta-chart-extensions-0.2 §3), or "Chart" for a kind this library has no word for. */
 export function chartKindWord(el: { t(key: StringKey): string }, kind: string | undefined): string {
   const key = `system.chartKind.${kind}`;
   return kind && hasKey(key) ? el.t(key) : el.t("system.kind.chart");

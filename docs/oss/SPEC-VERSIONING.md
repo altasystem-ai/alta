@@ -5,7 +5,7 @@ page says what a version number promises to an author and to anyone writing a re
 
 ## Schema strings
 
-Every file says which format it is written in: `"schema": "name/MAJOR.MINOR"`, for example `alta.chart/0.1`,
+Every file says which format it is written in: `"schema": "name/MAJOR.MINOR"`, for example `alta.chart/0.2`,
 `alta.game/0.3`, `alta.catalog/0.2`, `alta.license/0.2`, `alta.universe/0.1`. The name never changes meaning; the
 version moves when the format does.
 

@@ -40,9 +40,17 @@ interface ChartOfPluginOptions {
   versions?: Record<string, string>;
   /** The names the main agent's skills and the machine's servers already have, for the chart of this id: the plugin's own go beside them. */
   taken?: (chart: string) => { skills: ReadonlySet<string>; servers: ReadonlySet<string> };
-  /** Is its publisher verified (alta-plugin-0.1 §4)? */
-  verified?: boolean;
+  /** What is new in this version, for the library. */
+  changes?: unknown;
 }
+```
+
+### `PluginChart` <Badge type="info" text="interface" />
+
+What its author would have written.
+
+```ts
+interface PluginChart { schema: string; name: string; version: string; displayName?: string; description: string; author: { name: string }; license?: string; plugins?: Record<string, object>; extensions?: Record<string, object> }
 ```
 
 ### `chartOfPlugin` <Badge type="info" text="function" />
@@ -50,5 +58,5 @@ interface ChartOfPluginOptions {
 The chart.json of a plugin installed alone. Its files go in `plugins/plugin/`.
 
 ```ts
-function chartOfPlugin(p: Plugin, o: ChartOfPluginOptions = {}): Chart
+function chartOfPlugin(p: Plugin, o: ChartOfPluginOptions = {}): PluginChart
 ```

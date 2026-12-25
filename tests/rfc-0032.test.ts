@@ -13,13 +13,14 @@ import { chartMainRole, mainHolder, mainRoles, onMainAgents, onMainCheck, rolesM
 import { spaceRows, systemProblems } from "../core/system/document";
 import { schemaFor, validateSchema } from "../packages/sdk/src/schemas";
 import { sandboxEnv } from "./helpers/server";
+import { readJson, writtenAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "alta-rfc-0032-"));
 Object.assign(process.env, sandboxEnv(home, {}));
 const R = await import("../server/runtimes/index.mjs" as any);
 
-const read = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const read = (p: string) => readJson(join(ROOT, p));
 const engine = () => read("engine/chart.json");
 const teamLead = () => read("modules/team-lead/chart.json");
 const marketing = () => read("modules/marketing-machine/chart.json");
@@ -31,7 +32,7 @@ describe("the validators and the schema", () => {
     expect(chartMainRole(teamLead())).toBe("lead");
     for (const c of [engine(), teamLead()]) {
       expect(chartProblems(c).filter(p => p.level !== "warning")).toEqual([]);
-      expect(validateSchema(schemaFor("alta.chart/0.1")!, c).filter(e => /main|space/.test(e))).toEqual([]);
+      expect(validateSchema(schemaFor("alta.chart/0.2")!, writtenAt(join(ROOT, c.id === "alta-os" ? "engine" : "modules/team-lead"))).filter(e => /main|space/.test(e))).toEqual([]);
     }
   });
   it("main.roles: one entry, the space default, a role (chart.main-role)", () => {
@@ -43,8 +44,8 @@ describe("the validators and the schema", () => {
     expect(at("lead")[0]).toMatch(/default/);
   });
   it("space.main names a role of the chart's own roles (chart.space)", () => {
-    const c = teamLead();
-    expect(rules({ ...c, space: { ...c.space, main: "boss" } }, "chart.space").join()).toMatch(/space.main: boss: a role of this chart's space.roles/);
+    const c = JSON.parse(JSON.stringify(teamLead()));   // read as it stands, not as its file
+    expect(rules({ ...c, space: { ...c.space, main: "boss" } }, "chart.space").join()).toMatch(/space\.main: boss: a role of this chart's space.roles/);
     expect(rules({ ...c, space: { scope: "space", main: "lead" } }, "chart.space").join()).toMatch(/space.main/);
   });
 });
@@ -77,18 +78,18 @@ describe("the checks of a space with the main agent as a holder", () => {
 describe("the plan of team-lead on the main agent", () => {
   const plan = installPlan(teamLead() as never, { space: "default", onMain: ["director"], values: { "report-day": "monday" } });
   it("agent.create and its undo say main: true, with the main agent's words; the proofs read main", () => {
-    const create = plan.install.steps.find(s => s.id === "part-agent") as any;
+    const create = plan.install.steps.find(s => s.id === "part-agent-director") as any;
     expect(create.run).toEqual({ do: "agent.create", args: { agent: "director", chart: "team-lead", main: true } });
     expect(create.title).toEqual({ en: "Give the main agent the work of director", fr: "Donner à l'agent principal le travail de director" });
     expect(JSON.stringify(create.check)).toContain('"id":"main"');
     expect(JSON.stringify(create.check)).not.toContain('"id":"director"');
-    const undo = plan.remove!.steps.find(s => s.id === "undo-agent") as any;
+    const undo = plan.remove!.steps.find(s => s.id === "undo-agent-director") as any;
     expect(undo.run).toEqual({ do: "agent.archive", args: { agent: "director", chart: "team-lead", main: true } });
     expect(undo.title.en).toBe("Take the work of director back from the main agent");
   });
   it("in another space, the agent is created as before", () => {
     const p = installPlan(teamLead() as never, { space: "atelier", values: { "report-day": "monday" } });
-    expect((p.install.steps.find(s => s.id === "part-agent") as any).run.args).toEqual({ agent: "director", chart: "team-lead", space: "atelier" });
+    expect((p.install.steps.find(s => s.id === "part-agent-director") as any).run.args).toEqual({ agent: "director", chart: "team-lead", space: "atelier" });
   });
 });
 

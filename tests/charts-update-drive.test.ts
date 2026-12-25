@@ -1,7 +1,8 @@
-// An update of an installed chart, driven by the server to its end (docs/standards/alta-chart-0.1.md §14 "Automatic
+// An update of an installed chart, driven by the server to its end (docs/standards/alta-chart-extensions-0.2.md §14 "Automatic
 // updates", §15 "An upgrade takes away a removed part"): the agent keeps what it wrote; a part one version dropped goes
 // away even when the next version comes before its step ran, by that version's plan or by the removal; the guard never
 // writes over a run that ended while it read. In a temporary home with the fake OpenClaw and ALTA_SANDBOX=1.
+import { writeShape } from "./helpers/charts";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,9 +21,9 @@ const id = "two-parts", file = join(HOME, ".local/state/alta/spaces/default/char
 /** The chart in the catalog, at a version, with these agents (`parts`: other ids for their parts). */
 const put = (version: string, ids: string[], soul = "", parts = ids.map(x => part(x))) => {
   for (const x of ids) { mkdirSync(join(FOLDER, "agents", x), { recursive: true }); writeFileSync(join(FOLDER, "agents", x, "SOUL.md"), `# ${x}\n${soul}`); }
-  writeFileSync(join(FOLDER, "chart.json"), JSON.stringify({ schema: "alta.chart/0.1", id, version, kind: "team", title: T("Two"), summary: T("Two agents."), author: "someone", license: "MIT", price: "free", origin: "community", privacy: "personal", locality: "local",
-    source: { git: "https://example.invalid/you/two-parts", commit: "0".repeat(40), sha256: "0".repeat(64) }, support: { platforms: [{ os: "macos" }] }, capabilities: ["install"], space: { scope: "space" },
-    agents: ids.map(agent), parts, proofs: { ready: [{ type: "agent", id: "alpha" }] } }));
+  writeShape(FOLDER, { id, version, kind: "team", title: T("Two"), summary: T("Two agents."), author: "someone", license: "MIT", price: "free", origin: "community", privacy: "personal", locality: "local",
+    support: { platforms: [{ os: "macos" }] }, capabilities: ["install"], space: { scope: "space" },
+    agents: ids.map(agent), parts, proofs: { ready: [{ type: "agent", id: "alpha" }] } });
 };
 const rec = () => JSON.parse(readFileSync(file, "utf8"));
 let R: any, G: any, AD: any, engine: any;
@@ -38,7 +39,7 @@ beforeAll(async () => {
   AD = await import("../server/charts/auto-drive.mjs" as any);
   const C = await import("../server/charts/conditions.mjs" as any);
   const { createEngine } = await import("../server/runs/engine.mjs" as any);
-  engine = createEngine({ caps: { install: true }, host: mac, onStart: (r: any) => C.partStarted(r.tag), onEnd: (r: any) => { if (r.tag?.undo) C.undoEnded(r.tag, r); else if (r.tag) void C.partEnded(r.tag, r); } });
+  engine = createEngine({ caps: { install: true, setup: true }, host: mac, onStart: (r: any) => C.partStarted(r.tag), onEnd: (r: any) => { if (r.tag?.undo) C.undoEnded(r.tag, r); else if (r.tag) void C.partEnded(r.tag, r); } });
   put("1.0.0", ["alpha", "gamma", "beta"]);
   await R.consent({ id }, mac);
   await AD.driveAgreed(id, { run: engine });
@@ -51,7 +52,7 @@ describe("an update driven by the server", () => {
     writeFileSync(join(ws, "MEMORY.md"), "No nuts.\n");
     put("1.1.0", ["alpha", "gamma", "beta"], "One more line.\n");
     expect((await update()).ran).toContain("part-agent-alpha");
-    expect(readFileSync(join(ws, "SOUL.md"), "utf8")).toContain("One more line");
+    expect(readFileSync(join(ws, "AGENTS.md"), "utf8")).toContain("One more line");
     expect(existsSync(join(ws, "MEMORY.md"))).toBe(true);
   }, 60000);
 

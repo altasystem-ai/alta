@@ -6,7 +6,9 @@ description: "One word says how much a chart needs the network once installed, a
 
 # Locality and online services
 
-A chart says how much it needs the network once installed, in one word, `locality`, and lists the online services behind that word in `external.services`: who, why, whether an account is needed, and what leaves the machine. People filter on the word, and read the list before they agree to install.
+How much a chart needs the network once installed is said in one word, its locality, with the online services behind it: who, why, whether an account is needed, and what leaves the machine. People filter on the word, and read the list before they install.
+
+**The engine works both out** from the model, the channel, the tools and the MCP servers of the chart. An author writes a service only when the engine cannot see it, in `extensions["ai.altasystem.engine"].external`; and `locality`, in the same place, only to promise a level.
 
 ## The three levels
 
@@ -18,19 +20,19 @@ A chart says how much it needs the network once installed, in one word, `localit
 
 The levels describe **run time**. Installing may still download something: that is a service with `"phase": ["install"]`, and it does not make a chart `cloud`.
 
-A chart that does not say is "not declared": it is shown that way, and it never matches a locality filter. Leaving `locality` out is an error on a community chart or a shareable one, and a warning otherwise (<ErrorRef id="chart.locality-required" />). A content chart holds data only: it is local by construction and says neither key (<ErrorRef id="chart.locality" />).
+A content chart holds data only: it is local by construction and says neither key (<ErrorRef id="chart.locality" />).
 
 ## A service
 
-<!-- example: docs-site/.generated/services/telegram.json -->
-```json [chart.json: external.services[0]]
+<!-- example: docs-site/.generated/services/external.json -->
+```json [chart.json: extensions → ai.altasystem.engine]
 (drawn from the example)
 ```
 
 | Field | Says |
 |---|---|
 | `id`, `name` | the service, and its brand name (60 characters at most) |
-| `purpose` | why the chart talks to it, one sentence, in English and French: the owner reads it |
+| `purpose` | why the chart talks to it, one sentence the owner reads |
 | `homepage` | optional: its https address |
 | `hosts` | the host names it reaches (`api.telegram.org`), 1 to 16; one leading `*.` allowed, no address, no port, no path |
 | `phase` | `run`, `install`, or both |
@@ -38,17 +40,17 @@ A chart that does not say is "not declared": it is shown that way, and it never 
 | `account` | `none`, `free` or `paid`: does the owner need an account there |
 | `signin` | the chart's own sign-in that connects that account |
 | `data` | what leaves the machine at run time: `prompts`, `files`, `messages`, `contacts`, `calendar`, `audio`, `images`, `location`, `identifiers`, `usage`, `browsing`, or `none` |
-| `when` | only when a value is one of a list (or a need is bound to one of a list of providers) |
+| `when` | only for some answers to a question (or when a need is bound to one of a list of providers) |
 
 A chart lists 24 services at most. A key or a password never appears here: the list names an account, and a credential reaches the machine through a [sign-in](/charts/concepts/sign-ins).
 
-## A mind and a channel are needs
+## A model and a channel are needs
 
-You never write Claude, ChatGPT or Telegram in `external`: a mind and a channel are [needs](/charts/concepts/needs), and the service comes from the provider the owner binds. The `locality` you write covers your fixed services; the level of one install adds the providers bound. Before anyone binds, the store lists the worst case among the providers each need may take, and says "can run 100% local" when every need has a local one.
+Claude, ChatGPT or Telegram are never written in `external`: a model and a channel are [needs](/charts/concepts/needs), and the service comes from the provider the owner binds. The level of a chart covers its fixed services; the level of one install adds the providers bound. Before anyone binds, the store lists the worst case among the providers each need may take, and says "can run 100% local" when every need has a local one.
 
 ## It depends on the owner's choices
 
-A service with a `when` counts only when its value holds. The `locality` you write holds for the default values; the level of one install comes from the values its owner chose and the providers bound to its needs.
+A service with a `when` counts only for that answer. The level of a chart holds for its default answers; the level of one install comes from the answers of its owner and the providers bound to its needs.
 
 ## What lint can prove {#what-lint-can-prove}
 
@@ -65,7 +67,7 @@ Lint cannot read everything: a skill's text may tell an agent to open any web pa
 | an agent's channel (Telegram, Slack…) | `cloud`; a service must cover its hosts |
 | a tool that reaches the network wherever the agent chooses (`web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`, `phone.act`) | at least `local-first`: the chart cannot be `local` |
 
-Every network use lint can see must be covered by a service with the same phase and the same hosts (<ErrorRef id="external.undeclared" />), and a chart cannot say it is more local than the floor (<ErrorRef id="chart.locality-floor" />).
+In a chart that writes `external` or steps of its own, every network use lint can see must be covered by a service with the same phase and the same hosts (<ErrorRef id="external.undeclared" />), and a chart cannot say it is more local than the floor (<ErrorRef id="chart.locality-floor" />).
 
 ## What is not checked
 
@@ -84,7 +86,7 @@ Nothing enforces `locality` while the chart runs. It is a declaration checked ag
 A new version that adds a service, a host, a kind of data, makes a service required, or moves towards `cloud` asks the owner again. A repair or a background update never widens it.
 
 <NextSteps :items="[
-  { title: 'Needs', text: 'A mind, a channel: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },
+  { title: 'Needs', text: 'A model, a channel: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },
   { title: 'Declare online services', text: 'Declare a service, step by step, with lint telling you what is missing.', link: '/charts/guides/declare-services', kind: 'guide' },
   { title: 'Every field of chart.json', text: 'locality, external and their rules.', link: '/reference/standards/chart#online-services', kind: 'reference' },
 ]" />

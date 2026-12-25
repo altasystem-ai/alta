@@ -1,4 +1,4 @@
-// Repair runtime.rollback of OpenClaw (docs/standards/alta-chart-0.1.md §13, alta-runtime-0.1 §3.9): its Gateway does not
+// Repair runtime.rollback of OpenClaw (docs/standards/alta-chart-extensions-0.2.md §13, alta-runtime-0.1 §3.9): its Gateway does not
 // answer since a new version, so OpenClaw goes back to the last version that worked (../lib/restore-point.mjs).
 //
 //   openclaw update status --json                               an update under way: nothing is done

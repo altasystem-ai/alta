@@ -6,12 +6,13 @@ import { describe, expect, it } from "vitest";
 import { riskOf, RISK_RULES, RISK_WORDS, type RiskRuleId } from "../core/charts/risk";
 import { chartToQuests } from "../core/quests/from-chart";
 import type { Chart } from "../core/charts/chart";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
-const read = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8")) as Chart;
+const read = (p: string) => readJson(join(ROOT, p)) as Chart;
 /** A bare agent chart that asks for nothing. */
 const base = (more: Record<string, unknown> = {}) => ({
-  schema: "alta.chart/0.1", id: "probe", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
+  schema: "alta.chart/engine", id: "probe", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
   agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] } } }],
   ...more,
 }) as never;

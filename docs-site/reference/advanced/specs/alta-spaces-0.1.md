@@ -39,7 +39,7 @@ other agents and of the agents of other spaces through them, unless its chart de
 | Word | Meaning |
 |---|---|
 | space | a named partition of one machine; its id never changes |
-| scope | where a chart is installed: in a space (`space`), once per machine (`machine`), or once per project of a space (`project`) ([alta-chart-0.1](alta-chart-0.1) §3b) |
+| scope | where a chart is installed: in a space (`space`), once per machine (`machine`), or once per project of a space (`project`) ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §3b) |
 | project | a folder of the owner's, under git, that one space works on (section 9) |
 | instance | one install of a chart in one scope, written `<space or machine>/<chart>` |
 | role | a word a chart gives one of its agents in its space (`space.roles`): `lead`, or a word of the author's |
@@ -86,7 +86,7 @@ Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id
   ] }
 ```
 
-- A binding names a need kind and a provider of that kind ([alta-chart-0.1](alta-chart-0.1) §4a). A group's
+- A binding names a need kind and a provider of that kind ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §4a). A group's
   provider is a channel provider. A site is one host, no wildcard.
 - **A site signed in to** (RFC 0038). When the step `browser.signin { site }` of an instance succeeds, the server
   writes the site in the instance's space (`setSite`): `at` when it was done, `expires` the latest expiry of the
@@ -97,7 +97,7 @@ Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id
 - The server writes `default` the first time it starts, with the title "This machine" (« Cette machine » in French),
   which the owner may change. `default` is never removed.
 - `alta lint` detects the file by its `format` and checks it (`checkSpaces`).
-- **A space's bindings.** `bind` (alta-chart-0.1 §4a, rule 4) reads the space's choice of a kind before the owner's
+- **A space's bindings.** `bind` (alta-chart-extensions-0.2 §4a, rule 4) reads the space's choice of a kind before the owner's
   default. The server writes `bindings.<kind>` when a need step of the instance that holds the role `lead` is
   answered (`setSpaceBinding`); `none` is never written.
 - **A channel group.** An instance's channel needs bound to the group's provider go to the first group `for` `lead`
@@ -121,7 +121,7 @@ Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id
 
 ## 4. A chart's scope and roles
 
-A chart says its scope and the roles of its agents in its field `space` ([alta-chart-0.1](alta-chart-0.1) §3b):
+A chart says its scope and the roles of its agents in its field `space` ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §3b):
 
 - A `system`, `runtime`, `package` or `skill` chart is always of the machine scope.
 - An `agent`, `team` or `bundle` chart is of space scope by default, unless it lists `services` or `hooks` or its agents allow
@@ -144,7 +144,7 @@ A chart says its scope and the roles of its agents in its field `space` ([alta-c
   the main agent, or off it, is refused (`MainChanged`): it is removed, then added again. An instance of `default`
   recorded before the machine chart gave its main agent the role keeps its own agent; the document names the main
   agent as the holder.
-- A server of a plugin the chart gives with `"share": "space"` ([alta-chart-0.1](alta-chart-0.1) §10b) is registered
+- A server of a plugin the chart gives with `"share": "space"` ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §10b) is registered
   once for its space; another instance names it in `space.uses` (`mcp:<server>`).
 
 What the server checks of a space before an install, an upgrade or a removal, pure functions over the instances of the
@@ -215,7 +215,7 @@ The runtime knows no space. Each object of an instance takes a **runtime name** 
 - **An event** ([alta-event-0.1](alta-event-0.1) §1) says the space it happened in, in its envelope, never in
   `data`.
 - **A chart** says its scope and roles, and may use the render marks `space` and `space_title`
-  ([alta-chart-0.1](alta-chart-0.1) §3b, §9).
+  ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §3b, §9).
 
 ## 7. On the owner's server
 
@@ -275,7 +275,7 @@ touched: `default` keeps bare names.
 | `spaces.projects` | a project: its keys, its id (grammar, reserved, twice in a space), its title, its date, its path (not absolute, not normal, outside the home, the home, hidden, the same as or inside another project's), its context (its keys, instructions over 8000 characters, a file that is not a relative path of the folder or is hidden, more than 24 files, an agent not `<chart>/<agent>`, more than 16 agents, an entry twice, empty), more than 32 | Let the server write the file; `alta project` changes it |
 
 The rules of a chart's `space` (`chart.space`, `chart.space-cross`, `chart.name-dash`, `chart.mcp-alta`) are on
-[alta-chart-0.1](alta-chart-0.1); `system.space` is on [alta-system-1](alta-system-1). Each rule has its fix
+[alta-chart-extensions-0.2](alta-chart-extensions-0.2); `system.space` is on [alta-system-1](alta-system-1). Each rule has its fix
 and its anchor on the errors page (`packages/sdk/src/rules.ts`).
 
 ## 8. Alta's own server of an instance
@@ -287,7 +287,7 @@ in `tools/`), [`core/charts/mcp.ts`](/reference/advanced/core-api/charts-mcp) (`
 Every tool Alta serves to agents (the events, alta-event-0.1 §7; the knowledge, alta-knowledge-0.1 §4; the threads,
 alta-thread-0.1; the projects, section 9; the phone) is served by the owner's server over MCP's streamable HTTP, at `POST /mcp`, on the loopback only. It
 is registered once **per instance** whose agents allow one of its tools, by the generated part `alta`
-([alta-chart-0.1](alta-chart-0.1) §10a), under the instance's runtime name (§5), with a token of its own:
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §10a), under the instance's runtime name (§5), with a token of its own:
 
 ```
 ~/.local/state/alta/charts/<chart>/alta-token.json                  a chart of the machine scope
@@ -329,7 +329,7 @@ is registered once **per instance** whose agents allow one of its tools, by the 
 
 A **project** is a folder of the owner's, under git, that one space works on (a site, an app, an API). A space lists
 its projects in the spaces file; a chart of scope `project` is installed once per project
-([alta-chart-0.1](alta-chart-0.1) §3b). Code: [`core/projects/project.ts`](/reference/advanced/core-api/projects-project) (the type, `projectsProblems`,
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §3b). Code: [`core/projects/project.ts`](/reference/advanced/core-api/projects-project) (the type, `projectsProblems`,
 `projectPathProblem`, `projectInstanceId`), [`core/projects/kits.ts`](/reference/advanced/core-api/projects-kits) (the kits), [`core/projects/chart.ts`](/reference/advanced/core-api/projects-chart) (the rules of a
 project chart); on the server [`server/spaces/store.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/spaces/store.mjs) (the projects in the file, the path read on the disk),
 [`server/projects/`](https://github.com/altasystem-ai/alta/tree/main/server/projects) (a project instance's scope, the kits on disk), [`server/exec/project-kit.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/project-kit.mjs),

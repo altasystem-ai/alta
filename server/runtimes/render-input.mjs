@@ -56,7 +56,7 @@ import { HOME } from "../lib/paths.mjs";
 import { agentRuntimeName, CHART_ID, guestsOf, hostAgents, inside, installedChart, instanceFile, instances, MACHINE, mainHolderOf, releaseBindings } from "../lib/charts.mjs";
 import { isProjectScope, projectScope, spaceOfScope } from "../spaces/paths.mjs";
 import { projectOf } from "../spaces/store.mjs";
-import { agentTexts, RENDER } from "../lib/agent-texts.mjs";
+import { agentTexts, RENDER, withAnswers } from "../lib/agent-texts.mjs";
 import { core } from "../lib/core.mjs";
 import { localModel } from "../lib/local-model.mjs";
 
@@ -123,10 +123,12 @@ function whenOf(au, release) {
  * (§9a), since a session of its own knows nothing of a conversation.
  */
 function textOf(c, au, render) {
-  const file = inside(c.folder, au.message);
-  if (!file || !existsSync(file)) return null;
+  const file = typeof au.message === "string" ? inside(c.folder, au.message) : null;
+  if (typeof au.message === "string" && (!file || !existsSync(file))) return null;
+  const said = file ? readFileSync(file, "utf8") : au.message.text;
+  const marks = withAnswers(render, c.raw ?? c.chart, c.release.values);
   const lines = PZ.firstLines(c.raw ?? c.chart, au, join(HOME, preferencesPathOf(c.release)), namedSpace(c.release)), first = lines && `${lines}\n\n`;
-  return first + readFileSync(file, "utf8").replace(RENDER, (m, n) => (typeof render[n] === "string" ? render[n] : m)).trim().slice(0, MAX_AUTOMATION_TEXT);
+  return first + said.replace(RENDER, (m, n) => (typeof marks[n] === "string" ? marks[n] : m)).trim().slice(0, MAX_AUTOMATION_TEXT);
 }
 /** The space of a release when it has to be named: undefined for the machine and for `default`. */
 export const namedSpace = release => ([undefined, MACHINE, SP.DEFAULT_SPACE].includes(release.space) ? undefined : release.space);
@@ -200,7 +202,7 @@ export function renderInput({ chart, agent, space, without } = {}) {
   const entry = (c.chart.agents ?? []).find(x => x?.id === agent);
   if (!entry) return { error: `the chart ${chart} has no agent ${agent}` };
   const render = { home: HOME, ...(c.release.render ?? {}) };
-  const { files } = agentTexts(c.folder, entry, render);
+  const { files } = agentTexts(c.folder, entry, withAnswers(render, c.raw ?? c.chart, c.release.values));
   const minds = { bindings: c.release.bindings ?? {}, needs: N.needsOf(c.raw ?? c.chart) };
   const model = modelOf(entry, c.release.values, minds);
   const tools = entry.permissions?.tools;

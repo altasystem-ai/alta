@@ -23,7 +23,7 @@ The command answers with one line, such as `wrote 24 schemas to` followed by the
 (drawn from the example)
 ```
 
-Open `chart.json`: typing `"kind": "` lists the chart kinds, and a misspelled field is underlined.
+Open `chart.json`: typing `"` in `agent` lists its fields, and a misspelled field is underlined.
 
 ## How it works
 

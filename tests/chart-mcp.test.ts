@@ -1,4 +1,4 @@
-// A chart's MCP servers (alta-chart-0.1 §10a, `mcp`): the validator, the generated part and its step (secrets typed at
+// A chart's MCP servers (alta-chart-extensions-0.2 §10a, `mcp`): the validator, the generated part and its step (secrets typed at
 // the step), the consent, the risk, the widening, the network floor, and the executors mcp.add and mcp.remove through
 // the OpenClaw adapter with the fake openclaw of tests/fakes. Everything in a temporary home.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { calls, ROOT, sandboxEnv } from "./helpers/server";
 import { chartWithoutPlugins } from "./helpers/chart";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-chart-mcp-"));
 Object.assign(process.env, sandboxEnv(HOME));
@@ -21,7 +22,7 @@ const { renderInput } = await import("../server/runtimes/render-input.mjs" as an
 
 const SCOUT = join(ROOT, "examples/chart-agent/issue-scout");
 /** The example as its author wrote it: its server is in a plugin. */
-const written = () => JSON.parse(readFileSync(join(SCOUT, "chart.json"), "utf8"));
+const written = () => chartAt(join(SCOUT, "chart.json"));
 /** The example with its server in `mcp`, what every rule and every step reads. */
 const scout = () => chartWithoutPlugins("examples/chart-agent/issue-scout");
 const lint = (c: any) => checkChart(c, { files: readChartFolder(SCOUT) });
@@ -32,7 +33,7 @@ describe("the validator", () => {
   it("the example passes; no chart declares Alta's own server (the engine registers it per instance)", () => {
     expect(lint(written())).toEqual([]);
     expect(chartWarnings(written(), { files: readChartFolder(SCOUT) })).toEqual([]);
-    const flows = JSON.parse(readFileSync(join(ROOT, "modules/flows-inngest/chart.json"), "utf8"));
+    const flows = chartAt(join(ROOT, "modules/flows-inngest/chart.json"));
     expect(flows.mcp).toBeUndefined();
   });
   it("each way a server is wrong is said", () => {
@@ -84,7 +85,7 @@ describe("the install plan, the consent, the risk", () => {
   it("one generated part per server, first, its secrets typed at its step; the removal takes it away", () => {
     const plan = installPlan(scout());
     const ids = plan.install.steps.map(s => s.id);
-    expect(ids.indexOf("part-mcp-github")).toBeLessThan(ids.indexOf("part-agent"));
+    expect(ids.indexOf("part-mcp-github")).toBeLessThan(ids.indexOf("part-agent-scout"));
     const step: any = plan.install.steps.find(s => s.id === "part-mcp-github");
     expect(step.run).toEqual({ do: "mcp.add", args: { server: "github", chart: "issue-scout", secret1: { input: "secret1" } } });
     expect(step.inputs).toEqual([expect.objectContaining({ id: "secret1", kind: "secret", label: { en: "A GitHub token that can read issues", fr: "Un jeton GitHub qui peut lire les tickets" } })]);
@@ -101,15 +102,15 @@ describe("the install plan, the consent, the risk", () => {
     const step = (id: string): any => plan.install.steps.find(s => s.id === id);
     expect(step("part-mcp-github").run.args).toMatchObject({ server: "github", chart: "issue-scout", space: "atelier" });
     expect(step("part-mcp-github").check).toEqual({ type: "mcp", server: "atelier--github" });
-    expect(step("part-agent").run.args).toEqual({ agent: "scout", chart: "issue-scout", space: "atelier" });
-    expect(step("part-agent").check).toEqual({ type: "agent", id: "atelier--scout" });
-    expect(plan.install.steps.filter(s => s.id.startsWith("ready-")).map((s: any) => s.check)).toEqual([{ type: "agent", id: "atelier--scout" }, { type: "mcp", server: "atelier--github" }]);
+    expect(step("part-agent-scout").run.args).toEqual({ agent: "scout", chart: "issue-scout", space: "atelier" });
+    expect(step("part-agent-scout").check).toEqual({ type: "agent", id: "atelier--scout" });
+    expect(plan.install.steps.filter(s => s.id.startsWith("ready-")).map((s: any) => s.check)).toEqual([{ type: "agent", id: "atelier--scout" }]);
     expect(plan.remove.steps.map((s: any) => s.run.args.space)).toEqual(plan.remove.steps.map(() => "atelier"));
     // default and the machine scope: the ids as written, no `space` argument
     for (const o of [{ space: "default" }, {}]) {
       const p = installPlan(scout(), o);
       expect(p.install.steps.some((s: any) => s.run?.args?.space !== undefined)).toBe(false);
-      expect((p.install.steps.find(s => s.id === "part-agent") as any).check).toEqual({ type: "agent", id: "scout" });
+      expect((p.install.steps.find(s => s.id === "part-agent-scout") as any).check).toEqual({ type: "agent", id: "scout" });
     }
     // what the server hands the adapter for that instance: the server's runtime name, the label with the space
     const dir = join(HOME, ".local/state/alta/spaces/atelier/charts/issue-scout");

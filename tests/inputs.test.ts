@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { inputProblems, paramProblems, resolveArgs, prefill, looksSecret, type Input } from "../core/runs/inputs";
 import { EXECUTORS as CORE, executorTableProblems, runArgsProblems, type ExecutorInfo } from "../core/runs/executors";
 import { checkGame, type Game, type Step } from "../core/quests/standard";
+import { chartAt } from "./helpers/charts";
 
 const { EXECUTORS: SERVER } = await import("../server/runs/registry.mjs" as any);
 const { TABLE, runCheck } = await import("../server/checks/index.mjs" as any);
@@ -138,7 +139,7 @@ describe("short names kept for Alta System (not)", () => {
     }
   });
   it("engine/chart.json: the value slug of alta-os (core.settle's value-slug) refuses the engine's list", () => {
-    const v = JSON.parse(readFileSync(new URL("../engine/chart.json", import.meta.url), "utf8")).values.slug;
+    const v = chartAt(new URL("../engine/chart.json", import.meta.url)).values.slug;
     const re = new RegExp(v.pattern);
     for (const r of reserved) expect(re.test(r), r).toBe(false);
     expect(re.test("ada")).toBe(true);

@@ -45,7 +45,7 @@ const off = () => process.env.ALTA_EVENTS === "0";
 export const toInngest = () => !off() && (inngestInstalled() || !!process.env.INNGEST_EVENT_KEY || !!process.env.INNGEST_DEV);
 
 /**
- * The events the charts installed on this machine declare (alta-chart-0.1 §9, `events`), by full name
+ * The events the charts installed on this machine declare (alta-chart-extensions-0.2 §9, `events`), by full name
  * `chart.<chart id>.<name>`: read from each installed chart's own file. A chart that is not installed declares nothing.
  */
 export function declaredEvents() {

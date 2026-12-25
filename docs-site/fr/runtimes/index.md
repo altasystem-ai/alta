@@ -110,13 +110,13 @@ L'étape d'accord dit le résultat en une ligne : « Point du matin tournera sur
 Rien, la plupart du temps. Quand il le faut :
 
 - `needs.runtime` restreint le choix : `{ "accept": ["openclaw"], "prefer": ["openclaw"], "why": {…} }`.
-- `requires.runtime` donne les versions avec lesquelles il marche : `{ "openclaw": ">=2026.11.0" }`.
-- `automations[].optional: true` laisse le chart s'installer sans cette automatisation sur un runtime qui ne sait pas lancer d'horaires.
-- Les `permissions.tools` d'un agent nomment des **outils Alta** (`fs.read`, `shell.run`, `web.browse`…), les mêmes mots sur tous les runtimes. Chaque adaptateur les traduit en ses propres outils. Un outil que le runtime ne sait donner qu'avec un outil interdit est laissé de côté, jamais élargi.
+- `requires.runtime`, dans l'extension du moteur, donne les versions avec lesquelles il marche : `{ "openclaw": ">=2026.11.0" }`.
+- `automations.<id>.optional: true`, dans la même extension, laisse le chart s'installer sans cette automatisation sur un runtime qui ne sait pas lancer d'horaires.
+- Les `tools` et `deny` d'un agent nomment des **outils Alta** (`fs.read`, `shell.run`, `web.browse`…), les mêmes mots sur tous les runtimes. Chaque adaptateur les traduit en ses propres outils. Un outil que le runtime ne sait donner qu'avec un outil interdit est laissé de côté, jamais élargi.
 - Un bloc au nom d'un runtime, `x-<id>`, garde ce que seul ce runtime sait faire (aujourd'hui une automatisation lancée par un fichier déclencheur, pour les charts d'Alta). Tout autre adaptateur l'ignore, donc un objet qui ne marche que par lui doit être facultatif.
 
 <NextSteps :items="[
   { title: 'Référence de l’adaptateur', text: 'Le manifeste, les verbes, les outils Alta, l’aiguillage.', link: '/fr/runtimes/reference', kind: 'reference' },
   { title: 'Écrire un adaptateur', text: 'alta runtime new, puis alta runtime test.', link: '/fr/runtimes/write-an-adapter', kind: 'guide' },
-  { title: 'Besoins', text: 'L’esprit et la messagerie, liés une fois et réutilisés.', link: '/fr/charts/concepts/needs', kind: 'concept' },
+  { title: 'Besoins', text: 'Le modèle et la messagerie, liés une fois et réutilisés.', link: '/fr/charts/concepts/needs', kind: 'concept' },
 ]" />

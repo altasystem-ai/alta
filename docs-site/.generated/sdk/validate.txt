@@ -1,2 +1,2 @@
 chart true 0
-false chart.version version
+false chart.core version

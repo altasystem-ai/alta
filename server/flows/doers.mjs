@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { CHART_COPY, chartCopy, chartFolder, flowsHome, isSpace, spacesFlowsHome } from "./store.mjs";
+import { readChart } from "../lib/chart-file.mjs";
 import { core } from "../lib/core.mjs";
 import { holdBack } from "../activity/activity.mjs";
 import { onEnded, stopChild } from "../lib/child.mjs";
@@ -159,7 +160,7 @@ const modelOf = (chart, agent) => typeof agent?.model === "string" ? (agent.mode
 export function claudeProblems(folder, flow) {
   const from = chartFolder(folder, flow);
   let chart = null;
-  try { chart = from ? JSON.parse(readFileSync(join(from, "chart.json"), "utf8")) : null; } catch { /* no readable chart: no agent pinned */ }
+  try { chart = from ? readChart(from) : null; } catch { /* no readable chart: no agent pinned */ }
   const p = [];
   for (const s of flow?.steps ?? []) {
     if (s?.by !== "agent") continue;
@@ -183,9 +184,7 @@ export function claudeAgent(flowDir, id) {
   if (!agent) return { preamble: "" };
   const m = modelOf(chart, agent);
   if (m && !m.startsWith("anthropic/")) return { error: `the agent ${id} is pinned to ${m}: Claude Code runs Claude models only (run the flow on the machine's runtime, or call that model from a script step)` };
-  const files = (agent.files ?? []).flatMap(f => {
-    try { return [`## ${f}\n\n${readFileSync(join(flowDir, CHART_COPY, "agents", id, f), "utf8").trim()}`]; } catch { return []; }
-  });
+  const files = (agent.files ?? []).flatMap(f => f.from ?? []).flatMap(f => { try { return [readFileSync(join(flowDir, CHART_COPY, f), "utf8").trim()]; } catch { return []; } });
   return { ...(m ? { model: m.slice("anthropic/".length) } : {}), preamble: files.length ? `# Who you are: ${id}\n\n${files.join("\n\n")}\n\n---\n\n` : "" };
 }
 

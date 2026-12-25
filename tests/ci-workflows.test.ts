@@ -301,7 +301,7 @@ describe("proposed rulesets", () => {
 describe("CI helpers", () => {
   it("lanes: prose only runs no code lane; the toolchain runs every lane", () => {
     expect(lanesFor(["docs/oss/CONTRIBUTION-FLOW.md", "README.md"])).toMatchObject({ code: false, engine: false, e2e: false });
-    expect(lanesFor(["docs/standards/alta-chart-0.1.md"])).toMatchObject({ code: true, docs: true });
+    expect(lanesFor(["docs/standards/alta-chart-0.2.md"])).toMatchObject({ code: true, docs: true });
     expect(lanesFor(["engine/hooks/x.sh"])).toMatchObject({ code: true, engine: true, e2e: false });
     expect(lanesFor(["client/main.ts"])).toMatchObject({ code: true, e2e: true, engine: false });
     // The app the e2e specs drive, and the setup specs themselves.

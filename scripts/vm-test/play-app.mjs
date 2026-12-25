@@ -79,7 +79,7 @@ const installed = (m, chart) => vm(m, `test -f "${release(chart)}" && echo yes |
 const ready = (m, chart, parts = ["install"]) => { const c = record(m, chart).conditions ?? {}; return parts.every(p => c[`part-${p}`]?.state === "Ready"); };
 const record = (m, chart) => { try { return JSON.parse(vm(m, `cat "${release(chart)}" 2>/dev/null || echo '{}'`)); } catch { return {}; } };
 /** Briefs whole: its programs, and its two automations. */
-const BRIEFS = ["install", "morning", "evening"];
+const BRIEFS = ["install", "auto-morning-brief", "auto-evening-brief"];
 const words = s => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
 /** The words of a sentence that a transcription must hold, and how many it does. */
 export const heard = (said, text) => { const got = new Set(words(text)); return words(said).filter(w => got.has(w)).length / words(said).length; };

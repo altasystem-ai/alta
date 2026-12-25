@@ -13,7 +13,7 @@ import { RULES } from "../packages/sdk/src/rules";
 
 const T = (en: string, fr = en) => ({ en, fr });
 const BUNDLE = {
-  schema: "alta.chart/0.1", id: "sales-team-pack", version: "0.1.0", kind: "bundle",
+  schema: "alta.chart/engine", id: "sales-team-pack", version: "0.1.0", kind: "bundle",
   title: T("Sales team", "Équipe commerciale"), summary: T("A sales team in one install.", "Une équipe commerciale en une installation."),
   author: "you", license: "MIT", price: "free", origin: "alta",
   support: { platforms: [{ os: "macos" }, { os: "linux" }] }, capabilities: [], parts: [],

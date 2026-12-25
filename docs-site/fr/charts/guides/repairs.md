@@ -1,31 +1,74 @@
 ---
 title: Déclarer les réparations
 type: guide
-description: "Ajouter une preuve alive et une réparation à un chart, les vérifier avec alta lint, et lire ce que la machine répare sans demander ou demande toujours."
+description: "Ce que le moteur répare tout seul, comment surveiller un fichier ou un serveur du chart, et lire ce qui est réparé sans demander ou toujours demandé."
 ---
 
 # Déclarer les réparations
 
-À la fin de cette page, un chart a une preuve `alive` et une réparation pour elle, `alta lint` accepte les deux, et `alta template` montre quelles réparations la machine du propriétaire lance sans demander et lesquelles elle demande toujours.
+À la fin de cette page, un chart surveille un fichier et un serveur à lui, a une réparation pour le serveur, et `alta template` montre quelles réparations la machine du propriétaire lance sans demander et lesquelles elle demande toujours.
 
 Une réparation est une correction d'une liste fermée, essayée quand une preuve `alive` échoue. Sur la machine du propriétaire, la garde lance toute seule ce qui est sûr, puis le signale. Tout le reste est demandé.
 
-<Prereqs time="15 minutes">
+<Prereqs time="10 minutes">
 
-- Un chart avec une automatisation et sa partie, qui passe `alta lint`. Cette page utilise le chart `morning-brief` du guide [Empaqueter un agent](/fr/charts/guides/agent) : son automatisation est `morning-brief`, sa partie est `schedule`. Ce guide-là écrit déjà la preuve et la réparation des étapes 1 et 2 ; dans un autre chart, les écrire avec ses propres noms.
+- Un chart avec un agent, qui passe `alta lint`. Cette page utilise le chart `morning-brief` du guide [Empaqueter un agent](/fr/charts/guides/agent).
 - [Les preuves](/fr/charts/concepts/proofs) : ce à quoi répondent `installed`, `ready` et `alive`.
 
 </Prereqs>
 
 <Steps>
 
-<Step title="Dire comment savoir qu'il marche encore" id="alive">
+<Step title="Voir ce qui est déjà réparé" id="already">
 
-Ajouter une preuve `alive` dans `proofs`. Celle-ci lit, toutes les heures, que l'automatisation a tourné dans les 26 dernières heures :
+Un agent, une automatisation, un serveur MCP ou un besoin est vérifié et réparé sans rien écrire. La fin du plan dit comment :
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/proofs/alive -->
-```json [chart.json : proofs.alive]
-(drawn from the example)
+```sh [Terminal]
+alta template morning-brief --values values.json
+```
+
+Cette page sert à ce que le moteur ne peut pas deviner : un fichier que l'agent doit garder, un serveur que le chart apporte.
+
+</Step>
+
+<Step title="Surveiller un fichier" id="file">
+
+Une vérification du format court regarde un fichier, une adresse de la machine ou le retard d'une automatisation. `run` nomme l'automatisation qui peut arranger les choses :
+
+```json [chart.json : checks]
+"checks": {
+  "archive": {
+    "title": { "en": "The archive of the briefs is there", "fr": "L'archive des points est là" },
+    "file": "~/Briefs/index.md",
+    "run": "morning"
+  }
+}
+```
+
+Lancer une automatisation peut coûter un appel à un modèle : c'est proposé au propriétaire, jamais fait seul.
+
+</Step>
+
+<Step title="Dire comment savoir qu'un serveur marche encore" id="alive">
+
+Le reste va dans l'extension du moteur. Un chart qui apporte un serveur le déclare dans `services`, avec une preuve `alive` qui le lit toutes les cinq minutes :
+
+```json [chart.json : extensions → ai.altasystem.engine]
+"services": [
+  { "id": "notes", "label": { "macos": "com.example.notes", "linux": "notes" }, "port": 8123 }
+],
+"proofs": {
+  "alive": [
+    {
+      "id": "notes-up",
+      "title": { "en": "The notes server answers", "fr": "Le serveur de notes répond" },
+      "check": { "type": "service", "id": "notes" },
+      "every": "5m",
+      "repair": ["restart-notes"],
+      "part": "agent-morning-brief"
+    }
+  ]
+}
 ```
 
 | Champ | Ce qu'il dit |
@@ -33,35 +76,32 @@ Ajouter une preuve `alive` dans `proofs`. Celle-ci lit, toutes les heures, que l
 | `check` | une [vérification](/fr/reference/standards/checks) en lecture seule, qui ne coûte rien : aucun appel à un modèle, aucun réseau au-delà de la machine |
 | `every` | tous les combien la preuve est lue : `5m` au moins, `15m` par défaut |
 | `repair` | les ids des réparations à essayer, dans l'ordre |
-| `part` | la partie que la preuve surveille : une panne que rien ne répare propose de refaire l'étape de cette partie |
-| `title` | ce que la preuve prouve, en anglais et en français |
+| `part` | l'étape que la preuve surveille : une panne que rien ne répare la propose de nouveau. Les étapes que le moteur déduit sont `agent-<agent>`, `auto-<automatisation>` et `mcp-<serveur>` |
+| `title` | ce que la preuve prouve |
+
+Ajouter `"requires": ["ai.altasystem.engine"]` à la racine de `chart.json`, puis :
 
 ```sh [Terminal]
 alta lint morning-brief
 ```
 
-Tant que le chart n'a pas de `repairs`, la première ligne commence par `FAIL` : <ErrorRef id="repair.proof" />, avec le détail `rerun is not a repair of this chart`. L'étape suivante la déclare.
+La première ligne commence par `FAIL` : <ErrorRef id="repair.proof" />, avec le détail `restart-notes is not a repair of this chart`. L'étape suivante la déclare.
 
 </Step>
 
 <Step title="Déclarer la réparation" id="repair">
 
-Ajouter `repairs`, avec l'id que nomme la preuve :
+À côté de `proofs`, ajouter `repairs`, avec l'id que nomme la preuve :
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/repairs -->
-```json [chart.json : repairs]
-(drawn from the example)
+```json [chart.json : extensions → ai.altasystem.engine]
+"repairs": [
+  { "id": "restart-notes", "kind": "service.restart", "args": { "id": "notes" } }
+]
 ```
 
-`kind` vient d'une [liste fermée](/fr/charts/concepts/repairs#les-sortes). `args` ne nomme que ce que le chart déclare, ici son automatisation, en valeurs littérales : jamais une référence à une valeur, jamais un secret. Ajouter un `title` en anglais et en français quand les mots de la sorte ne suffisent pas.
+`kind` vient d'une [liste fermée](/fr/charts/concepts/repairs#les-sortes). `args` ne nomme que ce que le chart déclare, ici son service, en valeurs littérales : jamais une réponse, jamais un secret. Ajouter un `title` quand les mots de la sorte ne suffisent pas.
 
-Cette sorte lance l'exécuteur `automation.run`, dont la capacité est `ask`. Écrire `"capabilities": ["ask", "install"]`, puis vérifier de nouveau :
-
-```sh [Terminal]
-alta lint morning-brief
-```
-
-La première ligne commence par `ok` et la dernière compte `0 errors`.
+`alta lint morning-brief` commence maintenant par `ok` et compte `0 errors`.
 
 </Step>
 
@@ -69,20 +109,18 @@ La première ligne commence par `ok` et la dernière compte `0 errors`.
 
 L'étape d'accord dit en un bloc ce que le chart répare tout seul et ce qui est toujours demandé. `alta template` affiche le même bloc à la fin du plan, en anglais, et n'installe rien :
 
-```sh [Terminal]
-alta template morning-brief
-```
-
 ```text [alta template]
 repairs (policy auto, the default):
+  Fixed without asking, and reported:
+  - Restart Notes
   Always asked:
-  - Run morning-brief again: it may cost money.
+  - Run morning-brief-morning again: it may cost money.
   - Sign in to Claude again: a person must act.
   - Reconnect Telegram: a person must act.
   - Pair Telegram again: a person must act.
 ```
 
-La première ligne sous `Always asked` est la réparation de ce chart. Les autres viennent des fournisseurs liés à ses besoins, ici Claude et Telegram, et changent avec eux : un chart ne les écrit pas.
+Les trois dernières lignes viennent des fournisseurs liés aux besoins, ici Claude et Telegram, et changent avec eux : un chart ne les écrit pas.
 
 `alta template --json` donne chaque réparation avec sa `class`, `alone` (elle tourne toute seule) et `asked` (pourquoi non).
 
@@ -103,12 +141,12 @@ Chaque sorte a une classe, fixée dans le moteur. Un chart ne peut pas la change
 
 Une réparation `safe` ressemble à celle-ci, tirée du chart d'Alta. La preuve vérifie toutes les 5 minutes que le service Ollama tourne, tant que le besoin d'embeddings est lié à Ollama (`when`). La réparation relance ce service, que le chart possède :
 
-<!-- example: docs-site/.generated/charts/alta-os.json#/proofs/alive/0 -->
+<!-- example: docs-site/.generated/charts/alta-os.json#/extensions/ai.altasystem.engine/proofs/alive/1 -->
 ```json [chart.json d'alta-os : proofs.alive]
 (drawn from the CLI)
 ```
 
-<!-- example: docs-site/.generated/charts/alta-os.json#/repairs/0 -->
+<!-- example: docs-site/.generated/charts/alta-os.json#/extensions/ai.altasystem.engine/repairs/1 -->
 ```json [chart.json d'alta-os : repairs]
 (drawn from the CLI)
 ```
@@ -117,10 +155,10 @@ Dans le bloc de `alta template`, une réparation `safe` est listée sous `Fixed 
 
 ## Garder une partie demandée {#ask}
 
-Une partie peut être plus prudente que la machine, jamais moins. Avec `"repair": "ask"` sur la partie, chaque réparation d'une preuve qui la nomme est demandée, même une réparation sûre :
+Une partie peut être plus prudente que la machine, jamais moins. Avec `"repair": "ask"` sur une partie que le chart écrit, chaque réparation d'une preuve qui la nomme est demandée, même une réparation sûre :
 
-```json [chart.json : parts]
-{ "id": "schedule", "do": "automation.enable", "args": { "key": "morning-brief" }, "requires": ["agent"], "repair": "ask" }
+```json [chart.json : extensions → ai.altasystem.engine → parts]
+{ "id": "notes-db", "do": "database.create", "args": { "name": "notes", "database": "need:database" }, "requires": ["need:database"], "undo": "none", "repair": "ask", "proof": [{ "type": "database", "provider": "need:database", "name": "notes" }] }
 ```
 
 Une réparation `safe` de cette preuve passe alors sous `Always asked:`, avec les mots `its part is always asked`. Toute autre valeur que `"ask"` est refusée (<ErrorRef id="chart.part-repair" />).
@@ -156,13 +194,11 @@ Le propriétaire règle le reste avec `alta repairs`, sur une machine où [Alta 
 | Règle | Ce qu'elle a trouvé | Correction |
 |---|---|---|
 | <ErrorRef id="repair.proof" /> | une preuve `alive` nomme une réparation que le chart ne déclare pas | la déclarer dans `repairs`, ou corriger l'id |
-| <ErrorRef id="chart.capabilities" /> | `capabilities` diffère de ce que demande l'exécuteur de la réparation | lister exactement ce que donne le message, ici `["ask", "install"]` |
 | <ErrorRef id="repair.kind" /> | une sorte qui n'est pas dans la liste fermée | choisir une des sortes qu'affiche la ligne de détail |
 | <ErrorRef id="repair.target" /> | `args` nomme une automatisation, un service ou un modèle que ce chart ne déclare pas | en nommer un que le chart déclare |
-| <ErrorRef id="repair.args" /> | une référence à une valeur, comme `$hour`, ou un secret dans `args` | écrire une valeur littérale |
+| <ErrorRef id="repair.args" /> | une réponse, comme `$hour`, ou un secret dans `args` | écrire une valeur littérale |
 | <ErrorRef id="chart.alive-every" /> | `every` sous `5m`, ou qui n'est pas une durée | écrire `5m` ou plus |
 | <ErrorRef id="chart.alive-part" /> | `part` ne nomme aucune partie du chart ; avec des réparations et sans `part`, un avertissement | nommer la partie que la preuve surveille |
-| <ErrorRef id="external.undeclared" /> | dans un chart sans besoin d'esprit, `automation.rerun` compte comme un accès au réseau | déclarer ce que demande la ligne de détail : [Déclarer les services en ligne](/fr/charts/guides/declare-services) |
 
 <NextSteps :items="[
   { title: 'Réparations et accords permanents', text: 'Classes, attentes, plafonds, abandon, qui fait quoi.', link: '/fr/charts/concepts/repairs', kind: 'concept' },

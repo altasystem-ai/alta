@@ -22,8 +22,15 @@ Un chart qui envoie un simple message n'a pas besoin de cette page.
 
 <Step title="Nommer les rubriques" id="declare">
 
-<!-- example: examples/chart-module/reading-digest/chart.json#/output -->
-```json [chart.json: output]
+La mise en page est une extension du format, `ai.altasystem.output`. La nommer dans `requires`, à la racine de `chart.json`, avec celle du moteur :
+
+<!-- example: examples/chart-module/reading-digest/chart.json#/requires -->
+```json [chart.json : requires]
+(drawn from the example)
+```
+
+<!-- example: examples/chart-module/reading-digest/chart.json#/extensions/ai.altasystem.output/output -->
+```json [chart.json : extensions → ai.altasystem.output → output]
 (drawn from the example)
 ```
 
@@ -36,12 +43,12 @@ Un chart qui envoie un simple message n'a pas besoin de cette page.
 
 <Step title="Dire quelle édition fait l'automatisation" id="edition">
 
-<!-- example: examples/chart-module/reading-digest/chart.json#/automations -->
-```json [chart.json: automations]
+<!-- example: examples/chart-module/reading-digest/chart.json#/extensions/ai.altasystem.engine/automations -->
+```json [chart.json : extensions → ai.altasystem.engine → automations]
 (drawn from the example)
 ```
 
-Le message dit quel est le travail et que faire du résultat, et rien de la mise en page. Alta ajoute le reste avant lui.
+L'automatisation elle-même, son heure et son prompt, est dans `automations` à la racine, comme dans tout chart. Le prompt dit quel est le travail et que faire du résultat, et rien de la mise en page. Alta ajoute le reste avant lui.
 
 <!-- example: examples/chart-module/reading-digest/automations/reading-digest.message.md -->
 ```md [automations/reading-digest.message.md]
@@ -79,7 +86,7 @@ Il peut aussi demander quelque chose d'imprévu, le prix d'une monnaie en haut d
 
 Les rubriques changent librement dans une nouvelle version. Pour en renommer une, ajouter `"renamed": { "<ancien id>": "<nouvel id>" }` : ce que les propriétaires ont choisi suit. Ce qui n'existe plus est mis de côté, et la sélection se fait comme d'habitude.
 
-Toutes les règles : [Output](/reference/advanced/specs/alta-chart-0.1#_9b-output) dans le standard.
+Toutes les règles : [Output](/reference/advanced/specs/alta-chart-extensions-0.2#_9b-output) dans le standard.
 
 <NextSteps :items="[
   { title: 'Personnaliser un chart', text: 'La conversation où le propriétaire dit ce qu’il attend.', link: '/fr/charts/guides/personalise', kind: 'guide' },

@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/connects.ts"><code>core/charts/connects.ts</code></a> · <code>npm run docs:gen</code></p>
 
-A chart that is a connector (alta.chart/0.1 §3c, RFC 0031 §1): `connects` says that installing it connects the machine to something of the owner's: a channel (where the owner writes to the agents and they answer), a source (mail, a calendar, a tablet, a drive: what they read, where they send files), an account (an online service the owner signs in to) or a part of the machine (what runs on it: a local voice, a local transcription). A connector adds no capability of its own: a catalog never lists it as a card, it is set up where the machine's connections are, and the charts that use it bring it (`requires.charts`). Pure.
+A chart that is a connector (alta-chart-extensions-0.2 §3c, RFC 0031 §1): `connects` says that installing it connects the machine to something of the owner's: a channel (where the owner writes to the agents and they answer), a source (mail, a calendar, a tablet, a drive: what they read, where they send files), an account (an online service the owner signs in to) or a part of the machine (what runs on it: a local voice, a local transcription). A connector adds no capability of its own: a catalog never lists it as a card, it is set up where the machine's connections are, and the charts that use it bring it (`requires.charts`). Pure.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 

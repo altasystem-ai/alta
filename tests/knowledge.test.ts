@@ -22,10 +22,11 @@ import { isSpaceId } from "../core/spaces/space-id";
 import { validate } from "../packages/sdk/src/index";
 import { ruleInfo } from "../packages/sdk/src/rules";
 import { check } from "../tools/cli/src/check";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const EX = join(ROOT, "examples/space");
-const json = (p: string) => JSON.parse(readFileSync(join(EX, p), "utf8"));
+const json = (p: string) => readJson(join(EX, p));
 const director = (): Chart => json("director/chart.json");
 const marketing = (): Chart => json("marketing/chart.json");
 const profile = (): Profile => json("knowledge/profile.json");

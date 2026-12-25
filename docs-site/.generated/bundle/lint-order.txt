@@ -1,13 +1,13 @@
 ok   space-starter (chart)
      runs on: openclaw, hermes
-     warning: requires.charts[0].id: Two members of a bundle give the same role in the space (one would be refused at its install, RoleTaken), or (a warning) a member requires a role a member listed after it gives. [chart.bundle-roles]
-       detail: requires.charts[0].id: social-posts requires the role lead, given by space-lead listed after it: list space-lead first (chart.bundle-roles)
+     warning: extensions.ai.altasystem.engine.requires.charts[0].id: Two members of a bundle give the same role in the space (one would be refused at its install, RoleTaken), or (a warning) a member requires a role a member listed after it gives. [chart.bundle-roles]
+       detail: social-posts requires the role lead, given by space-lead listed after it: list space-lead first
        fix: Keep one member per role; list the member that gives a role (the lead first) before those that require it.
        docs: https://docs.altasystem.ai/reference/errors#chart-bundle-roles
 ok   space-lead (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     runs on: openclaw, hermes (without fs.read, channel.send)
 ok   social-posts (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1])
+     runs on: openclaw, hermes (without fs.read, fs.write)
 ok   morning-brief (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0])
+     runs on: openclaw, hermes (without channel.send)
 4 checked, 0 errors, 1 warning, 2 skipped (no schema)

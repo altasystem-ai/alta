@@ -1,4 +1,4 @@
-Make today's morning brief for {{owner_display}}. Follow the skill `morning-briefing`.
+Make today's morning brief for {{owner}}. Follow the skill `morning-briefing`.
 
 1. Run `~/.local/bin/brief.py start morning` (exec, timeout 450). When it prints `ALREADY`, stop there: nothing to write,
    nothing to send.

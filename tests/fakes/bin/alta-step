@@ -53,7 +53,8 @@ const waiting = () => read(WAITS, {}).waits ?? [];
 const workflows = () => {   // the module charts of the repository (modules/<id>/chart.json, kind module)
   const dir = join(ROOT, "modules");
   if (!existsSync(dir)) return [];
-  return readdirSync(dir).sort().filter(d => read(join(dir, d, "chart.json"), null)?.kind === "module");
+  const isModule = c => !!c && !c.agent && !c.agents && (c.extensions?.["ai.altasystem.engine"]?.kind ?? "module") === "module";
+  return readdirSync(dir).sort().filter(d => isModule(read(join(dir, d, "chart.json"), null)));
 };
 const SWITCH = (() => { try { return JSON.parse(readFileSync(join(HOME, ".fake-alta-step.json"), "utf8")); } catch { return {}; } })();
 const lineMs = SWITCH.slow && SWITCH.slow !== argv[0] ? 0 : Number(SWITCH.lineMs ?? process.env.FAKE_ALTA_STEP_LINE_MS ?? 0);

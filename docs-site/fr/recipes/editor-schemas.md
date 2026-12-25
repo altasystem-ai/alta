@@ -23,7 +23,7 @@ La commande répond par une ligne, comme `wrote 24 schemas to` suivi du dossier.
 (tiré de l'exemple)
 ```
 
-Ouvrir `chart.json` : taper `"kind": "` liste les sortes de chart, et un champ mal écrit est souligné.
+Ouvrir `chart.json` : taper `"` dans `agent` liste ses champs, et un champ mal écrit est souligné.
 
 ## Comment ça marche
 

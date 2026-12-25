@@ -1,5 +1,5 @@
 // database { provider, feature?, name? }: the database a need of the kind `database` is bound to answers and lets Alta
-// in (docs/standards/alta-chart-0.1.md §4a, RFC 0015).
+// in (docs/standards/alta-chart-extensions-0.2.md §4a, RFC 0015).
 //
 //   database { provider: "postgres-own" }                      Alta's own Postgres answers, on the loopback only
 //   database { provider: "postgres-existing" }                 the Postgres already on the machine lets Alta in

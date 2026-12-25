@@ -1,4 +1,4 @@
-// What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"):
+// What a chart needs outside the machine (docs/standards/alta-chart-extensions-0.2.md §8, "External services and locality"):
 // `locality`, one word a person can filter on, and `external.services`, the online services behind it, each with its
 // hosts, phase, account and the data that leaves the machine.
 //
@@ -372,6 +372,12 @@ export function localityFloor(c: ChartLike, o: { values?: Record<string, unknown
   return { level, reasons };
 }
 
+/** The level of a chart whose author did not say it: its floor, and the services it lists, with its default answers. */
+export function localityWorkedOut(c: ChartLike): Locality {
+  const chosen = withDefaults(c.values, {});
+  return maxLevel(localityFloor(c).level, servicesLevel(servicesOf(c).filter(s => holds(s.when, chosen))));
+}
+
 /** The level of one release, from the values its owner chose: its floor, and the declared services that apply. */
 export function localityOf(c: ChartLike, values: Record<string, unknown> = {}, executors?: readonly ExecutorInfo[]): Locality {
   const chosen = withDefaults(c.values, values);
@@ -425,9 +431,9 @@ export const httpsUrlProblem = (u: unknown): string | undefined => {
 
 /**
  * The problems of `locality` and `external` (rules chart.locality*, external.*). `dataKind`: the chart is a content chart
- * (computed by the caller, which owns the list of kinds).
+ * (computed by the caller, which owns the list of kinds). `workedOut`: the author was not asked, the locality comes from core/charts/short.ts.
  */
-export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDeclare: boolean; executors?: readonly ExecutorInfo[] }): ExternalProblem[] {
+export function externalProblems(c: ChartLike, o: { dataKind: boolean; workedOut?: boolean; executors?: readonly ExecutorInfo[] }): ExternalProblem[] {
   const out: ExternalProblem[] = [];
   const say = (rule: string, field: string, msg: string) => out.push({ rule, field, msg });
   const warn = (rule: string, field: string, msg: string) => out.push({ rule, field, msg, level: "warning" });
@@ -479,7 +485,7 @@ export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDecla
   // ---- what lint can see must be declared (every choice of values). A chart that says nothing, and need not, only
   // gets the warning below: a chart written before these keys stays valid.
   const reported = new Set<string>();
-  const declares = c.locality !== undefined || c.external !== undefined || o.mustDeclare;
+  const declares = !o.workedOut && (c.locality !== undefined || c.external !== undefined);
   for (const chosen of declares ? valueCombos(c) : []) {
     const here = services.filter(s => holds(s.when, chosen) && Array.isArray(s.phase));
     for (const u of netUses(c, chosen, o.executors)) {
@@ -499,12 +505,7 @@ export function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDecla
 
   // ---- the declared level
   const loc = c.locality;
-  if (loc === undefined) {
-    const floor = localityFloor(c, { executors: o.executors });
-    const msg = `say what it needs of the network: local, local-first or cloud${floor.level !== "local" ? ` (what it names makes it at least ${floor.level})` : ""}`;
-    if (o.mustDeclare) say("chart.locality-required", "locality", msg); else warn("chart.locality-required", "locality", msg);
-    return out;
-  }
+  if (loc === undefined) return out;
   if (!LOCALITIES.includes(loc as Locality)) { say("chart.locality", "locality", "local, local-first or cloud"); return out; }
   const declared = loc as Locality;
   const floor = localityFloor(c, { executors: o.executors });

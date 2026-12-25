@@ -26,7 +26,7 @@ Apache 2.0 Future License (FSL-1.1-ALv2, `LICENSE`). The server (`server/`) and 
 
 Code finds these folders through `lib/alta_owner.py` (`alta_root()`, `agents_root()`, `modules_root()`,
 `has_modules()`) and reads them through `lib/alta_chart.py`, the one reader of Agent Charts
-(`docs/standards/alta-chart-0.1.md`): no module, agent or index is read from any other format.
+(`docs/standards/alta-chart-0.2.md`): no module, agent or index is read from any other format.
 
 ## Tests
 

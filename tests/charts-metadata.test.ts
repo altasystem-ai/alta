@@ -1,32 +1,24 @@
-// Marketplace metadata on a chart (docs/standards/alta-chart-0.1.md §3, "Marketplace metadata"): publisher, homepage,
+// Marketplace metadata on a chart (docs/standards/alta-chart-extensions-0.2.md §3, "Marketplace metadata"): publisher, homepage,
 // keywords, categories, icon, changes, and the SPDX warning on the license. All optional; one case per rule.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, CHART_CATEGORIES, isSpdx } from "../core/charts/chart";
 import { CHART_ROOT } from "../packages/sdk/src/chart-schema";
 import { RULES } from "../packages/sdk/src/rules";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
+const load = (p: string): any => chartAt(join(ROOT, p, "chart.json"));
 const brief = () => load("examples/chart-agent/morning-brief");
 const errors = (c: unknown, env = {}) => chartProblems(c, env).filter(p => p.level !== "warning");
 const rules = (c: unknown, env = {}) => [...new Set(errors(c, env).map(p => p.rule))];
 const warnRules = (c: unknown) => chartProblems(c).filter(p => p.level === "warning").map(p => p.rule);
 
 describe("marketplace metadata", () => {
-  it("the example carries publisher, homepage, keywords and categories, and passes", () => {
+  it("the example carries homepage, keywords and categories, and passes", () => {
     const c = brief();
-    expect(c.publisher).toMatchObject({ id: "example-author" });
+    expect([c.homepage, c.keywords, c.categories].every(Boolean)).toBe(true);
     expect(rules(c)).toEqual([]);
-  });
-  it("chart.publisher: an id, a name, an https url, never an e-mail", () => {
-    expect(rules({ ...brief(), publisher: { id: "Bad Id", name: "x" } })).toContain("chart.publisher");
-    expect(rules({ ...brief(), publisher: { id: "me", name: "" } })).toContain("chart.publisher");
-    expect(rules({ ...brief(), publisher: { id: "me", name: "me@example.com" } })).toContain("chart.publisher");
-    expect(rules({ ...brief(), publisher: { id: "me", name: "Me", url: "http://example.com" } })).toContain("chart.publisher");
-    expect(rules({ ...brief(), publisher: { id: "me", name: "Me", email: "me@example.com" } })).toContain("chart.unknown-key");
-    expect(rules({ ...brief(), publisher: "me" })).toContain("chart.publisher");
   });
   it("chart.homepage: https without credentials", () => {
     expect(rules({ ...brief(), homepage: "ftp://example.com" })).toContain("chart.homepage");
@@ -70,9 +62,9 @@ describe("marketplace metadata", () => {
   });
   it("the JSON schema knows every new key, and every rule has a fix", () => {
     const props = (CHART_ROOT as { properties: Record<string, unknown> }).properties;
-    for (const k of ["locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes"]) expect(props[k], k).toBeDefined();
+    for (const k of ["locality", "external", "homepage", "keywords", "categories", "icon", "changes"]) expect(props[k], k).toBeDefined();
     const ids = new Map(RULES.map(r => [r.id, r]));
-    for (const id of ["chart.publisher", "chart.homepage", "chart.keywords", "chart.categories", "chart.icon", "chart.changes", "chart.license-spdx"]) {
+    for (const id of ["chart.homepage", "chart.keywords", "chart.categories", "chart.icon", "chart.changes", "chart.license-spdx"]) {
       expect(ids.get(id)?.fix, id).toBeTruthy();
       expect(ids.get(id)?.standard, id).toBe("chart");
     }

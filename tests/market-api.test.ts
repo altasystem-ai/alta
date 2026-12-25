@@ -46,7 +46,7 @@ describe("/api/market", () => {
   });
 
   it("filters by locality, words, kind and tier; refuses an unknown locality", async () => {
-    expect((await get("/api/market?locality=local")).body.charts.map((c: any) => c.id)).toEqual(["night-reading"]);
+    expect((await get("/api/market?locality=local")).body.charts.map((c: any) => c.id)).toEqual(["night-reading", "sky-notes", "tea-timer"]);
     expect((await get("/api/market?words=tea")).body.charts.map((c: any) => c.id)).toEqual(["tea-timer"]);
     expect((await get("/api/market?kind=agent&tier=verified")).body.charts.map((c: any) => c.id)).toEqual(["sky-notes", "tea-timer"]);
     expect((await get("/api/market?locality=moon")).status).toBe(400);

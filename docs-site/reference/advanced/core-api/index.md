@@ -19,33 +19,35 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/automations/cron.ts`](./automations-cron) | 4 | The five fields of a cron expression (minute, hour, day of the month, month, day of the week) and the name of a time zone, read the same way for an automation of the runtime (automation.ts) and for a flow's `schedule` (core/flows/flow.ts). |
 | [`core/charts/asked.ts`](./charts-asked) | 4 | A need asked by a value of the chart (`needs.&lt;id&gt;.from: |
 | [`core/charts/attest.ts`](./charts-attest) | 19 | Attestations of a chart (alta.attestation/0.1, docs/standards/alta-attestation-0.1.md): |
-| [`core/charts/bindings.ts`](./charts-bindings) | 14 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
-| [`core/charts/bundle.ts`](./charts-bundle) | 14 | A bundle chart (kind `bundle`, RFC 0037, alta-chart-0.1 §3 "Bundles"): |
-| [`core/charts/catalog.ts`](./charts-catalog) | 23 | The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |
-| [`core/charts/chart.ts`](./charts-chart) | 73 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
+| [`core/charts/bindings.ts`](./charts-bindings) | 14 | A chart with its needs bound (docs/standards/alta-chart-extensions-0.2.md, "Needs"): |
+| [`core/charts/bundle.ts`](./charts-bundle) | 14 | A bundle chart (kind `bundle`, RFC 0037, alta-chart-extensions-0.2 §3 "Bundles"): |
+| [`core/charts/catalog.ts`](./charts-catalog) | 23 | The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-extensions-0.2.md §16). |
+| [`core/charts/chart.ts`](./charts-chart) | 69 | The Agent Chart (alta.chart/0.2, docs/standards/alta-chart-0.2.md): |
 | [`core/charts/conditions.ts`](./charts-conditions) | 14 |  |
-| [`core/charts/connects.ts`](./charts-connects) | 8 | A chart that is a connector (alta.chart/0.1 §3c, RFC 0031 §1): |
+| [`core/charts/connects.ts`](./charts-connects) | 8 | A chart that is a connector (alta-chart-extensions-0.2 §3c, RFC 0031 §1): |
 | [`core/charts/extensions.ts`](./charts-extensions) | 12 | Extensions (alta-chart §3a, RFC 0007): |
-| [`core/charts/external.ts`](./charts-external) | 37 | What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): |
+| [`core/charts/external.ts`](./charts-external) | 38 | What a chart needs outside the machine (docs/standards/alta-chart-extensions-0.2.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 38 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
-| [`core/charts/knowledge.ts`](./charts-knowledge) | 26 | What a chart says of the knowledge of its space (alta-chart-0.1 §9b, docs/standards/alta-knowledge-0.1.md §3): |
+| [`core/charts/knowledge.ts`](./charts-knowledge) | 26 | What a chart says of the knowledge of its space (alta-chart-extensions-0.2 §9b, docs/standards/alta-knowledge-0.1.md §3): |
 | [`core/charts/listing.ts`](./charts-listing) | 6 | What a catalog shows of a chart before it is added (RFC 0019): |
-| [`core/charts/mcp.ts`](./charts-mcp) | 41 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
-| [`core/charts/needs.ts`](./charts-needs) | 75 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
-| [`core/charts/output.ts`](./charts-output) | 17 | What a chart makes (`output`, docs/standards/alta-chart-0.1.md §9b, RFC 0057): |
+| [`core/charts/marks.ts`](./charts-marks) | 4 | The marks the engine fills in the texts of a chart. |
+| [`core/charts/mcp.ts`](./charts-mcp) | 41 | The MCP servers of a chart (docs/standards/alta-chart-extensions-0.2.md §10a): |
+| [`core/charts/needs.ts`](./charts-needs) | 75 | Needs of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md, "Needs"): |
+| [`core/charts/output.ts`](./charts-output) | 17 | What a chart makes (`output`, docs/standards/alta-chart-extensions-0.2.md §9b, RFC 0057): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
-| [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
-| [`core/charts/personalize.ts`](./charts-personalize) | 13 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056). |
+| [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-extensions-0.2.md, "One owner per object"): |
+| [`core/charts/personalize.ts`](./charts-personalize) | 13 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-extensions-0.2.md §9a, RFC 0056). |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan-uid.ts`](./charts-plan-uid) | 3 | The uid of an instance's generated plan sections (alta-onboarding-0.3, "A chart's install"; RFC 0020 §3): |
 | [`core/charts/plan.ts`](./charts-plan) | 31 |  |
-| [`core/charts/repairs.ts`](./charts-repairs) | 43 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
+| [`core/charts/repairs.ts`](./charts-repairs) | 43 | Repairs of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §13): |
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
-| [`core/charts/requires.ts`](./charts-requires) | 2 | The charts a chart requires (alta.chart/0.1 §7, `requires.charts`), for the values chosen: |
-| [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
-| [`core/charts/semver.ts`](./charts-semver) | 9 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
-| [`core/charts/threads.ts`](./charts-threads) | 18 | What a chart says of its agents' threads (alta-chart-0.1 §9, `agents[].threads`; RFC 0023): |
-| [`core/charts/values.ts`](./charts-values) | 35 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
+| [`core/charts/requires.ts`](./charts-requires) | 2 | The charts a chart requires (alta-chart-extensions-0.2 §7, `requires.charts`), for the values chosen: |
+| [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-extensions-0.2.md §8, "Risk level"): |
+| [`core/charts/semver.ts`](./charts-semver) | 9 | Versions and ranges of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §7). |
+| [`core/charts/short.ts`](./charts-short) | 21 | The Agent Chart an author writes (docs/standards/alta-chart-0.2.md, `alta.chart/0.2`), read and turned into the chart the engine works with (core/charts/chart.ts): |
+| [`core/charts/threads.ts`](./charts-threads) | 18 | What a chart says of its agents' threads (alta-chart-extensions-0.2 §9, `agents[].threads`; RFC 0023): |
+| [`core/charts/values.ts`](./charts-values) | 35 | Values of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §4): |
 | [`core/dashboards/dashboard.ts`](./dashboards-dashboard) | 17 | Dashboards made by agents (alta.dashboard/0.1, docs/standards/alta-dashboard-0.1.md, RFC 0043). |
 | [`core/decisions/agreements.ts`](./decisions-agreements) | 24 | Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): |
 | [`core/decisions/notify.ts`](./decisions-notify) | 17 | The budget of messages to the owner about decisions (docs/standards/alta-decisions-0.1.md §4, RFC 0022 §5): |
@@ -68,12 +70,12 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/platform/platform.ts`](./platform-platform) | 32 | Compatibility by operating system (PLAN-V2 §2.6): |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/platform/sha256.ts`](./platform-sha256) | 2 | sha256 (FIPS 180-4), synchronous and pure: |
-| [`core/plugins/chart.ts`](./plugins-chart) | 4 | A plugin installed alone is installed as a chart (docs/standards/alta-plugin-0.1.md §8): |
-| [`core/plugins/expand.ts`](./plugins-expand) | 18 | The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0073), turned into what a chart is made of: |
-| [`core/plugins/files.ts`](./plugins-files) | 2 | The plugins of a chart, read from the chart's own files (docs/standards/alta-chart-0.1.md §10b). |
+| [`core/plugins/chart.ts`](./plugins-chart) | 5 | A plugin installed alone is installed as a chart (docs/standards/alta-plugin-0.1.md §8): |
+| [`core/plugins/expand.ts`](./plugins-expand) | 18 | The plugins of a chart (docs/standards/alta-chart-extensions-0.2.md §10b, RFC 0073), turned into what a chart is made of: |
+| [`core/plugins/files.ts`](./plugins-files) | 2 | The plugins of a chart, read from the chart's own files (docs/standards/alta-chart-extensions-0.2.md §10b). |
 | [`core/plugins/plugin.ts`](./plugins-plugin) | 28 | An Agent Plugin (docs/standards/alta-plugin-0.1.md): |
 | [`core/plugins/policy.ts`](./plugins-policy) | 15 | What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0073): |
-| [`core/projects/chart.ts`](./projects-chart) | 10 | What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-0.1 §3b, §9): |
+| [`core/projects/chart.ts`](./projects-chart) | 9 | What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-extensions-0.2 §3b, §9): |
 | [`core/projects/kits.ts`](./projects-kits) | 20 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |
 | [`core/projects/project.ts`](./projects-project) | 25 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
 | [`core/runs/card.ts`](./runs-card) | 24 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |

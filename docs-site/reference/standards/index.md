@@ -9,7 +9,7 @@ Each file names its standard in its `schema` field. `alta lint` finds the right 
 
 | Standard | `schema` | File | Create it |
 |---|---|---|---|
-| [Agent Chart](/reference/standards/chart) | `alta.chart/0.1` | `chart.json` (a folder) | [`alta chart new`](/reference/cli/chart) |
+| [Agent Chart](/reference/standards/chart) | `alta.chart/0.2` | `chart.json` (a folder) | [`alta chart new`](/reference/cli/chart) |
 | [Support](/reference/standards/support) |  | inside `chart.json` |  |
 | [Runtime adapter](/runtimes/reference) | `alta.runtime/0.1` | `runtime.json` | [`alta runtime new`](/reference/cli/runtime) |
 | [Flow](/reference/advanced/specs/alta-flow-0.1) | `alta.flow/0.1` | `flow.json` (a folder, `flows/<id>/` in a chart) |  |

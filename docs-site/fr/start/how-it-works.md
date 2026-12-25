@@ -33,15 +33,15 @@ Alta OS est le moteur qui tourne sur la machine du propriétaire. Sur un Mac, c'
 
 ## Ce qu'écrit l'auteur
 
-Un chart a une sorte, prise dans une liste fermée de neuf. `alta chart new` en crée cinq : `agent`, `team`, `module`, `skill` et `content`. Son `chart.json` dit ce que le propriétaire choisit (les valeurs), ce dont il a besoin (un esprit, un canal, un navigateur), quels comptes il connecte (les connexions), les changements qu'il fait dans l'ordre (les parties, chacune avec son annulation), comment chacun est prouvé (les preuves) et ce qui peut être réparé sans redemander (les réparations). Voir [Anatomie d'un chart](/fr/charts/concepts/anatomy).
+Un chart a une sorte, prise dans une liste fermée de neuf. `alta chart new` en crée cinq : `agent`, `team`, `module`, `skill` et `content`. Son `chart.json` dit qui sont ses agents, ce qu'il demande au propriétaire (les questions), ce dont il a besoin (un modèle, un canal), ce qu'il fait tout seul (les automatisations) et quoi surveiller (les vérifications). Le moteur déduit le reste : les étapes de l'installation, comment chacune s'annule et se prouve, et ce qui peut être réparé sans redemander. Voir [Anatomie d'un chart](/fr/charts/concepts/anatomy).
 
 ## La boucle de l'auteur
 
 1. `alta chart new` écrit un chart qui passe déjà.
 2. Le chart se modifie dans n'importe quel éditeur ; les JSON Schemas qu'écrit `alta schemas` donnent la complétion à l'éditeur.
 3. `alta lint` applique les mêmes règles que le moteur, et relie chaque problème à sa réparation.
-4. `alta template` affiche ce que ferait une installation : le runtime, les valeurs, les connexions, chaque partie avec son annulation, les preuves et les réparations. Il n'a besoin d'aucun serveur et n'écrit rien.
-5. `alta package` écrit une archive déterministe et affiche son empreinte d'arbre ; `alta publish` vérifie que le dossier est commité et poussé, et affiche le bloc `source` qui épingle le chart à ce commit.
+4. `alta template` affiche ce que ferait une installation : le runtime, les questions, les connexions, chaque partie avec son annulation, les preuves et les réparations. Il n'a besoin d'aucun serveur et n'écrit rien.
+5. `alta package` écrit une archive déterministe et affiche son empreinte d'arbre ; `alta publish` vérifie que le dossier est commité et poussé, et affiche le pointeur qui épingle le chart à ce commit.
 
 Un agent de code peut faire la même boucle avec le MCP auteur : il crée, écrit et vérifie dans un seul dossier, et rien d'autre.
 

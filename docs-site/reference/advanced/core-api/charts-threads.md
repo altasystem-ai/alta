@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/threads.ts"><code>core/charts/threads.ts</code></a> · <code>npm run docs:gen</code></p>
 
-What a chart says of its agents' threads (alta-chart-0.1 §9, `agents[].threads`; RFC 0023): whom each agent may open a thread with, who may open one with it, the work it takes, and the limits of the threads it opens. Both sides name each other or no thread opens (`mayTalk`, core/threads/thread.ts). This file holds the rules `alta lint` gives on the field (`chart.threads`, `chart.threads-tool`, `chart.threads-outward`), the widening of a new version, and the agents the risk level names. Pure: no disk, no network.
+What a chart says of its agents' threads (alta-chart-extensions-0.2 §9, `agents[].threads`; RFC 0023): whom each agent may open a thread with, who may open one with it, the work it takes, and the limits of the threads it opens. Both sides name each other or no thread opens (`mayTalk`, core/threads/thread.ts). This file holds the rules `alta lint` gives on the field (`chart.threads`, `chart.threads-tool`, `chart.threads-outward`), the widening of a new version, and the agents the risk level names. Pure: no disk, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.thread/0.1: threads between agents of one space](/reference/advanced/specs/alta-thread-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2) · [alta.thread/0.1: threads between agents of one space](/reference/advanced/specs/alta-thread-0.1)
 
 ## Exports
 

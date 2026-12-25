@@ -1,4 +1,4 @@
-// Agent Charts (docs/standards/alta-chart-0.1.md §15): what this machine can install, and the owner's requests.
+// Agent Charts (docs/standards/alta-chart-extensions-0.2.md §15): what this machine can install, and the owner's requests.
 // Installing only writes the release record and the services registry (server/lib/releases.mjs): each change on the
 // machine is then a step of the install plan (the game shows it as a quest), with its own plan card and the owner's yes.
 //

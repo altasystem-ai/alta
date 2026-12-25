@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, ROOT, sandboxEnv, startServer, type Running } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const home = mkdtempSync(join(tmpdir(), "alta-knowledge-"));
 process.env.ALTA_USER_HOME = home;
@@ -341,11 +342,11 @@ describe("the Inngest runner reads the same blocks", () => {
 
 describe("the install", () => {
   it("refuses a space block another chart of the space declares with another max (BlockConflict)", () => {
-    const director = JSON.parse(readFileSync(join(EX, "director/chart.json"), "utf8"));
+    const director = chartAt(join(EX, "director/chart.json"));
     const other = { ...director, id: "lead-two", knowledge: { blocks: [{ id: "voice", scope: "space", max: 1200, title: { en: "Voice", fr: "Voix" } }] } };
     expect(blockConflictOf(other, { home, space: "bakery" })).toMatchObject({ reason: "BlockConflict", chart: "director", block: "voice", max: 800 });
     expect(blockConflictOf(other, { home, space: "atelier" })).toBeNull();
-    expect(knowledgePlanOptions(JSON.parse(readFileSync(join(EX, "marketing/chart.json"), "utf8")), { home, space: "atelier" })).toEqual({ space: "atelier", filledBlocks: [] });
+    expect(knowledgePlanOptions(chartAt(join(EX, "marketing/chart.json")), { home, space: "atelier" })).toEqual({ space: "atelier", filledBlocks: [] });
   });
 });
 

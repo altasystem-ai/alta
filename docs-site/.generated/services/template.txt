@@ -16,18 +16,17 @@ network:
   Needs online services to work.
   - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
   - Telegram: It sends its messages on Telegram. An account is needed. What leaves this machine: messages.
-requires:
-  alta-os
 sign-ins:
   need-claude          signin.cli
   need-telegram        channel.connect  (asks: token)
   need-telegram-pair   channel.pair-approve  (asks: code)
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
-  agent                agent.create {"agent":"morning-brief","chart":"morning-brief"}   undo: agent.archive
+  agent-morning-brief  agent.create {"agent":"morning-brief","chart":"morning-brief"}   undo: agent.archive
 proofs:
   model
   agent morning-brief
+  channel telegram
 repairs (policy auto, the default):
   Fixed without asking, and reported:
   - Reconnect Telegram

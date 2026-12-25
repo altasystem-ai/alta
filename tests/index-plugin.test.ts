@@ -99,14 +99,14 @@ describe("alta repo index, a folder that holds a plugin alone", () => {
     symlinkSync(join(d, "secret.txt"), join(d, "charts/weather-desk/note.txt"));
     expect((await build(d)).problems).toEqual(["charts/weather-desk: a link leaves the plugin's folder: note.txt"]);
     expect((await build(repo(inFolder("charts/weather-desk", plugin({ files: { "skills/say-weather/run.py": "print(1)\n" } }))))).problems.join()).toContain("chart.plugin-refused");
-    expect((await build(repo(inFolder("charts/other-name", plugin())))).problems).toEqual(["charts/other-name: its chart.json must have the id other-name, not weather-desk"]);
+    expect((await build(repo(inFolder("charts/other-name", plugin())))).problems).toEqual(["charts/other-name: its chart.json must have the name other-name, not weather-desk"]);
     expect((await build(repo({ "charts/weather-desk/plugin.json": "{" }))).problems).toEqual(["charts/weather-desk: plugin.json is not valid JSON."]);
   });
 
   it("a chart that gives plugins to its own agents is no plugin, but its plugins count in what it may do", async () => {
     const example = Object.fromEntries(readTree(join(ROOT, "examples/chart-agent/people-notes")).map(f => [`charts/people-notes/${f.path}`, Buffer.from(f.bytes).toString("utf8")]));
     const chart = JSON.parse(example["charts/people-notes/chart.json"]);
-    const r = await build(repo({ ...example, "charts/people-notes/chart.json": JSON.stringify({ ...chart, publisher: { id: "quiet-lab", name: "Quiet Lab" } }) }));
+    const r = await build(repo({ ...example, "charts/people-notes/chart.json": JSON.stringify({ ...chart, author: { name: "Quiet Lab" } }) }));
     expect(r.problems).toEqual([]);
     const v = r.index!.charts["people-notes"].versions[0];
     expect(v.plugin).toBeUndefined();

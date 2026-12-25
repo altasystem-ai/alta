@@ -64,36 +64,37 @@ Move the body of each subagent's file into `agents/<id>/SOUL.md`: who the agent 
 - End the answer with the line of JSON the message asks for, and nothing after it.
 ```
 
-Declare it in `chart.json`, with the tools it may use, and create it with a part:
+Declare it in `chart.json`, with the files of its instructions and the tools it may use. The engine works out the step that creates it, `agent-translator-a`:
 
 ```json [chart.json]
-"needs": { "mind": { "features": ["tools"] } },
-"agents": [
-  { "id": "translator-a", "name": { "en": "Translator A", "fr": "Traducteur A" },
-    "summary": { "en": "Translates the script, close to the source.", "fr": "Traduit le script, au plus près de la source." },
-    "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind",
-    "permissions": { "tools": { "allow": ["fs.read", "fs.write"], "deny": ["shell.run", "web.browse"] } } }
-],
-"parts": [
-  { "id": "translator-a", "do": "agent.create", "args": { "agent": "translator-a" }, "requires": ["need:mind"],
-    "undo": "archive", "proof": [{ "type": "agent", "id": "translator-a" }] }
-]
+"needs": { "model": { "features": ["tools"] } },
+"agents": {
+  "translator-a": {
+    "displayName": { "en": "Translator A", "fr": "Traducteur A" },
+    "description": { "en": "Translates the script, close to the source.", "fr": "Traduit le script, au plus près de la source." },
+    "instructions": ["agents/translator-a/SOUL.md", "agents/translator-a/AGENTS.md"],
+    "tools": ["fs.write"]
+  }
+}
 ```
 
 An agent's id is its name on the whole machine, next to the agents of the other charts: pick ids of your own (`translator-a`, not `reviewer`).
 
-`need:mind` is the AI the owner chose in the Setup (Claude, ChatGPT or a local model), or since then in **System > Accounts** (Gemini and Antigravity too). The agents of a chart run on the machine's runtime; the tools of a subagent (`Read`, `Write`, `Bash`) become Alta's (`fs.read`, `fs.write`, `shell.run`): the list is in the [chart reference](/charts/reference). An agent on `need:mind` thinks with that AI: a flow written for Claude gives the same work when the owner chose Claude in the Setup, and a small local model may not follow a long brief.
+`needs.model` is the AI the owner chose in the Setup (Claude, ChatGPT or a local model), or since then in **System > Accounts** (Gemini and Antigravity too). The agents of a chart run on the machine's runtime; the tools of a subagent (`Read`, `Write`, `Bash`) become Alta's (`fs.read`, which every agent has unless it is denied, `fs.write`, `shell.run`): the list is in the [chart reference](/charts/reference). An agent thinks with that AI: a flow written for Claude gives the same work when the owner chose Claude in the Setup, and a small local model may not follow a long brief.
 
-To put agents on different models, give each one a need of its own with a `tier` (`light`, `mid`, `strong` or `strongest`), and name it on the agent:
+To put agents on different models, give each one a need of its own with a `strength` (`light`, `mid`, `strong` or `strongest`), and name it on the agent:
 
 ```json [chart.json]
-"needs": { "mind-fast": { "tier": "light" }, "mind-deep": { "tier": "strong" } },
-"agents": [ { "id": "translator-a", "model": "need:mind-deep", … }, { "id": "translator-c", "model": "need:mind-fast", … } ]
+"needs": { "model-fast": { "strength": "light" }, "model-deep": { "strength": "strong" } },
+"agents": {
+  "translator-a": { "model": "model-deep", … },
+  "translator-c": { "model": "model-fast", … }
+}
 ```
 
 Each agent then gets the model of that strength from the AI the owner chose: the chart runs with Claude, ChatGPT or Gemini, unchanged. See [Needs](/charts/concepts/needs).
 
-A service that is not a mind of the machine (DeepL, Mistral) is called from a step done by a script, its key the secret of a service (step 4): three translations by three providers are three script steps, then an agent step that picks.
+A service that is not a model of the machine (DeepL, Mistral) is called from a step done by a script, its key the secret of a service (step 4): three translations by three providers are three script steps, then an agent step that picks.
 
 ## 3. Turn the script into steps
 
@@ -204,23 +205,21 @@ The service is declared twice: in `services` of `flow.json` (what the step may c
 
 ## 5. Ship the flow in the chart
 
-```json [chart.json]
+```json [chart.json: extensions → ai.altasystem.engine]
 "requires": { "charts": [ { "id": "alta-os", "version": ">=0.5.0" }, { "id": "flows-inngest", "version": ">=0.4.0" } ] },
 "flows": ["flows/course-localization"],
 "parts": [
-  … the agent.create parts …,
-  { "id": "flow", "do": "flow.add", "args": { "flow": "course-localization" },
-    "requires": ["translator-a", "translator-b", "translator-c", "editor"],
+  { "id": "flow", "do": "flow.add", "args": { "flow": "course-localization" }, "last": true,
+    "requires": ["agent-translator-a", "agent-translator-b", "agent-translator-c", "agent-editor"],
     "undo": "auto", "proof": [{ "type": "flow", "id": "course-localization" }] }
 ]
 ```
 
-The part `flow.add` comes after the parts that create the agents the flow uses.
+All of this goes in the engine's extension, with `"requires": ["ai.altasystem.engine"]` at the root of `chart.json`. `"last": true` puts the part after the steps that create the agents.
 
 Each secret of the flow also needs a sign-in, `flow.secret`, so that the owner gives the key when the chart is installed. Without it, `alta lint` answers <ErrorRef id="chart.flow-secret" />. The service in `external.services` names it with `"signin": "heygen"`.
 
-```json [chart.json]
-"capabilities": ["install", "setup"],
+```json [chart.json: extensions → ai.altasystem.engine]
 "signins": {
   "heygen": { "use": "flow.secret", "args": { "name": "HEYGEN_API_KEY", "label": "HeyGen" },
     "proof": { "type": "flow-secret", "name": "HEYGEN_API_KEY" },

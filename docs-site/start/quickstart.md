@@ -47,23 +47,22 @@ On its first run in a terminal, `alta` asks one question before it answers: whet
 (drawn from the CLI)
 ```
 
-The first line names the four files of the new folder `morning-brief/`:
+The first line names the three files of the new folder `morning-brief/`:
 
 | File | What it holds |
 | --- | --- |
-| `chart.json` | What the chart installs, what it needs and how it proves that it works. |
+| `chart.json` | What the chart is: its name, its agent, what it needs. |
 | `README.md` | What the owner reads first. |
-| `agents/morning-brief/SOUL.md` | Who the agent is, what it does, what it never does. |
-| `agents/morning-brief/AGENTS.md` | Its routine, the tools it may use, when it asks first. |
+| `AGENTS.md` | The instructions of the agent: what it does, how, and what it never does. |
 
-`chart.json` is the only file the engine reads as structure. Its `parts` section lists the changes an install makes, here one:
+Here is the whole of `chart.json`:
 
-<!-- example: docs-site/.generated/chart-quickstart/chart.json#/parts -->
-```json [chart.json: parts]
+<!-- example: docs-site/.generated/chart-quickstart/chart.json -->
+```json [chart.json]
 (drawn from the CLI)
 ```
 
-`do` names an executor: an action from a closed list, never a command. `undo` says how the part is taken back, and `proof` is the read-only check that shows the agent is there. Every field: [Anatomy of a chart](/charts/concepts/anatomy).
+Nothing else is needed: an agent is its instructions. Alta works out the steps of the install, how each is undone and how it is proven. Every field: [Anatomy of a chart](/charts/concepts/anatomy).
 
 </Step>
 
@@ -82,13 +81,11 @@ alta lint morning-brief
 
 The line that matters is the last one: `0 errors`. `runs on` lists the runtimes that can run the chart; the parentheses after `hermes` name what that runtime leaves out.
 
-The warning is expected: <ErrorRef id="chart.source-placeholder" /> says that `source` still holds zeros. It is filled when the chart is [published](/marketplace/publish).
-
 </Step>
 
 <Step title="Break it, then fix it" id="break-it">
 
-In `morning-brief/chart.json`, replace `"do": "agent.create"` with `"do": "shell.run"`, then check again:
+In `morning-brief/chart.json`, write `"instuctions"` in place of `"instructions"`, a letter missing, then check again:
 
 ```sh [Terminal]
 alta lint morning-brief
@@ -103,14 +100,14 @@ The last line now counts `2 errors`, and the command exits with code 1. Each pro
 
 | Line | What it gives |
 | --- | --- |
-| `error:` or `warning:` | The field (`parts[0].do`), what is wrong, and the id of the rule in brackets. |
-| `detail:` | The value found, when the rule has more to say. |
+| `error:` or `warning:` | The field (`agent.instuctions`), what is wrong, and the id of the rule in brackets. |
+| `detail:` | What the rule expected at that place. |
 | `fix:` | What to change. |
 | `docs:` | The address of the rule on the [errors page](/reference/errors). |
 
-The first error is <ErrorRef id="chart.part-executor" />: `shell.run` is not an executor. The second, <ErrorRef id="chart.capabilities" />, follows from it: `capabilities` must list what the chart's executors need, no more and no less.
+Both are <ErrorRef id="chart.core" />. The first says that no field has this name, and lists those that exist; the second, that the agent now has no instructions.
 
-Put `"do": "agent.create"` back and run `alta lint morning-brief` again: the last line counts `0 errors`.
+Put `"instructions"` back and run `alta lint morning-brief` again: the last line counts `0 errors`.
 
 </Step>
 
@@ -132,16 +129,16 @@ The first line ends with `installable`. `on local` names the machine the plan is
 | Section | What it says |
 | --- | --- |
 | `runtime` | The runtime the agent would run on, and what the chart asks of it. |
-| `needs` | What each need is bound to. Here the mind: the AI the agent thinks with. |
+| `needs` | What each need is bound to. Here the model: the AI the agent thinks with. |
 | `risk` | The level and its reasons, computed from the chart, never declared by its author. |
 | `network` | The online services the chart talks to, and what leaves the machine. |
 | `requires` | The charts that must be installed first. |
 | `sign-ins` | The accounts the owner connects. |
-| `parts` | Each change in order, with its executor and its undo. |
+| `parts` | Each step in order, with what it does and its undo. |
 | `proofs` | The read-only checks that show it works. |
 | `repairs` | What is fixed without asking, and what is always asked. |
 
-`parts` has two lines for one part in `chart.json`: the need `mind` adds its own part, `bind-need-mind`.
+None of these steps is written in `chart.json`: Alta works them out. An agent gives `agent-morning-brief`, which creates it, and the model it thinks with gives `bind-need-mind`.
 
 </Step>
 
@@ -160,7 +157,7 @@ alta package morning-brief
 
 The first line gives the archive, with its full path on your machine. The archive is deterministic: the same files always give the same archive, and so the same two digests.
 
-`tree digest` is the digest of the chart's files. It becomes `source.sha256` when the chart is published, and it is what `alta pull` checks against the index when a machine downloads the chart.
+`tree digest` is the digest of the chart's files. A published version is pinned to it, and it is what `alta pull` checks against the index when a machine downloads the chart.
 
 </Step>
 

@@ -1,7 +1,7 @@
 // The JSON Schema of a document, and its problems against it (what an editor underlines).
 import { chartScaffold, schemaFields, schemaFor, validateSchema } from "@altasystem/sdk";
 
-const schema = schemaFor("alta.chart/0.1");
+const schema = schemaFor("alta.chart/0.2");
 console.log(schema.$id);
 console.log(schemaFields(schema).length > 50);
 

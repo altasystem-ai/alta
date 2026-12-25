@@ -1,4 +1,4 @@
-// The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): the one format of anything a person installs and
+// The Agent Chart (alta.chart/0.2, docs/standards/alta-chart-0.2.md): the one format of anything a person installs and
 // configures on their own machine. A chart is data: it names executors, checks, sign-in tools and repair kinds from
 // closed lists that live in code. Nothing in it is run as code, there is no templating language, and nothing is
 // written before the owner agrees to a plan card.
@@ -15,10 +15,12 @@ import { choiceLookProblems, choicesFor, type Step } from "../steps/step";
 import { AGENT_ROLES, type AgentRole } from "../platform/entities";
 import { checkSupport, hostedLevel, HOST_CONDS, isHostCond, isPerOSTable, onHost, REF_HOST_IDS, REF_HOSTS, supports, type Host, type HostCond, type OS, type PerOS, type Support } from "../platform/platform";
 import { checkResources, missing, SMALLEST_MACHINE, type Resources } from "../platform/resources";
+import { ENGINE_RENDER_NAMES, OWNER_RENDER_NAMES, RENDER_NAMES } from "./marks";
+import { CHART_SCHEMA, CHART_SHAPE, ENGINE_EXTENSION, fromShort, shortFolderOf, shortOf } from "./short";
 import { EXECUTORS, paramKind, paramValues, type Capability, type ExecutorInfo } from "../runs/executors";
 import { paramProblems, pathProblems, looksSecret, TIME } from "../runs/inputs";
 import { defaultFlow, FLOW_NEEDS, signinArgsProblems, signinTool, SIGNIN_TOOL_IDS, type SigninFlow } from "../runs/signin";
-import { CHART_ID, checkSource, type ChartSource } from "./catalog";
+import { CHART_ID } from "./catalog";
 import { CHART_EVENT_NAME, chartOfEvent, EVENT_KEY, MAX_CHART_EVENTS, MAX_EVENT_KEYS, type ChartEventDecl } from "../events/events";
 import { checkFlow } from "../flows/flow";
 import { isRange, isVersion } from "./semver";
@@ -34,7 +36,7 @@ import { chartPluginProblems, expandedOf, withPlugins, writtenOf, type ChartPlug
 import { pluginsIn } from "../plugins/files";
 import { altaPart, mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
 import { chartRequires, chartRoles, chartSpaceProblems, chartUses, DEFAULT_SPACE, isRole, type ChartSpace } from "../spaces/spaces";
-import { chartProjectProblems, isProjectChart, projectMarkProblems, PROJECT_RENDER_NAMES } from "../projects/chart";
+import { chartProjectProblems, isProjectChart, projectMarkProblems } from "../projects/chart";
 import { connectsProblems, type Connects } from "./connects";
 import { bundleProblems, isBundle } from "./bundle";
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
@@ -45,7 +47,7 @@ import type { AgentThreads } from "../threads/thread";
 import { ASKED_KINDS, askedNeeds, withAsked } from "./asked";
 import { candidates, checkNeedRefs, choiceProvider, fitting, inferredKind, isNeedRef, NO_PROVIDER, MAX_SITES, MIND_TIERS, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
 
-export const CHART_SCHEMA = "alta.chart/0.1";
+export { CHART_SCHEMA, CHART_SHAPE } from "./short";
 
 /**
  * The chart's own skills an agent gets for the chosen values (§9, RFC 0027): the slugs its entry lists, in its order,
@@ -80,16 +82,7 @@ export const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.co
 export const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/;
 export const MAX_CHART_FLOWS = 8;
 
-/**
- * `{{name}}` marks the engine replaces in an agent's text files when it renders the workspace (alta-chart §9, "Render
- * marks"): the owner marks always get a value on any machine; an engine mark only on a machine the engine set up, else
- * it stays as written (`chart.render-engine`, a warning in a community chart).
- */
-export const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "space", "space_title"] as const;
-export const ENGINE_RENDER_NAMES = ["agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const;
-/** The marks of a project instance (RFC 0029 §3): `project`, `project_title`; `project_path` only for executors (`chart.project-mark`). */
-export { PROJECT_RENDER_NAMES };
-export const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES, ...PROJECT_RENDER_NAMES] as const;
+export { ENGINE_RENDER_NAMES, OWNER_RENDER_NAMES, PROJECT_RENDER_NAMES, RENDER_NAMES } from "./marks";
 export const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const;
 /**
  * Check types of the protocol a chart's proof may not name: `answer` is the owner's answer, held by the renderer, not
@@ -130,14 +123,14 @@ export interface ChartAgent {
   id: string; name: Text; emoji?: string; role?: AgentRole; domain?: string;
   /** One sentence of what the agent does, so an interface shows words (§9). */
   summary?: Text;
-  files: string[];
+  /** Under agents/<id>/; or one file made of several of the chart's, in their order (core/charts/short.ts). */
+  files: (string | { as: string; from: string[] })[];
   /** A mind need ("need:<id>"), or a pinned form: a value, an engine decision, an exact model. */
   model: string | { from: string } | { decision: string } | { id: string };
   fallbacks?: string[];
   /** A channel need ("need:<id>"), or a pinned channel. */
   channel?: string | { kind: "telegram" | "whatsapp" | "none"; session?: string };
   permissions: Permissions;
-  wake?: string[];
   /** The chart's own skills this agent gets in its workspace: slugs of `skills[]` entries `{ slug, path }` (§9). */
   skills?: string[];
   /** The chart's plugins this agent gets: names of `plugins` (§10b). Their skills and servers' tools are added to its own. */
@@ -171,7 +164,8 @@ export interface Automation {
   key: string; title: Text; agent: string;
   /** Required unless an `x-<runtime>` block starts it (alta-runtime §7). */
   schedule?: { cron: string; tz: string } | { daily: string } | { every: Duration };
-  message: string;
+  /** The file of the message; or its text (core/charts/short.ts). */
+  message: string | { text: string };
   /** The edition of the chart's `output` it makes (§9b). */
   edition?: string;
   spends: "none" | "model";
@@ -253,7 +247,6 @@ const PRIVACY_WHAT: Record<string, string> = {
 export const CHART_CATEGORIES = ["assistant", "writing", "research", "media", "home", "work", "developer", "system"] as const;
 export type ChartCategory = (typeof CHART_CATEGORIES)[number];
 /** Who publishes a chart: never an e-mail. */
-export interface Publisher { id: string; name: string; url?: string }
 /** SPDX identifiers most charts use; `LicenseRef-<name>` names the author's own terms. Others are a warning, not an error. */
 export const SPDX_COMMON = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later",
   "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later", "EPL-2.0", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0",
@@ -297,17 +290,16 @@ export const previewKind = (file: unknown): "image" | "audio" | undefined =>
   typeof file !== "string" ? undefined : PREVIEW_IMAGE.test(file) ? "image" : PREVIEW_AUDIO.test(file) ? "audio" : undefined;
 
 export interface Chart {
-  schema: typeof CHART_SCHEMA;
+  schema: typeof CHART_SHAPE;
   id: string; version: string; kind: ChartKind; status?: ChartStatus;
   title: Text; summary: Text; why?: Text; author: string; license: string; price: "free" | "paid";
-  origin: "alta" | "community"; verified?: boolean; source?: ChartSource;
+  origin: "alta" | "community";
   /** Who may see it: `personal` (the default: the owner's own, kept private) or `shareable` (may be published). */
   privacy?: ChartPrivacy;
   /** What it needs of the network at run time (§8, "External services and locality"). Absent: not declared. */
   locality?: Locality;
   /** The online services it talks to. */
   external?: External;
-  publisher?: Publisher;
   /** A connector (§3c, RFC 0031): what installing it connects the machine to. Never listed as a card. */
   connects?: Connects;
   homepage?: string;
@@ -398,13 +390,13 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "groups", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "plugins", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge", "connects", "personalize", "output"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "privacy", "locality", "external", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "groups", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "plugins", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge", "connects", "personalize", "output"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "ideas", "min", "max", "pattern", "choices", "when"],
   group: ["$comment", "id", "title", "lead", "values", "ask", "advanced"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
   personalize: PERSONALIZE_KEYS,
-  agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "skills", "plugins", "watch", "instance", "when", "engine", "threads"],
+  agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "skills", "plugins", "watch", "instance", "when", "engine", "threads"],
   permissions: ["$comment", "tools", "exec", "channels"],
   automation: ["$comment", "key", "title", "agent", "schedule", "message", "edition", "spends", "optional", "when"],
   event: ["$comment", "name", "title", "needs", "may"],
@@ -459,7 +451,6 @@ export function addressWords(t: { en?: unknown; fr?: unknown }): { fr: string[];
   return { fr: all(t.fr, FR_ADDRESS), en: all(t.en, EN_ADDRESS) };
 }
 const SIZE = { json: 256 * 1024, text: 256 * 1024, total: 20 * 1024 * 1024 };
-const PUBLISHER_ID = /^[a-z0-9][a-z0-9-]{1,38}$/;
 const KEYWORD = /^[a-z0-9][a-z0-9-]{1,23}$/;
 const ICON_MAX = 256 * 1024;
 
@@ -479,12 +470,12 @@ export const agentDir = (c: Pick<Chart, "id" | "origin">, agent: string) => (c.o
 function pathsOf(c: Chart): [string, string][] {
   const out: [string, string][] = [];
   (c.agents ?? []).forEach((a, i) => {
-    for (const [j, f] of (Array.isArray(a?.files) ? a.files : []).entries()) out.push([`agents[${i}].files[${j}]`, `${agentDir(c, a.id)}${f}`]);
+    for (const [j, f] of (Array.isArray(a?.files) ? a.files : []).entries()) for (const p of typeof f === "string" ? [`${agentDir(c, a.id)}${f}`] : f.from) out.push([`agents[${i}].files[${j}]`, p]);
     for (const [j, x] of (a?.permissions?.exec?.allow ?? []).entries()) out.push([`agents[${i}].permissions.exec.allow[${j}].bin`, `${agentDir(c, a.id)}${x?.bin}`]);
   });
   (c.skills ?? []).forEach((s, i) => { if (isObj(s) && "path" in s) out.push([`skills[${i}].path`, String(s.path)]); });
   (c.automations ?? []).forEach((a, i) => {
-    out.push([`automations[${i}].message`, String(a?.message)]);
+    if (typeof a?.message !== "object") out.push([`automations[${i}].message`, String(a?.message)]);
     for (const [k, x] of Object.entries(isObj(a) ? a : {})) if (k.startsWith("x-") && isObj(x) && x.trigger !== undefined) out.push([`automations[${i}].${k}.trigger`, String(x.trigger)]);
   });
   if (isObj(c.personalize) && "about" in c.personalize) out.push(["personalize.about", String(c.personalize.about)]);
@@ -503,8 +494,11 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   const say = (rule: string, field: string, msg: string) => out.push({ rule, field, msg });
   const warn = (rule: string, field: string, msg: string) => out.push({ rule, field, msg, level: "warning" });
   if (!isObj(input)) return [{ rule: "chart.schema", field: "", msg: "a chart is a JSON object" }];
-  const written = writtenOf(input) as Chart;
-  if (written.schema !== CHART_SCHEMA) return [{ rule: "chart.schema", field: "schema", msg: `schema must be ${CHART_SCHEMA}` }];
+  let written = writtenOf(input) as Chart;
+  if ((written as { schema?: string }).schema === CHART_SCHEMA) written = fromShort(written as unknown as Record<string, unknown>, env.files && shortFolderOf(env.files)) as unknown as Chart;
+  const short = shortOf(written);
+  if (short?.problems.length) return short.problems.map(p => ({ rule: "chart.core", ...p }));
+  if (written.schema !== CHART_SHAPE) return [{ rule: "chart.schema", field: "schema", msg: `schema must be ${CHART_SCHEMA}` }];
   // What the author wrote of the plugins first, then the chart with what they bring (§10b).
   for (const x of chartPluginProblems(written, env.files)) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
   const c = env.files ? withPlugins(written, pluginsIn(env.files)) : written;
@@ -545,11 +539,6 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   if (c.price !== "free" && c.price !== "paid") say("chart.price", "price", "free or paid (the amount lives in the catalog)");
   if ("amount" in c || "currency" in c) say("chart.price", "amount", "a chart never carries its amount: it lives in the catalog");
   if (c.origin !== "alta" && c.origin !== "community") say("chart.origin", "origin", "alta or community");
-  if (c.verified !== undefined && typeof c.verified !== "boolean") say("chart.community-verified", "verified", "true or false, set by Alta's review only");
-  if (c.origin === "community") {
-    if (!c.source) say("chart.community-source", "source", "a community chart is pinned on a git commit with its digest (`alta package`)");
-    if (c.verified === true) say("chart.community-verified", "verified", "a community chart cannot say it is verified");
-  }
   // ---- privacy
   if (c.privacy !== undefined) {
     if (c.privacy !== "personal" && c.privacy !== "shareable") say("chart.privacy", "privacy", "personal or shareable");
@@ -568,7 +557,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const walk = (o: unknown, field: string) => {
       if (typeof o === "string") report(field, o);
       else if (Array.isArray(o)) o.forEach((x, i) => walk(x, `${field}[${i}]`));
-      else if (isObj(o)) for (const [k, v] of Object.entries(o)) if (!(field === "" && k === "source")) walk(v, field ? `${field}.${k}` : k);
+      else if (isObj(o)) for (const [k, v] of Object.entries(o)) walk(v, field ? `${field}.${k}` : k);
     };
     walk(written, "");
     for (const [p, f] of Object.entries(env.files ?? {})) {
@@ -578,17 +567,6 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   }
   // ---- marketplace metadata
   if (typeof c.license === "string" && c.license.trim() && !isSpdx(c.license)) warn("chart.license-spdx", "license", `${c.license} is not an SPDX identifier or expression (MIT, Apache-2.0, "MIT OR Apache-2.0", LicenseRef-<name> for your own terms)`);
-  if (c.publisher !== undefined) {
-    const pb = c.publisher as unknown;
-    if (!isObj(pb)) say("chart.publisher", "publisher", "{ id, name, url? }");
-    else {
-      for (const k of Object.keys(pb)) if (!["$comment", "id", "name", "url"].includes(k)) say("chart.unknown-key", `publisher.${k}`, `unknown key ${k}; this object accepts id, name, url`);
-      if (typeof pb.id !== "string" || !PUBLISHER_ID.test(pb.id)) say("chart.publisher", "publisher.id", "2 to 39 lower-case letters, digits and dashes, starting with a letter or a digit");
-      if (typeof pb.name !== "string" || !pb.name.trim() || pb.name.length > 60) say("chart.publisher", "publisher.name", "a name, 1 to 60 characters");
-      else if (/@/.test(pb.name)) say("chart.publisher", "publisher.name", "a name, never an e-mail address");
-      if (pb.url !== undefined) { const x = httpsUrlProblem(pb.url); if (x) say("chart.publisher", "publisher.url", x); else if (/^mailto:/i.test(String(pb.url))) say("chart.publisher", "publisher.url", "never an e-mail address"); }
-    }
-  }
   if (c.homepage !== undefined) { const x = httpsUrlProblem(c.homepage); if (x) say("chart.homepage", "homepage", x); }
   if (c.keywords !== undefined) {
     const kw = c.keywords as unknown;
@@ -611,10 +589,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   }
   if (c.changes !== undefined && !bothLangs(c.changes)) say("chart.changes", "changes", "what changed in this version, in English and French");
 
-  if (c.source !== undefined) for (const x of checkSource(c.source)) say("chart.source", /^source\.(\w+)/.exec(x)?.[0] ?? "source", x.replace(/^source(\.\w+)?:? ?/, ""));
-
   // ---- templates, paths, sizes
-  const raw = JSON.stringify(written);
+  // A prompt written in the chart is a text with marks, like a file of instructions: read above, with the core.
+  const raw = JSON.stringify(short ? { ...written, automations: undefined } : written);
   for (const t of ["{{", "${", "<%"]) if (raw.includes(t)) say("chart.no-template", "", `${t} in chart.json: a chart has no templating; a value is used by writing "$<id>" as a whole string`);
   for (const [field, p] of pathsOf(c)) {
     if (!safePath(p)) { say("chart.path", field, `${p}: a path is relative, with /, never .. or absolute`); continue; }
@@ -634,6 +611,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (p.startsWith("agents/") && f.text) {
         const engineMarks = new Set<string>();
         for (const m of f.text.matchAll(/\{\{\s*([^}]*?)\s*\}\}/g)) {
+          if (short && /^(owner|answers\..+)$/.test(m[1])) continue; // read by core/charts/short.ts
           if (!(RENDER_NAMES as readonly string[]).includes(m[1])) say("chart.render-name", "", `${p}: {{${m[1]}}} is not a render name (${RENDER_NAMES.join(", ")})`);
           else if (c.origin !== "alta" && (ENGINE_RENDER_NAMES as readonly string[]).includes(m[1])) engineMarks.add(m[1]);
         }
@@ -1022,7 +1000,6 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     }
     if (typeof a?.channel === "string") needOf(`${at}.channel`, a.channel, "channel");
     else if (a?.channel !== undefined && !["telegram", "whatsapp", "none"].includes(a.channel?.kind)) say("chart.agent", `${at}.channel.kind`, "\"need:<id>\" (a channel need), or { kind: telegram, whatsapp or none }");
-    for (const k of a?.wake ?? []) if (!automationKeys.has(k)) say("chart.agent", `${at}.wake`, `${k} is not an automation of this chart`);
     if (a?.skills !== undefined) {
       if (!Array.isArray(a.skills)) say("chart.agent", `${at}.skills`, "a list of the slugs of the chart's own skills");
       else a.skills.forEach((k, j) => {
@@ -1042,7 +1019,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     (Array.isArray(c.skills) ? c.skills : []).forEach((s, i) => {
       const slug = isObj(s) ? (s as { slug?: unknown }).slug : undefined;
       if (typeof slug === "string" && !listed.has(slug))
-        say("chart.skill-unlisted", `skills[${i}]`, `${slug} is given to no agent: list it in the skills of the agent that uses it (agents[].skills)${agents.length === 1 && typeof agents[0]?.id === "string" ? `, such as "skills": ["${slug}"] in ${agents[0].id}` : ""}`);
+        say("chart.skill-unlisted", `skills[${i}]`, `${slug} is given to no agent: list it in the skills of the agent that uses it${agents.length === 1 && typeof agents[0]?.id === "string" ? `, such as "skills": ["${slug}"] in ${agents[0].id}` : ""}`);
     });
   }
 
@@ -1143,8 +1120,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (r) { if (!values[r]) say("chart.ref-unknown", `${at}.schedule.daily`, `$${r} is not a value of this chart`); else if (values[r].kind !== "time") say("chart.ref-kind", `${at}.schedule.daily`, `$${r} must be a value of the kind time`); }
       else if (!TIME.test(String(s!.daily))) say("chart.automation", `${at}.schedule.daily`, "HH:MM, or a value reference");
     } else if (forms[0] === "every") { const d = durationS(s!.every); if (d === null || d < 300) say("chart.automation", `${at}.schedule.every`, "a duration of 5m or more, such as \"1h\""); }
-    if (a?.message !== `automations/${a?.key}.message.md`) say("chart.automation", `${at}.message`, `automations/${a?.key}.message.md`);
-    const said = env.files?.[String(a?.message)]?.text;
+    if (!short && a?.message !== `automations/${a?.key}.message.md`) say("chart.automation", `${at}.message`, `automations/${a?.key}.message.md`);
+    const said = typeof a?.message === "object" ? a.message.text : env.files?.[String(a?.message)]?.text;
     if (said !== undefined && said.trim().length > MAX_AUTOMATION_TEXT) say("chart.automation", `${at}.message`, `${said.trim().length} characters: at most ${MAX_AUTOMATION_TEXT}, the agent is given no more`);
     if (a?.spends !== "none" && a?.spends !== "model") say("chart.automation", `${at}.spends`, "none or model (a run may cost a model call)");
     when(at, a?.when);
@@ -1499,8 +1476,10 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   out.push(...extensionProblems(c as unknown as Record<string, unknown>, { known: env.extensions, files: env.files, apps: env.apps }));
 
   // ---- locality and online services
+  // Steps of its own and a package, unlike the core's, reach what only the author knows: their services are then declared.
+  const beyond = short?.written.extensions as Record<string, { parts?: unknown; package?: unknown }> | undefined, told = beyond?.[ENGINE_EXTENSION], stepsWritten = Array.isArray(told?.parts) || isObj(told?.package);
   for (const x of mcpProblems(c, { values: (isObj(c.values) ? c.values : {}) as Record<string, Value>, needs: needs as never, plugged: Object.values(plugged).flatMap(p => Object.values(p.servers)) })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
-  for (const x of externalProblems(c, { dataKind: dataKind || isBundle(c), mustDeclare: c.privacy === "shareable" || c.origin === "community", executors })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
+  for (const x of externalProblems(c, { dataKind: dataKind || isBundle(c), workedOut: !!short && !isObj(c.external) && !stepsWritten, executors })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
   if (c.review?.guardian && !Array.isArray(c.review.guardian.touches)) say("chart.kind", "review.guardian.touches", "a list");
   // ---- space: the scope, the roles, what a space bounds, the names (§3b)
   for (const x of chartSpaceProblems(c)) say(x.rule, x.field, x.msg);

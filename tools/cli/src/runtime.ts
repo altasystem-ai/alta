@@ -27,6 +27,7 @@
 // Also: `runsOn` (the line `alta lint` prints for each chart) and `runtimeLines` (the runtime block of `alta template`
 // and `alta chart plan`). Read only, except `runtime new`, which writes the skeleton's files and nothing else.
 
+import { writtenField } from "../../../core/charts/short";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -41,6 +42,7 @@ import type { Host } from "../../../core/platform/platform";
 import { check } from "./check";
 import { releaseRecords } from "./release";
 import { repoRoot } from "./repo";
+import { readChart } from "../../../packages/sdk/src/node";
 
 export interface RuntimeIO { out: (s: string) => void; err: (s: string) => void; cwd: string }
 type Json = Record<string, any>;
@@ -54,6 +56,12 @@ export const CONFORMANCE = ["hello", "clock", "drill"] as const;
 
 // ---------------------------------------------------------------- what a chart runs on
 
+/** What a runtime leaves out, in the author's words: a tool by its name, anything else by the field that asks for it. */
+const leftWords = (chart: unknown, at: readonly string[]): string => at.map(p => {
+  const m = /^agents\[(\d+)\]\.permissions\.tools\.allow\[(\d+)\]$/.exec(p);
+  return (m && (chart as Json).agents?.[Number(m[1])]?.permissions?.tools?.allow?.[Number(m[2])]) || writtenField(chart, p);
+}).join(", ");
+
 /** The runtimes of the registry a chart runs on, as `alta lint` prints it: "runs on: <id>, …" or "runs on: none — <why>". */
 export function runsOn(chart: unknown, registry: readonly RuntimeManifest[] = RUNTIMES): { ids: string[]; line: string } {
   if (isObj(chart) && chart.kind === "runtime") {
@@ -63,7 +71,7 @@ export function runsOn(chart: unknown, registry: readonly RuntimeManifest[] = RU
   const ids: string[] = [], shown: string[] = [], why: string[] = [];
   for (const m of registry) {
     const b = bindRuntime(chart, { runtime: m.id }, undefined, registry);
-    if (b.ok) { ids.push(m.id); shown.push(b.degrade.state === "degraded" ? `${m.id} (without ${b.degrade.leftOut.join(", ")})` : m.id); }
+    if (b.ok) { ids.push(m.id); shown.push(b.degrade.state === "degraded" ? `${m.id} (without ${leftWords(chart, b.degrade.leftOut)})` : m.id); }
     else why.push(b.why.en);
   }
   return { ids, line: ids.length ? `runs on: ${shown.join(", ")}` : `runs on: none — ${why[0] ?? "no runtime in the registry"}` };
@@ -83,7 +91,7 @@ export function runtimeLines(chart: Json, p: ReturnType<typeof planRuntime>): st
   if (p.required.length) lines.push(`  requires: ${p.required.map(r => `${r.cap}${r.sources.every(s => s.optional) ? " (optional)" : ""}`).join(", ")}`);
   if (p.bound.ok) {
     const d = p.bound.degrade;
-    lines.push(`  result: ${d.state}${d.leftOut.length ? ` (installed without ${d.leftOut.join(", ")})` : ""}`, ...d.reasons.map(r => `  ${r.en}`));
+    lines.push(`  result: ${d.state}${d.leftOut.length ? ` (installed without ${leftWords(chart, d.leftOut)})` : ""}`, ...d.reasons.map(r => `  ${r.en}`));
   }
   return lines;
 }
@@ -215,18 +223,18 @@ test("every answer is JSON", async () => {
 });
 `;
   const chart = {
-    schema: "alta.chart/0.1", id: `runtime-${id}`, version: "0.1.0", kind: "runtime", runtime: id,
-    title: { en: title, fr: title },
-    summary: { en: `The runtime the agents run on: ${title}, installed on this machine and kept alive.`, fr: `Le runtime sur lequel tournent les agents : ${title}, installé sur cette machine et maintenu en vie.` },
-    author: "Alta", license: "Apache-2.0", price: "free", origin: "alta", locality: "local",
-    support: { platforms: [{ os: "macos" }, { os: "linux" }] },
-    capabilities: ["install"],
-    parts: [{ id: "runtime", title: { en: title, fr: title }, do: "runtime.install", args: { runtime: id }, undo: "command", proof: [{ type: "runtime", id }] }],
-    proofs: {
-      installed: [{ type: "runtime", id }],
-      ready: [{ type: "runtime", id }],
-      alive: [{ id: "runtime-alive", check: { type: "runtime", id, state: "alive" }, every: "5m" }],
-    },
+    schema: "alta.chart/0.2", name: `runtime-${id}`, version: "0.1.0", displayName: title,
+    description: { en: `The runtime the agents run on: ${title}, installed on this machine and kept alive.`, fr: `Le runtime sur lequel tournent les agents : ${title}, installé sur cette machine et maintenu en vie.` },
+    author: { name: "Alta" }, license: "Apache-2.0", requires: ["ai.altasystem.engine"],
+    extensions: { "ai.altasystem.engine": {
+      origin: "alta", kind: "runtime", runtime: id, locality: "local", support: { platforms: [{ os: "macos" }, { os: "linux" }] },
+      parts: [{ id: "runtime", title: { en: title, fr: title }, do: "runtime.install", args: { runtime: id }, undo: "command", proof: [{ type: "runtime", id }] }],
+      proofs: {
+        installed: [{ type: "runtime", id }],
+        ready: [{ type: "runtime", id }],
+        alive: [{ id: "runtime-alive", check: { type: "runtime", id, state: "alive" }, every: "5m" }],
+      },
+    } },
   };
   return [
     { path: "runtime.json", content: JSON.stringify(manifest, null, 2) + "\n" },
@@ -355,7 +363,7 @@ async function liveConformance(id: string, dir: string, m: RuntimeManifest, expe
   for (const c of CONFORMANCE) {
     const e = expect.charts[c];
     if (expectedState(e.capabilities, m) === "blocked") { say(c, "live", true, `skipped: blocked on ${id}`); continue; }
-    const chart = JSON.parse(readFileSync(join(dir, c, "chart.json"), "utf8"));
+    const chart = readChart(join(dir, c)) as Json;
     const rel = C.releasePath(chart.id) as string;
     if (existsSync(rel)) { say(c, "live", false, `${chart.id} is already installed in ${home}: not touched`); continue; }
     mkdirSync(dirname(rel), { recursive: true, mode: 0o700 });
@@ -441,7 +449,7 @@ export async function threadsIsolation(call: (verb: string, input: Json, mode: s
   say: (chart: string, what: string, ok: boolean, detail: string) => void): Promise<void> {
   const e = expect.threads, iso = e?.isolation;
   if (!isObj(iso) || typeof iso.space !== "string" || !Array.isArray(e.charts)) return;
-  const charts = (e.charts as string[]).map(c => JSON.parse(readFileSync(join(dir, "threads", c, "chart.json"), "utf8")) as Json);
+  const charts = (e.charts as string[]).map(c => readChart(join(dir, "threads", c)) as Json);
   const altaOf = (c: Json) => altaServerName(iso.space, c.id);
   const rendered: { chart: Json; agent: string }[] = [];
   for (const c of charts) {
@@ -492,7 +500,7 @@ export async function runtimeTest(id: string | undefined, o: { json?: boolean; l
       const e = expect.charts[c];
       const f = lint.files.find(x => x.path === c);
       say(c, "lint", !!f?.ok, f?.ok ? "passes alta lint" : (f?.problems ?? []).map(p => p.message ?? p.rule).join("; ") || "not found");
-      const chart = JSON.parse(readFileSync(join(dir, c, "chart.json"), "utf8"));
+      const chart = readChart(join(dir, c)) as Json;
       const req = requiredCapabilities(chart);
       const got = Object.fromEntries(req.map(r => [r.cap, r.sources.every(s => s.optional) ? "optional" : "required"]));
       const same = JSON.stringify(Object.entries(got).sort()) === JSON.stringify(Object.entries(e.capabilities).sort());

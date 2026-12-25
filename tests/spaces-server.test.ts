@@ -2,7 +2,7 @@
 // a machine from before spaces, the release records of an instance under its space, the refusals of a space (SpaceMissing,
 // RoleTaken, RoleNeeded, RoleMissing in the catalog), the owner label matched by space, grants and events with a space,
 // and the routes /api/spaces*. In a temporary home with the fakes and ALTA_SANDBOX=1.
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
@@ -10,13 +10,14 @@ import { checkGrants } from "../core/charts/repairs";
 import { sameOwner, compareObject, extraObjects } from "../core/system/sync";
 import { nameSet, sameNameSet } from "../core/charts/owners";
 import { startRun, scriptInput } from "../core/flows/run";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "examples/chart-agent") });
 const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
-const json = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+const json = (f: string) => readJson(f);
 const state = (...p: string[]) => join(HOME, ".local/state/alta", ...p);
 
 describe("the migration of a machine from before spaces", () => {

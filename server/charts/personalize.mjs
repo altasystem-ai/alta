@@ -1,4 +1,4 @@
-// What the owner wants from an installed chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056): once the
+// What the owner wants from an installed chart (`personalize`, docs/standards/alta-chart-extensions-0.2.md §9a, RFC 0056): once the
 // chart is Ready, a conversation opens with the agent the chart names (the machine's main agent when it names none).
 // The agent asks and writes a draft; after each of its answers the draft is checked here (`alta-output save`) before it is
 // kept in one file of the owner's, the chart's preferences, which the chart's automations follow. Without an answer the chart works with its defaults.

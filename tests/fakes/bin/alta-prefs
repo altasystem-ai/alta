@@ -25,8 +25,8 @@ function defaults() {
     if (!existsSync(f)) continue;
     let c;
     try { c = JSON.parse(readFileSync(f, "utf8")); } catch { continue; }
-    const prefs = c?.package?.module?.prefs;
-    if (prefs && typeof prefs === "object") out[c.id ?? d] = prefs;   // the defaults, as the real alta-prefs reads them
+    const prefs = c?.extensions?.["ai.altasystem.engine"]?.package?.module?.prefs;
+    if (prefs && typeof prefs === "object") out[c.name ?? d] = prefs;   // the defaults, as the real alta-prefs reads them
   }
   return out;
 }

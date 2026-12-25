@@ -1,320 +1,36 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "alta-os",
+  "schema": "alta.chart/0.2",
+  "name": "alta-os",
   "version": "0.12.1",
-  "kind": "system",
-  "title": {
+  "displayName": {
     "en": "Alta OS",
     "fr": "Alta OS"
   },
-  "summary": {
+  "description": {
     "en": "The base of Alta: the Mac's base programs, the machine, the mind, the tools, the memory, the agents, the map and the modules, each a part to plan, apply and check.",
     "fr": "La base d'Alta : les programmes de base du Mac, la machine, l'esprit, les outils, la mémoire, les agents, la carte et les modules, chaque partie se planifie, s'applique et se vérifie."
   },
-  "author": "Alta",
+  "author": {
+    "name": "Alta"
+  },
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "locality": "local",
-  "external": {
-    "services": [
-      {
-        "id": "github",
-        "name": "GitHub",
-        "purpose": {
-          "en": "Downloads Alta OS and its tools.",
-          "fr": "Télécharge Alta OS et ses outils."
-        },
-        "hosts": [
-          "github.com",
-          "api.github.com",
-          "raw.githubusercontent.com",
-          "*.githubusercontent.com",
-          "ghcr.io"
-        ],
-        "phase": [
-          "install"
-        ]
-      },
-      {
-        "id": "homebrew",
-        "name": "Homebrew",
-        "purpose": {
-          "en": "Installs the programs Alta OS uses.",
-          "fr": "Installe les programmes dont Alta OS se sert."
-        },
-        "hosts": [
-          "brew.sh",
-          "formulae.brew.sh"
-        ],
-        "phase": [
-          "install"
-        ]
-      },
-      {
-        "id": "apple",
-        "name": "Apple",
-        "purpose": {
-          "en": "Installs Apple's command line tools.",
-          "fr": "Installe les outils en ligne de commande d'Apple."
-        },
-        "hosts": [
-          "swscan.apple.com"
-        ],
-        "phase": [
-          "install"
-        ]
-      },
-      {
-        "id": "runtimes",
-        "name": "Bun and uv",
-        "purpose": {
-          "en": "Install the runtimes some tools need.",
-          "fr": "Installent les environnements dont certains outils ont besoin."
-        },
-        "hosts": [
-          "bun.sh",
-          "astral.sh"
-        ],
-        "phase": [
-          "install"
-        ]
-      },
-      {
-        "id": "ollama",
-        "name": "Ollama",
-        "purpose": {
-          "en": "Downloads the local models (memory search, and the mind when one is picked on this machine).",
-          "fr": "Télécharge les modèles locaux (la recherche dans la mémoire, et l'esprit quand il est choisi sur cette machine)."
-        },
-        "hosts": [
-          "ollama.com",
-          "registry.ollama.ai"
-        ],
-        "phase": [
-          "install"
-        ]
-      },
-      {
-        "id": "npm",
-        "name": "npm",
-        "purpose": {
-          "en": "Downloads OpenClaw, and its earlier version when a new one no longer starts.",
-          "fr": "Télécharge OpenClaw, et sa version précédente quand une nouvelle ne démarre plus."
-        },
-        "hosts": [
-          "registry.npmjs.org"
-        ],
-        "phase": [
-          "install"
-        ],
-        "when": {
-          "value": "agent",
-          "is": [
-            "openclaw"
-          ]
-        }
-      },
-      {
-        "id": "huggingface",
-        "name": "Hugging Face",
-        "purpose": {
-          "en": "Downloads the speech-to-text model once.",
-          "fr": "Télécharge le modèle de transcription une fois."
-        },
-        "hosts": [
-          "huggingface.co",
-          "*.huggingface.co"
-        ],
-        "phase": [
-          "install"
-        ]
-      },
-      {
-        "id": "hermes",
-        "name": "Hermes Agent",
-        "purpose": {
-          "en": "Downloads Hermes Agent, its Python and its tools, from its GitHub repository and Nous Research's mirror.",
-          "fr": "Télécharge Hermes Agent, son Python et ses outils, depuis son dépôt GitHub et le miroir de Nous Research."
-        },
-        "homepage": "https://hermes-agent.nousresearch.com",
-        "hosts": [
-          "raw.githubusercontent.com",
-          "github.com",
-          "api.github.com",
-          "*.githubusercontent.com",
-          "hermes-assets.nousresearch.com"
-        ],
-        "phase": [
-          "install"
-        ],
-        "when": {
-          "value": "agent",
-          "is": [
-            "hermes"
-          ]
-        }
-      },
-      {
-        "id": "python-packages",
-        "name": "PyPI",
-        "purpose": {
-          "en": "Installs Hermes' Python dependencies, checked against its lock file.",
-          "fr": "Installe les dépendances Python de Hermes, vérifiées avec son fichier de verrouillage."
-        },
-        "hosts": [
-          "pypi.org",
-          "files.pythonhosted.org"
-        ],
-        "phase": [
-          "install"
-        ],
-        "when": {
-          "value": "agent",
-          "is": [
-            "hermes"
-          ]
-        }
-      },
-      {
-        "id": "node-tools",
-        "name": "Node.js and npm",
-        "purpose": {
-          "en": "Installs the Node.js runtime, the browser and the packages Hermes' tools use.",
-          "fr": "Installe Node.js, le navigateur et les paquets dont les outils de Hermes se servent."
-        },
-        "hosts": [
-          "nodejs.org",
-          "registry.npmjs.org",
-          "cdn.playwright.dev",
-          "ffmpeg.martin-riedl.de"
-        ],
-        "phase": [
-          "install"
-        ],
-        "when": {
-          "value": "agent",
-          "is": [
-            "hermes"
-          ]
-        }
-      }
-    ]
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ],
-    "hosted": "ok",
-    "notes": {
-      "macos": {
-        "en": "Linux code path (apt or dnf, systemd --user units) exists in lib/alta_platform.py and is tested against fakes only, never on a real Linux host.",
-        "fr": "Le chemin Linux (apt ou dnf, unités systemd --user) existe dans lib/alta_platform.py et n'est testé qu'avec des imitations, jamais sur une vraie machine Linux."
-      },
-      "linux": {
-        "en": "Linux is the system of a hosted machine: its image already has the base programs, so the part base exists on a Mac only.",
-        "fr": "Linux est le système d'une machine hébergée : son image a déjà les programmes de base, donc la partie base n'existe que sur un Mac."
-      }
-    }
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "runtime-openclaw",
-        "version": ">=0.1.0",
-        "when": {
-          "value": "agent",
-          "is": [
-            "openclaw"
-          ]
-        }
-      },
-      {
-        "id": "runtime-hermes",
-        "version": ">=0.1.0",
-        "when": {
-          "value": "agent",
-          "is": [
-            "hermes"
-          ]
-        }
-      }
-    ]
-  },
-  "capabilities": [
-    "install",
-    "setup"
-  ],
   "needs": {
-    "mind": {
-      "accept": [
-        "claude",
-        "codex",
-        "local"
-      ]
-    },
-    "channel": {
-      "accept": [
-        "inbox",
-        "telegram",
-        "whatsapp",
-        "slack",
-        "discord"
-      ],
-      "prefer": [
-        "inbox"
-      ]
-    },
-    "embeddings": {
-      "prefer": [
-        "ollama",
-        "openai"
-      ]
-    },
-    "rerank": {
-      "default": "memory-order"
-    },
-    "database": {
-      "features": [
-        "vector"
-      ]
-    },
-    "alert": {
-      "kind": "channel",
-      "why": {
-        "en": "A way to tell the owner when something needs attention, even when the agents are down.",
-        "fr": "Un moyen de prévenir le propriétaire quand quelque chose demande son attention, même quand les agents sont arrêtés."
-      },
-      "features": [
-        "push"
-      ],
-      "accept": [
-        "telegram"
-      ],
-      "optional": true
-    }
+    "model": {},
+    "channel": {}
   },
-  "values": {
+  "questions": {
     "agent": {
-      "kind": "choice",
-      "label": {
+      "ask": {
         "en": "The agent",
         "fr": "L'agent"
       },
+      "type": "choice",
       "hint": {
         "en": "The agent that runs on the machine",
         "fr": "L'agent qui tourne sur la machine"
       },
-      "default": "openclaw",
-      "choices": [
-        {
-          "id": "openclaw",
-          "icon": "openclaw",
+      "choices": {
+        "openclaw": {
           "label": {
             "en": "OpenClaw",
             "fr": "OpenClaw"
@@ -322,65 +38,23 @@
           "hint": {
             "en": "Lives on the computer, answers on its channels and uses its tools.",
             "fr": "Vit sur l'ordinateur, répond sur ses messageries et se sert de ses outils."
-          },
-          "recommended": true
-        },
-        {
-          "id": "hermes",
-          "icon": "hermes",
-          "label": {
-            "en": "Hermes Agent",
-            "fr": "Hermes Agent"
-          },
-          "hint": {
-            "en": "By Nous Research. Answers in the app and on Telegram. No team of agents yet.",
-            "fr": "Par Nous Research. Répond dans l'app et sur Telegram. Pas encore d'équipe d'agents."
-          },
-          "soon": true
-        },
-        {
-          "id": "nanoclaw",
-          "icon": "nanoclaw",
-          "label": {
-            "en": "NanoClaw",
-            "fr": "NanoClaw"
-          },
-          "hint": {
-            "en": "Each agent in its own container.",
-            "fr": "Chaque agent dans son propre conteneur."
-          },
-          "soon": true
-        },
-        {
-          "id": "zeroclaw",
-          "icon": "zeroclaw",
-          "label": {
-            "en": "ZeroClaw",
-            "fr": "ZeroClaw"
-          },
-          "hint": {
-            "en": "Very light, for small machines.",
-            "fr": "Très léger, pour les petites machines."
-          },
-          "soon": true
+          }
         }
-      ]
+      },
+      "default": "openclaw"
     },
     "memory": {
-      "kind": "choice",
-      "label": {
+      "ask": {
         "en": "Which memory",
         "fr": "Quelle mémoire"
       },
+      "type": "choice",
       "hint": {
         "en": "Where what the agents learn is kept",
         "fr": "Où est gardé ce que les agents apprennent"
       },
-      "default": "gbrain",
-      "choices": [
-        {
-          "id": "gbrain",
-          "icon": "memory",
+      "choices": {
+        "gbrain": {
           "label": {
             "en": "gbrain",
             "fr": "gbrain"
@@ -388,111 +62,68 @@
           "hint": {
             "en": "Searched before each answer. The notes are stored on the machine.",
             "fr": "Consultée avant chaque réponse. Les notes sont rangées sur la machine."
-          },
-          "recommended": true
-        },
-        {
-          "id": "mem0",
-          "label": {
-            "en": "Mem0",
-            "fr": "Mem0"
-          },
-          "soon": true
-        },
-        {
-          "id": "letta",
-          "label": {
-            "en": "Letta",
-            "fr": "Letta"
-          },
-          "soon": true
-        },
-        {
-          "id": "zep",
-          "label": {
-            "en": "Zep",
-            "fr": "Zep"
-          },
-          "soon": true
+          }
         }
-      ]
+      },
+      "default": "gbrain"
     },
     "name": {
-      "kind": "text",
-      "label": {
+      "ask": {
         "en": "Its name",
         "fr": "Son nom"
       },
+      "type": "text",
       "hint": {
         "en": "The name of the main agent: a first name, 40 characters at most",
         "fr": "Le nom de l'agent principal : un prénom, 40 caractères au plus"
-      },
-      "max": 40
+      }
     },
     "slug": {
-      "kind": "text",
-      "label": {
+      "ask": {
         "en": "A short name for the owner",
         "fr": "Un nom court pour le propriétaire"
       },
+      "type": "text",
       "hint": {
         "en": "Lowercase letters and digits, such as a first name",
         "fr": "Des minuscules et des chiffres, comme un prénom"
-      },
-      "pattern": "^(?!(alta|altasystem)$)[a-z][a-z0-9]{0,31}$",
-      "from": [
-        "answers.slug",
-        "values.display-name"
-      ]
+      }
     },
     "display-name": {
-      "kind": "text",
-      "label": {
+      "ask": {
         "en": "The owner's name",
         "fr": "Le nom du propriétaire"
       },
-      "max": 80,
-      "from": "answers.display_name",
-      "suggest": "computer.first_name",
+      "type": "text",
       "hint": {
         "en": "What the agents call them, as shown in documents",
         "fr": "Comment les agents l'appellent, tel qu'il apparaît dans les documents"
       }
     },
     "language": {
-      "kind": "text",
-      "label": {
+      "ask": {
         "en": "The language the agents use with the owner",
         "fr": "La langue que les agents utilisent avec le propriétaire"
       },
-      "max": 40,
-      "from": [
-        "answers.language",
-        "owner.language"
-      ]
+      "type": "text"
     },
     "timezone": {
-      "kind": "text",
-      "label": {
+      "ask": {
         "en": "The owner's time zone",
         "fr": "Le fuseau horaire du propriétaire"
       },
+      "type": "text",
       "hint": {
         "en": "Such as Europe/Paris",
         "fr": "Comme Europe/Paris"
-      },
-      "pattern": "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$",
-      "from": [
-        "answers.timezone",
-        "owner.timezone"
-      ]
+      }
     },
     "apps": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "Google Chrome and Obsidian",
         "fr": "Google Chrome et Obsidian"
       },
+      "type": "boolean",
       "hint": {
         "en": "For the web and for notes",
         "fr": "Pour le web et pour les notes"
@@ -500,11 +131,11 @@
       "default": true
     },
     "remote": {
-      "kind": "boolean",
-      "label": {
+      "ask": {
         "en": "Tailscale",
         "fr": "Tailscale"
       },
+      "type": "boolean",
       "hint": {
         "en": "Remote access. Asks for the password again, and an account",
         "fr": "Accès à distance. Redemande le mot de passe, et un compte"
@@ -512,753 +143,1114 @@
       "default": false
     }
   },
-  "main": {
-    "$comment": "The runtime's own main agent: the chart describes it, never creates nor removes it. It holds the role lead of the space default (a chart there that requires a lead is satisfied by it). Its name reaches the runtime through the part main it generates (agent.render of the main agent), after the part mind, which sets the main agent up.",
-    "name": "$name",
-    "requires": [
-      "mind"
-    ],
-    "roles": {
-      "default": "lead"
-    }
-  },
-  "services": [
-    {
-      "id": "ollama",
-      "label": {
-        "macos": "ai.altasystem.ollama"
-      },
-      "port": 11434
-    },
-    {
-      "id": "postgres",
-      "label": {
-        "macos": "ai.altasystem.postgres",
-        "linux": "ai.altasystem.postgres"
-      }
-    },
-    {
-      "id": "memory",
-      "label": {
-        "macos": "ai.altasystem.gbrain-mcp",
-        "linux": "ai.altasystem.gbrain-mcp"
-      },
-      "port": 3131,
-      "when": {
-        "value": "memory",
-        "is": [
-          "gbrain"
-        ]
-      }
-    },
-    {
-      "id": "openclaw",
-      "label": {
-        "macos": "ai.openclaw.gateway",
-        "linux": "openclaw-gateway"
-      },
-      "port": 18789,
-      "when": {
-        "value": "agent",
-        "is": [
-          "openclaw"
-        ]
-      }
-    }
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "parts": [
-    {
-      "id": "base",
-      "title": {
-        "en": "The base of the Mac",
-        "fr": "La base du Mac"
-      },
-      "do": "setup.base",
-      "host": "local",
-      "undo": "none",
-      "proof": [
-        {
-          "type": "bin",
-          "name": "python3.13"
-        },
-        {
-          "type": "bin",
-          "name": "brew"
-        },
-        {
-          "type": "bin",
-          "name": "git"
-        },
-        {
-          "type": "bin",
-          "name": "node"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "kind": "system",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ],
+        "hosted": "ok",
+        "notes": {
+          "macos": {
+            "en": "Linux code path (apt or dnf, systemd --user units) exists in lib/alta_platform.py and is tested against fakes only, never on a real Linux host.",
+            "fr": "Le chemin Linux (apt ou dnf, unités systemd --user) existe dans lib/alta_platform.py et n'est testé qu'avec des imitations, jamais sur une vraie machine Linux."
+          },
+          "linux": {
+            "en": "Linux is the system of a hosted machine: its image already has the base programs, so the part base exists on a Mac only.",
+            "fr": "Linux est le système d'une machine hébergée : son image a déjà les programmes de base, donc la partie base n'existe que sur un Mac."
+          }
         }
-      ]
-    },
-    {
-      "id": "machine",
-      "title": {
-        "en": "The machine",
-        "fr": "La machine"
       },
-      "do": "setup.alta-apply",
-      "args": {
-        "part": "machine"
-      },
-      "undo": "command",
-      "proof": [
-        {
-          "type": "part",
-          "id": "machine"
-        }
-      ],
-      "requires": [
-        "base"
-      ]
-    },
-    {
-      "id": "hermes",
-      "title": {
-        "en": "Hermes Agent",
-        "fr": "Hermes Agent"
-      },
-      "do": "runtime.install",
-      "args": {
-        "runtime": "hermes"
-      },
-      "when": {
-        "value": "agent",
-        "is": [
-          "hermes"
+      "external": {
+        "services": [
+          {
+            "id": "github",
+            "name": "GitHub",
+            "purpose": {
+              "en": "Downloads Alta OS and its tools.",
+              "fr": "Télécharge Alta OS et ses outils."
+            },
+            "hosts": [
+              "github.com",
+              "api.github.com",
+              "raw.githubusercontent.com",
+              "*.githubusercontent.com",
+              "ghcr.io"
+            ],
+            "phase": [
+              "install"
+            ]
+          },
+          {
+            "id": "homebrew",
+            "name": "Homebrew",
+            "purpose": {
+              "en": "Installs the programs Alta OS uses.",
+              "fr": "Installe les programmes dont Alta OS se sert."
+            },
+            "hosts": [
+              "brew.sh",
+              "formulae.brew.sh"
+            ],
+            "phase": [
+              "install"
+            ]
+          },
+          {
+            "id": "apple",
+            "name": "Apple",
+            "purpose": {
+              "en": "Installs Apple's command line tools.",
+              "fr": "Installe les outils en ligne de commande d'Apple."
+            },
+            "hosts": [
+              "swscan.apple.com"
+            ],
+            "phase": [
+              "install"
+            ]
+          },
+          {
+            "id": "runtimes",
+            "name": "Bun and uv",
+            "purpose": {
+              "en": "Install the runtimes some tools need.",
+              "fr": "Installent les environnements dont certains outils ont besoin."
+            },
+            "hosts": [
+              "bun.sh",
+              "astral.sh"
+            ],
+            "phase": [
+              "install"
+            ]
+          },
+          {
+            "id": "ollama",
+            "name": "Ollama",
+            "purpose": {
+              "en": "Downloads the local models (memory search, and the mind when one is picked on this machine).",
+              "fr": "Télécharge les modèles locaux (la recherche dans la mémoire, et l'esprit quand il est choisi sur cette machine)."
+            },
+            "hosts": [
+              "ollama.com",
+              "registry.ollama.ai"
+            ],
+            "phase": [
+              "install"
+            ]
+          },
+          {
+            "id": "npm",
+            "name": "npm",
+            "purpose": {
+              "en": "Downloads OpenClaw, and its earlier version when a new one no longer starts.",
+              "fr": "Télécharge OpenClaw, et sa version précédente quand une nouvelle ne démarre plus."
+            },
+            "hosts": [
+              "registry.npmjs.org"
+            ],
+            "phase": [
+              "install"
+            ],
+            "when": {
+              "value": "agent",
+              "is": [
+                "openclaw"
+              ]
+            }
+          },
+          {
+            "id": "huggingface",
+            "name": "Hugging Face",
+            "purpose": {
+              "en": "Downloads the speech-to-text model once.",
+              "fr": "Télécharge le modèle de transcription une fois."
+            },
+            "hosts": [
+              "huggingface.co",
+              "*.huggingface.co"
+            ],
+            "phase": [
+              "install"
+            ]
+          },
+          {
+            "id": "hermes",
+            "name": "Hermes Agent",
+            "purpose": {
+              "en": "Downloads Hermes Agent, its Python and its tools, from its GitHub repository and Nous Research's mirror.",
+              "fr": "Télécharge Hermes Agent, son Python et ses outils, depuis son dépôt GitHub et le miroir de Nous Research."
+            },
+            "homepage": "https://hermes-agent.nousresearch.com",
+            "hosts": [
+              "raw.githubusercontent.com",
+              "github.com",
+              "api.github.com",
+              "*.githubusercontent.com",
+              "hermes-assets.nousresearch.com"
+            ],
+            "phase": [
+              "install"
+            ],
+            "when": {
+              "value": "agent",
+              "is": [
+                "hermes"
+              ]
+            }
+          },
+          {
+            "id": "python-packages",
+            "name": "PyPI",
+            "purpose": {
+              "en": "Installs Hermes' Python dependencies, checked against its lock file.",
+              "fr": "Installe les dépendances Python de Hermes, vérifiées avec son fichier de verrouillage."
+            },
+            "hosts": [
+              "pypi.org",
+              "files.pythonhosted.org"
+            ],
+            "phase": [
+              "install"
+            ],
+            "when": {
+              "value": "agent",
+              "is": [
+                "hermes"
+              ]
+            }
+          },
+          {
+            "id": "node-tools",
+            "name": "Node.js and npm",
+            "purpose": {
+              "en": "Installs the Node.js runtime, the browser and the packages Hermes' tools use.",
+              "fr": "Installe Node.js, le navigateur et les paquets dont les outils de Hermes se servent."
+            },
+            "hosts": [
+              "nodejs.org",
+              "registry.npmjs.org",
+              "cdn.playwright.dev",
+              "ffmpeg.martin-riedl.de"
+            ],
+            "phase": [
+              "install"
+            ],
+            "when": {
+              "value": "agent",
+              "is": [
+                "hermes"
+              ]
+            }
+          }
         ]
       },
-      "requires": [
-        "machine"
-      ],
-      "undo": "command",
-      "proof": [
-        {
-          "type": "runtime",
-          "id": "hermes",
-          "state": "alive"
+      "requires": {
+        "charts": [
+          {
+            "id": "runtime-openclaw",
+            "version": ">=0.1.0",
+            "when": {
+              "value": "agent",
+              "is": [
+                "openclaw"
+              ]
+            }
+          },
+          {
+            "id": "runtime-hermes",
+            "version": ">=0.1.0",
+            "when": {
+              "value": "agent",
+              "is": [
+                "hermes"
+              ]
+            }
+          }
+        ]
+      },
+      "main": {
+        "$comment": "The runtime's own main agent: the chart describes it, never creates nor removes it. It holds the role lead of the space default (a chart there that requires a lead is satisfied by it). Its name reaches the runtime through the part main it generates (agent.render of the main agent), after the part mind, which sets the main agent up.",
+        "name": "$name",
+        "requires": [
+          "mind"
+        ],
+        "roles": {
+          "default": "lead"
         }
-      ]
-    },
-    {
-      "id": "mind",
-      "title": {
-        "en": "The mind (LLM)",
-        "fr": "L'esprit (le modèle)"
       },
-      "do": "setup.alta-apply",
-      "args": {
-        "part": "mind",
-        "model": "need:mind"
-      },
-      "requires": [
-        "machine",
-        "hermes",
-        "need:mind"
-      ],
-      "undo": "command",
-      "proof": [
+      "services": [
         {
-          "type": "part",
-          "id": "mind",
-          "inputs": {
-            "model": "need:mind"
+          "id": "ollama",
+          "label": {
+            "macos": "ai.altasystem.ollama"
+          },
+          "port": 11434
+        },
+        {
+          "id": "postgres",
+          "label": {
+            "macos": "ai.altasystem.postgres",
+            "linux": "ai.altasystem.postgres"
           }
         },
         {
-          "type": "model",
-          "mind": "need:mind",
-          "primary": true
-        }
-      ]
-    },
-    {
-      "id": "tools",
-      "title": {
-        "en": "The tools",
-        "fr": "Les outils"
-      },
-      "do": "setup.alta-apply",
-      "args": {
-        "part": "tools",
-        "apps": "$apps",
-        "remote": "$remote"
-      },
-      "undo": "command",
-      "proof": [
-        {
-          "type": "part",
-          "id": "tools"
-        }
-      ],
-      "requires": [
-        "machine",
-        "mind"
-      ]
-    },
-    {
-      "id": "memory",
-      "title": {
-        "en": "The memory",
-        "fr": "La mémoire"
-      },
-      "do": "setup.alta-apply",
-      "args": {
-        "part": "memory",
-        "embeddings": "need:embeddings",
-        "rerank": "need:rerank",
-        "database": "need:database"
-      },
-      "requires": [
-        "machine",
-        "mind",
-        "tools",
-        "need:embeddings",
-        "need:rerank",
-        "need:database"
-      ],
-      "undo": "command",
-      "proof": [
-        {
-          "type": "part",
           "id": "memory",
-          "inputs": {
-            "embeddings": "need:embeddings",
-            "rerank": "need:rerank",
-            "database": "need:database"
+          "label": {
+            "macos": "ai.altasystem.gbrain-mcp",
+            "linux": "ai.altasystem.gbrain-mcp"
+          },
+          "port": 3131,
+          "when": {
+            "value": "memory",
+            "is": [
+              "gbrain"
+            ]
           }
         },
         {
-          "type": "memory",
-          "provider": "need:embeddings"
-        }
-      ],
-      "when": {
-        "value": "memory",
-        "is": [
-          "gbrain"
-        ]
-      }
-    },
-    {
-      "id": "agents",
-      "title": {
-        "en": "The agents",
-        "fr": "Les agents"
-      },
-      "do": "setup.alta-apply",
-      "args": {
-        "part": "agents",
-        "channel": "need:channel",
-        "slug": "$slug",
-        "display_name": "$display-name"
-      },
-      "requires": [
-        "mind",
-        "memory"
-      ],
-      "undo": "command",
-      "proof": [
-        {
-          "type": "part",
-          "id": "agents",
-          "inputs": {
-            "channel": "need:channel"
+          "id": "openclaw",
+          "label": {
+            "macos": "ai.openclaw.gateway",
+            "linux": "openclaw-gateway"
+          },
+          "port": 18789,
+          "when": {
+            "value": "agent",
+            "is": [
+              "openclaw"
+            ]
           }
-        },
-        {
-          "type": "automations",
-          "state": "allowed"
         }
       ],
-      "when": {
-        "value": "agent",
-        "is": [
-          "openclaw"
-        ]
-      }
-    },
-    {
-      "id": "rules",
-      "title": {
-        "en": "The agent's rules",
-        "fr": "Les règles de l'agent"
-      },
-      "do": "setup.alta-apply",
-      "args": {
-        "part": "agents",
-        "slug": "$slug",
-        "display_name": "$display-name"
-      },
-      "when": {
-        "value": "agent",
-        "is": [
-          "hermes"
-        ]
-      },
-      "requires": [
-        "mind",
-        "memory"
-      ],
-      "undo": "command",
-      "proof": [
-        {
-          "type": "part",
-          "id": "agents"
-        }
-      ]
-    },
-    {
-      "id": "alert",
-      "title": {
-        "en": "The alert channel",
-        "fr": "Le canal d'alerte"
-      },
-      "do": "alert.connect",
-      "args": {
-        "provider": "need:alert"
-      },
-      "when": {
-        "need": "alert"
-      },
-      "requires": [
-        "agents",
-        "rules",
-        "need:alert"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "alert"
-        }
-      ]
-    },
-    {
-      "id": "map",
-      "title": {
-        "en": "The map",
-        "fr": "La carte"
-      },
-      "do": "setup.alta-apply",
-      "args": {
-        "part": "map"
-      },
-      "requires": [
-        "agents",
-        "rules"
-      ],
-      "undo": "command",
-      "proof": [
-        {
-          "type": "part",
-          "id": "map"
-        }
-      ]
-    },
-    {
-      "id": "modules",
-      "title": {
-        "en": "The modules",
-        "fr": "Les modules"
-      },
-      "do": "setup.alta-apply",
-      "args": {
-        "part": "modules"
-      },
-      "requires": [
-        "agents"
-      ],
-      "undo": "command",
-      "proof": [
-        {
-          "type": "part",
-          "id": "modules"
-        }
-      ],
-      "when": {
-        "value": "agent",
-        "is": [
-          "openclaw"
-        ]
-      }
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "part",
-        "id": "mind"
-      },
-      {
-        "type": "part",
-        "id": "memory"
-      },
-      {
-        "type": "part",
-        "id": "agents"
-      }
-    ],
-    "alive": [
-      {
-        "id": "disk-free",
-        "title": {
-          "en": "Room on the disk",
-          "fr": "La place sur le disque"
-        },
-        "check": {
-          "type": "disk",
-          "minFreeGb": 5
-        },
-        "every": "5m",
-        "repair": [
-          "clean-disk"
-        ],
-        "part": "machine"
-      },
-      {
-        "id": "ollama-up",
-        "when": {
-          "need": "embeddings",
-          "is": [
-            "ollama"
-          ]
-        },
-        "check": {
-          "type": "service",
-          "id": "ollama"
-        },
-        "every": "5m",
-        "repair": [
-          "restart-ollama"
-        ],
-        "part": "memory"
-      },
-      {
-        "id": "ollama-up-mind",
-        "when": {
-          "need": "mind",
-          "is": [
+      "needs": {
+        "model": {
+          "accept": [
+            "claude",
+            "codex",
             "local"
           ]
         },
-        "check": {
-          "type": "service",
-          "id": "ollama"
-        },
-        "every": "5m",
-        "repair": [
-          "restart-ollama"
-        ],
-        "part": "mind"
-      },
-      {
-        "id": "memory-up",
-        "title": {
-          "en": "The memory's server",
-          "fr": "Le serveur de la mémoire"
-        },
-        "when": {
-          "value": "memory",
-          "is": [
-            "gbrain"
+        "channel": {
+          "accept": [
+            "inbox",
+            "telegram",
+            "whatsapp",
+            "slack",
+            "discord"
+          ],
+          "prefer": [
+            "inbox"
           ]
         },
-        "check": {
-          "type": "service",
-          "id": "memory"
-        },
-        "every": "5m",
-        "repair": [
-          "restart-memory"
-        ],
-        "part": "memory"
-      },
-      {
-        "id": "openclaw-up",
-        "title": {
-          "en": "OpenClaw",
-          "fr": "OpenClaw"
-        },
-        "when": {
-          "value": "agent",
-          "is": [
-            "openclaw"
+        "embeddings": {
+          "prefer": [
+            "ollama",
+            "openai"
           ]
         },
-        "check": {
-          "type": "service",
-          "id": "openclaw"
+        "rerank": {
+          "default": "memory-order"
         },
-        "every": "5m",
-        "repair": [
-          "settings-openclaw",
-          "restart-openclaw",
-          "rollback-openclaw"
-        ],
-        "part": "machine"
-      },
-      {
-        "id": "agent-instructions",
-        "title": {
-          "en": "Alta's rules in the agent's instructions",
-          "fr": "Les règles d'Alta dans les consignes de l'agent"
-        },
-        "when": {
-          "value": "agent",
-          "is": [
-            "openclaw"
+        "database": {
+          "features": [
+            "vector"
           ]
         },
-        "check": {
-          "type": "instructions"
-        },
-        "every": "15m",
-        "repair": [
-          "restore-instructions"
-        ],
-        "part": "agents"
+        "alert": {
+          "kind": "channel",
+          "why": {
+            "en": "A way to tell the owner when something needs attention, even when the agents are down.",
+            "fr": "Un moyen de prévenir le propriétaire quand quelque chose demande son attention, même quand les agents sont arrêtés."
+          },
+          "features": [
+            "push"
+          ],
+          "accept": [
+            "telegram"
+          ],
+          "optional": true
+        }
       },
-      {
-        "id": "automations-current",
-        "title": {
-          "en": "Alta's automations",
-          "fr": "Les automatisations d'Alta"
+      "values": {
+        "agent": {
+          "choices": {
+            "openclaw": {
+              "icon": "openclaw"
+            }
+          },
+          "soon": {
+            "hermes": {
+              "en": "Hermes Agent",
+              "fr": "Hermes Agent"
+            },
+            "nanoclaw": {
+              "en": "NanoClaw",
+              "fr": "NanoClaw"
+            },
+            "zeroclaw": {
+              "en": "ZeroClaw",
+              "fr": "ZeroClaw"
+            }
+          }
         },
-        "when": {
-          "value": "agent",
-          "is": [
-            "openclaw"
+        "memory": {
+          "choices": {
+            "gbrain": {
+              "icon": "memory"
+            }
+          },
+          "soon": {
+            "mem0": {
+              "en": "Mem0",
+              "fr": "Mem0"
+            },
+            "letta": {
+              "en": "Letta",
+              "fr": "Letta"
+            },
+            "zep": {
+              "en": "Zep",
+              "fr": "Zep"
+            }
+          }
+        },
+        "name": {
+          "max": 40
+        },
+        "slug": {
+          "pattern": "^(?!(alta|altasystem)$)[a-z][a-z0-9]{0,31}$",
+          "from": [
+            "answers.slug",
+            "values.display-name"
           ]
         },
-        "check": {
-          "type": "automations",
-          "state": "current"
+        "display-name": {
+          "max": 80,
+          "from": "answers.display_name",
+          "suggest": "computer.first_name"
         },
-        "every": "1h",
-        "repair": [
-          "follow-automations"
-        ],
-        "part": "agents"
-      },
-      {
-        "id": "automations-allowed",
-        "title": {
-          "en": "The commands of Alta's agents",
-          "fr": "Les commandes des agents d'Alta"
-        },
-        "when": {
-          "value": "agent",
-          "is": [
-            "openclaw"
+        "language": {
+          "max": 40,
+          "from": [
+            "answers.language",
+            "owner.language"
           ]
         },
-        "check": {
-          "type": "automations",
-          "state": "allowed"
-        },
-        "every": "1h",
-        "part": "agents"
+        "timezone": {
+          "pattern": "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$",
+          "from": [
+            "answers.timezone",
+            "owner.timezone"
+          ]
+        }
       },
-      {
-        "id": "runtime-link",
-        "title": {
-          "en": "What happens in the agents' runtime",
-          "fr": "Ce qui se passe dans le runtime des agents"
-        },
-        "when": {
-          "value": "agent",
-          "is": [
-            "openclaw"
+      "parts": [
+        {
+          "id": "base",
+          "title": {
+            "en": "The base of the Mac",
+            "fr": "La base du Mac"
+          },
+          "do": "setup.base",
+          "host": "local",
+          "undo": "none",
+          "proof": [
+            {
+              "type": "bin",
+              "name": "python3.13"
+            },
+            {
+              "type": "bin",
+              "name": "brew"
+            },
+            {
+              "type": "bin",
+              "name": "git"
+            },
+            {
+              "type": "bin",
+              "name": "node"
+            }
           ]
         },
-        "check": {
-          "type": "runtime",
-          "id": "openclaw",
-          "state": "linked"
-        },
-        "every": "5m",
-        "repair": [
-          "link-runtime"
-        ],
-        "part": "agents"
-      },
-      {
-        "id": "hermes-up",
-        "title": {
-          "en": "Hermes Agent",
-          "fr": "Hermes Agent"
-        },
-        "when": {
-          "value": "agent",
-          "is": [
-            "hermes"
+        {
+          "id": "machine",
+          "title": {
+            "en": "The machine",
+            "fr": "La machine"
+          },
+          "do": "setup.alta-apply",
+          "args": {
+            "part": "machine"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "part",
+              "id": "machine"
+            }
+          ],
+          "requires": [
+            "base"
           ]
         },
-        "check": {
-          "type": "runtime",
+        {
           "id": "hermes",
-          "state": "alive"
-        },
-        "every": "5m",
-        "repair": [
-          "restart-hermes"
-        ],
-        "part": "hermes"
-      },
-      {
-        "id": "hermes-instructions",
-        "title": {
-          "en": "Alta's rules in the agent's instructions",
-          "fr": "Les règles d'Alta dans les consignes de l'agent"
-        },
-        "when": {
-          "value": "agent",
-          "is": [
-            "hermes"
+          "title": {
+            "en": "Hermes Agent",
+            "fr": "Hermes Agent"
+          },
+          "do": "runtime.install",
+          "args": {
+            "runtime": "hermes"
+          },
+          "when": {
+            "value": "agent",
+            "is": [
+              "hermes"
+            ]
+          },
+          "requires": [
+            "machine"
+          ],
+          "undo": "command",
+          "proof": [
+            {
+              "type": "runtime",
+              "id": "hermes",
+              "state": "alive"
+            }
           ]
         },
-        "check": {
-          "type": "instructions"
-        },
-        "every": "15m",
-        "repair": [
-          "restore-instructions"
-        ],
-        "part": "rules"
-      },
-      {
-        "id": "hermes-link",
-        "title": {
-          "en": "What happens in the agent's runtime",
-          "fr": "Ce qui se passe dans le runtime de l'agent"
-        },
-        "when": {
-          "value": "agent",
-          "is": [
-            "hermes"
+        {
+          "id": "mind",
+          "title": {
+            "en": "The mind (LLM)",
+            "fr": "L'esprit (le modèle)"
+          },
+          "do": "setup.alta-apply",
+          "args": {
+            "part": "mind",
+            "model": "need:mind"
+          },
+          "requires": [
+            "machine",
+            "hermes",
+            "need:mind"
+          ],
+          "undo": "command",
+          "proof": [
+            {
+              "type": "part",
+              "id": "mind",
+              "inputs": {
+                "model": "need:mind"
+              }
+            },
+            {
+              "type": "model",
+              "mind": "need:mind",
+              "primary": true
+            }
           ]
         },
-        "check": {
-          "type": "runtime",
-          "id": "hermes",
-          "state": "linked"
+        {
+          "id": "tools",
+          "title": {
+            "en": "The tools",
+            "fr": "Les outils"
+          },
+          "do": "setup.alta-apply",
+          "args": {
+            "part": "tools",
+            "apps": "$apps",
+            "remote": "$remote"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "part",
+              "id": "tools"
+            }
+          ],
+          "requires": [
+            "machine",
+            "mind"
+          ]
         },
-        "every": "5m",
-        "repair": [
-          "link-hermes"
+        {
+          "id": "memory",
+          "title": {
+            "en": "The memory",
+            "fr": "La mémoire"
+          },
+          "do": "setup.alta-apply",
+          "args": {
+            "part": "memory",
+            "embeddings": "need:embeddings",
+            "rerank": "need:rerank",
+            "database": "need:database"
+          },
+          "requires": [
+            "machine",
+            "mind",
+            "tools",
+            "need:embeddings",
+            "need:rerank",
+            "need:database"
+          ],
+          "undo": "command",
+          "proof": [
+            {
+              "type": "part",
+              "id": "memory",
+              "inputs": {
+                "embeddings": "need:embeddings",
+                "rerank": "need:rerank",
+                "database": "need:database"
+              }
+            },
+            {
+              "type": "memory",
+              "provider": "need:embeddings"
+            }
+          ],
+          "when": {
+            "value": "memory",
+            "is": [
+              "gbrain"
+            ]
+          }
+        },
+        {
+          "id": "agents",
+          "title": {
+            "en": "The agents",
+            "fr": "Les agents"
+          },
+          "do": "setup.alta-apply",
+          "args": {
+            "part": "agents",
+            "channel": "need:channel",
+            "slug": "$slug",
+            "display_name": "$display-name"
+          },
+          "requires": [
+            "mind",
+            "memory"
+          ],
+          "undo": "command",
+          "proof": [
+            {
+              "type": "part",
+              "id": "agents",
+              "inputs": {
+                "channel": "need:channel"
+              }
+            },
+            {
+              "type": "automations",
+              "state": "allowed"
+            }
+          ],
+          "when": {
+            "value": "agent",
+            "is": [
+              "openclaw"
+            ]
+          }
+        },
+        {
+          "id": "rules",
+          "title": {
+            "en": "The agent's rules",
+            "fr": "Les règles de l'agent"
+          },
+          "do": "setup.alta-apply",
+          "args": {
+            "part": "agents",
+            "slug": "$slug",
+            "display_name": "$display-name"
+          },
+          "when": {
+            "value": "agent",
+            "is": [
+              "hermes"
+            ]
+          },
+          "requires": [
+            "mind",
+            "memory"
+          ],
+          "undo": "command",
+          "proof": [
+            {
+              "type": "part",
+              "id": "agents"
+            }
+          ]
+        },
+        {
+          "id": "alert",
+          "title": {
+            "en": "The alert channel",
+            "fr": "Le canal d'alerte"
+          },
+          "do": "alert.connect",
+          "args": {
+            "provider": "need:alert"
+          },
+          "when": {
+            "need": "alert"
+          },
+          "requires": [
+            "agents",
+            "rules",
+            "need:alert"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "alert"
+            }
+          ]
+        },
+        {
+          "id": "map",
+          "title": {
+            "en": "The map",
+            "fr": "La carte"
+          },
+          "do": "setup.alta-apply",
+          "args": {
+            "part": "map"
+          },
+          "requires": [
+            "agents",
+            "rules"
+          ],
+          "undo": "command",
+          "proof": [
+            {
+              "type": "part",
+              "id": "map"
+            }
+          ]
+        },
+        {
+          "id": "modules",
+          "title": {
+            "en": "The modules",
+            "fr": "Les modules"
+          },
+          "do": "setup.alta-apply",
+          "args": {
+            "part": "modules"
+          },
+          "requires": [
+            "agents"
+          ],
+          "undo": "command",
+          "proof": [
+            {
+              "type": "part",
+              "id": "modules"
+            }
+          ],
+          "when": {
+            "value": "agent",
+            "is": [
+              "openclaw"
+            ]
+          }
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "part",
+            "id": "mind"
+          },
+          {
+            "type": "part",
+            "id": "memory"
+          },
+          {
+            "type": "part",
+            "id": "agents"
+          }
         ],
-        "part": "hermes"
-      }
-    ]
-  },
-  "repairs": [
-    {
-      "id": "clean-disk",
-      "kind": "disk.clean",
-      "title": {
-        "en": "Free disk space",
-        "fr": "Libérer de la place sur le disque"
+        "alive": [
+          {
+            "id": "disk-free",
+            "title": {
+              "en": "Room on the disk",
+              "fr": "La place sur le disque"
+            },
+            "check": {
+              "type": "disk",
+              "minFreeGb": 5
+            },
+            "every": "5m",
+            "repair": [
+              "clean-disk"
+            ],
+            "part": "machine"
+          },
+          {
+            "id": "ollama-up",
+            "when": {
+              "need": "embeddings",
+              "is": [
+                "ollama"
+              ]
+            },
+            "check": {
+              "type": "service",
+              "id": "ollama"
+            },
+            "every": "5m",
+            "repair": [
+              "restart-ollama"
+            ],
+            "part": "memory"
+          },
+          {
+            "id": "ollama-up-mind",
+            "when": {
+              "need": "mind",
+              "is": [
+                "local"
+              ]
+            },
+            "check": {
+              "type": "service",
+              "id": "ollama"
+            },
+            "every": "5m",
+            "repair": [
+              "restart-ollama"
+            ],
+            "part": "mind"
+          },
+          {
+            "id": "memory-up",
+            "title": {
+              "en": "The memory's server",
+              "fr": "Le serveur de la mémoire"
+            },
+            "when": {
+              "value": "memory",
+              "is": [
+                "gbrain"
+              ]
+            },
+            "check": {
+              "type": "service",
+              "id": "memory"
+            },
+            "every": "5m",
+            "repair": [
+              "restart-memory"
+            ],
+            "part": "memory"
+          },
+          {
+            "id": "openclaw-up",
+            "title": {
+              "en": "OpenClaw",
+              "fr": "OpenClaw"
+            },
+            "when": {
+              "value": "agent",
+              "is": [
+                "openclaw"
+              ]
+            },
+            "check": {
+              "type": "service",
+              "id": "openclaw"
+            },
+            "every": "5m",
+            "repair": [
+              "settings-openclaw",
+              "restart-openclaw",
+              "rollback-openclaw"
+            ],
+            "part": "machine"
+          },
+          {
+            "id": "agent-instructions",
+            "title": {
+              "en": "Alta's rules in the agent's instructions",
+              "fr": "Les règles d'Alta dans les consignes de l'agent"
+            },
+            "when": {
+              "value": "agent",
+              "is": [
+                "openclaw"
+              ]
+            },
+            "check": {
+              "type": "instructions"
+            },
+            "every": "15m",
+            "repair": [
+              "restore-instructions"
+            ],
+            "part": "agents"
+          },
+          {
+            "id": "automations-current",
+            "title": {
+              "en": "Alta's automations",
+              "fr": "Les automatisations d'Alta"
+            },
+            "when": {
+              "value": "agent",
+              "is": [
+                "openclaw"
+              ]
+            },
+            "check": {
+              "type": "automations",
+              "state": "current"
+            },
+            "every": "1h",
+            "repair": [
+              "follow-automations"
+            ],
+            "part": "agents"
+          },
+          {
+            "id": "automations-allowed",
+            "title": {
+              "en": "The commands of Alta's agents",
+              "fr": "Les commandes des agents d'Alta"
+            },
+            "when": {
+              "value": "agent",
+              "is": [
+                "openclaw"
+              ]
+            },
+            "check": {
+              "type": "automations",
+              "state": "allowed"
+            },
+            "every": "1h",
+            "part": "agents"
+          },
+          {
+            "id": "runtime-link",
+            "title": {
+              "en": "What happens in the agents' runtime",
+              "fr": "Ce qui se passe dans le runtime des agents"
+            },
+            "when": {
+              "value": "agent",
+              "is": [
+                "openclaw"
+              ]
+            },
+            "check": {
+              "type": "runtime",
+              "id": "openclaw",
+              "state": "linked"
+            },
+            "every": "5m",
+            "repair": [
+              "link-runtime"
+            ],
+            "part": "agents"
+          },
+          {
+            "id": "hermes-up",
+            "title": {
+              "en": "Hermes Agent",
+              "fr": "Hermes Agent"
+            },
+            "when": {
+              "value": "agent",
+              "is": [
+                "hermes"
+              ]
+            },
+            "check": {
+              "type": "runtime",
+              "id": "hermes",
+              "state": "alive"
+            },
+            "every": "5m",
+            "repair": [
+              "restart-hermes"
+            ],
+            "part": "hermes"
+          },
+          {
+            "id": "hermes-instructions",
+            "title": {
+              "en": "Alta's rules in the agent's instructions",
+              "fr": "Les règles d'Alta dans les consignes de l'agent"
+            },
+            "when": {
+              "value": "agent",
+              "is": [
+                "hermes"
+              ]
+            },
+            "check": {
+              "type": "instructions"
+            },
+            "every": "15m",
+            "repair": [
+              "restore-instructions"
+            ],
+            "part": "rules"
+          },
+          {
+            "id": "hermes-link",
+            "title": {
+              "en": "What happens in the agent's runtime",
+              "fr": "Ce qui se passe dans le runtime de l'agent"
+            },
+            "when": {
+              "value": "agent",
+              "is": [
+                "hermes"
+              ]
+            },
+            "check": {
+              "type": "runtime",
+              "id": "hermes",
+              "state": "linked"
+            },
+            "every": "5m",
+            "repair": [
+              "link-hermes"
+            ],
+            "part": "hermes"
+          }
+        ]
       },
-      "suggest": true
-    },
-    {
-      "id": "restart-ollama",
-      "kind": "service.restart",
-      "args": {
-        "id": "ollama"
-      },
-      "suggest": true
-    },
-    {
-      "id": "restart-memory",
-      "kind": "service.restart",
-      "args": {
-        "id": "memory"
-      },
-      "title": {
-        "en": "Restart the memory's server",
-        "fr": "Relancer le serveur de la mémoire"
-      },
-      "suggest": true
-    },
-    {
-      "id": "settings-openclaw",
-      "kind": "runtime.settings",
-      "title": {
-        "en": "Put back OpenClaw's last settings that worked",
-        "fr": "Remettre les derniers réglages d'OpenClaw qui marchaient"
-      },
-      "suggest": true
-    },
-    {
-      "id": "restart-openclaw",
-      "kind": "service.restart",
-      "args": {
-        "id": "openclaw"
-      },
-      "title": {
-        "en": "Restart OpenClaw",
-        "fr": "Relancer OpenClaw"
-      },
-      "suggest": true
-    },
-    {
-      "id": "rollback-openclaw",
-      "kind": "runtime.rollback",
-      "title": {
-        "en": "Go back to the last OpenClaw version that worked",
-        "fr": "Revenir à la dernière version d'OpenClaw qui marchait"
-      },
-      "suggest": true
-    },
-    {
-      "id": "link-runtime",
-      "kind": "runtime.link",
-      "title": {
-        "en": "Link Alta to OpenClaw",
-        "fr": "Relier Alta à OpenClaw"
-      },
-      "suggest": true
-    },
-    {
-      "id": "restore-instructions",
-      "kind": "instructions.restore",
-      "title": {
-        "en": "Put Alta's rules back in the agent's instructions",
-        "fr": "Remettre les règles d'Alta dans les consignes de l'agent"
-      },
-      "suggest": true
-    },
-    {
-      "id": "follow-automations",
-      "kind": "automations.follow",
-      "title": {
-        "en": "Give Alta's automations their new text",
-        "fr": "Donner leur nouveau texte aux automatisations d'Alta"
-      },
-      "suggest": true
-    },
-    {
-      "id": "restart-hermes",
-      "kind": "runtime.recover",
-      "title": {
-        "en": "Restart Hermes",
-        "fr": "Relancer Hermes"
-      },
-      "suggest": true
-    },
-    {
-      "id": "link-hermes",
-      "kind": "runtime.link",
-      "title": {
-        "en": "Link Alta to Hermes",
-        "fr": "Relier Alta à Hermes"
-      },
-      "suggest": true
+      "repairs": [
+        {
+          "id": "clean-disk",
+          "kind": "disk.clean",
+          "title": {
+            "en": "Free disk space",
+            "fr": "Libérer de la place sur le disque"
+          },
+          "suggest": true
+        },
+        {
+          "id": "restart-ollama",
+          "kind": "service.restart",
+          "args": {
+            "id": "ollama"
+          },
+          "suggest": true
+        },
+        {
+          "id": "restart-memory",
+          "kind": "service.restart",
+          "args": {
+            "id": "memory"
+          },
+          "title": {
+            "en": "Restart the memory's server",
+            "fr": "Relancer le serveur de la mémoire"
+          },
+          "suggest": true
+        },
+        {
+          "id": "settings-openclaw",
+          "kind": "runtime.settings",
+          "title": {
+            "en": "Put back OpenClaw's last settings that worked",
+            "fr": "Remettre les derniers réglages d'OpenClaw qui marchaient"
+          },
+          "suggest": true
+        },
+        {
+          "id": "restart-openclaw",
+          "kind": "service.restart",
+          "args": {
+            "id": "openclaw"
+          },
+          "title": {
+            "en": "Restart OpenClaw",
+            "fr": "Relancer OpenClaw"
+          },
+          "suggest": true
+        },
+        {
+          "id": "rollback-openclaw",
+          "kind": "runtime.rollback",
+          "title": {
+            "en": "Go back to the last OpenClaw version that worked",
+            "fr": "Revenir à la dernière version d'OpenClaw qui marchait"
+          },
+          "suggest": true
+        },
+        {
+          "id": "link-runtime",
+          "kind": "runtime.link",
+          "title": {
+            "en": "Link Alta to OpenClaw",
+            "fr": "Relier Alta à OpenClaw"
+          },
+          "suggest": true
+        },
+        {
+          "id": "restore-instructions",
+          "kind": "instructions.restore",
+          "title": {
+            "en": "Put Alta's rules back in the agent's instructions",
+            "fr": "Remettre les règles d'Alta dans les consignes de l'agent"
+          },
+          "suggest": true
+        },
+        {
+          "id": "follow-automations",
+          "kind": "automations.follow",
+          "title": {
+            "en": "Give Alta's automations their new text",
+            "fr": "Donner leur nouveau texte aux automatisations d'Alta"
+          },
+          "suggest": true
+        },
+        {
+          "id": "restart-hermes",
+          "kind": "runtime.recover",
+          "title": {
+            "en": "Restart Hermes",
+            "fr": "Relancer Hermes"
+          },
+          "suggest": true
+        },
+        {
+          "id": "link-hermes",
+          "kind": "runtime.link",
+          "title": {
+            "en": "Link Alta to Hermes",
+            "fr": "Relier Alta à Hermes"
+          },
+          "suggest": true
+        }
+      ]
     }
-  ]
+  }
 }

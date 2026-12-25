@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/catalog.ts"><code>core/charts/catalog.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). Pure: the signatures themselves are checked by the store with the embedded public key. Also the history of a release on a machine (§14): its records, the refusals of a new revision (pinned, lower version) and the revision a rollback goes back to.
+The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-extensions-0.2.md §16). Pure: the signatures themselves are checked by the store with the embedded public key. Also the history of a release on a machine (§14): its records, the refusals of a new revision (pinned, lower version) and the revision a rollback goes back to.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 

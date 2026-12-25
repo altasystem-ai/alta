@@ -19,6 +19,7 @@ import driveIngest from "../../../../modules/external-drive-ingest/chart.json";
 import teamLead from "../../../../modules/team-lead/chart.json";
 import marketingMachine from "../../../../modules/marketing-machine/chart.json";
 import altaArchitecture from "../../../../modules/alta-architecture/chart.json";
+import { fromShort } from "../../../../core/charts/short";
 import { listingOf } from "../../../../core/charts/listing";
 import { osViewsOf } from "../../../../core/os/extension";
 import { bind, NEED_DATA, PROVIDERS, type NeedKind } from "../../../../core/charts/needs";
@@ -65,7 +66,7 @@ function row(c: ChartJson): ListedChart {
 }
 
 /** The charts the demo's catalog reads, by id: which charts a chart requires are connectors (RFC 0031 §7). */
-const ALL = [altaOs, briefing, coreAgents, google, rhythms, teamLead, marketingMachine, altaArchitecture, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest] as unknown as ChartJson[];
+const ALL = [altaOs, briefing, coreAgents, google, rhythms, teamLead, marketingMachine, altaArchitecture, localVoice, peopleDigest, ipad, remarkable, localTranscription, driveIngest].map(c => fromShort(c)) as unknown as ChartJson[];
 const CHARTS: Record<string, unknown> = Object.fromEntries(ALL.map(c => [c.id, c]));
 
 /** The demo's catalog: the installed charts (those of the space bakery among them, its project Site's team too), then the ones only available. */

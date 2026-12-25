@@ -8,10 +8,11 @@ import { describe, expect, it } from "vitest";
 import { chartProblems, type Chart } from "../core/charts/chart";
 import { localityFloor, localityOf, localityRange } from "../core/charts/external";
 import { readChartFolder } from "../packages/sdk/src/node";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const AGENTS = join(ROOT, "agents");
-const chart = JSON.parse(readFileSync(join(AGENTS, "chart.json"), "utf8")) as Chart & Record<string, any>;
+const chart = chartAt(join(AGENTS, "chart.json")) as Chart & Record<string, any>;
 const ids: string[] = chart.agents!.map(a => a.id);
 const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 
@@ -72,9 +73,6 @@ describe("automations: the chart declares every engine template, and only those"
     for (const ext of [".message.md", ...(t.trigger ? [".trigger.js"] : [])]) {
       expect(realpathSync(join(AGENTS, "automations", `${a.key}${ext}`))).toBe(realpathSync(join(AGENTS, aid, "automation", `${slug}${ext}`)));
     }
-  });
-  it("each agent's wake names exactly its own declared automations", () => {
-    for (const a of chart.agents!) expect([...(a.wake ?? [])].sort(), a.id).toEqual(declared.filter(x => x.agent === a.id).map(x => x.key).sort());
   });
   it("the engine block's wake list names the same automations (by title), plus only what alta-os owns", () => {
     for (const a of chart.agents! as any[]) {

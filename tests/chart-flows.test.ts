@@ -1,4 +1,4 @@
-// A chart ships its flows (alta-chart-0.1 §9 `flows`): the validator, the executor flow.add (plan, run, undo), the
+// A chart ships its flows (alta-chart-extensions-0.2 §9 `flows`): the validator, the executor flow.add (plan, run, undo), the
 // check `flow`, and the step of the install plan. Everything in a temporary home.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,12 +8,13 @@ import { checkChart } from "../core/charts/chart";
 import { installPlan } from "../core/charts/plan";
 import { readChartFolder } from "../packages/sdk/src/node";
 import { ROOT } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-chart-flows-"));
 process.env.ALTA_USER_HOME = HOME;
 process.env.ALTA_FLOWS_HOME = join(HOME, ".local/state/alta/flows");
 const STUDIO = join(ROOT, "examples/chart-team/studio");
-const studio = () => JSON.parse(readFileSync(join(STUDIO, "chart.json"), "utf8"));
+const studio = () => chartAt(join(STUDIO, "chart.json"));
 const flowText = () => readFileSync(join(STUDIO, "flows/review-draft/flow.json"), "utf8");
 const problems = (chart: any, files = readChartFolder(STUDIO)) => checkChart(chart, { files }).filter(p => /chart\.flows/.test(p)).join("\n");
 

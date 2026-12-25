@@ -16,10 +16,10 @@ alta install modules/sales --space <space>   # the plan first; --yes runs it, on
 | | |
 |---|---|
 | `agents/sales/` | Milo (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`): knowledge, event and thread tools (opens threads to the lead, takes none), files of its workspace, `web.fetch` for the step `research` only; no command, no search engine, no browser, no `channel.send` |
-| `skills/prospect-research` | how a company's site is read: signals with their source, the person named by the site, a published address, the fit |
-| `skills/cold-email` | the first email (120 words at most) and the two follow-ups (70 words at most), plain text |
-| `skills/replies` | the kinds of replies and the answer prepared for those that wait for the owner |
-| `skills/deliverability` | the daily number, checked addresses, the domain's records, stops, the law in the EU |
+| `plugins/sales/skills/prospect-research` | how a company's site is read: signals with their source, the person named by the site, a published address, the fit |
+| `plugins/sales/skills/cold-email` | the first email (120 words at most) and the two follow-ups (70 words at most), plain text |
+| `plugins/replies/skills/replies` | the kinds of replies and the answer prepared for those that wait for the owner |
+| `plugins/sales/skills/deliverability` | the daily number, checked addresses, the domain's records, stops, the law in the EU |
 | `flows/outreach/` | always, weekdays at 08:00: the search, the sites read, the addresses checked and the follow-ups due, the emails written and laid out as they will leave, the owner's pick, the sending |
 | `flows/replies/` | value `replies` (on), weekdays at 07:30 (before `outreach`) and 16:30: the replies and the delivery failures read in Gmail, read only; stops and bounces marked; the rest sorted with answers prepared |
 | `flows/sales-week/` | always: on `chart.team-lead.report.requested`, the part of the week for the lead's report |

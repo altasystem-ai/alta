@@ -145,7 +145,7 @@ describe("market window: the server calls it makes", () => {
   };
 
   it("filters as the window asks, and reads a pulled chart without installing it", async () => {
-    expect((await call(srv, `/api/market${queryOf({ ...NO_FILTERS, locality: "local" })}`)).body.charts.map((c: any) => c.id)).toEqual(["night-reading"]);
+    expect((await call(srv, `/api/market${queryOf({ ...NO_FILTERS, locality: "local" })}`)).body.charts.map((c: any) => c.id)).toEqual(["night-reading", "sky-notes", "tea-timer"]);
     expect((await call(srv, `/api/market${queryOf({ ...NO_FILTERS, free: true, fits: true })}`)).body.charts.length).toBeGreaterThan(0);
     const t = await call(srv, "/api/charts/template", { id: "night-reading" });
     expect(t.status).toBe(200);

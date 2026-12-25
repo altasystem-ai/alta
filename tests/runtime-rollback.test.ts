@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { decideRepair, nextIncident } from "../core/charts/repairs";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests/fakes");
@@ -177,7 +178,7 @@ describe("the guard does it alone", () => {
   beforeAll(async () => {
     const d = join(HOME, ".local/state/alta/charts/alta-os");
     mkdirSync(d, { recursive: true });
-    const c = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+    const c = chartAt(join(ROOT, "engine/chart.json"));
     writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "alta-os", version: c.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder: join(ROOT, "engine"), render: {}, bindings: { mind: "claude", channel: "telegram", embeddings: "ollama" } }));
     mkdirSync(join(HOME, ".config/alta"), { recursive: true });
     writeFileSync(join(HOME, ".config/alta/system.toml"), 'target = "m-test01"\n');

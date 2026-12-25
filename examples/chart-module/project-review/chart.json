@@ -1,102 +1,106 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "project-review",
+  "schema": "alta.chart/0.2",
+  "name": "project-review",
   "version": "0.1.0",
-  "kind": "module",
-  "title": {
+  "displayName": {
     "en": "Project review",
     "fr": "Point de projet"
   },
-  "summary": {
+  "description": {
     "en": "Every week, the lead of the space reads what changed in the project and writes what is done, what is stuck and what comes next.",
     "fr": "Chaque semaine, le responsable de l'espace lit ce qui a changé dans le projet et écrit ce qui est fait, ce qui bloque et la suite."
   },
-  "author": "Alta",
+  "author": {
+    "name": "Alta"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "alta",
   "keywords": [
     "project",
     "review",
     "schedule"
   ],
-  "categories": [
-    "work"
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "locality": "local",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ]
       },
-      {
-        "os": "linux"
-      }
-    ]
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.9.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
-  ],
-  "space": {
-    "scope": "project",
-    "requires": [
-      "lead"
-    ]
-  },
-  "automations": [
-    {
-      "key": "weekly-review",
-      "title": {
-        "en": "Weekly review",
-        "fr": "Point de la semaine"
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.9.0"
+          }
+        ]
       },
-      "agent": "role:lead",
-      "schedule": {
-        "cron": "30 8 * * 1",
-        "tz": "owner"
+      "space": {
+        "scope": "project",
+        "requires": [
+          "lead"
+        ]
       },
-      "message": "automations/weekly-review.message.md",
-      "spends": "model"
-    }
-  ],
-  "parts": [
-    {
-      "id": "review",
-      "do": "automation.enable",
-      "args": {
-        "key": "weekly-review"
-      },
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "automation",
-          "key": "weekly-review",
-          "enabled": true
+      "automations": {
+        "weekly-review": {
+          "title": {
+            "en": "Weekly review",
+            "fr": "Point de la semaine"
+          },
+          "agent": "role:lead",
+          "schedule": {
+            "cron": "30 8 * * 1",
+            "tz": "owner"
+          },
+          "message": "automations/weekly-review.message.md",
+          "spends": "model"
         }
+      },
+      "parts": [
+        {
+          "id": "review",
+          "do": "automation.enable",
+          "args": {
+            "key": "weekly-review"
+          },
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "automation",
+              "key": "weekly-review",
+              "enabled": true
+            }
+          ]
+        }
+      ],
+      "proofs": {
+        "installed": [
+          {
+            "type": "automation",
+            "key": "weekly-review"
+          }
+        ],
+        "ready": [
+          {
+            "type": "automation",
+            "key": "weekly-review",
+            "enabled": true
+          }
+        ]
+      }
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "work"
       ]
     }
-  ],
-  "proofs": {
-    "installed": [
-      {
-        "type": "automation",
-        "key": "weekly-review"
-      }
-    ],
-    "ready": [
-      {
-        "type": "automation",
-        "key": "weekly-review",
-        "enabled": true
-      }
-    ]
   }
 }

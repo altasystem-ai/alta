@@ -1,7 +1,7 @@
 // A chart required for one answer only (alta-chart §7, `requires.charts[].when`): the briefs sent to a reMarkable
 // bring its connector, those sent to an iPad the iPad's. On 2026-12-21, Brief connected the reMarkable by itself and
 // the Sources page listed none.
-import { readdirSync, existsSync, readFileSync } from "node:fs";
+import { readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkChart, type Chart } from "../core/charts/chart";
@@ -13,9 +13,10 @@ import { connectionRows, type ConnRelease } from "../core/system/connections";
 import { answeredRequires, chartGuideOf, setupUses } from "../packages/ui-core/src/flows/charts";
 import { nextOf, questionsOf, rowsOf } from "../packages/ui-core/src/flows/screens";
 import type { JourneyView } from "../packages/ui-core/src/flows/journey";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const chart = (id: string) => JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8")) as Chart;
+const chart = (id: string) => chartAt(join(ROOT, "modules", id, "chart.json")) as Chart;
 const brief = chart("briefing"), tablet = chart("remarkable"), ipad = chart("ipad");
 const charts = { remarkable: tablet, ipad };
 
@@ -36,7 +37,7 @@ describe("requires.charts[].when", () => {
   });
 
   it("lint: a value of the chart, with its answers", () => {
-    const w = (when: unknown) => checkChart({ ...brief, requires: { charts: [{ id: "ipad", version: ">=0.1.0", when }] } } as never).filter(p => p.startsWith("requires")).map(p => `${/\((.+)\)$/.exec(p)?.[1]} ${p.split(": ")[0]}`);
+    const w = (when: unknown) => checkChart({ ...JSON.parse(JSON.stringify(brief)), requires: { charts: [{ id: "ipad", version: ">=0.1.0", when }] } } as never).filter(p => p.startsWith("requires")).map(p => `${/\((.+)\)$/.exec(p)?.[1]} ${p.split(": ")[0]}`);
     expect(w({ value: "delivery-target", is: ["ipad"] })).toEqual([]);
     expect(w({ value: "delivery-target", is: ["paper"] })).toEqual(["chart.when requires.charts[0].when"]);
     expect(w({ value: "nothing", is: ["ipad"] })).toEqual(["chart.when requires.charts[0].when"]);

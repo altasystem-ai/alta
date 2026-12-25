@@ -17,6 +17,7 @@ import { ALERT_STATUSES, checkSystem, systemProblems } from "../core/system/docu
 import { alertWords, checkSentence } from "../core/system/titles";
 import { REF_HOSTS } from "../core/platform/platform";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const home = mkdtempSync(join(tmpdir(), "world-alert-"));
 const fakeSecurity = join(home, "fake-security");
@@ -30,7 +31,7 @@ const D = await import("../server/system/document.mjs" as any);
 
 const ROOT = join(import.meta.dirname, "..");
 const copy = { en: JSON.parse(readFileSync(join(ROOT, "content/copy/en/system.json"), "utf8")), fr: JSON.parse(readFileSync(join(ROOT, "content/copy/fr/system.json"), "utf8")) };
-const OS = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
+const OS = chartAt(join(ROOT, "engine/chart.json")) as Chart;
 const mac = REF_HOSTS.local;
 const GROUP = "-1001234567890";
 const TOKEN_LIKE = /\d{6,}:[A-Za-z0-9_-]{20,}/;

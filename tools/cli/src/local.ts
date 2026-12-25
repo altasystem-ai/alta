@@ -1,6 +1,6 @@
 // `alta install <folder>` (and upgrade, uninstall, status): a chart folder of the author's own, installed through the
 // machine's server like any other chart. The server's catalog reads chart folders only from its known places
-// (docs/standards/alta-chart-0.1.md §16): so the folder is linted with the rules of `alta lint`, then its files (the
+// (docs/standards/alta-chart-extensions-0.2.md §16): so the folder is linted with the rules of `alta lint`, then its files (the
 // ones `alta package` takes) are copied to ~/.local/share/alta/charts/local/<id>/, atomically, the way `alta pull`
 // keeps a pulled chart. `local` is a reserved repository name: no repository added can take it.
 //
@@ -13,7 +13,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, sta
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { checkPackFiles, treeDigest } from "../../../packages/sdk/src/index";
-import { readTree } from "../../../packages/sdk/src/node";
+import { readChart, readTree } from "../../../packages/sdk/src/node";
 import { CHART_ID, LOCAL_REPO_FOLDERS } from "../../../core/charts/catalog";
 import { check, formatCheck } from "./check";
 import { archive, machinePaths } from "./repos";
@@ -44,7 +44,8 @@ export function readFolderArg(arg: string, cwd: string): { dir: string; id: stri
   const f = join(dir, "chart.json");
   if (!existsSync(f)) return `${arg}: no chart.json in this folder`;
   let c: Json;
-  try { c = JSON.parse(readFileSync(f, "utf8")); } catch { return `${arg}: chart.json is not JSON (alta lint ${arg})`; }
+  const read = readChart(dir);
+  if (read) c = read; else return `${arg}: chart.json is not JSON (alta lint ${arg})`;
   if (typeof c?.id !== "string" || !CHART_ID.test(c.id)) return `${arg}: chart.json has no valid "id" (alta lint ${arg})`;
   return { dir, id: c.id, version: String(c.version ?? "") };
 }

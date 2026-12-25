@@ -122,7 +122,7 @@ the result (what the player heard, read or was told); a state of the machine has
 ## A quest that renders a chart: `from`
 
 A quest may take its action steps from a chart's generated install steps (RFC 0003 §4; the steps and their ids:
-[alta-chart §15](alta-chart-0.1.md#15-the-install-plan-and-how-a-renderer-shows-it); how the game words them:
+[alta-chart §15](alta-chart-extensions-0.2.md#15-the-install-plan-and-how-a-renderer-shows-it); how the game words them:
 [alta-world-extension-0.1](alta-world-extension-0.1.md)):
 
 ```

@@ -1,4 +1,4 @@
-Morning practice note for {{owner_display}}, in {{language}}, five lines at most.
+Morning practice note for {{owner}}, in {{language}}, five lines at most.
 
 1. Read `profile/PROFILE.md` and the season in {{timezone}}.
 2. Suggest one short practice for today (a qigong form, a breathing, an acupressure point, a food or routine tip),

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { installPlan } from "../core/charts/plan";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const home = mkdtempSync(join(tmpdir(), "alta-flow-secret-"));
 Object.assign(process.env, sandboxEnv(home), { ALTA_FLOWS_HOME: join(home, "flows") });
@@ -78,7 +79,7 @@ describe("a secret a flow needs", () => {
     for (const space of ["a--b", "a-"]) await expect(engine.plan("flow.secret", { ...args, space })).rejects.toThrow(/bad arguments/);
   });
   it("the plan: asked for its space, required when one mission requires it, said to stay at the removal", () => {
-    const chart = JSON.parse(readFileSync("modules/sales/chart.json", "utf8")), own = chart.signins[Object.keys(chart.signins)[0]];
+    const chart = chartAt("modules/sales/chart.json"), own = chart.signins[Object.keys(chart.signins)[0]];
     const signins = { first: { ...own, optional: true }, second: { ...own, optional: undefined } };
     const plan = installPlan({ ...chart, signins }, { space: "shop" });
     const asked = plan.install.steps.filter((s: any) => s.run?.do === "flow.secret") as any[];

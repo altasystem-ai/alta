@@ -233,7 +233,7 @@ interface Material {
 A schedule: every day at an hour, or an hour on some days, in the owner's time zone.
 
 ```ts
-const scheduleOf = (t: DraftTask): { daily: string } | { cron: string; tz: "owner" } => …
+const scheduleOf = (t: DraftTask): { daily: string } | { cron: string } => …
 ```
 
 ### `chartFiles` <Badge type="info" text="function" />

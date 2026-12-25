@@ -1,4 +1,4 @@
-// Repair disk.clean (docs/standards/alta-chart-0.1.md §13, RFC 0074): the disk is almost full, so the engine's nightly
+// Repair disk.clean (docs/standards/alta-chart-extensions-0.2.md §13, RFC 0074): the disk is almost full, so the engine's nightly
 // cleanup runs now. It removes only what programs make again (old temporary files, package caches, build products, logs
 // older than 30 days), and the engine's own veto (`guardian-act veto-delete`) looks at each path first. What it is not
 // sure of becomes a proposal for the owner, as at night.

@@ -1,4 +1,4 @@
-// Executors agent.create and agent.archive (docs/standards/alta-chart-0.1.md §9, §19): the agents of an installed Agent
+// Executors agent.create and agent.archive (docs/standards/alta-chart-extensions-0.2.md §9, §19): the agents of an installed Agent
 // Chart, through the bound runtime's verbs `agent.render` and `agent.remove` (alta-runtime §4). The step's arguments
 // { chart, agent } become the full RenderInput here (server/runtimes/render-input.mjs: files, model, tools,
 // automations…); one the server cannot resolve goes as { chart, agent, error } so the card says why. agent.archive's

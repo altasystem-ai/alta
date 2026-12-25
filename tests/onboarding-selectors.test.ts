@@ -2,7 +2,6 @@
 // and `ready` name what a `from` quest renders of a chart, expanded against its generated steps (core `beatShown`), and
 // the rules of `alta lint` on them (`beat.only`, `beat.step-choice`, `beat.step-input`). Pure: the charts and quests
 // of this repository, no disk written, no machine read.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { beatDone, beatShown, beatShows, checkOnboarding, selectorOf, selectorSteps } from "../core/onboarding/onboarding";
@@ -11,9 +10,10 @@ import { expandFrom } from "../core/quests/from";
 import { allQuests, checkGame, checkKey, upgradeGame, type Game } from "../core/quests/standard";
 import { REF_HOSTS } from "../core/platform/platform";
 import { journey, type GameAnswer } from "../packages/ui-core/src/index";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const L = (en: string) => ({ en, fr: en });
 
 // alta-os (with its main agent, `main.name: "$name"`) and values of RFC 0003 §8, plus a choice value `tone`.

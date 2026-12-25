@@ -129,13 +129,18 @@ def _val():
 
 
 def fake_chart():
-    """A fake tool's chart (alta.chart/0.1, kind module): placeholders, two values, every kind of hook point."""
+    """A fake tool's chart (alta.chart/0.2): placeholders, two values, every kind of hook point."""
     return {
-        "schema": "alta.chart/0.1", "id": "fake", "version": "0.1.0", "kind": "module",
-        "summary": {"en": "Fake tool for alta-hook selftest"},
-        "support": {"platforms": [{"os": "macos"}, {"os": "linux"}]},
-        "values": {"folder": {"type": "string", "default": "/Alta", "pattern": "^/[^\\n]{0,80}$"},
-                   "zone": {"type": "string", "default": "", "from": "owner.timezone"}},
+        "schema": "alta.chart/0.2", "name": "fake", "version": "0.1.0", "description": "Fake tool for alta-hook selftest",
+        "questions": {"folder": {"ask": "Which folder?", "type": "text", "default": "/Alta"},
+                      "zone": {"ask": "Which time zone?", "type": "text", "default": ""}},
+        "extensions": {"ai.altasystem.engine": fake_engine()},
+    }
+
+
+def fake_engine():
+    return {
+        "values": {"folder": {"pattern": "^/[^\\n]{0,80}$"}, "zone": {"from": "owner.timezone"}},
         "needs": {"speech": {"optional": True, "prefer": ["qwen3-tts", "openai-speech"]}},
         "package": {"type": "alta-module", "scripts": {}, "module": {"placeholders": {
             "date": {"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "default": "today"},
@@ -396,7 +401,7 @@ def selftest():
     mod_path = os.path.join(tools, "fake", "chart.json")
     bad = fake_chart()
     for p in ("title", "title-bad", "title-missing"):
-        bad["hooks"][p]["pattern"] = "^([^/\\n]{1,80}$"
+        bad["extensions"]["ai.altasystem.engine"]["hooks"][p]["pattern"] = "^([^/\\n]{1,80}$"
     wjson(mod_path, bad)
     case("bad value regex in the chart: value default, exit 0, 1 log line", ["title", "morning", "2026-11-25"],
          "fakeowner morning 2026-11-25\n", 1, contains=False)
@@ -408,13 +413,13 @@ def selftest():
     ok("bad value regex in the chart: check FAILs without a traceback", rc == 1 and "bad regex" in out
        and "Traceback" not in err, out + err[-300:])
     bad = fake_chart()
-    bad["package"]["module"]["placeholders"]["date"]["pattern"] = "^([0-9]"
+    bad["extensions"]["ai.altasystem.engine"]["package"]["module"]["placeholders"]["date"]["pattern"] = "^([0-9]"
     wjson(mod_path, bad)
     case("bad placeholder regex in the chart: record FAIL marker, exit 0, 1 log line", ["rec", "2026-11-25", "day=7"],
          "FAIL fake.rec error:", 1)
     case("bad placeholder regex in the chart: section left out, exit 0, 1 log line", ["good", "2026-11-25"], "", 1,
          contains=False)
-    open(mod_path, "w").write('{"schema": "alta.chart/0.1", "hooks": {')
+    open(mod_path, "w").write('{"schema": "alta.chart/0.2", "extensions": {')
     case("chart.json does not parse: nothing printed, exit 0, 1 log line", ["rec", "2026-11-25"], "", 1,
          contains=False)
     wjson(mod_path, fake_chart())
@@ -441,19 +446,15 @@ def selftest():
 def fake_team():
     """A team chart core-agents holding one agent, fakeagent, with its hook points in its engine block."""
     return {
-        "schema": "alta.chart/0.1", "id": "core-agents", "version": "0.1.0", "kind": "team",
-        "support": {"platforms": [{"os": "macos"}]},
-        "agents": [{
-            "id": "fakeagent", "name": {"en": "Fake (core)"},
-            "permissions": {"tools": {"allow": ["fs.read"], "deny": ["fs.write", "runtime.admin"]}},
-            "engine": {"hooks": {
+        "schema": "alta.chart/0.2", "name": "core-agents", "version": "0.1.0", "platforms": ["macos"],
+        "agents": {"fakeagent": {"displayName": "Fake (core)", "instructions": "fakeagent/AGENTS.md", "deny": ["runtime.admin"]}},
+        "extensions": {"ai.altasystem.engine": {"kind": "team", "agents": {"fakeagent": {"engine": {"hooks": {
                 "charter-addendum": {"when": "render", "kind": "addendum", "target": "AGENTS.md", "maxLines": 4, "contract": 1},
                 "extra-tools": {"when": "render", "kind": "extend", "field": "tools.allow", "contract": 1},
                 "extra-exec": {"when": "render", "kind": "extend", "field": "tools.exec.allow", "contract": 1},
                 "extra-automations": {"when": "render", "kind": "extend", "field": "automations", "contract": 1},
                 "pre-merge-checks": {"when": "run", "kind": "record", "args": ["{branch}"], "timeoutS": 5, "contract": 1},
-            }},
-        }],
+        }}}}}},
     }
 
 

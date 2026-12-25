@@ -11,6 +11,7 @@ import { bind, needsOf, providerConnection, PROVIDERS } from "@alta/core/charts/
 import { expandChart, withMainPart } from "@alta/core/charts/bindings";
 import { withDefaults } from "@alta/core/charts/values";
 import { chartToQuests } from "@alta/core/quests/from-chart";
+import { chartAt } from "../../tests/helpers/charts";
 import { hasStep, proofStep } from "@alta/core/system/todo";
 import { todoConnection, providerConnectionId } from "@alta/core/system/connections";
 import { leftToInstall, missingRequires, resumeGuide, stepGuide } from "../src/journey/session";
@@ -20,7 +21,7 @@ import { pageOf, chartOf as chartOfHash, stepOf, setupSpaceOf, systemRouteOf } f
 
 const ROOT = join(import.meta.dirname, "../..");
 const folders = ["engine", "agents", ...readdirSync(join(ROOT, "modules")).map(d => `modules/${d}`)].filter(d => existsSync(join(ROOT, d, "chart.json")));
-const charts = folders.map(d => JSON.parse(readFileSync(join(ROOT, d, "chart.json"), "utf8"))).filter(c => c.kind !== "bundle");
+const charts = folders.map(d => chartAt(join(ROOT, d, "chart.json"))).filter(c => c.kind !== "bundle");
 const rows = PROVIDERS.map(p => ({ id: providerConnectionId(p.id), kind: providerConnection(p.id) ?? "account" }));
 /**
  * The machine's two states a chart is installed on: nothing connected yet, and installed (its release keeps the

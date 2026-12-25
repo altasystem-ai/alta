@@ -47,8 +47,8 @@
      "kind": "skill",
      "id": "m-test01/default/morning-brief/skill/summarize",
      "title": {
-      "en": "Summarize notes",
-      "fr": "Summarize notes"
+      "en": "summarize",
+      "fr": "summarize"
      },
      "sync": "out-of-sync",
      "health": "missing",

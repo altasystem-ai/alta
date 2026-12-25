@@ -33,15 +33,15 @@ Alta OS is the engine that runs on the owner's machine. On a Mac it is one deskt
 
 ## What you write
 
-A chart has a kind, from a closed list of nine. `alta chart new` creates five of them: `agent`, `team`, `module`, `skill` and `content`. Its `chart.json` says what the owner chooses (values), what it needs (a mind, a channel, a browser), which accounts it connects (sign-ins), the changes it makes in order (parts, each with its undo), how each one is proven (proofs) and what may be fixed without asking again (repairs). See [Anatomy of a chart](/charts/concepts/anatomy).
+A chart has a kind, from a closed list of nine. `alta chart new` creates five of them: `agent`, `team`, `module`, `skill` and `content`. Its `chart.json` says who its agents are, what it asks the owner (questions), what it needs (a model, a channel), what it does on its own (automations) and what to watch (checks). The engine works out the rest: the steps of the install, how each is undone and proven, and what may be fixed without asking again. See [Anatomy of a chart](/charts/concepts/anatomy).
 
 ## The author's loop
 
 1. `alta chart new` writes a chart that already passes.
 2. You edit it in any editor; the JSON Schemas that `alta schemas` writes give your editor completion.
 3. `alta lint` applies the same rules as the engine, and links each problem to its fix.
-4. `alta template` prints what an install would do: the runtime, the values, the sign-ins, each part with its undo, the proofs and the repairs. It needs no server and writes nothing.
-5. `alta package` writes a deterministic archive and prints its tree digest; `alta publish` checks that the folder is committed and pushed, and prints the `source` block that pins the chart to that commit.
+4. `alta template` prints what an install would do: the runtime, the questions, the sign-ins, each part with its undo, the proofs and the repairs. It needs no server and writes nothing.
+5. `alta package` writes a deterministic archive and prints its tree digest; `alta publish` checks that the folder is committed and pushed, and prints the pointer that pins the chart to that commit.
 
 Your coding agent can do the same loop through the author MCP: it scaffolds, writes and lints inside one folder, and nothing else.
 

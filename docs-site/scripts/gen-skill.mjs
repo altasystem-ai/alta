@@ -11,31 +11,24 @@ import { alta } from "./gen-chart-quickstart.mjs";
 
 const CHART = "note-writer", SKILL = "meeting-notes";
 
-/** What the guide has the reader write in chart.json: the skill, then the agent that gets it. */
-export const SKILLS = [{ slug: SKILL, path: `skills/${SKILL}`, title: { en: "Meeting notes", fr: "Comptes rendus de réunion" } }];
+/** What the guide has the reader write: the plugin that holds the skill. */
+export const PLUGIN = { $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", name: SKILL, version: "1.0.0" };
 
 export function generate() {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "alta-skill-")));
   const home = mkdtempSync(join(tmpdir(), "alta-skill-home-"));
   try {
     const created = alta(["chart", "new", CHART, "--kind", "agent"], dir);
-    cpSync(join(ROOT, "examples/recipes/skill", SKILL), join(dir, CHART, "skills", SKILL), { recursive: true });
-    const file = join(dir, CHART, "chart.json");
-    const write = c => writeFileSync(file, JSON.stringify(c, null, 2) + "\n");
-    const chart = JSON.parse(readFileSync(file, "utf8"));
-    chart.skills = SKILLS;
-    write(chart);
-    const unlisted = alta(["lint", CHART], dir);
-    chart.agents[0].skills = [SKILL];
-    write(chart);
+    const plugin = join(dir, CHART, "plugins", SKILL);
+    cpSync(join(ROOT, "examples/recipes/skill", SKILL), join(plugin, "skills", SKILL), { recursive: true });
+    writeFileSync(join(plugin, "plugin.json"), JSON.stringify(PLUGIN, null, 2) + "\n");
     const linted = alta(["lint", CHART], dir);
     const template = alta(["template", CHART], dir, { ALTA_USER_HOME: home });
-    if (created.code || linted.code || template.code || unlisted.code !== 1 || !unlisted.out.includes("[chart.skill-unlisted]"))
-      throw new Error(`the skill guide does not run as written:\n${[created, unlisted, linted, template].map(r => r.out).join("\n")}`);
+    if (created.code || linted.code || template.code)
+      throw new Error(`the skill guide does not run as written:\n${[created, linted, template].map(r => r.out).join("\n")}`);
     return {
       ".generated/skill/new.txt": created.out,
-      ".generated/skill/chart.json": JSON.stringify(chart, null, 2) + "\n",
-      ".generated/skill/lint-unlisted.txt": unlisted.out,
+      ".generated/skill/plugin.json": JSON.stringify(PLUGIN, null, 2) + "\n",
       ".generated/skill/lint.txt": linted.out,
       ".generated/skill/template.txt": template.out,
     };

@@ -1,6 +1,5 @@
 // The Charts view (packages/ui-core/src/flows/charts.ts): the catalog as the page shows it (RFC 0019), the guide that
 // adds a chart from its served install quest, the page of a chart added. Pure: the demo machine's document and catalog.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartToQuests } from "../core/quests/from-chart";
@@ -9,9 +8,10 @@ import { listingOf } from "../core/charts/listing";
 import { checkKey } from "../core/steps/checks";
 import { addable, cardLine, catalogView, setupUses, useChips, chartDetailOf, chartGuideOf, installQuestOf, sizeWords, valueEditOf, valuesWith, type ListedChart } from "../packages/ui-core/src/index";
 import { DEMO_CATALOG, DEMO_SYSTEM } from "../packages/ui-core/src/testing/system-demo";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
-const chart = (id: string) => JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8")) as Chart;
+const chart = (id: string) => chartAt(join(ROOT, "modules", id, "chart.json")) as Chart;
 const HOST = { os: "macos", arch: "arm64", mode: "local", has: ["audio"], machine: { cpu: 8, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30, gpu: true } } as const;
 /** GET /api/game with the install quests of these charts, as the server renders them. */
 const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: ids.flatMap(id => chartToQuests(chart(id), { host: HOST as never, change: "control", installed: { "alta-os": "0.5.0" } }).quests) }] } });

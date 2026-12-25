@@ -1,4 +1,4 @@
-// What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-0.1 §3b, §9): the rules `chart.project-scope`,
+// What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-extensions-0.2 §3b, §9): the rules `chart.project-scope`,
 // `chart.project-kit` and `chart.project-mark`. Pure; core/charts/chart.ts calls them. A project chart creates no agent:
 // values, needs, sign-ins, `external`, automations an agent of the space runs in the project (RFC 0047), parts whose
 // executors act for the project, proofs and `requires.charts` only.
@@ -11,8 +11,6 @@ import { chartRequires } from "../spaces/spaces";
 export const PROJECT_EXECUTORS = ["project.kit", "automation.enable"] as const;
 /** Those only a project chart names. */
 export const PROJECT_ONLY_EXECUTORS = ["project.kit"] as const;
-/** The render marks of a project instance (alta-chart §9): its id, its title, its real path (given to executors only). */
-export const PROJECT_RENDER_NAMES = ["project", "project_title", "project_path"] as const;
 /** What a project chart never declares. */
 export const PROJECT_FORBIDDEN = ["agents", "mcp", "flows", "services", "hooks"] as const;
 /** The most minds a part `project.kit` names. */

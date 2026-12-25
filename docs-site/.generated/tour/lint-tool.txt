@@ -1,12 +1,9 @@
 FAIL support-desk (chart)
-     runs on: openclaw (without agents[0].permissions.tools.allow[1]), hermes (without agents[0].permissions.tools.allow[1], agents[0].permissions.tools.allow[3], agents[1].permissions.tools.allow[0], agents[1].permissions.tools.allow[1])
-     error: agents[0].permissions.tools.allow[1]: permissions.tools names a tool that is not an Alta tool (a runtime's own name, such as read or exec), or names a knowledge tool or thread.open or thread.read by its MCP name (mcp.alta.knowledge_read, mcp.alta.thread_open). [chart.tool]
-       detail: agents[0].permissions.tools.allow[1]: linear__get_issue is not an Alta tool: write mcp.linear.get_issue (chart.tool)
-       fix: Write the Alta tool: fs.read, fs.write, shell.run, web.browse, channel.send, agent.send, knowledge.read, thread.open, mcp.<server>.<tool>… (alta-runtime §6); never mcp.alta.knowledge_read or mcp.alta.thread_open, which are the Alta tools knowledge.read and thread.open. The message names the one to write.
-       docs: https://docs.altasystem.ai/reference/errors#chart-tool
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+     runs on: openclaw, hermes
+     error: agents.triage.tools: A field of an Agent Chart is missing, unknown, or does not hold what it should. [chart.core]
+       detail: linear__get_issue is not a tool: fs.read, fs.write, fs.edit, shell.run, web.search, web.fetch, web.browse, channel.send, agent.send, or mcp.<server>.<tool>
+       fix: Write what the message says at the place it names; the core page lists every field.
+       docs: https://docs.altasystem.ai/reference/errors#chart-core
 ok   support-desk/flows/answer-ticket/flow.json (flow)
 ok   support-desk/flows/weekly-digest/flow.json (flow)
-3 checked, 1 error, 1 warning, 2 skipped (no schema)
+3 checked, 1 error, 0 warnings, 2 skipped (no schema)

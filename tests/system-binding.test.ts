@@ -11,6 +11,7 @@ import { bindingChoices, defaultRows, defaultsProblems, machineDefault, refusedO
 import { checkSystem } from "../core/system/document";
 import { REF_HOSTS } from "../core/platform/platform";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
+import { chartAt, writtenAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -100,8 +101,9 @@ describe("defaultRows (pure): who follows the machine's default and who keeps th
 /** A folder of two charts: the example connector, and a chart that requires it. */
 function connectorCharts(): string {
   const dir = mkdtempSync(join(tmpdir(), "connector-charts-"));
-  const c = JSON.parse(readFileSync(join(ROOT, "examples/chart-module/connector/chart.json"), "utf8"));
-  for (const [id, chart] of [["connector", c], ["reader", { ...c, id: "reader", connects: undefined, requires: { charts: [...c.requires.charts, { id: "connector", version: ">=0.1.0" }] }, title: { en: "Reader", fr: "Lecteur" } }]] as const) {
+  const c = writtenAt(join(ROOT, "examples/chart-module/connector")), { "ai.altasystem.engine": engine, "ai.altasystem.store": store } = c.extensions;
+  const requires = { charts: [...engine.requires.charts, { id: "connector", version: ">=0.1.0" }] };
+  for (const [id, chart] of [["connector", c], ["reader", { ...c, name: "reader", displayName: { en: "Reader", fr: "Lecteur" }, extensions: { "ai.altasystem.engine": { ...engine, requires }, "ai.altasystem.store": { why: store.why } } }]] as const) {
     mkdirSync(join(dir, id), { recursive: true });
     writeFileSync(join(dir, id, "chart.json"), JSON.stringify(chart));
     cpSync(join(ROOT, "examples/chart-module/connector/plugins"), join(dir, id, "plugins"), { recursive: true });
@@ -176,8 +178,9 @@ describe("POST /api/system/binding/plan and /api/system/binding: the default cha
     expect(rel("alta-os", "machine")).toMatchObject({ revision: 2, reason: "change", bindings: { mind: "local" } });
     expect(rel("morning-brief", "machine")).toMatchObject({ revision: 1, bindings: { mind: "local" } });
     // The document says it: the default, and who follows it.
+    // The document may be written between the two changes: read until both are in it.
     let d: any;
-    for (let i = 0; i < 40; i++) { d = (await get(srv!, "/api/system")).body; if (d?.defaults?.find((x: any) => x.kind === "mind")?.provider === "local") break; await new Promise(res => setTimeout(res, 250)); }
+    for (let i = 0; i < 40; i++) { d = (await get(srv!, "/api/system")).body; const m = d?.defaults?.find((x: any) => x.kind === "mind"); if (m?.provider === "local" && !m.own.length) break; await new Promise(res => setTimeout(res, 250)); }
     expect(checkSystem(d)).toEqual([]);
     expect(d.defaults.find((x: any) => x.kind === "mind")).toMatchObject({ provider: "local", own: [] });
     expect(d.defaults.find((x: any) => x.kind === "mind").follow.map((f: any) => f.instance).sort()).toEqual(["machine/alta-os", "machine/morning-brief"]);

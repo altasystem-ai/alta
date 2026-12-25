@@ -5,7 +5,7 @@
 // GET /api/system given one more release, `project` set): the instance and its state, the team's sections, the request
 // to change the model that is not a field. In English and in French. The demo server changes nothing.
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, versionOf } from "./fixtures";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -99,7 +99,7 @@ test.describe("the projects of the example space", () => {
     await expect(page.locator('.space-projects-list > li[data-project="site"] [data-part="instances"]')).toContainText("alta-architecture");
     await open(page, "spaces/bakery/projects/site/context");
     const row = page.locator('[data-part="charts"] li[data-chart="alta-architecture"]');
-    await expect(row).toContainText("version 0.1.0");
+    await expect(row).toContainText(`version ${versionOf("alta-architecture")}`);
     await expect(row).toContainText("Works");
     await expect(page.locator('[data-part="team-agents"]')).toHaveText("Not read yet");
     await expect(page.locator('[data-part="team-reports"]')).toHaveText("Not read yet");

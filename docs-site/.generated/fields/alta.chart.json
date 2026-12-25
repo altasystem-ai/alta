@@ -1,7 +1,7 @@
 {
  "schema": "alta.chart",
- "title": "alta.chart/0.1: an Agent Chart (chart.json of a chart folder)",
- "description": "",
+ "title": "alta.chart/0.2: an Agent Chart (chart.json of a chart folder)",
+ "description": "chart.json of the core format.",
  "objects": [
   {
    "object": "resources",
@@ -359,7 +359,7 @@
      "depth": 0,
      "type": "enum[]",
      "required": false,
-     "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons; a browser downloads, uploads, headful.",
+     "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons; a browser downloads, uploads, headful; a database vector.",
      "values": [
       "tools",
       "vision",
@@ -372,7 +372,8 @@
       "buttons",
       "downloads",
       "uploads",
-      "headful"
+      "headful",
+      "vector"
      ]
     },
     {
@@ -492,57 +493,6 @@
      "required": false,
      "description": "A browser only: the sites where the agent must be signed in, host names such as mail.google.com (1 to 8, no wildcard). Each one is a sign-in step and an online service.",
      "bounds": "1 to 8 items"
-    }
-   ]
-  },
-  {
-   "object": "chartSource",
-   "anchor": "chartsource",
-   "description": "Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree.",
-   "fields": [
-    {
-     "name": "$comment",
-     "anchor": "chartsource-comment",
-     "depth": 0,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "git",
-     "anchor": "chartsource-git",
-     "depth": 0,
-     "type": "string",
-     "required": true,
-     "description": "The repository, an `https://` address without credentials.",
-     "bounds": "matches `^https://[a-zA-Z0-9.-]+(:\\d+)?/\\S+$`"
-    },
-    {
-     "name": "ref",
-     "anchor": "chartsource-ref",
-     "depth": 0,
-     "type": "string",
-     "required": false,
-     "description": "The branch or tag it was read from.",
-     "bounds": "matches `^[A-Za-z0-9._/-]{1,100}$`"
-    },
-    {
-     "name": "commit",
-     "anchor": "chartsource-commit",
-     "depth": 0,
-     "type": "string",
-     "required": true,
-     "description": "The full commit (40 hexadecimal characters).",
-     "bounds": "matches `^[0-9a-f]{40}$`"
-    },
-    {
-     "name": "sha256",
-     "anchor": "chartsource-sha256",
-     "depth": 0,
-     "type": "string",
-     "required": true,
-     "description": "The digest of the chart tree, printed by `alta package` (64 hexadecimal characters).",
-     "bounds": "matches `^[0-9a-f]{64}$`"
     }
    ]
   },
@@ -1083,14 +1033,6 @@
      "description": "Channels it may write to: \"need:<id>\" (a channel need), or pinned (telegram, whatsapp, slack, discord)."
     },
     {
-     "name": "wake",
-     "anchor": "agent-wake",
-     "depth": 0,
-     "type": "string[]",
-     "required": false,
-     "description": "Keys of the chart's automations that wake it."
-    },
-    {
      "name": "plugins",
      "anchor": "agent-plugins",
      "depth": 0,
@@ -1130,6 +1072,14 @@
      "ref": "when",
      "required": false,
      "description": "Only when a value is one of a list."
+    },
+    {
+     "name": "engine",
+     "anchor": "agent-engine",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "What Alta's own scripts read of it (Alta's charts only): its wiring, its hooks."
     },
     {
      "name": "threads",
@@ -1676,6 +1626,23 @@
      "type": "integer",
      "required": false,
      "description": "A command's time limit, in seconds."
+    },
+    {
+     "name": "heading",
+     "anchor": "hook-heading",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The heading its text is put under."
+    },
+    {
+     "name": "when",
+     "anchor": "hook-when",
+     "depth": 0,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Asked for only when it holds."
     }
    ]
   },
@@ -1801,9 +1768,9 @@
      "name": "args",
      "anchor": "part-args",
      "depth": 0,
-     "type": "map of string | number | boolean",
+     "type": "map of string | number | boolean | string[]",
      "required": false,
-     "description": "Its arguments: literals, or \"$<value>\"."
+     "description": "Its arguments: literals (or a list of texts), or \"$<value>\"."
     },
     {
      "name": "requires",
@@ -2051,34 +2018,471 @@
    ]
   },
   {
-   "object": "chart",
-   "anchor": "chart",
-   "description": "",
+   "object": "core-agent",
+   "anchor": "core-agent",
+   "description": "An agent of the chart: who it is, and what it may do.",
    "fields": [
     {
-     "name": "$comment",
-     "anchor": "chart-comment",
+     "name": "instructions",
+     "anchor": "core-agent-instructions",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "What the agent is told about itself and its work: a Markdown file of the chart, or several, given one after the other."
+    },
+    {
+     "name": "displayName",
+     "anchor": "core-agent-displayname",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Its name for people. Absent: the chart's."
+    },
+    {
+     "name": "description",
+     "anchor": "core-agent-description",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "What it does, in a sentence. Absent: the chart's."
+    },
+    {
+     "name": "plugins",
+     "anchor": "core-agent-plugins",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The plugins it has, by folder. Absent: every plugin of the chart; `[]`: none."
+    },
+    {
+     "name": "tools",
+     "anchor": "core-agent-tools",
+     "depth": 0,
+     "type": "enum | object[]",
+     "required": false,
+     "description": "What it may do, beyond reading its files, using its plugins and writing on its channel."
+    },
+    {
+     "name": "deny",
+     "anchor": "core-agent-deny",
+     "depth": 0,
+     "type": "enum | object[]",
+     "required": false,
+     "description": "What is taken back, `fs.read` or a tool of a server for instance. It wins over `tools`."
+    },
+    {
+     "name": "model",
+     "anchor": "core-agent-model",
      "depth": 0,
      "type": "string",
      "required": false,
-     "description": "A note for people; ignored and never shown."
+     "description": "The need it thinks with, by id. Absent: `model`.",
+     "bounds": "at most 32 characters, matches `^[a-z](-?[a-z0-9])*$`"
+    },
+    {
+     "name": "channel",
+     "anchor": "core-agent-channel",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The need it writes on, by id, or `false` for none. Absent: `channel`, when the chart has that need."
+    }
+   ]
+  },
+  {
+   "object": "core-plugin",
+   "anchor": "core-plugin",
+   "description": "What the chart adds about one of its plugins.",
+   "fields": [
+    {
+     "name": "from",
+     "anchor": "core-plugin-from",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Where a plugin made by someone else was copied from."
+    },
+    {
+     "name": "from.git",
+     "anchor": "core-plugin-from-git",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The repository, an `https://` address.",
+     "bounds": "matches `^https://`"
+    },
+    {
+     "name": "from.commit",
+     "anchor": "core-plugin-from-commit",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The commit, its 40 characters.",
+     "bounds": "matches `^[0-9a-f]{40}$`"
+    },
+    {
+     "name": "from.path",
+     "anchor": "core-plugin-from-path",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Its folder in the repository. Absent: the root.",
+     "bounds": "matches `^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$`"
+    },
+    {
+     "name": "from.sha256",
+     "anchor": "core-plugin-from-sha256",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The digest of its files, as they were taken.",
+     "bounds": "matches `^[0-9a-f]{64}$`"
+    },
+    {
+     "name": "versions",
+     "anchor": "core-plugin-versions",
+     "depth": 0,
+     "type": "map of string",
+     "required": false,
+     "description": "The exact version of each package the plugin leaves open, by `npm:<package>` or `pypi:<package>`."
+    },
+    {
+     "name": "asks",
+     "anchor": "core-plugin-asks",
+     "depth": 0,
+     "type": "map of object",
+     "required": false,
+     "description": "The variables its servers need, by name, and the words to ask for them."
+    },
+    {
+     "name": "asks.<id>.label",
+     "anchor": "core-plugin-asks-label",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "What is asked, in a few words."
+    },
+    {
+     "name": "asks.<id>.hint",
+     "anchor": "core-plugin-asks-hint",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "A sentence of help: where to find it."
+    },
+    {
+     "name": "asks.<id>.secret",
+     "anchor": "core-plugin-asks-secret",
+     "depth": 1,
+     "type": "boolean",
+     "required": false,
+     "description": "True for a password or a key: kept in the machine's secret store, given to that server only."
+    },
+    {
+     "name": "asks.<id>.optional",
+     "anchor": "core-plugin-asks-optional",
+     "depth": 1,
+     "type": "boolean",
+     "required": false,
+     "description": "True when it may be left empty."
+    },
+    {
+     "name": "when",
+     "anchor": "core-plugin-when",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Given only for this answer."
+    }
+   ]
+  },
+  {
+   "object": "core-need",
+   "anchor": "core-need",
+   "description": "Something the person has set up once, and every chart uses.",
+   "fields": [
+    {
+     "name": "why",
+     "anchor": "core-need-why",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Why the chart needs it, in the person's words."
+    },
+    {
+     "name": "features",
+     "anchor": "core-need-features",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it must be able to do. A model: `tools`, `vision`, `long-context`, `json`. A channel: `push`, `reply`, `files`, `voice`, `buttons`.",
+     "values": [
+      "tools",
+      "vision",
+      "long-context",
+      "json",
+      "push",
+      "reply",
+      "files",
+      "voice",
+      "buttons"
+     ]
+    },
+    {
+     "name": "strength",
+     "anchor": "core-need-strength",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "A model only: how strong it should be. Absent: `strong`.",
+     "values": [
+      "light",
+      "mid",
+      "strong",
+      "strongest"
+     ]
+    },
+    {
+     "name": "optional",
+     "anchor": "core-need-optional",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "True when the chart works without it."
+    }
+   ]
+  },
+  {
+   "object": "core-question",
+   "anchor": "core-question",
+   "description": "Something the person chooses when the chart is installed, and can change later.",
+   "fields": [
+    {
+     "name": "ask",
+     "anchor": "core-question-ask",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The question."
+    },
+    {
+     "name": "type",
+     "anchor": "core-question-type",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "What kind of answer: `text`, `number`, `boolean`, `time` (`HH:MM`) or `choice`.",
+     "values": [
+      "text",
+      "number",
+      "boolean",
+      "time",
+      "choice"
+     ]
+    },
+    {
+     "name": "hint",
+     "anchor": "core-question-hint",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "A sentence of help, shown under the question."
+    },
+    {
+     "name": "choices",
+     "anchor": "core-question-choices",
+     "depth": 0,
+     "type": "map of object",
+     "required": false,
+     "description": "For `choice`: the answers, by id, each a text or a `label` with its `hint`. Two or more, counting those that come `soon`."
+    },
+    {
+     "name": "choices.<id>.label",
+     "anchor": "core-question-choices-label",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "The choice, as the person reads it."
+    },
+    {
+     "name": "choices.<id>.hint",
+     "anchor": "core-question-choices-hint",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "A sentence of help, shown under that choice."
+    },
+    {
+     "name": "default",
+     "anchor": "core-question-default",
+     "depth": 0,
+     "type": "string | number | boolean",
+     "required": false,
+     "description": "The answer proposed: a value of the type, or the id of a choice."
+    },
+    {
+     "name": "optional",
+     "anchor": "core-question-optional",
+     "depth": 0,
+     "type": "boolean",
+     "required": false,
+     "description": "True when it may be left empty."
+    },
+    {
+     "name": "when",
+     "anchor": "core-question-when",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Asked only for this answer to another question, always asked itself."
+    }
+   ]
+  },
+  {
+   "object": "core-automation",
+   "anchor": "core-automation",
+   "description": "Work done on a schedule. Each run is a new conversation.",
+   "fields": [
+    {
+     "name": "schedule",
+     "anchor": "core-automation-schedule",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "When: `{ \"daily\": \"09:00\" }`, `{ \"every\": \"6h\" }` or `{ \"cron\": \"0 8 * * 1-5\" }`, in the person's time zone."
+    },
+    {
+     "name": "prompt",
+     "anchor": "core-automation-prompt",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "What the agent is asked: a text, or `{ \"file\": \"<path>\" }`."
+    },
+    {
+     "name": "agent",
+     "anchor": "core-automation-agent",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Who does it: the id of an agent, or `main`. Needed with several agents.",
+     "bounds": "at most 32 characters, matches `^[a-z](-?[a-z0-9])*$`"
+    },
+    {
+     "name": "title",
+     "anchor": "core-automation-title",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Its name for people. Absent: its id."
+    },
+    {
+     "name": "when",
+     "anchor": "core-automation-when",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "It exists only for this answer."
+    }
+   ]
+  },
+  {
+   "object": "core-check",
+   "anchor": "core-check",
+   "description": "A check the host reads on its own, with no call to a model: an automation, a file or a service.",
+   "fields": [
+    {
+     "name": "title",
+     "anchor": "core-check-title",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "What is checked, as the person reads it."
+    },
+    {
+     "name": "automation",
+     "anchor": "core-check-automation",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The automation that must have run, by id.",
+     "bounds": "at most 32 characters, matches `^[a-z](-?[a-z0-9])*$`"
+    },
+    {
+     "name": "late",
+     "anchor": "core-check-late",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "How late it may be: `2h`.",
+     "bounds": "matches `^[1-9][0-9]{0,3}[mhd]$`"
+    },
+    {
+     "name": "file",
+     "anchor": "core-check-file",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A file that must be there, from the home folder: `~/…`.",
+     "bounds": "matches `^~/`"
+    },
+    {
+     "name": "url",
+     "anchor": "core-check-url",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "An address of this machine that must answer: `http://127.0.0.1:<port>/…`.",
+     "bounds": "matches `^http://127\\.0\\.0\\.1:[0-9]{2,5}(/|$)`"
+    },
+    {
+     "name": "run",
+     "anchor": "core-check-run",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The automation run again when the check fails, by id.",
+     "bounds": "at most 32 characters, matches `^[a-z](-?[a-z0-9])*$`"
+    },
+    {
+     "name": "when",
+     "anchor": "core-check-when",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Checked only for this answer."
+    }
+   ]
+  },
+  {
+   "object": "chart",
+   "anchor": "chart",
+   "description": "chart.json of the core format.",
+   "fields": [
+    {
+     "name": "$schema",
+     "anchor": "chart-schema",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The address of the JSON Schema, for an editor. Ignored."
     },
     {
      "name": "schema",
      "anchor": "chart-schema",
      "depth": 0,
-     "type": "\"alta.chart/0.1\"",
+     "type": "\"alta.chart/0.2\"",
      "required": true,
-     "description": "The standard: `alta.chart/0.1`."
+     "description": "The version of the format: `alta.chart/0.2`."
     },
     {
-     "name": "id",
-     "anchor": "chart-id",
+     "name": "name",
+     "anchor": "chart-name",
      "depth": 0,
      "type": "string",
      "required": true,
-     "description": "The chart id, also the folder's name.",
-     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+     "description": "The name of the chart, for programs, and of its folder: lower-case letters, digits and single dashes, 2 to 41 characters.",
+     "bounds": "at most 41 characters, matches `^[a-z](-?[a-z0-9])*$`"
     },
     {
      "name": "version",
@@ -2086,15 +2490,205 @@
      "depth": 0,
      "type": "string",
      "required": true,
-     "description": "Its version, semver.",
-     "bounds": "matches `^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$`"
+     "description": "Its version, `MAJOR.MINOR.PATCH`.",
+     "bounds": "matches `^[0-9]+\\.[0-9]+\\.[0-9]+$`"
     },
     {
-     "name": "kind",
-     "anchor": "chart-kind",
+     "name": "description",
+     "anchor": "chart-description",
      "depth": 0,
-     "type": "enum",
+     "type": "object",
      "required": true,
+     "description": "What it does, in a sentence."
+    },
+    {
+     "name": "displayName",
+     "anchor": "chart-displayname",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Its name for people. Absent: `name`."
+    },
+    {
+     "name": "author",
+     "anchor": "chart-author",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Who made it."
+    },
+    {
+     "name": "author.name",
+     "anchor": "chart-author-name",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The author's name."
+    },
+    {
+     "name": "author.email",
+     "anchor": "chart-author-email",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The author's address, which is published with the chart."
+    },
+    {
+     "name": "author.url",
+     "anchor": "chart-author-url",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The author's page."
+    },
+    {
+     "name": "license",
+     "anchor": "chart-license",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Its license, by its SPDX id, e.g. `MIT`."
+    },
+    {
+     "name": "homepage",
+     "anchor": "chart-homepage",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Its web page."
+    },
+    {
+     "name": "repository",
+     "anchor": "chart-repository",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "Where its files are kept."
+    },
+    {
+     "name": "keywords",
+     "anchor": "chart-keywords",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "Words to find it."
+    },
+    {
+     "name": "agent",
+     "anchor": "chart-agent",
+     "depth": 0,
+     "type": "core-agent",
+     "ref": "core-agent",
+     "required": false,
+     "description": "Its agent, when it has one. Its id is the `name` of the chart."
+    },
+    {
+     "name": "agents",
+     "anchor": "chart-agents",
+     "depth": 0,
+     "type": "map of core-agent",
+     "ref": "core-agent",
+     "required": false,
+     "description": "Its agents, by id, when there are several, or when its agent has another name than the chart. Never with `agent`."
+    },
+    {
+     "name": "plugins",
+     "anchor": "chart-plugins",
+     "depth": 0,
+     "type": "map of core-plugin",
+     "ref": "core-plugin",
+     "required": false,
+     "description": "What there is to add about a plugin of `plugins/`, by the name of its folder. A plugin with nothing to add is found by being there."
+    },
+    {
+     "name": "needs",
+     "anchor": "chart-needs",
+     "depth": 0,
+     "type": "map of core-need",
+     "ref": "core-need",
+     "required": false,
+     "description": "What must be there for it to work, by id: `model`, `channel`, or one of the two, a dash and a word (`model-fast`)."
+    },
+    {
+     "name": "questions",
+     "anchor": "chart-questions",
+     "depth": 0,
+     "type": "map of core-question",
+     "ref": "core-question",
+     "required": false,
+     "description": "What to ask the person, by id. The answer is `$<id>` in a schedule and `{{answers.<id>}}` in a text the agent reads."
+    },
+    {
+     "name": "automations",
+     "anchor": "chart-automations",
+     "depth": 0,
+     "type": "map of core-automation",
+     "ref": "core-automation",
+     "required": false,
+     "description": "The work done on a schedule, by id."
+    },
+    {
+     "name": "checks",
+     "anchor": "chart-checks",
+     "depth": 0,
+     "type": "map of core-check",
+     "ref": "core-check",
+     "required": false,
+     "description": "How to tell it works, beyond what the host checks by itself, by id."
+    },
+    {
+     "name": "platforms",
+     "anchor": "chart-platforms",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The only systems it works on. Absent: all of them.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "requires",
+     "anchor": "chart-requires",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "The extensions it cannot work without: a host that does not know one refuses the chart."
+    },
+    {
+     "name": "extensions",
+     "anchor": "chart-extensions",
+     "depth": 0,
+     "type": "map of object",
+     "required": false,
+     "description": "What the core does not have, by the name of who reads it."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine",
+     "anchor": "chart-extensions-ai-altasystem-engine",
+     "depth": 3,
+     "type": "object",
+     "required": false,
+     "description": "What the engine Alta OS does beyond the core."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-comment",
+     "depth": 4,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.kind",
+     "anchor": "chart-extensions-ai-altasystem-engine-kind",
+     "depth": 4,
+     "type": "enum",
+     "required": false,
      "description": "What it installs: agent, team, module, package, skill, system, runtime, content, bundle.",
      "values": [
       "agent",
@@ -2106,121 +2700,26 @@
       "runtime",
       "content",
       "bundle"
-     ]
+     ],
+     "when": "when `steps` is `none`"
     },
     {
-     "name": "status",
-     "anchor": "chart-status",
-     "depth": 0,
+     "name": "extensions.ai.altasystem.engine.origin",
+     "anchor": "chart-extensions-ai-altasystem-engine-origin",
+     "depth": 4,
      "type": "enum",
      "required": false,
-     "description": "`ready` (default), `draft` (listed, refused at install) or `soon` (announced: listed, never installable; needs an `icon`).",
-     "values": [
-      "ready",
-      "draft",
-      "soon"
-     ]
-    },
-    {
-     "name": "title",
-     "anchor": "chart-title",
-     "depth": 0,
-     "type": "text2",
-     "ref": "text2",
-     "required": true,
-     "description": "Its name, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "summary",
-     "anchor": "chart-summary",
-     "depth": 0,
-     "type": "text2",
-     "ref": "text2",
-     "required": true,
-     "description": "What it does, in a sentence, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "why",
-     "anchor": "chart-why",
-     "depth": 0,
-     "type": "text2",
-     "ref": "text2",
-     "required": false,
-     "description": "Why someone would install it, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "author",
-     "anchor": "chart-author",
-     "depth": 0,
-     "type": "string",
-     "required": true,
-     "description": "Who made it."
-    },
-    {
-     "name": "license",
-     "anchor": "chart-license",
-     "depth": 0,
-     "type": "string",
-     "required": true,
-     "description": "Its license, e.g. `MIT`."
-    },
-    {
-     "name": "price",
-     "anchor": "chart-price",
-     "depth": 0,
-     "type": "enum",
-     "required": true,
-     "description": "`free` or `paid`; the amount lives in the catalog.",
-     "values": [
-      "free",
-      "paid"
-     ]
-    },
-    {
-     "name": "origin",
-     "anchor": "chart-origin",
-     "depth": 0,
-     "type": "enum",
-     "required": true,
      "description": "`alta` (made by Alta) or `community` (from any git repository).",
      "values": [
       "alta",
       "community"
-     ]
+     ],
+     "when": "when `steps` is `none`"
     },
     {
-     "name": "verified",
-     "anchor": "chart-verified",
-     "depth": 0,
-     "type": "boolean",
-     "required": false,
-     "description": "Set by Alta's review only; never on a community chart."
-    },
-    {
-     "name": "privacy",
-     "anchor": "chart-privacy",
-     "depth": 0,
-     "type": "enum",
-     "required": false,
-     "description": "`personal` (default: the owner's own, kept private, never published) or `shareable` (may be published: no secret, token, home path, e-mail or private keyword in it). Agent, team, module, package and skill charts only.",
-     "values": [
-      "personal",
-      "shareable"
-     ]
-    },
-    {
-     "name": "source",
-     "anchor": "chart-source",
-     "depth": 0,
-     "type": "chartSource",
-     "ref": "chartSource",
-     "required": false,
-     "description": "Where a community chart comes from. Required on a community chart."
-    },
-    {
-     "name": "locality",
-     "anchor": "chart-locality",
-     "depth": 0,
+     "name": "extensions.ai.altasystem.engine.locality",
+     "anchor": "chart-extensions-ai-altasystem-engine-locality",
+     "depth": 4,
      "type": "enum",
      "required": false,
      "description": "What it needs of the network at run time: local, local-first, cloud. local: works with the network off; local-first: works offline, some extras go online; cloud: needs the services listed. Absent: not declared. Never on a content chart.",
@@ -2228,90 +2727,195 @@
       "local",
       "local-first",
       "cloud"
-     ]
+     ],
+     "when": "when `steps` is `none`"
     },
     {
-     "name": "external",
-     "anchor": "chart-external",
-     "depth": 0,
+     "name": "extensions.ai.altasystem.engine.support",
+     "anchor": "chart-extensions-ai-altasystem-engine-support",
+     "depth": 4,
+     "type": "support",
+     "ref": "support",
+     "required": false,
+     "description": "Where it runs: systems, hosted, needs.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.resources",
+     "anchor": "chart-extensions-ai-altasystem-engine-resources",
+     "depth": 4,
+     "type": "resources",
+     "ref": "resources",
+     "required": false,
+     "description": "What it needs of the machine, like Kubernetes requests.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.requires",
+     "anchor": "chart-extensions-ai-altasystem-engine-requires",
+     "depth": 4,
      "type": "object",
      "required": false,
-     "description": "The online services it talks to, each with its hosts, phase, account and the data that leaves the machine."
+     "description": "What must be there first.",
+     "when": "when `steps` is `none`"
     },
     {
-     "name": "external.$comment",
-     "anchor": "chart-external-comment",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.engine.requires.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-requires-comment",
+     "depth": 5,
      "type": "string",
      "required": false,
      "description": "A note for people; ignored and never shown."
     },
     {
-     "name": "external.services",
-     "anchor": "chart-external-services",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.engine.requires.alta",
+     "anchor": "chart-extensions-ai-altasystem-engine-requires-alta",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "The Alta OS version range."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.requires.runtime",
+     "anchor": "chart-extensions-ai-altasystem-engine-requires-runtime",
+     "depth": 5,
+     "type": "map of string",
+     "required": false,
+     "description": "The version range of each runtime it works with, when that runtime is bound, by runtime id (`alta runtime list`)."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.requires.charts",
+     "anchor": "chart-extensions-ai-altasystem-engine-requires-charts",
+     "depth": 5,
+     "type": "object[]",
+     "required": false,
+     "description": "Other charts, each with a version range."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.requires.charts.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-requires-charts-comment",
+     "depth": 6,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.requires.charts.id",
+     "anchor": "chart-extensions-ai-altasystem-engine-requires-charts-id",
+     "depth": 6,
+     "type": "string",
+     "required": true,
+     "description": "The chart id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.requires.charts.version",
+     "anchor": "chart-extensions-ai-altasystem-engine-requires-charts-version",
+     "depth": 6,
+     "type": "string",
+     "required": true,
+     "description": "A range: >=, >, <=, <, =, ^, ~."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.requires.charts.optional",
+     "anchor": "chart-extensions-ai-altasystem-engine-requires-charts-optional",
+     "depth": 6,
+     "type": "boolean",
+     "required": false,
+     "description": "True: installed only when the owner wants it."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.requires.charts.when",
+     "anchor": "chart-extensions-ai-altasystem-engine-requires-charts-when",
+     "depth": 6,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Asked for only when it holds."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.external",
+     "anchor": "chart-extensions-ai-altasystem-engine-external",
+     "depth": 4,
+     "type": "object",
+     "required": false,
+     "description": "The online services it talks to, each with its hosts, phase, account and the data that leaves the machine.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.external.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.external.services",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services",
+     "depth": 5,
      "type": "object[]",
      "required": true,
      "description": "The services, 24 at most.",
      "bounds": "at most 24 items"
     },
     {
-     "name": "external.services.$comment",
-     "anchor": "chart-external-services-comment",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-comment",
+     "depth": 6,
      "type": "string",
      "required": false,
      "description": "A note for people; ignored and never shown."
     },
     {
-     "name": "external.services.id",
-     "anchor": "chart-external-services-id",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.id",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-id",
+     "depth": 6,
      "type": "string",
      "required": true,
      "description": "The service id, unique in the chart.",
      "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
     },
     {
-     "name": "external.services.name",
-     "anchor": "chart-external-services-name",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.name",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-name",
+     "depth": 6,
      "type": "string",
      "required": true,
      "description": "Its name, the brand (not translated), 1 to 60 characters.",
      "bounds": "at most 60 characters"
     },
     {
-     "name": "external.services.purpose",
-     "anchor": "chart-external-services-purpose",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.purpose",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-purpose",
+     "depth": 6,
      "type": "text2",
      "ref": "text2",
      "required": true,
      "description": "Why the chart talks to it, one sentence, in English and French: { \"en\": …, \"fr\": … }."
     },
     {
-     "name": "external.services.homepage",
-     "anchor": "chart-external-services-homepage",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.homepage",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-homepage",
+     "depth": 6,
      "type": "string",
      "required": false,
      "description": "Its web page, an `https://` address without credentials.",
      "bounds": "matches `^https://`"
     },
     {
-     "name": "external.services.hosts",
-     "anchor": "chart-external-services-hosts",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.hosts",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-hosts",
+     "depth": 6,
      "type": "string[]",
      "required": true,
      "description": "The host names it reaches, lower case; one leading \"*.\" allowed; no IP, port or path (https is implied). 1 to 16.",
      "bounds": "1 to 16 items"
     },
     {
-     "name": "external.services.phase",
-     "anchor": "chart-external-services-phase",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.phase",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-phase",
+     "depth": 6,
      "type": "enum[]",
      "required": true,
      "description": "When it is reached: install, run (install: a download once; run: while the chart works).",
@@ -2322,17 +2926,17 @@
      "bounds": "at least 1 items"
     },
     {
-     "name": "external.services.required",
-     "anchor": "chart-external-services-required",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.required",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-required",
+     "depth": 6,
      "type": "boolean",
      "required": false,
      "description": "False: an optional extra; the chart works without it. Default true."
     },
     {
-     "name": "external.services.account",
-     "anchor": "chart-external-services-account",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.account",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-account",
+     "depth": 6,
      "type": "enum",
      "required": false,
      "description": "Does the owner need an account there: none, free, paid (default none).",
@@ -2343,18 +2947,18 @@
      ]
     },
     {
-     "name": "external.services.signin",
-     "anchor": "chart-external-services-signin",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.signin",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-signin",
+     "depth": 6,
      "type": "string",
      "required": false,
      "description": "The sign-in of this chart that connects this account.",
      "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
     },
     {
-     "name": "external.services.data",
-     "anchor": "chart-external-services-data",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.data",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-data",
+     "depth": 6,
      "type": "enum[]",
      "required": false,
      "description": "What leaves the machine at run time: none, prompts, files, messages, contacts, calendar, audio, images, location, identifiers, usage, browsing.",
@@ -2374,79 +2978,1778 @@
      ]
     },
     {
-     "name": "external.services.when",
-     "anchor": "chart-external-services-when",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.engine.external.services.when",
+     "anchor": "chart-extensions-ai-altasystem-engine-external-services-when",
+     "depth": 6,
      "type": "when",
      "ref": "when",
      "required": false,
      "description": "Only when a value is one of a list."
     },
     {
-     "name": "publisher",
-     "anchor": "chart-publisher",
-     "depth": 0,
-     "type": "object",
+     "name": "extensions.ai.altasystem.engine.signins",
+     "anchor": "chart-extensions-ai-altasystem-engine-signins",
+     "depth": 4,
+     "type": "map of signin",
+     "ref": "signin",
      "required": false,
-     "description": "Who publishes the chart; never an e-mail."
+     "description": "The accounts and devices the chart connects, by id.",
+     "when": "when `steps` is `none`"
     },
     {
-     "name": "publisher.$comment",
-     "anchor": "chart-publisher-comment",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.engine.groups",
+     "anchor": "chart-extensions-ai-altasystem-engine-groups",
+     "depth": 4,
+     "type": "object[]",
+     "required": false,
+     "description": "Values shown together, 1 to 12 (RFC 0055): one screen when the chart is added (`ask`), one block of the chart's page, changed in one go.",
+     "bounds": "1 to 12 items",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.groups.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-groups-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown.",
+     "when": "when `ask` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.groups.id",
+     "anchor": "chart-extensions-ai-altasystem-engine-groups-id",
+     "depth": 5,
+     "type": "string",
+     "required": true,
+     "description": "The group's id, used by no value.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `ask` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.groups.title",
+     "anchor": "chart-extensions-ai-altasystem-engine-groups-title",
+     "depth": 5,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "The title of the screen and of the block, in English and French: { \"en\": …, \"fr\": … }.",
+     "when": "when `ask` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.groups.lead",
+     "anchor": "chart-extensions-ai-altasystem-engine-groups-lead",
+     "depth": 5,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "A sentence under the title, in English and French: { \"en\": …, \"fr\": … }.",
+     "when": "when `ask` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.groups.values",
+     "anchor": "chart-extensions-ai-altasystem-engine-groups-values",
+     "depth": 5,
+     "type": "string[]",
+     "required": true,
+     "description": "The ids of its values, in the order shown. A value is in one group at most.",
+     "bounds": "at least 1 items",
+     "when": "when `ask` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.groups.ask",
+     "anchor": "chart-extensions-ai-altasystem-engine-groups-ask",
+     "depth": 5,
+     "type": "true",
+     "required": false,
+     "description": "True: asked on one screen when the chart is added, each value with its default proposed.",
+     "when": "when `advanced` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.groups.advanced",
+     "anchor": "chart-extensions-ai-altasystem-engine-groups-advanced",
+     "depth": 5,
+     "type": "true",
+     "required": false,
+     "description": "True: kept apart on the chart's page, closed.",
+     "when": "when `ask` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.personalize",
+     "anchor": "chart-extensions-ai-altasystem-engine-personalize",
+     "depth": 4,
+     "type": "object",
+     "required": false,
+     "description": "What an agent settles with the owner in a conversation once the chart is installed. What they want is checked and kept in one file, the chart's preferences, which its automations follow each time they run.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.personalize.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-personalize-comment",
+     "depth": 5,
      "type": "string",
      "required": false,
      "description": "A note for people; ignored and never shown."
     },
     {
-     "name": "publisher.id",
-     "anchor": "chart-publisher-id",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.engine.personalize.about",
+     "anchor": "chart-extensions-ai-altasystem-engine-personalize-about",
+     "depth": 5,
      "type": "string",
      "required": true,
-     "description": "The publisher id.",
-     "bounds": "matches `^[a-z0-9][a-z0-9-]{1,38}$`"
+     "description": "A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try.",
+     "bounds": "matches `^[^/].*\\.md$`"
     },
     {
-     "name": "publisher.name",
-     "anchor": "chart-publisher-name",
-     "depth": 1,
-     "type": "string",
-     "required": true,
-     "description": "Its name, 1 to 60 characters.",
-     "bounds": "at most 60 characters"
-    },
-    {
-     "name": "publisher.url",
-     "anchor": "chart-publisher-url",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.engine.personalize.agent",
+     "anchor": "chart-extensions-ai-altasystem-engine-personalize-agent",
+     "depth": 5,
      "type": "string",
      "required": false,
-     "description": "Its web page, an `https://` address.",
-     "bounds": "matches `^https://`"
+     "description": "The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent."
     },
     {
-     "name": "homepage",
-     "anchor": "chart-homepage",
-     "depth": 0,
-     "type": "string",
-     "required": false,
-     "description": "Its web page, an `https://` address without credentials.",
-     "bounds": "matches `^https://`"
-    },
-    {
-     "name": "keywords",
-     "anchor": "chart-keywords",
-     "depth": 0,
+     "name": "extensions.ai.altasystem.engine.flows",
+     "anchor": "chart-extensions-ai-altasystem-engine-flows",
+     "depth": 4,
      "type": "string[]",
      "required": false,
-     "description": "Words to find it, 8 at most.",
-     "bounds": "at most 8 items"
+     "description": "The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.",
+     "bounds": "1 to 8 items",
+     "when": "when `steps` is `none`"
     },
     {
-     "name": "categories",
-     "anchor": "chart-categories",
-     "depth": 0,
+     "name": "extensions.ai.altasystem.engine.events",
+     "anchor": "chart-extensions-ai-altasystem-engine-events",
+     "depth": 4,
+     "type": "chartEvent[]",
+     "ref": "chartEvent",
+     "required": false,
+     "description": "The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`).",
+     "bounds": "1 to 32 items",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge",
+     "depth": 4,
+     "type": "object",
+     "required": false,
+     "description": "The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.blocks",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-blocks",
+     "depth": 5,
+     "type": "object[]",
+     "required": false,
+     "description": "The blocks its agents may propose, 1 to 12. Only the owner confirms a block.",
+     "bounds": "1 to 12 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.blocks.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-blocks-comment",
+     "depth": 6,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.blocks.id",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-blocks-id",
+     "depth": 6,
+     "type": "string",
+     "required": true,
+     "description": "The block's id, a lower-case word; two charts meet on a block by its id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.blocks.scope",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-blocks-scope",
+     "depth": 6,
+     "type": "enum",
+     "required": true,
+     "description": "`space`: the space's, read by every chart of the space that lists it; `chart`: this chart's only (`<chart id>/<id>` in the space).",
+     "values": [
+      "space",
+      "chart"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.blocks.title",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-blocks-title",
+     "depth": 6,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "The block's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.blocks.hint",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-blocks-hint",
+     "depth": 6,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "What the block holds, for the agent and for the owner, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.blocks.ask",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-blocks-ask",
+     "depth": 6,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "The question the owner sees for an empty block, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.blocks.max",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-blocks-max",
+     "depth": 6,
+     "type": "integer",
+     "required": false,
+     "description": "The longest text, in characters, 100 to 4000 (default 1500). Two charts that declare one space block agree on it.",
+     "bounds": "100 to 4000"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.reads",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-reads",
+     "depth": 5,
+     "type": "string[]",
+     "required": false,
+     "description": "Space blocks another chart declares, which its agents read, 1 to 24.",
+     "bounds": "1 to 24 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.writes",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-writes",
+     "depth": 5,
+     "type": "object[]",
+     "required": false,
+     "description": "The kinds of documents its agents write, 1 to 12. On the machine a kind is `<chart id>.<kind>`.",
+     "bounds": "1 to 12 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.writes.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-writes-comment",
+     "depth": 6,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.writes.kind",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-writes-kind",
+     "depth": 6,
+     "type": "string",
+     "required": true,
+     "description": "The kind, a lower-case word.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.writes.title",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-writes-title",
+     "depth": 6,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "The kind's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.writes.max",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-writes-max",
+     "depth": 6,
+     "type": "integer",
+     "required": false,
+     "description": "The largest text, in bytes, 1024 to 262144 (default 65536).",
+     "bounds": "1024 to 262144"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.knowledge.writes.fresh",
+     "anchor": "chart-extensions-ai-altasystem-engine-knowledge-writes-fresh",
+     "depth": 6,
+     "type": "string",
+     "required": false,
+     "description": "How long a document of this kind stays current, `1d` to `365d`; older, it is shown out of date.",
+     "bounds": "matches `^([1-9][0-9]{0,2})d$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.services",
+     "anchor": "chart-extensions-ai-altasystem-engine-services",
+     "depth": 4,
+     "type": "service[]",
+     "ref": "service",
+     "required": false,
+     "description": "Services it owns.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.uses",
+     "anchor": "chart-extensions-ai-altasystem-engine-uses",
+     "depth": 4,
+     "type": "string[]",
+     "required": false,
+     "description": "Services another chart owns, as \"service:<id>\".",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.models",
+     "anchor": "chart-extensions-ai-altasystem-engine-models",
+     "depth": 4,
+     "type": "string[]",
+     "required": false,
+     "description": "Local models it pulls (the targets of its model.pull repairs).",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.hooks",
+     "anchor": "chart-extensions-ai-altasystem-engine-hooks",
+     "depth": 4,
+     "type": "map of hook",
+     "ref": "hook",
+     "required": false,
+     "description": "The points where the owner plugs their own commands or text, by id.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.package",
+     "anchor": "chart-extensions-ai-altasystem-engine-package",
+     "depth": 4,
+     "type": "object",
+     "required": false,
+     "description": "Where its files come from: `chart` (default), alta-module (Alta's own scripts), skill (pinned: ref, version, sha256), or data.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.package.type",
+     "anchor": "chart-extensions-ai-altasystem-engine-package-type",
+     "depth": 5,
+     "type": "enum",
+     "required": true,
+     "description": "The package type.",
+     "values": [
+      "chart",
+      "alta-module",
+      "skill",
+      "data"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.space",
+     "anchor": "chart-extensions-ai-altasystem-engine-space",
+     "depth": 4,
+     "type": "object",
+     "required": false,
+     "description": "Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A system, runtime, package, skill chart is always of the machine scope.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.space.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-space-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.space.scope",
+     "anchor": "chart-extensions-ai-altasystem-engine-space-scope",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine; `project` (a module or content chart only): one instance per project of a space, its parts acting in the project's folder.",
+     "values": [
+      "space",
+      "machine",
+      "project"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.space.roles",
+     "anchor": "chart-extensions-ai-altasystem-engine-space-roles",
+     "depth": 5,
+     "type": "map of string",
+     "required": false,
+     "description": "The role each of 1 to 4 of its agents holds in its space, by role: `lead` (the one agent that speaks for the space) or a word of the author's; never `member`."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.space.requires",
+     "anchor": "chart-extensions-ai-altasystem-engine-space-requires",
+     "depth": 5,
+     "type": "string[]",
+     "required": false,
+     "description": "Roles another instance of the same space must hold before this one installs.",
+     "bounds": "1 to 4 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.space.uses",
+     "anchor": "chart-extensions-ai-altasystem-engine-space-uses",
+     "depth": 5,
+     "type": "string[]",
+     "required": false,
+     "description": "Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`.",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.space.main",
+     "anchor": "chart-extensions-ai-altasystem-engine-space-main",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A role of `roles`: where the machine's main agent holds that role in the space, the agent of the role is the main agent: the instance gives it its skills, automations, flows and Alta tools, and creates no agent.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.runtime",
+     "anchor": "chart-extensions-ai-altasystem-engine-runtime",
+     "depth": 4,
+     "type": "string",
+     "required": false,
+     "description": "A runtime chart only: the id of the runtime it installs (`alta runtime list`).",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.main",
+     "anchor": "chart-extensions-ai-altasystem-engine-main",
+     "depth": 4,
+     "type": "object",
+     "required": false,
+     "description": "A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.main.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-main-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.main.name",
+     "anchor": "chart-extensions-ai-altasystem-engine-main-name",
+     "depth": 5,
+     "type": "string | text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Its name: a reference \"$<id>\" to a text value, or a name in English and French.",
+     "bounds": "matches `^\\$[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.main.requires",
+     "anchor": "chart-extensions-ai-altasystem-engine-main-requires",
+     "depth": 5,
+     "type": "string[]",
+     "required": false,
+     "description": "What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\"."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.main.roles",
+     "anchor": "chart-extensions-ai-altasystem-engine-main-roles",
+     "depth": 5,
+     "type": "object",
+     "required": false,
+     "description": "The role the main agent holds in the space `default`: one entry, `{ \"default\": \"lead\" }`. A chart of `default` that requires that role is satisfied by the main agent."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.main.roles.default",
+     "anchor": "chart-extensions-ai-altasystem-engine-main-roles-default",
+     "depth": 6,
+     "type": "string",
+     "required": false,
+     "description": "The role the main agent holds in `default`, such as `lead`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.repairs",
+     "anchor": "chart-extensions-ai-altasystem-engine-repairs",
+     "depth": 4,
+     "type": "repair[]",
+     "ref": "repair",
+     "required": false,
+     "description": "How some failures can be fixed; each may be allowed by the owner.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.review",
+     "anchor": "chart-extensions-ai-altasystem-engine-review",
+     "depth": 4,
+     "type": "object",
+     "required": false,
+     "description": "Alta's review notes.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs",
+     "depth": 4,
+     "type": "map of object",
+     "required": false,
+     "description": "What the core has no word for, added to a need by its id; or a need of another kind.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.kind",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-kind",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "The kind (mind, channel, browser, embeddings, rerank, database, speech, transcription). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"rerank\", \"database\", \"speech\", \"transcription\" and \"<kind>-<name>\" do.",
+     "values": [
+      "mind",
+      "channel",
+      "browser",
+      "embeddings",
+      "rerank",
+      "database",
+      "speech",
+      "transcription"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.why",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-why",
+     "depth": 5,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Why it needs it, shown on the consent screen (absent: the default sentence of its kind), in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.accept",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-accept",
+     "depth": 5,
+     "type": "enum[]",
+     "required": false,
+     "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, memory-order, voyage-rerank, postgres-own, postgres-existing, qwen3-tts, openai-speech, elevenlabs-speech, whisper, openai-transcription.",
+     "values": [
+      "claude",
+      "codex",
+      "gemini",
+      "antigravity",
+      "local",
+      "telegram",
+      "whatsapp",
+      "slack",
+      "discord",
+      "inbox",
+      "agent-chrome",
+      "vm-chromium",
+      "owner-chrome",
+      "ollama",
+      "openai",
+      "voyage",
+      "memory-order",
+      "voyage-rerank",
+      "postgres-own",
+      "postgres-existing",
+      "qwen3-tts",
+      "openai-speech",
+      "elevenlabs-speech",
+      "whisper",
+      "openai-transcription"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.model",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-model",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "An exact model, provider/model (a mind only); excludes accept.",
+     "bounds": "matches `^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.tier",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-tier",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "How strong a model the agent needs (a mind only; excludes model; absent: strong): light, mid, strong, strongest. The agent is given the model of that tier of the provider the need is bound to.",
+     "values": [
+      "light",
+      "mid",
+      "strong",
+      "strongest"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.features",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-features",
+     "depth": 5,
+     "type": "enum[]",
+     "required": false,
+     "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons; a browser downloads, uploads, headful; a database vector.",
+     "values": [
+      "tools",
+      "vision",
+      "long-context",
+      "json",
+      "push",
+      "reply",
+      "files",
+      "voice",
+      "buttons",
+      "downloads",
+      "uploads",
+      "headful",
+      "vector"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.prefer",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-prefer",
+     "depth": 5,
+     "type": "enum[]",
+     "required": false,
+     "description": "The recommendation order when the owner must choose.",
+     "values": [
+      "claude",
+      "codex",
+      "gemini",
+      "antigravity",
+      "local",
+      "telegram",
+      "whatsapp",
+      "slack",
+      "discord",
+      "inbox",
+      "agent-chrome",
+      "vm-chromium",
+      "owner-chrome",
+      "ollama",
+      "openai",
+      "voyage",
+      "memory-order",
+      "voyage-rerank",
+      "postgres-own",
+      "postgres-existing",
+      "qwen3-tts",
+      "openai-speech",
+      "elevenlabs-speech",
+      "whisper",
+      "openai-transcription"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.default",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-default",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "A candidate bound with no question when the owner has no default of the kind (a provider of its kind, inside `accept`; never with `model`). `prefer` recommends (asked, preselected); `default` decides (bound, shown with \"change\").",
+     "values": [
+      "claude",
+      "codex",
+      "gemini",
+      "antigravity",
+      "local",
+      "telegram",
+      "whatsapp",
+      "slack",
+      "discord",
+      "inbox",
+      "agent-chrome",
+      "vm-chromium",
+      "owner-chrome",
+      "ollama",
+      "openai",
+      "voyage",
+      "memory-order",
+      "voyage-rerank",
+      "postgres-own",
+      "postgres-existing",
+      "qwen3-tts",
+      "openai-speech",
+      "elevenlabs-speech",
+      "whisper",
+      "openai-transcription"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.reuse",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-reuse",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "`ask`: always ask the owner. Absent: reuse the owner's own choice.",
+     "values": [
+      "owner",
+      "ask"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.optional",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-optional",
+     "depth": 5,
+     "type": "boolean",
+     "required": false,
+     "description": "True: the chart works without it."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.apart",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-apart",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "Another need of the chart, of the same kind: this need never goes with the provider that one goes with (a second mind from another provider). An optional need that has it is bound only when the owner picks its provider.",
+     "bounds": "matches `^[a-z][a-z0-9-]*$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.from",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-from",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A choice value of the chart asks this need, written `$<value>`: each of its answers is a provider of the kind, or `none` (RFC 0064). A channel, a voice, a transcription or embeddings only; no other key but `why` and `features`.",
+     "bounds": "matches `^\\$[a-z][a-z0-9-]*$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.needs.<id>.sites",
+     "anchor": "chart-extensions-ai-altasystem-engine-needs-sites",
+     "depth": 5,
+     "type": "string[]",
+     "required": false,
+     "description": "A browser only: the sites where the agent must be signed in, host names such as mail.google.com (1 to 8, no wildcard). Each one is a sign-in step and an online service.",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents",
+     "depth": 4,
+     "type": "map of object",
+     "required": false,
+     "description": "Added to an agent of the core, by its id.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.emoji",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-emoji",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "Its emoji.",
+     "bounds": "at most 8 characters"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.role",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-role",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "Its role: daemon, architect, operator, reviewer, guardian.",
+     "values": [
+      "daemon",
+      "architect",
+      "operator",
+      "reviewer",
+      "guardian"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.domain",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-domain",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "What it takes care of, in a few words.",
+     "bounds": "at most 120 characters"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.files",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-files",
+     "depth": 5,
+     "type": "string[]",
+     "required": false,
+     "description": "The text files given to the agent, under agents/<id>/ (SOUL.md, AGENTS.md…); never run.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.fallbacks",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-fallbacks",
+     "depth": 5,
+     "type": "string[]",
+     "required": false,
+     "description": "Models tried when the first one fails, provider/model."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.watch",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-watch",
+     "depth": 5,
+     "type": "object",
+     "required": false,
+     "description": "Alta's five-function wiring (Alta's charts only)."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.instance",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-instance",
+     "depth": 5,
+     "type": "string[]",
+     "required": false,
+     "description": "Paths that are the owner's data, never shipped."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.when",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-when",
+     "depth": 5,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.engine",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-engine",
+     "depth": 5,
+     "type": "object",
+     "required": false,
+     "description": "What Alta's own scripts read of it (Alta's charts only): its wiring, its hooks."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.threads",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-threads",
+     "depth": 5,
+     "type": "object",
+     "required": false,
+     "description": "Threads with agents of other charts of the same space (RFC 0023): whom it may ask, who may ask it, the work it takes. Both sides name each other, or no thread opens."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.tools",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-tools",
+     "depth": 5,
+     "type": "enum | object[]",
+     "required": false,
+     "description": "Tools of Alta the core has no word for."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.exec",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-exec",
+     "depth": 5,
+     "type": "object",
+     "required": false,
+     "description": "Programs it may run: `deny` (default), or an allowlist of files of its own folder (Alta's charts only)."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.automations",
+     "anchor": "chart-extensions-ai-altasystem-engine-automations",
+     "depth": 4,
+     "type": "map of object",
+     "required": false,
+     "description": "Added to an automation of the core, by its id; or an automation started by a program.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.automations.<id>.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-automations-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown.",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.automations.<id>.key",
+     "anchor": "chart-extensions-ai-altasystem-engine-automations-key",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "Its key, unique on the machine.",
+     "bounds": "matches `^[a-z0-9][a-z0-9._-]{0,63}$`",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.automations.<id>.title",
+     "anchor": "chart-extensions-ai-altasystem-engine-automations-title",
+     "depth": 5,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Its name, in English and French: { \"en\": …, \"fr\": … }.",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.automations.<id>.agent",
+     "anchor": "chart-extensions-ai-altasystem-engine-automations-agent",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "The agent it wakes: an agent of the chart, or main; in a project chart, `role:<role>`, a role of `space.requires`.",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.automations.<id>.schedule",
+     "anchor": "chart-extensions-ai-altasystem-engine-automations-schedule",
+     "depth": 5,
+     "type": "object",
+     "required": false,
+     "description": "When: { cron, tz }, { daily: \"HH:MM\" } or { every: \"1h\" }. Required unless a runtime's block `x-<runtime>` starts it.",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.automations.<id>.message",
+     "anchor": "chart-extensions-ai-altasystem-engine-automations-message",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "The message file: automations/<key>.message.md.",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.automations.<id>.edition",
+     "anchor": "chart-extensions-ai-altasystem-engine-automations-edition",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "The edition of the chart's `output` it makes: its message then says nothing of the layout.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.automations.<id>.spends",
+     "anchor": "chart-extensions-ai-altasystem-engine-automations-spends",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "`none`, or `model`: a run may cost a model call.",
+     "values": [
+      "none",
+      "model"
+     ],
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.automations.<id>.optional",
+     "anchor": "chart-extensions-ai-altasystem-engine-automations-optional",
+     "depth": 5,
+     "type": "true",
+     "required": false,
+     "description": "True: installed without it on a runtime that cannot schedule."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.automations.<id>.when",
+     "anchor": "chart-extensions-ai-altasystem-engine-automations-when",
+     "depth": 5,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list.",
+     "when": "when `optional` is `true`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values",
+     "anchor": "chart-extensions-ai-altasystem-engine-values",
+     "depth": 4,
+     "type": "map of object",
+     "required": false,
+     "description": "Added to a question of the core, by its id.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.kind",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-kind",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "The kind of the value: text, choice, email, path, time, number, boolean.",
+     "values": [
+      "text",
+      "choice",
+      "email",
+      "path",
+      "time",
+      "number",
+      "boolean"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.label",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-label",
+     "depth": 5,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "The question the owner sees, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.hint",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-hint",
+     "depth": 5,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "One sentence under the question, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.required",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-required",
+     "depth": 5,
+     "type": "boolean",
+     "required": false,
+     "description": "False: the owner may leave it empty. Default true."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.default",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-default",
+     "depth": 5,
+     "type": "string | number | boolean",
+     "required": false,
+     "description": "The value when the owner changes nothing."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.from",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-from",
+     "depth": 5,
+     "type": "string | string[]",
+     "required": false,
+     "description": "Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the owner's default provider), or made from another text value, `values.<id>`. A list: the first that has an answer.",
+     "bounds": "matches `^((answers|owner)\\.[a-z_]+|values\\.[a-z][a-z0-9-]{0,31})$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.suggest",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-suggest",
+     "depth": 5,
+     "type": "string | string[]",
+     "required": false,
+     "description": "Text: what the field starts with; the question is still asked, and the owner keeps it or types another. `computer.first_name` or `computer.full_name` (the name of the account open on the computer), `answers.<key>` or `owner.<key>`. A list: the first that has an answer. Never with `default`.",
+     "bounds": "matches `^(computer\\.(first_name|full_name)|(answers|owner)\\.[a-z_]+)$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.ideas",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-ideas",
+     "depth": 5,
+     "type": "object",
+     "required": false,
+     "description": "Text: names of this machine proposed under the field; another one can still be typed (RFC 0060). `folders`: the folders of a tablet, `remarkable` or `ipad`, or of the one a choice value names (`$<id>`). `agents`: the names of its agents, `main` first."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.min",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-min",
+     "depth": 5,
+     "type": "number",
+     "required": false,
+     "description": "Text: shortest length; number: lowest value."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.max",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-max",
+     "depth": 5,
+     "type": "number",
+     "required": false,
+     "description": "Text: longest length; number: highest value."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.pattern",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-pattern",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "Text: an anchored pattern (`^…$`), 200 characters at most.",
+     "bounds": "at most 200 characters, matches `^\\^.*\\$$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.when",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-when",
+     "depth": 5,
+     "type": "object",
+     "required": false,
+     "description": "Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0058)."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.choices",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-choices",
+     "depth": 5,
+     "type": "map of object",
+     "required": false,
+     "description": "Added to a choice, by its id."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.values.<id>.soon",
+     "anchor": "chart-extensions-ai-altasystem-engine-values-soon",
+     "depth": 5,
+     "type": "map of object",
+     "required": false,
+     "description": "Choices announced, not open yet: their words, by id."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.plugins",
+     "anchor": "chart-extensions-ai-altasystem-engine-plugins",
+     "depth": 4,
+     "type": "map of object",
+     "required": false,
+     "description": "Added to a plugin, by its folder.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.plugins.<id>.share",
+     "anchor": "chart-extensions-ai-altasystem-engine-plugins-share",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "Its servers are registered once per space, their secrets asked once.",
+     "values": [
+      "space"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.steps",
+     "anchor": "chart-extensions-ai-altasystem-engine-steps",
+     "depth": 4,
+     "type": "\"none\"",
+     "required": false,
+     "description": "The engine's own installer creates what the chart names: no step and no proof is worked out."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts",
+     "depth": 4,
+     "type": "object[]",
+     "required": false,
+     "description": "Steps of its own, before those of the core.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.id",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-id",
+     "depth": 5,
+     "type": "string",
+     "required": true,
+     "description": "The part id, unique in the chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.title",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-title",
+     "depth": 5,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "Its title on the plan card, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.do",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-do",
+     "depth": 5,
+     "type": "enum",
+     "required": true,
+     "description": "The executor, from the closed list.",
+     "values": [
+      "agent.message",
+      "workflow.install",
+      "module.download",
+      "workflow.remove",
+      "automation.enable",
+      "automation.disable",
+      "skill.install",
+      "skill.give",
+      "project.kit",
+      "phone.link",
+      "phone.push",
+      "project.run",
+      "setup.base",
+      "setup.brew",
+      "setup.alta-os",
+      "setup.machine",
+      "setup.fresh-start",
+      "runtime.bind",
+      "setup.other-signin",
+      "agent.render-main",
+      "setup.alta-plan",
+      "setup.alta-apply",
+      "setup.alta-check",
+      "llm.signin",
+      "signin.cli",
+      "pkg.install",
+      "runtime.config-set",
+      "account.add",
+      "account.order",
+      "account.remove",
+      "mac.open-pane",
+      "app.open",
+      "channel.connect",
+      "channel.pair-approve",
+      "channel.group",
+      "channel.topics",
+      "channel.rooms",
+      "channel.read",
+      "alert.connect",
+      "transcription.connect",
+      "browser.signin",
+      "connector.connect",
+      "automation.run",
+      "prefs.set",
+      "backup.init",
+      "backup.run",
+      "backup.restore-test",
+      "tablet.pair",
+      "voice.hear",
+      "voice.make",
+      "voice.say",
+      "memory.import",
+      "agent.create",
+      "agent.archive",
+      "flow.add",
+      "flow.secret",
+      "flow.remove",
+      "mcp.add",
+      "mcp.remove",
+      "alta.connect",
+      "alta.disconnect",
+      "service.restart",
+      "database.create",
+      "knowledge.meaning",
+      "model.pull",
+      "signin.refresh",
+      "channel.reconnect",
+      "runtime.recover",
+      "instructions.restore",
+      "runtime.link",
+      "runtime.rollback",
+      "runtime.settings",
+      "disk.clean",
+      "automations.follow",
+      "runtime.install",
+      "runtime.update",
+      "runtime.read"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.args",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-args",
+     "depth": 5,
+     "type": "map of string | number | boolean | string[]",
+     "required": false,
+     "description": "Its arguments: literals (or a list of texts), or \"$<value>\"."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.requires",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-requires",
+     "depth": 5,
+     "type": "string[]",
+     "required": false,
+     "description": "Parts, sign-ins (\"signin:<id>\") and needs (\"need:<id>\": its provider connected) that come first."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.when",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-when",
+     "depth": 5,
+     "type": "when",
+     "ref": "when",
+     "required": false,
+     "description": "Only when a value is one of a list."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.host",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-host",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "Where it exists: `local`, `hosted`, `hosted-free` or `hosted-paid`; elsewhere it counts as done for `requires`.",
+     "values": [
+      "local",
+      "hosted",
+      "hosted-free",
+      "hosted-paid"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.resources",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-resources",
+     "depth": 5,
+     "type": "resources",
+     "ref": "resources",
+     "required": false,
+     "description": "What it needs of the machine."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.downloads",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-downloads",
+     "depth": 5,
+     "type": "string[]",
+     "required": false,
+     "description": "What it downloads: files under `~/`, there once the download is whole. All of them there, the add says nothing is left to download.",
+     "bounds": "1 to 16 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.undo",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-undo",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "How it is undone: `auto`, `command`, `archive` or `none`.",
+     "values": [
+      "auto",
+      "command",
+      "archive",
+      "none"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.repair",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-repair",
+     "depth": 5,
+     "type": "enum",
+     "required": false,
+     "description": "`ask`: what this part installed is always repaired after a yes, whatever the machine's policy. Absent: the machine's policy.",
+     "values": [
+      "ask"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.proof",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-proof",
+     "depth": 5,
+     "type": "check[]",
+     "ref": "check",
+     "required": true,
+     "description": "The read-only checks that prove it."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.parts.last",
+     "anchor": "chart-extensions-ai-altasystem-engine-parts-last",
+     "depth": 5,
+     "type": "boolean",
+     "required": false,
+     "description": "It comes after the steps of the core."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.proofs",
+     "anchor": "chart-extensions-ai-altasystem-engine-proofs",
+     "depth": 4,
+     "type": "object",
+     "required": false,
+     "description": "How it is proven: installed, ready, alive.",
+     "when": "when `steps` is `none`"
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.proofs.$comment",
+     "anchor": "chart-extensions-ai-altasystem-engine-proofs-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.proofs.installed",
+     "anchor": "chart-extensions-ai-altasystem-engine-proofs-installed",
+     "depth": 5,
+     "type": "check[]",
+     "ref": "check",
+     "required": false,
+     "description": "The checks that say its files and programs are there."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.proofs.ready",
+     "anchor": "chart-extensions-ai-altasystem-engine-proofs-ready",
+     "depth": 5,
+     "type": "check[]",
+     "ref": "check",
+     "required": false,
+     "description": "The checks that say it works once, end to end."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.proofs.alive",
+     "anchor": "chart-extensions-ai-altasystem-engine-proofs-alive",
+     "depth": 5,
+     "type": "alive[]",
+     "ref": "alive",
+     "required": false,
+     "description": "The checks that say it still works, read by the guard loop."
+    },
+    {
+     "name": "extensions.ai.altasystem.output",
+     "anchor": "chart-extensions-ai-altasystem-output",
+     "depth": 3,
+     "type": "object",
+     "required": false,
+     "description": "What the chart makes, laid out by the host."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output",
+     "anchor": "chart-extensions-ai-altasystem-output-output",
+     "depth": 4,
+     "type": "object",
+     "required": false,
+     "description": "What it makes (a brief, a digest, a report): named sections, each of a block type of Alta's. A model fills them with data; Alta checks, lays out, counts the pages and cuts. A chart that sends a plain message does not need it."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.$comment",
+     "anchor": "chart-extensions-ai-altasystem-output-output-comment",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.renderings",
+     "anchor": "chart-extensions-ai-altasystem-output-output-renderings",
+     "depth": 5,
+     "type": "enum[]",
+     "required": true,
+     "description": "What it can be made as: a printed `page` (PDF), a `message`, a `speech` (the text to say aloud).",
+     "values": [
+      "page",
+      "message",
+      "speech"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.page",
+     "anchor": "chart-extensions-ai-altasystem-output-output-page",
+     "depth": 5,
+     "type": "object",
+     "required": false,
+     "description": "The page, when `page` is a rendering."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.page.$comment",
+     "anchor": "chart-extensions-ai-altasystem-output-output-page-comment",
+     "depth": 6,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.page.size",
+     "anchor": "chart-extensions-ai-altasystem-output-output-page-size",
+     "depth": 6,
+     "type": "enum",
+     "required": true,
+     "description": "The paper.",
+     "values": [
+      "A4",
+      "A5",
+      "Letter"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.page.maxPages",
+     "anchor": "chart-extensions-ai-altasystem-output-output-page-maxpages",
+     "depth": 6,
+     "type": "integer",
+     "required": true,
+     "description": "The most pages. The owner may ask for fewer.",
+     "bounds": "1 to 10"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.page.theme",
+     "anchor": "chart-extensions-ai-altasystem-output-output-page-theme",
+     "depth": 6,
+     "type": "string",
+     "required": false,
+     "description": "A `.css` file of the chart, put after Alta's own style. It loads nothing: a picture or a font is in it (`data:`).",
+     "bounds": "matches `^[^/].*\\.css$`"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.page.density",
+     "anchor": "chart-extensions-ai-altasystem-output-output-page-density",
+     "depth": 6,
+     "type": "enum[]",
+     "required": false,
+     "description": "The densities offered, the default first (absent: `comfortable`).",
+     "values": [
+      "comfortable",
+      "dense"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.sections",
+     "anchor": "chart-extensions-ai-altasystem-output-output-sections",
+     "depth": 5,
+     "type": "map of object",
+     "required": true,
+     "description": "The sections it can hold, 1 to 24, by id."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.sections.<id>.$comment",
+     "anchor": "chart-extensions-ai-altasystem-output-output-sections-comment",
+     "depth": 6,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.sections.<id>.type",
+     "anchor": "chart-extensions-ai-altasystem-output-output-sections-type",
+     "depth": 6,
+     "type": "enum",
+     "required": true,
+     "description": "The block: `text` (paragraphs), `callout` (a framed sentence), `list`, `checklist` (boxes to tick), `timeline` (a time and a text), `facts` (a label and a value), `lines` (a question and a line to write on).",
+     "values": [
+      "text",
+      "callout",
+      "list",
+      "checklist",
+      "timeline",
+      "facts",
+      "lines"
+     ]
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.sections.<id>.title",
+     "anchor": "chart-extensions-ai-altasystem-output-output-sections-title",
+     "depth": 6,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.sections.<id>.ask",
+     "anchor": "chart-extensions-ai-altasystem-output-output-sections-ask",
+     "depth": 6,
+     "type": "string",
+     "required": false,
+     "description": "What to write there, for the model, in English.",
+     "bounds": "at most 400 characters"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.sections.<id>.max",
+     "anchor": "chart-extensions-ai-altasystem-output-output-sections-max",
+     "depth": 6,
+     "type": "integer",
+     "required": false,
+     "description": "The most items (default 8), for a type that holds items.",
+     "bounds": "1 to 30"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.sections.<id>.maxChars",
+     "anchor": "chart-extensions-ai-altasystem-output-output-sections-maxchars",
+     "depth": 6,
+     "type": "integer",
+     "required": false,
+     "description": "The most characters (default 1200), for `text` and `callout`.",
+     "bounds": "20 to 6000"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.sections.<id>.renderings",
+     "anchor": "chart-extensions-ai-altasystem-output-output-sections-renderings",
+     "depth": 6,
+     "type": "enum[]",
+     "required": false,
+     "description": "Where it is shown (absent: everywhere): sources on the page and not said aloud, `[\"page\", \"message\"]`.",
+     "values": [
+      "page",
+      "message",
+      "speech"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.editions",
+     "anchor": "chart-extensions-ai-altasystem-output-output-editions",
+     "depth": 5,
+     "type": "map of object",
+     "required": true,
+     "description": "The versions it makes, 1 to 8, by id (`morning`, `evening`)."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.editions.<id>.$comment",
+     "anchor": "chart-extensions-ai-altasystem-output-output-editions-comment",
+     "depth": 6,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.editions.<id>.title",
+     "anchor": "chart-extensions-ai-altasystem-output-output-editions-title",
+     "depth": 6,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.editions.<id>.sections",
+     "anchor": "chart-extensions-ai-altasystem-output-output-editions-sections",
+     "depth": 6,
+     "type": "string | object[]",
+     "required": true,
+     "description": "Its sections by default, in order: the id of each, or `{ id, page }` where a new page starts, `page` being true or the title of that page.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.editions.<id>.sections.$comment",
+     "anchor": "chart-extensions-ai-altasystem-output-output-editions-sections-comment",
+     "depth": 7,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.editions.<id>.sections.id",
+     "anchor": "chart-extensions-ai-altasystem-output-output-editions-sections-id",
+     "depth": 7,
+     "type": "string",
+     "required": true,
+     "description": "The id of the section."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.editions.<id>.sections.page",
+     "anchor": "chart-extensions-ai-altasystem-output-output-editions-sections-page",
+     "depth": 7,
+     "type": "true | text2",
+     "ref": "text2",
+     "required": true,
+     "description": "True, or the title at the top of that page."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.editions.<id>.required",
+     "anchor": "chart-extensions-ai-altasystem-output-output-editions-required",
+     "depth": 6,
+     "type": "string[]",
+     "required": false,
+     "description": "Those the owner cannot leave out.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.editions.<id>.renderings",
+     "anchor": "chart-extensions-ai-altasystem-output-output-editions-renderings",
+     "depth": 6,
+     "type": "enum[]",
+     "required": false,
+     "description": "What this edition is made as by default (absent: all of them).",
+     "values": [
+      "page",
+      "message",
+      "speech"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.cut",
+     "anchor": "chart-extensions-ai-altasystem-output-output-cut",
+     "depth": 5,
+     "type": "string[]",
+     "required": false,
+     "description": "The sections that lose items when the page is too long, the first one first. A section not listed is never cut.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.custom",
+     "anchor": "chart-extensions-ai-altasystem-output-output-custom",
+     "depth": 5,
+     "type": "object",
+     "required": false,
+     "description": "The sections of the owner's own, which their agent adds. Absent: 3, of any type."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.custom.$comment",
+     "anchor": "chart-extensions-ai-altasystem-output-output-custom-comment",
+     "depth": 6,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.custom.max",
+     "anchor": "chart-extensions-ai-altasystem-output-output-custom-max",
+     "depth": 6,
+     "type": "integer",
+     "required": false,
+     "description": "How many; 0: none.",
+     "bounds": "0 to 8"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.custom.types",
+     "anchor": "chart-extensions-ai-altasystem-output-output-custom-types",
+     "depth": 6,
+     "type": "enum[]",
+     "required": false,
+     "description": "Of which types (absent: all).",
+     "values": [
+      "text",
+      "callout",
+      "list",
+      "checklist",
+      "timeline",
+      "facts",
+      "lines"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.custom.maxItems",
+     "anchor": "chart-extensions-ai-altasystem-output-output-custom-maxitems",
+     "depth": 6,
+     "type": "integer",
+     "required": false,
+     "description": "The most items of each (default 8).",
+     "bounds": "1 to 30"
+    },
+    {
+     "name": "extensions.ai.altasystem.output.output.renamed",
+     "anchor": "chart-extensions-ai-altasystem-output-output-renamed",
+     "depth": 5,
+     "type": "map of string",
+     "required": false,
+     "description": "The old id of a section, and its id now, so that what the owner chose follows."
+    },
+    {
+     "name": "extensions.ai.altasystem.output.personalize",
+     "anchor": "chart-extensions-ai-altasystem-output-personalize",
+     "depth": 4,
+     "type": "object",
+     "required": false,
+     "description": "What an agent settles with the owner in a conversation once the chart is installed. What they want is checked and kept in one file, the chart's preferences, which its automations follow each time they run."
+    },
+    {
+     "name": "extensions.ai.altasystem.store",
+     "anchor": "chart-extensions-ai-altasystem-store",
+     "depth": 3,
+     "type": "object",
+     "required": false,
+     "description": "The page of the chart in the library."
+    },
+    {
+     "name": "extensions.ai.altasystem.store.categories",
+     "anchor": "chart-extensions-ai-altasystem-store-categories",
+     "depth": 4,
      "type": "enum[]",
      "required": false,
      "description": "Where it is listed, 1 to 3 of: assistant, writing, research, media, home, work, developer, system.",
@@ -2463,1346 +4766,110 @@
      "bounds": "1 to 3 items"
     },
     {
-     "name": "icon",
-     "anchor": "chart-icon",
-     "depth": 0,
-     "type": "string",
-     "required": false,
-     "description": "A .png or .webp file of the chart, 256 KB at most (never SVG).",
-     "bounds": "matches `^[^/].*\\.(png|webp)$`"
-    },
-    {
-     "name": "changes",
-     "anchor": "chart-changes",
-     "depth": 0,
+     "name": "extensions.ai.altasystem.store.why",
+     "anchor": "chart-extensions-ai-altasystem-store-why",
+     "depth": 4,
      "type": "text2",
      "ref": "text2",
      "required": false,
-     "description": "What changed in this version, in plain words, in English and French: { \"en\": …, \"fr\": … }."
+     "description": "Why someone would install it, in English and French: { \"en\": …, \"fr\": … }."
     },
     {
-     "name": "previews",
-     "anchor": "chart-previews",
-     "depth": 0,
+     "name": "extensions.ai.altasystem.store.previews",
+     "anchor": "chart-extensions-ai-altasystem-store-previews",
+     "depth": 4,
      "type": "object[]",
      "required": false,
      "description": "What the chart makes, shown before it is added: 1 to 6 files of the chart, each a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB, about 30 seconds). Shown or played, never run.",
      "bounds": "1 to 6 items"
     },
     {
-     "name": "previews.$comment",
-     "anchor": "chart-previews-comment",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.store.previews.$comment",
+     "anchor": "chart-extensions-ai-altasystem-store-previews-comment",
+     "depth": 5,
      "type": "string",
      "required": false,
      "description": "A note for people; ignored and never shown."
     },
     {
-     "name": "previews.file",
-     "anchor": "chart-previews-file",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.store.previews.file",
+     "anchor": "chart-extensions-ai-altasystem-store-previews-file",
+     "depth": 5,
      "type": "object",
      "required": true,
      "description": "A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address); or one per language, `{ \"en\": …, \"fr\": … }`, when it shows words."
     },
     {
-     "name": "previews.caption",
-     "anchor": "chart-previews-caption",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.store.previews.caption",
+     "anchor": "chart-extensions-ai-altasystem-store-previews-caption",
+     "depth": 5,
      "type": "text2",
      "ref": "text2",
      "required": true,
      "description": "What the preview shows, in English and French: { \"en\": …, \"fr\": … }."
     },
     {
-     "name": "previews.when",
-     "anchor": "chart-previews-when",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.store.previews.when",
+     "anchor": "chart-extensions-ai-altasystem-store-previews-when",
+     "depth": 5,
      "type": "when",
      "ref": "when",
      "required": false,
      "description": "Shown only while a value is one of a list, or a need is bound to one of its providers."
     },
     {
-     "name": "support",
-     "anchor": "chart-support",
-     "depth": 0,
-     "type": "support",
-     "ref": "support",
-     "required": true,
-     "description": "Where it runs: systems, hosted, needs."
-    },
-    {
-     "name": "resources",
-     "anchor": "chart-resources",
-     "depth": 0,
-     "type": "resources",
-     "ref": "resources",
-     "required": false,
-     "description": "What it needs of the machine, like Kubernetes requests."
-    },
-    {
-     "name": "requires",
-     "anchor": "chart-requires",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "What must be there first."
-    },
-    {
-     "name": "requires.$comment",
-     "anchor": "chart-requires-comment",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "requires.alta",
-     "anchor": "chart-requires-alta",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "The Alta OS version range."
-    },
-    {
-     "name": "requires.runtime",
-     "anchor": "chart-requires-runtime",
-     "depth": 1,
-     "type": "map of string",
-     "required": false,
-     "description": "The version range of each runtime it works with, when that runtime is bound, by runtime id (`alta runtime list`)."
-    },
-    {
-     "name": "requires.charts",
-     "anchor": "chart-requires-charts",
-     "depth": 1,
-     "type": "object[]",
-     "required": false,
-     "description": "Other charts, each with a version range."
-    },
-    {
-     "name": "requires.charts.$comment",
-     "anchor": "chart-requires-charts-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "requires.charts.id",
-     "anchor": "chart-requires-charts-id",
-     "depth": 2,
-     "type": "string",
-     "required": true,
-     "description": "The chart id.",
-     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
-    },
-    {
-     "name": "requires.charts.version",
-     "anchor": "chart-requires-charts-version",
-     "depth": 2,
-     "type": "string",
-     "required": true,
-     "description": "A range: >=, >, <=, <, =, ^, ~."
-    },
-    {
-     "name": "requires.charts.optional",
-     "anchor": "chart-requires-charts-optional",
-     "depth": 2,
-     "type": "boolean",
-     "required": false,
-     "description": "True: installed only when the owner wants it."
-    },
-    {
-     "name": "capabilities",
-     "anchor": "chart-capabilities",
-     "depth": 0,
-     "type": "enum[]",
-     "required": false,
-     "description": "What the server must be allowed to do: exactly those of the executors the chart names.",
-     "values": [
-      "ask",
-      "setup",
-      "install"
-     ]
-    },
-    {
-     "name": "needs",
-     "anchor": "chart-needs",
-     "depth": 0,
-     "type": "map of need",
-     "ref": "need",
-     "required": false,
-     "description": "What it needs (a mind, a channel, a browser, embeddings, a ranking, a database, a voice, a transcription), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `rerank`, `database`, `speech`, `transcription`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
-    },
-    {
-     "name": "needs.runtime",
-     "anchor": "chart-needs-runtime",
-     "depth": 1,
-     "type": "object",
-     "required": false,
-     "description": "The runtimes it may run on (absent: any; the machine's runtime is reused)."
-    },
-    {
-     "name": "needs.runtime.$comment",
-     "anchor": "chart-needs-runtime-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown.",
-     "when": "when `reuse` is `ask`"
-    },
-    {
-     "name": "needs.runtime.accept",
-     "anchor": "chart-needs-runtime-accept",
-     "depth": 2,
-     "type": "string[]",
-     "required": false,
-     "description": "The runtimes allowed, by id (`alta runtime list`).",
-     "bounds": "at least 1 items",
-     "when": "when `reuse` is `ask`"
-    },
-    {
-     "name": "needs.runtime.prefer",
-     "anchor": "chart-needs-runtime-prefer",
-     "depth": 2,
-     "type": "string[]",
-     "required": false,
-     "description": "The order when the machine has no runtime yet, by id.",
-     "bounds": "at least 1 items",
-     "when": "when `reuse` is `ask`"
-    },
-    {
-     "name": "needs.runtime.why",
-     "anchor": "chart-needs-runtime-why",
-     "depth": 2,
-     "type": "text2",
-     "ref": "text2",
-     "required": false,
-     "description": "Why it needs these runtimes, in English and French: { \"en\": …, \"fr\": … }.",
-     "when": "when `reuse` is `ask`"
-    },
-    {
-     "name": "needs.runtime.reuse",
-     "anchor": "chart-needs-runtime-reuse",
-     "depth": 2,
-     "type": "\"ask\"",
-     "required": false,
-     "description": "`ask`: the owner confirms the runtime of the machine."
-    },
-    {
-     "name": "values",
-     "anchor": "chart-values",
-     "depth": 0,
-     "type": "map of value",
-     "ref": "value",
-     "required": false,
-     "description": "What the owner chooses at install, by id."
-    },
-    {
-     "name": "groups",
-     "anchor": "chart-groups",
-     "depth": 0,
-     "type": "object[]",
-     "required": false,
-     "description": "Values shown together, 1 to 12 (RFC 0055): one screen when the chart is added (`ask`), one block of the chart's page, changed in one go.",
-     "bounds": "1 to 12 items"
-    },
-    {
-     "name": "groups.$comment",
-     "anchor": "chart-groups-comment",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown.",
-     "when": "when `ask` is `true`"
-    },
-    {
-     "name": "groups.id",
-     "anchor": "chart-groups-id",
-     "depth": 1,
-     "type": "string",
-     "required": true,
-     "description": "The group's id, used by no value.",
-     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
-     "when": "when `ask` is `true`"
-    },
-    {
-     "name": "groups.title",
-     "anchor": "chart-groups-title",
-     "depth": 1,
-     "type": "text2",
-     "ref": "text2",
-     "required": true,
-     "description": "The title of the screen and of the block, in English and French: { \"en\": …, \"fr\": … }.",
-     "when": "when `ask` is `true`"
-    },
-    {
-     "name": "groups.lead",
-     "anchor": "chart-groups-lead",
-     "depth": 1,
-     "type": "text2",
-     "ref": "text2",
-     "required": false,
-     "description": "A sentence under the title, in English and French: { \"en\": …, \"fr\": … }.",
-     "when": "when `ask` is `true`"
-    },
-    {
-     "name": "groups.values",
-     "anchor": "chart-groups-values",
-     "depth": 1,
-     "type": "string[]",
-     "required": true,
-     "description": "The ids of its values, in the order shown. A value is in one group at most.",
-     "bounds": "at least 1 items",
-     "when": "when `ask` is `true`"
-    },
-    {
-     "name": "groups.ask",
-     "anchor": "chart-groups-ask",
-     "depth": 1,
-     "type": "true",
-     "required": false,
-     "description": "True: asked on one screen when the chart is added, each value with its default proposed.",
-     "when": "when `advanced` is `true`"
-    },
-    {
-     "name": "groups.advanced",
-     "anchor": "chart-groups-advanced",
-     "depth": 1,
-     "type": "true",
-     "required": false,
-     "description": "True: kept apart on the chart's page, closed.",
-     "when": "when `ask` is `true`"
-    },
-    {
-     "name": "signins",
-     "anchor": "chart-signins",
-     "depth": 0,
-     "type": "map of signin",
-     "ref": "signin",
-     "required": false,
-     "description": "The accounts and devices the chart connects, by id."
-    },
-    {
-     "name": "agents",
-     "anchor": "chart-agents",
-     "depth": 0,
-     "type": "agent[]",
-     "ref": "agent",
-     "required": false,
-     "description": "The agents it creates."
-    },
-    {
-     "name": "skills",
-     "anchor": "chart-skills",
-     "depth": 0,
-     "type": "object[]",
-     "required": false,
-     "description": "Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 })."
-    },
-    {
-     "name": "skills.title",
-     "anchor": "chart-skills-title",
-     "depth": 1,
-     "type": "text2",
-     "ref": "text2",
-     "required": false,
-     "description": "Its name (absent: the name written in its SKILL.md), in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "skills.when",
-     "anchor": "chart-skills-when",
-     "depth": 1,
-     "type": "when",
-     "ref": "when",
-     "required": false,
-     "description": "A skill of its own ({ slug, path }) given to the agents only while a value holds (a mission turned on): otherwise not given and not wanted. Not on a pinned skill: its part skill.install has its own."
-    },
-    {
-     "name": "automations",
-     "anchor": "chart-automations",
-     "depth": 0,
-     "type": "automation[]",
-     "ref": "automation",
-     "required": false,
-     "description": "Its automations, all created off."
-    },
-    {
-     "name": "flows",
-     "anchor": "chart-flows",
-     "depth": 0,
-     "type": "string[]",
-     "required": false,
-     "description": "The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.",
-     "bounds": "1 to 8 items"
-    },
-    {
-     "name": "events",
-     "anchor": "chart-events",
-     "depth": 0,
-     "type": "chartEvent[]",
-     "ref": "chartEvent",
-     "required": false,
-     "description": "The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`).",
-     "bounds": "1 to 32 items"
-    },
-    {
-     "name": "personalize",
-     "anchor": "chart-personalize",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "What an agent settles with the owner in a conversation once the chart is installed. What they want is checked and kept in one file, the chart's preferences, which its automations follow each time they run."
-    },
-    {
-     "name": "personalize.$comment",
-     "anchor": "chart-personalize-comment",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "personalize.about",
-     "anchor": "chart-personalize-about",
-     "depth": 1,
-     "type": "string",
-     "required": true,
-     "description": "A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try.",
-     "bounds": "matches `^[^/].*\\.md$`"
-    },
-    {
-     "name": "personalize.agent",
-     "anchor": "chart-personalize-agent",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent."
-    },
-    {
-     "name": "output",
-     "anchor": "chart-output",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "What it makes (a brief, a digest, a report): named sections, each of a block type of Alta's. A model fills them with data; Alta checks, lays out, counts the pages and cuts. A chart that sends a plain message does not need it."
-    },
-    {
-     "name": "output.$comment",
-     "anchor": "chart-output-comment",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "output.renderings",
-     "anchor": "chart-output-renderings",
-     "depth": 1,
-     "type": "enum[]",
-     "required": true,
-     "description": "What it can be made as: a printed `page` (PDF), a `message`, a `speech` (the text to say aloud).",
-     "values": [
-      "page",
-      "message",
-      "speech"
-     ],
-     "bounds": "at least 1 items"
-    },
-    {
-     "name": "output.page",
-     "anchor": "chart-output-page",
-     "depth": 1,
-     "type": "object",
-     "required": false,
-     "description": "The page, when `page` is a rendering."
-    },
-    {
-     "name": "output.page.$comment",
-     "anchor": "chart-output-page-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "output.page.size",
-     "anchor": "chart-output-page-size",
-     "depth": 2,
-     "type": "enum",
-     "required": true,
-     "description": "The paper.",
-     "values": [
-      "A4",
-      "A5",
-      "Letter"
-     ]
-    },
-    {
-     "name": "output.page.maxPages",
-     "anchor": "chart-output-page-maxpages",
-     "depth": 2,
-     "type": "integer",
-     "required": true,
-     "description": "The most pages. The owner may ask for fewer.",
-     "bounds": "1 to 10"
-    },
-    {
-     "name": "output.page.theme",
-     "anchor": "chart-output-page-theme",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A `.css` file of the chart, put after Alta's own style. It loads nothing: a picture or a font is in it (`data:`).",
-     "bounds": "matches `^[^/].*\\.css$`"
-    },
-    {
-     "name": "output.page.density",
-     "anchor": "chart-output-page-density",
-     "depth": 2,
-     "type": "enum[]",
-     "required": false,
-     "description": "The densities offered, the default first (absent: `comfortable`).",
-     "values": [
-      "comfortable",
-      "dense"
-     ],
-     "bounds": "at least 1 items"
-    },
-    {
-     "name": "output.sections",
-     "anchor": "chart-output-sections",
-     "depth": 1,
-     "type": "map of object",
-     "required": true,
-     "description": "The sections it can hold, 1 to 24, by id."
-    },
-    {
-     "name": "output.sections.<id>.$comment",
-     "anchor": "chart-output-sections-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "output.sections.<id>.type",
-     "anchor": "chart-output-sections-type",
-     "depth": 2,
-     "type": "enum",
-     "required": true,
-     "description": "The block: `text` (paragraphs), `callout` (a framed sentence), `list`, `checklist` (boxes to tick), `timeline` (a time and a text), `facts` (a label and a value), `lines` (a question and a line to write on).",
-     "values": [
-      "text",
-      "callout",
-      "list",
-      "checklist",
-      "timeline",
-      "facts",
-      "lines"
-     ]
-    },
-    {
-     "name": "output.sections.<id>.title",
-     "anchor": "chart-output-sections-title",
-     "depth": 2,
-     "type": "text2",
-     "ref": "text2",
-     "required": true,
-     "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "output.sections.<id>.ask",
-     "anchor": "chart-output-sections-ask",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "What to write there, for the model, in English.",
-     "bounds": "at most 400 characters"
-    },
-    {
-     "name": "output.sections.<id>.max",
-     "anchor": "chart-output-sections-max",
-     "depth": 2,
-     "type": "integer",
-     "required": false,
-     "description": "The most items (default 8), for a type that holds items.",
-     "bounds": "1 to 30"
-    },
-    {
-     "name": "output.sections.<id>.maxChars",
-     "anchor": "chart-output-sections-maxchars",
-     "depth": 2,
-     "type": "integer",
-     "required": false,
-     "description": "The most characters (default 1200), for `text` and `callout`.",
-     "bounds": "20 to 6000"
-    },
-    {
-     "name": "output.sections.<id>.renderings",
-     "anchor": "chart-output-sections-renderings",
-     "depth": 2,
-     "type": "enum[]",
-     "required": false,
-     "description": "Where it is shown (absent: everywhere): sources on the page and not said aloud, `[\"page\", \"message\"]`.",
-     "values": [
-      "page",
-      "message",
-      "speech"
-     ],
-     "bounds": "at least 1 items"
-    },
-    {
-     "name": "output.editions",
-     "anchor": "chart-output-editions",
-     "depth": 1,
-     "type": "map of object",
-     "required": true,
-     "description": "The versions it makes, 1 to 8, by id (`morning`, `evening`)."
-    },
-    {
-     "name": "output.editions.<id>.$comment",
-     "anchor": "chart-output-editions-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "output.editions.<id>.title",
-     "anchor": "chart-output-editions-title",
-     "depth": 2,
-     "type": "text2",
-     "ref": "text2",
-     "required": true,
-     "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "output.editions.<id>.sections",
-     "anchor": "chart-output-editions-sections",
-     "depth": 2,
-     "type": "string | object[]",
-     "required": true,
-     "description": "Its sections by default, in order: the id of each, or `{ id, page }` where a new page starts, `page` being true or the title of that page.",
-     "bounds": "at least 1 items"
-    },
-    {
-     "name": "output.editions.<id>.sections.$comment",
-     "anchor": "chart-output-editions-sections-comment",
-     "depth": 3,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "output.editions.<id>.sections.id",
-     "anchor": "chart-output-editions-sections-id",
-     "depth": 3,
-     "type": "string",
-     "required": true,
-     "description": "The id of the section."
-    },
-    {
-     "name": "output.editions.<id>.sections.page",
-     "anchor": "chart-output-editions-sections-page",
-     "depth": 3,
-     "type": "true | text2",
-     "ref": "text2",
-     "required": true,
-     "description": "True, or the title at the top of that page."
-    },
-    {
-     "name": "output.editions.<id>.required",
-     "anchor": "chart-output-editions-required",
-     "depth": 2,
-     "type": "string[]",
-     "required": false,
-     "description": "Those the owner cannot leave out.",
-     "bounds": "at least 1 items"
-    },
-    {
-     "name": "output.editions.<id>.renderings",
-     "anchor": "chart-output-editions-renderings",
-     "depth": 2,
-     "type": "enum[]",
-     "required": false,
-     "description": "What this edition is made as by default (absent: all of them).",
-     "values": [
-      "page",
-      "message",
-      "speech"
-     ],
-     "bounds": "at least 1 items"
-    },
-    {
-     "name": "output.cut",
-     "anchor": "chart-output-cut",
-     "depth": 1,
-     "type": "string[]",
-     "required": false,
-     "description": "The sections that lose items when the page is too long, the first one first. A section not listed is never cut.",
-     "bounds": "at least 1 items"
-    },
-    {
-     "name": "output.custom",
-     "anchor": "chart-output-custom",
-     "depth": 1,
-     "type": "object",
-     "required": false,
-     "description": "The sections of the owner's own, which their agent adds. Absent: 3, of any type."
-    },
-    {
-     "name": "output.custom.$comment",
-     "anchor": "chart-output-custom-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "output.custom.max",
-     "anchor": "chart-output-custom-max",
-     "depth": 2,
-     "type": "integer",
-     "required": false,
-     "description": "How many; 0: none.",
-     "bounds": "0 to 8"
-    },
-    {
-     "name": "output.custom.types",
-     "anchor": "chart-output-custom-types",
-     "depth": 2,
-     "type": "enum[]",
-     "required": false,
-     "description": "Of which types (absent: all).",
-     "values": [
-      "text",
-      "callout",
-      "list",
-      "checklist",
-      "timeline",
-      "facts",
-      "lines"
-     ],
-     "bounds": "at least 1 items"
-    },
-    {
-     "name": "output.custom.maxItems",
-     "anchor": "chart-output-custom-maxitems",
-     "depth": 2,
-     "type": "integer",
-     "required": false,
-     "description": "The most items of each (default 8).",
-     "bounds": "1 to 30"
-    },
-    {
-     "name": "output.renamed",
-     "anchor": "chart-output-renamed",
-     "depth": 1,
-     "type": "map of string",
-     "required": false,
-     "description": "The old id of a section, and its id now, so that what the owner chose follows."
-    },
-    {
-     "name": "knowledge",
-     "anchor": "chart-knowledge",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it."
-    },
-    {
-     "name": "knowledge.$comment",
-     "anchor": "chart-knowledge-comment",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "knowledge.blocks",
-     "anchor": "chart-knowledge-blocks",
-     "depth": 1,
-     "type": "object[]",
-     "required": false,
-     "description": "The blocks its agents may propose, 1 to 12. Only the owner confirms a block.",
-     "bounds": "1 to 12 items"
-    },
-    {
-     "name": "knowledge.blocks.$comment",
-     "anchor": "chart-knowledge-blocks-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "knowledge.blocks.id",
-     "anchor": "chart-knowledge-blocks-id",
-     "depth": 2,
-     "type": "string",
-     "required": true,
-     "description": "The block's id, a lower-case word; two charts meet on a block by its id.",
-     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
-    },
-    {
-     "name": "knowledge.blocks.scope",
-     "anchor": "chart-knowledge-blocks-scope",
-     "depth": 2,
-     "type": "enum",
-     "required": true,
-     "description": "`space`: the space's, read by every chart of the space that lists it; `chart`: this chart's only (`<chart id>/<id>` in the space).",
-     "values": [
-      "space",
-      "chart"
-     ]
-    },
-    {
-     "name": "knowledge.blocks.title",
-     "anchor": "chart-knowledge-blocks-title",
-     "depth": 2,
-     "type": "text2",
-     "ref": "text2",
-     "required": true,
-     "description": "The block's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "knowledge.blocks.hint",
-     "anchor": "chart-knowledge-blocks-hint",
-     "depth": 2,
-     "type": "text2",
-     "ref": "text2",
-     "required": false,
-     "description": "What the block holds, for the agent and for the owner, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "knowledge.blocks.ask",
-     "anchor": "chart-knowledge-blocks-ask",
-     "depth": 2,
-     "type": "text2",
-     "ref": "text2",
-     "required": false,
-     "description": "The question the owner sees for an empty block, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "knowledge.blocks.max",
-     "anchor": "chart-knowledge-blocks-max",
-     "depth": 2,
-     "type": "integer",
-     "required": false,
-     "description": "The longest text, in characters, 100 to 4000 (default 1500). Two charts that declare one space block agree on it.",
-     "bounds": "100 to 4000"
-    },
-    {
-     "name": "knowledge.reads",
-     "anchor": "chart-knowledge-reads",
-     "depth": 1,
-     "type": "string[]",
-     "required": false,
-     "description": "Space blocks another chart declares, which its agents read, 1 to 24.",
-     "bounds": "1 to 24 items"
-    },
-    {
-     "name": "knowledge.writes",
-     "anchor": "chart-knowledge-writes",
-     "depth": 1,
-     "type": "object[]",
-     "required": false,
-     "description": "The kinds of documents its agents write, 1 to 12. On the machine a kind is `<chart id>.<kind>`.",
-     "bounds": "1 to 12 items"
-    },
-    {
-     "name": "knowledge.writes.$comment",
-     "anchor": "chart-knowledge-writes-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "knowledge.writes.kind",
-     "anchor": "chart-knowledge-writes-kind",
-     "depth": 2,
-     "type": "string",
-     "required": true,
-     "description": "The kind, a lower-case word.",
-     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
-    },
-    {
-     "name": "knowledge.writes.title",
-     "anchor": "chart-knowledge-writes-title",
-     "depth": 2,
-     "type": "text2",
-     "ref": "text2",
-     "required": true,
-     "description": "The kind's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "knowledge.writes.max",
-     "anchor": "chart-knowledge-writes-max",
-     "depth": 2,
-     "type": "integer",
-     "required": false,
-     "description": "The largest text, in bytes, 1024 to 262144 (default 65536).",
-     "bounds": "1024 to 262144"
-    },
-    {
-     "name": "knowledge.writes.fresh",
-     "anchor": "chart-knowledge-writes-fresh",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "How long a document of this kind stays current, `1d` to `365d`; older, it is shown out of date.",
-     "bounds": "matches `^([1-9][0-9]{0,2})d$`"
-    },
-    {
-     "name": "services",
-     "anchor": "chart-services",
-     "depth": 0,
-     "type": "service[]",
-     "ref": "service",
-     "required": false,
-     "description": "Services it owns."
-    },
-    {
-     "name": "uses",
-     "anchor": "chart-uses",
-     "depth": 0,
-     "type": "string[]",
-     "required": false,
-     "description": "Services another chart owns, as \"service:<id>\"."
-    },
-    {
-     "name": "models",
-     "anchor": "chart-models",
-     "depth": 0,
-     "type": "string[]",
-     "required": false,
-     "description": "Local models it pulls (the targets of its model.pull repairs)."
-    },
-    {
-     "name": "hooks",
-     "anchor": "chart-hooks",
-     "depth": 0,
-     "type": "map of hook",
-     "ref": "hook",
-     "required": false,
-     "description": "The points where the owner plugs their own commands or text, by id."
-    },
-    {
-     "name": "package",
-     "anchor": "chart-package",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "Where its files come from: `chart` (default), alta-module (Alta's own scripts), skill (pinned: ref, version, sha256), or data."
-    },
-    {
-     "name": "package.type",
-     "anchor": "chart-package-type",
-     "depth": 1,
-     "type": "enum",
-     "required": true,
-     "description": "The package type.",
-     "values": [
-      "chart",
-      "alta-module",
-      "skill",
-      "data"
-     ]
-    },
-    {
-     "name": "mcp",
-     "anchor": "chart-mcp",
-     "depth": 0,
-     "type": "map of object",
-     "required": false,
-     "description": "The MCP servers it gives its agents (`mcp.<server>.<tool>`), 1 to 8, by server id: each is installed by a generated part `mcp-<server>` (executor `mcp.add`), proven by `mcp { server }`, and removed with the chart."
-    },
-    {
-     "name": "mcp.<id>.$comment",
-     "anchor": "chart-mcp-comment",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "mcp.<id>.title",
-     "anchor": "chart-mcp-title",
-     "depth": 1,
-     "type": "text2",
-     "ref": "text2",
-     "required": false,
-     "description": "What the server gives, in words, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "mcp.<id>.from",
-     "anchor": "chart-mcp-from",
-     "depth": 1,
-     "type": "object",
-     "required": true,
-     "description": "Where it comes from: a pinned npm or PyPI package the runtime starts, or an online address. Alta's own server is never declared: the engine registers it for each instance whose agents allow its tools."
-    },
-    {
-     "name": "mcp.<id>.args",
-     "anchor": "chart-mcp-args",
-     "depth": 1,
-     "type": "string[]",
-     "required": false,
-     "description": "A started server only: its arguments, literals or \"$<value>\"; never a secret.",
-     "bounds": "at most 16 items"
-    },
-    {
-     "name": "mcp.<id>.env",
-     "anchor": "chart-mcp-env",
-     "depth": 1,
-     "type": "map of string",
-     "required": false,
-     "description": "A started server only: its environment, literals, \"$<value>\" or \"secret:<id>\"."
-    },
-    {
-     "name": "mcp.<id>.headers",
-     "anchor": "chart-mcp-headers",
-     "depth": 1,
-     "type": "map of string",
-     "required": false,
-     "description": "An online server only: the headers sent, literals, \"$<value>\" or \"secret:<id>\"."
-    },
-    {
-     "name": "mcp.<id>.secrets",
-     "anchor": "chart-mcp-secrets",
-     "depth": 1,
-     "type": "map of object",
-     "required": false,
-     "description": "What the owner gives at install (a key, a token), 4 at most: typed at the server's step, kept in the runtime's secret store, never in the chart or a value."
-    },
-    {
-     "name": "mcp.<id>.secrets.<id>.$comment",
-     "anchor": "chart-mcp-secrets-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "mcp.<id>.secrets.<id>.label",
-     "anchor": "chart-mcp-secrets-label",
-     "depth": 2,
-     "type": "text2",
-     "ref": "text2",
-     "required": true,
-     "description": "What to paste, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "mcp.<id>.secrets.<id>.hint",
-     "anchor": "chart-mcp-secrets-hint",
-     "depth": 2,
-     "type": "text2",
-     "ref": "text2",
-     "required": false,
-     "description": "Where to find it, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "mcp.<id>.tools",
-     "anchor": "chart-mcp-tools",
-     "depth": 1,
-     "type": "string[]",
-     "required": false,
-     "description": "The tools it gives: when written, an agent's `mcp.<server>.<tool>` must name one.",
-     "bounds": "1 to 64 items"
-    },
-    {
-     "name": "mcp.<id>.when",
-     "anchor": "chart-mcp-when",
-     "depth": 1,
-     "type": "when",
-     "ref": "when",
-     "required": false,
-     "description": "Only when a value is one of a list."
-    },
-    {
-     "name": "mcp.<id>.share",
-     "anchor": "chart-mcp-share",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.store.price",
+     "anchor": "chart-extensions-ai-altasystem-store-price",
+     "depth": 4,
      "type": "enum",
      "required": false,
-     "description": "`space`: registered once per space under `<space>--<server>`, its secrets asked once; another instance of the space uses it with `space.uses`. A chart of space scope only.",
+     "description": "`free` or `paid`; the amount lives in the catalog.",
      "values": [
-      "space"
+      "free",
+      "paid"
      ]
     },
     {
-     "name": "plugins",
-     "anchor": "chart-plugins",
-     "depth": 0,
-     "type": "map of object",
-     "required": false,
-     "description": "The Agent Plugins it gives its agents (alta-chart §10b), 1 to 16, by name: the files of each are in the chart, in `plugins/<name>/`, unchanged. A chart with no agent gives them to the main agent."
-    },
-    {
-     "name": "plugins.<id>.$comment",
-     "anchor": "chart-plugins-comment",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "plugins.<id>.from",
-     "anchor": "chart-plugins-from",
-     "depth": 1,
-     "type": "object",
-     "required": false,
-     "description": "Where the plugin was taken, when it comes from elsewhere."
-    },
-    {
-     "name": "plugins.<id>.from.$comment",
-     "anchor": "chart-plugins-from-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "plugins.<id>.from.git",
-     "anchor": "chart-plugins-from-git",
-     "depth": 2,
-     "type": "string",
-     "required": true,
-     "description": "The repository's https address.",
-     "bounds": "matches `^https://`"
-    },
-    {
-     "name": "plugins.<id>.from.commit",
-     "anchor": "chart-plugins-from-commit",
-     "depth": 2,
-     "type": "string",
-     "required": true,
-     "description": "The whole commit.",
-     "bounds": "matches `^[0-9a-f]{40}$`"
-    },
-    {
-     "name": "plugins.<id>.from.path",
-     "anchor": "chart-plugins-from-path",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "Its folder in the repository."
-    },
-    {
-     "name": "plugins.<id>.from.sha256",
-     "anchor": "chart-plugins-from-sha256",
-     "depth": 2,
-     "type": "string",
-     "required": true,
-     "description": "The digest of its files (alta.tree/1).",
-     "bounds": "matches `^[0-9a-f]{64}$`"
-    },
-    {
-     "name": "plugins.<id>.versions",
-     "anchor": "chart-plugins-versions",
-     "depth": 1,
-     "type": "map of string",
-     "required": false,
-     "description": "The exact version of each package the plugin leaves open: `npm:<package>` or `pypi:<project>`."
-    },
-    {
-     "name": "plugins.<id>.share",
-     "anchor": "chart-plugins-share",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.store.privacy",
+     "anchor": "chart-extensions-ai-altasystem-store-privacy",
+     "depth": 4,
      "type": "enum",
      "required": false,
-     "description": "`space`: its servers are registered once per space, their secrets asked once. A chart of space scope only.",
+     "description": "`personal` (default: the owner's own, kept private, never published) or `shareable` (may be published: no secret, token, home path, e-mail or private keyword in it). Agent, team, module, package and skill charts only.",
      "values": [
-      "space"
+      "personal",
+      "shareable"
      ]
     },
     {
-     "name": "plugins.<id>.names",
-     "anchor": "chart-plugins-names",
-     "depth": 1,
-     "type": "object",
-     "required": false,
-     "description": "Another name here for a skill or a server of the plugin."
-    },
-    {
-     "name": "plugins.<id>.names.$comment",
-     "anchor": "chart-plugins-names-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "plugins.<id>.names.skills",
-     "anchor": "chart-plugins-names-skills",
-     "depth": 2,
-     "type": "map of string",
-     "required": false,
-     "description": "By skill (its folder)."
-    },
-    {
-     "name": "plugins.<id>.names.servers",
-     "anchor": "chart-plugins-names-servers",
-     "depth": 2,
-     "type": "map of string",
-     "required": false,
-     "description": "By server (its id)."
-    },
-    {
-     "name": "plugins.<id>.asks",
-     "anchor": "chart-plugins-asks",
-     "depth": 1,
-     "type": "map of object",
-     "required": false,
-     "description": "What to ask for its variables, in words, when the plugin does not say it (alta-plugin §6)."
-    },
-    {
-     "name": "plugins.<id>.asks.<id>.$comment",
-     "anchor": "chart-plugins-asks-comment",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "plugins.<id>.asks.<id>.label",
-     "anchor": "chart-plugins-asks-label",
-     "depth": 2,
+     "name": "extensions.ai.altasystem.store.changes",
+     "anchor": "chart-extensions-ai-altasystem-store-changes",
+     "depth": 4,
      "type": "text2",
      "ref": "text2",
      "required": false,
-     "description": "What to give, in English and French: { \"en\": …, \"fr\": … }."
+     "description": "What changed in this version, in plain words, in English and French: { \"en\": …, \"fr\": … }."
     },
     {
-     "name": "plugins.<id>.asks.<id>.hint",
-     "anchor": "chart-plugins-asks-hint",
-     "depth": 2,
-     "type": "text2",
-     "ref": "text2",
-     "required": false,
-     "description": "Where to find it, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    {
-     "name": "plugins.<id>.asks.<id>.secret",
-     "anchor": "chart-plugins-asks-secret",
-     "depth": 2,
-     "type": "boolean",
-     "required": false,
-     "description": "Kept in the runtime's secret store (default: read from its name)."
-    },
-    {
-     "name": "plugins.<id>.asks.<id>.optional",
-     "anchor": "chart-plugins-asks-optional",
-     "depth": 2,
-     "type": "boolean",
-     "required": false,
-     "description": "It may be left empty."
-    },
-    {
-     "name": "plugins.<id>.asks.<id>.server",
-     "anchor": "chart-plugins-asks-server",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "The plugin's server that takes it, when several could."
-    },
-    {
-     "name": "plugins.<id>.when",
-     "anchor": "chart-plugins-when",
-     "depth": 1,
-     "type": "when",
-     "ref": "when",
-     "required": false,
-     "description": "Only when a value is one of a list."
-    },
-    {
-     "name": "space",
-     "anchor": "chart-space",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A system, runtime, package, skill chart is always of the machine scope."
-    },
-    {
-     "name": "space.$comment",
-     "anchor": "chart-space-comment",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "space.scope",
-     "anchor": "chart-space-scope",
-     "depth": 1,
-     "type": "enum",
-     "required": false,
-     "description": "`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine; `project` (a module or content chart only): one instance per project of a space, its parts acting in the project's folder.",
-     "values": [
-      "space",
-      "machine",
-      "project"
-     ]
-    },
-    {
-     "name": "space.roles",
-     "anchor": "chart-space-roles",
-     "depth": 1,
-     "type": "map of string",
-     "required": false,
-     "description": "The role each of 1 to 4 of its agents holds in its space, by role: `lead` (the one agent that speaks for the space) or a word of the author's; never `member`."
-    },
-    {
-     "name": "space.requires",
-     "anchor": "chart-space-requires",
-     "depth": 1,
-     "type": "string[]",
-     "required": false,
-     "description": "Roles another instance of the same space must hold before this one installs.",
-     "bounds": "1 to 4 items"
-    },
-    {
-     "name": "space.uses",
-     "anchor": "chart-space-uses",
-     "depth": 1,
-     "type": "string[]",
-     "required": false,
-     "description": "Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`.",
-     "bounds": "1 to 8 items"
-    },
-    {
-     "name": "space.main",
-     "anchor": "chart-space-main",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "A role of `roles`: where the machine's main agent holds that role in the space, the agent of the role is the main agent: the instance gives it its skills, automations, flows and Alta tools, and creates no agent.",
-     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
-    },
-    {
-     "name": "connects",
-     "anchor": "chart-connects",
-     "depth": 0,
+     "name": "extensions.ai.altasystem.store.connects",
+     "anchor": "chart-extensions-ai-altasystem-store-connects",
+     "depth": 4,
      "type": "object",
      "required": false,
      "description": "A module chart only: it is a connector (alta-chart §3c). Installing it connects the machine to something of the owner's: a `channel` (read, talk), a `source` (read, send) or an `account` (no direction). A catalog never lists it as a card: it is set up with the machine's connections, and the charts that use it require it."
     },
     {
-     "name": "connects.$comment",
-     "anchor": "chart-connects-comment",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.store.connects.$comment",
+     "anchor": "chart-extensions-ai-altasystem-store-connects-comment",
+     "depth": 5,
      "type": "string",
      "required": false,
      "description": "A note for people; ignored and never shown."
     },
     {
-     "name": "connects.kind",
-     "anchor": "chart-connects-kind",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.store.connects.kind",
+     "anchor": "chart-extensions-ai-altasystem-store-connects-kind",
+     "depth": 5,
      "type": "enum",
      "required": true,
      "description": "What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (an online service the owner signs in to), `machine` (a part of the machine, what runs on it: a local voice, a local transcription).",
@@ -3814,9 +4881,9 @@
      ]
     },
     {
-     "name": "connects.directions",
-     "anchor": "chart-connects-directions",
-     "depth": 1,
+     "name": "extensions.ai.altasystem.store.connects.directions",
+     "anchor": "chart-extensions-ai-altasystem-store-connects-directions",
+     "depth": 5,
      "type": "enum[]",
      "required": false,
      "description": "What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out).",
@@ -3827,141 +4894,17 @@
      "bounds": "1 to 2 items"
     },
     {
-     "name": "runtime",
-     "anchor": "chart-runtime",
-     "depth": 0,
-     "type": "string",
+     "name": "extensions.ai.altasystem.store.status",
+     "anchor": "chart-extensions-ai-altasystem-store-status",
+     "depth": 4,
+     "type": "enum",
      "required": false,
-     "description": "A runtime chart only: the id of the runtime it installs (`alta runtime list`).",
-     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
-    },
-    {
-     "name": "main",
-     "anchor": "chart-main",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it."
-    },
-    {
-     "name": "main.$comment",
-     "anchor": "chart-main-comment",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "main.name",
-     "anchor": "chart-main-name",
-     "depth": 1,
-     "type": "string | text2",
-     "ref": "text2",
-     "required": false,
-     "description": "Its name: a reference \"$<id>\" to a text value, or a name in English and French.",
-     "bounds": "matches `^\\$[a-z][a-z0-9-]{0,31}$`"
-    },
-    {
-     "name": "main.requires",
-     "anchor": "chart-main-requires",
-     "depth": 1,
-     "type": "string[]",
-     "required": false,
-     "description": "What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\"."
-    },
-    {
-     "name": "main.roles",
-     "anchor": "chart-main-roles",
-     "depth": 1,
-     "type": "object",
-     "required": false,
-     "description": "The role the main agent holds in the space `default`: one entry, `{ \"default\": \"lead\" }`. A chart of `default` that requires that role is satisfied by the main agent."
-    },
-    {
-     "name": "main.roles.default",
-     "anchor": "chart-main-roles-default",
-     "depth": 2,
-     "type": "string",
-     "required": false,
-     "description": "The role the main agent holds in `default`, such as `lead`.",
-     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
-    },
-    {
-     "name": "parts",
-     "anchor": "chart-parts",
-     "depth": 0,
-     "type": "part[]",
-     "ref": "part",
-     "required": false,
-     "description": "Its units of work, each with plan, apply and check."
-    },
-    {
-     "name": "proofs",
-     "anchor": "chart-proofs",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "How it is proven: installed, ready, alive."
-    },
-    {
-     "name": "proofs.$comment",
-     "anchor": "chart-proofs-comment",
-     "depth": 1,
-     "type": "string",
-     "required": false,
-     "description": "A note for people; ignored and never shown."
-    },
-    {
-     "name": "proofs.installed",
-     "anchor": "chart-proofs-installed",
-     "depth": 1,
-     "type": "check[]",
-     "ref": "check",
-     "required": false,
-     "description": "The checks that say its files and programs are there."
-    },
-    {
-     "name": "proofs.ready",
-     "anchor": "chart-proofs-ready",
-     "depth": 1,
-     "type": "check[]",
-     "ref": "check",
-     "required": true,
-     "description": "The checks that say it works once, end to end."
-    },
-    {
-     "name": "proofs.alive",
-     "anchor": "chart-proofs-alive",
-     "depth": 1,
-     "type": "alive[]",
-     "ref": "alive",
-     "required": false,
-     "description": "The checks that say it still works, read by the guard loop."
-    },
-    {
-     "name": "repairs",
-     "anchor": "chart-repairs",
-     "depth": 0,
-     "type": "repair[]",
-     "ref": "repair",
-     "required": false,
-     "description": "How some failures can be fixed; each may be allowed by the owner."
-    },
-    {
-     "name": "extensions",
-     "anchor": "chart-extensions",
-     "depth": 0,
-     "type": "map of object",
-     "required": false,
-     "description": "Data for apps, by app id (dotted lower-case words such as `example.notes`), 8 at most, each a JSON object of 128 KB at most: read by the app that knows it, never run, never widening what the chart does. A reader that does not know one leaves it out."
-    },
-    {
-     "name": "review",
-     "anchor": "chart-review",
-     "depth": 0,
-     "type": "object",
-     "required": false,
-     "description": "Alta's review notes."
+     "description": "`ready` (default), `draft` (listed, refused at install) or `soon` (announced: listed, never installable; needs an `icon`).",
+     "values": [
+      "ready",
+      "draft",
+      "soon"
+     ]
     }
    ]
   }

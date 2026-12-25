@@ -17,7 +17,7 @@ replaced silently.
 | `{{workflows}}` | absolute path of the modules checkout; the third merge-gate entry fixes `-C` to it, and its `tests/run.sh` and `agent-precommit.sh --scan-tree` entries are bound to it | `~/alta_system/alta-os/modules` (`~/.config/alta/system.toml` `workflows` overrides) |
 | `{{language}}` | language the agent uses with the owner | owner's language |
 | `{{timezone}}` | time zone of the review schedules (`automation/*.json`) | owner's time zone |
-| `{{owner_name}}` | the owner's display name (`~/.config/alta/system.toml` `display_name`), in the weekly and monthly messages | none |
+| `{{owner}}` | the owner's display name (`~/.config/alta/system.toml` `display_name`), in the weekly and monthly messages | none |
 
 The display name is fixed, `Reviewer (core)` (R-048: core agents are not renamed).
 

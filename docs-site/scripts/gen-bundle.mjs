@@ -42,6 +42,7 @@ export const INSTALL = `alta install ${BUNDLE} --space ${SPACE}`;
 /** The machine the test server answers as, whoever replays the page: a Mac with Apple silicon (a member's browser runs there). */
 const MAC = { ALTA_HOST_OS: "macos", ALTA_HOST_ARCH: "arm64" };
 
+const ENGINE = "ai.altasystem.engine";
 const json = v => JSON.stringify(v, null, 2) + "\n";
 const ok = (r, where, code = 0) => { if (r.code !== code) throw new Error(`gen-bundle: ${where} exited ${r.code}, not ${code}:\n${r.out}`); return r.out; };
 const args = cmd => cmd.split(" ").slice(1);
@@ -71,8 +72,8 @@ export async function generate() {
     const file = join(dir, BUNDLE, "chart.json");
     const text = readFileSync(file, "utf8");
     const chart = JSON.parse(text);
-    const members = chart.requires.charts;
-    const withMembers = list => json({ ...chart, requires: { ...chart.requires, charts: list } });
+    const members = chart.extensions[ENGINE].requires.charts;
+    const withMembers = list => json({ ...chart, extensions: { ...chart.extensions, [ENGINE]: { ...chart.extensions[ENGINE], requires: { charts: list } } } });
     const env = { ALTA_USER_HOME: home };
     const out = {};
 

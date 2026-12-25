@@ -11,7 +11,10 @@ export function hermesOpen(dir: string): string {
   mkdirSync(dir, { recursive: true });
   for (const f of readdirSync(ROOT)) if (!f.startsWith(".")) { if (COPIED.includes(f)) cpSync(join(ROOT, f), join(dir, f), { recursive: true }); else symlinkSync(join(ROOT, f), join(dir, f)); }
   const file = join(dir, "engine", "chart.json"), chart = JSON.parse(readFileSync(file, "utf8"));
-  delete chart.values.agent.choices.find((c: { id: string }) => c.id === "hermes").soon;
+  const announced = chart.extensions["ai.altasystem.engine"].values.agent;
+  chart.questions.agent.choices.hermes = { label: announced.soon.hermes };
+  announced.choices.hermes = { icon: "hermes" };
+  delete announced.soon.hermes;
   writeFileSync(file, JSON.stringify(chart, null, 2));
   return dir;
 }

@@ -77,7 +77,7 @@ export interface ThreadTask {
   timeout?: string;
 }
 export interface ThreadLimits { turns?: number; perDay?: number; timeout?: string }
-/** What a chart says of an agent's threads (`agents[].threads`, alta-chart-0.1 §9). */
+/** What a chart says of an agent's threads (`agents[].threads`, alta-chart-extensions-0.2 §9). */
 export interface AgentThreads { open?: Peer[]; answer?: Peer[]; tasks?: ThreadTask[]; limits?: ThreadLimits }
 
 export interface AgentRef { chart: string; agent: string }

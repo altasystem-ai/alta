@@ -6,11 +6,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { nativeLists, translateTools } from "../core/runtimes/tools";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const M = await import("../runtimes/openclaw/plugin/memory.mjs" as any);
 const plugin = (await import("../runtimes/openclaw/plugin/index.mjs" as any)).default;
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const folder = () => mkdtempSync(join(tmpdir(), "alta-memory-"));
 const at = new Date("2026-12-24T08:00:00Z");
 

@@ -1,7 +1,7 @@
 // Spaces and chart instances (RFC 0020, docs/standards/alta-spaces-0.1.md): the id of a space, the spaces file and its
 // rules, the scope of a chart and the rules of its `space`, the names an instance's objects take in the runtime, the
 // roles of a space, the `space` of an event and the spaces of the machine's document. Pure: no disk but the examples.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SPACE, isSpaceId, RESERVED_SPACE_IDS } from "../core/spaces/space-id";
@@ -20,14 +20,15 @@ import { readChartFolder } from "../packages/sdk/src/node";
 import { RULES, ruleInfo } from "../packages/sdk/src/rules";
 import { SCHEMAS, validateSchema } from "../packages/sdk/src/schemas";
 import { chartWithoutPlugins } from "./helpers/chart";
+import { readJson, writtenAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const SPACES = () => json("examples/spaces/spaces.json");
 const SOCIAL = (): Chart => json("examples/chart-agent/social-posts/chart.json");
 /** The lead with its shared server in `mcp`, what the rules of a space read; LEAD_WRITTEN: with its plugin, as its author wrote it. */
 const LEAD = (): Chart => chartWithoutPlugins("examples/chart-agent/space-lead");
-const LEAD_WRITTEN = (): Chart => json("examples/chart-agent/space-lead/chart.json");
+const LEAD_WRITTEN = (): any => writtenAt(join(ROOT, "examples/chart-agent/space-lead"));
 const spaceRules = (d: unknown) => spacesProblems(d).map(p => p.rule);
 const chartRules = (c: unknown) => checkChart(c).map(x => chartRuleOf(x));
 const edit = <T>(x: T, f: (d: any) => void): T => { const d = structuredClone(x); f(d); return d; };
@@ -94,8 +95,8 @@ describe("the scope of a chart and its `space`", () => {
     expect(checkChart(SOCIAL())).toEqual([]);
     expect(checkChart(LEAD())).toEqual([]);
     expect(chartWarnings(SOCIAL()).filter(w => /mcp-tool/.test(w))).toEqual([]);
-    expect(validateSchema(SCHEMAS["alta.chart"], SOCIAL())).toEqual([]);
-    expect(validateSchema(SCHEMAS["alta.chart"], LEAD())).toEqual([]);
+    expect(validateSchema(SCHEMAS["alta.chart"], writtenAt(join(ROOT, "examples/chart-agent/social-posts")))).toEqual([]);
+    expect(validateSchema(SCHEMAS["alta.chart"], LEAD_WRITTEN())).toEqual([]);
   });
   it("chart.space: each malformed case", () => {
     const bad = (f: (d: any) => void) => chartRules(edit(SOCIAL(), f));
@@ -119,7 +120,7 @@ describe("the scope of a chart and its `space`", () => {
     expect(chartRules(edit(LEAD(), d => { d.space = { scope: "machine" }; }))).toEqual(["chart.space-cross"]);
     // The same said on the plugin that brings the server.
     const files = readChartFolder(join(ROOT, "examples/chart-agent/space-lead"));
-    expect(checkChart(edit(LEAD_WRITTEN(), d => { d.space = { scope: "machine" }; }), { files }).map(x => chartRuleOf(x))).toEqual(["chart.space-cross"]);
+    expect(checkChart(edit(LEAD_WRITTEN(), d => { d.extensions["ai.altasystem.engine"].space = { scope: "machine" }; }), { files }).map(x => chartRuleOf(x))).toEqual(["chart.space-cross"]);
     // A chart of the machine scope keeps the machine's memory.
     expect(chartRules(edit(SOCIAL(), d => { d.space = { scope: "machine" }; d.agents[0].permissions.tools.allow = ["mcp.gbrain.recall"]; }))).toEqual([]);
   });
@@ -163,7 +164,7 @@ describe("the scope of a chart and its `space`", () => {
 describe("the refused examples", () => {
   const DIR = "examples/spaces/_refused";
   const want: Record<string, string> = {
-    "space-malformed": "chart.space", "space-machine-roles": "chart.space", "space-cross": "chart.space-cross", "name-dash": "chart.name-dash",
+    "space-malformed": "chart.space", "space-machine-roles": "chart.space", "space-cross": "chart.space-cross", "name-dash": "chart.core",
     "mcp-alta-instance": "chart.mcp-alta", "spaces.reserved-id.json": "spaces.id", "spaces.default-not-first.json": "spaces.format",
     "system.space-not-listed.json": "system.space",
     // Projects (RFC 0029).
@@ -175,7 +176,7 @@ describe("the refused examples", () => {
     for (const [name, rule] of Object.entries(want)) {
       const path = join(ROOT, DIR, name);
       const folder = statSync(path).isDirectory();
-      const doc = json(folder ? `${DIR}/${name}/chart.json` : `${DIR}/${name}`);
+      const doc = folder ? writtenAt(path) : json(`${DIR}/${name}`);
       const r = validate(doc, folder ? { chartFiles: readChartFolder(path), chartFolder: name } : {});
       expect(r.ok, name).toBe(false);
       expect([...new Set(r.problems.map(p => p.rule))], name).toEqual([rule]);

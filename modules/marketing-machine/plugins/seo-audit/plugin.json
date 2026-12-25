@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "seo-audit",
+  "version": "1.0.0",
+  "description": "Google ranking: the site audit",
+  "author": {
+    "name": "Alta"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "seo-audit": {
+          "title": {
+            "en": "Google ranking: the site audit",
+            "fr": "Référencement sur Google : l'audit du site"
+          }
+        }
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { chartAt } from "./helpers/charts";
 import { sandboxEnv } from "./helpers/server";
 import { decideRepair, nextIncident, repairClass, repairWords } from "../core/charts/repairs";
 import { checkFix, checkProblems } from "../core/steps/checks";
@@ -18,7 +19,7 @@ const { proofHealth } = await import("../server/system/document.mjs" as any);
 const { lineText, lineKind } = await import("../server/charts/tell.mjs" as any);
 const repair = (await import("../server/exec/automations-follow.mjs" as any)).default;
 
-const chart = JSON.parse(readFileSync(join(import.meta.dirname, "..", "engine", "chart.json"), "utf8"));
+const chart = chartAt(join(import.meta.dirname, "..", "engine", "chart.json"));
 const says = (x: object) => { writeFileSync(join(home, ".fake-automations.json"), JSON.stringify(x)); forget(); };
 const check = (state: string) => runCheck({ type: "automations", state }, { home });
 const applied = () => { mkdirSync(join(home, ".local/state/alta/steps"), { recursive: true }); writeFileSync(join(home, ".local/state/alta/steps/agents.json"), JSON.stringify({ status: "ok", at: "2026-12-25T00:00:00Z" })); };

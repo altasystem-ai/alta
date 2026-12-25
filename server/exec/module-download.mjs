@@ -1,5 +1,5 @@
 // Executor module.download { id } (RFC 0072): runs the `download` script of a module (`package.scripts.<os>.download` of its
-// chart, docs/standards/alta-chart-0.1.md §10), which brings the files the module needs and changes nothing else. It holds
+// chart, docs/standards/alta-chart-extensions-0.2.md §10), which brings the files the module needs and changes nothing else. It holds
 // only that module, so it goes on beside an install; the module's own install step then finds the files there.
 //
 //   run     zsh <module>/<script>      its lines "downloading <what>: N%" move the run; a line "FAIL …" is why it stopped

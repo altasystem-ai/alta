@@ -6,7 +6,7 @@ description: "Get the sha256 that proves the store installs exactly the files yo
 
 # Compute a chart's digest
 
-By the end of this recipe, you have the value of `source.sha256`: the digest of your chart's folder, the same value a charts repository computes again from your files. You need the `alta` command ([Install the CLI](/start/install)).
+By the end of this recipe, you have the digest of your chart's folder, the same value a charts repository computes again from your files. You need the `alta` command ([Install the CLI](/start/install)).
 
 ## Solution
 
@@ -22,7 +22,7 @@ alta package morning-brief
 (drawn from the CLI)
 ```
 
-Copy the **tree digest** into `source.sha256`. The archive `morning-brief.alta.tar` is written in the folder the command runs in.
+The **tree digest** is the one a published version is pinned to. The archive `morning-brief.alta.tar` is written in the folder the command runs in.
 
 When the folder has a problem, `alta package` prints what `alta lint` prints, then `not packaged: fix the problems first`, and exits with 1. No archive is written: fix the problems and run it again.
 
@@ -37,10 +37,10 @@ When the folder has a problem, `alta package` prints what `alta lint` prints, th
 
 - **For a script.** `alta package morning-brief --json` prints the same values as JSON (`alta.pack/1`).
 - **Elsewhere.** `--out dist/morning-brief.alta.tar` writes the archive where you want it.
-- **The whole source block.** The digest of the folder as committed, with the address and the commit, comes from `alta publish`: see [Pin a commit and fill source](/recipes/pin-commit).
+- **The whole pointer.** The digest of the folder as committed, with the address and the commit, comes from `alta publish`: see [Pin a chart to a commit](/recipes/pin-commit).
 
 <NextSteps :items="[
-  { title: 'Pin a commit and fill source', text: 'The source block, from git.', link: '/recipes/pin-commit', kind: 'guide' },
+  { title: 'Pin a chart to a commit', text: 'The pointer, from git.', link: '/recipes/pin-commit', kind: 'guide' },
   { title: 'Publish a chart', text: 'Pin a commit and list it in a repository.', link: '/marketplace/publish', kind: 'guide' },
   { title: 'alta package', text: 'Every option of the command.', link: '/reference/cli/package', kind: 'reference' },
 ]" />

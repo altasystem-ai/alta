@@ -30,7 +30,7 @@ Vérifier un document en mémoire : sa sorte est lue dans son champ `schema`, et
 ### `validate` {#validate}
 
 ```ts
-function validate(doc: unknown, env: Env = {}, kind: Kind | undefined = detect(doc)): Result
+function validate(doc: unknown, env: Env = {}, kind: Kind | undefined = detect(doc) ?? (shortOf(doc) ? "chart" : undefined)): Result
 ```
 
 Validates a document: its kind (detected unless given), its problems explained (field, rule, guide).

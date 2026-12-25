@@ -2,6 +2,9 @@
 
 All notable changes to this package. Versions follow semver; releases are git tags `v<version>`.
 
+## 0.2.9 - 2026-12-26
+- The chart is written in the short format (`alta.chart/0.2`). The tools are the same.
+
 ## 0.2.8 - 2026-12-26
 - The chart says what changed, in English and French. The tools are the same.
 

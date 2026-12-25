@@ -1,4 +1,4 @@
-// Repairs and standing grants (docs/standards/alta-chart-0.1.md §13): decideRepair, one test per row of its table,
+// Repairs and standing grants (docs/standards/alta-chart-extensions-0.2.md §13): decideRepair, one test per row of its table,
 // the classes and the policy (auto | ask, RFC 0004 section 5), the grants file, and what a grant's digest covers.
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
@@ -7,10 +7,11 @@ import {
   REPAIR_POLICIES, REPAIR_RULES, type GrantsFile, type Incident, type RepairHistory, type RepairKind, type RepairState,
 } from "../core/charts/repairs";
 import { EXECUTORS, executorTableProblems } from "../core/runs/executors";
-import alta from "../engine/chart.json";
+import { chartAt } from "./helpers/charts";
 import { bind } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
 
+const alta = chartAt(new URL("../engine/chart.json", import.meta.url));
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 // alta-os with its embeddings bound by the need's default (ollama): the provider's row carries need-ollama-pull.
 const chart = expandChart(alta as never, { embeddings: bind(alta as never, {}).embeddings }) as never as Parameters<typeof grantSubject>[0];

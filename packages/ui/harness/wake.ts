@@ -9,6 +9,7 @@ import flowsInngest from "../../../modules/flows-inngest/chart.json";
 import memoryUpkeep from "../../../modules/memory-upkeep/chart.json";
 import { renderFrom } from "../../../core/quests/from-chart";
 import type { Chart } from "../../../core/charts/chart";
+import { fromShort } from "../../../core/charts/short";
 import type { Host } from "../../../core/platform/platform";
 import type { Choice, Game, QuestDef } from "../../../core/quests/standard";
 import { expandFrom } from "../../../core/quests/from";
@@ -26,14 +27,16 @@ function find(o: unknown, uid: string): QuestDef | undefined {
   }
   return undefined;
 }
+const read = (written: object) => fromShort(written as Record<string, unknown>) as unknown as Chart;
+const altaChart = read(altaOs);
 /** The values the chart answers by its own default: taken at the consent, never asked (the fake server has no release
  *  that would show them done, so their steps are left out here). */
-export const TAKEN = new Set(Object.entries(altaOs.values as Record<string, { default?: unknown }>).filter(([, v]) => v.default !== undefined).map(([id]) => id));
+export const TAKEN = new Set(Object.entries(altaChart.values as Record<string, { default?: unknown }>).filter(([, v]) => v.default !== undefined).map(([id]) => id));
 const asked = (s: { check?: unknown }) => { const c = s.check as { type?: string; value?: string } | undefined; return !(c?.type === "chart" && c.value && TAKEN.has(c.value)); };
 /** A quest of the game as a server on a Mac serves it (the runtime chart counted there: the part machine installs it). */
 export function served(uid: string, consent = uid === "core.wake"): WakeQuest {
   const q = find(branches, uid)!;
-  const r = renderFrom(q, altaOs as unknown as Chart, { host: { os: "macos", arch: "arm64", mode: "local", has: [] }, installed: { "runtime-openclaw": "0.1.0" }, consent, change: "control" }) as unknown as WakeQuest;
+  const r = renderFrom(q, altaChart, { host: { os: "macos", arch: "arm64", mode: "local", has: [] }, installed: { "runtime-openclaw": "0.1.0" }, consent, change: "control" }) as unknown as WakeQuest;
   return { ...r, steps: r.steps.filter(asked) };
 }
 export const WAKE = served("core.wake");
@@ -43,7 +46,7 @@ export interface FakeRelease { values?: Record<string, string>; picked?: Record<
 /** The whole game as a server serves it for a host: each quest with `from` rendered from its chart (alta-os and this release, the core agents, local transcription, the flows engine, the memory's upkeep). */
 export function servedGame(host: Host, r: FakeRelease = {}): Game {
   const setup = { picked: r.picked ?? {}, connected: r.connected ?? [] };
-  const charts: Record<string, Chart> = { "alta-os": altaOs as unknown as Chart, "core-agents": coreAgents as unknown as Chart, "local-transcription": localTranscription as unknown as Chart, "flows-inngest": flowsInngest as unknown as Chart, "memory-upkeep": memoryUpkeep as unknown as Chart };
+  const charts: Record<string, Chart> = { "alta-os": altaChart, "core-agents": read(coreAgents), "local-transcription": read(localTranscription), "flows-inngest": read(flowsInngest), "memory-upkeep": read(memoryUpkeep) };
   return expandFrom(branches as unknown as Game, id => (charts[id] ? {
     chart: charts[id],
     options: { host, installed: { "runtime-openclaw": "0.1.0" }, change: "control", ...(id === "alta-os" && r.values ? { values: r.values } : {}), setup },

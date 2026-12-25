@@ -5,7 +5,7 @@
 //
 // Each job is also kept on disk, ~/.local/state/alta/jobs/<id>.json (mode 600: { id, state, startedAt, endedAt?,
 // error?, server }), so a server that restarts knows it: a job that was `running` under another server process is
-// `unknown` (the condition Unknown / JobLost of docs/standards/alta-chart-0.1.md §14), then its proof is read again.
+// `unknown` (the condition Unknown / JobLost of docs/standards/alta-chart-extensions-0.2.md §14), then its proof is read again.
 // Never a secret, never an argument. At most MAX_JOBS files are kept (the oldest go to the archive, never deleted).
 
 import { randomBytes } from "node:crypto";

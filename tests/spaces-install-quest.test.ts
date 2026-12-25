@@ -3,12 +3,13 @@
 // runtime names (`<space>--<id>`) and its own Alta server; the conditions its part steps write go to that instance's
 // record; each instance has its own token for Alta's server; removing one leaves the other intact. In a temporary home
 // with the fake OpenClaw and ALTA_SANDBOX=1.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { chartQuestOf, chartQuestUid, installQuestChart } from "../core/quests/from-chart";
+import { chartAt, readJson, writtenAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 // A copy of the example `social-posts`, alone in its space: no role, no shared server, no need; its agent says events.
@@ -16,19 +17,18 @@ const CHARTS = mkdtempSync(join(tmpdir(), "alta-charts-"));
 const WRITER = join(CHARTS, "posts-writer");
 cpSync(join(ROOT, "examples/chart-agent/social-posts"), WRITER, { recursive: true });
 {
-  const c = JSON.parse(readFileSync(join(WRITER, "chart.json"), "utf8"));
-  c.id = "posts-writer";
-  delete c.space; delete c.needs; delete c.mcp; delete c.external;
-  c.locality = "local";
-  c.agents[0].permissions.tools.allow = ["fs.read", "fs.write", "mcp.alta.event_emit"];
-  c.agents[0].model = { id: "ollama/llama3.2" };
-  delete c.parts[0].requires;
+  const c = writtenAt(WRITER), engine = c.extensions["ai.altasystem.engine"];
+  c.name = "posts-writer";
+  delete engine.space;
+  engine.needs = { model: { model: "ollama/llama3.2" } };
+  engine.agents = { writer: { tools: ["mcp.alta.event_emit"] } };
+  c.agents.writer.tools = ["fs.write"];
   writeFileSync(join(WRITER, "chart.json"), JSON.stringify(c, null, 2));
 }
 const env = sandboxEnv(undefined, { ALTA_CHARTS: CHARTS });
 const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
-const json = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+const json = (f: string) => readJson(f);
 const state = (...p: string[]) => join(HOME, ".local/state/alta", ...p);
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
 const SPACES = ["atelier-nord", "atelier-sud"];
@@ -53,11 +53,11 @@ describe("an automation of an instance of a space", () => {
     const lead = json(join(ROOT, "modules/team-lead/chart.json"));
     const keyOf = (steps: any[], id: string) => steps.find(s => s.id === id)?.run.args.key;
     const values = { "report-day": "monday" };
-    expect(keyOf(installPlan(lead, { values }).install.steps, "part-report-monday")).toBe("report-monday");
-    expect(keyOf(installPlan(lead, { values, space: "default" }).install.steps, "part-report-monday")).toBe("report-monday");
+    expect(keyOf(installPlan(lead, { values }).install.steps, "part-auto-report-monday")).toBe("report-monday");
+    expect(keyOf(installPlan(lead, { values, space: "default" }).install.steps, "part-auto-report-monday")).toBe("report-monday");
     const p = installPlan(lead, { values, space: "atelier-nord" });
-    expect(keyOf(p.install.steps, "part-report-monday")).toBe("atelier-nord--report-monday");
-    expect(keyOf(p.remove.steps, "undo-report-monday")).toBe("atelier-nord--report-monday");
+    expect(keyOf(p.install.steps, "part-auto-report-monday")).toBe("atelier-nord--report-monday");
+    expect(keyOf(p.remove.steps, "undo-auto-report-monday")).toBe("atelier-nord--report-monday");
   });
   it("a value that only contains sk- inside a word is not taken for a secret", async () => {
     const { SECRETISH } = await import("../server/exec/args.mjs" as any);
@@ -129,7 +129,7 @@ describe("one chart installed in two spaces", () => {
     for (const s of SPACES) {
       const q = await quest(s);
       expect((await runCheck(q.steps[0].check, { home: HOME })).status).toBe("pass");
-      const part = q.steps.find((x: any) => x.id === "part-writer");
+      const part = q.steps.find((x: any) => x.id === "part-agent-writer");
       expect(part.run).toMatchObject({ do: "agent.create", args: { agent: "writer", chart: "posts-writer", space: s } });
       expect(part.check).toEqual({ type: "agent", id: `${s}--writer` });
       expect(q.steps.find((x: any) => x.id === "part-alta").run).toMatchObject({ do: "alta.connect", args: { chart: "posts-writer", space: s } });
@@ -149,7 +149,7 @@ describe("one chart installed in two spaces", () => {
     const { altaServerName: an } = await import("../core/spaces/spaces" as any);
     for (const s of SPACES) {
       const q = await quest(s);
-      const input = renderOf(q.steps.find((x: any) => x.id === "part-writer").run.args);
+      const input = renderOf(q.steps.find((x: any) => x.id === "part-agent-writer").run.args);
       expect(input).toMatchObject({ chart: "posts-writer", agent: `${s}--writer`, owner: { chart: "posts-writer", revision: 1, space: s }, alta: an(s, "posts-writer") });
     }
     const nord = json(state("spaces/atelier-nord/charts/posts-writer/release.json")), sud = json(state("spaces/atelier-sud/charts/posts-writer/release.json"));
@@ -170,7 +170,7 @@ describe("one chart installed in two spaces", () => {
     expect(R.markRemoving("posts-writer", "atelier-nord")).toMatchObject({ space: "atelier-nord", quest: "core.atelier-nord.posts-writer.remove" });
     const { g } = await G.quests();
     const rm = g.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === "core.atelier-nord.posts-writer.remove");
-    expect(rm.steps.map((x: any) => [x.id, x.run.do, x.run.args.space])).toEqual([["undo-writer", "agent.archive", "atelier-nord"], ["undo-alta", "alta.disconnect", "atelier-nord"]]);
+    expect(rm.steps.map((x: any) => [x.id, x.run.do, x.run.args.space])).toEqual([["undo-agent-writer", "agent.archive", "atelier-nord"], ["undo-alta", "alta.disconnect", "atelier-nord"]]);
     expect(g.branches.flatMap((b: any) => b.quests).some((q: any) => q.uid === "core.atelier-sud.posts-writer.remove")).toBe(false);
     for (const st of rm.steps.filter((x: any) => x.id === "undo-alta")) {
       const p = await engine.planStep(st, {}, {}, { tag: partTag(rm, st) });

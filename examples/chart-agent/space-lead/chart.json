@@ -1,71 +1,77 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "space-lead",
+  "schema": "alta.chart/0.2",
+  "name": "space-lead",
   "version": "0.1.1",
-  "kind": "agent",
-  "title": { "en": "Space lead", "fr": "Responsable de l'espace" },
-  "summary": {
+  "displayName": {
+    "en": "Space lead",
+    "fr": "Responsable de l'espace"
+  },
+  "description": {
     "en": "The one agent that speaks for its space to the owner, and connects the space's shared tools.",
     "fr": "Le seul agent qui parle au propriétaire au nom de son espace, et qui branche les outils partagés de l'espace."
   },
-  "author": "Example",
+  "author": {
+    "name": "Example"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "source": {
-    "git": "https://git.example.org/someone/space-lead",
-    "commit": "1123456789abcdef0123456789abcdef01234567",
-    "sha256": "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-  },
-  "locality": "cloud",
-  "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }], "hosted": "ok" },
-  "capabilities": ["install"],
-  "space": { "roles": { "lead": "director" } },
-  "needs": { "mind": {}, "channel": {} },
-  "plugins": { "posts-calendar": { "share": "space" } },
-  "external": {
-    "services": [
-      {
-        "id": "plugin-posts",
-        "name": "Posts calendar",
-        "purpose": { "en": "Keeps the posts the space plans.", "fr": "Garde les publications que l'espace prévoit." },
-        "hosts": ["mcp.example.com"],
-        "phase": ["run"],
-        "account": "free",
-        "data": ["messages"]
-      }
-    ]
-  },
-  "agents": [
-    {
-      "id": "director",
-      "name": { "en": "Director", "fr": "Direction" },
-      "summary": { "en": "Reports to the owner for the space.", "fr": "Rend compte au propriétaire pour l'espace." },
-      "files": ["SOUL.md"],
-      "model": "need:mind",
-      "channel": "need:channel",
-      "plugins": ["posts-calendar"],
-      "permissions": {
-        "tools": {
-          "allow": ["channel.send", "fs.read", "mcp.posts.list_posts", "mcp.posts.plan_post"],
-          "deny": ["shell.run", "secrets.use"]
-        },
-        "channels": ["need:channel"]
-      }
+  "agents": {
+    "director": {
+      "instructions": "agents/director/SOUL.md",
+      "displayName": {
+        "en": "Director",
+        "fr": "Direction"
+      },
+      "description": {
+        "en": "Reports to the owner for the space.",
+        "fr": "Rend compte au propriétaire pour l'espace."
+      },
+      "tools": [
+        "mcp.posts.list_posts",
+        "mcp.posts.plan_post"
+      ]
     }
+  },
+  "needs": {
+    "channel": {}
+  },
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "parts": [
-    {
-      "id": "director",
-      "do": "agent.create",
-      "args": { "agent": "director" },
-      "requires": ["need:mind", "need:channel"],
-      "undo": "archive",
-      "proof": [{ "type": "agent", "id": "director" }]
+  "extensions": {
+    "ai.altasystem.engine": {
+      "plugins": {
+        "posts-calendar": {
+          "share": "space"
+        }
+      },
+      "space": {
+        "roles": {
+          "lead": "director"
+        }
+      },
+      "external": {
+        "services": [
+          {
+            "id": "plugin-posts",
+            "name": "Posts calendar",
+            "purpose": {
+              "en": "Keeps the posts the space plans.",
+              "fr": "Garde les publications que l'espace prévoit."
+            },
+            "hosts": [
+              "mcp.example.com"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "data": [
+              "messages"
+            ]
+          }
+        ]
+      },
+      "locality": "cloud"
     }
-  ],
-  "proofs": {
-    "installed": [{ "type": "agent", "id": "director" }],
-    "ready": [{ "type": "agent", "id": "director" }]
   }
 }

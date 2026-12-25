@@ -1,4 +1,4 @@
-// What the render marks of an agent's files become (docs/standards/alta-chart-0.1.md §9, "Render marks"): read when a
+// What the render marks of an agent's files become (docs/standards/alta-chart-extensions-0.2.md §9, "Render marks"): read when a
 // revision is recorded and kept in the release record, with the engine's fallbacks when the machine's setup wrote
 // nothing; engine marks only when the machine knows them. In a temporary home with the fakes: never the real setup.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { chartProblems } from "../core/charts/chart";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "world-render-values-"));
@@ -70,7 +71,7 @@ describe("a release keeps its render values", () => {
     // The machine's name changes: the kept values stay until a new revision, which reads them again.
     writeFileSync(toml, 'schema = 1\nowner = "sam"\ndisplay_name = "Samantha"\nlanguage = "English"\ntimezone = "Europe/Paris"\n');
     expect(texts()).toContain("Sam Lee");
-    expect(releases.template({ id: "morning-brief" }, mac).rewrite).toEqual(["part-agent"]);
+    expect(releases.template({ id: "morning-brief" }, mac).rewrite).toEqual(["part-agent-brief"]);
     await releases.admit({ id: "morning-brief" }, mac);
     expect(relFile()).toMatchObject({ revision: 2, render: { owner_display: "Samantha" } });
     expect(texts()).toContain("Samantha");
@@ -79,7 +80,7 @@ describe("a release keeps its render values", () => {
 });
 
 describe("alta lint: an engine mark in a community chart is a warning", () => {
-  const chart = (origin: string) => ({ ...JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/morning-brief/chart.json"), "utf8")), origin });
+  const chart = (origin: string) => ({ ...chartAt(join(ROOT, "examples/chart-agent/morning-brief/chart.json")), origin });
   const files = (soul: string) => {
     const dir = join(ROOT, "examples/chart-agent/morning-brief");
     const out: Record<string, { size: number; text?: string }> = {};
@@ -101,7 +102,7 @@ describe("alta lint: an engine mark in a community chart is a warning", () => {
 });
 
 describe("alta lint: a render mark in a skill file is a warning", () => {
-  const c = JSON.parse(readFileSync(join(ROOT, "examples/chart-agent/morning-brief/chart.json"), "utf8"));
+  const c = chartAt(join(ROOT, "examples/chart-agent/morning-brief/chart.json"));
   const rule = (path: string, text: string) => chartProblems(c, { files: { "chart.json": { size: 10, text: "{}" }, [path]: { size: text.length, text } } } as any).filter(x => x.rule === "chart.render-skill");
   it("names the render marks of a skill, never another placeholder nor an agent's file", () => {
     const w = rule("skills/notes/SKILL.md", "Ask {{owner_display}} in {{language}}; keep `{{count}}` as it is.");

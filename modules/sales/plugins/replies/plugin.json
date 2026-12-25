@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "replies",
+  "version": "1.0.0",
+  "description": "Sorting the replies",
+  "author": {
+    "name": "Alta"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "replies": {
+          "title": {
+            "en": "Sorting the replies",
+            "fr": "Trier les réponses"
+          }
+        }
+      }
+    }
+  }
+}

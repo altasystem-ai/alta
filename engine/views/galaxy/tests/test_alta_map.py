@@ -201,8 +201,8 @@ class AltaMapTest(unittest.TestCase):
         os.makedirs(os.path.join(eng, "agents", "operator"))
         open(os.path.join(eng, ".alta-engine"), "w").close()
         open(os.path.join(eng, "agents", "chart.json"), "w").write(json.dumps(
-            {"schema": "alta.chart/0.1", "id": "core-agents", "kind": "team", "version": "0.5.0",
-             "agents": [{"id": "operator", "domain": "operations"}]}))
+            {"schema": "alta.chart/0.2", "name": "core-agents", "version": "0.5.0", "agents": {"operator": {"instructions": "operator/AGENTS.md"}},
+             "extensions": {"ai.altasystem.engine": {"kind": "team", "agents": {"operator": {"domain": "operations"}}}}}))
         m = self.collect("--os-repo", self.os_repo, "--no-checks", "--engine", eng)
         core = {a["id"]: a for a in m["core_agents"]}
         self.assertEqual(list(core), ["architect", "operator", "reviewer", "guardian"])
