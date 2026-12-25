@@ -72,8 +72,9 @@ export async function publish(dir: string, opts: { cwd?: string; git?: Git } = {
   if (!r.pushed) r.problems.push("this commit is not on any remote branch yet (as last fetched): push it first");
   const remoteName = remotes.out.split("\n").map(l => l.trim()).find(l => l && !l.includes("->"))?.split("/")[0] ?? "origin";
   const url = git(["remote", "get-url", remoteName], top.out);
-  r.remote = url.code === 0 ? url.out : undefined;
-  const https = r.remote ? httpsOf(r.remote) : undefined;
+  // What is said and pasted never holds the user name and the password (a token) of the address.
+  r.remote = url.code === 0 ? url.out.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@]*@/i, (m, scheme) => (/^ssh:/i.test(m) && !m.slice(6, -1).includes(":") ? m : scheme)) : undefined;
+  const https = url.code === 0 ? httpsOf(url.out) : undefined;
   if (!https) r.problems.push(r.remote ? `the remote ${r.remote} has no https address the import can clone without credentials` : "no remote");
   // The tree digest of the folder as `alta package` and the import read a clone of the commit: the files git tracks
   // there (one git ignores is not in the clone), a link followed, without what a pack leaves out.
@@ -82,6 +83,9 @@ export async function publish(dir: string, opts: { cwd?: string; git?: Git } = {
   const inClone = (p: string) => tracked.has(p) || tracked.has(relative(root, realpathSync(join(abs, p))).split(sep).join("/"));
   const files: PackFile[] = readTree(abs).filter(f => inClone(f.path));
   if (!files.length) r.problems.push("no tracked file in the folder");
+  // The registry checks a commit out without following links: its digest would be another one.
+  const links = git(["ls-files", "-s", "--", "."], abs).out.split("\n").filter(l => l.startsWith("120000 ")).map(l => l.split("\t")[1]);
+  if (links.length) r.problems.push(`a link in the folder (${links.slice(0, 3).join(", ")}): put the file itself, a charts repository takes no link`);
   if (https && r.commit && files.length) r.source = { git: https, ...(r.ref ? { ref: r.ref } : {}), commit: r.commit, sha256: treeDigest(files) };
   if (r.source) {
     let id = "";
