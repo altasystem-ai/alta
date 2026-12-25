@@ -14,13 +14,14 @@ alta install modules/memory-wiki --space <space>   # the plan first; --yes runs 
 
 ## The memory folder
 
-`~/Alta Memory/` (`~/Alta Memory/<space>/` in a space other than the first):
+`~/Alta Memory/` (`~/Alta Memory (<space>)/` in a space other than the first), which no other account of the machine can
+read:
 
 | | |
 |---|---|
-| `inbox/` | where the exports and files are dropped when the flow is given no folder; it is only read |
+| `inbox/` | where the exports and files are dropped when the flow is given no folder; it is only read. A ChatGPT export cut into `conversations-000.json` and the next ones is read whole; an older export left beside a newer one takes nothing back |
 | `raw/<kind>/<year>/<id>.*` | each source once (`chatgpt`, `claude`, `note`, `photo`, `audio`, `video`): the file as it came, its text as Markdown (a conversation, a transcript), and a record `<id>.json` (`memory-wiki.source/1`: where it came from, its day and whether the day comes from the source or from the file, when it was archived, read and indexed) |
-| `wiki/<kind>s/<id>.md` | a page: what it is today, how it changed (one dated moment per source, oldest first, with what changed and a link to the source), the pages it is linked to |
+| `wiki/<kind>s/<id>.md` | a page: what it is today, how it changed (one dated moment per source, oldest first, with what changed and a link to the source), the pages it is linked to. What a source or the agent says is written as plain words (no link, image or HTML of its own), and a quote is kept only when its words are in the source |
 | `wiki/index.md`, `wiki/timeline.md`, `wiki/log.md` | every page with its first and last day; every moment month by month; what each run did |
 | `state/` | what the scripts keep between runs: the entities and their names, the readings of the sources, the questions that wait, the answers already given (`rules.json`), the graph a page can draw (`graph.json`, `memory-wiki.graph/1`) |
 
@@ -75,8 +76,8 @@ the end of each path; the wiki holds everything.
   A space whose name is too long for a source id keeps its first letters and a mark of its whole name; the step's
   note gives the id.
 - gbrain sends a search that names no source to the only source that has a folder when no default is chosen. So,
-  before the memory's source is added, the step sets the brain's own source as its default
-  (`gbrain sources default default`) when nothing is chosen, and says so in its note; a default already chosen is
+  before the memory's source is added, the step sets the source gbrain uses that day as its default
+  (`gbrain sources default <id>`) when nothing is chosen, and says so in its note; a default already chosen is
   kept. To undo it after the memory's source is removed: `gbrain config unset sources.default`.
 - Played on a real machine with an invented sample: the import, the answers to the questions, a second import and a
   transcript of the Plaud account, up to the pages. The index in the brain was played by hand in a temporary brain,
