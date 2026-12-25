@@ -1269,6 +1269,108 @@
       },
       "description": "The MCP servers it gives its agents (`mcp.<server>.<tool>`), 1 to 8, by server id: each is installed by a generated part `mcp-<server>` (executor `mcp.add`), proven by `mcp { server }`, and removed with the chart."
     },
+    "plugins": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 16,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "$comment": {
+            "type": "string",
+            "description": "A note for people; ignored and never shown."
+          },
+          "from": {
+            "type": "object",
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note for people; ignored and never shown."
+              },
+              "git": {
+                "type": "string",
+                "pattern": "^https://",
+                "description": "The repository's https address."
+              },
+              "commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$",
+                "description": "The whole commit."
+              },
+              "path": {
+                "type": "string",
+                "description": "Its folder in the repository."
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "The digest of its files (alta.tree/1)."
+              }
+            },
+            "required": [
+              "git",
+              "commit",
+              "sha256"
+            ],
+            "additionalProperties": false,
+            "description": "Where the plugin was taken, when it comes from elsewhere."
+          },
+          "versions": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^(npm|pypi):.+$"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The exact version of each package the plugin leaves open: `npm:<package>` or `pypi:<project>`."
+          },
+          "asks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "label": {
+                  "$ref": "#/$defs/text2",
+                  "description": "What to give, in English and French: { \"en\": …, \"fr\": … }."
+                },
+                "hint": {
+                  "$ref": "#/$defs/text2",
+                  "description": "Where to find it, in English and French: { \"en\": …, \"fr\": … }."
+                },
+                "secret": {
+                  "type": "boolean",
+                  "description": "Kept in the runtime's secret store (default: read from its name)."
+                },
+                "optional": {
+                  "type": "boolean",
+                  "description": "It may be left empty."
+                },
+                "server": {
+                  "type": "string",
+                  "description": "The plugin's server that takes it, when several could."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "What to ask for its variables, in words, when the plugin does not say it (alta-plugin §6)."
+          },
+          "when": {
+            "$ref": "#/$defs/when",
+            "description": "Only when a value is one of a list."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "The Agent Plugins it gives its agents (alta-chart §10b), 1 to 16, by name: the files of each are in the chart, in `plugins/<name>/`, unchanged. A chart with no agent gives them to the main agent."
+    },
     "space": {
       "type": "object",
       "properties": {
@@ -2509,7 +2611,7 @@
                         ]
                       },
                       {
-                        "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.([a-z0-9][a-z0-9_-]*)$"
+                        "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.(\\*|[a-z0-9][a-z0-9_-]*)$"
                       }
                     ]
                   },
@@ -2574,7 +2676,7 @@
                         ]
                       },
                       {
-                        "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.([a-z0-9][a-z0-9_-]*)$"
+                        "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.(\\*|[a-z0-9][a-z0-9_-]*)$"
                       }
                     ]
                   },
@@ -2664,6 +2766,15 @@
             "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
           },
           "description": "Keys of the chart's automations that wake it."
+        },
+        "plugins": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "uniqueItems": true,
+          "description": "The chart's plugins it gets: names of `plugins`. Their skills are copied in its workspace, the tools of their servers allowed."
         },
         "skills": {
           "type": "array",

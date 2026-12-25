@@ -13,6 +13,7 @@
 // `folder` of a release is the chart folder it was installed from: a folder of this checkout for Alta's own charts, the
 // unpacked copy under ~/.local/share/alta/charts/<id>/<version>/ for a downloaded one. Nothing here writes.
 
+import { readChart } from "./chart-file.mjs";
 import { folderSpace } from "../flows/store.mjs";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -117,7 +118,7 @@ export function instanceFile(id, scope, home = HOME) {
   const record = readRecord(id, scope, home);
   if (!record) return null;
   const folder = releaseFolder(record);
-  const chart = folder ? readJson(join(folder, "chart.json")) : null;
+  const chart = folder ? readChart(folder) : null;
   return chart?.id === id ? { id, scope, record, chart, folder } : null;
 }
 
@@ -132,7 +133,7 @@ export function mainHolderOf(scope, home = HOME) {
 }
 /** The agents of an instance that are the machine's main agent (RFC 0032 §3), as its release recorded them at its consent. */
 export function onMainOf(id, scope, home = HOME) {
-  const r = scope && scope !== MACHINE ? readRecord(id, scope, home) : null;
+  const r = scope ? readRecord(id, scope, home) : null;
   return Array.isArray(r?.main) ? r.main.filter(a => typeof a === "string") : [];
 }
 /** The runtime name of an agent of an instance: `main` when it is the main agent (RFC 0032), else `runtimeName`. */
@@ -305,7 +306,7 @@ export function shippingChart(flowId, space) {
     const r = readRecord(id, scope);
     const root = releaseFolder(r);
     if (!root) continue;
-    const raw = readJson(join(root, "chart.json"));
+    const raw = readChart(root);
     if (raw?.id !== id || !Array.isArray(raw.flows) || !raw.flows.includes(`flows/${flowId}`)) continue;
     const dir = inside(root, `flows/${flowId}`);
     if (dir && existsSync(join(dir, "flow.json"))) return { chart: id, dir, ...(scope !== MACHINE ? { space: scope } : {}) };

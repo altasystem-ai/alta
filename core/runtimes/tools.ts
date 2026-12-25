@@ -49,16 +49,17 @@ export const TOOLS: readonly AltaTool[] = [
   { id: "phone.see", floor: true }, { id: "phone.act", floor: true, net: true },
 ];
 
-/** An MCP tool: `mcp.<server>.<tool>`. */
-export const MCP_TOOL = /^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$/;
+/** An MCP tool: `mcp.<server>.<tool>`, or `mcp.<server>.*` for every tool of a server (never of Alta's own, whose tools are given one by one). */
+export const MCP_TOOL = /^mcp\.([a-z0-9][a-z0-9_-]*)\.(\*|[a-z0-9][a-z0-9_-]*)$/;
 /** A unit of a runtime: the smallest thing it switches on or off for one agent. */
 export const UNIT = /^[a-z][a-z0-9_.-]*$/;
 
 const BY_ID = new Map(TOOLS.map(t => [t.id, t]));
 export const TOOL_IDS: readonly string[] = TOOLS.map(t => t.id);
 
+const EVERY_ALTA = "mcp.alta.*";
 /** Is it an Alta tool (of the table, or an MCP tool)? */
-export const isAltaTool = (id: unknown): id is string => typeof id === "string" && (BY_ID.has(id) || MCP_TOOL.test(id));
+export const isAltaTool = (id: unknown): id is string => typeof id === "string" && (BY_ID.has(id) || (MCP_TOOL.test(id) && id !== EVERY_ALTA));
 /** An inner tool: one a manifest may give every agent (`always`). */
 export const isInnerTool = (id: unknown): boolean => typeof id === "string" && BY_ID.get(id)?.inner === true;
 /** The tools a community chart may never allow. */

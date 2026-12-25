@@ -1049,7 +1049,7 @@ export function changePlan(chart: Chart, o: PlanOptions & { bindings: Record<str
 
 // ---- a bundle (RFC 0037): one consent for the members it installs, then one step per member, then its ready proofs.
 
-const RISK_ORDER = ["low", "medium", "high"] as const;
+const RISK_ORDER = ["low", "medium", "high", "critical"] as const;
 const uniq = (xs: string[]) => [...new Set(xs)];
 
 /**

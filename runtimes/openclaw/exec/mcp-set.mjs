@@ -88,7 +88,7 @@ const codex = a => (Array.isArray(a?.agents) ? { codex: { agents: [...new Set(a.
 export function entryOf(a) {
   if (a.stdio) {
     const env = refs(a.name, a.stdio.env);
-    return { command: a.stdio.command, args: [...a.stdio.args], ...(Object.keys(env).length ? { env } : {}), transport: "stdio", ...codex(a) };
+    return { command: a.stdio.command, args: [...a.stdio.args], ...(a.stdio.cwd ? { cwd: a.stdio.cwd } : {}), ...(Object.keys(env).length ? { env } : {}), transport: "stdio", ...codex(a) };
   }
   const headers = refs(a.name, a.http.headers);
   return { url: a.http.url, transport: a.http.transport ?? "streamable-http", ...(Object.keys(headers).length ? { headers } : {}), ...codex(a) };
