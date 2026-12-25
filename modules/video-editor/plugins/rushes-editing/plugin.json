@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rushes-editing",
+  "version": "1.0.0",
+  "description": "Edits short videos from a folder of rushes: the index, the cut list, the subtitles and the review.",
+  "author": {
+    "name": "Alta System"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "edit-rushes": {
+          "title": {
+            "en": "Editing from the rushes: the index and the cut list",
+            "fr": "Monter à partir des rushes : l'index et la liste de montage"
+          }
+        }
+      }
+    }
+  }
+}

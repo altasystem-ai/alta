@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "issue-tracker",
+  "version": "1.0.0",
+  "description": "The issues of an issue tracker, through its online MCP server.",
+  "author": { "name": "you" },
+  "license": "MIT",
+  "extensions": {
+    "ai.altasystem": {
+      "servers": {
+        "tracker": { "title": { "en": "The issues of the owner's tracker", "fr": "Les tickets du suivi du propriétaire" } }
+      },
+      "asks": {
+        "ISSUE_TRACKER_KEY": {
+          "label": { "en": "An API key that can read issues", "fr": "Une clé d'API qui peut lire les tickets" },
+          "hint": { "en": "In the tracker's settings, a personal key with read access.", "fr": "Dans les réglages du suivi, une clé personnelle avec l'accès en lecture." }
+        }
+      }
+    }
+  }
+}

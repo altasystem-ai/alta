@@ -15,7 +15,7 @@
 import { cardItems, cardKept, cardText, type PlanCard } from "../../../../core/runs/card";
 import { createRunStore, planCardState, planProblems, textOf, type RunS, type Target, type Text } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
-import { verbOf } from "./agreement";
+import { removes, verbOf } from "./agreement";
 
 /** Names as a sentence's list, in the reader's language ("A, B and C"). */
 function listOf(names: string[], lang: string): string {
@@ -153,9 +153,11 @@ export class AltaPlanCard extends AltaElement {
     let lead: HTMLElement | null = null;
     if (s?.note && (state === "planned" || state === "planning")) { lead = this.node("lead", "p", "note"); this.text(lead, this.t(s.note)); }
 
+    const final = this.noWayBack(card);
+
     // Details: the body, the exact command, what it writes, how to undo it.
     let toggle: HTMLButtonElement | null = null, details: HTMLElement | null = null;
-    const hasDetails = !!card && !!(card.body || card.command || card.writes?.length || card.undo);
+    const hasDetails = !!card && !!(card.body || card.command || card.writes?.length || (card.undo && !final));
     if (hasDetails && card) {
       toggle = this.button("details-toggle", "details-toggle", () => {
         this.open = !this.open;
@@ -189,12 +191,7 @@ export class AltaPlanCard extends AltaElement {
         if (!copy.textContent) this.text(copy, this.t("ui.copy"));
         this.kids(wrap, [h, code, copy]); parts.push(wrap);
       }
-      if (card.undo) {
-        const u = this.node("undo", "p");
-        const how = card.undo.how;
-        this.text(u, card.undo.text ? L(card.undo.text) : how === "auto" ? this.t("plan.undo.auto") : how === "command" ? `${this.t("plan.undo.command")} ${card.undo.command ?? ""}` : this.t("plan.undo.none"));
-        parts.push(u);
-      }
+      if (card.undo && !final) parts.push(this.undoLine(card, L));
       this.kids(details, parts);
     }
 
@@ -210,8 +207,20 @@ export class AltaPlanCard extends AltaElement {
     this.root([
       ...(this.slotted("before-rows") ?? []),
       titled ? title : null, lead, skeleton, items.length ? rows : null, kept, ...(this.slotted("after-cost") ?? []),
-      todo, note, cause, extra, showFoot ? foot : null, toggle, details,
+      todo, note, cause, extra, showFoot && final ? this.undoLine(card, L) : null, showFoot ? foot : null, toggle, details,
     ]);
+  }
+
+  /** A removal with no way back: said above the action, never only under "Details". */
+  private noWayBack(card: PlanCard | undefined): card is PlanCard {
+    return card?.undo?.how === "none" && removes(this.run?.plan?.executor ?? this.executor);
+  }
+
+  /** How to undo it, in the card's words or the general ones. */
+  private undoLine(card: PlanCard, L: (x: Parameters<typeof cardText>[0]) => string): HTMLElement {
+    const u = this.node("undo", "p", "undo"), how = card.undo?.how;
+    this.text(u, card.undo?.text ? L(card.undo.text) : how === "auto" ? this.t("plan.undo.auto") : how === "command" ? `${this.t("plan.undo.command")} ${card.undo?.command ?? ""}` : this.t("plan.undo.none"));
+    return u;
   }
 
   /** What the run leaves as it is (`kept`): a heading, then a row each, like the items; null when the card has none. */
@@ -354,6 +363,8 @@ export class AltaPlanCard extends AltaElement {
     let notice: HTMLElement | null = null;
     if (showFoot && card?.notice) { notice = this.node("notice", "p", "notice"); this.text(notice, L(card.notice)); }
 
+    const final = this.noWayBack(card);
+
     // `details="none"`: the card is alone on a screen of its own, with one thing to do.
     // Details: the list, the other way, what it changes, undo, then the command and its output as a terminal.
     let toggle: HTMLButtonElement | null = null, details: HTMLElement | null = null;
@@ -402,16 +413,11 @@ export class AltaPlanCard extends AltaElement {
         this.kids(ul, card.writes.map((x, i) => { const li = this.node(`wr${i}`, "li", null); this.text(li, L(x)); return li; }));
         this.kids(w, [h, ul]); parts.push(w);
       }
-      if (card.undo) {
-        const u = this.node("undo", "p");
-        const how = card.undo.how;
-        this.text(u, card.undo.text ? L(card.undo.text) : how === "auto" ? this.t("plan.undo.auto") : how === "command" ? `${this.t("plan.undo.command")} ${card.undo.command ?? ""}` : this.t("plan.undo.none"));
-        parts.push(u);
-      }
+      if (card.undo && !final) parts.push(this.undoLine(card, L));
       if (card.command || card.terminalCommand) parts.push(this.custom("terminal", "alta-terminal", "terminal"));
       this.kids(details, parts);
     }
-    this.root([title, lead, skeleton, todo, note, cause, extra, showFoot ? foot : null, notice, toggle, details]);
+    this.root([title, lead, skeleton, todo, note, cause, extra, showFoot && final ? this.undoLine(card, L) : null, showFoot ? foot : null, notice, toggle, details]);
   }
 
   /** Why the plan could not be prepared: the first line of each problem the server listed, or null when it listed none. */

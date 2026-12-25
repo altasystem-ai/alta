@@ -71,7 +71,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/plugins/expand.ts`](./plugins-expand) | 16 | The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0073), turned into what a chart is made of: |
 | [`core/plugins/files.ts`](./plugins-files) | 2 | The plugins of a chart, read from the chart's own files (docs/standards/alta-chart-0.1.md §10b). |
 | [`core/plugins/plugin.ts`](./plugins-plugin) | 28 | An Agent Plugin (docs/standards/alta-plugin-0.1.md): |
-| [`core/plugins/policy.ts`](./plugins-policy) | 14 | What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0073): |
+| [`core/plugins/policy.ts`](./plugins-policy) | 15 | What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0073): |
 | [`core/projects/chart.ts`](./projects-chart) | 10 | What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-0.1 §3b, §9): |
 | [`core/projects/kits.ts`](./projects-kits) | 20 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |
 | [`core/projects/project.ts`](./projects-project) | 25 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
@@ -92,7 +92,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/sessions/goal.ts`](./sessions-goal) | 8 | A conversation the engine opens with an agent, for a purpose: |
 | [`core/sessions/session.ts`](./sessions-session) | 50 | Sessions (RFC "Sessions": |
 | [`core/skills/store.ts`](./skills-store) | 21 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
-| [`core/skills/view.ts`](./skills-view) | 4 | The skills made on this machine as one space sees them (docs/standards/alta-skill-0.1.md §5): |
+| [`core/skills/view.ts`](./skills-view) | 5 | The skills made on this machine as one space sees them (docs/standards/alta-skill-0.1.md §5): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
 | [`core/spaces/spaces.ts`](./spaces-spaces) | 82 | alta.spaces/0.1: |
 | [`core/steps/checks.ts`](./steps-checks) | 35 | Checks, the proofs of a step or a chart, and the closed list of their types. |

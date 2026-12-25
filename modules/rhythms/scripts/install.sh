@@ -4,7 +4,7 @@
 # Idempotent installer, run from the folder rhythms:
 #   engine  the clock is the Engine's: ~/.local/bin/alta-rhythm (linked at S4). Missing: FAIL (Engine too old), nothing
 #           else is written.
-#   skills  skills/<name>/ copied into the OpenClaw workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
+#   skills  plugins/rhythms/skills/<name>/ copied into the OpenClaw workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
 #           ~/.openclaw/agents/main/agent/workshop-skills)
 #             KEEP    the live copy is identical
 #             ARCHIVE a differing live copy is moved to ~/.local/share/archive/<date>/rhythms/skills/ first (never deleted)
@@ -49,7 +49,7 @@ elif [[ ! -d $SKILLDIR ]]; then
   print "NOTE skills dir $SKILLDIR missing (no OpenClaw agent here yet): skills not installed, the automation stays quiet"
 else
   for s in $SKILLS; do
-    src=$ROOT/skills/$s dst=$SKILLDIR/$s
+    src=$ROOT/plugins/rhythms/skills/$s dst=$SKILLDIR/$s
     [[ -f $src/SKILL.md ]] || { print "FAIL $src/SKILL.md missing"; rc=1; continue; }
     if [[ -f $dst/SKILL.md ]] && diff -rq $src $dst >/dev/null 2>&1; then print "KEEP skill $s"; continue; fi
     if [[ -e $dst ]]; then

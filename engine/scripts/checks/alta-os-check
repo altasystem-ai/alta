@@ -88,14 +88,14 @@ WORKFLOWS = os.path.expanduser(os.environ.get("ALTA_WORKFLOWS") or str(alta_owne
 
 def skill_source(m, s):
     """SKILL.md of skill s of module m: shipped by the module (a file .../skills/<s>/SKILL.md it lists), by a workflow
-    of the alta-system/workflows checkout (<checkout>/<id>/skills/<s>/) or a package clone
-    (Alta OS modules/<id>/skills/<s>/), else the owner's core mirror skills/<s>/. None when none
-    exists."""
+    of the alta-system/workflows checkout or a package clone (Alta OS modules/), in <id>/plugins/<plugin>/skills/<s>/ or
+    <id>/skills/<s>/, else the owner's core mirror skills/<s>/. None when none exists."""
     for f in m.get("files") or []:
         if str(f).endswith(f"/skills/{s}/SKILL.md") and os.path.exists(R(f)):
             return R(f)
-    hits = sorted(os.path.realpath(x) for x in glob.glob(os.path.join(WORKFLOWS, "*", "skills", s, "SKILL.md")))
-    hits += sorted(os.path.realpath(x) for x in glob.glob(os.path.join(PACKAGES, "*", "skills", s, "SKILL.md")))
+    # The plugins first: a copy of Alta OS an update wrote over may still hold the folder a module had before.
+    hits = [os.path.realpath(x) for root in (WORKFLOWS, PACKAGES) for at in (("plugins", "*", "skills"), ("skills",))
+            for x in sorted(glob.glob(os.path.join(root, "*", *at, s, "SKILL.md")))]
     if hits:
         return hits[0]
     p = R("skills", s, "SKILL.md")

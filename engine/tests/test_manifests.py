@@ -8,6 +8,7 @@ scripts/checks/alta-platforms-check).
    need; hosted "limited" without linux notes; unknown keys.
 3. The checker refuses a repo copy whose module chart lost its support.platforms (exit 1, the path named).
 4. supports(): the host must be listed (os, then arch).
+5. Locality and online services pass through the reader. 6. The skills of a chart's plugins are read in their folders.
 Temp dirs only, offline. Usage: python3 engine/tests/test_manifests.py [ROOT]
 """
 import os
@@ -117,6 +118,20 @@ with tempfile.TemporaryDirectory() as d:
     data = alta_chart.module(os.path.join(d, "rhythms"))
     t("reader: a chart without them reads as before (no key added)", "locality" not in data and "external" not in data, data)
     t("reader: the platforms validator accepts a module with locality", AP.validate(dict(data, locality="local")) == [], AP.validate(dict(data, locality="local")))
+
+# 6. the skills of a chart's plugins (alta-chart §10b), next to those it lists itself
+with tempfile.TemporaryDirectory() as d:
+    for s in ("tea", "walks", "empty"):
+        os.makedirs(os.path.join(d, "plugins", "days", "skills", s))
+        if s != "empty":
+            open(os.path.join(d, "plugins", "days", "skills", s, "SKILL.md"), "w").close()
+    c = {"schema": "alta.chart/0.1", "id": "x", "kind": "module", "skills": [{"slug": "own", "path": "skills/own"}],
+         "plugins": {"days": {"names": {"skills": {"walks": "long-walks"}}}, "servers-only": {}}}
+    json.dump(c, open(os.path.join(d, "chart.json"), "w", encoding="utf-8"))
+    got = alta_chart.module(d)["install"].get("skills")
+    t("reader: the skills of its plugins, under the names the chart gives them", got == ["own", "tea", "long-walks"], got)
+got = alta_chart.module(os.path.join(ROOT, "modules", "rhythms"))["install"].get("skills")
+t("reader: the seven skills of the module rhythms", got and len(got) == 7 and "rhythm-planning" in got, got)
 
 print(f"manifests: {len(passed)} passed, {len(failed)} failed")
 sys.exit(1 if failed else 0)

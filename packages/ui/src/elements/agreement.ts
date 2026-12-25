@@ -21,13 +21,16 @@ interface SecretLike extends HTMLElement { readonly filled: boolean; readonly la
 interface FormLike extends HTMLElement { readonly problems: number; check(): boolean; submit(): void }
 
 const VERBS: Record<string, StringKey> = {
-  install: "agree.verb.install", signin: "agree.verb.signin", "turn-on": "agree.verb.turnOn", open: "agree.verb.open", go: "agree.verb",
+  install: "agree.verb.install", signin: "agree.verb.signin", "turn-on": "agree.verb.turnOn", open: "agree.verb.open", remove: "agree.verb.remove", go: "agree.verb",
 };
-/** The default verb of an executor: setup and installs install, sign-ins sign in. */
+/** Whether an executor takes something off the machine: its action never says "Install", its card says when there is no way back. */
+export const removes = (executor: string | undefined): boolean => /\.(remove|archive|disconnect)$/.test(executor ?? "");
+/** The default verb of an executor: removals remove, setup and installs install, sign-ins sign in. */
 export function verbOf(executor: string | undefined): StringKey {
   if (!executor) return "agree.verb";
   // A clean start installs nothing: it sets the previous install aside.
   if (executor === "setup.fresh-start") return "agree.verb";
+  if (removes(executor)) return "agree.verb.remove";
   if (/^signin\b|\.signin\b|login/.test(executor)) return "agree.verb.signin";
   if (/^(setup|install|pkg|brew|app|openclaw|agent)\b/.test(executor) || /\.install$/.test(executor)) return "agree.verb.install";
   if (/^(service|launchd|start)\b/.test(executor)) return "agree.verb.turnOn";

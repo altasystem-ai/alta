@@ -76,7 +76,7 @@ describe("alta space", () => {
     expect(((await c.json()) as any).quest).toBe("core.atelier-nord.space-lead.install");
     const twice = await alta("install", "space-lead", "--space", "atelier-nord");
     // Recorded at its consent, none of its steps run: recorded, not installed; the upgrade runs its steps.
-    expect(twice.err).toMatch(/space-lead 0\.1\.0 is recorded in atelier-nord \(revision 1\) but does not work yet \(health: missing\)\n.*`alta upgrade space-lead --space atelier-nord --yes` runs its steps again/);
+    expect(twice.err).toMatch(/space-lead 0\.1\.1 is recorded in atelier-nord \(revision 1\) but does not work yet \(health: missing\)\n.*`alta upgrade space-lead --space atelier-nord --yes` runs its steps again/);
   });
 
   it("remove: the plan says its charts go first; --yes is refused while one is left, and for default", async () => {

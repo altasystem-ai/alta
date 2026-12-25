@@ -112,6 +112,25 @@ describe("the origin of a fact: what a reading claims is checked against the sou
   });
 });
 
+describe("what is read in a day", () => {
+  it("a day's count is kept, the choice of a run is kept for the next ones, and nothing is left once the limit is reached", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { budget, spend, DAILY } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-budget-"));
+    expect(budget(home, {})).toMatchObject({ choice: "none", spent: 0, left: Infinity });
+    expect(budget(home, { inputs: { daily: "h6" } })).toMatchObject({ choice: "h6", limit: DAILY["h6"], spent: 0, left: DAILY["h6"] });
+    spend(home, 100_000);
+    // The next run names nothing: the choice kept applies, and today's count goes on.
+    expect(budget(home, {})).toMatchObject({ choice: "h6", spent: 100_000, left: 50_000 });
+    spend(home, 90_000);
+    expect(budget(home, {}).left).toBe(0);
+    // Another day starts from nothing.
+    writeFileSync(join(home, "state/budget.json"), JSON.stringify({ day: "2000-01-01", chars: 999_999_999 }));
+    expect(budget(home, { inputs: { daily: "nonsense" } })).toMatchObject({ choice: "h6", spent: 0 });
+    rmSync(home, { recursive: true, force: true });
+  });
+});
+
 describe("the guard rails", () => {
   const c = chart();
   it("the agent reads and writes files, and nothing else", () => {

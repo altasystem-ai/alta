@@ -699,7 +699,7 @@
     {
       "chart": "team-lead",
       "space": "bakery",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "revision": 1,
       "target": "maya-mac",
       "objects": [

@@ -183,12 +183,12 @@ describe("the guard rails held outside the agent's words", () => {
   });
   it("the skills say what stops a step and what is never done", () => {
     for (const app of ["tiktok", "instagram", "youtube", "linkedin"]) {
-      const s = readFileSync(join(MODULE, "skills", `publish-${app}`, "SKILL.md"), "utf8");
+      const s = readFileSync(join(MODULE, "plugins/social-publishing/skills", `publish-${app}`, "SKILL.md"), "utf8");
       expect(s, app).toMatch(/An unexpected screen[\s\S]*refused/);
       expect(s, app).toMatch(/Never[\s\S]*Like, follow, comment/);
       expect(s, app).toMatch(/aiMade/);
     }
-    expect(readFileSync(join(MODULE, "skills/publish-instagram/SKILL.md"), "utf8")).toMatch(/Share to Facebook/);
+    expect(readFileSync(join(MODULE, "plugins/social-publishing/skills/publish-instagram/SKILL.md"), "utf8")).toMatch(/Share to Facebook/);
   });
   it("the risk is said", () => {
     expect(riskOf(chart() as never).level).toMatch(/medium|high/);

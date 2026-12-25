@@ -1,0 +1,40 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "workspace-lead",
+  "version": "1.0.0",
+  "description": "Leads a workspace: the interview that fills its profile, work handed to its members, the weekly report, and what waits for the owner.",
+  "author": {
+    "name": "Alta System"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "lead-interview": {
+          "title": {
+            "en": "The interview of the owner",
+            "fr": "L'entretien avec le propriétaire"
+          }
+        },
+        "lead-handover": {
+          "title": {
+            "en": "Handing work to a member",
+            "fr": "Confier du travail à un membre"
+          }
+        },
+        "lead-weekly-report": {
+          "title": {
+            "en": "The weekly report",
+            "fr": "Le rapport de la semaine"
+          }
+        },
+        "lead-decisions": {
+          "title": {
+            "en": "The decisions waiting",
+            "fr": "Les décisions en attente"
+          }
+        }
+      }
+    }
+  }
+}

@@ -20,4 +20,8 @@ Say no when one of these fails, and name each failure with what to change:
 
 A note that passes the five is a yes, even if it could be written better.
 
+Look at every point to the end before answering: a "no" names every failure at once, never one kind now and another
+later. When this work was already sent back (what was asked is below), check first that it was done; something that was
+there before and was not asked then is a reason for a new "no" only when it could harm someone or is false.
+
 End with one line of JSON: `{"verdict":"yes"}` or `{"verdict":"no","comment":"<each failure and its fix>"}`.
