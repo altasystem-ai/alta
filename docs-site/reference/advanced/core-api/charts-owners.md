@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/owners.ts"><code>core/charts/owners.ts</code></a> · <code>npm run docs:gen</code></p>
 
-What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it declares, its automations (by key), the flows it ships (by id) and the MCP servers it connects (by their name in the runtime, the shared Alta server left out). Two installed charts never own the same object: an install that would is refused before anything is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also declares. With spaces (RFC 0020 §5) "installed" means "in the same set of runtime names" (`nameSet`). Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
+What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it declares, its automations (by key), the flows it ships (by id), the MCP servers it connects (by their name in the runtime, the shared Alta server left out) and, for a chart with no agent whose plugins go to the main agent (§10b), the skills it gives it: the main agent itself is nobody's. Two installed charts never own the same object: an install that would is refused before anything is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also declares. With spaces (RFC 0020 §5) "installed" means "in the same set of runtime names" (`nameSet`). Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
@@ -17,7 +17,7 @@ What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "On
 ### `OWNED_KINDS` <Badge type="info" text="const" />
 
 ```ts
-const OWNED_KINDS = ["agent", "automation", "flow", "mcp"] as const
+const OWNED_KINDS = ["agent", "automation", "flow", "mcp", "skill"] as const
 ```
 
 ### `OwnedKind` <Badge type="info" text="type" />
@@ -28,7 +28,7 @@ type OwnedKind = (typeof OWNED_KINDS)[number];
 
 ### `Owned` <Badge type="info" text="interface" />
 
-One object a chart owns: its kind and its id (an agent id, an automation key, a flow id, an MCP server's name).
+One object a chart owns: its kind and its id (an agent id, an automation key, a flow id, an MCP server's name, a skill of the main agent).
 
 ```ts
 interface Owned { kind: OwnedKind; id: string }
@@ -89,7 +89,7 @@ The objects `c` would own that one of `others` (installed charts, never `c` itse
 `others`: the first chart that declares an object is its owner.
 
 ```ts
-function ownerConflicts(c: Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">[]): OwnerConflict[]
+function ownerConflicts(c: Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp" | "skills">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">[]): OwnerConflict[]
 ```
 
 ### `sharedWith` <Badge type="info" text="function" />

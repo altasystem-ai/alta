@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { agentSkills, chartProblems, type Chart } from "../core/charts/chart";
 import { mcpSpec } from "../core/charts/mcp";
-import { conflictDetail, ownerConflicts } from "../core/charts/owners";
+import { conflictDetail, ownedBy, ownerConflicts } from "../core/charts/owners";
 import { riskOf } from "../core/charts/risk";
 import { onMainAgents } from "../core/spaces/spaces";
 import { expandedOf, writtenOf } from "../core/plugins/expand";
@@ -102,5 +102,17 @@ describe("the plugins of a chart", () => {
     const conflicts = ownerConflicts(c, [held]);
     expect(conflicts).toEqual([{ kind: "mcp", id: "memory", owner: "diary", plugin: "people" }]);
     expect(conflictDetail("people-notes", conflicts)).toBe("the MCP server memory, which the plugin people of people-notes brings, is owned by the chart diary, installed here; a chart never shares it: remove diary first, then install people-notes again");
+  });
+
+  it("two charts with no agent both give their plugins to the main agent, unless they bring the same skill", () => {
+    const guest = (id: string, slug: string) => {
+      const { c } = chart(r => { r.id = id; r.kind = "skill"; delete r.agents; delete r.needs; r.parts = []; r.plugins = { [id]: {} }; },
+        inFolder(`plugins/${id}`, { "plugin.json": JSON.stringify({ $schema: pluginSchema("1.0.0", "plugin"), name: id }), [`skills/${slug}/SKILL.md`]: `---\nname: ${slug}\ndescription: Notes.\n---\n\nNote.\n` }));
+      return c;
+    };
+    expect(ownedBy(guest("diary", "greet"))).toEqual([{ kind: "skill", id: "greet" }]);
+    expect(ownerConflicts(guest("team", "note"), [guest("diary", "greet")])).toEqual([]);
+    const same = ownerConflicts(guest("team", "greet"), [guest("diary", "greet")]);
+    expect(conflictDetail("team", same)).toBe("the main agent's skill greet, which the plugin team of team brings, is owned by the chart diary, installed here; a chart never shares it: remove diary first, then install team again");
   });
 });
