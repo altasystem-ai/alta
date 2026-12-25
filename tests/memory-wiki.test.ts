@@ -112,6 +112,25 @@ describe("the origin of a fact: what a reading claims is checked against the sou
   });
 });
 
+describe("what is read in a day", () => {
+  it("a day's count is kept, the choice of a run is kept for the next ones, and nothing is left once the limit is reached", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { budget, spend, DAILY } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-budget-"));
+    expect(budget(home, {})).toMatchObject({ choice: "none", spent: 0, left: Infinity });
+    expect(budget(home, { inputs: { daily: "h6" } })).toMatchObject({ choice: "h6", limit: DAILY["h6"], spent: 0, left: DAILY["h6"] });
+    spend(home, 100_000);
+    // The next run names nothing: the choice kept applies, and today's count goes on.
+    expect(budget(home, {})).toMatchObject({ choice: "h6", spent: 100_000, left: 50_000 });
+    spend(home, 90_000);
+    expect(budget(home, {}).left).toBe(0);
+    // Another day starts from nothing.
+    writeFileSync(join(home, "state/budget.json"), JSON.stringify({ day: "2000-01-01", chars: 999_999_999 }));
+    expect(budget(home, { inputs: { daily: "nonsense" } })).toMatchObject({ choice: "h6", spent: 0 });
+    rmSync(home, { recursive: true, force: true });
+  });
+});
+
 describe("the guard rails", () => {
   const c = chart();
   it("the agent reads and writes files, and nothing else", () => {
@@ -716,7 +735,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const env = { FLOW_CLAUDE_PROJECTS: projects };
     // Started by the hour before anyone chose: only the inbox is followed, nothing is read elsewhere.
     put(join(home, ".plaud-fake.json"), { recordings: [
-      { file_id: "f_walk", name: "Walk: with/Claire", duration_ms: 125000, created_at_ms: Date.parse("2024-06-01T10:00:00"), file_task_status: 1, items: [{ start_time: 0, end_time: 900, content: "Bonjour Claire.", speaker: "Speaker 1" }, { start_time: 1000, end_time: 1500, content: "Bonjour.", speaker: "Speaker 2" }] },
+      { file_id: "f_walk", name: "Walk: with/Claire", duration_ms: 125000, created_at_ms: Date.parse("2024-06-01T10:00:00"), file_task_status: 1, items: [{ start_time: 0, end_time: 900, content: "Bonjour Claire.", speaker: "Speaker 1" }, { start_time: 1000, end_time: 1500, content: "Bonjour.", speaker: "Claire", original_speaker: "Speaker 2" }] },
       { file_id: "f_old", name: "2023-11-20 09:15:00 No state", duration_ms: 61000, created_at_ms: Date.parse("2024-05-01T10:00:00"), items: [{ start_time: 0, end_time: 900, content: "Un mot.", speaker: "Speaker 1" }] },
       { file_id: "f_busy", name: "Not ready", duration_ms: 60000, created_at_ms: Date.parse("2024-06-02T10:00:00"), file_task_status: 0 },
       { file_id: "f_mute", name: "Silence", duration_ms: 60000, created_at_ms: Date.parse("2024-06-03T10:00:00"), file_task_status: 1, items: [] }] });
@@ -740,7 +759,16 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect([state().plaud.on, state()["claude-code"].on, state().inbox.on]).toEqual([false, false, true]);
     expect(inbox("plaud").concat(inbox("claude-code"))).toEqual([]);
     // A person chooses both: the ready recording and the finished day with enough typed become notes.
-    const chosen = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env, inputs: { sources: ["plaud", "claude-code"] } });
+    // Plaud refuses readings that come too fast: one refused for good is said with Plaud's own words, not the id of the request.
+    put(join(home, ".plaud-fake-refusals"), 9);
+    const refused = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env: { ...env, FLOW_PLAUD_WAIT_MS: "1" }, inputs: { sources: ["plaud"] } });
+    expect(state().plaud.problem).toBe("plaud recordings list failed: [RATE_LIMITED] Rate limit exceeded; retry after 0s.");
+    expect(refused.code).toBe(0);
+    expect(readFileSync(join(home, ".plaud-fake-refusals"), "utf8")).toBe("4");
+    // Refused twice, then answered: the reading waited and went on, nothing is lost.
+    put(join(home, ".plaud-fake-refusals"), 2);
+    const chosen = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env: { ...env, FLOW_PLAUD_WAIT_MS: "1" }, inputs: { sources: ["plaud", "claude-code"] } });
+    expect(readFileSync(join(home, ".plaud-fake-refusals"), "utf8")).toBe("0");
     expect(chosen.code, chosen.last + chosen.err).toBe(0);
     expect(chosen.note).toMatch(/^2 recordings of Plaud, 1 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: /);
     expect(json(join(memory, "state/follow.json")).owed).toBe(true);
@@ -749,7 +777,9 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const walk = readFileSync(join(memory, "inbox/plaud", inbox("plaud")[1]), "utf8");
     // No day in its name: the day it reached the account, kept as unsure (the date of the file, no day in its name).
     expect(statSync(join(memory, "inbox/plaud", inbox("plaud")[1])).mtime.toISOString().slice(0, 10)).toBe("2024-06-01");
-    expect(walk).toContain("# Walk: with/Claire\n\nA recording whose day is not known (it reached the Plaud account on 2024-06-01), 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: Bonjour Claire.\n[00:01] Speaker 2: Bonjour.");
+    expect(walk).toContain("# Walk: with/Claire\n\nA recording whose day is not known (it reached the Plaud account on 2024-06-01), 2 min, 2 voices, put into words by Plaud.\n\nVoices named in Plaud: Claire (Speaker 2).\n\n[00:00] Speaker 1: Bonjour Claire.\n[00:01] Claire: Bonjour.");
+    // A voice alone keeps the label Plaud gives it.
+    expect(readFileSync(join(memory, "inbox/plaud", inbox("plaud")[0]), "utf8")).toContain("[00:00] Speaker 1: Un mot.");
     expect(inbox("claude-code")).toEqual(["2025-02-03 garden 0a1b2c3d.md"]);
     const session = readFileSync(join(memory, "inbox/claude-code/2025-02-03 garden 0a1b2c3d.md"), "utf8");
     expect(session).toContain("**Me:** I want the plan of the garden");
@@ -795,7 +825,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     put(join(home, ".plaud-fake.json"), { recordings: [{ file_id: "f_talk", name: "2024-07-01 talk", duration_ms: 1000, file_task_status: 1, items: [{ start_time: 0, end_time: 800, content: "Oui.", speaker: "Speaker 1" }] }] });
     const viaPlaud = play("compare-transcripts", "samples.mjs", "plaud", { writes: ["plaud"], reads: { samples: [sample] } });
     expect(viaPlaud.note).toBe("plaud: 1 of 1 samples transcribed");
-    expect(readFileSync(join(viaPlaud.out.plaud, "2024-07-01 talk.md"), "utf8")).toBe("[00:00] Oui.\n");
+    expect(readFileSync(join(viaPlaud.out.plaud, "2024-07-01 talk.md"), "utf8")).toBe("[00:00] Speaker 1: Oui.\n");
     const g = play("compare-transcripts", "samples.mjs", "given", { writes: ["given"], reads: { samples: [sample], transcripts: [given] } });
     expect(g.note).toBe("given: 1 of 1 samples transcribed");
     expect(json(join(g.out.given, "results.json")).results).toEqual([{ sample: "2024-07-01 talk", ok: true, characters: 30, voices: 0, seconds: expect.any(Number) }]);

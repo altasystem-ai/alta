@@ -7,10 +7,10 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { checkPackFiles, sha256, treeDigest, unpack } from "../../../packages/sdk/src/index";
 import { CHART_ID } from "../../../core/charts/catalog";
-import { installable, newestInstallable, type IndexChart, type IndexVersion } from "../../../core/charts/index-format";
+import { installable, newestInstallable, tierOf, type IndexChart, type IndexVersion } from "../../../core/charts/index-format";
 import { check, formatCheck } from "./check";
 import { ARCHIVE_LIMIT, remoteGet } from "./net";
-import { archive, cachedIndexes, machinePaths, type RepoIO } from "./repos";
+import { archive, cachedIndexes, machinePaths, reposProblem, type RepoIO } from "./repos";
 
 let seq = 0;
 
@@ -18,6 +18,8 @@ export async function pull(spec: string | undefined, o: { repo?: string; json?: 
   if (!spec) { io.err("usage: alta pull <id>[@<version>] [--repo <name>]"); return 2; }
   const [id, want] = spec.split("@", 2);
   if (!CHART_ID.test(id)) { io.err(`alta pull: ${id} is not a chart id`); return 2; }
+  const unread = reposProblem();
+  if (unread) { io.err(unread); return 1; }
   const found = cachedIndexes(o.repo).filter(c => c.index.charts?.[id]);
   if (!found.length) {
     io.err(`no chart ${id} in the cached indexes${o.repo ? ` of ${o.repo}` : ""}: alta repo update, then alta search ${id}`);
@@ -49,13 +51,15 @@ export async function pull(spec: string | undefined, o: { repo?: string; json?: 
   const tree = treeDigest(files);
   if (tree !== v.digest) return fail(`${id} ${v.version}: the tree digest of the archive is ${tree}, the index says ${v.digest}: the files are not the ones the index lists`);
   const folder = join(staging, id);
+  // The archive keeps no rights: a file that begins with `#!` is a script, written with the right to run.
   // `wx`: two names this disk takes for one (they differ by case only) are refused, not written over one another.
   try {
-    for (const f of files) { mkdirSync(join(folder, f.path, ".."), { recursive: true }); writeFileSync(join(folder, f.path), f.bytes, { flag: "wx" }); }
+    for (const f of files) { mkdirSync(join(folder, f.path, ".."), { recursive: true }); writeFileSync(join(folder, f.path), f.bytes, { flag: "wx", mode: f.bytes[0] === 0x23 && f.bytes[1] === 0x21 ? 0o755 : 0o644 }); }
   } catch (e) { return fail(`${id} ${v.version}: the archive cannot be written on this disk: ${(e as Error).message}`); }
-  let chart: { id?: string; version?: string };
+  let chart: { id?: string; version?: string; origin?: string };
   try { chart = JSON.parse(readFileSync(join(folder, "chart.json"), "utf8")); } catch { return fail(`${id} ${v.version}: the archive holds no chart.json`); }
   if (chart.id !== id || chart.version !== v.version) return fail(`${id} ${v.version}: the archive holds ${chart.id} ${chart.version}, not what the index lists`);
+  if (chart.origin === "alta" && tierOf(index, c) !== "official") return fail(`${id} ${v.version} says it is Alta's own chart (origin "alta"), and its publisher ${c.publisher} is not official`);
   const r = await check([folder], { cwd: io.cwd });
   if (!r.ok) return fail(`${id} ${v.version} does not pass alta lint:\n${formatCheck(r)}`);
 

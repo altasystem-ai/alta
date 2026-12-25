@@ -164,7 +164,8 @@ the journal alike). A part is a quest step.
 ## 3. PlanCard `alta-plan-card` (MVP)
 
 **Purpose.** Shows what a run would do before anything is written: title, the short list of what is installed or
-changed, cost chips, and the details folded away.
+changed, cost chips, and the details folded away. How to undo it is in the details, except for a removal that has no way
+back (an executor `*.remove`, `*.archive` or `*.disconnect` with `undo: none`): it is said above the action.
 
 **Renders.** `PlanCard` of `core/runs/card.ts` as returned by `POST /api/runs/plan` (a part's `plan` mode):
 `title`, `items` (name, what, already there), `duration`, `size`, `body`, `command`, `writes`, `undo`, `blocked`,
@@ -605,7 +606,7 @@ consent step is not shown, each step keeps its plan card, and their release is w
 `view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (passed to the chain; inside the journey the chain's line
 stays hidden whatever its value, as the list row already says it).
 Inside, the chain's client is `journeyClient(client)`: proofs read GET /api/game?fresh=1, and the answers a step keeps
-(a choice, a value) go to the save (POST /api/save); a chart's consent, need or value goes to its release (StepChain,
+(a choice, a value) go to the save (POST /api/save/changes); a chart's consent, need or value goes to its release (StepChain,
 "A chart's step"), then the journey is read again.
 
 **Change.** With `play` (not `panel`), a done row whose answer can change (a chart's need with more than one provider,

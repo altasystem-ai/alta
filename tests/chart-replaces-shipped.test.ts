@@ -4,7 +4,7 @@
 // ones of the version installed. Another author's repository never takes an id of Alta's. Temporary home, the fakes.
 import { execFileSync } from "node:child_process";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -41,6 +41,14 @@ describe("pickPlace", () => {
     expect(by([at("other", "9.0.0")], { altaId: true })).toBeUndefined();
     expect(by([at("other", "9.0.0")])).toBe("other");
     expect(by([at("shipped", "1.0.0"), at("developer", "9.0.0"), at("alta", "9.0.0")], { altaId: true, fixed: true })).toBe("shipped");
+  });
+  it("another author's chart: from the repository it is installed from only; else one that may be installed", () => {
+    const from = (...a: Parameters<typeof pickPlace>) => pickPlace(...a)?.from;
+    const two = [at("other", "9.0.0", { from: "aaa" }), at("other", "1.0.0", { from: "demo" })];
+    expect(from(two, { repos: ["demo"] })).toBe("demo");
+    expect(from(two, { repos: ["gone"] })).toBeUndefined();
+    expect(from([{ ...two[0], off: "withdrawn" }, two[1]])).toBe("demo");
+    expect(from([{ ...two[0], off: "withdrawn" }])).toBe("aaa");
   });
 });
 
@@ -227,6 +235,9 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     // The press is enough: the installed chart takes its new version, its steps run by the server.
     await expect.poll(() => [release().version, release().updating], { timeout: 30_000, interval: 200 }).toEqual(["9.0.0", undefined]);
     expect(readme()).toBe("version 9.0.0");
+    // The archive keeps no rights; the engine runs these two, and refuses a module whose script has no right to run.
+    for (const s of ["scripts/install.sh", "scripts/check.sh"]) for (const d of [join(home, ".local/share/alta/charts/alta", ID), engineCopy]) expect(statSync(join(d, s)).mode & 0o111, join(d, s)).toBe(0o111);
+    expect(statSync(join(engineCopy, "README.md")).mode & 0o111).toBe(0);
   });
 
   it("a pulled copy whose files are not the signed ones, or an index changed since, is not read", async () => {

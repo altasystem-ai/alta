@@ -9,6 +9,9 @@ import { dirname, join } from "node:path";
 import { sandbox, setupServerEnv } from "../../playwright.config";
 import { SERVERS } from "../e2e/fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const port = SERVERS.setup.port - 2, base = `http://127.0.0.1:${port}`, token = "e2e-chart-account-token";
 const setup = (page: Page) => page.locator("alta-setup");
 const part = (page: Page, p: string) => setup(page).locator(`[data-part="${p}"]`);

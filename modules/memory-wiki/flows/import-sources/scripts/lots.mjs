@@ -5,13 +5,16 @@
 // a run: the other sources wait for the next one.
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { done, entities, extOf, folder, memoryHome, momentsOf, readJsonOr, run, sources, step, tool, writeJson, writeText } from "./lib.mjs";
+import { budget, done, entities, extOf, folder, memoryHome, momentsOf, readJsonOr, run, sources, step, tool, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.lots);
 const home = memoryHome(input);
 
-const MAX_LOTS = 100, MAX_SOURCES = 30, MAX_CHARS = 120_000, MAX_SOURCE = 40_000, MAX_PHOTOS = 6;
+const MAX_LOTS = 100, MAX_SOURCES = 30, MAX_CHARS = 120_000, MAX_SOURCE = 40_000, MAX_PHOTOS = 6, PHOTO_CHARS = 2_000;
+// What today may still read. A source is taken whole while something is left, so a long one never waits forever.
+const today = budget(home, input);
+let left = today.left;
 
 const pending = sources(home).filter(s => s.state !== "extracted" && (s.text || s.kind === "photo")).sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
 const texts = pending.filter(s => s.text), photos = pending.filter(s => !s.text && s.kind === "photo");
@@ -37,7 +40,9 @@ function partsOf(body) {
   return parts;
 }
 for (const s of texts) {
+  if (left <= 0) break;
   const parts = partsOf(readFileSync(join(home, s.text), "utf8"));
+  left -= parts.reduce((n, p) => n + p.length, 0);
   parts.forEach((text, i) => {
     const many = parts.length > 1, id = many ? `${s.id}.p${i + 1}` : s.id;
     const body = many ? `[Part ${i + 1} of ${parts.length} of this source; the other parts are read on their own.]\n\n${text}` : text;
@@ -49,7 +54,7 @@ for (const s of texts) {
   });
 }
 close();
-for (let i = 0; i < photos.length; i += MAX_PHOTOS) {
+for (let i = 0; i < photos.length && left > 0; i += MAX_PHOTOS, left -= MAX_PHOTOS * PHOTO_CHARS) {
   lots.push({ sources: photos.slice(i, i + MAX_PHOTOS).map(s => ({ id: s.id, kind: "photo", title: s.title, date: s.created, dated: s.dated, file: `${s.id}.${extOf(s.file) === "heic" ? "jpg" : extOf(s.file)}`, from: s.file })), chars: 0, files: [] });
 }
 
@@ -80,4 +85,7 @@ writeText(join(out, "owner-notes.md"), readJsonOr(join(home, "state/notes.json")
 writeJson(join(out, "items.json"), { items });
 
 const taken = new Set(kept.flatMap(l => l.sources.map(x => x.of ?? x.id))).size;
-done(`${items.length} lots, ${taken} sources${pending.length > taken ? `; ${pending.length - taken} wait for the next run` : ""}`);
+// The day's count is kept when a reading comes back (gather): a lot the model could not read costs nothing of the day.
+const given = kept.reduce((n, l) => n + (l.chars || l.sources.length * PHOTO_CHARS), 0);
+const stopped = Number.isFinite(today.limit) && today.spent + given >= today.limit;
+done(`${items.length} lots, ${taken} sources${pending.length > taken ? `; ${pending.length - taken} wait for ${stopped ? "another day (what a day may read is reached)" : "the next run"}` : ""}`);

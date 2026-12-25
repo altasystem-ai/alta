@@ -7,6 +7,9 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SERVERS } from "../e2e/fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const open = (page: Page) => page.goto(`/?t=${SERVERS.setup.token}#setup`);
 const setup = (page: Page) => page.locator("alta-setup");
 const part = (page: Page, p: string) => setup(page).locator(`[data-part="${p}"]`);
@@ -79,7 +82,8 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   // sign-in is read again, not made again.
   let proven = false, silent = 2;
   await page.route("**/api/game*", async r => {
-    const res = await r.fetch(), body = await res.json(), fresh = r.request().url().includes("fresh=1");
+    // The server may close an idle connection just as it is used again (ECONNRESET): the reading is asked again.
+    const res = await r.fetch({ maxRetries: 3 }), body = await res.json(), fresh = r.request().url().includes("fresh=1");
     const minds = Object.keys(body.checks ?? {}).filter(k => k.includes('"model"') && k.includes('"primary":true'));
     const pass = minds.some(k => body.checks[k].status === "pass");
     if (proven && pass && silent > 0) {

@@ -5,6 +5,9 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, openGame, resetSave, test, W } from "./fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const REPAIR = "_repair.automation-demo-4";
 const SHOTS = process.env.Q2_SHOTS ?? "test-results";
 /** The quest open in the journal, shown in the quest panel ("Do it in the quest panel"). */

@@ -117,6 +117,8 @@ export interface ConnInput {
   signedIn?: (providerId: string) => boolean;
   /** Does this channel's bot answer while nobody is paired on it yet, as last read (`channelToPair`)? Absent: none does. */
   toPair?: (providerId: string) => boolean;
+  /** The health of a channel the machine holds and no chart is bound to (its proof, which the system chart carries). Absent: none is said. */
+  held?: (providerId: string) => { health: Health; reason?: string } | undefined;
   /** An account's logins in their order (RFC 0039 §1, `accountsOf`). Absent, or no login: none listed. */
   accounts?: (providerId: string) => Account[] | undefined;
 }
@@ -138,7 +140,7 @@ const STATUS_ORDER: Record<ConnectionStatus, number> = { connected: 0, available
  *   `bindings` name it, else by the first chart bound to it; its health the worst of the connection
  *   objects bound to it;
  * - an account bound by none whose sign-in is in place (`signedIn`), or a channel bound by none whose account the
- *   machine holds: `connected`, set up by the `owner`, used by none;
+ *   machine holds: `connected`, set up by the `owner`, used by none; a channel's health is its proof's (`held`);
  * - a channel whose bot answers with nobody paired on it yet says what it `waits` for, bound or not;
  * - a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
  *   connect, a part of the machine to use (System › Machine);
@@ -191,7 +193,8 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
     } else if ((kind === "account" || kind === "channel") && (input.signedIn?.(p.id) || !!logins?.length)) {
       // Signed in from System, used by no chart yet (RFC 0038 §5); an account the runtime holds logins of (RFC 0039
       // §1), whatever a proof of Alta says; a channel the machine holds that no agent talks on.
-      out.push({ ...base, directions: { can: [], uses: [] }, status: "connected", from: "owner", usedBy: [], ...acc });
+      const h = kind === "channel" ? input.held?.(p.id) : undefined;
+      out.push({ ...base, directions: { can: [], uses: [] }, status: "connected", ...(h ? { health: h.health, ...(h.reason ? { reason: h.reason } : {}) } : {}), from: "owner", usedBy: [], ...acc });
     } else if (!input.carries || input.carries(p)) {
       // Not used yet: an account to connect, a part of the machine to choose (System › Machine).
       out.push({ ...base, directions: { can: [], uses: [] }, status: "available", usedBy: [], ...waits });

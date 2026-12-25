@@ -404,6 +404,36 @@ export function synthesisProblems(x) {
   return p;
 }
 
+// ---- What is read in a day ----
+// Reading costs the owner's model: the import and the nightly look share one count of the characters given to the
+// agents in a day (state/budget.json), and stop at the limit the owner chose (state/settings.json, `daily`).
+
+/**
+ * The characters a day may give to the agents, by the owner's choice, named by the hours of recordings they are
+ * (an hour of recording is about 25,000 characters of transcript, measured on a whole account); `none` is no limit.
+ */
+export const DAILY = { h6: 150_000, h20: 500_000, h60: 1_500_000, h100: 2_500_000, h200: 5_000_000, none: Infinity };
+/** The choice in force: the one of this run (kept for the next ones), else the one kept, else no limit. */
+export function dailyChoice(home, input) {
+  const settings = readJsonOr(join(home, "state/settings.json"), {});
+  const asked = input?.inputs?.daily;
+  if (Object.hasOwn(DAILY, asked ?? "") && settings.daily !== asked) writeJson(join(home, "state/settings.json"), { ...settings, daily: asked });
+  return Object.hasOwn(DAILY, asked ?? "") ? asked : Object.hasOwn(DAILY, settings.daily ?? "") ? settings.daily : "none";
+}
+/** The day of this machine, `YYYY-MM-DD`: a day's count starts again at its midnight. */
+const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+/** What today may still read: `{ choice, limit, spent, left }`, in characters. */
+export function budget(home, input) {
+  const choice = dailyChoice(home, input), limit = DAILY[choice];
+  const b = readJsonOr(join(home, "state/budget.json"), {}), spent = b.day === localDay() && Number.isFinite(b.chars) ? b.chars : 0;
+  return { choice, limit, spent, left: Math.max(0, limit - spent) };
+}
+/** Counts characters the agents read today: what was read to the end, not what was only handed out. */
+export function spend(home, chars) {
+  const b = readJsonOr(join(home, "state/budget.json"), {}), day = localDay();
+  writeJson(join(home, "state/budget.json"), { day, chars: (b.day === day && Number.isFinite(b.chars) ? b.chars : 0) + Math.max(0, Math.round(chars)) });
+}
+
 // ---- The pages (wiki/) ----
 
 const WORDS = {
@@ -720,11 +750,26 @@ export async function transcribeElevenLabs(file, dir, name) {
 // account's recording that has its name and its length; the day cannot tell them apart (Plaud keeps the day a file was
 // sent, not the day it was recorded).
 
-const plaud = (args, timeout = 120_000) => {
+// Plaud refuses a reading when too many came in a short time, and its service is at times out of reach: both pass, so
+// the reading is tried again after a wait (the one Plaud asks for, 2 s at least; 5 tries). `FLOW_PLAUD_WAIT_MS` is the
+// shortest wait (the tests shorten it). `{ json }` or `{ why }`.
+export const plaud = (args, timeout = 120_000) => {
   const bin = tool("plaud");
   if (!bin) return { why: "Plaud's program (plaud) is not installed" };
-  const r = run(bin, [...args, "--json"], { timeout, env: { PLAUD_TELEMETRY_DISABLED: "1" } });
-  if (r.code !== 0) return { why: /login|logged|auth|token|session/i.test(r.err + r.out) ? "Plaud is not connected (plaud login)" : `plaud ${args.slice(0, 2).join(" ")} failed: ${line((r.err || r.out).trim().split("\n").pop(), 160)}` };
+  const least = Number(process.env.FLOW_PLAUD_WAIT_MS ?? 2000) || 0;
+  let r;
+  for (let turn = 0; turn < 5; turn++) {
+    r = run(bin, [...args, "--json"], { timeout, env: { PLAUD_TELEMETRY_DISABLED: "1" } });
+    const said = r.err + r.out;
+    if (r.code === 0 || !/\[(RATE_LIMITED|UNREACHABLE)\]/.test(said)) break;
+    const asked = Number(/retry after (\d+)\s*s/i.exec(said)?.[1]) || 0;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.max(asked * 1000, least) * (turn + 1));
+  }
+  if (r.code !== 0) {
+    // What Plaud says of the failure is its line with a code in brackets, not the id of the request that ends its answer.
+    const lines = (r.err || r.out).trim().split("\n"), said = lines.find(l => /^\s*\[[A-Z_]+\]/.test(l)) ?? lines.pop();
+    return { why: /\[AUTH\]/.test(r.err + r.out) || (!/\[[A-Z_]+\]/.test(r.err + r.out) && /login|logged|auth|token|session/i.test(r.err + r.out)) ? "Plaud is not connected (plaud login)" : `plaud ${args.slice(0, 2).join(" ")} failed: ${line(said, 160)}` };
+  }
   try { return { json: JSON.parse(r.out) }; } catch { return { why: `plaud ${args.slice(0, 2).join(" ")} did not answer JSON` }; }
 };
 
@@ -760,18 +805,24 @@ export function plaudMatch(recordings, name, ms) {
   return same.length === 1 ? same[0] : undefined;
 }
 
-/** What Plaud's segments say, one paragraph a turn: `{ text, speakers }`. */
+/**
+ * What Plaud's segments say, one paragraph a turn: `{ text, speakers, renamed }`. A voice keeps the label Plaud gives
+ * it, as written, alone or not. `renamed`: the voices somebody named by hand in Plaud, `{ "<label>": "<the label Plaud
+ * first gave>" }`: a name that was typed, never one that was guessed.
+ */
 export function plaudText(items) {
-  const turns = [];
+  const turns = [], renamed = {};
   for (const it of Array.isArray(items) ? items : []) {
     const said = String(it?.content ?? "").trim();
     if (!said) continue;
-    const who = String(it.speaker ?? it.original_speaker ?? "").trim() || "1", last = turns.at(-1);
+    const label = String(it.speaker ?? "").trim(), first = String(it.original_speaker ?? "").trim();
+    const who = label || first, last = turns.at(-1);
+    if (label && first && label !== first) renamed[label] = first;
     if (last && last.who === who && (Number(it.start_time) || 0) - last.end < 20_000) { last.text += ` ${said}`; last.end = Number(it.end_time) || last.end; }
     else turns.push({ who, start: Number(it.start_time) || 0, end: Number(it.end_time) || 0, text: said });
   }
   const speakers = new Set(turns.map(t => t.who));
-  return { text: turns.map(t => `[${clock(t.start / 1000)}] ${speakers.size > 1 ? `${t.who}: ` : ""}${t.text}`).join("\n"), speakers: Math.max(1, speakers.size) };
+  return { text: turns.map(t => `[${clock(t.start / 1000)}] ${t.who ? `${t.who.replace(/[:\n]/g, " ")}: ` : ""}${t.text}`).join("\n"), speakers: Math.max(1, speakers.size), renamed };
 }
 
 /** The transcript Plaud made of one recording of the account: `{ text, speakers, engine: "plaud" }` or `{ why }`. */

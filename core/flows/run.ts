@@ -520,6 +520,10 @@ export function agentMessage(flow: Flow, run: Run, key: string, dir: string, bri
   if (Object.keys(io.writes).length) lines.push("", "Write your results as files in these folders (create them):", ...Object.entries(io.writes).map(([k, v]) => `- ${k}: ${v}`));
   if (io.left) lines.push("", "Left out, because one of their steps failed (go on without them, and say so):", ...Object.entries(io.left).map(([i, why]) => `- ${i}: ${why}`));
   if (r.comments.length) lines.push("", "This step is done again. What was said about the earlier rounds:", ...r.comments.map(c => `- round ${c.round}, ${c.from}: ${c.text}`));
+  // A step that judges the same work again is told what it asked: it looks at that first, and does not ask by instalments.
+  const judged = s.verdict && stepOf(flow, s.verdict.back);
+  const asked = judged ? (run.steps[keyOf(judged.id, judged.each ? r.item : undefined)]?.comments ?? []).filter(c => c.from === key) : [];
+  if (asked.length) lines.push("", "This work was done again. What this step asked in the earlier rounds:", ...asked.map(c => `- round ${c.round}: ${c.text}`));
   lines.push("", s.verdict
     ? 'End your answer with one line of JSON: {"verdict":"yes"} when the work is right, or {"verdict":"no","comment":"what to change"}.'
     : 'End your answer with one line of JSON: {"note":"a few words on what you did"}.');

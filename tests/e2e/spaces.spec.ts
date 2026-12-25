@@ -11,6 +11,9 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { SERVERS } from "./fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
 
@@ -51,6 +54,32 @@ test.describe("on the demo machine", () => {
     await expect(card(page, "bakery").locator('[data-part="waiting"]')).toHaveText("2 décisions");
     await page.locator(".lang button", { hasText: "EN" }).click();
     expect(errors).toEqual([]);
+  });
+
+  test("the pages show the document as the window reads it: a failed read keeps them, a first one comes back, a new title shows", async ({ page }) => {
+    let title = "Corner Bakery", down = true, reads = 0;
+    await page.route("**/api/system", async r => {
+      if (down) { reads++; await r.fulfill({ status: 500, json: { error: "server error" } }); return; }
+      const doc = await (await r.fetch()).json();
+      doc.spaces.find((s: { id: string }) => s.id === "bakery").title = title;
+      await r.fulfill({ json: doc });
+    });
+    // The window reads the document again as it does when it comes back to the front.
+    const again = () => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
+    await expect(page.locator("#spaces [role=alert]")).toHaveText("The workspaces cannot be read: server error");
+    down = false;
+    await again();
+    await expect(card(page, "bakery").locator(".spaces-card-title")).toHaveText("Corner Bakery");
+    const before = reads;
+    down = true;
+    await again();
+    await expect.poll(() => reads).toBeGreaterThan(before);
+    await expect(page.locator("#spaces [role=alert]")).toHaveCount(0);
+    await expect(card(page, "bakery")).toBeVisible();
+    down = false; title = "Harbour Bakery";
+    await again();
+    await expect(card(page, "bakery").locator(".spaces-card-title")).toHaveText("Harbour Bakery");
   });
 
   test("the workspace shown, at the foot of the left bar: picked from its list, with what waits in each", async ({ page }) => {
@@ -115,6 +144,7 @@ test.describe("on the demo machine", () => {
       const id = "maya-mac/bakery/team-lead/skill/lead-interview";
       r.objects.push({ kind: "skill", id, title: { en: "The interview of the owner", fr: "L'entretien avec le propriétaire" }, sync: "out-of-sync", health: "missing", reason: "ObjectMissing", since: doc.at });
       r.sync = "out-of-sync"; r.health = "missing";
+      Object.assign(doc.spaces.find((x: any) => x.id === "bakery"), { sync: r.sync, health: r.health });   // the worst of its releases
       doc.todo.push({ chart: "team-lead", space: "bakery", step: "part-agent", title: { en: "Create the agent director", fr: "Créer l'agent director" }, why: "ObjectMissing", needs: "person", objects: [id] });
       await route.fulfill({ json: doc });
     });

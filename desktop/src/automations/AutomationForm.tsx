@@ -1,7 +1,7 @@
 // The form of an automation: a new one (`#automations/new`, `?project=<project>` in that project) or a change
 // (`#automations/id/<id>/change`). What to do, when (the plain cases by name, any other as five cron fields), the
-// agent, the project, where the result goes, a name. The times are those of the machine: its zone is said, and the
-// server keeps it with the schedule. The words go to the owner's own server, which gives them to the agent program.
+// agent, the project, where the result goes, a name. The times are those of the machine, or of the zone the automation
+// was set in: the zone is said, and the server keeps it with the schedule. The words go to the owner's own server, which gives them to the agent program.
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   MAX_AUTOMATION_TEXT, MAX_AUTOMATION_TITLE, WEEKDAYS, agentKey, cronOk, dayIn, isWeekdays, minutesIn, shapeOf, whenOfShape, zoneInstant,
@@ -15,21 +15,27 @@ import "./automations.css";
 
 export const KINDS = ["hourly", "daily", "weekdays", "weekly", "once", "cron"] as const;
 export type Kind = (typeof KINDS)[number];
-/** What the form holds of a time. */
-export interface WhenFields { kind: Kind; time: string; minute: number; days: number[]; date: string; cron: string }
+/** What the form holds of a time. `tz`: the zone the automation was set in, when it is another than the machine's. */
+export interface WhenFields { kind: Kind; time: string; minute: number; days: number[]; date: string; cron: string; tz?: string }
 export const FRESH: WhenFields = { kind: "daily", time: "08:00", minute: 0, days: [1], date: "", cron: "0 8 * * 1-5" };
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** The fields of a `when` an automation has: the plain cases by name, the others as written. */
 export function fieldsOf(when: When | undefined, zone: string): WhenFields {
   if (!when) return FRESH;
+  const tz = "tz" in when && when.tz && when.tz !== zone ? { tz: when.tz } : {};
+  return { ...plainOf(when, zone), ...tz };
+}
+/** The zone the times of the fields are said in: the one the automation was set in, else the machine's; a date is the machine's. */
+export const zoneOf = (f: WhenFields, zone: string): string => (f.kind === "once" ? zone : f.tz ?? zone);
+function plainOf(when: When, zone: string): WhenFields {
   const s = shapeOf(when);
   if (s.kind === "hourly" && s.from === undefined) return { ...FRESH, kind: "hourly", minute: s.minute };
   if (s.kind === "daily") return { ...FRESH, kind: !s.days ? "daily" : isWeekdays(s.days) ? "weekdays" : "weekly", time: `${pad(s.hour)}:${pad(s.minute)}`, days: s.days ?? FRESH.days };
   if (s.kind === "once") { const m = minutesIn(s.at, zone); return { ...FRESH, kind: "once", date: dayIn(s.at, zone), time: `${pad(Math.floor(m / 60))}:${pad(m % 60)}` }; }
   return { ...FRESH, kind: "cron", cron: "cron" in when ? when.cron : "every" in when ? `@${when.every}` : "" };
 }
-/** The `when` the fields say, in the machine's zone, or the key of what is wrong with them. */
+/** The `when` the fields say, in their zone (`zoneOf`), or the key of what is wrong with them. */
 export function whenOfFields(f: WhenFields, zone: string, now: number): { when: When } | { problem: "form.cron.bad" | "form.once.bad" | "form.days.bad" } {
   const [h, m] = f.time.split(":").map(Number) as [number, number];
   const timeOk = Number.isInteger(h) && Number.isInteger(m) && h >= 0 && h < 24 && m >= 0 && m < 60;
@@ -52,7 +58,7 @@ export function whenOfFields(f: WhenFields, zone: string, now: number): { when: 
     if (f.kind === "weekly" && f.days.length === 0) return { problem: "form.days.bad" };
     s = { kind: "daily", hour: h, minute: m, ...(f.kind === "weekdays" ? { days: [...WEEKDAYS] } : f.kind === "weekly" ? { days: f.days } : {}) };
   }
-  return { when: whenOfShape(s, zone) };
+  return { when: whenOfShape(s, zoneOf(f, zone)) };
 }
 
 /** The name of an automation left without one: the first words of its instruction. */
@@ -160,7 +166,7 @@ export function AutomationForm({ lang, source, space, placesOf, project, id }: {
                 {(f.kind === "daily" || f.kind === "weekdays" || f.kind === "weekly" || f.kind === "once") && <label><span>{t(lang, "form.time")}</span><input name="time" type="time" value={f.time} onChange={e => set({ time: e.target.value })} required /></label>}
                 {f.kind === "cron" && <label className="automation-cron"><span>{t(lang, "form.cron")}</span><input name="cron" type="text" value={f.cron} autoComplete="off" spellCheck={false} onChange={e => set({ cron: e.target.value })} required /></label>}
               </div>
-              {said && "when" in said && <span className="spaces-hint" data-part="says">{t(lang, "form.says", { when: whenWords(said.when, lang, zone) })} {t(lang, "form.zone", { zone })}</span>}
+              {said && "when" in said && <span className="spaces-hint" data-part="says">{t(lang, "form.says", { when: whenWords(said.when, lang, zoneOf(f, zone)) })} {t(lang, "form.zone", { zone: zoneOf(f, zone) })}</span>}
               {problem && <p className="spaces-refused" role="alert" data-part="problem">{problem}</p>}
             </fieldset>
             <label className="spaces-field">

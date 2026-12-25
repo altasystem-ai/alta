@@ -49,6 +49,7 @@ FB="$T/fakes"; mkdir -p "$FB"; export ALTA_COLLECT_BIN="$FB"
 prog() { print -r -- "#!/bin/sh
 $2" > "$FB/$1"; chmod +x "$FB/$1"; }
 prog curl "exit 0"; prog claude "exit 0"; prog alta-google "exit 1"; prog plaud "echo '{\"recordings\": []}'"
+prog timeout "exit 127"   # not on macOS: nothing here may need it
 
 print "== A. all hooks good"
 reg good-status good-trend good-routine good-title
@@ -138,6 +139,8 @@ not "E claude signed out: its words in none" grep -q 'login' "$M" "$B"
 chk "E claude signed out: the reason in hooks.log, twice" [ "$(grep -c 'tool:claude missing no answer (exit 1)' "$LOG")" = 2 ]; rm -rf "${M:h}" "${B:h}"
 prog claude 'case "$2" in *NO_CALENDAR*NO_MAILS*) echo NO_CALENDAR; echo NO_MAILS ;; *) echo "the connector failed to connect" ;; esac'; asked
 chk "E no connector: both collects ask for the two fixed words" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -cE '^NO_(CALENDAR|MAILS)$')" = 4 ]; rm -rf "${M:h}" "${B:h}"
+prog claude "sleep 20; echo late"; export ALTA_COLLECT_LIMIT=1; asked; unset ALTA_COLLECT_LIMIT
+chk "E claude does not answer: stopped, NOT_READ in both, exit 124 in hooks.log" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')$(grep -c 'exit 124' "$LOG")" = 22 ]; rm -rf "${M:h}" "${B:h}"
 prog alta-google 'exit 0'; asked
 chk "E alta-google has nothing: none, not NOT_READ" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^none$')" -ge 4 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 0 ]; rm -rf "${M:h}" "${B:h}"
 prog alta-google '[ "$1" = status ] && exit 0; echo "error: token expired"; echo Traceback >&2; exit 2'; asked

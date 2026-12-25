@@ -145,6 +145,10 @@ says why:
 `pass`, `review` and `warn` are installable; `review` and `warn` are shown next to the version. A pending review blocks
 install: the hole of installing while a scan is still running is closed by construction.
 
+The machine's server asks it again of a chart already pulled, from the cached index of its repository: a version
+withdrawn or blocked since is listed as not installable, with the sentence above, and is refused at an install, an
+update and a rollback ([alta-chart-0.1](alta-chart-0.1.md) §16).
+
 ## 5. Search (`searchIndex`)
 
 `searchIndex(index, { words?, locality?, kind?, tier?, plugin?, free?, fits? })` (pure) returns one hit per chart, with its
@@ -231,8 +235,11 @@ press "Update the catalog" in the page of the machine, and when its server reads
 3. downloads the archive (no git clone in this version), checks its sha256 against `archive.sha256`;
 4. unpacks it into a temporary folder (every path must be plain and relative), recomputes the tree digest and
    compares it with `digest`;
-5. lints the folder (`checkChart`, the same as `alta lint`) and checks its id and version match the index;
-6. moves it to `~/.local/share/alta/charts/<repo>/<id>/`; a folder already there goes to the archive first.
+5. lints the folder (`checkChart`, the same as `alta lint`) and checks its id and version match the index, and that a
+   chart of `origin` `alta` has an `official` publisher there;
+6. writes a file that begins with `#!` with the right to run (the archive keeps no rights: it is the same on every
+   machine), so that the scripts of a module run as they do in its folder;
+7. moves it to `~/.local/share/alta/charts/<repo>/<id>/`; a folder already there goes to the archive first.
 
 Any failure leaves nothing behind.
 
@@ -292,6 +299,7 @@ builds `index.json` from such a folder:
 - `--archives <base url>` writes the deterministic archive of each chart next to the index and records its URL,
   sha256 and size;
 - the chart's publisher is its `publisher.id` if it has one, else its `author`;
+- a chart of `origin` `alta` is refused, unless its publisher and the repository are `official`;
 - `locality` and `localityRange` are recomputed from the chart (`localityCheck: linted`, section 2), the services of
   `external` are copied, `risk` is computed (never read from `moderation.json`);
 - `audit` is `{ "status": "pending" }` unless `moderation.json` says otherwise, so nothing is installable until a

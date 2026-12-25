@@ -49,6 +49,7 @@ export const en = {
   // agreement
   "agree.verb": "Go ahead",
   "agree.verb.install": "Install",
+  "agree.verb.remove": "Remove",
   "agree.verb.signin": "Sign in",
   "agree.verb.turnOn": "Turn on",
   "agree.verb.connect": "Connect",

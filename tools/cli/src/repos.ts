@@ -72,6 +72,11 @@ export function cached(name: string): { index?: Index; meta?: CacheMeta } {
   return { index: read("index.json"), meta: read("meta.json") };
 }
 
+/** Why the list of repositories cannot be read, for a command that would otherwise show none; undefined when it can. */
+export function reposProblem(): string | undefined {
+  try { readRepos(); return undefined; } catch (e) { return (e as Error).message; }
+}
+
 /** Every cached index, by repository name, in the order of repos.json. */
 export function cachedIndexes(only?: string): { name: string; index: Index; meta?: CacheMeta }[] {
   let repos: Repos;
@@ -99,6 +104,7 @@ export function readPublicKey(file: string): string | undefined {
  */
 export function verifyIndex(index: Uint8Array, signature: Uint8Array | undefined, entry: RepoEntry): { ok: true; state: CacheMeta["signature"]; say: string } | { ok: false; say: string } {
   if (!signature) {
+    if (entry.key) return { ok: false, say: `no signature, and ${entry.name} was added with a key: its index is refused` };
     if (entry.unsigned) return { ok: true, state: "absent-allowed", say: `no signature, accepted because ${entry.name} was added with --insecure-unsigned` };
     return { ok: false, say: "no signature; an unsigned index is refused (add the repository with --insecure-unsigned only if you trust its address)" };
   }
@@ -120,6 +126,7 @@ export function repoAdd(name: string | undefined, url: string | undefined, o: { 
   if (n) { io.err(`alta repo add: ${n}`); return 2; }
   const u = checkRepoUrl(url, remoteRules());
   if (u) { io.err(`alta repo add: ${u}`); return 2; }
+  if (o.key && o.insecureUnsigned) { io.err("alta repo add: --key checks the signature of the index, --insecure-unsigned goes without one: give one of the two"); return 2; }
   let key: RepoEntry["key"];
   if (o.key) {
     const pub = readPublicKey(resolve(io.cwd, o.key));

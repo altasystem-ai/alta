@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkFlow, type Flow } from "../core/flows/flow";
 import { delivered, type Run } from "../core/flows/run";
-import { skillDocProblems, skillFolderProblems, skillFront, withCurrent, withGiven, withRevision, type SkillEntry } from "../core/skills/store";
+import { readableFront, skillDocProblems, skillFolderProblems, skillFront, withCurrent, withGiven, withRevision, type SkillEntry } from "../core/skills/store";
 import { calls, sandboxEnv } from "./helpers/server";
 
 const home = mkdtempSync(join(tmpdir(), "alta-rfc-0025-"));
@@ -30,6 +30,10 @@ describe("a skill folder", () => {
     expect(skillFolderProblems([file("SKILL.md")], "---\nname: Qi Gong\ndescription: x\n---\n")[0]).toMatch(/name is 1 to 63 lowercase/);
     expect(skillFolderProblems([file("SKILL.md")], "---\nname: qigong\n---\n")[0]).toMatch(/description/);
     expect(skillFront(MD("qigong"))).toEqual({ name: "qigong", description: "Answer questions on qigong." });
+    // Only a plain description with a colon in it is written again, whole, even on two lines.
+    const front = (d: string) => `---\nname: x\n${d}\nlicense: MIT\n---\n\nBody: here\n`;
+    for (const d of ["description: Plain.", "description: \"Quoted: yes\"", "description: >\n  Folded: yes", "description: At http://example.org"]) expect(readableFront(front(d))).toBe(front(d));
+    expect(readableFront(front("description: Use it: one\n  two"))).toBe(front('description: "Use it: one two"'));
     expect(skillFolderProblems([file("SKILL.md"), { path: "references", bytes: 0, kind: "dir" }, file("references/a.md")], MD("qigong"))).toEqual([]);
   });
   it("holds text only: no link, no hidden file, no program, within its size", () => {

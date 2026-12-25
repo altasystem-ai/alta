@@ -93,9 +93,10 @@ function checkLicense(l: unknown, chart?: { id: string; version: string }): stri
 One folder of this machine that holds a chart. `by`: `developer` (a folder the owner named: the copy of `alta
 install <folder>`, or ALTA_CHARTS), `shipped` (carried by Alta OS), `alta` (pulled, listed under an official
 publisher in an index signed with Alta's key, its files the ones that index lists), `other` (any other pulled chart).
+`off`: why this pulled copy is not installed (its repository withdrew or blocked the version, or it says it is Alta's).
 
 ```ts
-interface ChartPlace { folder: string; from: string; version: string; by: "developer" | "shipped" | "alta" | "other"; soon?: boolean }
+interface ChartPlace { folder: string; from: string; version: string; by: "developer" | "shipped" | "alta" | "other"; soon?: boolean; off?: string }
 ```
 
 ### `pickPlace` <Badge type="info" text="function" />
@@ -104,9 +105,11 @@ The folder a chart id is read from, among those that hold it (in the order they 
 first; then Alta's own chart, the higher version of the one Alta OS carries and the one its registry signed (the
 carried one at the same version; one only announced gives way to any). An id of Alta's (`altaId`) is never read from
 another author's repository. `fixed`: the chart comes with Alta OS and only with it: nothing replaces it.
+`repos`: the repositories the chart is installed from here: another author's chart is then read from these only, so
+that a repository added later never takes over its updates.
 
 ```ts
-function pickPlace(places: readonly ChartPlace[], { altaId = false, fixed = false } = {}): ChartPlace | undefined
+function pickPlace(places: readonly ChartPlace[], { altaId = false, fixed = false, repos = [] as readonly string[] } = {}): ChartPlace | undefined
 ```
 
 ### `RELEASE_REASONS` <Badge type="info" text="const" />

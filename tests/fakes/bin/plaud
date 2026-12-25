@@ -27,6 +27,14 @@ if (argv[0] === "login" && argv.length === 1) {
 }
 if (argv[0] === "logout" && argv.length === 1) { rmSync(file, { force: true }); process.stdout.write("Logged out.\n"); process.exit(0); }
 let account;
+// A file `$HOME/.plaud-fake-refusals` holding a number: that many readings are refused first, as Plaud does when too
+// many came in a short time (the message, then the id of the request).
+{
+  const refusals = join(process.env.ALTA_USER_HOME ?? process.env.HOME ?? "/nonexistent", ".plaud-fake-refusals");
+  let left = 0;
+  try { left = Number(readFileSync(refusals, "utf8")) || 0; } catch { /* none asked */ }
+  if (left > 0) { writeFileSync(refusals, String(left - 1)); process.stderr.write("[RATE_LIMITED] Rate limit exceeded; retry after 0s.\nrequest_id: fake-1\n"); process.exit(1); }
+}
 try { account = JSON.parse(readFileSync(file, "utf8")); } catch { process.stderr.write("[AUTH] Not logged in. Run `plaud login`.\n"); process.exit(1); }
 const all = account.recordings ?? [];
 const page = (list, key) => { const from = Number(opt("--cursor") ?? 0), n = Math.max(1, Math.min(500, Number(opt("--limit") ?? 20))); return { [key]: list.slice(from, from + n), next_cursor: from + n < list.length ? String(from + n) : null }; };
