@@ -127,6 +127,26 @@ export async function copyLocal(arg: string, s: Server, io: LocalIO): Promise<{ 
   return { id: f.id, digest };
 }
 
+/** The plugin an argument names (alta-plugin-0.1 §8): an https address, or a folder that holds a plugin.json and no chart.json. */
+export function pluginArg(arg: string, cwd: string): string | undefined {
+  if (/^https:\/\//i.test(arg)) return arg;
+  if (!isFolderArg(arg, cwd)) return undefined;
+  const dir = resolve(cwd, expand(arg));
+  return existsSync(join(dir, "plugin.json")) && !existsSync(join(dir, "chart.json")) ? dir : undefined;
+}
+
+/** A plugin, made by the server into the chart that installs it. Says what is left out and what it can do. */
+export async function addPlugin(source: string, s: Server, io: LocalIO): Promise<{ id: string; digest: string } | number> {
+  let r: { status: number; body: Json };
+  try { r = await s.post("/api/charts/plugin", { source, write: true }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  if (r.status !== 200) { io.err(`${r.body.said?.en ?? r.body.error ?? `the server answered ${r.status}`}\nNothing was installed.`); return 1; }
+  const b = r.body;
+  io.out(`plugin ${b.title.en} ${b.version}: made into the chart ${b.id}, for the main agent (risk: ${b.risk})`);
+  for (const x of b.reasons as Json[]) io.out(`  ${x.en}`);
+  for (const x of b.left as Json[]) io.out(`  left out: ${x.msg.en}`);
+  return { id: b.id, digest: b.digest };
+}
+
 /** After the copy: the server must now read the id from `local`, with the files just copied. */
 export function copyProblem(id: string, digest: string, body: Json): string | undefined {
   if (typeof body.from === "string" && body.from !== LOCAL_REPO) return `the server reads ${id} from another folder than the copy just made: ${kept(id, body.from)}`;

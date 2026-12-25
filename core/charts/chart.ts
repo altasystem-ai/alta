@@ -1454,7 +1454,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       case "team": must(agents.length >= 2, "agents", "a team chart has two agents or more"); break;
       case "module": must(parts.length > 0, "parts", "a module chart has parts"); break;
       case "package": must(!!pk && pk.type !== "data", "package", "a package chart says where its program comes from"); must(!has("agents") && !has("automations"), "agents", "a package chart has no agents and no automations"); break;
-      case "skill": must(has("skills"), "skills", "a skill chart lists its skills"); must(!has("agents") && !has("services"), "agents", "a skill chart has no agents and no services"); break;
+      case "skill": must(has("skills") || has("plugins"), "skills", "a skill chart lists its skills or its plugins"); must(!has("agents") && !has("services"), "agents", "a skill chart has no agents and no services"); break;
       case "system": must(c.origin === "alta", "origin", "a system chart is Alta's own"); break;
       case "runtime": {
         const id = c.runtime;

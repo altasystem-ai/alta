@@ -135,6 +135,10 @@ alta chart new meeting-notes --kind skill
 
 Dans le nouveau `chart.json`, remplacer `ref`, `version` et `sha256` par ceux de la compétence publiée. Une compétence écrite soi-même se livre avec son agent, comme plus haut.
 
+## Partager une compétence avec d'autres logiciels {#plugin}
+
+Une compétence dans un Agent Plugin s'installe dans Alta et dans les autres logiciels qui lisent ce format : [Publier un plugin](/fr/marketplace/publish-a-plugin). Un chart reprend les compétences d'un plugin avec son champ `plugins` : [Mettre un plugin dans un chart](/fr/marketplace/install-a-plugin#chart).
+
 <NextSteps :items="[
   { title: 'Empaqueter un agent', text: 'Une connexion, un horaire, une preuve et une réparation.', link: '/fr/charts/guides/agent', kind: 'guide' },
   { title: 'Une compétence apprise dans les livres', text: 'Des notes de lecture changées en compétence, révision par révision.', link: '/fr/charts/guides/learn-from-books', kind: 'guide' },

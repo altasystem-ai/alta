@@ -58,6 +58,8 @@ Tout autre dépôt de charts marche de la même façon à partir de l'étape 3 :
 | Pour | Commencer par |
 |---|---|
 | Installer un chart publié par quelqu'un d'autre | [Trouver et installer un chart](/fr/marketplace/find-and-install) |
+| Installer un Agent Plugin : des skills et des serveurs MCP | [Installer un plugin](/fr/marketplace/install-a-plugin) |
+| Partager des skills et des serveurs MCP avec plusieurs logiciels | [Publier un plugin](/fr/marketplace/publish-a-plugin) |
 | Utiliser un autre dépôt de charts que le store | [Ajouter un dépôt](/fr/marketplace/add-a-repository) |
 | Lister un chart dans le store | [Publier un chart](/fr/marketplace/publish), puis [Comment les charts sont relus](/fr/marketplace/review) |
 | Héberger des charts pour une équipe ou une communauté | [Tenir un dépôt de charts](/fr/marketplace/run-a-repository) |

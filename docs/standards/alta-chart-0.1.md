@@ -1847,7 +1847,7 @@ that writes its own part `mcp-<server>` or its own proof of that id keeps its ow
 `install`, which `capabilities` must list (`chart.capabilities`).
 
 **What the runtime registers** (`mcpSpec`, `core/charts/mcp.ts`; the server's `server/runtimes/mcp-input.mjs`): npm,
-`npx -y <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written. Each `"$<value>"` is the release's
+`npx -y --prefer-offline <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written. Each `"$<value>"` is the release's
 value, as in a part's arguments; the value steps it names come right before the server's step.
 
 **What `env` never sets** (`envDenied`, `chart.mcp`): what changes how the program is found, downloaded, loaded or
@@ -1940,6 +1940,7 @@ plugins?: {                                     1 to 16, by name ^[a-z][a-z0-9-]
     from?:     { git: "https://…", commit: "<40>", path?: "<folder>", sha256: "<alta.tree/1>" }   where it was taken
     versions?: { "npm:<package>" | "pypi:<project>": "<x.y.z>" }   the packages the plugin leaves open
     asks?:     { <VARIABLE>: { label?, hint?, secret?, optional?, server? } }   what to ask for its variables, in words
+    names?:    { skills?: { <skill>: <name> }, servers?: { <server>: <name> } }   another name here
     when?:     When
   }
 }
@@ -1968,7 +1969,7 @@ of (`withPlugins`), and everything after reads that:
 `deny` stays denied.
 
 **Names.** A skill and a server keep the name they have in the plugin. When the chart already has one of that name, the
-second is `<plugin>-<name>`: two plugins with the same names work together. The copy of a skill given under another
+second is `<plugin>-<name>`: two plugins with the same names work together. `names` chooses another one. The copy of a skill given under another
 name says that name in its `SKILL.md`.
 
 **A chart with no agent** gives its plugins to the main agent: its skills through a generated part `main-agent`
