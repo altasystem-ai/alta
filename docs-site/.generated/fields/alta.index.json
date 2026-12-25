@@ -836,6 +836,87 @@
      ]
     },
     {
+     "name": "charts.<id>.versions.plugin",
+     "anchor": "index-charts-versions-plugin",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Only on a chart that is one Agent Plugin and nothing else: what is taken of it, and what is left out."
+    },
+    {
+     "name": "charts.<id>.versions.plugin.skills",
+     "anchor": "index-charts-versions-plugin-skills",
+     "depth": 3,
+     "type": "string[]",
+     "required": true,
+     "description": "The skills taken, by their names in the plugin."
+    },
+    {
+     "name": "charts.<id>.versions.plugin.servers",
+     "anchor": "index-charts-versions-plugin-servers",
+     "depth": 3,
+     "type": "string[]",
+     "required": true,
+     "description": "The MCP servers taken, by their names in the plugin."
+    },
+    {
+     "name": "charts.<id>.versions.plugin.left",
+     "anchor": "index-charts-versions-plugin-left",
+     "depth": 3,
+     "type": "object[]",
+     "required": true,
+     "description": "What is left out of the plugin."
+    },
+    {
+     "name": "charts.<id>.versions.plugin.left.what",
+     "anchor": "index-charts-versions-plugin-left-what",
+     "depth": 4,
+     "type": "enum",
+     "required": true,
+     "description": "What it is: `manifest` (a field of `plugin.json`), `skill`, `mcp` (every server), `server`, `hooks`, `extension` or `other`.",
+     "values": [
+      "manifest",
+      "skill",
+      "mcp",
+      "server",
+      "hooks",
+      "extension",
+      "other"
+     ]
+    },
+    {
+     "name": "charts.<id>.versions.plugin.left.name",
+     "anchor": "index-charts-versions-plugin-left-name",
+     "depth": 4,
+     "type": "string",
+     "required": true,
+     "description": "Its name in the plugin."
+    },
+    {
+     "name": "charts.<id>.versions.plugin.left.msg",
+     "anchor": "index-charts-versions-plugin-left-msg",
+     "depth": 4,
+     "type": "object",
+     "required": true,
+     "description": "Why, in one sentence, in English and French."
+    },
+    {
+     "name": "charts.<id>.versions.plugin.left.msg.en",
+     "anchor": "index-charts-versions-plugin-left-msg-en",
+     "depth": 5,
+     "type": "string",
+     "required": true,
+     "description": "In English."
+    },
+    {
+     "name": "charts.<id>.versions.plugin.left.msg.fr",
+     "anchor": "index-charts-versions-plugin-left-msg-fr",
+     "depth": 5,
+     "type": "string",
+     "required": true,
+     "description": "In French."
+    },
+    {
      "name": "charts.<id>.versions.capabilities",
      "anchor": "index-charts-versions-capabilities",
      "depth": 2,

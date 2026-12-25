@@ -19,7 +19,7 @@ import type { DocumentHeader, DocumentStatus } from "../../../../core/knowledge/
 import type { IndexedRow } from "../../../../core/knowledge/index";
 import type { BlockState, BlockReason, Proposed, Declined } from "../../../../core/knowledge/profile";
 import type { Space, Talk, TalkFor } from "../../../../core/spaces/spaces";
-import { TALK_FOR, TALK_ID, SPACE_TITLE_MAX, LEAD_ROLE, MAIN_AGENT, MACHINE_SCOPE } from "../../../../core/spaces/spaces";
+import { DEFAULT_SPACE_TITLE, TALK_FOR, TALK_ID, SPACE_TITLE_MAX, LEAD_ROLE, MAIN_AGENT, MACHINE_SCOPE } from "../../../../core/spaces/spaces";
 import { DEFAULT_SPACE, RESERVED_SPACE_IDS, isSpaceId } from "../../../../core/spaces/space-id";
 import { PROVIDERS } from "../../../../core/charts/needs";
 import { AltaError, callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
@@ -27,6 +27,16 @@ import type { Text } from "../model";
 
 export type { Decisions, Decision, Closed, Waiting, Thread, ThreadResultState, DocumentHeader, DocumentStatus, BlockState, BlockReason, Space, Talk, TalkFor, SystemSpace, SystemProject };
 export { TALK_FOR, TALK_ID, SPACE_TITLE_MAX, DEFAULT_SPACE, LEAD_ROLE, isSpaceId };
+
+/**
+ * The spaces of a document, titled for a page's language: `default` keeps the title the server gave it when it wrote
+ * the file until the owner renames it, and that title is a word of Alta's, said in the language of the page. A title the
+ * owner wrote is shown as written.
+ */
+export function titledSpaces<T extends { id: string; title: string }>(spaces: readonly T[], lang: "en" | "fr"): T[] {
+  const given: readonly string[] = Object.values(DEFAULT_SPACE_TITLE);
+  return spaces.map(s => (s.id === DEFAULT_SPACE && given.includes(s.title) ? { ...s, title: DEFAULT_SPACE_TITLE[lang] } : s));
+}
 
 // ---------------------------------------------------------------- the routes' answers
 
@@ -78,7 +88,9 @@ export interface ProfileBlock {
   confirmed?: { text: string; at: string; by: "owner"; rev: number }; proposed?: Proposed; declined?: Declined;
   declared: string[]; max: number; hint?: Text; ask?: Text;
 }
-export interface SpaceProfile { space: string; blocks: Record<string, ProfileBlock> }
+/** The titles of what the texts of a space name by id: kinds, charts, agents (`<chart>/<agent>`), blocks (alta-knowledge-0.1 §9). */
+export interface KnowledgeTitles { kinds: Record<string, Text>; charts: Record<string, Text>; agents: Record<string, Text>; blocks: Record<string, Text> }
+export interface SpaceProfile { space: string; blocks: Record<string, ProfileBlock>; titles: KnowledgeTitles }
 /** A row of `GET /api/spaces/<space>/documents`: never a whole text; `found: "meaning"` when found by meaning only. */
 export type DocumentRow = IndexedRow & { found?: "meaning" };
 /** The filters of `GET /api/spaces/<space>/documents`. */
@@ -87,9 +99,9 @@ export interface DocumentQuery { q?: string; kind?: string; about?: string; sinc
  * One page of `GET /api/spaces/<space>/documents`: its rows, how many the whole search has, the `from` of the next page
  * (none: the last), and the kinds and authors of every document of the space (a page's filters).
  */
-export interface DocumentPage { rows: DocumentRow[]; total: number; next?: number; choices: { kinds: string[]; by: string[] } }
+export interface DocumentPage { rows: DocumentRow[]; total: number; next?: number; choices: { kinds: string[]; by: string[] }; titles: KnowledgeTitles }
 /** One document (`GET /api/spaces/<space>/documents/<id>`): its header (never its seal), its status, its text. */
-export interface DocumentView { header: Omit<DocumentHeader, "seal">; status: DocumentStatus; body: string }
+export interface DocumentView { header: Omit<DocumentHeader, "seal">; status: DocumentStatus; body: string; titles: KnowledgeTitles }
 
 /** The threads of a space (`GET /api/threads?space=`), newest first, and the counts the engine gives. */
 export interface ThreadsList { threads: Thread[]; counts: { waiting: number; today: number; stopped: number; paused: boolean } }
@@ -180,7 +192,7 @@ export function spacesSourceOver(transport: Transport, o: { token?: () => string
     profile: space => call<SpaceProfile>("GET", `/api/spaces/${enc(space)}/profile`),
     documents: (space, q = {}) => call<{ rows: DocumentRow[] }>("GET", `/api/spaces/${enc(space)}/documents${query({ ...q })}`).then(r => r.rows ?? []),
     documentPage: (space, q = {}) => call<Partial<DocumentPage>>("GET", `/api/spaces/${enc(space)}/documents${query({ ...q })}`)
-      .then(r => ({ rows: r.rows ?? [], total: r.total ?? (r.rows ?? []).length, ...(r.next !== undefined ? { next: r.next } : {}), choices: { kinds: r.choices?.kinds ?? [], by: r.choices?.by ?? [] } })),
+      .then(r => ({ rows: r.rows ?? [], total: r.total ?? (r.rows ?? []).length, ...(r.next !== undefined ? { next: r.next } : {}), choices: { kinds: r.choices?.kinds ?? [], by: r.choices?.by ?? [] }, titles: r.titles ?? { kinds: {}, charts: {}, agents: {}, blocks: {} } })),
     document: (space, id) => call<DocumentView>("GET", `/api/spaces/${enc(space)}/documents/${enc(id)}`),
     threads: (space, t = {}) => call<ThreadsList>("GET", `/api/threads${query({ space, state: t.state, n: t.n })}`),
     thread: id => call<ThreadView>("GET", `/api/threads/${enc(id)}`),

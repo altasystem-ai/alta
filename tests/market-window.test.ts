@@ -22,7 +22,9 @@ const chart = (versions: MarketVersion[], o: Record<string, unknown> = {}) => ({
 describe("market window: logic", () => {
   it("builds the query of GET /api/market from the filters, leaving empty ones out", () => {
     expect(queryOf(NO_FILTERS)).toBe("");
-    expect(queryOf({ words: "  tea   timer ", fits: true, locality: "local", tier: "verified", free: true })).toBe("?words=tea+timer&locality=local&tier=verified&free=1&fits=1");
+    expect(queryOf({ words: "  tea   timer ", fits: true, locality: "local", tier: "verified", type: "", free: true })).toBe("?words=tea+timer&locality=local&tier=verified&free=1&fits=1");
+    expect(queryOf({ ...NO_FILTERS, type: "plugin" })).toBe("?plugin=1");
+    expect(queryOf({ ...NO_FILTERS, type: "chart" })).toBe("?plugin=0");
     expect(queryOf({ ...NO_FILTERS, locality: "moon" as never, tier: "gold" as never })).toBe("");
   });
 

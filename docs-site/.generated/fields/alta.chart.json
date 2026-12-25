@@ -1772,6 +1772,8 @@
       "instructions.restore",
       "runtime.link",
       "runtime.rollback",
+      "runtime.settings",
+      "disk.clean",
       "runtime.install",
       "runtime.update",
       "runtime.read"
@@ -1984,7 +1986,7 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.",
+     "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, runtime.settings, disk.clean, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.",
      "values": [
       "service.restart",
       "model.pull",
@@ -1992,6 +1994,8 @@
       "instructions.restore",
       "runtime.link",
       "runtime.rollback",
+      "runtime.settings",
+      "disk.clean",
       "signin.refresh",
       "channel.reconnect",
       "automation.rerun",
@@ -3585,6 +3589,38 @@
      "type": "map of string",
      "required": false,
      "description": "The exact version of each package the plugin leaves open: `npm:<package>` or `pypi:<project>`."
+    },
+    {
+     "name": "plugins.<id>.names",
+     "anchor": "chart-plugins-names",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "Another name here for a skill or a server of the plugin."
+    },
+    {
+     "name": "plugins.<id>.names.$comment",
+     "anchor": "chart-plugins-names-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "plugins.<id>.names.skills",
+     "anchor": "chart-plugins-names-skills",
+     "depth": 2,
+     "type": "map of string",
+     "required": false,
+     "description": "By skill (its folder)."
+    },
+    {
+     "name": "plugins.<id>.names.servers",
+     "anchor": "chart-plugins-names-servers",
+     "depth": 2,
+     "type": "map of string",
+     "required": false,
+     "description": "By server (its id)."
     },
     {
      "name": "plugins.<id>.asks",

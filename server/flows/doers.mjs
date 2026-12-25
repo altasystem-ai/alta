@@ -254,7 +254,7 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
       // An agent of the instance that is the machine's main agent (RFC 0032, its release's `main`) is the runtime's `main`.
       const { agentRuntimeName } = await import("../lib/charts.mjs");
       const agent = typeof chart === "string" ? agentRuntimeName(chart, space ?? "default", step.agent) : space ? `${space}--${step.agent}` : step.agent;
-      r = await rt.call(rt.boundRuntime(chart, space ?? undefined), "send", { agent, text, ...(session ? { session } : {}), timeoutMs }, "apply", { signal });
+      r = await rt.call(rt.boundRuntime(chart, space ?? undefined), "send", { agent, text, ...(session ? { session, dir: input.dir } : {}), timeoutMs }, "apply", { signal });
     } else r = { ok: false, error: `unknown agent doer ${via}` };
   } catch (e) { r = { ok: false, error: String(e?.message ?? e) }; }
   // What was sent and what came back is kept in the run's logs/ (§7), as for Claude Code and scripts.

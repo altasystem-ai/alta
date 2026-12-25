@@ -102,7 +102,7 @@ export const NOT_A_PROOF = ["answer"];
  * Check types that cost nothing (an `alive` proof may only use these): no model call, no network beyond 127.0.0.1 and
  * the tools' own status commands.
  */
-export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "mcp", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "part", "host", "agent", "chart", "need", "runtime", "alert", "embeddings", "database", "project", "instructions", "flow-secret"];
+export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "mcp", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "disk", "part", "host", "agent", "chart", "need", "runtime", "alert", "embeddings", "database", "project", "instructions", "flow-secret"];
 
 export type Duration = string;
 const DURATION = /^(\d{1,4})(s|m|h|d)$/;
@@ -1432,6 +1432,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       case "instructions.restore": if (c.kind !== "system") target("the engine's rules are put back by the system chart only"); break;
       case "runtime.link": if (c.kind !== "system") target("the engine's plugin is put back in the runtime by the system chart only"); break;
       case "runtime.rollback": if (c.kind !== "system" && c.kind !== "runtime") target("a runtime goes back to an earlier version by the system chart or its own runtime chart only"); break;
+      case "runtime.settings": if (c.kind !== "system" && c.kind !== "runtime") target("a runtime's settings are put back by the system chart or its own runtime chart only"); break;
+      case "disk.clean": if (c.kind !== "system") target("the disk is cleaned by the system chart only"); break;
       case "automation.rerun": if (a.key !== undefined && !keys.has(String(a.key))) target(`${a.key} is not an automation of this chart`); break;
       case "signin.refresh": {
         const tools = Object.values(signins).filter(s => s?.use === "signin.cli").map(s => s.args?.tool);
@@ -1458,7 +1460,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       case "team": must(agents.length >= 2, "agents", "a team chart has two agents or more"); break;
       case "module": must(parts.length > 0, "parts", "a module chart has parts"); break;
       case "package": must(!!pk && pk.type !== "data", "package", "a package chart says where its program comes from"); must(!has("agents") && !has("automations"), "agents", "a package chart has no agents and no automations"); break;
-      case "skill": must(has("skills"), "skills", "a skill chart lists its skills"); must(!has("agents") && !has("services"), "agents", "a skill chart has no agents and no services"); break;
+      case "skill": must(has("skills") || has("plugins"), "skills", "a skill chart lists its skills or its plugins"); must(!has("agents") && !has("services"), "agents", "a skill chart has no agents and no services"); break;
       case "system": must(c.origin === "alta", "origin", "a system chart is Alta's own"); break;
       case "runtime": {
         const id = c.runtime;

@@ -218,7 +218,10 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     carried.add(p.id);
     if (p.kind !== "mind") for (const m of p.models ?? []) if (!models.includes(m)) models.push(m);
     for (const r of p.repairs) if (!repairs.some(x => x.id === r.id)) repairs.push({ id: r.id, kind: r.kind, args: { ...r.args } } as Repair);
-    if (!alive.some(x => x.id === `need-${p.id}`)) alive.push({ id: `need-${p.id}`, check: p.proof, every: "1h", ...(p.repairs.length ? { repair: p.repairs.map(r => r.id) } : {}) });
+    // A provider that runs as a service here, which the guard can start again, is read at each round: its proof is a local
+    // read, and an hour of outage is long. The others (a sign-in, a channel) ask a program or a service: once an hour.
+    const every = p.repairs.some(r => r.kind === "service.restart") ? "5m" : "1h";
+    if (!alive.some(x => x.id === `need-${p.id}`)) alive.push({ id: `need-${p.id}`, check: p.proof, every, ...(p.repairs.length ? { repair: p.repairs.map(r => r.id) } : {}) });
   }
   const agents = (c.agents ?? []).map(a => {
     const out: ChartAgent = { ...a };

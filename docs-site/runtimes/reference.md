@@ -250,7 +250,7 @@ Every adapter: is **idempotent** (`apply` twice is `apply` once), **deletes noth
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` (`state: "off"` for the removal) |
 | `runtime.config-set`, `runtime.read` | the adapter's own helpers: the `settings` of its manifest; read only |
-| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.rollback`, `runtime.link`, `channel.reconnect` | `repair` |
+| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.rollback`, `runtime.settings`, `runtime.link`, `channel.reconnect` | `repair` |
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
 

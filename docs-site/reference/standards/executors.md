@@ -85,6 +85,8 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`instructions.restore`](#instructions-restore) | Puts the engine's rules back in the main agent's instructions file: a missing or differing block of the engine's templates, the file from the runtime's own template when absent; the previous text is copied first; a hand-written section or broken markers are left to a person. A repair a grant may run; the system chart only. | plan card | macos, linux | yes |
 | [`runtime.link`](#runtime-link) | Puts the engine's own plugin in the runtime, or its current version (its adapter does it, the runtime keeps running): the runtime then tells the engine what happens in it and holds the cap of messages between agents. A repair a grant may run; the system chart only. | plan card | macos, linux | yes |
 | [`runtime.rollback`](#runtime-rollback) | Puts the runtime back to the last version that worked, when it stopped answering after a new version (its adapter does it; data that version cannot read is replaced by the copy made while it worked, and kept aside). A repair a grant may run; the system chart or a runtime chart only. | plan card | macos, linux | yes |
+| [`runtime.settings`](#runtime-settings) | Puts back the last settings of the runtime that worked, when it can no longer read its own (its adapter does it; the broken file is kept aside, and nothing is done while the settings are read). A repair a grant may run; the system chart or a runtime chart only. | plan card | macos, linux | yes |
+| [`disk.clean`](#disk-clean) | Frees disk space now, as the engine does at night: old temporary files, package caches, build products and old logs, each path vetted first. Never a document, a backup, a model or a memory. A repair a grant may run; the system chart only. | plan card | macos, linux | yes |
 | [`runtime.install`](#runtime-install) | Installs the runtime agents run on, with its adapter (alta-runtime), with progress; nothing to do when it is already there and healthy. | plan card | macos, linux | yes |
 | [`runtime.update`](#runtime-update) | Updates the runtime to a version in the range its chart asks, with its adapter, with progress. | plan card | macos, linux | yes |
 | [`runtime.read`](#runtime-read) | Shows a summary read from the runtime (updates, memory). Changes nothing: no card. | none (one click) | macos, linux | yes |
@@ -490,7 +492,7 @@ Signs the owner in with a tool's own command line (claude, codex, gh…), from t
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | yes |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `plaud`, `practice` | yes |
 | `flow` | choice | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | no |
 | `hosts` | text | at most 2000 characters, `^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$` | no |
 | `token` | secret |  | no |
@@ -518,6 +520,7 @@ A closed list, added in the engine's code. The first flow is the default. `hosts
 | `postgres` | `alta-database` | `secret` | – | `alta-database status` |
 | `wacli` | `wacli` | `tool-browser` | – | `wacli --read-only --json auth status` |
 | `rmapi` | `rmapi` | `page-code` | `my.remarkable.com` | `rmapi` |
+| `plaud` | `plaud` | `tool-browser` | – | `plaud recordings list --limit 1 --json` |
 | `practice` | `alta-signin-practice` | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | `signin.example.com` | `alta-signin-practice status` |
 
 ## `pkg.install` {#pkg-install}
@@ -526,7 +529,7 @@ Installs a program of a closed list with Homebrew (`brew install`), with progres
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `pkg` | choice | `claude`, `codex`, `antigravity`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli` | yes |
+| `pkg` | choice | `claude`, `codex`, `antigravity`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli`, `plaud` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted · **Progress** yes
 
@@ -1146,7 +1149,7 @@ Renews a tool's session with its own refresh command: same account, nothing type
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | yes |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `plaud`, `practice` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 
@@ -1214,6 +1217,30 @@ No argument: write `"args": {}`.
 
 ```json
 "run":  { "do": "runtime.rollback", "args": { }}
+```
+
+## `runtime.settings` {#runtime-settings}
+
+Puts back the last settings of the runtime that worked, when it can no longer read its own (its adapter does it; the broken file is kept aside, and nothing is done while the settings are read). A repair a grant may run; the system chart or a runtime chart only.
+
+No argument: write `"args": {}`.
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "runtime.settings", "args": { }}
+```
+
+## `disk.clean` {#disk-clean}
+
+Frees disk space now, as the engine does at night: old temporary files, package caches, build products and old logs, each path vetted first. Never a document, a backup, a model or a memory. A repair a grant may run; the system chart only.
+
+No argument: write `"args": {}`.
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "disk.clean", "args": { }}
 ```
 
 ## `runtime.install` {#runtime-install}

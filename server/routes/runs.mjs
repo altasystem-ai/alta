@@ -12,6 +12,7 @@ import { readBody, send } from "../http.mjs";
 import { askedBy, quests } from "../game.mjs";
 import { readSave } from "../save.mjs";
 import { engine } from "../runs/index.mjs";
+import { NEEDS } from "../exec/alta.mjs";
 import { partTag } from "../charts/conditions.mjs";
 import { consent, isAdding } from "../lib/releases.mjs";
 import { describeHost } from "../lib/mode.mjs";
@@ -60,7 +61,18 @@ async function findStep(quest, step) {
   throw fail(404, "unknown step");
 }
 
-/** What a plan or a one click asks: { executor, args } or { quest, step, values }. */
+/**
+ * The step with the arguments a person chose to settle what stopped it (`settle`): only those a need offers (NEEDS,
+ * `settle[].args`), added to the step's own run. It stays that step: its run is the part's.
+ */
+function settled(step, settle) {
+  if (settle === undefined) return step;
+  const offered = Object.values(NEEDS).flatMap(n => n.settle ?? []).some(x => x.args && JSON.stringify(x.args) === JSON.stringify(settle));
+  if (!offered || step.run?.do !== "setup.alta-apply") throw fail(400, "bad inputs", { problems: ["settle is one of the choices the step gave"] });
+  return { ...step, run: { ...step.run, args: { ...step.run.args, ...settle } } };
+}
+
+/** What a plan or a one click asks: { executor, args } or { quest, step, values, settle }. */
 async function target(b) {
   if (b?.secrets !== undefined) throw fail(400, "secret-in-args", { problems: ["a secret goes with the agreement, never in a plan"] });
   if (b?.quest !== undefined || b?.step !== undefined) {
@@ -68,7 +80,7 @@ async function target(b) {
     // A part step of a chart's install: its run writes the part's condition (server/charts/conditions.mjs).
     // Planned before the chart is accepted (a page prepares the card while the consent is being saved), it is no part
     // of an installed chart yet: asked again once the plan is agreed to.
-    return { step, added: addedBy({ quest, step }), tag: partTag(quest, step) ?? (() => partTag(quest, step)), values: b.values ?? {}, answers: (await readSave()).answers ?? {} };
+    return { step: settled(step, b.settle), added: addedBy({ quest, step }), tag: partTag(quest, step) ?? (() => partTag(quest, step)), values: b.values ?? {}, answers: (await readSave()).answers ?? {} };
   }
   return { executor: String(b?.executor ?? ""), args: b?.args ?? {} };
 }

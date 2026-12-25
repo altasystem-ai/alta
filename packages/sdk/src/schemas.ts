@@ -20,6 +20,7 @@ import { ALERT_PROVIDERS, NEED_KINDS } from "../../../core/charts/needs";
 import { describeField, FIELD_DEFAULTS, FIELD_EXAMPLES } from "./descriptions";
 import { CHART_DEFS, CHART_ROOT } from "./chart-schema";
 import { CHART_KINDS } from "../../../core/charts/chart";
+import { PLUGIN_LEFT } from "../../../core/plugins/plugin";
 import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
@@ -121,6 +122,7 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
           when(isType("channel"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,31}$" }), state: { enum: [...CHANNEL_STATES] } } }),
           when(isType("account"), { required: ["service"], properties: { service: { enum: Object.keys(ACCOUNT_SCOPES) }, scope: { enum: [...new Set(Object.values(ACCOUNT_SCOPES).flat())] } } }),
           when(isType("backup"), { properties: { maxAgeHours: { type: "number", exclusiveMinimum: 0, maximum: 24 * 366 }, restoreTested: { const: true } } }),
+          when(isType("disk"), { required: ["minFreeGb"], properties: { minFreeGb: { type: "number", exclusiveMinimum: 0, maximum: 1000 } } }),
           when(isType("host"), { required: ["mode"], properties: { mode: { enum: ["local", "hosted"] } } }),
           when(isType("part"), { required: ["id"], properties: { id: { enum: [...INSTALL_PARTS] }, inputs: { type: "object", minProperties: 1, properties: Object.fromEntries(PART_INPUTS.map(k => [k, str({ pattern: "^(need:)?[a-z][a-z0-9-]{0,31}$" })])), additionalProperties: false } } }),
           // chart { id, version? } | { id, value } | { id, need }: one of value and need, never with version.
@@ -252,6 +254,10 @@ const INDEX: Schema = obj({
           id: str({ minLength: 1 }), name: str({ minLength: 1 }), hosts: arr(str({ pattern: "^(\\*\\.)?[a-z0-9.-]+$" })),
           phase: arr({ enum: ["install", "run"] }, { minItems: 1 }), required: { type: "boolean" }, account: { enum: ["none", "free", "paid"] },
         }, ["id", "name", "hosts", "phase", "required", "account"])),
+        plugin: obj({
+          skills: arr(str({ minLength: 1 })), servers: arr(str({ minLength: 1 })),
+          left: arr(obj({ what: { enum: [...PLUGIN_LEFT] }, name: str(), msg: TEXT2() }, ["what", "name", "msg"])),
+        }, ["skills", "servers", "left"]),
         capabilities: arr(str()), risk: { enum: ["low", "medium", "high", "critical"] },
         support: obj({ platforms: { type: "array" } }, ["platforms"]), resources: {}, requires: {},
         audit: obj({ status: { enum: ["pass", "review", "warn", "malicious", "pending", "error"] }, at: str({ pattern: DAY_ISO }), by: str() }, ["status"]),

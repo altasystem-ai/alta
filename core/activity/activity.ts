@@ -91,7 +91,7 @@ export function messagesOn(events: readonly ActivityEvent[], { space, day, tz }:
   return { perAgent, total };
 }
 
-export type CapCheck = { ok: true; used: number; spaceUsed: number } | { ok: false; over: CapKind; cap: number; used: number };
+export type CapCheck = { ok: true; used: number } | { ok: false; over: CapKind; cap: number; used: number };
 
 /**
  * May the engine give `agent` one more message now? `counted`: is the message being checked already in `events` (a
@@ -106,7 +106,7 @@ export function capCheck(events: readonly ActivityEvent[], { space, agent, now, 
   const spaceUsed = Math.max(0, total - (counted ? 1 : 0));
   if (used >= s.perAgent) return { ok: false, over: "agent", cap: s.perAgent, used };
   if (spaceUsed >= s.perSpace) return { ok: false, over: "space", cap: s.perSpace, used: spaceUsed };
-  return { ok: true, used, spaceUsed };
+  return { ok: true, used };
 }
 
 /** What the engine says when it holds a message back (the error of a step, the reason a thread stopped). */

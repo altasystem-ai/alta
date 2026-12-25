@@ -308,6 +308,13 @@
   "anchor": "check-rerank"
  },
  {
+  "id": "check.disk",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most).",
+  "anchor": "check-disk"
+ },
+ {
   "id": "check.database",
   "standard": "steps",
   "space": "protocol",
@@ -1734,6 +1741,13 @@
   "space": "protocol",
   "summary": "`risk` is not low, medium or high.",
   "anchor": "index-risk"
+ },
+ {
+  "id": "index.plugin",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "`plugin` is not `{ skills, servers, left: [{ what, name, msg }] }`, or is on a chart that is not a skill chart.",
+  "anchor": "index-plugin"
  },
  {
   "id": "index.audit",

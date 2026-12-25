@@ -2,6 +2,7 @@
 // the library. Run on the local engine in a temporary home, with fake agents (no model is called) and a fake
 // `alta-library` (no book is fetched): the list a step writes, one note per book, the loop back of a review, a book
 // with no text, the skill's revisions.
+import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -44,17 +45,17 @@ case "$1" in
     echo "OK $slug 1 chapters 5 words"; echo END ;;
   page)
     slug=$4
-    case "$2" in *sharp*) ;; *) echo "REASON the site answered 403"; echo END; exit 2 ;; esac
+    case "$2" in *sharp*|*guide*) ;; *) echo "REASON the site answered 403"; echo END; exit 2 ;; esac
     mkdir -p "$root/books/$slug/chapters" "$root/_sources/$slug"
     echo "Be easy to find." > "$root/books/$slug/chapters/01.txt"; printf '# page\\n\\nchapters: 1 · words: 4\\n' > "$root/books/$slug/chapters/INDEX.md"
-    echo '{"channel":"page","licence":"public page"}' > "$root/_sources/$slug/source.json"; echo "OK $slug"; echo END ;;
+    echo "{\\"channel\\":\\"page\\",\\"asked\\":\\"$2\\",\\"licence\\":\\"public page\\",\\"missing\\":[{\\"url\\":\\"$2/two\\",\\"why\\":\\"refused\\"}]}" > "$root/_sources/$slug/source.json"; echo "OK $slug"; echo END ;;
   listen)
     slug=$4
     case "$2" in *private*) echo "REASON the page asks for an account"; echo END; exit 2 ;; esac
     mkdir -p "$root/books/$slug/chapters" "$root/_sources/$slug"
     echo "[0:00:00] Breathe slowly." > "$root/books/$slug/chapters/01.txt"
     printf '# talk: transcript\n\nchapters: 1 · words: 2\n' > "$root/books/$slug/chapters/INDEX.md"
-    echo '{"channel":"listen"}' > "$root/_sources/$slug/source.json"
+    echo "{\\"channel\\":\\"listen\\",\\"origin\\":\\"$2\\"}" > "$root/_sources/$slug/source.json"
     echo "OK $slug | 1 parts | 2 words"; echo END ;;
   *) echo "FAIL unknown command $1"; exit 1 ;;
 esac
@@ -324,6 +325,26 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     expect(now.steps["acquire@not-a-file"].note).toBe("no text: on sale only");
     expect(now.steps["acquire@no-licence"].note).toBe("no text: on sale only");
     expect(now.state).toBe("done");
+  });
+
+  it("two pages found under one name are each read from their own address, and a part not read is said", () => {
+    const home = mkdtempSync(join(tmpdir(), "library-acquire-")), root = join(home, "alta_system/library");
+    mkdirSync(join(home, ".local/bin"), { recursive: true });
+    writeFileSync(join(home, ".local/bin/alta-library"), FAKE); chmodSync(join(home, ".local/bin/alta-library"), 0o755);
+    const acquire = (n: number, url: string) => {
+      const at = (d: string) => { const p = join(home, `run-${n}`, d); mkdirSync(p, { recursive: true }); return p; };
+      writeFileSync(join(at("list"), "items.json"), JSON.stringify({ items: [{ id: "guide", form: "article", url, title: "Guide" }] }));
+      writeFileSync(join(at("known"), "known.json"), '{"slug":"t"}');
+      const r = spawnSync(process.execPath, [join(FLOW, "scripts/acquire.mjs")], { encoding: "utf8", env: { ...process.env, HOME: home }, input: JSON.stringify({ item: "guide", inputs: {}, reads: { list: at("list"), known: at("known") }, writes: { source: at("out") } }) });
+      expect(r.status, r.stderr).toBe(0);
+      return { note: JSON.parse(r.stdout.trim().split("\n").pop()!).note, source: JSON.parse(readFileSync(join(at("out"), "source.json"), "utf8")) };
+    };
+    const one = acquire(1, "https://one.example.org/guide");
+    expect(one.note).toBe("1 chapters, 4 words, 1 part not read");
+    expect(one.source.missing).toEqual([{ url: "https://one.example.org/guide/two", why: "refused" }]);
+    expect(acquire(2, "https://two.example.org/guide").source.missing[0].url).toBe("https://two.example.org/guide/two");
+    expect(acquire(3, "https://one.example.org/guide").source.missing[0].url).toBe("https://one.example.org/guide/two");
+    expect(readdirSync(join(root, "books")).sort()).toEqual(["guide", expect.stringMatching(/^guide-[0-9a-f]{6}$/)]);
   });
 
   it("a skill with no name is not kept", async () => {

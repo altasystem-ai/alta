@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Flow } from "../core/flows/flow";
 import { begin, ready, retryAfter, settle, startRun } from "../core/flows/run";
 import { doAgent } from "../server/flows/doers.mjs";
-import { limitEnd } from "../server/lib/limit.mjs";
+import { accountLimit, limitEnd } from "../server/lib/limit.mjs";
 import { unreachedUntil } from "../server/lib/unreached.mjs";
 
 const NOW = Date.parse("2026-12-24T10:01:04Z");   // 17:01 in Bangkok
@@ -23,6 +23,14 @@ describe("an account at its limit", () => {
     expect(end("You've hit your session limit")).toBe("2026-12-24T10:31:04.000Z");
     expect(end("the book speaks of a limit")).toBeNull();
     expect(end("")).toBeNull();
+  });
+
+  it("an end nobody said is never given as one: only a time to try again", () => {
+    const said = (s: string) => accountLimit(s, NOW);
+    for (const s of ["You've hit your usage limit", "You've hit your weekly limit · resets Monday 9am", "Claude usage limit reached"]) expect(said(s), s).toEqual({ retryAt: "2026-12-24T10:31:04.000Z" });
+    expect(said("You've hit your usage limit. Upgrade to Pro or try again in 3 days 4 hours 5 minutes.")).toEqual({ until: "2026-12-27T14:07:04.000Z" });
+    expect(said("You've hit your 5-hour limit · resets 5:10pm (Asia/Bangkok)")).toEqual({ until: "2026-12-24T10:11:04.000Z" });
+    expect(said("something else")).toBeNull();
   });
 
   it("the step waits, even with no retry; no try is counted, and the run goes on", () => {

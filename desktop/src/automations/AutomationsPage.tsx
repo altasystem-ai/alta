@@ -3,7 +3,7 @@
 // (`#automations/week`) with every time each one runs; one automation with its instruction and its runs
 // (`#automations/id/<id>`, AutomationOne.tsx); the form of a new one or of a change (AutomationForm.tsx). Everything
 // comes from the server's routes /api/automations: the page computes no time of its own but the words it says them in.
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   automationAgents, automationGroups, spaceAgents, spacesView, weekOf,
   type AutomationsList, type SystemSpace,
@@ -12,7 +12,7 @@ import { automationsHash, type AutomationsRoute } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
 import type { SystemDoc } from "../system/source";
-import { AutomationForm } from "./AutomationForm";
+import { AutomationForm, type AutomationPlaces } from "./AutomationForm";
 import { AutomationOne } from "./AutomationOne";
 import { Rows, WeekGrid } from "./parts";
 import { AUTOMATIONS_CHANGED, AUTOMATIONS_POLL_MS, automationsSourceOf, refusedWords } from "./source";
@@ -29,13 +29,16 @@ export function AutomationsPage({ session, lang, route, system, space }: {
 }) {
   const source = useMemo(() => automationsSourceOf(session), [session]);
   const doc = system.state === "ready" ? system.doc : undefined;
-  const row = useMemo(() => (doc && space ? spacesView(doc).spaces.find(s => s.id === space.id) : undefined), [doc, space]);
-  const agents = useMemo(() => spaceAgents(row), [row]);
-  const projects = useMemo(() => (row?.projects ?? []).map(p => ({ id: p.id, title: p.title })), [row]);
+  // Who may do an automation, and in which project, workspace by workspace: one changed from the page of another
+  // workspace than the one shown keeps its own agents.
+  const placesOf = useCallback((id: string): AutomationPlaces => {
+    const row = doc && spacesView(doc).spaces.find(s => s.id === id);
+    return { agents: spaceAgents(row), projects: (row?.projects ?? []).map(p => ({ id: p.id, title: p.title })) };
+  }, [doc]);
   if (!space) return <main className="main" id="automations" aria-busy="true" />;
   if (route.view === "one" && !route.change) return <AutomationOne key={route.id} lang={lang} source={source} id={route.id} />;
-  if (route.view === "one") return <AutomationForm key={route.id} lang={lang} source={source} space={space} agents={agents} projects={projects} id={route.id} />;
-  if (route.view === "new") return <AutomationForm key={`new/${route.project ?? ""}`} lang={lang} source={source} space={space} agents={agents} projects={projects} project={route.project} />;
+  if (route.view === "one") return <AutomationForm key={route.id} lang={lang} source={source} space={space} placesOf={placesOf} id={route.id} />;
+  if (route.view === "new") return <AutomationForm key={`new/${route.project ?? ""}`} lang={lang} source={source} space={space} placesOf={placesOf} project={route.project} />;
   return <Lists key={space.id} lang={lang} source={source} space={space} week={route.view === "week"} />;
 }
 

@@ -9,10 +9,9 @@
 import type { Chart } from "../charts/chart";
 import { altaPart, mcpParts } from "../charts/mcp";
 import { withAsked } from "../charts/asked";
-import { needsOf, PROVIDERS, candidates } from "../charts/needs";
+import { needsOf } from "../charts/needs";
 import { installPlan, type PlanOptions, type PlanSelector } from "../charts/plan";
 import { isGeneratedStepId } from "../charts/plan-ids";
-import { refOf, type Value } from "../charts/values";
 import { renderFrom } from "./from-chart";
 import { renderable } from "./renderable";
 export { renderable } from "./renderable";

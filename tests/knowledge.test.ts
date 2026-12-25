@@ -10,7 +10,8 @@ import { applyGesture, blockState, blocksHold, checkProfile, proposalAllowed, te
 import { bodyProblems, checkDocument, checkDocumentHeader, documentStatus, parseDocument, writeDocument, type DocumentHeader } from "../core/knowledge/document";
 import { documentCounts, documentPath, indexRow, indexRows, linkProblems } from "../core/knowledge/index";
 import { pageOf, queryProblem, searchAll, searchRows, wordIndex, words } from "../core/knowledge/search";
-import { hmacSha256, sealHolds, sealOf, sha256 } from "../core/knowledge/seal";
+import { hmacSha256, sealHolds, sealOf } from "../core/knowledge/seal";
+import { sha256 } from "../core/platform/sha256";
 import { blockConflict, knowledgeLines, knowledgeWidenings, profileKey, readableBlocks, requirableBlocks } from "../core/charts/knowledge";
 import { chartScope } from "../core/spaces/spaces";
 import { chartProblems, widenings, type Chart } from "../core/charts/chart";
@@ -45,7 +46,7 @@ describe("the space id (RFC 0020 §1)", () => {
 describe("the seal (§6)", () => {
   it("SHA-256 and HMAC-SHA256 agree with node:crypto, on short and long inputs and keys", () => {
     for (const m of ["", "abc", "x".repeat(55), "x".repeat(56), "x".repeat(64), "é".repeat(200)]) {
-      expect(Buffer.from(sha256(new TextEncoder().encode(m))).toString("hex"), m.slice(0, 8)).toBe(createHash("sha256").update(m).digest("hex"));
+      expect(sha256(new TextEncoder().encode(m)), m.slice(0, 8)).toBe(createHash("sha256").update(m).digest("hex"));
       for (const k of ["k", "y".repeat(64), "z".repeat(100)]) expect(hmacSha256(k, m)).toBe(createHmac("sha256", k).update(m).digest("hex"));
     }
   });
@@ -210,6 +211,8 @@ describe("the index and the word search (§4, §5)", () => {
     expect(rows[2]).toMatchObject({ id: "d-20261214-k3p9qa", path: "documents/2026/d-20261214-k3p9qa.md", confirmed: false, by: "marketing", agent: "marketer" });
     expect(rows[2].excerpt.length).toBeLessThanOrEqual(300);
     expect(indexRow(docs[0].h.header as unknown as DocumentHeader, "x".repeat(400)).excerpt).toHaveLength(300);
+    // Its headings are words, without their marks.
+    expect(indexRow(docs[0].h.header as unknown as DocumentHeader, "# Week 50\n\nThe #1 bread.").excerpt).toBe("Week 50 The #1 bread.");
   });
   it("statuses and counts, newest first", () => {
     const all = indexRows(rows, ctx);

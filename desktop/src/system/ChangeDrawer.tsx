@@ -16,7 +16,7 @@ import { textIn, type Lang } from "../i18n/strings";
 import { ChangeSteps, playable } from "./ChangeSteps";
 import { Drawer } from "./Drawer";
 import { t, type Key } from "./strings-accounts";
-import { listIn, nameOf } from "./accounts-words";
+import { inSentence, listIn, nameOf } from "./accounts-words";
 
 type NeedKind = BindingPlan["kind"];
 
@@ -37,6 +37,7 @@ export function ChangeDrawer({ kind, to, where = "accounts", lang, client, sourc
   const first = useRef(current?.provider);
   const name = (ref: string) => nameOf(ref, doc, catalog, lang);
   const title = (id: string | undefined) => textIn(providerTitle(id), lang) || id || "";
+  const said = (id: string | undefined) => inSentence(title(id));
 
   const read = useCallback(async (provider: string | undefined, note?: string) => {
     if (!source.bindingPlan) { setState({ at: "error", error: "" }); return; }
@@ -103,7 +104,7 @@ export function ChangeDrawer({ kind, to, where = "accounts", lang, client, sourc
     foot = (
       <>
         <button type="button" className="sys-primary" disabled={off} onClick={() => plan && void agree(plan)} data-act="agree">
-          {t(lang, "change.agree", { provider: title(pick ?? plan?.provider) })}
+          {t(lang, "change.agree", { provider: said(pick ?? plan?.provider) })}
         </button>
         <button type="button" className="system-link" onClick={onClose}>{t(lang, "change.close")}</button>
       </>
@@ -148,11 +149,11 @@ function WhatChanges({ plan, lang, name, title }: { plan: BindingPlan; lang: Lan
   const keep = kept.length > 3 ? t(lang, "change.keepN", { n: kept.length }) : kept.length ? t(lang, "change.keep", { agents: listIn(lang, kept) }) : "";
   const who = [...new Set(plan.follow.map(f => name(f.instance)))];
   if (who.length) {
-    const head = who.length === 1 ? t(lang, `change.follow1.${kind}` as Key, { agent: who[0], provider: title(plan.provider) })
-      : t(lang, `change.follow.${kind}` as Key, { n: who.length, provider: title(plan.provider) });
+    const head = who.length === 1 ? t(lang, `change.follow1.${kind}` as Key, { agent: who[0], provider: inSentence(title(plan.provider)) })
+      : t(lang, `change.follow.${kind}` as Key, { n: who.length, provider: inSentence(title(plan.provider)) });
     lines.push({ key: "follow", icon: "●", head, sub: [who.length > 1 && who.length <= 3 ? listIn(lang, who) : "", keep].filter(Boolean).join(" · ") });
   } else {
-    lines.push({ key: "follow", icon: "○", head: t(lang, "change.followNone"), sub: [t(lang, "change.followNoneHint", { provider: title(plan.provider) }), keep].filter(Boolean).join(" · ") });
+    lines.push({ key: "follow", icon: "○", head: t(lang, "change.followNone"), sub: [t(lang, "change.followNoneHint", { provider: inSentence(title(plan.provider)) }), keep].filter(Boolean).join(" · ") });
   }
   const was = plan.was?.[0]?.name;
   if (plan.services[0]) {
@@ -183,8 +184,8 @@ function WhatChanges({ plan, lang, name, title }: { plan: BindingPlan; lang: Lan
 /** What the agreement did: the agents changed, those that were not and why, what runs next. */
 function Done({ result, later, lang, name, title }: { result: BindingResult; /** Its steps are not played in the drawer. */ later: boolean; lang: Lang; name(ref: string): string; title(id?: string): string }) {
   const n = result.changed.length;
-  const head = n === 1 ? t(lang, "change.done1", { agent: name(result.changed[0].instance), provider: title(result.provider) })
-    : n ? t(lang, "change.done", { n, provider: title(result.provider) }) : t(lang, "change.doneNone", { provider: title(result.provider) });
+  const head = n === 1 ? t(lang, "change.done1", { agent: name(result.changed[0].instance), provider: inSentence(title(result.provider)) })
+    : n ? t(lang, "change.done", { n, provider: inSentence(title(result.provider)) }) : t(lang, "change.doneNone", { provider: title(result.provider) });
   return (
     <div className="sys-done" role="status">
       <p className="sys-done-head">{head}</p>

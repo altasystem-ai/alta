@@ -143,6 +143,7 @@ const LICENSE_RULES: Rule[] = [
 /** The rule of a problem about one version of an index entry, from the words of checkIndex (core/charts/index-format.ts). */
 const indexVersionRule = (msg: string): [string, string] => {
   const f = /^(\w+)/.exec(msg)?.[1] ?? "";
+  if (/^plugin/.test(msg)) return ["index.plugin", "plugin"];
   if (/^(archive)/.test(msg)) return ["index.archive", "archive"];
   if (/^source/.test(msg)) return ["index.source", "source"];
   if (/^digest/.test(msg)) return ["index.digest", "digest"];

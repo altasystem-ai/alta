@@ -214,14 +214,6 @@ A project instance's id (RFC 0029 §3): `<space>/<chart>@<project>`. `@` is in n
 const projectInstanceId = (space: string, chart: string, project: string) => …
 ```
 
-### `parseProjectInstanceId` <Badge type="info" text="function" />
-
-The space, chart and project of a project instance's id, or null.
-
-```ts
-function parseProjectInstanceId(id: unknown): { space: string; chart: string; project: string } | null
-```
-
 ### `chartSegment` <Badge type="info" text="function" />
 
 The project a chart segment of an object id names (`<chart>@<project>`), else the chart alone.

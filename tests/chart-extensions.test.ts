@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { chartProblems, checkChart, chartWarnings, widenings, type Chart } from "../core/charts/chart";
-import { EXTENSION_MAX_BYTES, MAX_EXTENSIONS, registerExtension, registeredExtensions, unknownExtensions, unregisterExtension, type ExtensionValidator } from "../core/charts/extensions";
+import { EXTENSION_MAX_BYTES, MAX_EXTENSIONS, registerExtension, registeredExtensions, unregisterExtension, type ExtensionValidator } from "../core/charts/extensions";
 import { riskOf } from "../core/charts/risk";
 import { localityRange } from "../core/charts/external";
 import { chartToQuests } from "../core/quests/from-chart";
@@ -37,7 +37,6 @@ describe("extensions: the envelope the protocol checks", () => {
     const c = content({ extensions: { "acme.notes": { note: "hello" } } });
     expect(checkChart(c)).toEqual([]);
     expect(chartWarnings(c)).toEqual(['extensions["acme.notes"]: no app here reads acme.notes: it is left out, and the chart installs without it (chart.extension-unknown)']);
-    expect(unknownExtensions(c)).toEqual(["acme.notes"]);
   });
   it("an id is dotted lower-case words, and its value an object", () => {
     for (const id of ["world", "Alta.World", "alta..world", "alta.world.", "1alta.world", "alta/world", "a.b.c.d.e"])

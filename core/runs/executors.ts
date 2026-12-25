@@ -169,7 +169,7 @@ const MAC_LINUX: OS[] = ["macos", "linux"];
 const setup = (id: string, hosted = false, os: OS[] = ["macos"]): ExecutorInfo => ({ id, cap: "setup", os, hosted, writes: true });
 
 /** Packages `pkg.install` knows (the formula of each lives in its file, server/exec/pkg-install.mjs). */
-export const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"] as const;
+export const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli", "plaud"] as const;
 /** The modules a step may install: the module charts of modules/ (modules/<id>/chart.json, kind module; tests/charts.test.ts keeps the two equal). */
 export const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library", "email"] as const;
 /** The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
@@ -315,7 +315,8 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { tool: SIGNIN_TOOL_IDS, flow: { kind: "choice", values: SIGNIN_FLOWS, required: false }, hosts: { kind: "text", pattern: HOSTS_PATTERN, max: 2000, required: false },
       token: { kind: "secret", required: false } } },
   // `brew install <formula>`, the formula from a closed table of the executor's file.
-  { id: "pkg.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "programs", net: "install", hosts: [...BREW_HOSTS, "claude.ai", ...ANTIGRAVITY_INSTALL_HOSTS], undo: "command", progress: true, phases: PKG_PHASES, args: { pkg: PKGS } },
+  // A package of kind `npm` comes from the npm registry instead (a pinned version, RFC 0075).
+  { id: "pkg.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "programs", net: "install", hosts: [...BREW_HOSTS, "claude.ai", ...ANTIGRAVITY_INSTALL_HOSTS, "registry.npmjs.org"], undo: "command", progress: true, phases: PKG_PHASES, args: { pkg: PKGS } },
   // Changes one setting of the bound runtime (its manifest's `settings`), after a dry run in the plan.
   { id: "runtime.config-set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
@@ -485,6 +486,10 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // runtime.rollback: the last version of the runtime that worked, with data it can read (alta-runtime §3.9). No hosts
   // here: they are the bound runtime's, which the chart's own service names.
   { id: "runtime.rollback", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: {} },
+  // runtime.settings: the runtime's last settings that worked, when its own no longer read (alta-runtime §3.9).
+  { id: "runtime.settings", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
+  // disk.clean: the engine's nightly cleanup, now: old temporary files, caches and logs, each path vetted.
+  { id: "disk.clean", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "disk" }, undo: "none", repair: "auto", args: {} },
   // The runtime's update status, or a search of its memory with a fixed query: shows a summary, changes nothing.
   // The runtime itself (alta-runtime §3): installed or updated by its adapter, from the runtime's own installer.
   ...(["runtime.install", "runtime.update"] as const).map(id => ({ id, cap: "install" as const, os: MAC_LINUX, hosted: true, writes: true, net: "install" as const,

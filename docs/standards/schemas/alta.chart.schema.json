@@ -1328,6 +1328,33 @@
             },
             "description": "The exact version of each package the plugin leaves open: `npm:<package>` or `pypi:<project>`."
           },
+          "names": {
+            "type": "object",
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note for people; ignored and never shown."
+              },
+              "skills": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "description": "By skill (its folder)."
+              },
+              "servers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,27}$"
+                },
+                "description": "By server (its id)."
+              }
+            },
+            "additionalProperties": false,
+            "description": "Another name here for a skill or a server of the plugin."
+          },
           "asks": {
             "type": "object",
             "additionalProperties": {
@@ -3327,6 +3354,8 @@
             "instructions.restore",
             "runtime.link",
             "runtime.rollback",
+            "runtime.settings",
+            "disk.clean",
             "runtime.install",
             "runtime.update",
             "runtime.read"
@@ -3491,6 +3520,8 @@
             "instructions.restore",
             "runtime.link",
             "runtime.rollback",
+            "runtime.settings",
+            "disk.clean",
             "signin.refresh",
             "channel.reconnect",
             "automation.rerun",
@@ -3498,7 +3529,7 @@
             "signin.again",
             "channel.pair"
           ],
-          "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair."
+          "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, runtime.settings, disk.clean, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair."
         },
         "args": {
           "type": "object",
