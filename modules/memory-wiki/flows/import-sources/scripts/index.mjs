@@ -2,9 +2,21 @@
 // agents find the synthesis and the passage it comes from, in a source of the brain that is the memory's own.
 // `gbrain import` reads the two folders and changes nothing
 // in them; a page already imported and unchanged is skipped by gbrain itself.
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { done, fail, folder, memoryHome, run, spaceOf, step, tool, writeJson } from "./lib.mjs";
+
+/**
+ * The id of the memory's source for a space. gbrain takes 1 to 32 characters (a-z, 0-9, "-", none at an end): a space
+ * whose name does not fit keeps its first letters and a mark of its whole name, so two spaces never share a source.
+ */
+function sourceId(space) {
+  if (space === "default") return "alta-memory";
+  const whole = `alta-memory-${space}`;
+  if (whole.length <= 32 && !whole.endsWith("-")) return whole;
+  return `alta-memory-${space.slice(0, 11).replace(/-+$/, "")}-${createHash("sha256").update(space).digest("hex").slice(0, 8)}`;
+}
 
 const input = step();
 const out = folder(input.writes.indexed);
@@ -15,18 +27,39 @@ const gbrain = tool("gbrain") ?? fail("gbrain is not installed on this machine: 
 // and nothing of it is mixed with what the brain held before. The memory of the first space is searched with the rest
 // of the brain; the memory of another space only when its source is named.
 const space = spaceOf(input);
-const source = space === "default" ? "alta-memory" : `alta-memory-${space}`.slice(0, 48);
-const added = run(gbrain, ["sources", "add", source, "--path", home, "--name", space === "default" ? "Alta Memory" : `Alta Memory (${space})`, space === "default" ? "--federated" : "--no-federated", "--force", "--json"], { timeout: 10 * 60_000 });
-// A source that is already there is refused here and used below; any other failure shows at the import.
+const source = sourceId(space);
+const last = r => ((r.err.trim() || r.out.trim()).split("\n").pop() ?? String(r.code)).slice(0, 200);
+
+// gbrain sends a search that names no source to the only source it finds with a folder, when none is chosen as the
+// brain's default: adding the memory's source would then take every such search away from what the brain held. So the
+// default is read first, and set to the brain's own (`default`) when nothing is chosen. A default already chosen stays.
+const chosen = run(gbrain, ["config", "get", "sources.default"], { timeout: 60_000 });
+let pinned = false;
+if (chosen.code !== 0) {
+  if (!/not found/i.test(chosen.err)) fail(`gbrain did not say which source is its default, so nothing was indexed: ${last(chosen)}`);
+  const pin = run(gbrain, ["sources", "default", "default"], { timeout: 60_000 });
+  if (pin.code !== 0) fail(`gbrain did not keep its own source as the default, so nothing was indexed: ${last(pin)}`);
+  pinned = true;
+}
+
+const listed = run(gbrain, ["sources", "list", "--json"], { timeout: 60_000 });
+let known;
+try { known = (JSON.parse(listed.out).sources ?? []).find(x => x.id === source); } catch { /* read as not there: the add below says more */ }
+if (known?.archived) fail(`The source ${source} of the brain is archived: nothing was indexed. To take it back: gbrain sources restore ${source}`);
+if (known && known.local_path !== home) fail(`The source ${source} of the brain is the folder ${known.local_path}, not ${home}: nothing was indexed.`);
+if (!known) {
+  const added = run(gbrain, ["sources", "add", source, "--path", home, "--name", space === "default" ? "Alta Memory" : `Alta Memory (${space})`, space === "default" ? "--federated" : "--no-federated", "--json"], { timeout: 10 * 60_000 });
+  if (added.code !== 0) fail(`gbrain did not add the source ${source}, so nothing was indexed: ${last(added)}`);
+}
 const counts = {};
 for (const part of ["raw", "wiki"]) {
   const dir = join(home, part);
   if (!existsSync(dir)) continue;
   const r = run(gbrain, ["import", dir, "--source", source, "--allow-noncanonical-root", "--json"], { timeout: 4 * 60 * 60_000 });
-  if (r.code !== 0) fail(`gbrain import ${part} into the source ${source} failed: ${(r.err.trim().split("\n").pop() ?? String(r.code)).slice(0, 200)}${added.code !== 0 ? ` (the source could not be added: ${(added.err.trim().split("\n").pop() ?? "").slice(0, 160)})` : ""}`);
+  if (r.code !== 0) fail(`gbrain import ${part} into the source ${source} failed: ${last(r)}`);
   let j = {};
   for (const l of r.out.trim().split("\n").reverse()) { try { j = JSON.parse(l); break; } catch { /* a line of progress */ } }
   counts[part] = Object.fromEntries(Object.entries(j).filter(([, v]) => typeof v === "number").slice(0, 12));
 }
-writeJson(join(out, "indexed.json"), { source, counts });
-done(`indexed in the source ${source}: ${Object.entries(counts).map(([k, c]) => `${k} ${c.imported ?? 0} imported, ${c.skipped ?? 0} unchanged`).join("; ")}`);
+writeJson(join(out, "indexed.json"), { source, counts, pinned });
+done(`indexed in the source ${source}: ${Object.entries(counts).map(([k, c]) => `${k} ${c.imported ?? 0} imported, ${c.skipped ?? 0} unchanged`).join("; ")}${pinned ? "; the brain's own source was set as its default" : ""}`);
