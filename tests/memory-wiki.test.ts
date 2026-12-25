@@ -25,7 +25,7 @@ import { dayOf, entityId, extractionProblems, inert, memoryHome, norm, plaudMatc
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/memory-wiki");
-const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims"];
+const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims", "check-claims"];
 const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const script = (flow: string, name: string) => readFileSync(join(MODULE, "flows", flow, "scripts", name), "utf8");
@@ -898,5 +898,78 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const g = play("compare-transcripts", "samples.mjs", "given", { writes: ["given"], reads: { samples: [sample], transcripts: [given] } });
     expect(g.note).toBe("given: 1 of 1 samples transcribed");
     expect(json(join(g.out.given, "results.json")).results).toEqual([{ sample: "2024-07-01 talk", ok: true, characters: 30, voices: 0, seconds: expect.any(Number) }]);
+  });
+});
+
+describe("the owner's word: a claim kept is confirmed, a claim left is refuted, and the measure counts them", () => {
+  const stepOf = (home: string, work: string, file: string, id: string, io: { reads?: Record<string, unknown>; writes: string[]; inputs?: Record<string, string> }) => {
+    const writes = Object.fromEntries(io.writes.map(n => [n, join(work, n)]));
+    const r = spawnSync(process.execPath, [join(MODULE, "flows/check-claims/scripts", file)], { encoding: "utf8", cwd: work, timeout: 30_000,
+      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0003", flow: { id: "check-claims", version: "0.1.0" }, step: id, round: 1, inputs: io.inputs ?? {}, reads: io.reads ?? {}, writes, comments: [], dir: work }),
+      env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
+    const last = r.stdout.trim().split("\n").pop() ?? "";
+    let note = "";
+    try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
+    return { code: r.status, note, last: last + r.stderr, out: writes };
+  };
+  it("shows the owner's decisions first, writes the owner's word once, and counts by group", () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-check-")), memory = join(home, "Alta Memory"), work = join(home, "work");
+    const put = (p: string, v: unknown) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof v === "string" ? v : JSON.stringify(v)); };
+    mkdirSync(work, { recursive: true });
+    put(join(memory, "raw/note/2024/note-aaaa.md"), "# A walk\n");
+    put(join(memory, "raw/note/2024/note-aaaa.json"), { schema: "memory-wiki.source/1", id: "note-aaaa", kind: "note", title: "A walk", created: "2024-06-01", dated: "source", text: "raw/note/2024/note-aaaa.md", chars: 9, state: "extracted" });
+    const reader = { model: "model-one", brief: "extract/2" };
+    const claim = (id: string, more: Record<string, unknown>) => ({ id, source: "note-aaaa", at: "2024-06-02T00:00:00.000Z", text: `Claim ${id}.`, kind: "fact", speaker: "unknown", basis: "stated", quote: `words of ${id}`, reader, review: "none", ...more });
+    const file = join(memory, "state/claims/note-aaaa.json");
+    put(file, { schema: "memory-wiki.claims/1", source: "note-aaaa", claims: [
+      claim("a1", {}),
+      claim("b2", { review: "disputed", reviews: [{ by: "model-two", verdict: "disputed", why: "not-said" }] }),
+      claim("c3", { kind: "decision", speaker: "owner" }),
+      claim("d4", { review: "agreed", reviews: [{ by: "model-two", verdict: "agreed" }] }),
+      claim("e5", { kind: "idea", speaker: "assistant", basis: "interpreted", quote: undefined }),
+    ] });
+
+    const sample = stepOf(home, work, "sample.mjs", "sample", { writes: ["shown"], inputs: { count: "c10", language: "en" } });
+    expect(sample.code, sample.last).toBe(0);
+    const items = JSON.parse(readFileSync(join(sample.out.shown, "items.json"), "utf8")).items as { id: string; claim: string; file: string }[];
+    expect(items.map(i => i.claim)).toEqual(["c3", "b2", "a1", "d4", "e5"]);
+    const page = (c: string) => readFileSync(join(sample.out.shown, items.find(i => i.claim === c)!.file), "utf8");
+    expect(page("c3")).toContain("Attributed to the owner");
+    expect(page("c3")).toContain("> words of c3");
+    expect(page("b2")).toContain("disputes it");
+    expect(page("e5")).toContain("Understood by an AI");
+    for (const i of items) expect(i.id).toMatch(/^[a-z][a-z0-9-]{0,31}$/);
+
+    // No answer: nothing changes.
+    const none = stepOf(home, work, "settle.mjs", "settle", { reads: { shown: sample.out.shown, answers: join(work, "nowhere") }, writes: ["measure"] });
+    expect(none.code).not.toBe(0);
+    expect(JSON.parse(readFileSync(file, "utf8")).claims.every((c: { review: string }) => c.review !== "confirmed" && c.review !== "refuted")).toBe(true);
+
+    const yes = new Set(["c3", "d4", "a1"]);
+    put(join(work, "answers/picked.json"), { picked: items.filter(i => yes.has(i.claim)).map(i => ({ id: i.id })), left: [] });
+    const settle = stepOf(home, work, "settle.mjs", "settle", { reads: { shown: sample.out.shown, answers: join(work, "answers") }, writes: ["measure"] });
+    expect(settle.code, settle.last).toBe(0);
+    expect(settle.note).toContain("3 claims confirmed, 2 refuted");
+    const after = Object.fromEntries((JSON.parse(readFileSync(file, "utf8")).claims as { id: string; review: string; reviews: { by: string }[] }[]).map(c => [c.id, c]));
+    expect(after.c3.review).toBe("confirmed");
+    expect(after.b2.review).toBe("refuted");
+    expect(after.e5.review).toBe("refuted");
+    expect(after.b2.reviews.map(r => r.by)).toEqual(["model-two", "owner"]);
+    const measure = JSON.parse(readFileSync(join(memory, "state/measure.json"), "utf8"));
+    expect(measure.schema).toBe("memory-wiki.measure/1");
+    expect(measure.all).toEqual({ asked: 5, right: 3 });
+    expect(measure.owner).toEqual({ asked: 1, right: 1 });
+    expect(measure.agreed).toEqual({ asked: 1, right: 1 });
+    expect(measure.disputed).toEqual({ asked: 1, right: 0 });
+    expect(measure.unreviewed).toEqual({ asked: 3, right: 2 });
+    expect(measure.interpreted).toEqual({ asked: 1, right: 0 });
+    expect(JSON.stringify(measure)).not.toContain("Claim");
+
+    // A claim settled is not shown again, and a second answer does not change the first.
+    const again = stepOf(home, work, "sample.mjs", "sample", { writes: ["shown2"] });
+    expect(again.code).not.toBe(0);
+    put(join(work, "answers/picked.json"), { picked: [], left: [] });
+    stepOf(home, work, "settle.mjs", "settle", { reads: { shown: sample.out.shown, answers: join(work, "answers") }, writes: ["measure"] });
+    expect(JSON.parse(readFileSync(join(memory, "state/measure.json"), "utf8")).all).toEqual({ asked: 5, right: 3 });
   });
 });
