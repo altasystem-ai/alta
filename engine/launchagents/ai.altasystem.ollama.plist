@@ -14,7 +14,8 @@
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
-  <key>ProcessType</key><string>Background</string>
+  <!-- A conversation waits for it. Background would give it the machine's leftovers: under load it does not even start. -->
+  <key>ProcessType</key><string>Standard</string>
   <key>StandardOutPath</key><string>{{OWNER_HOME}}/Library/Logs/ollama/stdout.log</string>
   <key>StandardErrorPath</key><string>{{OWNER_HOME}}/Library/Logs/ollama/stderr.log</string>
 </dict>

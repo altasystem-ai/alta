@@ -10,10 +10,11 @@ empty or a whole one.
 5. h3_packages() and h4_apps(): the apps are downloaded beside the formulas, and waited for before one is installed.
 6. r1_bun_gbrain(): a download cut for a moment is tried again; one that lasts is a FAIL that ends the part, never a
    warning; a formula that does not install is a FAIL too, and the others go on.
-7. memory_answers(): a server that does not answer is a FAIL.
+7. memory_answers(): a server that does not answer, or that answers it cannot open the brain, is a FAIL.
 Temp HOME only, no network, no program of the machine is run.
 Usage: python3 engine/tests/test_machine_reads.py
 """
+import http.server
 import io
 import json
 import os
@@ -21,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 
 TMP = os.path.realpath(tempfile.mkdtemp(prefix="alta-machine-reads-"))
 os.environ["HOME"] = TMP
@@ -192,18 +194,28 @@ t("H3: a formula that does not install is tried again, then a FAIL, and the next
 
 # 7 · the memory's server
 os.environ["ALTA_GBRAIN_WAIT"] = "0.01"
-real = M.socket.create_connection
+answer = [None]
 
 
-def refused(*a, **k):
-    raise ConnectionRefusedError
+class Health(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        self.send_response(answer[0] if self.path == "/health" else 404)
+        self.end_headers()
 
 
-M.socket.create_connection = refused
-o = out()
-t("G1: a memory's server that does not answer is a FAIL",
-  M.g1_memory_gateway(M.Machine("apply", o, non_interactive=True)) == "fail" and "FAIL" in o.stream.getvalue(), o.stream.getvalue())
-M.socket.create_connection = real
+srv = http.server.HTTPServer(("127.0.0.1", 0), Health)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+for code, url in ((None, "http://127.0.0.1:9"), (503, f"http://127.0.0.1:{srv.server_address[1]}")):
+    answer[0], os.environ["ALTA_GBRAIN_URL"] = code, url
+    o = out()
+    t(f"G1: a memory's server that {'answers 503: it cannot open the brain' if code else 'does not answer'} is a FAIL",
+      M.g1_memory_gateway(M.Machine("apply", o, non_interactive=True)) == "fail" and "FAIL" in o.stream.getvalue(), o.stream.getvalue())
+answer[0] = 200
+t("G1: a memory's server whose /health is 200 answers", M.memory_answers(M.Machine("apply", out(), non_interactive=True)))
+srv.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)
 
 print(f"machine reads: {len(passed)} passed, {len(failed)} failed")
