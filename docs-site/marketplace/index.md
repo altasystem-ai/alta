@@ -58,6 +58,8 @@ Any other charts repository works the same way from step 3 on: it serves a signe
 | You want to | Start with |
 |---|---|
 | Install a chart someone else published | [Find and install a chart](/marketplace/find-and-install) |
+| Install an Agent Plugin: skills and MCP servers | [Install a plugin](/marketplace/install-a-plugin) |
+| Share skills and MCP servers with several programs | [Publish a plugin](/marketplace/publish-a-plugin) |
 | Use a charts repository other than the store | [Add a repository](/marketplace/add-a-repository) |
 | List your chart in the store | [Publish a chart](/marketplace/publish), then [How charts are reviewed](/marketplace/review) |
 | Host charts for a team or a community | [Run a charts repository](/marketplace/run-a-repository) |

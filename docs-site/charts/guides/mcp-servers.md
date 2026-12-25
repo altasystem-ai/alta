@@ -10,6 +10,8 @@ By the end of this page, an agent chart declares an MCP server, its agent may ca
 
 An agent uses the tools of an MCP server like any other tool: `mcp.<server>.<tool>` in its `permissions.tools`. A server declared in `mcp` is installed the way every part is: a plan card, the owner's agreement, a proof. Removing the chart takes it away. Nothing is registered by hand.
 
+The server already comes in an Agent Plugin, a folder with a `plugin.json`? [Put the plugin in the chart](/marketplace/install-a-plugin#chart) instead: its servers and its skills come together.
+
 <Prereqs time="15 minutes">
 
 - The [Quickstart](/start/quickstart): `alta chart new`, `alta lint` and `alta template`.

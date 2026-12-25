@@ -10,6 +10,8 @@ description: "Déclarer les serveurs MCP des agents d'un chart : l'installation 
 
 Un agent utilise les outils d'un serveur MCP comme n'importe quel autre outil : `mcp.<serveur>.<outil>` dans ses `permissions.tools`. Un serveur déclaré dans `mcp` s'installe comme toute partie : une carte de plan, l'accord du propriétaire, une preuve. Retirer le chart l'enlève. Rien ne s'enregistre à la main.
 
+Le serveur est déjà dans un Agent Plugin, un dossier avec un `plugin.json` ? [Mettre le plugin dans le chart](/fr/marketplace/install-a-plugin#chart) à la place : ses serveurs et ses skills viennent ensemble.
+
 <Prereqs time="15 minutes">
 
 - Le [Démarrage rapide](/fr/start/quickstart) : `alta chart new`, `alta lint` et `alta template`.
