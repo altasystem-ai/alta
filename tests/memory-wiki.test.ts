@@ -5,7 +5,7 @@
 // written as pages and indexed by the fake gbrain of tests/fakes; then the question the import kept is answered.
 import { spawn, spawnSync } from "node:child_process";
 import { MAX_DASHBOARD_BYTES, checkDashboard } from "../core/dashboards/dashboard";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -21,7 +21,7 @@ import { dayOf, extractionProblems, norm, scribeText, slug, synthesisProblems } 
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/memory-wiki");
-const FLOWS = ["import-sources", "answer-questions", "compare-transcripts"];
+const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs"];
 const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const script = (flow: string, name: string) => readFileSync(join(MODULE, "flows", flow, "scripts", name), "utf8");
@@ -51,6 +51,7 @@ describe("the chart passes alta lint --strict", () => {
   it("each flow carries the same copy of the shared scripts (a flow is copied alone onto the machine)", () => {
     for (const f of FLOWS) expect(script(f, "lib.mjs"), f).toBe(script("import-sources", "lib.mjs"));
     for (const n of ["answers.mjs", "publish.mjs", "index.mjs", "dashboard.mjs", "memory-view.html"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
+    for (const n of ["archive.mjs", "exports.mjs", "transcribe.mjs"]) expect(script("transcribe-elevenlabs", n), n).toBe(script("import-sources", n));
     expect(readFileSync(join(MODULE, "flows/answer-questions/briefs/synthesize.md"), "utf8")).toBe(readFileSync(join(MODULE, "flows/import-sources/briefs/synthesize.md"), "utf8"));
   });
 });
@@ -69,13 +70,15 @@ describe("the guard rails", () => {
     expect(flowOf("answer-questions").on?.[0]).toMatchObject({ event: "chart.memory-wiki.questions.asked" });
     expect(flowOf("answer-questions").steps.find(s => s.by === "human")).toMatchObject({ ask: "pick", items: "questions" });
   });
-  it("a recording leaves the machine only when ElevenLabs is chosen, and only its sound", () => {
-    for (const id of ["import-sources", "compare-transcripts"]) {
+  it("a recording leaves the machine only in the flows made for it, and only its sound; the import asks for no key", () => {
+    for (const id of ["transcribe-elevenlabs", "compare-transcripts"]) {
       const f = flowOf(id), cloud = f.steps.filter(s => s.service === "elevenlabs");
       expect(cloud.length, id).toBe(1);
-      expect(cloud[0].when, id).toEqual({ input: "cloud", is: "given" });
       expect(f.services?.find(s => s.id === "elevenlabs"), id).toMatchObject({ hosts: ["api.elevenlabs.io"], data: ["media"], secret: "ELEVENLABS_API_KEY" });
     }
+    // A secret is checked when a run starts, whatever its steps' conditions: the import and the questions name none.
+    for (const id of ["import-sources", "answer-questions"]) expect((flowOf(id).services ?? []).filter(s => s.secret), id).toEqual([]);
+    expect(flowOf("import-sources").steps.map(s => s.id)).not.toContain("transcribe-cloud");
     expect(script("import-sources", "lib.mjs")).toMatch(/"-vn"[^\n]*small\]/);
   });
   it("one lot that fails does not stop the others (partial joins)", () => {
@@ -355,7 +358,22 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
   it("index: the archive and the wiki are given to gbrain; without gbrain the step fails and says the pages are written", () => {
     const r = play("import-sources", "index.mjs", "index", { writes: ["indexed"] });
     expect(r.code, r.last + r.err).toBe(0);
-    expect(r.note).toBe("indexed: raw 7 imported, 0 unchanged; wiki 5 imported, 0 unchanged");
+    expect(r.note).toBe("indexed in the source alta-memory: raw 7 imported, 0 unchanged; wiki 5 imported, 0 unchanged");
+    // The memory has its own source in the brain, taken away whole with one command; another space has another, searched only by name.
+    expect(json(join(home, ".gbrain-fake-sources.json"))).toEqual({ "alta-memory": { path: memory, federated: true } });
+    expect(play("import-sources", "index.mjs", "index", { writes: ["indexed"] }).note).toMatch(/^indexed in the source alta-memory: /);
+    const other = spawnSync(process.execPath, [join(MODULE, "flows/import-sources/scripts/index.mjs")], { encoding: "utf8", env: { PATH, HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory },
+      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "r", flow: { id: "import-sources" }, space: "trial", step: "index", round: 1, inputs: {}, reads: {}, writes: { indexed: join(work, "trial-indexed") }, comments: [], dir: work }) });
+    expect(other.stdout.trim().split("\n").pop()).toMatch(/indexed in the source alta-memory-trial: /);
+    expect(json(join(home, ".gbrain-fake-sources.json"))["alta-memory-trial"]).toEqual({ path: memory, federated: false });
+    // gbrain is a program of Bun: it starts `bun` by name, from a folder the step's PATH does not hold.
+    const bun = join(home, ".bun/bin");
+    put(join(bun, "bun"), "#!/bin/sh\necho '{\"imported\": 3, \"skipped\": 1}'\n");
+    put(join(bun, "gbrain"), "#!/bin/sh\nexec bun \"$@\"\n");
+    chmodSync(join(bun, "bun"), 0o755); chmodSync(join(bun, "gbrain"), 0o755);
+    const byBun = play("import-sources", "index.mjs", "index", { writes: ["indexed"], env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } });
+    expect([byBun.code, byBun.note]).toEqual([0, "indexed in the source alta-memory: raw 3 imported, 1 unchanged; wiki 3 imported, 1 unchanged"]);
+    spawnSync("rm", ["-rf", bun]);
     const none = play("import-sources", "index.mjs", "index", { writes: ["indexed"], env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } });
     expect([none.code, none.last]).toEqual([1, expect.stringMatching(/gbrain is not installed.*the pages are written, but not indexed/)]);
   });
@@ -415,9 +433,9 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     mkdirSync(drop, { recursive: true });
     expect(spawnSync(FFMPEG!, ["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=1", "-f", "lavfi", "-i", "color=c=red:s=64x64:d=1", "-shortest", join(drop, "2024-07-01 talk.mp4")]).status).toBe(0);
     expect(play("import-sources", "archive.mjs", "archive", { writes: ["archive"], inputs: { folder: drop } }).note).toMatch(/^1 new sources \(1 video\)/);
-    const without = play("import-sources", "transcribe.mjs", "transcribe-cloud", { writes: ["heard"] });
+    const without = play("transcribe-elevenlabs", "transcribe.mjs", "transcribe-cloud", { writes: ["heard"] });
     expect(without.note).toBe("0 transcribed, 1 failed");
-    const r = await playLive("import-sources", "transcribe.mjs", "transcribe-cloud", { writes: ["heard"], env: { ELEVENLABS_API_KEY: "key-of-the-test", FLOW_ELEVENLABS_URL: `http://127.0.0.1:${port}` } });
+    const r = await playLive("transcribe-elevenlabs", "transcribe.mjs", "transcribe-cloud", { writes: ["heard"], env: { ELEVENLABS_API_KEY: "key-of-the-test", FLOW_ELEVENLABS_URL: `http://127.0.0.1:${port}` } });
     expect(r.code, r.last + r.err).toBe(0);
     expect(r.note).toBe("1 transcribed");
     expect(heard.length).toBe(1);

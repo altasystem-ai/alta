@@ -1,0 +1,609 @@
+// What the scripts of the chart memory-wiki share: the step's input, files, the programs they run (always with a
+// constant argv, never a shell), the memory's folder and what it keeps (sources, extractions, entities, rules), the
+// pages written from them, and the event said to the owner's server.
+// A flow is copied alone onto the machine, so each flow of the chart carries the same copy of this file
+// (tests/memory-wiki.test.ts checks they stay the same).
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { delimiter, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
+
+/** The step's input (alta.flow-step/0.1), read from standard input. */
+export const step = () => JSON.parse(readFileSync(0, "utf8"));
+
+export const readJson = file => JSON.parse(readFileSync(file, "utf8"));
+/** A JSON file, or `otherwise` when it is missing or not JSON. */
+export function readJsonOr(file, otherwise) { try { return readJson(file); } catch { return otherwise; } }
+/** Written whole, then renamed: a reader never meets half a file. */
+export function writeText(file, text) {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, text);
+  renameSync(tmp, file);
+}
+export function writeJson(file, value) { writeText(file, `${JSON.stringify(value, null, 2)}\n`); }
+export function folder(path) { mkdirSync(path, { recursive: true }); return path; }
+export const sha = s => createHash("sha256").update(s).digest("hex");
+export const extOf = p => extname(p).slice(1).toLowerCase();
+
+/** Ends the step with a failure, its reason on the last line. */
+export function fail(why) {
+  process.stdout.write(`${why}\n`);
+  process.exit(1);
+}
+
+/** Ends the step with a short note shown to people. */
+export function done(note) {
+  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\n`);
+  process.exit(0);
+}
+
+// ---- Programs ----
+
+/** Where programs of the machine live besides the PATH a step is given: the owner's own, Bun's (gbrain), Homebrew's. */
+const MORE_BINS = () => [join(homedir(), ".local/bin"), join(homedir(), ".bun/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
+
+/** Where a program is: the PATH first, then the places Homebrew and the owner's own bin put it (an engine's PATH is short). */
+export function tool(name) {
+  const dirs = [...String(process.env.PATH ?? "").split(delimiter).filter(Boolean), ...MORE_BINS()];
+  for (const d of dirs) {
+    const p = join(d, name);
+    try { if (statSync(p).isFile()) return p; } catch { /* next */ }
+  }
+  return undefined;
+}
+
+/** Runs a program with a constant argv; returns { code, out, err }. Never a shell. */
+export function run(bin, args, { timeout = 30 * 60_000, cwd, maxBuffer = 64 * 1024 * 1024 } = {}) {
+  const r = spawnSync(bin, args, {
+    encoding: "utf8", maxBuffer, timeout, cwd,
+    // A program may start another by name (gbrain starts bun): the folders where `tool` looks are on its PATH too.
+    env: { PATH: [...new Set([...String(process.env.PATH ?? "").split(delimiter).filter(Boolean), ...MORE_BINS()])].join(delimiter), HOME: process.env.HOME, LANG: "C" },
+  });
+  if (r.error) return { code: 127, out: "", err: `${bin} did not run (${r.error.code ?? r.error.message})` };
+  return { code: r.status ?? 1, out: r.stdout ?? "", err: r.stderr ?? "" };
+}
+
+// ---- Places ----
+
+/** The run's space: the step's `space`, else ALTA_SPACE, else default. */
+export function spaceOf(input) {
+  const s = input?.space ?? process.env.ALTA_SPACE ?? "default";
+  if (typeof s !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(s)) fail(`Not a space id: ${s}`);
+  return s;
+}
+
+/**
+ * The memory's folder, which the owner can open: `~/Alta Memory/` for the default space, `~/Alta Memory/<space>/` for
+ * another one (FLOW_MEMORY_HOME names another place). It holds inbox/ (what is dropped), raw/ (every source, kept as
+ * it came, with its text), wiki/ (the pages written from them) and state/ (what the scripts keep between runs).
+ */
+export function memoryHome(input) {
+  const given = process.env.FLOW_MEMORY_HOME;
+  if (given) { if (!isAbsolute(given)) fail(`FLOW_MEMORY_HOME must be an absolute path: ${given}`); return given; }
+  const space = spaceOf(input);
+  return space === "default" ? join(homedir(), "Alta Memory") : join(homedir(), "Alta Memory", space);
+}
+
+/**
+ * A folder the owner named, checked: an absolute path (~ allowed), a folder that exists, in the home but not a hidden
+ * folder of it, or on an external drive. Its real path, or a reason.
+ */
+export function ownerFolder(raw, what) {
+  if (typeof raw !== "string" || !raw.trim()) return { why: `No ${what} was named.` };
+  const given = raw.trim().replace(/^~(?=\/|$)/, homedir());
+  if (!isAbsolute(given)) return { why: `The ${what} must be an absolute path: ${given}` };
+  let real;
+  try { real = realpathSync(given); } catch { return { why: `The ${what} does not exist (an external drive not plugged in?): ${given}` }; }
+  if (!statSync(real).isDirectory()) return { why: `The ${what} is not a folder: ${given}` };
+  const home = realpathSync(homedir());
+  const rel = relative(home, real);
+  const inHome = rel && !rel.startsWith("..") && !isAbsolute(rel);
+  if (inHome) {
+    if (rel.split(sep)[0].startsWith(".")) return { why: `The ${what} is in a hidden folder of the home: ${given}` };
+    return { path: real };
+  }
+  if (/^\/(Volumes|media|mnt|run\/media)\/[^/]+/.test(real) || process.env.FLOW_MEMORY_HOME) return { path: real };
+  return { why: `The ${what} must be inside the home folder or on an external drive: ${given}` };
+}
+
+/**
+ * One writer of the memory at a time: `fn` runs while this process holds state/.lock (a lock older than two hours is
+ * a run that died, and is taken).
+ */
+export async function locked(home, fn) {
+  const file = join(folder(join(home, "state")), ".lock");
+  for (let i = 0; ; i++) {
+    try { closeSync(openSync(file, "wx")); break; } catch {
+      try { if (Date.now() - statSync(file).mtimeMs > 2 * 60 * 60_000) rmSync(file, { force: true }); } catch { /* gone: try again */ }
+      if (i > 1800) fail("The memory is held by another run for more than an hour.");
+      await new Promise(r => setTimeout(r, 2000));
+    }
+  }
+  // A step that ends inside (fail, done) still gives the memory back.
+  const free = () => rmSync(file, { force: true });
+  process.once("exit", free);
+  try { return await fn(); } finally { free(); process.off("exit", free); }
+}
+
+// ---- Words ----
+
+/** A name as it is compared: lower case, no accent, no punctuation, one space. */
+export const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+/** A file name made from a title: `faire-disparaitre-les-douleurs`. */
+export const slug = s => norm(s).replace(/ /g, "-").slice(0, 60).replace(/-+$/, "") || "page";
+/** One line, cut at `max` characters. */
+export const line = (s, max) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+export const KINDS = ["idea", "project", "person", "experience", "book"];
+/** The folder of the wiki each kind of page goes in. */
+export const KIND_FOLDER = { idea: "ideas", project: "projects", person: "people", experience: "experiences", book: "books" };
+/** What a source is. */
+export const SOURCE_KINDS = ["chatgpt", "claude", "audio", "video", "photo", "note"];
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** A day as YYYY-MM-DD, from a number of seconds or milliseconds, an ISO text or a Date; undefined when it is none. */
+export function dayOf(value) {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value === "string" && DAY.test(value)) return value;
+  const d = typeof value === "number" ? new Date(value < 1e11 ? value * 1000 : value) : new Date(value);
+  const t = d.getTime();
+  if (!Number.isFinite(t) || t < Date.UTC(1990, 0, 1) || t > Date.now() + 86_400_000) return undefined;
+  return d.toISOString().slice(0, 10);
+}
+export const isDay = s => typeof s === "string" && DAY.test(s) && dayOf(s) === s;
+export const now = () => new Date().toISOString();
+
+// ---- The sources (raw/) ----
+
+/** Every source the memory keeps: the records raw/<kind>/<year>/<id>.json, sorted by id. */
+export function sources(home) {
+  const out = [];
+  for (const kind of SOURCE_KINDS) {
+    let years = [];
+    try { years = readdirSync(join(home, "raw", kind)); } catch { continue; }
+    for (const y of years) {
+      let names = [];
+      try { names = readdirSync(join(home, "raw", kind, y)); } catch { continue; }
+      for (const n of names) {
+        if (!n.endsWith(".json")) continue;
+        const r = readJsonOr(join(home, "raw", kind, y, n), undefined);
+        if (r?.schema === "memory-wiki.source/1" && typeof r.id === "string") out.push(r);
+      }
+    }
+  }
+  return out.sort((a, b) => a.id.localeCompare(b.id));
+}
+/** Where a source's record is. */
+export const recordPath = (home, s) => join(home, "raw", s.kind, s.created.slice(0, 4), `${s.id}.json`);
+export function saveSource(home, s) { writeJson(recordPath(home, s), s); }
+
+/** A Markdown text with its header: what `gbrain import` and the pages read. */
+export function markdown(meta, body) {
+  const head = Object.entries(meta).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => `${k}: ${typeof v === "string" ? JSON.stringify(v) : v}`).join("\n");
+  return `---\n${head}\n---\n\n${String(body).trim()}\n`;
+}
+
+// ---- What the memory knows (state/) ----
+
+/** The entities: `{ <id>: { id, kind, title, about, names: [normalized names], held?: <question id> } }`. */
+export function entities(home) {
+  const j = readJsonOr(join(home, "state/entities.json"), undefined);
+  return j?.schema === "memory-wiki.entities/1" && j.entities && typeof j.entities === "object" ? j.entities : {};
+}
+export function saveEntities(home, all) { writeJson(join(home, "state/entities.json"), { schema: "memory-wiki.entities/1", entities: all }); }
+/** The entity each normalized name leads to. */
+export function nameIndex(all) {
+  const index = new Map();
+  for (const e of Object.values(all)) for (const n of e.names ?? []) if (!index.has(n)) index.set(n, e.id);
+  return index;
+}
+/** A new entity id from a title: its slug, with a number when it is taken. */
+export function entityId(all, title) {
+  const base = slug(title);
+  let id = base;
+  for (let i = 2; all[id]; i++) id = `${base}-${i}`;
+  return id;
+}
+
+/** The owner's answers, kept so that a question is asked once: `[ { key, kind, statement, decision, at, comment? } ]`. */
+export function rules(home) {
+  const j = readJsonOr(join(home, "state/rules.json"), undefined);
+  return Array.isArray(j?.rules) ? j.rules : [];
+}
+export function saveRules(home, list) { writeJson(join(home, "state/rules.json"), { schema: "memory-wiki.rules/1", rules: list }); }
+
+/** The questions that wait for the owner: `[ { id, key, kind, statement, why, names, senses? } ]`. */
+export function questions(home) {
+  const j = readJsonOr(join(home, "state/questions.json"), undefined);
+  return Array.isArray(j?.questions) ? j.questions : [];
+}
+export function saveQuestions(home, list) { writeJson(join(home, "state/questions.json"), { schema: "memory-wiki.questions/1", questions: list }); }
+
+/** A source of a split name given to one of its senses: `{ "<source id>\n<normalized name>": <entity id> }`. */
+export function assigned(home) { return readJsonOr(join(home, "state/assigned.json"), {}); }
+export function saveAssigned(home, map) { writeJson(join(home, "state/assigned.json"), map); }
+
+/** What was read in a source, or undefined: state/extractions/<id>.json. */
+export function extraction(home, id) {
+  const j = readJsonOr(join(home, "state/extractions", `${id}.json`), undefined);
+  return j?.schema === "memory-wiki.extraction/1" ? j : undefined;
+}
+
+/** What one source's reading must look like; the reasons it does not. */
+export function extractionProblems(x) {
+  const p = [];
+  if (!x || typeof x !== "object") return ["not an object"];
+  if (typeof x.id !== "string") p.push("id is missing");
+  if (typeof x.summary !== "string" || !x.summary.trim()) p.push("summary is missing");
+  if (x.date !== undefined && !isDay(x.date)) p.push(`date is not YYYY-MM-DD: ${x.date}`);
+  if (!Array.isArray(x.mentions)) return [...p, "mentions is not a list"];
+  if (x.mentions.length > 12) p.push("more than 12 mentions");
+  x.mentions.forEach((m, i) => {
+    if (typeof m?.name !== "string" || !norm(m.name)) p.push(`mentions[${i}].name is missing`);
+    if (!KINDS.includes(m?.kind)) p.push(`mentions[${i}].kind is not one of ${KINDS.join(", ")}`);
+    if (typeof m?.said !== "string" || !m.said.trim()) p.push(`mentions[${i}].said is missing`);
+    if (m?.quote !== undefined && typeof m.quote !== "string") p.push(`mentions[${i}].quote is not a text`);
+    if (m?.date !== undefined && !isDay(m.date)) p.push(`mentions[${i}].date is not YYYY-MM-DD`);
+  });
+  return p;
+}
+
+/**
+ * Every moment of the memory, by entity: each mention of each source that was read, given to the entity its name
+ * leads to (a split name: the sense its source was given). `{ moments: { <entity id>: Moment[] }, unknown: Map<name,
+ * Mention[]> }`, the moments sorted by date. A moment: `{ source, kind, title, date, dated, said, quote?, name }`.
+ */
+export function momentsOf(home, all = entities(home)) {
+  const index = nameIndex(all), given = assigned(home);
+  const moments = {}, unknown = new Map();
+  for (const s of sources(home)) {
+    const x = extraction(home, s.id);
+    if (!x) continue;
+    for (const m of x.mentions) {
+      const n = norm(m.name);
+      const moment = { source: s.id, kind: s.kind, title: s.title, date: m.date ?? x.date ?? s.created, dated: m.date || x.date ? "source" : s.dated, said: m.said, ...(m.quote ? { quote: m.quote } : {}), name: m.name, as: m.kind };
+      const id = given[`${s.id}\n${n}`] ?? index.get(n);
+      if (id && all[id]) (moments[id] ??= []).push(moment);
+      else { if (!unknown.has(n)) unknown.set(n, []); unknown.get(n).push(moment); }
+    }
+  }
+  for (const list of Object.values(moments)) list.sort((a, b) => a.date.localeCompare(b.date) || a.source.localeCompare(b.source));
+  return { moments, unknown };
+}
+
+/** The synthesis an agent wrote of an entity, or undefined: `{ today, evolution, changes: { <source>: text }, moments, at }`. */
+export function synthesis(home, id) {
+  const j = readJsonOr(join(home, "state/syntheses", `${id}.json`), undefined);
+  return j && typeof j.today === "string" ? j : undefined;
+}
+
+/** What an agent's synthesis must look like; the reasons it does not. */
+export function synthesisProblems(x) {
+  const p = [];
+  if (!x || typeof x !== "object") return ["not an object"];
+  if (typeof x.today !== "string" || !x.today.trim()) p.push("today is missing");
+  if (x.today?.length > 1500) p.push("today is longer than 1500 characters");
+  if (x.evolution !== undefined && typeof x.evolution !== "string") p.push("evolution is not a text");
+  if (x.evolution?.length > 2500) p.push("evolution is longer than 2500 characters");
+  if (x.changes !== undefined && (typeof x.changes !== "object" || Array.isArray(x.changes) || Object.values(x.changes).some(v => typeof v !== "string"))) p.push("changes is not { <source id>: text }");
+  return p;
+}
+
+// ---- The pages (wiki/) ----
+
+const WORDS = {
+  en: { today: "Today", evolution: "How it changed", path: "The path", links: "Linked", sources: "Sources", changed: "What changes", undated: "date of the file, not of what is said", index: "Memory", once: "Mentioned once", timeline: "Timeline", log: "Log",
+    idea: "Ideas", project: "Projects", person: "People", experience: "Experiences", book: "Books", waits: "A question about this name waits for an answer; its page is not written yet.",
+    first: "First mention", last: "Last mention", moment: "moment", moments: "moments", added: "sources read", pages: "pages" },
+  fr: { today: "Aujourd'hui", evolution: "Comment cela a évolué", path: "Cheminement", links: "Liens", sources: "Sources", changed: "Ce qui change", undated: "date du fichier, pas de ce qui est dit", index: "Mémoire", once: "Mentionné une fois", timeline: "Chronologie", log: "Journal",
+    idea: "Idées", project: "Projets", person: "Personnes", experience: "Expériences", book: "Livres", waits: "Une question sur ce nom attend une réponse ; sa page n'est pas encore écrite.",
+    first: "Première mention", last: "Dernière mention", moment: "moment", moments: "moments", added: "sources lues", pages: "pages" },
+};
+const SOURCE_WORDS = { en: { chatgpt: "ChatGPT conversation", claude: "Claude conversation", audio: "Audio note", video: "Video", photo: "Photo of a note", note: "Note" },
+  fr: { chatgpt: "Conversation ChatGPT", claude: "Conversation Claude", audio: "Note audio", video: "Vidéo", photo: "Photo de note", note: "Note" } };
+export const languageOf = input => (input?.inputs?.language === "en" ? "en" : input?.inputs?.language === "fr" ? "fr" : readJsonOr(join(memoryHome(input), "state/settings.json"), {}).language === "en" ? "en" : "fr");
+
+/** An entity has a page of its own when it is more than one passing mention: two moments, or not an idea. */
+export const hasPage = (e, list) => !e.held && list.length > 0 && (list.length >= 2 || e.kind !== "idea");
+export const pagePath = e => `wiki/${KIND_FOLDER[e.kind]}/${e.id}.md`;
+
+/**
+ * Writes every page of the wiki from what the memory holds, the index, the timeline and the graph the pages of an app
+ * read (state/graph.json). The path of each entity is written by this script, from the moments: an agent writes only
+ * the synthesis above it. Returns { pages, entities, moments }.
+ */
+export function writeWiki(home, lang) {
+  const w = WORDS[lang], sw = SOURCE_WORDS[lang];
+  const all = entities(home), { moments } = momentsOf(home, all);
+  const records = new Map(sources(home).map(s => [s.id, s]));
+  const paged = Object.values(all).filter(e => hasPage(e, moments[e.id] ?? []));
+  const pagedIds = new Set(paged.map(e => e.id));
+  // Two entities are linked when a source speaks of both.
+  const bySource = new Map();
+  for (const [id, list] of Object.entries(moments)) for (const m of list) { if (!bySource.has(m.source)) bySource.set(m.source, new Set()); bySource.get(m.source).add(id); }
+  const links = new Map();
+  for (const set of bySource.values()) {
+    const ids = [...set].filter(i => pagedIds.has(i)).sort();
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const k = `${ids[i]}\n${ids[j]}`; links.set(k, (links.get(k) ?? 0) + 1); }
+  }
+  const near = id => [...links].filter(([k]) => k.split("\n").includes(id)).map(([k, n]) => [k.split("\n").find(x => x !== id) ?? id, n]).sort((a, b) => b[1] - a[1]);
+  const sourceLink = (from, s) => `[${sw[s.kind]}, ${s.created}](${relative(dirname(join(home, from)), join(home, s.text ?? s.file))})`;
+
+  rmSync(join(home, "wiki"), { recursive: true, force: true });
+  for (const e of paged) {
+    const list = moments[e.id], syn = synthesis(home, e.id), path = pagePath(e);
+    const parts = [`# ${e.title}`, ""];
+    if (e.about) parts.push(e.about, "");
+    if (syn) {
+      parts.push(`## ${w.today}`, "", syn.today.trim(), "");
+      if (syn.evolution?.trim()) parts.push(`## ${w.evolution}`, "", syn.evolution.trim(), "");
+    }
+    parts.push(`## ${w.path}`, "");
+    for (const m of list) {
+      const s = records.get(m.source);
+      parts.push(`### ${m.date}${m.dated === "file" ? ` (${w.undated})` : ""}`, "", m.said.trim(), "");
+      if (m.quote) parts.push(`> ${m.quote.trim().replace(/\n+/g, " ")}`, "");
+      if (syn?.changes?.[m.source]) parts.push(`**${w.changed}.** ${syn.changes[m.source].trim()}`, "");
+      if (s) parts.push(sourceLink(path, s), "");
+    }
+    const linked = near(e.id).slice(0, 20);
+    if (linked.length) parts.push(`## ${w.links}`, "", ...linked.map(([id, n]) => `- [${all[id].title}](${relative(dirname(path), pagePath(all[id]))}) (${n})`), "");
+    writeText(join(home, path), markdown({ title: e.title, type: e.kind, first: list[0].date, last: list[list.length - 1].date, moments: list.length }, parts.join("\n")));
+  }
+
+  const index = [`# ${w.index}`, ""];
+  for (const kind of KINDS) {
+    const of = paged.filter(e => e.kind === kind).sort((a, b) => (moments[b.id].length - moments[a.id].length) || a.title.localeCompare(b.title));
+    if (!of.length) continue;
+    index.push(`## ${w[kind]}`, "", ...of.map(e => `- [${e.title}](${relative("wiki", pagePath(e))}): ${moments[e.id].length} ${moments[e.id].length === 1 ? w.moment : w.moments}, ${moments[e.id][0].date} → ${moments[e.id].at(-1).date}`), "");
+  }
+  const once = Object.values(all).filter(e => !e.held && !pagedIds.has(e.id) && (moments[e.id] ?? []).length === 1).sort((a, b) => a.title.localeCompare(b.title));
+  if (once.length) index.push(`## ${w.once}`, "", once.map(e => e.title).join(" · "), "");
+  writeText(join(home, "wiki/index.md"), markdown({ title: w.index, type: "index" }, index.join("\n")));
+
+  const months = new Map();
+  for (const e of paged) for (const m of moments[e.id]) { const k = m.date.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push([m, e]); }
+  const timeline = [`# ${w.timeline}`, ""];
+  for (const k of [...months.keys()].sort()) {
+    timeline.push(`## ${k}`, "");
+    for (const [m, e] of months.get(k).sort((a, b) => a[0].date.localeCompare(b[0].date))) timeline.push(`- ${m.date} · [${e.title}](${relative("wiki", pagePath(e))}) · ${line(m.said, 160)}`);
+    timeline.push("");
+  }
+  writeText(join(home, "wiki/timeline.md"), markdown({ title: w.timeline, type: "timeline" }, timeline.join("\n")));
+
+  // The graph: the pages, the sources that feed them, and what links them. Read by the pages of an app, never written by them.
+  const nodes = [], edges = [];
+  for (const e of paged) {
+    const list = moments[e.id], syn = synthesis(home, e.id);
+    nodes.push({ id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", first: list[0].date, last: list.at(-1).date, moments: list.length, page: pagePath(e), ...(syn ? { today: line(syn.today, 400) } : {}),
+      path: list.slice(0, 200).map(m => ({ date: m.date, source: m.source, said: line(m.said, 240), ...(m.quote ? { quote: line(m.quote, 200) } : {}) })) });
+  }
+  for (const [k, n] of links) { const [a, b] = k.split("\n"); edges.push({ from: a, to: b, weight: n }); }
+  const fed = new Set();
+  for (const [source, set] of bySource) {
+    const ids = [...set].filter(i => pagedIds.has(i));
+    if (!ids.length) continue;
+    fed.add(source);
+    for (const id of ids) edges.push({ from: id, to: source, weight: 1 });
+  }
+  for (const id of fed) { const s = records.get(id); if (s) nodes.push({ id: s.id, kind: "source", source: s.kind, title: s.title, first: s.created, last: s.created, file: s.text ?? s.file }); }
+  writeJson(join(home, "state/graph.json"), { schema: "memory-wiki.graph/1", at: now(), language: lang, nodes, edges,
+    counts: { sources: records.size, read: [...records.values()].filter(s => s.state === "extracted").length, pages: paged.length, questions: questions(home).length } });
+  return { pages: paged.length, entities: Object.keys(all).length, moments: Object.values(moments).reduce((n, l) => n + l.length, 0) };
+}
+
+/** A line added to wiki/log.md: what a run did, and when. */
+export function logLine(home, lang, text) {
+  const file = join(home, "state/log.md");
+  const before = existsSync(file) ? readFileSync(file, "utf8") : "";
+  writeText(file, `${before}- ${now().slice(0, 16).replace("T", " ")} · ${text}\n`);
+  writeText(join(home, "wiki/log.md"), markdown({ title: WORDS[lang].log, type: "log" }, `# ${WORDS[lang].log}\n\n${readFileSync(file, "utf8")}`));
+}
+
+/**
+ * The pages an agent writes the synthesis of in this run: the entities with a page whose moments changed since their
+ * synthesis, the ones with the most new moments first, 100 at most (the others wait for the next run). Each gets a
+ * file `<id>.json` in `out` with its moments, and `out/items.json` lists them. `only`: a set of entity ids, or all.
+ */
+export function planPages(home, out, only) {
+  const all = entities(home), { moments } = momentsOf(home, all);
+  const records = new Map(sources(home).map(s => [s.id, s]));
+  const due = [];
+  for (const e of Object.values(all)) {
+    const list = moments[e.id] ?? [];
+    if (!hasPage(e, list) || (only && !only.has(e.id))) continue;
+    const syn = synthesis(home, e.id);
+    const fresh = list.length - (syn?.moments ?? 0);
+    if (fresh > 0) due.push({ e, list, syn, fresh });
+  }
+  due.sort((a, b) => b.fresh - a.fresh || a.e.id.localeCompare(b.e.id));
+  const items = [];
+  for (const { e, list, syn } of due.slice(0, 100)) {
+    // A path longer than 150 moments is given by its first 50 and its last 100: the start, and what is new.
+    const shown = list.length > 150 ? [...list.slice(0, 50), ...list.slice(-100)] : list;
+    writeJson(join(out, `${e.id}.json`), { id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", moments: list.length, shown: shown.length,
+      path: shown.map(m => ({ source: m.source, what: records.get(m.source)?.kind, date: m.date, said: m.said, ...(m.quote ? { quote: m.quote } : {}) })),
+      ...(syn ? { before: { today: syn.today, evolution: syn.evolution ?? "" } } : {}) });
+    items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id });
+  }
+  writeJson(join(out, "items.json"), { items });
+  return { items: items.length, waiting: Math.max(0, due.length - 100) };
+}
+/** An item id of a list (^[a-z][a-z0-9-]{0,31}$) from an entity id, which may be longer or start with a digit. */
+export const itemId = id => (/^[a-z][a-z0-9-]{0,31}$/.test(id) ? id : `p-${sha(id).slice(0, 12)}`);
+
+/** Keeps the syntheses the agents wrote in this run (`folders`: { <item>: folder }); returns { kept, refused: [why] }. */
+export function keepSyntheses(home, listDir, folders) {
+  const items = readJsonOr(join(listDir ?? "", "items.json"), { items: [] }).items ?? [];
+  const { moments } = momentsOf(home);
+  let kept = 0;
+  const refused = [];
+  for (const it of items) {
+    const dir = folders?.[it.id];
+    if (!dir) continue;
+    const x = readJsonOr(join(dir, "synthesis.json"), undefined);
+    const problems = synthesisProblems(x);
+    if (problems.length) { refused.push(`${it.entity}: ${problems[0]}`); continue; }
+    writeJson(join(home, "state/syntheses", `${it.entity}.json`), { today: x.today.trim(), evolution: (x.evolution ?? "").trim(), changes: x.changes ?? {}, moments: (moments[it.entity] ?? []).length, at: now() });
+    kept++;
+  }
+  return { kept, refused };
+}
+
+// ---- The event, said to the owner's server (alta-event-0.1 §6) ----
+
+const LOOPBACK = /^http:\/\/127\.0\.0\.1:\d{1,5}$/;
+
+/** The owner's server: ALTA_SERVER and ALTA_TOKEN, else ~/.local/share/alta/server.json (loopback only). */
+function server() {
+  const { ALTA_SERVER: url, ALTA_TOKEN: token } = process.env;
+  if (url && token) {
+    try { const u = new URL(url); if (u.protocol === "http:" || u.protocol === "https:") return { url: u.origin, token }; } catch { /* below */ }
+  }
+  try {
+    const j = readJson(join(homedir(), ".local/share/alta/server.json"));
+    if (j.schema === "alta.server/0.1" && typeof j.url === "string" && LOOPBACK.test(j.url) && typeof j.token === "string" && j.token) return { url: j.url, token: j.token };
+  } catch { /* below */ }
+  return undefined;
+}
+
+/**
+ * Says a chart's event: `POST /api/events`, the token in a header, never in the address. Returns { ok, id?, error? };
+ * never throws. Facts only: a number, an id, never a text of the memory.
+ */
+export async function emit(name, data, { id, space } = {}) {
+  const s = server();
+  if (!s) return { ok: false, error: "no server of this machine is running" };
+  try {
+    const r = await fetch(`${s.url}/api/events`, {
+      method: "POST", signal: AbortSignal.timeout(30_000),
+      headers: { "X-Alta-Token": s.token, Origin: s.url, "Content-Type": "application/json" },
+      body: JSON.stringify({ name, data, source: "memory-wiki", ...(id ? { id } : {}), ...(space ? { space } : {}) }),
+    });
+    let body = {};
+    try { body = await r.json(); } catch { /* none */ }
+    if (r.status === 201) return { ok: true, id: body.event?.id };
+    return { ok: false, error: `the server answered ${r.status}${body.error ? `: ${String(body.error).slice(0, 160)}` : ""}` };
+  } catch (e) {
+    return { ok: false, error: `the server of this machine does not answer (${e.name})` };
+  }
+}
+
+// ---- Speech to text ----
+
+export const AUDIO = new Set(["mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "aiff", "wma"]);
+export const VIDEO = new Set(["mp4", "mov", "m4v", "mkv", "avi", "mts", "webm"]);
+export const PHOTO = new Set(["jpg", "jpeg", "png", "webp", "heic", "gif"]);
+export const NOTE = new Set(["md", "txt"]);
+export const WHISPER_MODEL = () => process.env.FLOW_WHISPER_MODEL ?? join(homedir(), ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
+
+const clock = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+/** Why the words cannot be transcribed on this machine, or undefined. */
+export function localMissing() {
+  if (!tool("ffmpeg")) return "ffmpeg is not installed (Homebrew: brew install ffmpeg)";
+  if (!tool("whisper-cli")) return "whisper-cli is not installed (the machine part of Alta OS installs it)";
+  try { if (!statSync(WHISPER_MODEL()).isFile()) throw new Error(); } catch { return "the voice model is not there (install the chart local-transcription)"; }
+  return undefined;
+}
+
+/** The sound of a file as a 16 kHz mono wav in `dir`; its path, or { why }. */
+export function wavOf(file, dir, name) {
+  const wav = join(dir, `${name}.wav`);
+  const r = run(tool("ffmpeg") ?? "ffmpeg", ["-hide_banner", "-nostats", "-y", "-i", file, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav], { timeout: 60 * 60_000 });
+  return r.code === 0 ? { wav } : { why: "its sound could not be read" };
+}
+
+/**
+ * The words of a recording, on this machine (whisper-cli): `{ text, speakers: 1, engine: "local" }` or `{ why }`. One
+ * paragraph a segment, its time in front. It does not tell voices apart.
+ */
+export function transcribeLocal(file, dir, name) {
+  const missing = localMissing();
+  if (missing) return { why: missing };
+  const a = wavOf(file, dir, name);
+  if (a.why) return a;
+  const base = join(dir, name);
+  try {
+    const w = run(tool("whisper-cli"), ["-m", WHISPER_MODEL(), "-f", a.wav, "-l", "auto", "-oj", "-of", base, "-np"], { timeout: 6 * 60 * 60_000 });
+    if (w.code !== 0) return { why: `whisper-cli failed (${w.err.trim().split("\n").pop()?.slice(0, 120) ?? w.code})` };
+    const j = readJson(`${base}.json`);
+    const lines = [];
+    for (const seg of j.transcription ?? []) {
+      const text = String(seg.text ?? "").trim();
+      if (!text || /^\[.*\]$|^\(.*\)$/.test(text)) continue;
+      lines.push(`[${clock(Number(seg.offsets?.from ?? 0) / 1000)}] ${text}`);
+    }
+    return { text: lines.join("\n"), speakers: 1, engine: "local", ...(typeof j.result?.language === "string" ? { language: j.result.language } : {}) };
+  } catch (e) {
+    return { why: `the transcription could not be read (${e.name})` };
+  } finally {
+    rmSync(a.wav, { force: true });
+    rmSync(`${base}.json`, { force: true });
+  }
+}
+
+/** What ElevenLabs answered, as a text: one paragraph each time the voice changes, its time and its speaker in front. */
+export function scribeText(answer) {
+  const words = Array.isArray(answer?.words) ? answer.words : [];
+  const turns = [];
+  for (const w of words) {
+    if (w.type === "audio_event") continue;
+    const who = typeof w.speaker_id === "string" ? w.speaker_id : "speaker_0";
+    const last = turns.at(-1);
+    if (!last || last.who !== who || (Number(w.start) - last.end > 20 && w.type !== "spacing")) turns.push({ who, start: Number(w.start) || 0, end: Number(w.end) || 0, text: String(w.text ?? "") });
+    else { last.text += String(w.text ?? ""); last.end = Number(w.end) || last.end; }
+  }
+  const speakers = new Set(turns.map(t => t.who));
+  const names = new Map([...speakers].sort().map((s, i) => [s, `Voice ${i + 1}`]));
+  const text = turns.map(t => `[${clock(t.start)}] ${speakers.size > 1 ? `${names.get(t.who)}: ` : ""}${t.text.trim()}`).filter(l => !/\]\s*(Voice \d+:)?\s*$/.test(l)).join("\n");
+  return { text: text || String(answer?.text ?? "").trim(), speakers: Math.max(1, speakers.size) };
+}
+
+/**
+ * The words of a recording, by ElevenLabs (the file leaves the machine): `{ text, speakers, engine: "elevenlabs" }` or
+ * `{ why }`. The key is the step's secret ELEVENLABS_API_KEY, sent in a header only.
+ */
+export async function transcribeElevenLabs(file, dir, name) {
+  const key = process.env.ELEVENLABS_API_KEY;
+  if (!key) return { why: "the secret ELEVENLABS_API_KEY is not set" };
+  // The sound alone is sent, as a small file: a video's picture never leaves the machine.
+  const small = join(dir, `${name}.m4a`);
+  const r = run(tool("ffmpeg") ?? "ffmpeg", ["-hide_banner", "-nostats", "-y", "-i", file, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "aac", "-b:a", "48k", small], { timeout: 60 * 60_000 });
+  if (r.code !== 0) return { why: "its sound could not be read" };
+  try {
+    const form = new FormData();
+    form.append("model_id", process.env.FLOW_SCRIBE_MODEL ?? "scribe_v2");
+    form.append("diarize", "true");
+    form.append("tag_audio_events", "false");
+    form.append("timestamps_granularity", "word");
+    form.append("file", new Blob([readFileSync(small)]), `${name}.m4a`);
+    const res = await fetch(`${process.env.FLOW_ELEVENLABS_URL ?? "https://api.elevenlabs.io"}/v1/speech-to-text`, { method: "POST", headers: { "xi-api-key": key }, body: form, signal: AbortSignal.timeout(2 * 60 * 60_000) });
+    if (!res.ok) return { why: `ElevenLabs answered ${res.status}` };
+    const j = await res.json();
+    return { ...scribeText(j), engine: "elevenlabs", ...(typeof j.language_code === "string" ? { language: j.language_code } : {}) };
+  } catch (e) {
+    return { why: `ElevenLabs did not answer (${e.name})` };
+  } finally {
+    rmSync(small, { force: true });
+  }
+}
+
+/**
+ * A transcript the owner made elsewhere (Plaud, or any other app) and left beside the recording: the same name with
+ * .txt, .srt, .md or .vtt, or `<name>.plaud.txt`. `{ text, engine: "beside" }`, or undefined.
+ */
+export function transcriptBeside(file) {
+  const base = file.slice(0, file.length - extname(file).length);
+  for (const ext of [".plaud.txt", ".txt", ".srt", ".vtt", ".md"]) {
+    const p = `${base}${ext}`;
+    try {
+      if (!statSync(p).isFile()) continue;
+      const text = readFileSync(p, "utf8").trim();
+      if (text) return { text, speakers: /^(speaker|voix|voice|intervenant)\s*\d+/im.test(text) ? 2 : 1, engine: "beside", from: p };
+    } catch { /* next */ }
+  }
+  return undefined;
+}

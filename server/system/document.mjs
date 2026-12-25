@@ -72,6 +72,7 @@ const PH = await core("phones/phone.ts");
 const DF = await core("system/defaults.ts");
 const AC = await core("system/accounts.ts");
 const CH = await core("charts/chart.ts");
+const P = await core("charts/plan.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 /**
@@ -387,6 +388,21 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
         h = proofHealth(proof, entries[carrier], rows.get(carrier), atMs);
       }
       add("connection", need, p.label, { status: "synced" }, healthOfProof(h), h.readAt ? { readAt: h.readAt } : {});
+    }
+
+    // A connection per sign-in of the chart's own (RFC 0070): its proof as last read (./signins.mjs). Not signed in: the
+    // chart does not work, whatever its parts say. An optional one is listed once it is signed in.
+    const own = signinReleases([{ record, raw, chart, chosen }])[0];
+    for (const s of own?.signins ?? []) {
+      if (!s.proof) continue;
+      const step = `signin-${s.id}`, r = signinReadings[SI.signinKey(own, step)];
+      const optional = (raw ?? chart).signins?.[s.id]?.optional === true;
+      if (optional && r?.status !== "pass") continue;
+      const readAt = r?.readAt ? { readAt: r.readAt } : {};
+      const title = P.signinTitle(s.use, s.args, s.id);
+      if (r?.status === "pass") add("connection", step, title, { status: "synced" }, { status: "healthy" }, readAt);
+      else if (r?.status === "fail") add("connection", step, title, { status: "out-of-sync", reason: "SigninMissing" }, { status: "missing", reason: "SigninMissing" }, { wanted: true, seen: false, ...readAt });
+      else add("connection", step, title, { status: "unknown", reason: "NotObserved" }, { status: "unknown", reason: "NotObserved" }, readAt);
     }
 
     for (const p of alive) {

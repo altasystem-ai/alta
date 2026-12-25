@@ -1,0 +1,90 @@
+{
+  "$comment": "Sends the sound of the recordings and videos of a folder to ElevenLabs, which tells the voices apart, and keeps each transcript in the archive. A flow of its own, so that the import needs no key: the key of ElevenLabs is asked only of who starts this one. The import that follows on the same folder finds the recordings already in words.",
+  "schema": "alta.flow/0.1",
+  "id": "transcribe-elevenlabs",
+  "version": "0.1.0",
+  "title": {
+    "en": "Transcribe with ElevenLabs",
+    "fr": "Transcrire avec ElevenLabs"
+  },
+  "summary": {
+    "en": "Keeps the recordings and videos of a folder in the archive and has ElevenLabs put them into words, each voice told apart. Only the sound is sent, billed by the hour. The import into the memory then reads these transcripts.",
+    "fr": "Garde les enregistrements et les vidéos d'un dossier dans l'archive et les fait mettre en texte par ElevenLabs, chaque voix séparée. Seul le son est envoyé, facturé à l'heure. L'import dans la mémoire lit ensuite ces transcriptions."
+  },
+  "chart": "memory-wiki",
+  "inputs": {
+    "folder": {
+      "kind": "text",
+      "required": false,
+      "label": {
+        "en": "The folder to transcribe",
+        "fr": "Le dossier à transcrire"
+      },
+      "hint": {
+        "en": "Its full path. Left empty, the folder inbox of the memory (~/Alta Memory/inbox). Nothing in the folder is moved or changed.",
+        "fr": "Son chemin complet. Vide, le dossier inbox de la mémoire (~/Alta Memory/inbox). Rien n'est déplacé ni modifié dans le dossier."
+      }
+    }
+  },
+  "services": [
+    {
+      "id": "elevenlabs",
+      "title": {
+        "en": "ElevenLabs (speech to text)",
+        "fr": "ElevenLabs (transcription)"
+      },
+      "hosts": [
+        "api.elevenlabs.io"
+      ],
+      "data": [
+        "media"
+      ],
+      "secret": "ELEVENLABS_API_KEY",
+      "spends": "service",
+      "limit": {
+        "atOnce": 1
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "archive",
+      "title": {
+        "en": "Keep each source as it came",
+        "fr": "Garder chaque source telle quelle"
+      },
+      "by": "script",
+      "run": "scripts/archive.mjs",
+      "writes": [
+        "archive"
+      ],
+      "spends": "none",
+      "timeout": "4h"
+    },
+    {
+      "id": "transcribe-cloud",
+      "title": {
+        "en": "Transcribe with ElevenLabs",
+        "fr": "Transcrire avec ElevenLabs"
+      },
+      "by": "script",
+      "run": "scripts/transcribe.mjs",
+      "service": "elevenlabs",
+      "after": [
+        "archive"
+      ],
+      "writes": [
+        "heard"
+      ],
+      "spends": "service",
+      "timeout": "12h",
+      "retry": {
+        "times": 1,
+        "wait": "5m"
+      }
+    }
+  ],
+  "outputs": [
+    "heard"
+  ]
+}

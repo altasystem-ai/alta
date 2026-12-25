@@ -266,6 +266,11 @@ put side by side.
   older revision) counts as one more `progressing` in health: a `degraded` or `missing` object still wins. A higher
   one changes nothing in the roll-up.
 
+**The chart's own sign-ins** (RFC 0070): each entry of the chart's `signins` whose `when` holds and that has a `proof` is a
+`connection` object, `signin-<id>`, read as the sign-ins of section 3b are. Its proof passes: `synced`, `healthy`. It fails:
+`out-of-sync` and `missing`, reason `SigninMissing`, with its todo, so a chart installed with no account connected is never
+said to work. Not read yet, or unreadable: `unknown`, reason `NotObserved`. An optional sign-in is listed only once done.
+
 A release whose `sync` or `health` is not its roll-up is refused (`system.status`).
 
 ## 3a. Spaces
@@ -600,7 +605,7 @@ project in the chart's segment: `<target>/<space>/<chart>@<project>/<kind>/<loca
 | `agent` | the agent's id | `mac-mini/machine/morning-brief/agent/brief`, `mac-mini/atelier-nord/social-posts/agent/writer` |
 | `automation` | the automation's key | `mac-mini/machine/morning-brief/automation/morning-brief` |
 | `skill` | the skill's id | `mac-mini/machine/notes/skill/summarize` |
-| `connection` | the need's id | `mac-mini/machine/morning-brief/connection/channel` |
+| `connection` | the need's id; for a sign-in of the chart's own `signins`, `signin-<id>` (RFC 0070) | `mac-mini/machine/morning-brief/connection/channel`, `mac-mini/machine/google/connection/signin-google` |
 | `proof` | `<role>/<id>` (`proofLocalId`): `alive/<proof id>`, `ready/<n>`, `installed/<n>` (n from 1, in the chart's order) or `part/<part id>`, a part read by its `check` mode | `mac-mini/machine/morning-brief/proof/alive/ran`, `…/proof/ready/1`, `…/proof/part/schedule` |
 
 A segment of a local id is a letter or digit, then letters, digits, `.`, `_`, `:` or `-`, 64 characters at most; `n`
@@ -639,6 +644,7 @@ Where a todo comes from (`releaseTodos`, [`core/system/todo.ts`](/reference/adva
 | the guard asks for a repair (under `auto` one that is not `safe`, under `ask` one not granted, the machine switch off, the daily cap, no repair declared) | the same step | `SigninMissing` for a sign-in step, else the object's reason | the class of the first repair of the proof that is not `safe`, else `person` |
 | an object is `out-of-sync` with `ObjectModified`, `PartDrift` or `ObjectMissing` | `part-<id>` of the part that creates it (a part's own `proof part/<id>`, the agent of `agent.create` and the skills its entry lists, the main agent of `agent.render-main`, the automation of `automation.enable`, the skill of `skill.install`, the skills of a `workflow.install` part that no agent lists, the connection of a `runtime.bind` part) | the object's reason | `money` to re-create an automation with `spends: "model"`, else `person`. A missing object the guard puts back by itself (alta-chart §13, "The sync repair": `safe`, not tried yet in 24 h, policy `auto`, switch on, not paused) has no todo |
 | a connection has no provider | `need-<need id>` | `NeedUnmet` | `person` |
+| a sign-in of the chart's own is not done (its `connection` is `missing` with `SigninMissing`) | that `signin-<id>` | `SigninMissing` | `person` |
 | the install is not finished: a part's condition in the release record (alta-chart §14, `part-<id>`, written by the run engine) is `NeedsInput`, `Blocked` (not `Busy`), `Planned`, `Failed` or `Drifted` | that `part-<id>` | the condition's reason, else `PartFirst` | as above for a part |
 | a required value has no answer and no default | `value-<id>` | `ValueMissing` | `person` |
 
