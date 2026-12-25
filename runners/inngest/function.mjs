@@ -18,7 +18,7 @@
 // A step of a service with a limit (`limit.atOnce`, alta-flow-0.1 §4) is not done in the flow's function: it is one
 // `step.invoke` of the service's own function, `alta-flow-<flow id>-service-<service id>`, whose concurrency is the
 // limit. Inngest then holds the limit over every run of the flow, and a step's timeout starts when its turn comes.
-// The service's function also keeps what the step gave in the run's folder (`outcomes/`), and the flow's function looks
+// The service's function also keeps what the step gave in the run's ledger (`outcomes/`), and the flow's function looks
 // there from time to time while it waits: Inngest tells the caller that an invoked function ended with an event, and
 // that event is lost when Inngest stops at that very moment (seen: its queue restarted while two steps ended; the run
 // waited for ever). With the file, the run goes on at the next look, and a step that ended is never done twice.
@@ -33,7 +33,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { answerOf, doStep, F, R, settled } from "../../server/flows/execute.mjs";
-import { keyOf, loadEngineRef, loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers, takeRetry } from "../../server/flows/store.mjs";
+import { keyOf, ledgerDir, loadEngineRef, loadRun, newRunId, runDir, runFlow, saveEngineRef, saveRun, takeAnswers, takeRetry } from "../../server/flows/store.mjs";
 import { SCHEDULE, startFromEvent } from "../../server/flows/triggers.mjs";
 import { scoreVerdict } from "./score.mjs";
 import { waitingBlocks } from "../../server/knowledge/requires.mjs";
@@ -47,15 +47,15 @@ export const BLOCK_EVENTS = ["alta/knowledge.block.confirmed", "alta/knowledge.b
 const TERMINAL = ["done", "failed", "cancelled"];
 const iso = t => new Date(t ?? Date.now()).toISOString();
 
-// What a step of a limited service gave, kept beside the run: <run>/outcomes/<key>#<attempt>.json.
-const outcomeFile = (id, key, attempt) => join(runDir(id), "outcomes", `${key}#${attempt}.json`);
+// What a step of a limited service gave, kept in the run's ledger (store.mjs): outcomes/<key>#<attempt>.json.
+const outcomeFile = (id, key, attempt) => join(ledgerDir(id), "outcomes", `${key}#${attempt}.json`);
 /** The outcome kept for this attempt of the instance, or null. */
 export function keptOutcome(id, key, attempt) {
   try { return JSON.parse(readFileSync(outcomeFile(id, key, attempt), "utf8")); } catch { return null; }
 }
 function keepOutcome(id, key, attempt, done) {
   const file = outcomeFile(id, key, attempt);
-  mkdirSync(join(runDir(id), "outcomes"), { recursive: true });
+  mkdirSync(join(ledgerDir(id), "outcomes"), { recursive: true });
   writeFileSync(`${file}.tmp`, JSON.stringify(done));
   renameSync(`${file}.tmp`, file);
 }
@@ -92,7 +92,7 @@ export function serviceHandler({ agents } = {}) {
   return async ({ event, step }) => step.run("do", async () => {
     const { run: id, key } = event.data;
     const run = loadRun(id);
-    if (!run || run.steps[key]?.state !== "running") return { key, outcome: { ok: false, error: `${key} is not running in run ${id}` }, at: iso() };
+    if (!run || TERMINAL.includes(run.state) || run.steps[key]?.state !== "running") return { key, outcome: { ok: false, error: `${key} is not running in run ${id}` }, at: iso() };
     const attempt = run.steps[key].attempt;
     // tried again by Inngest after the step ended (the answer did not reach it): what it gave is kept, it is not done twice
     const kept = keptOutcome(id, key, attempt);
@@ -121,9 +121,11 @@ export function handler({ agents, services = {}, failed } = {}) {
     const rested = new Set();     // "<key>#<attempt>": the wait of this retry is over
     let waiter = null;            // the wait for a person's answer, kept from turn to turn
     let n = 0;                    // names the save, peek and answer steps
-    // a look, later, at what a step of a limited service left in the run's folder (see the top of this file)
+    // a look, later, at what a step of a limited service left in the run's ledger (see the top of this file)
     const look = (key, attempt, i) => inflight.set(`look:${key}`, step.sleep(`look-${key}#${attempt}-${i}`, lookAfter(i)).then(() => ({ look: key, attempt, i })));
-    const save = async what => { run = await step.run(`save-${what}-${++n}`, () => saveRun(run)); };
+    // A run cancelled on disk while Inngest did not hear of it stays cancelled: its state is taken, never written over.
+    const cancelledNow = () => { const now = loadRun(id); return now?.state === "cancelled" ? now : null; };
+    const save = async what => { run = await step.run(`save-${what}-${++n}`, () => cancelledNow() ?? saveRun(run)); };
     const settle = async (key, outcome, at) => {
       run = settled(flow, run, key, outcome, at, dir);
       await scoreVerdict(step, flow, run, key, outcome);
@@ -149,6 +151,8 @@ export function handler({ agents, services = {}, failed } = {}) {
       // 1. Begin what is ready. A step that failed and may retry first waits its `retry.wait`, beside the others.
       const begun = [], sleeps = [];
       for (const key of R.ready(flow, run)) {
+        // Sent back while it ran: it begins again once that attempt ends (its outcome is of the refused work, ignored).
+        if (inflight.has(`do:${key}`)) continue;
         const r = run.steps[key];
         const mark = `${key}#${r.attempt}`;
         if ((r.tries > 0 || r.until) && !rested.has(mark)) {
@@ -162,13 +166,15 @@ export function handler({ agents, services = {}, failed } = {}) {
         const at = await step.run(`clock-${++n}`, () => iso());
         for (const key of begun) run = R.begin(flow, run, key, at);
         await save("begin");
+        if (TERMINAL.includes(run.state)) break;
       }
       const asking = Object.keys(run.steps).filter(k => run.steps[k].state === "asking" && !R.heldForBlocks(run.steps[k]));
       const held = Object.keys(run.steps).some(k => R.heldForBlocks(run.steps[k]));
       // 2. Answers already there.
       if (asking.length) {
         // A person took the run up again while others are asked (alta-flow retry): its failed steps wait again.
-        const { again, given } = await step.run(`peek-${++n}`, () => ({ again: takeRetry(id), given: takeAnswers(id, asking) }));
+        const { ended, again, given } = await step.run(`peek-${++n}`, () => { const ended = cancelledNow(); return ended ? { ended } : { again: takeRetry(id), given: takeAnswers(id, asking) }; });
+        if (ended) { run = ended; break; }
         if (again) run = R.retryRun(flow, run);
         let took = again;
         for (const a of given) if (run.steps[a.key]?.state === "asking") { await settle(a.key, answerOf(stepOf(a.key), a.answer), a.at); took = true; }
@@ -188,6 +194,7 @@ export function handler({ agents, services = {}, failed } = {}) {
             ? step.invoke(name, { function: limited, data: { run: id, flow: flow.key ?? flow.id, service, key }, timeout: "30d" })
               .catch(e => ({ key, outcome: { ok: false, error: String(e?.message ?? e) } }))
             : step.run(name, async () => {
+              if (cancelledNow()) return { key, outcome: { ok: false, final: true, error: "the run is cancelled" }, at: iso() };
               const outcome = await doStep({ flow, flowDir, dir, run: snapshot, key, agents });
               return { key, outcome, at: iso() };
             });
@@ -217,11 +224,12 @@ export function handler({ agents, services = {}, failed } = {}) {
       if (first.look) {
         const { look: key, attempt, i } = first;
         inflight.delete(`look:${key}`);
-        if (run.steps[key]?.state !== "running" || run.steps[key].attempt !== attempt || !inflight.has(`do:${key}`)) continue;
+        if (!inflight.has(`do:${key}`)) continue;
         const kept = await step.run(`seen-${key}#${attempt}-${i}`, () => keptOutcome(id, key, attempt));
         if (!kept) { look(key, attempt, i + 1); continue; }
         // the step ended and Inngest never said so: its outcome is taken from the file, the invocation is left behind
         inflight.delete(`do:${key}`);
+        if (run.steps[key]?.state !== "running") continue;   // sent back meanwhile: it begins again
         await settle(key, kept.outcome, kept.at);
         await save("step");
         continue;

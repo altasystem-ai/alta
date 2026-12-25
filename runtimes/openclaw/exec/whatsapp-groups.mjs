@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { runtimeHome } from "../../lib/home.mjs";
 import { manifest } from "../lib/manifest.mjs";
-import { errorLine, oc, ocJson, say, shown, why } from "../lib/oc.mjs";
+import { errorLine, oc, ocJson, say, setting, shown, why } from "../lib/oc.mjs";
 import { jsonOut } from "../lib/whatsapp.mjs";
 import { GROUPS as KEPT, together } from "../lib/whatsapp-reading.mjs";
 import { AGENT } from "./agent-chart.mjs";
@@ -60,10 +60,8 @@ const unseen = async signal => /WhatsApp is not connected/.test((await ask({ op:
 
 /** A config value; null when it is not set, undefined when OpenClaw did not answer. */
 async function read(path, signal) {
-  const r = await ocJson(["config", "get", path, "--json"], { signal, timeout: 20000 });
-  if (isObj(r.json) && r.json.ok === false) return null;
-  if (r.ok) return r.json;
-  return r.code === 1 && !r.out.trim() ? null : undefined;
+  const r = await setting(path, signal);
+  return r ? r.value ?? null : undefined;
 }
 
 async function agentsOf(a, signal) {

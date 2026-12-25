@@ -15,28 +15,37 @@ import { freshen, game } from "../game.mjs";
 import { readSave } from "../save.mjs";
 import { engine } from "../runs/index.mjs";
 import { partTag } from "./conditions.mjs";
+import { scopeParts } from "../spaces/paths.mjs";
 import { core } from "../lib/core.mjs";
 
 const CK = await core("steps/checks.ts");
 const PU = await core("charts/plan-uid.ts");
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const driving = new Set();
-const ownSpace = space => (space && space !== "default" && space !== "machine" ? space : undefined);
+/**
+ * An instance as its plan is asked for and named, from its scope word (server/spaces/paths.mjs): `<chart>` in the machine
+ * scope and in `default`, `<space>/<chart>` elsewhere, `<space>/<chart>@<project>` for a project instance.
+ */
+function instanceOf(id, scope) {
+  const { space, project } = scopeParts(scope);
+  const own = project || (space && space !== "default" && space !== "machine") ? space : undefined;
+  return { key: own ? `${own}/${id}${project ? `@${project}` : ""}` : id, uid: PU.planUid(id, own, "install", "core", project) };
+}
 
 /** Whether the steps of the instance `id` are being run here now. */
-export const isDriven = (id, space) => driving.has(ownSpace(space) ? `${ownSpace(space)}/${id}` : id);
+export const isDriven = (id, space) => driving.has(instanceOf(id, space).key);
 
 /**
- * Drives the install plan of the instance `id` (in `space`, a space other than default: `<space>/<id>`):
+ * Drives the install plan of the instance `id` in the scope `space` (a space, or a project's `<space>@<project>`):
  * `rewrite`: the steps whose files the new revision changes (releases.mjs `rewriteSteps`): each runs once even though its
  * proof holds, since the agent or the automation is there with the files of the revision before.
- * { ran: [step ids], stopped?: { step, state }, busy?: true } (`busy`: a drive of that instance is already going).
+ * { ran: [step ids], stopped?: { step, state }, busy?: true } (`busy`: a drive of that instance is already going;
+ * `stopped` with the state `not-served`: this server has no such plan, so nothing of it ran).
  * @param {string} id
  * @param {{ space?: string, rewrite?: readonly string[], timeoutMs?: number, run?: typeof engine }} [opts]
  */
 export async function driveAgreed(id, { space, rewrite = [], timeoutMs = 20 * 60 * 1000, run = engine } = {}) {
-  const sp = ownSpace(space);
-  const key = sp ? `${sp}/${id}` : id, uid = PU.planUid(id, sp);
+  const { key, uid } = instanceOf(id, space);
   if (driving.has(key)) return { ran: [], busy: true };
   driving.add(key);
   try {
@@ -46,7 +55,7 @@ export async function driveAgreed(id, { space, rewrite = [], timeoutMs = 20 * 60
       freshen(true);
       const g = await game({ install: [key] });
       const q = (g.game?.branches ?? []).flatMap(b => b.quests ?? []).find(x => x.uid === uid);
-      if (!q) return { ran };
+      if (!q) return { ran, stopped: { step: uid, state: "not-served" } };
       const passes = c => !!c && g.checks?.[CK.checkKey(c)]?.status === "pass";
       // A sign-in is the owner's, even one that asks for nothing typed (a browser login): never run from here.
       const step = (q.steps ?? []).find(s => s.run && !tried.has(s.id) && !String(s.id).startsWith("signin-") && (rewrite.includes(s.id) || !passes(s.check)) && !(s.inputs ?? []).some(i => i.required !== false));

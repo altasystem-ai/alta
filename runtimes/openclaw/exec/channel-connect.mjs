@@ -36,7 +36,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { openInTerminal, terminalHere } from "../../../server/exec/terminal.mjs";
 import { trimmed } from "../../../server/lib/secrets.mjs";
-import { oc, ocJson, say, shown } from "../lib/oc.mjs";
+import { oc, ocJson, say, setting, shown } from "../lib/oc.mjs";
 import { STATUS, linkedOf, whyNot } from "../lib/linked.mjs";
 import { botToken } from "../../lib/telegram.mjs";
 import { tokenAccepted } from "../../lib/token-check.mjs";
@@ -224,7 +224,10 @@ async function accounts(channel, signal) {
   const st = await ocJson(STATUS(channel), { signal, timeout: 30000 });
   const answers = st.ok ? linkedOf(st.json, channel) : null;
   // Linked and open to others is not in place: connecting again closes it (lib/whatsapp.mjs).
-  if (channel === "whatsapp" && answers && await openNow(signal)) return 0;
+  if (channel === "whatsapp" && answers) {
+    const open = await openNow(signal);
+    if (open !== null) return open === undefined ? null : 0;
+  }
   return channel === "whatsapp" || channel === "telegram" ? answers : answers ?? n;
 }
 
@@ -337,6 +340,9 @@ async function connectWithTokens(a, ctx) {
       if (!r.ok) { log?.("plugin not installed"); return { ok: false, error: r.aborted ? "cancelled" : `OpenClaw did not add its ${label} plugin (${shown(COMMANDS.plugin[a.channel])})` }; }
       log?.("plugin installed", { plugin: PLUGINS[a.channel] });
     }
+    // Discord: who was let in before stays, so it is read before anything is stored.
+    const had = app?.owner ? await setting("channels.discord.allowFrom", signal) : null;
+    if (app?.owner && !had) return { ok: false, error: signal?.aborted ? "cancelled" : "openclaw config get did not answer: nothing was stored" };
     for (const x of taken) {
       const stored = await oc(storeSet(x.store), { stdin: x.value, signal, timeout: 30000, quiet: true });
       if (!stored.ok) { log?.("token not stored"); return { ok: false, error: stored.aborted ? "cancelled" : "OpenClaw did not take the token" }; }
@@ -349,8 +355,7 @@ async function connectWithTokens(a, ctx) {
       more.push(["channels.discord.applicationId", app.id]);
       // The owner of the application is let in; whoever was let in before stays.
       if (app.owner) {
-        const had = await ocJson(["config", "get", "channels.discord.allowFrom", "--json"], { signal, timeout: 20000 });
-        more.push(["channels.discord.allowFrom", [...new Set([...(had.ok && Array.isArray(had.json) ? had.json.map(String) : []), app.owner])]]);
+        more.push(["channels.discord.allowFrom", [...new Set([...(Array.isArray(had?.value) ? had.value.map(String) : []), app.owner])]]);
         // Nobody else: a stranger's direct message gets no answer, not even OpenClaw's pairing code.
         more.push(["channels.discord.dmPolicy", "allowlist"]);
       }

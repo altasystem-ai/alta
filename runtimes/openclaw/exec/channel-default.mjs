@@ -20,7 +20,7 @@
 // `channel { id, state: "default" }` check (checks/channel.mjs).
 
 import { selfOf } from "../lib/linked.mjs";
-import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
+import { oc, ocJson, say, setting, shown, why } from "../lib/oc.mjs";
 
 export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 const LABEL = { telegram: "Telegram", whatsapp: "WhatsApp", slack: "Slack", discord: "Discord" };
@@ -48,12 +48,7 @@ export async function valueOf(a, signal) {
 const setArgs = v => ["config", "set", PATH, JSON.stringify(v), "--strict-json"];
 
 /** OpenClaw's default destination now: { set: true, value } or { set: false }; null when OpenClaw did not answer. */
-export async function destination(signal) {
-  const r = await ocJson(["config", "get", PATH, "--json"], { signal, timeout: 20000 });
-  if (r.ok && r.json && typeof r.json === "object" && r.json.ok !== false) return { set: true, value: r.json };
-  if ((r.json && typeof r.json === "object" && r.json.ok === false) || (r.code === 1 && !r.out.trim())) return { set: false };
-  return null;
-}
+export const destination = signal => setting(PATH, signal);
 
 export default {
   id: "runtime.bind",

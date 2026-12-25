@@ -16,7 +16,7 @@ import { core } from "../lib/core.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { emit } from "../events/emit.mjs";
-import { pickItemsOf } from "../flows/execute.mjs";
+import { pickItemsOf, R } from "../flows/execute.mjs";
 import { listRuns, loadRun, onRunSaved, runDir, runFlow } from "../flows/store.mjs";
 import { askingRows } from "../flows/views.mjs";
 import { systemPath } from "../system/document.mjs";
@@ -77,9 +77,12 @@ export async function applyAgreements(steps, { now, answer, home = HOME }) {
     if (s.ask !== "review" || !s.agreeable) continue;
     const a = doc.agreements.find(x => (x.space ?? undefined) === (s.space ?? undefined) && x.chart === s.chart && x.flow === s.flow && x.step === s.step);
     if (!a) continue;
-    const here = flowOf(a.chart, a.flow);
+    const here = flowOf(a.space, a.chart, a.flow);
     const run = loadRun(s.run);
-    if (!run) continue;
+    const its = run && runFlowOf(s.run);
+    if (!its || !run.steps[s.key]) continue;
+    // Answered already: an engine elsewhere has the answer and has not taken it yet (one use, never one per build).
+    if (lines.some(l => l.agreement === a.id && l.result === "used" && l.run === s.run && l.key === s.key)) continue;
     const state = A.agreementDue(a, { uses: usesOf(a.id, lines), now, digest: here?.digest ?? "", paused: doc.paused });
     if (!state.due) {
       if (state.why === "over") once("over", a, { run: s.run, key: s.key });
@@ -88,7 +91,7 @@ export async function applyAgreements(steps, { now, answer, home = HOME }) {
     }
     // The run must be of the flow as it was agreed: an older version's run is asked as usual.
     if (run.flow?.version !== here.flow.version) continue;
-    const problems = A.agreementProblems({ agreement: a, item: { kind: "step", space: s.space, chart: s.chart, flow: s.flow, step: s.step, round: run.steps[s.key]?.round }, flow: here.flow });
+    const problems = A.agreementProblems({ agreement: a, item: { kind: "step", space: s.space, chart: s.chart, flow: s.flow, step: s.step, again: R.askedAgain(its, run, s.key) }, flow: here.flow });
     if (problems.length) continue;
     const r = await answer(s.run, s.key, { decision: "yes" }, "agreement").catch(e => ({ status: 500, body: { error: String(e?.message ?? e) } }));
     if (r?.status !== 200) continue;

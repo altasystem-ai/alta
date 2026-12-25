@@ -125,8 +125,8 @@ export function activityOf({ space, day, tz = "UTC", now = new Date(), team = []
 /**
  * Before the engine gives `agent` a message: null when it may, else the reason it is held back, and the event
  * `agent.capped` said (facts only). `who`: `{ space?, agent, via, counted?, ...facts }` (facts: run, flow, step,
- * attempt, mission, thread, chart). `until`: when the owner's next day begins; absent when the cap is 0, which no day
- * lifts. Never throws: a count that cannot be made holds nothing back.
+ * item, attempt, mission, thread, chart). `until`: when the owner's next day begins; absent when the cap is 0, which
+ * no day lifts. Never throws: a count that cannot be made holds nothing back.
  * @param {{ space?: string, agent: string, via: string, counted?: boolean, tz?: string, now?: Date, home?: string, [fact: string]: any }} who
  * @returns {{ error: string, until?: string } | null}
  */

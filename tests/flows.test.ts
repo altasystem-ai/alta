@@ -234,6 +234,46 @@ describe("a run", () => {
     expect(parseAnswer('{"note":"done"}', false)).toEqual({ ok: true, note: "done" });
     expect(parseAnswer("plain", false)).toEqual({ ok: true });
   });
+
+  it("a no whose way back was skipped fails the step with what was said, never asks again for ever", () => {
+    const flow = flowOf({ inputs: { script: { kind: "text", label: { en: "S" }, required: false } }, steps: [
+      { id: "write", title: { en: "W" }, by: "script", run: "w.sh", when: { input: "script", is: "absent" }, writes: ["text"] },
+      { id: "check", title: { en: "C" }, by: "script", run: "c.sh", after: ["write"], reads: ["script", "text"], verdict: { back: "write", max: 2 } }] });
+    let run = begin(flow, startRun(flow, "20261225-skipped", { script: "given" }, T), "check", T);
+    run = settle(flow, run, "check", { ok: true, verdict: "no", comment: "too long" }, T);
+    expect(run.state).toBe("failed");
+    expect(run.steps.check).toMatchObject({ state: "failed", verdict: "no", error: "no, and write, which the work goes back to, was skipped: too long" });
+    expect(ready(flow, run)).toEqual([]);
+  });
+
+  it("a no on one item runs again the steps of another list after it, never the other items of its own", () => {
+    const choices = (ids: string[]) => ids.map(id => ({ id, label: { en: id } }));
+    const step = (id: string, o: any) => ({ id, title: { en: id }, by: "script", run: "a.sh", ...o });
+    const flow = flowOf({ inputs: { langs: { kind: "choices", label: { en: "L" }, choices: choices(["en", "fr"]) }, voices: { kind: "choices", label: { en: "V" }, choices: choices(["anna"]) } }, steps: [
+      step("draft", { each: "langs", writes: ["text"] }), step("join", { after: ["draft"], reads: ["text"], writes: ["all"] }), step("speak", { after: ["join"], each: "voices", reads: ["all"] }),
+      { id: "ok", title: { en: "O" }, by: "human", ask: "review", after: ["draft"], each: "langs", reads: ["text"], verdict: { back: "draft" } }] });
+    let run = startRun(flow, "20261225-twolists", { langs: ["en", "fr"], voices: ["anna"] }, T);
+    const go = () => { for (let k; (k = ready(flow, run)[0]);) { run = begin(flow, run, k, T); if (run.steps[k].state === "running") run = settle(flow, run, k, { ok: true }, T); } };
+    go();
+    run = settle(flow, run, "ok@en", { ok: true, verdict: "yes" }, T);
+    run = settle(flow, run, "ok@fr", { ok: true, verdict: "no", comment: "x" }, T);
+    go();
+    expect(Object.fromEntries(Object.entries(run.steps).map(([k, x]) => [k, x.attempt]))).toEqual({ "draft@en": 1, "draft@fr": 2, join: 2, "speak@anna": 2, "ok@en": 1, "ok@fr": 2 });
+  });
+
+  it("a text given at start reaches the step as written, even one that looks like a path of the run", () => {
+    const flow = flowOf({ inputs: { topic: { kind: "text", label: { en: "T" } } }, steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh", reads: ["topic"], writes: ["out"] }] as any });
+    const io = scriptInput(flow, startRun(flow, "20261225-astext", { topic: "work/life balance" }, T), "a", "/runs/x");
+    expect(io.reads).toEqual({ topic: "work/life balance" });
+    expect(io.writes).toEqual({ out: "/runs/x/work/out" });
+  });
+
+  it("a timer longer than the engines hold is refused", () => {
+    const of = (patch: any) => checkFlow(flowOf({ steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh", ...patch }] }));
+    expect(of({ timeout: "24d", retry: { times: 1, wait: "24d" } })).toEqual([]);
+    expect(of({ timeout: "30d" }).join()).toMatch(/24d at most \(flow\.timeout\)/);
+    expect(of({ retry: { times: 1, wait: "30d" } }).join()).toMatch(/24d at most \(flow\.retry\)/);
+  });
 });
 
 describe("the local engine", () => {
@@ -520,6 +560,18 @@ describe("a run Inngest lost", () => {
       server.close();
       if (before === undefined) delete process.env.INNGEST_BASE_URL; else process.env.INNGEST_BASE_URL = before;
     }
+  });
+
+  it("is found by its flow's key: a flow of a space, never the machine's of the same id", async () => {
+    process.env.ALTA_FLOWS_HOME = join(mkdtempSync(join(tmpdir(), "alta-flows-space-")), "flows");
+    const store = await import("../server/flows/store.mjs" as any);
+    const { healRuns } = await import("../server/flows/heal.mjs" as any);
+    store.saveRun({ ...startRun(flowOf({ steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh" }] as any }), "20261225-ofspace", {}, T, { space: "acme" }), engine: "inngest" });
+    const sent: any[] = [];
+    const heal = (served: string[]) => healRuns({ served, graceMs: 0, runsOf: async () => [], send: async (_n: string, d: any) => { sent.push(d); return ["evt-1234567"]; } });
+    expect(await heal(["f-one"])).toEqual([]);
+    expect(await heal(["acme--f-one"])).toHaveLength(1);
+    expect(sent).toEqual([{ run: "20261225-ofspace", flow: "acme--f-one" }]);
   });
 });
 

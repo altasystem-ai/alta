@@ -14,6 +14,12 @@ Automations (RFC "Automations": the automation verbs of alta-runtime §3.6, the 
 
 ## Exports
 
+### export … <Badge type="info" text="re-export" />
+
+```ts
+export { parseCron };
+```
+
 ### `When` <Badge type="info" text="type" />
 
 When an automation runs: a cron expression of five fields (with its time zone), an interval, or one time.
@@ -188,14 +194,6 @@ The runtime key of an id, or null.
 
 ```ts
 function keyOfId(id: unknown): string | null
-```
-
-### `parseCron` <Badge type="info" text="function" />
-
-A cron expression of five fields (numbers, `*`, lists, ranges, steps), or null. Sunday is 0 or 7.
-
-```ts
-function parseCron(expr: unknown): Cron | null
 ```
 
 ### `whenProblems` <Badge type="info" text="function" />

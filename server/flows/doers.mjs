@@ -218,14 +218,14 @@ export function claudeEnv(from = process.env) {
  *   step's `tools` translated, working in the run's folder;
  * - a function `(agent, text, ctx) => Promise<{ ok, reply?, error? }>`, for tests and for other engines.
  * @param {{ via?: string | ((agent: string, text: string, ctx: any) => Promise<any>), chart?: any, flowDir?: string,
- *   step: any, input: any, text: string, session?: string, timeoutMs?: number, parse?: any, signal?: AbortSignal }} opts
+ *   step: any, input: any, text: string, session?: string, timeoutMs?: number, parse?: any, signal?: AbortSignal, attempt?: number }} opts
  */
-export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime", chart, flowDir, step, input, text, session, timeoutMs, parse, signal }) {
+export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime", chart, flowDir, step, input, text, session, timeoutMs, parse, signal, attempt }) {
   makeWrites(input);
   // The cap of messages of the day (alta-activity-0.1 §3): this step's `agent.asked` is journaled when the step began.
   // The step waits for the owner's next day, like an account at its limit; a cap of 0 is lifted by no day: it fails.
   const held = holdBack({ space: input?.space, agent: typeof chart === "string" ? `${chart}/${step.agent}` : step.agent, via: "flow", counted: true,
-    run: input?.run, flow: input?.flow?.id, step: step.id });
+    run: input?.run, flow: input?.flow?.id, step: step.id, item: input?.item, attempt });
   if (held) return { ok: false, error: held.error, ...(held.until ? { until: held.until } : { final: true }) };
   let r, log = null;
   try {

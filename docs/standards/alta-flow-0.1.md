@@ -161,7 +161,8 @@ ended.
 - **`key`: one count per value.** With `"key": "customer"`, each customer has its own `quiet`, its own `limit` and
   its own `batch`. The key is a fact of the event.
 - **`schedule`: a time instead of an event.** `{ "schedule": "0 8 * * 1-5", "tz": "Europe/Paris", "inputs": { … } }`
-  starts a run at 8:00 from Monday to Friday. Five cron fields (numbers, names, `*`, lists, ranges, steps); the
+  starts a run at 8:00 from Monday to Friday. Five cron fields (numbers, names, `*`, lists, ranges, steps); a value a
+  field cannot hold and a time zone there is not are refused, since such a flow would never start. The
   inputs are values written in the flow, so a flow that needs a file does not start at a time. The run's `cause`
   names the event `schedule`. None of `when`, `batch`, `quiet`, `limit`, `key` goes with it.
 - **The owner approves it.** A flow with `on` is approved as a flow with scripts is (§7), scripts or not, and any
@@ -202,7 +203,7 @@ Step {
   needs?: RuntimeCapability[]            by agent: alta-runtime §2.1
   tools?: AltaTool[]                     by agent: alta-runtime §6, the tools it must be allowed for this step
   spends?: "none" | "model" | "service"
-  timeout?: Duration                     90s, 30m, 2h, 7d; default 1h for an agent or a script
+  timeout?: Duration                     90s, 30m, 2h, 7d, 24d at most (`retry.wait` too); default 1h for an agent or a script
   requires?: Requires                    by agent: the blocks it waits for before it starts (§3.2)
   phone?: Phone                          by agent: the one phone the agent drives during the step (§4.1)
 }
@@ -256,7 +257,8 @@ reads names and writes names; the engine never looks inside what they write.
 - **Verdicts: the loop back.** A step with `verdict` says yes or no. On no, the step `back` (the same item) runs again,
   one round more, with the comment; it and every step after it go back to waiting and run again. After `max` rounds
   without a yes, that instance fails (below). A human `review` always has a verdict; `back` is never a review. A step that is sent back
-  sees every comment of the earlier rounds.
+  sees every comment of the earlier rounds. When `back` was skipped, nothing can be done again: the step that said no
+  fails, with its comment.
 - **Retry.** A failed agent or script step is tried again `retry.times` times, `retry.wait` apart, then it fails.
   A failure no retry can fix (a missing secret, a missing file of the flow) fails at once.
 - **An account at its limit.** When what an agent thinks with says that its account is at a limit until a time, nothing
@@ -336,7 +338,8 @@ Proposal: RFC 0036 (`rfcs/0036-phones.md`). An agent step may drive **one phone*
   `.webm`, `.jpg`, `.jpeg`, `.png`, `.webp`; 1 to 4, 4 GB each at most) in the phone's gallery, each with two
   commands of constant argv: `adb -s SERIAL push FILE /sdcard/Movies/Alta/RUN-NAME`, then
   `adb -s SERIAL shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/Alta/RUN-NAME`
-  (the media scan, so that the apps' pickers see it). What it
+  (the media scan, so that the apps' pickers see it). `NAME` keeps letters, digits, dots, dashes and underscores only;
+  when two files of the step come to one name, the second is numbered (`clip-2.mp4`). What it
   puts is what the owner agreed, as for `covers` (`flow.phone`), on a phone the owner linked to adb on this machine
   (the executor `phone.link`, capability `phone-files`, a plan card): a phone not linked, a file that is not a video
   or a picture, or adb that fails, fails the step before the agent is asked. The lease names the files as they are on
@@ -520,7 +523,7 @@ with steps still running is taken up once they end; a done or cancelled run neve
 run that failed, each one stopped while it ran) waits again with its tries back to 0; what was done stays done, so a
 paid step is not done twice, and what waits for a person still waits. The run goes on on the engine it started on.
 On Inngest, a failed run is a new `alta/flow.start` for the same run, whose function reads the run as it is; a run
-that waits for people is held by its function, so the command line leaves `answers/_retry.json` and sends
+that waits for people is held by its function, so the command line leaves `_retry.json` with the run's answers (§7) and sends
 `alta/flow.answer` with the key `_retry` (never a step's key), and the function takes the run up itself.
 
 **A corrected flow** (`alta-flow retry <run> --flow <folder | id>`): a run with a failed step (`retryProblem`) takes the
@@ -533,13 +536,21 @@ steps (same ids, same `each`), approved as it is now; the run's `flow.version` b
 `ALTA_FLOWS_HOME`, else `~/.local/state/alta/flows/`:
 
 ```
-runs/<run id>/run.json                 the Run, written whole and atomically
-runs/<run id>/flow/                    the flow's folder, copied at start: a run never changes flow midway (but by
-                                       `retry --flow`, §6)
-runs/<run id>/flow.sha256.json         the sha256 of every file of that copy, written when the run takes it; before each
-                                       agent or script step the copy is checked against it, and a step of a copy changed
+ledger/<run id>/                       what the engines go by. An agent works in runs/<run id>/ and is never given this
+                                       folder, so it cannot answer for the owner nor change what was approved:
+ledger/<run id>/run.json               the Run, written whole and atomically
+ledger/<run id>/flow.json              the flow of the run
+ledger/<run id>/flow.sha256.json       the sha256 of every file of the run's copy of the flow, written when the run takes it; before
+                                       each agent or script step the copy is checked against it, and a step of a copy changed
                                        since (by hand, or by an agent writing in the run's folder) fails at once and is
                                        not tried again: what runs is only what the owner approved
+ledger/<run id>/holder.json            the process that moves the run on the local engine: another one leaves the run to it
+ledger/<run id>/answers/               a person's answer waiting for an engine that runs elsewhere, with the attempt it answers
+ledger/<run id>/outcomes/              what a step of a limited service gave (§8.2)
+ledger/<run id>/engine.json            what an engine that runs elsewhere said of the run (Inngest: its event and run ids)
+runs/<run id>/run.json                 a copy of the Run, for the flow's scripts to read: no engine reads it
+runs/<run id>/flow/                    the flow's folder, copied at start: a run never changes flow midway (but by
+                                       `retry --flow`, §6)
 runs/<run id>/flow/.chart/             its chart's chart.json and agents/, when the flow sits in its chart (<chart>/flows/<id>/,
                                        the chart's id the flow's `chart`) or its copy already holds them: who each agent is
 runs/<run id>/inputs/<name>/           the files given at start, copied (cloned where the disk can: APFS, Btrfs, XFS); every
@@ -547,12 +558,10 @@ runs/<run id>/inputs/<name>/           the files given at start, copied (cloned 
 runs/<run id>/work/<name>[@<item>]/    what the steps write
 runs/<run id>/logs/                    the output of each script and agent, mode 600: <step>[@<item>].r<round>.<script | agent>.<ms>.log
                                        (the message sent, the script's input or the agent's message, then the output, the reply or the error)
-runs/<run id>/answers/                 a person's answer waiting for an engine that runs elsewhere
-runs/<run id>/engine.json              what an engine that runs elsewhere said of the run (Inngest: its event and run ids)
 inngest.env                            written by the module flows-inngest (§8.2): Inngest's address and its two keys, mode 600
 flows/<flow id>/                       the flows the owner added (`alta-flow add`): a copy of each flow's folder, with its .chart/
 spaces/<space>/<flow id>/              the same for the flows of a space other than default
-replaced/<key>/                        the flow a part `flow.add` took the place of, kept for the undo of that part
+replaced/<key>/<random>/               the flow a part `flow.add` took the place of, kept for the undo of that part
 uploads/<random>/<name>                files a page sent to the server (§12), given then as inputs or answers
 approvals.json                         the flows whose scripts the owner agreed to run, file by file (sha256), per flow
                                        version and per folder: approving a corrected copy elsewhere never takes the yes
@@ -589,7 +598,7 @@ starts it, and the owner's agreement there is the approval. The check `flow { id
 machine, valid and approved as its files are now, and, for a flow an installed chart ships, while the machine's copy
 is the one the release's chart ships (the same files, by sha256, compared with the release's kept copy of the chart).
 So an upgrade that changes the flow runs its `flow.add` part again: the plan card shows the files as they are now,
-and the yes replaces the machine's copy and approves it; its undo puts the copy before back, approved if it was. The Inngest worker follows the flows of the machine (§8.2):
+and the yes replaces the machine's copy and approves it; its undo puts the copy before back, approved if it was, and is refused when the machine's copy is no longer the one that part put there. The Inngest worker follows the flows of the machine (§8.2):
 the next run reads the new copy, without a restart.
 
 **A run says what happens.** Each time a run is saved, what moved since is said as events (alta-event-0.1 §3): the
@@ -668,7 +677,7 @@ A service's limit is held in that process, over the runs it moves: a ready step 
   `retry`; a function that fails after a newer one took its run up leaves the run alone (its start event is not the
   one in `engine.json`). An answer still in `answers/` 3 minutes after it was given (Inngest did not answer then) is
   told again to the function that goes on. `ALTA_FLOW_WORKER_HEAL` sets how often, in seconds (60; 0 never);
-- the service's function also keeps what a step gave in the run's folder (`outcomes/<key>#<attempt>.json`), and the
+- the service's function also keeps what a step gave in the run's ledger (`outcomes/<key>#<attempt>.json`), and the
   flow's function looks there while it waits (after 1, 2, 5, then every 10 minutes): Inngest tells that an invoked
   function ended with an event, which is lost when Inngest stops at that moment. A step that ended is never done twice;
 - Inngest calls a function again (3 times) when a call to the worker fails, so a run goes on after the worker

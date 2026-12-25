@@ -114,7 +114,7 @@ said to an agent, the result of a thread between agents (RFC 0023), a file the o
   files/<id>.<ext>                a file the owner added (pdf, png, jpg, webp, txt, md, csv); its header is a document
   index.json                      one row per document, rebuilt from the headers (alta knowledge reindex)
   words.json                      the word index of §4, rebuilt the same way
-  removed/                        what the owner removed, kept 30 days from then; a profile that no longer reads
+  removed/                        what the owner removed, kept 30 days from then (the server cleans it at its start and once a day); a profile that no longer reads
 ```
 
 What the server counts beside them is in `~/.local/state/alta/spaces/<space>/knowledge.json`, mode 600: the times of
@@ -318,7 +318,7 @@ The first that applies, in this order:
 |---|---|
 | `replaced` | a later document `supersedes` it |
 | `disputed` | it `disputes` a confirmed block or document, and the owner has made no gesture on it since |
-| `stale` | older than its kind's `fresh`, or marked stale by the owner |
+| `stale` | older than its kind's `fresh`, or marked stale by the owner (confirming it takes the mark away) |
 | `current` | none of the above |
 
 The engine never decides that two texts contradict each other (no model call in the engine). An agent that finds
@@ -446,7 +446,8 @@ rows at a time and offers the next 20 ("Show 20 more" / « Afficher 20 de plus �
 many ("20 of 45 shown" / « 20 sur 45 affichés »).
 
 A file is sent with `PUT`, as every file this server takes (a `POST` carries JSON only); its extension says what it
-is, `note` is the text of its document (searched, with its title). A refusal is `{ error, reason }`: `StaleRev`,
+is, `note` is the text of its document (searched, with its title). `<name>` is the file's own name, encoded
+(`encodeURIComponent`), 200 characters at most: spaces, accents and parentheses are kept, a `/` or a `\` is refused. A refusal is `{ error, reason }`: `StaleRev`,
 `NothingProposed`, `NoBlock`, `BadText`, `BadDocument`, `BadLink`, `NeverConfirmed`, `FileTooLarge`, `SpaceFull`,
 `BadInput`, `NoDocument` and `NoFile` (404), `Demo` (403: a server started as a demo).
 A tool's refusal is `{ code, message }` with the same reasons, and `NoSpace` (the caller's token is of a chart of the

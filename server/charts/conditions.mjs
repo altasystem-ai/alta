@@ -42,7 +42,8 @@ export function partTag(quest, step) {
     const ic = installedChart(rm.chart, scopeOf(rm));
     return ic?.release.removing ? { undo: { chart: rm.chart, ...(rm.space ? { space: scopeOf(rm) } : {}), step: sid } } : null;
   }
-  if (!CONDS.PART_CONDITION_KEY.test(sid) || !step?.run) return null;
+  const retires = /^retire-[a-z0-9][a-z0-9-]{0,63}$/.test(sid);
+  if (!(retires || CONDS.PART_CONDITION_KEY.test(sid)) || !step?.run) return null;
   // A chart's own install or rollback quest names its instance (`<branch>.<chart>.install`, or
   // `<branch>.<space>.<chart>.install` in a space other than default: core/charts/plan-uid.ts planUid); a quest
   // with `from` plays the instance of the machine scope or of default.
@@ -52,6 +53,8 @@ export function partTag(quest, step) {
   const space = fromChart ? undefined : scopeOf(own);
   const ic = chart && installedChart(chart, space);
   if (!ic || ic.release.removing || (space && scopeOfRecord(ic.release) !== space)) return null;
+  // What an upgrade takes away: noted once it ran, else the next revision has it to take away still.
+  if (retires) return { undo: { chart, ...(space ? { space } : {}), step: sid } };
   if (!B.withMainPart(ic.chart).some(p => CONDS.partConditionKey(String(p.id)) === sid)) return null;
   return { chart, ...(space ? { space } : {}), step: sid, revision: ic.release.revision ?? 1, ...(step.check ? { check: step.check } : {}) };
 }
@@ -71,7 +74,8 @@ function systemMap() {
 }
 
 /**
- * A run of a step of a chart's removal ended: ended well, the release notes the step (`chart { id, undone }` then passes).
+ * A run of a step of a chart's removal, or of a step `retire-…` of an upgrade, ended: ended well, the release notes the
+ * step (`chart { id, undone }` then passes).
  * @param {any} tag
  * @param {{ state?: string }} [end]
  */

@@ -183,6 +183,9 @@ interface PlanOptions {
    *  parts included (an MCP server's `mcp-<id>`), with that revision's arguments: each one whose executor has an inverse
    *  becomes a step `retire-<id>` that takes away what it made (alta-chart §15, "An upgrade takes away a removed part"). */
   retired?: ChartPart[];
+  /** The parts of earlier revisions whose step `retire-<id>` has not ended well: what they made is still there, so the
+   *  removal takes it away too (a step `undo-<id>`). */
+  left?: ChartPart[];
   /** The servers this chart declares with `share: "space"` that an instance of its space installed before it registered
    *  already (RFC 0020 §9, core/charts/owners.ts `sharedHeld`): each one's step proves it is there, with no secret asked. */
   sharedHeld?: readonly string[];
