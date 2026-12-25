@@ -53,6 +53,32 @@ test.describe("on the demo machine", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the pages show the document as the window reads it: a failed read keeps them, a first one comes back, a new title shows", async ({ page }) => {
+    let title = "Corner Bakery", down = true, reads = 0;
+    await page.route("**/api/system", async r => {
+      if (down) { reads++; await r.fulfill({ status: 500, json: { error: "server error" } }); return; }
+      const doc = await (await r.fetch()).json();
+      doc.spaces.find((s: { id: string }) => s.id === "bakery").title = title;
+      await r.fulfill({ json: doc });
+    });
+    // The window reads the document again as it does when it comes back to the front.
+    const again = () => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
+    await expect(page.locator("#spaces [role=alert]")).toHaveText("The workspaces cannot be read: server error");
+    down = false;
+    await again();
+    await expect(card(page, "bakery").locator(".spaces-card-title")).toHaveText("Corner Bakery");
+    const before = reads;
+    down = true;
+    await again();
+    await expect.poll(() => reads).toBeGreaterThan(before);
+    await expect(page.locator("#spaces [role=alert]")).toHaveCount(0);
+    await expect(card(page, "bakery")).toBeVisible();
+    down = false; title = "Harbour Bakery";
+    await again();
+    await expect(card(page, "bakery").locator(".spaces-card-title")).toHaveText("Harbour Bakery");
+  });
+
   test("the workspace shown, at the foot of the left bar: picked from its list, with what waits in each", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);

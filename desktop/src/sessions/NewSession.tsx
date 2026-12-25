@@ -47,6 +47,9 @@ export function SessionStart({ lang, source, space, agents, projects, project, a
   const busy = asked !== undefined;
   const [refused, setRefused] = useState<string>();
   const field = useRef<HTMLTextAreaElement>(null);
+  /** The person who went elsewhere meanwhile is not pulled back to the session that starts. */
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   const agent = agents.find(a => (agentAt ? agentKey(a) === agentAt : a.chart === named)) ?? agents[0];
   const picked = projects.find(p => p.id === projectAt);
   const name = agent ? textIn(agent.title, lang) : "";
@@ -58,7 +61,7 @@ export function SessionStart({ lang, source, space, agents, projects, project, a
     try {
       const row = await source.start({ space: space.id, agent: { chart: agent.chart, agent: agent.agent }, ...(picked ? { project: picked.id } : {}), text: words });
       sessionsChanged();
-      location.hash = sessionsHash({ view: "session", id: row.id, space: row.space });
+      if (here.current) location.hash = sessionsHash({ view: "session", id: row.id, space: row.space });
     } catch (e) { setRefused(refusedWords(e, lang)); setAsked(undefined); }
   };
   const agentOptions = agents.map(a => ({ id: agentKey(a), label: <><Avatar name={textIn(a.title, lang)} size={20} /><span>{textIn(a.title, lang)}</span></> }));

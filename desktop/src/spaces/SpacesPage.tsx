@@ -1,5 +1,5 @@
-// The pages of spaces (`#spaces…`, chrome/pages.ts SpacesRoute). This file is the shell: it reads the machine's
-// document and the queue of decisions (never the spaces file, never a count of its own: what waits is the queue's
+// The pages of spaces (`#spaces…`, chrome/pages.ts SpacesRoute). This file is the shell: it takes the machine's
+// document as the window reads it, and reads the queue of decisions (never the spaces file, never a count of its own: what waits is the queue's
 // `waiting`), and opens the list, one space (SpacePage.tsx: its header and its tabs), the page of one instance
 // (InstancePage.tsx), the page of one project (ProjectPage.tsx) or adding a chart to the space or to one of its projects
 // (AddChart.tsx), each with the props of props.ts.
@@ -37,50 +37,42 @@ export function refusalOf(e: unknown, lang: Lang): string {
   return err?.code === TURNED_OFF ? `${t(lang, "refused", { error: said })} ${t(lang, "refused.off")}` : t(lang, "refused", { error: said });
 }
 
-/** The reasons of GET /api/system for a machine whose document is not written yet (alta-system-1). */
-const NOT_READ = ["NoDocument", "NoTarget"];
 /** After a gesture the server writes the document again; it is read now and once more a moment later. */
 const AGAIN_MS = 1500;
 /** While the machine is not read yet, how often the document is asked for again. */
 const NOT_READ_POLL_MS = 5000;
 
-/** The machine's document and the queue, read once and again on demand; `changed`: the window reads its own again too. */
-function useMachine(source: SpacesSource, lang: Lang, changed: () => void) {
-  const [system, setSystem] = useState<SystemDocument>();
+/** The machine's document as the window reads it (App.tsx), and the queue; `reload`: the window reads the document again. */
+function useMachine(source: SpacesSource, doc: SystemDoc, reload: () => void) {
   const [queue, setQueue] = useState<Decisions | null>();
-  const [error, setError] = useState<string>();
-  const [notRead, setNotRead] = useState(false);
   const [n, setN] = useState(0);
+  const system = doc.state === "ready" ? doc.doc : undefined, notRead = doc.state === "unread";
   useEffect(() => {
     let gone = false;
-    source.system().then(d => { if (!gone) { setSystem(d); setError(undefined); setNotRead(false); } }, e => {
-      if (gone) return;
-      if (e instanceof AltaError && e.status === 404 && NOT_READ.includes(e.reason ?? "")) setNotRead(true);
-      else setError(e instanceof AltaError ? e.code : String(e));
-    });
-    source.decisions().then(q => { if (!gone) setQueue(q); }, () => { if (!gone) setQueue(null); });
+    source.decisions().then(q => { if (!gone) setQueue(q); }, () => { if (!gone) setQueue(q => q ?? null); });
     return () => { gone = true; };
-  }, [source, n]);
+  }, [source, n, doc]);
+  // Not read yet, or not answered: asked for again sooner than the window does.
+  const waits = notRead || doc.state === "error";
   useEffect(() => {
-    if (!notRead) return;
-    const t = setInterval(() => setN(x => x + 1), NOT_READ_POLL_MS);
+    if (!waits) return;
+    const t = setInterval(reload, NOT_READ_POLL_MS);
     return () => clearInterval(t);
-  }, [notRead]);
+  }, [waits, reload]);
   // A chart whose state is not read yet (a setting just changed): asked again for a minute.
   const tries = useRef(0);
   useEffect(() => {
     if (!system?.releases.some(r => r.sync === "unknown")) { tries.current = 0; return; }
     if (tries.current >= 12) return;
-    const t = setTimeout(() => { tries.current++; setN(x => x + 1); }, NOT_READ_POLL_MS);
+    const t = setTimeout(() => { tries.current++; reload(); }, NOT_READ_POLL_MS);
     return () => clearTimeout(t);
-  }, [system]);
-  const refresh = useCallback(() => { const read = () => { setN(x => x + 1); changed(); }; read(); setTimeout(read, AGAIN_MS); }, [changed]);
-  const said = useMemo(() => system && titled(system, lang), [system, lang]);
-  return { system: said, queue, error, notRead, refresh };
+  }, [system, reload]);
+  const refresh = useCallback(() => { const read = () => { setN(x => x + 1); reload(); }; read(); setTimeout(read, AGAIN_MS); }, [reload]);
+  return { system, queue, error: doc.state === "error" ? doc.error : undefined, notRead, refresh };
 }
 
-export function SpacesPage({ session, lang, route, source, changed }: { session: Session; lang: Lang; route: SpacesRoute; source: SpacesSource; changed(): void }) {
-  const { system, queue, error, notRead, refresh } = useMachine(source, lang, changed);
+export function SpacesPage({ session, lang, route, source, system: doc, reload }: { session: Session; lang: Lang; route: SpacesRoute; source: SpacesSource; system: SystemDoc; reload(): void }) {
+  const { system, queue, error, notRead, refresh } = useMachine(source, doc, reload);
   const view = useMemo(() => (system ? spacesView(system, queue) : undefined), [system, queue]);
   const example = source.mode() === "demo";
   if (error) return <Frame id="spaces"><p className="notice" role="alert">{t(lang, "list.failed", { error })}</p></Frame>;

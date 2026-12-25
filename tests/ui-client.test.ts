@@ -36,11 +36,11 @@ describe("AltaClient: routes", () => {
     await c.run("run/1");
     await c.cancel("r1"); await c.undo("r1");
     await c.waiting(); await c.showWaiting();
-    await c.game(); await c.game(true); await c.save(); await c.storeSave({ xp: 1 }); await c.world();
+    await c.game(); await c.game(true); await c.save(); await c.changeSave({ xp: 1 }); await c.world();
     expect(calls.map(x => `${x.method} ${x.url}`)).toEqual([
       "GET /api/runs", "POST /api/runs/plan", "POST /api/runs/run", "POST /api/runs/direct", "GET /api/runs/run%2F1",
       "POST /api/runs/cancel", "POST /api/runs/undo", "GET /api/runs/waiting", "POST /api/runs/waiting/show",
-      "GET /api/game", "GET /api/game?fresh=1", "GET /api/save", "POST /api/save", "GET /api/world",
+      "GET /api/game", "GET /api/game?fresh=1", "GET /api/save", "POST /api/save/changes", "GET /api/world",
     ]);
     for (const x of calls) { expect(x.headers["X-Alta-Token"]).toBe("tok"); expect(x.headers["Content-Type"]).toBe("application/json"); }
     expect(calls[1].body).toEqual({ quest: "core.wake", step: "base", values: { name: "Ada" } });

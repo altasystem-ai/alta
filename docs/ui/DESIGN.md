@@ -465,7 +465,7 @@ interface AltaClient {
   sendInput(id, o: { codeFrom: SecretFieldHandle }): Promise<…>              POST /api/runs/input
   cancel(id), undo(id)                                                       POST /api/runs/cancel | undo
   waiting(), showWaiting()                                                   GET  /api/runs/waiting, POST /api/runs/waiting/show
-  game(fresh?), save(), storeSave(save), world()                             GET  /api/game, GET|POST /api/save, GET /api/world
+  game(fresh?), save(), changeSave(changes), world()                         GET  /api/game, GET /api/save, POST /api/save/changes, GET /api/world
   // with the chart work (server/routes/charts.mjs); the names are fixed at the merge
   charts(), release(id), setGrant(chart, repair, on), pauseRepairs(on), repairsLedger(chart?)
 }
