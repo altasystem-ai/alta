@@ -160,7 +160,7 @@ function flowDetail(id) {
   const runs = listRuns().filter(r => r.flow?.id && flowKey(r.flow.id, r.space) === id);
   return {
     flow: entry.flow, files: entry.files, problems: entry.problems, warnings: F.flowWarnings(entry.flow, { files: entry.files }), unapproved: entry.unapproved,
-    secrets: flowSecrets(entry.flow), secretsPlace: secretsPlace(),
+    secrets: flowSecrets(entry.flow, keyOf(id).space), secretsPlace: secretsPlace(keyOf(id).space),
     summary: flowSummary({ flow: entry.flow, problems: entry.problems, unapproved: entry.unapproved, runs, key: id, space: keyOf(id).space }),
   };
 }
@@ -245,11 +245,11 @@ async function start(req, res, id) {
       if (real) given.push(real); else p.push(`${name}: ${f} is not a file sent to this server (PUT /api/flows/uploads/<name>)`);
     }
   }
-  // A secret a script step needs is checked before anything starts (the engine's worker reads the same secrets.env).
-  const secrets = flowSecrets(flow);
-  if (secrets.some(x => !x.set)) return send(res, 409, { error: "secret not set", secrets, problems: secretProblems(flow), place: secretsPlace() });
-  // A flow whose `requires` does not hold does not start: one line per block (alta-knowledge-0.1 §7).
   const space = flowSpace(flow, dir);   // the space of the instance that added the flow (RFC 0020 §7)
+  // A secret a script step needs is checked before anything starts (the engine's worker reads the same secrets file).
+  const secrets = flowSecrets(flow, space);
+  if (secrets.some(x => !x.set)) return send(res, 409, { error: "secret not set", secrets, problems: secretProblems(flow, space), place: secretsPlace(space) });
+  // A flow whose `requires` does not hold does not start: one line per block (alta-knowledge-0.1 §7).
   const waits = flowWaitLines(flow, { space });
   if (waits.length) return send(res, 409, { error: "waits for blocks", reason: "BlocksWaiting", lines: waits, problems: waits.map(l => l.en) });
   const engineId = body.engine ?? await defaultEngine();

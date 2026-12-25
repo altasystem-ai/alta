@@ -37,7 +37,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`browser`](#browser) | the agent's own browser keeps a session for the site: at least one persistent cookie of the site (or a parent domain) not yet expired. It reads their expiry only, never a cookie's name or value, and says until when the session is kept; it cannot tell whether the site still accepts it. Answered by the runtime that owns the agent's browser (RFC 0038). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | le serveur du propriétaire, en lisant la machine | 0.3 |
-| [`flow-secret`](#flow-secret) | that secret is set on this machine, in the flows' secrets file or the server's environment. Its value is never read out, and the service is not asked whether it accepts it. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`flow-secret`](#flow-secret) | that secret is in the secrets file of the flows of its space. Its value is never read out, and the service is not asked whether it accepts it. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`rerank`](#rerank) | the memory's search is ranked by that provider: with `voyage-rerank`, the ranking is turned on and a Voyage AI key is set; with `memory-order`, it is turned off and nothing of a search is sent. Read only; the key is never read or returned, and the service is not called. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`memory`](#memory) | the memory is there and can work: its program is installed, it holds a brain, its embeddings model is set, and each of its models that runs on this machine is there. Read only; no model is called. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`database`](#database) | that Postgres answers and lets Alta in (Alta's own: on the loopback only), holds the database when one is named, and can create the extension when a feature is given. Read only; the password is never read or returned. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -377,11 +377,12 @@ Passe quand : the embeddings model the memory indexes with, through that provide
 
 ## `flow-secret` {#flow-secret}
 
-Passe quand : that secret is set on this machine, in the flows' secrets file or the server's environment. Its value is never read out, and the service is not asked whether it accepts it.
+Passe quand : that secret is in the secrets file of the flows of its space. Its value is never read out, and the service is not asked whether it accepts it.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `name` | the name of the secret, as the flow's service writes it: `SMTP_PASSWORD` | oui |
+| `space` | the space whose flows use it (a space id); the engine sets it on the steps of an instance outside `default` | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 

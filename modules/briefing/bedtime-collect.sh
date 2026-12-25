@@ -6,10 +6,11 @@
 # `alta-hook param briefing <name>`; a missing or failing hook or optional tool leaves its section out, never fails.
 # ALTA_HOOK (tests only): alta-hook binary to call, default the alta-hook of the checkout that holds this workflow
 # (<checkout>/scripts/run/alta-hook).
+# ALTA_COLLECT_BIN (tests only): a directory of fake programs, found before the real ones of the machine.
 DRY=0 OFF=0; for a in "$@"; do case "$a" in --dry-run) DRY=1 ;; --offline) OFF=1 ;; *) echo "unknown option $a" >&2; exit 64 ;; esac; done
 [ $OFF = 1 ] && [ $DRY = 0 ] && { echo "--offline needs --dry-run" >&2; exit 64; }
 umask 077   # the inputs hold mails and events: the owner's only
-export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
+export PATH="${ALTA_COLLECT_BIN:+$ALTA_COLLECT_BIN:}/opt/homebrew/bin:$HOME/.local/bin:$PATH"
 HK="${ALTA_HOOK:-${ALTA_ENGINE:+$ALTA_ENGINE/scripts/run/alta-hook}}"; HK="${HK:-$HOME/.local/bin/alta-hook}"
 net() { [ $OFF = 1 ] && { echo "(skipped: --offline)"; return 0; }; "$@"; }
 hook() { "$HK" run briefing "$@" 2>/dev/null; }

@@ -372,7 +372,7 @@
      "depth": 1,
      "type": "string | enum",
      "required": false,
-     "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…).",
+     "description": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…), or the secret a flow's service names (`flow-secret`).",
      "bounds": "matches `^[a-z0-9][a-z0-9._+-]{0,63}$`; matches `^[A-Z][A-Z0-9_]{1,63}$`; matches `^[a-z][a-z0-9_]{0,30}$`",
      "when": "when `type` is `bin` or `permission` or `flow-secret` or `database`",
      "values": [
@@ -591,6 +591,16 @@
       "telegram"
      ],
      "when": "when `type` is `embeddings` or `rerank` or `memory` or `database` or `alert`"
+    },
+    {
+     "name": "check.space",
+     "anchor": "step-check-space",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The space whose flows use the secret (`flow-secret`), set by the engine on the steps of an instance outside `default`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`",
+     "when": "when `type` is `flow-secret`"
     },
     {
      "name": "check.upkeep",

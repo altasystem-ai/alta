@@ -1,5 +1,28 @@
 # @altasystem/cli
 
+## 0.13.0
+
+### Minor Changes
+
+- 6342753: - `<alta-plan-card>` shows what a person does in the service first (`todo` of the plan card, RFC 0052), one step at a time, and sees each one done by itself.
+  - An action whose turn has not come names the one it waits for and starts by itself; "Try again" starts the action again.
+  - `channel.topics` makes a Telegram group with one topic per agent.
+  - A channel has no direction any more: `connects.directions` is for a source only (`read`, `send`). `spaces[].channels`, `SpacesSource.channel` and `alta space channel` are removed.
+- 1a45919: `alta install <folder>` and `alta upgrade <folder>` replace any chart of the same id, one Alta OS carries included, with no new version of the app. `alta chart drop <id>` puts the copy away.
+- 808594a: A chart asks the passwords and keys its flows need at install: the sign-in `flow.secret`, proven by the check `flow-secret`. `alta lint` refuses a chart whose flow needs a secret no sign-in asks.
+- 366dff7: The install follows the agent chosen in the setup: with Hermes, Alta OS installs it, gives it the memory and its rules, watches it and starts it again. Hermes stays announced (Soon) on the first screen until that install was played on a Mac. A guide may grey a choice an earlier answer rules out (`off` of an ask, RFC 0065). A need is only bound to a provider the machine's runtime `provides`. The system chart may repair a runtime with `runtime.recover`.
+- 90efc87: Hermes: its main agent takes a name, its conversations are held in the app, a chart's MCP servers are given to its agents (Alta's own tools included), a Telegram pairing code is approved from the page, and `runtime.update` brings it to the version Alta was checked with.
+- caac970: An install line may be in the background (`background`, RFC 0051): nothing waits for it. `<alta-setup>` stays on the install until every other line is done, then says how far the background is (`rest`, the event `alta-setup-rest`), so a page opens the app and lets it go on behind. `readyOf()` reads it. An install agreed to is kept in the server's save and goes on by itself when the app is opened again. This replaces `screens.ready`. `saves` names what a machine may have already, left out of the time and of the size.
+
+### Patch Changes
+
+- 59f2295: `alta repairs again <chart> <repair>` tries again a repair that stopped, without waiting for the next day.
+- 25e8d43: The password or key of a flow is kept for one space: another space is asked for its own, and the check `flow-secret` reads the secrets file every engine reads, never the environment of the server.
+- 37040a0: `alta install <folder>` refuses an id the server reads from another folder even when that chart has a value to answer.
+- a32f3e1: `chart.part-os`: an optional sign-in that runs on some of the chart's systems only is no longer a warning, since the chart already works without it. The fix of `chart.threads-outward` says what clears it: the outward tools go to an agent of the chart that answers no thread.
+- b22b7d8: A tool that comes with other charts (Google tools, Library tools) is no longer offered for installation on its own, where it installed nothing and was said added: the page and `alta install` say that it comes with the charts that use it.
+- b9fd916: A site the agent's browser only visited is no longer said connected: for Facebook, Instagram, LinkedIn, X, TikTok, Reddit, Google, YouTube, Pinterest and Threads, the check `browser` looks for the session kept once signed in.
+
 ## 0.12.0
 
 ### Minor Changes
