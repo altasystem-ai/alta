@@ -69,7 +69,8 @@ the agent `reviewer` and the flow `review-claims`, started by a person:
   says (`missed`).
 - `settle` keeps each verdict with its claim (`reviews`) and sets `review` to `agreed` or `disputed`. A verdict by the
   model that read the source counts for nothing. What was missed is checked against the source like any claim, then
-  added with `found: "review"`. `confirmed` and `refuted` stay the owner's words.
+  added with `found: "review"`; the same words of the same speaker as a disputed claim, said otherwise, are kept on
+  that claim as `proposed`. `confirmed` and `refuted` stay the owner's words.
 - Coded and tried on the fakes; not yet played on a real machine.
 
 ## The owner's word, and the measure

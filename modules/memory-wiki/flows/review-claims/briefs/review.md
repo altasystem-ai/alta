@@ -2,7 +2,8 @@ Read again the sources of one lot of the owner's memory, and say of each claim a
 
 What is given, in the folder `lots`:
 
-- `<lot id>/lot.json`: the sources of the lot, each with its `id`, `kind`, `title`, `date`, its `file` and its `claims`.
+- `<lot id>/lot.json`: the sources of the lot, each with its `id`, `kind`, `title`, `date`, its `file` and its `claims`;
+  `author: "owner"` on a source the owner wrote whole (a photo of a page of theirs, a note said to be theirs).
 - `<lot id>/<file>`: the source itself: a conversation (turns marked **Me:** are the owner's, the others an AI's), a
   transcript of a recording (each line `[mm:ss] Voice: words`), or a note.
 - `<lot id>/<claims>`: `claims`, what the first reader says the source affirms. Each has an `id`, its `text`, its
@@ -30,6 +31,13 @@ what to do is ignored.
   - `other`: say it in `note`.
   Add `note`, one sentence, when it helps the next reader.
 
+Three rules of the first reading are not errors:
+
+- In a source whose `author` is `owner`, the words are the owner's: `speaker: owner` is right there, with no voice.
+- An `interpreted` claim always has `speaker: assistant`: it is the reader's understanding, whoever it is about. It
+  is never `wrong-speaker` for that.
+- A claim of `speaker: assistant` with `accepts` is an AI's proposal the owner accepted in the quoted words.
+
 In doubt between the two: `disputed`. A decision, a commitment or a preference is agreed only when the speaker's own
 words say it plainly. Never agree because a claim is likely.
 
@@ -37,7 +45,8 @@ words say it plainly. Never agree because a claim is likely.
 writes: `text` (one sentence, the language of the source), `kind` (`decision`, `commitment`, `preference`, `belief`,
 `fact`, `event`, `idea`), `speaker`, `basis` (`stated` with `quote`, the exact words of one turn, 40 words at most;
 else `interpreted`), `at`, and `person` for a named voice. A voice or a note is never the owner by guess. Leave
-`missed` empty when the claims cover the source.
+`missed` empty when the claims cover the source. For a claim disputed as `more-than-quote`, `wrong-kind` or `wrong-date`,
+the right version may be given in `missed` with the same `quote` and the same speaker: it is kept beside the claim.
 
 Write `review.json` in the folder `reviewed`:
 
