@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.8 (2026-12-25)
+A subject, a sender, an event's title or place written by someone else is always one line: it can no longer pose as a
+heading or a line of its own in what an agent reads. `events` says a whole-day event is one, and its last day, not the day after.
+
 ## 0.2.7 (2026-12-24)
 Sending mail, opt-in: `connect --send` adds the scope `gmail.send` to the same connection (kept on the next `connect`),
 `status` reports `gmail_send`, and `alta-google send --to ADDR --subject S [--attach FILE]` sends one mail to one address,
