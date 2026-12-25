@@ -46,10 +46,12 @@ async function real() {
   const { sessions } = await import("../sessions/index.mjs");
   const R = await import("../runtimes/index.mjs");
   const { readSpaces } = await import("../spaces/store.mjs");
+  const { spaceHome } = await import("../spaces/paths.mjs");
   return createDashboards({
     secret: SECRET,
     agentsOf: space => sessions.agents(space),
     workOf: name => { const rt = R.machineRuntime(); return rt ? R.locate(rt, name)?.work ?? null : null; },
+    instanceOf: (space, chart) => join(spaceHome(space, HOME), "charts", chart),
     projectsOf: space => (readSpaces(HOME)?.spaces.find(s => s.id === space)?.projects ?? []).filter(p => typeof p?.path === "string"),
   });
 }
