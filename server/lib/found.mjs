@@ -29,11 +29,18 @@ export const PG_PORTS = { first: 5432, last: 5442 };
 const SSL_REQUEST = Buffer.from([0, 0, 0, 8, 4, 210, 22, 47]);
 const TTL_MS = 30000;
 
-/** Does a Postgres answer on 127.0.0.1:<port>? One byte `S` or `N` to an SSLRequest; anything else, or silence: no. */
+/**
+ * Does a Postgres answer on 127.0.0.1:<port>? True: one byte `S` or `N` to an SSLRequest. False: nothing listens there,
+ * or something else answers. Null: silence, which says nothing. A server busy for a second lets its timers end before it
+ * reads an answer that already came, so one silence is not the end: it waits again, `WAITS` times in all.
+ */
+const WAITS = 3;
 export const isPostgres = (port, timeoutMs = 700) => new Promise(resolve => {
   const s = connect({ host: "127.0.0.1", port });
-  const done = v => { s.destroy(); resolve(v); };
-  s.setTimeout(timeoutMs, () => done(false));
+  const done = v => { clearTimeout(timer); s.destroy(); resolve(v); };
+  let left = WAITS, timer;
+  const wait = () => { timer = setTimeout(() => (--left > 0 ? wait() : done(null)), timeoutMs); };
+  wait();
   s.once("error", () => done(false));
   s.once("connect", () => s.write(SSL_REQUEST));
   s.once("data", d => done(d.length === 1 && (d[0] === 0x53 || d[0] === 0x4e)));
@@ -52,12 +59,15 @@ export function ownPort(home = HOME) {
   return null;
 }
 
-/** The ports from 5432 to 5442 where a Postgres that is not Alta's own answers. */
-export async function postgresPorts({ home = HOME, first = PG_PORTS.first, last = PG_PORTS.last, probe = isPostgres } = {}) {
+/**
+ * The ports from 5432 to 5442 where a Postgres that is not Alta's own answers. `known`: those of the last read; one that
+ * says nothing this time (it is there, too busy to answer) is still one.
+ */
+export async function postgresPorts({ known = [], home = HOME, first = PG_PORTS.first, last = PG_PORTS.last, probe = isPostgres } = {}) {
   const own = ownPort(home), ports = [];
   for (let p = first; p <= last; p++) if (p !== own) ports.push(p);
   const hits = await Promise.all(ports.map(p => probe(p)));
-  return ports.filter((_, i) => hits[i]);
+  return ports.filter((p, i) => hits[i] ?? known.includes(p));
 }
 
 const out = (bin, argv) => new Promise(resolve => {
@@ -96,7 +106,7 @@ export async function postgresFacts(port, read = readProcesses) {
   return { port, ...(p ? postgresOf(p.command) : {}) };
 }
 
-const kept = { at: 0, list: [], facts: {}, pending: null };
+const kept = { at: 0, ports: [], list: [], facts: {}, pending: null };
 const fromEnv = () => String(process.env.ALTA_HOST_FOUND ?? "").split(",").filter(w => FOUND_WORDS.includes(w));
 
 /** The sandbox's stand-in for the machine (tests): ~/.fake-host-found.json. */
@@ -109,10 +119,14 @@ function fromFile() {
 /** Reads the machine again (one read at a time). Resolves when the answer is kept. */
 export function refreshFound() {
   if (process.env.ALTA_HOST_FOUND !== undefined || SANDBOX || DEMO) return Promise.resolve();
-  kept.pending ??= postgresPorts()
+  kept.pending ??= postgresPorts({ known: kept.ports })
     // The lowest port is the one the engine uses (`alta-database use existing`).
-    .then(async ports => { kept.facts = ports.length ? { postgres: await postgresFacts(ports[0]).catch(() => ({ port: ports[0] })) } : {}; kept.list = ports.length ? ["postgres"] : []; },
-      () => { kept.list = []; kept.facts = {}; })
+    .then(async ports => {
+      kept.ports = ports;
+      kept.list = ports.length ? ["postgres"] : [];
+      kept.facts = ports.length ? { postgres: await postgresFacts(ports[0]).catch(() => ({ port: ports[0] })) } : {};
+    })
+    .catch(() => { /* not read: what was known stands */ })
     .finally(() => { kept.at = Date.now(); kept.pending = null; });
   return kept.pending;
 }

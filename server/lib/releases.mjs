@@ -485,6 +485,7 @@ function vet({ id, values = {}, bindings, localOnly, partial = false, space }, h
   // machine can no longer take (its provider is gone) is decided again.
   let answered = {};
   try { answered = release(id, scopeFor(c, spaceArg(space)))?.bindings ?? {}; } catch { /* no instance named yet: nothing answered */ }
+  host = N.hostHolding(host, answered);
   const before = N.bind(c, ownerSetup({ localOnly: localOnly === true, space: where }), host);
   const still = Object.fromEntries(Object.entries(answered).filter(([n, p]) => before[n] && !Object.hasOwn(bindings ?? {}, n) && N.canPick(before[n], p)));
   const w = ownerSetup({ picked: { ...still, ...(bindings ?? {}) }, localOnly: localOnly === true, space: where });
@@ -1234,6 +1235,7 @@ export async function consent({ id, space, without, adding: before = false }, ho
   if (have) return { ok: true, chart: id, space: scope, version: have.version, revision: have.revision ?? 1, written: false };
   const said = addingAnswers(probe.c, scope, host);
   const values = { ...V.prefilled(probe.c.values, sources()), ...said?.values };
+  host = N.hostHolding(host, said?.bindings);
   const { c, folder, bindings, repo } = vet({ id, values, bindings: said?.bindings, partial: true, space }, host);
   for (const s of c.services ?? []) {
     const held = readJson(serviceFile(s.id));
@@ -1269,7 +1271,7 @@ function addingAnswers(c, scope, host) {
   const a = adding(c.id, scope);
   if (!a) return null;
   const values = Object.fromEntries(Object.entries(a.values ?? {}).filter(([k, x]) => Object.hasOwn(c.values ?? {}, k) && !V.answerProblems(c.values, k, x).length));
-  const now = N.bind(c, ownerSetup({ space: scope, picked: a.bindings }), host);
+  const now = N.bind(c, ownerSetup({ space: scope, picked: a.bindings }), N.hostHolding(host, a.bindings));
   const bindings = Object.fromEntries(Object.entries(a.bindings ?? {}).filter(([n, p]) => now[n] && N.canPick(now[n], p)));
   return { values, bindings, ...(a.talk ? { talk: a.talk } : {}) };
 }
@@ -1439,6 +1441,7 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
   } else {
     const n = String(need), p = String(provider ?? "");
     const setup = ownerSetup({ space: scope, picked: r.bindings });
+    host = N.hostHolding(host, r.bindings);
     const b = N.bind(c, setup, host)[n];
     if (!b) throw err(400, `${n} is not a need of ${id}`);
     if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
@@ -1489,6 +1492,7 @@ async function changeOf({ id, need, provider, space }, host, { kept = false } = 
   if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
   const n = String(need ?? ""), p = String(provider ?? "");
   const setup = ownerSetup({ space: scope, picked: r.bindings });
+  host = N.hostHolding(host, r.bindings);
   const b = N.bind(c, setup, host)[n];
   if (!b) throw err(400, `${n} is not a need of ${id}`);
   if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
