@@ -55,11 +55,11 @@ export function tool(name) {
 }
 
 /** Runs a program with a constant argv; returns { code, out, err }. Never a shell. */
-export function run(bin, args, { timeout = 30 * 60_000, cwd, maxBuffer = 64 * 1024 * 1024 } = {}) {
+export function run(bin, args, { timeout = 30 * 60_000, cwd, maxBuffer = 64 * 1024 * 1024, env = {} } = {}) {
   const r = spawnSync(bin, args, {
     encoding: "utf8", maxBuffer, timeout, cwd,
     // A program may start another by name (gbrain starts bun): the folders where `tool` looks are on its PATH too.
-    env: { PATH: [...new Set([...String(process.env.PATH ?? "").split(delimiter).filter(Boolean), ...MORE_BINS()])].join(delimiter), HOME: process.env.HOME, LANG: "C" },
+    env: { PATH: [...new Set([...String(process.env.PATH ?? "").split(delimiter).filter(Boolean), ...MORE_BINS()])].join(delimiter), HOME: process.env.HOME, LANG: "C", ...env },
   });
   if (r.error) return { code: 127, out: "", err: `${bin} did not run (${r.error.code ?? r.error.message})` };
   return { code: r.status ?? 1, out: r.stdout ?? "", err: r.stderr ?? "" };
@@ -589,6 +589,87 @@ export async function transcribeElevenLabs(file, dir, name) {
   } finally {
     rmSync(small, { force: true });
   }
+}
+
+// ---- Plaud: the transcripts of the owner's Plaud account, read with Plaud's own program ----
+//
+// `plaud` (@plaud-ai/cli) is signed in by the owner once (`plaud login`, a page of Plaud where they agree); it keeps
+// its session itself. It reads the account: nothing is sent to Plaud from here. A recording of the archive is the
+// account's recording that has its name and its length; the day cannot tell them apart (Plaud keeps the day a file was
+// sent, not the day it was recorded).
+
+const plaud = (args, timeout = 120_000) => {
+  const bin = tool("plaud");
+  if (!bin) return { why: "Plaud's program (plaud) is not installed" };
+  const r = run(bin, [...args, "--json"], { timeout, env: { PLAUD_TELEMETRY_DISABLED: "1" } });
+  if (r.code !== 0) return { why: /login|logged|auth|token|session/i.test(r.err + r.out) ? "Plaud is not connected (plaud login)" : `plaud ${args.slice(0, 2).join(" ")} failed: ${line((r.err || r.out).trim().split("\n").pop(), 160)}` };
+  try { return { json: JSON.parse(r.out) }; } catch { return { why: `plaud ${args.slice(0, 2).join(" ")} did not answer JSON` }; }
+};
+
+/** The recordings of the account whose transcript is ready: `{ recordings: [{ id, key, ms }] }` or `{ why }`. 5000 at most. */
+export function plaudRecordings() {
+  const recordings = [];
+  let cursor;
+  for (let page = 0; page < 50; page++) {
+    const r = plaud(["recordings", "list", "--limit", "100", ...(cursor ? ["--cursor", String(cursor)] : [])]);
+    if (r.why) return { why: r.why };
+    for (const x of Array.isArray(r.json.recordings) ? r.json.recordings : []) {
+      if (typeof x?.file_id === "string" && typeof x.name === "string") recordings.push({ id: x.file_id, key: norm(x.name), ms: Number(x.duration_ms) || 0, ready: x.file_task_status === 1 });
+    }
+    cursor = r.json.next_cursor;
+    if (!cursor) break;
+  }
+  return { recordings };
+}
+
+/** The length of a recording in milliseconds (ffprobe), or 0 when it cannot be read. */
+export function lengthOf(file) {
+  const r = run(tool("ffprobe") ?? "ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", file], { timeout: 120_000 });
+  return r.code === 0 ? Math.round((Number(r.out.trim()) || 0) * 1000) : 0;
+}
+
+/**
+ * The account's recording that is this file: the same name and, when both lengths are known, the same length within
+ * 2 % (1.5 s at least). Undefined when none is, or when two are (nothing is guessed).
+ */
+export function plaudMatch(recordings, name, ms) {
+  const key = norm(name);
+  const same = recordings.filter(r => r.key === key && (!ms || !r.ms || Math.abs(r.ms - ms) <= Math.max(1500, ms * 0.02)));
+  return same.length === 1 ? same[0] : undefined;
+}
+
+/** What Plaud's segments say, one paragraph a turn: `{ text, speakers }`. */
+export function plaudText(items) {
+  const turns = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    const said = String(it?.content ?? "").trim();
+    if (!said) continue;
+    const who = String(it.speaker ?? it.original_speaker ?? "").trim() || "1", last = turns.at(-1);
+    if (last && last.who === who && (Number(it.start_time) || 0) - last.end < 20_000) { last.text += ` ${said}`; last.end = Number(it.end_time) || last.end; }
+    else turns.push({ who, start: Number(it.start_time) || 0, end: Number(it.end_time) || 0, text: said });
+  }
+  const speakers = new Set(turns.map(t => t.who));
+  return { text: turns.map(t => `[${clock(t.start / 1000)}] ${speakers.size > 1 ? `${t.who}: ` : ""}${t.text}`).join("\n"), speakers: Math.max(1, speakers.size) };
+}
+
+/** The transcript Plaud made of one recording of the account: `{ text, speakers, engine: "plaud" }` or `{ why }`. */
+export function transcribePlaud(recording) {
+  if (!recording.ready) return { why: "Plaud has not finished its transcript" };
+  const got = plaud(["recordings", "get", recording.id]);
+  if (got.why) return { why: got.why };
+  const part = (Array.isArray(got.json.contents) ? got.json.contents : []).find(c => c?.content_type === "TRANSCRIPT" && typeof c.content_id === "string");
+  if (!part) return { why: "Plaud has no transcript of this recording" };
+  const items = [];
+  let cursor;
+  for (let page = 0; page < 200; page++) {
+    const r = plaud(["recordings", "content", recording.id, "--content-id", part.content_id, "--limit", "500", ...(cursor ? ["--cursor", String(cursor)] : [])]);
+    if (r.why) return { why: r.why };
+    items.push(...(Array.isArray(r.json.items) ? r.json.items : []));
+    cursor = r.json.next_cursor;
+    if (!cursor || r.json.complete === true) break;
+  }
+  const t = plaudText(items);
+  return t.text ? { ...t, engine: "plaud" } : { why: "Plaud heard no word" };
 }
 
 /**

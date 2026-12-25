@@ -244,7 +244,9 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
   it("transcribe: the transcript left beside a recording is taken; nothing leaves the machine", () => {
     const r = play("import-sources", "transcribe.mjs", "transcribe", { writes: ["transcribed"] });
     expect(r.code, r.last + r.err).toBe(0);
-    expect(r.note).toBe("1 transcribed");
+    expect(r.note).toBe("1 transcribed (1 beside)");
+    // Plaud's program is there and not connected: said in the step's file, and nothing stops.
+    expect(json(join(r.out.transcribed, "transcribed.json"))).toMatchObject({ by: { beside: 1 } });
     const audio = records().find(s => s.kind === "audio");
     expect(audio).toMatchObject({ state: "texted", transcriber: "beside" });
     expect(readFileSync(join(memory, audio.text), "utf8")).toContain("Speaker 1: I walked and thought about the book.");
@@ -437,7 +439,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(without.note).toBe("0 transcribed, 1 failed");
     const r = await playLive("transcribe-elevenlabs", "transcribe.mjs", "transcribe-cloud", { writes: ["heard"], env: { ELEVENLABS_API_KEY: "key-of-the-test", FLOW_ELEVENLABS_URL: `http://127.0.0.1:${port}` } });
     expect(r.code, r.last + r.err).toBe(0);
-    expect(r.note).toBe("1 transcribed");
+    expect(r.note).toBe("1 transcribed (1 elevenlabs)");
     expect(heard.length).toBe(1);
     expect(heard[0].key).toBe("key-of-the-test");
     const video = records().find(s => s.kind === "video");
@@ -445,6 +447,33 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(video).toMatchObject({ transcriber: "elevenlabs", speakers: 2, created: "2024-07-01" });
     expect(readFileSync(join(memory, video.text), "utf8")).toContain("[00:00] Voice 1: Oui.\n[00:02] Voice 2: Non.");
     expect(JSON.stringify(json(join(r.out.heard, "transcribed.json")))).not.toContain("key-of-the-test");
+  });
+
+  it.skipIf(!FFMPEG)("Plaud, when its program is connected: the account's transcript of the same recording is taken, by name and length; nothing is guessed", () => {
+    const drop = join(home, "drop4");
+    mkdirSync(drop, { recursive: true });
+    const tone = (name: string, seconds: number, hz: number) => expect(spawnSync(FFMPEG!, ["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", `sine=frequency=${hz}:duration=${seconds}`, join(drop, name)]).status).toBe(0);
+    tone("2024-09-09 call.m4a", 2, 330); tone("2024-09-10 twice.m4a", 3, 330); tone("2024-09-11 other-length.m4a", 2, 550);
+    expect(play("import-sources", "archive.mjs", "archive", { writes: ["archive"], inputs: { folder: drop } }).note).toMatch(/^3 new sources \(3 audio\)/);
+    // Not connected: the recordings wait for this machine's own model, as before.
+    const before = play("import-sources", "transcribe.mjs", "transcribe", { writes: ["transcribed"] });
+    expect(before.note).toMatch(/^0 transcribed, 3 wait for the next run/);
+    expect(json(join(before.out.transcribed, "transcribed.json")).plaud).toBe("Plaud is not connected (plaud login)");
+    const said = [{ start_time: 0, end_time: 900, content: "Bonjour.", speaker: "Speaker 1" }, { start_time: 1000, end_time: 1500, content: "Bonjour, ça va ?", speaker: "Speaker 2" }, { start_time: 1500, end_time: 1900, content: "Oui.", speaker: "Speaker 2" }];
+    put(join(home, ".plaud-fake.json"), { recordings: [
+      ...Array.from({ length: 130 }, (_, i) => ({ file_id: `f_other${i}`, name: `Other ${i}`, duration_ms: 60000, file_task_status: 1 })),
+      { file_id: "f_call", name: "2024-09-09 call", duration_ms: 2040, file_task_status: 1, items: said },
+      { file_id: "f_twice1", name: "2024-09-10 twice", duration_ms: 3000, file_task_status: 1, items: said }, { file_id: "f_twice2", name: "2024-09-10 twice", duration_ms: 3010, file_task_status: 1, items: said },
+      { file_id: "f_long", name: "2024-09-11 other-length", duration_ms: 95000, file_task_status: 1, items: said }] });
+    const r = play("import-sources", "transcribe.mjs", "transcribe", { writes: ["transcribed"] });
+    expect(r.code, r.last + r.err).toBe(0);
+    expect(r.note).toMatch(/^1 transcribed \(1 plaud\), 2 wait for the next run/);
+    const call = records().find(s => s.title === "2024 09 09 call");
+    expect(call).toMatchObject({ state: "texted", transcriber: "plaud", speakers: 2 });
+    expect(readFileSync(join(memory, call.text), "utf8")).toContain("[00:00] Speaker 1: Bonjour.\n[00:01] Speaker 2: Bonjour, ça va ? Oui.");
+    // Two recordings of the account with the same name and length, or one of another length: not this file's.
+    expect(records().filter(s => s.title.startsWith("2024 09 1")).map(s => s.state)).toEqual(["archived", "archived"]);
+    spawnSync("rm", ["-f", join(home, ".plaud-fake.json")]);
   });
 
   it.skipIf(!FFMPEG)("compare-transcripts: each engine writes one text a sample, and says why when it cannot", async () => {
@@ -461,6 +490,12 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(readFileSync(join(heardLocal.out.local, "2024-07-01 talk.md"), "utf8")).toBe("[00:00] Bonjour\n[00:00] !\n");
     const cloud = await playLive("compare-transcripts", "samples.mjs", "elevenlabs", { writes: ["elevenlabs"], reads: { samples: [sample] }, env: { ELEVENLABS_API_KEY: "k", FLOW_ELEVENLABS_URL: `http://127.0.0.1:${port}` } });
     expect(cloud.note).toBe("elevenlabs: 1 of 1 samples transcribed");
+    const noPlaud = play("compare-transcripts", "samples.mjs", "plaud", { writes: ["plaud"], reads: { samples: [sample] } });
+    expect(noPlaud.note).toBe("plaud: 0 of 1 samples transcribed (Plaud is not connected (plaud login))");
+    put(join(home, ".plaud-fake.json"), { recordings: [{ file_id: "f_talk", name: "2024-07-01 talk", duration_ms: 1000, file_task_status: 1, items: [{ start_time: 0, end_time: 800, content: "Oui.", speaker: "Speaker 1" }] }] });
+    const viaPlaud = play("compare-transcripts", "samples.mjs", "plaud", { writes: ["plaud"], reads: { samples: [sample] } });
+    expect(viaPlaud.note).toBe("plaud: 1 of 1 samples transcribed");
+    expect(readFileSync(join(viaPlaud.out.plaud, "2024-07-01 talk.md"), "utf8")).toBe("[00:00] Oui.\n");
     const g = play("compare-transcripts", "samples.mjs", "given", { writes: ["given"], reads: { samples: [sample], transcripts: [given] } });
     expect(g.note).toBe("given: 1 of 1 samples transcribed");
     expect(json(join(g.out.given, "results.json")).results).toEqual([{ sample: "2024-07-01 talk", ok: true, characters: 30, voices: 0, seconds: expect.any(Number) }]);
