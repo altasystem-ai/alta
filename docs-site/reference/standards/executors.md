@@ -973,6 +973,7 @@ Keeps a password or a key a flow needs: typed in the card, written in the flows'
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `name` | text | `^[A-Z][A-Z0-9_]{1,63}$` | yes |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `label` | text | at most 60 characters | yes |
 | `key` | secret |  | no |
 

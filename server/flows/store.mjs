@@ -31,7 +31,7 @@ export const RESERVED_FLOW_IDS = ["runs", "uploads", "spaces"];
 // The flows of the spaces (RFC 0020 §7): one folder per space other than default, beside the machine's library.
 export const spacesFlowsHome = () => join(flowsHome(), "spaces");
 const SPACE_ID = /^[a-z][a-z0-9-]{1,31}$/;
-const isSpace = s => typeof s === "string" && SPACE_ID.test(s) && !s.includes("--") && !s.endsWith("-");
+export const isSpace = s => typeof s === "string" && SPACE_ID.test(s) && !s.includes("--") && !s.endsWith("-");
 /** The key of a flow in the library: its id in the machine scope and in `default`, `<space>--<id>` in another space. */
 export const flowKey = (id, space) => (isSpace(space) && space !== "default" ? `${space}--${id}` : id);
 /** The space and id a key names: `{ space, id }` for a flow of a space other than default, else `{ id }`. */

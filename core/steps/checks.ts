@@ -347,7 +347,7 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "alta-mcp" && (Object.keys(c).some(k => k !== "type" && k !== "chart" && k !== "space") || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: alta-mcp check takes nothing, or the chart id when it is not the chart's own proof (and the space of the instance)`);
   // The space of the instance a check reads (RFC 0020 §5): the engine sets it on the steps of an instance of a space
   // other than default; a space id, never `machine` (a check with no space reads the machine scope, then default).
-  if ((c.type === "chart" || c.type === "need" || c.type === "alta-mcp") && c.space !== undefined && (typeof c.space !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(c.space) || c.space.includes("--") || c.space === "machine")) p.push(`${at}: a check's space is a space id`);
+  if ((c.type === "chart" || c.type === "need" || c.type === "alta-mcp" || c.type === "flow-secret") && c.space !== undefined && (typeof c.space !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(c.space) || c.space.includes("--") || c.space === "machine")) p.push(`${at}: a check's space is a space id`);
   // The project of a project instance a check reads (RFC 0029 §3): a project id, always with the instance's space.
   if ((c.type === "chart" || c.type === "need") && c.project !== undefined && (typeof c.project !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(c.project) || c.project.includes("--") || c.space === undefined)) p.push(`${at}: a check's project is a project id of its space (with space)`);
   // A project instance (RFC 0029 §3, §4): the engine sets its space and project on the checks of its steps.

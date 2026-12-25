@@ -974,6 +974,7 @@ Keeps a password or a key a flow needs: typed in the card, written in the flows'
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `name` | text | `^[A-Z][A-Z0-9_]{1,63}$` | oui |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `label` | text | at most 60 characters | oui |
 | `key` | secret |  | non |
 
