@@ -67,6 +67,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/platform/platform.ts`](./platform-platform) | 32 | Compatibility by operating system (PLAN-V2 §2.6): |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/platform/sha256.ts`](./platform-sha256) | 1 | sha256 (FIPS 180-4), synchronous and pure: |
+| [`core/plugins/plugin.ts`](./plugins-plugin) | 25 | An Agent Plugin (docs/standards/alta-plugin-0.1.md): |
 | [`core/projects/chart.ts`](./projects-chart) | 10 | What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-0.1 §3b, §9): |
 | [`core/projects/kits.ts`](./projects-kits) | 20 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |
 | [`core/projects/project.ts`](./projects-project) | 26 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
