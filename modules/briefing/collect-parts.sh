@@ -1,0 +1,18 @@
+# collect-parts.sh: read by both collects (not a command). What a program answers goes in the inputs only when it succeeded:
+# an error of a tool is never material for a brief. It uses their `net`, `skiplog`, $OFF and $TZV; $HERE is this directory.
+# answered <tool> <lines> <command...>: the first lines of what it answers. `none` when there is
+# nothing. A failure: NOT_READ, so that the brief never says that there is nothing; the exit code goes to hooks.log.
+answered() {
+  local tool=$1 n=$2 out rc; shift 2
+  out=$(net "$@" 2>/dev/null); rc=$?
+  if [ $rc = 0 ]; then print -r -- "${out:-none}" | head -$n
+  else echo "NOT_READ (leave this part out of the brief, and never say that there is nothing in it)"; skiplog "$tool" "no answer (exit $rc)"; fi
+  return 0
+}
+# plaud_part <heading> <today|hours>: the recordings under their heading. None, no Plaud, or a Plaud that fails: nothing in
+# the brief, not even the heading; the reason goes to hooks.log.
+plaud_part() {
+  [ $OFF = 1 ] && return 0
+  command -v plaud >/dev/null || { skiplog plaud-pull "plaud CLI not installed"; return 0; }
+  local l; if l=$( [ -n "$TZV" ] && export TZ="$TZV"; python3 -I "$HERE/plaud-recent.py" "$2" 2>/dev/null); then [ -n "$l" ] && { echo "$1"; print -r -- "$l"; }
+  else skiplog plaud-pull "plaud ${l:-failed}"; fi; return 0; }

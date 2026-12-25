@@ -114,5 +114,25 @@ plaudbad "refused on stdout" "echo '[AUTH_FAILED] Run plaud login'; exit 3" "ref
 plaudbad "words in place of JSON, exit 0" "echo 'plaud: a new version is out'" "answer not understood"
 plaudbad "another shape" "echo '{\"recordings\": [{\"name\": \"plaud\"}]}'" "answer not understood"
 plaudbad "no answer" "sleep 20" "no answer in 2 s"
+
+print "== E. the calendar and the mails: an error of the program that reads them is never in the inputs"
+asked() { : > "$LOG"
+  M=$(BRIEF_SECTIONS=" agenda " zsh "$TOOL/briefing-collect.sh" --dry-run 2>/dev/null); RC=$?
+  B=$(BRIEF_SECTIONS=" tomorrow " zsh "$TOOL/bedtime-collect.sh" --dry-run 2>/dev/null); RC=$((RC+$?)); }
+prog() { print -r -- "#!/bin/sh
+$2" > "$H/.local/bin/$1"; chmod +x "$H/.local/bin/$1"; }
+rm -f "$H/.local/bin/plaud"
+prog claude "echo '10:00 Dentist'; echo 'a warning' >&2"; asked
+chk "E claude answers: its answer in both" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^10:00 Dentist$')" = 2 ]
+not "E claude answers: its warnings in none" grep -q 'a warning' "$M" "$B"; rm -rf "${M:h}" "${B:h}"
+prog claude "echo 'Not logged in · Please run /login'; exit 1"; asked
+chk "E claude signed out: NOT_READ in both" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 2 ]
+not "E claude signed out: its words in none" grep -q 'login' "$M" "$B"
+chk "E claude signed out: the reason in hooks.log, twice" [ "$(grep -c 'tool:claude missing no answer (exit 1)' "$LOG")" = 2 ]; rm -rf "${M:h}" "${B:h}"
+prog alta-google 'exit 0'; asked
+chk "E alta-google has nothing: none, not NOT_READ" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^none$')" -ge 4 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 0 ]; rm -rf "${M:h}" "${B:h}"
+prog alta-google '[ "$1" = status ] && exit 0; echo "error: token expired"; echo Traceback >&2; exit 2'; asked
+chk "E alta-google fails: NOT_READ for the calendar and the mails" [ $RC -eq 0 -a "$(cat "$M" "$B" | grep -c '^NOT_READ')" = 4 ]
+not "E alta-google fails: its words in none" grep -qE 'token expired|Traceback' "$M" "$B"; rm -rf "${M:h}" "${B:h}"
 print "briefing selftest: $P/$((P+F)) passed"
 [ $F -eq 0 ]
