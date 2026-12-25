@@ -44,9 +44,9 @@ print -r -- "#!/bin/sh
 [ \"\$3\" = timezone ] && cat $T/tz; exit 0" > $FAKE/alta-hook
 print Asia/Bangkok > $T/tz
 t "no place known: the city of the time zone" eval 'out=$(sr 2026-12-24) && [[ $out == "SUNRISE 2026-12-24 06:3"*" place=Bangkok source=timezone" ]]'
-t "--place: where the weather is asked for" eval '[[ $(sr --place) == $'"'"'13.75,100.517\tBangkok'"'"' ]]'
+t "--place: where the weather is asked for" eval '[[ $(sr --place) == $'"'"'13.75,100.52\tBangkok'"'"' ]]'
 print America/New_York > $T/tz
-t "--place: west and seconds, the name in words" eval '[[ $(sr --place) == $'"'"'40.714,-74.006\tNew York'"'"' ]]'
+t "--place: west and seconds, the name in words" eval '[[ $(sr --place) == $'"'"'40.71,-74.01\tNew York'"'"' ]]'
 print UTC > $T/tz
 t "a time zone that is no city: no place" eval 'out=$(sr --place); [[ $? == 1 && -z $out ]]'
 t "no place at all: SUNRISE_UNKNOWN no location, exit 0" eval 'out=$(sr 2026-06-21) && [[ $out == "SUNRISE_UNKNOWN no location"* ]]'

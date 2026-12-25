@@ -56,6 +56,7 @@ sys.dont_write_bytecode = True
 
 import yaml  # noqa: E402
 
+from alta_library.extract import epub_protected  # noqa: E402
 from library_fetch.channels import ALL  # noqa: E402
 from library_fetch.channels.base import DRM_EXTS, LIBRARY, NotBought, is_isbn  # noqa: E402
 
@@ -154,7 +155,7 @@ def sniff(path):
     if head.startswith(b"PK") and zipfile.is_zipfile(path):
         try:
             with zipfile.ZipFile(path) as z:
-                if "META-INF/encryption.xml" in z.namelist():
+                if epub_protected(z):
                     return "drm-protected"
         except zipfile.BadZipFile:
             return "unknown"

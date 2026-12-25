@@ -10,6 +10,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -196,6 +197,24 @@ class TestCli(Base):
         self.assertEqual(rc, 1)
         self.assertIn("shorter than its witness", out)
 
+    def test_a_rewrite_stays_said_after_the_next_event(self):
+        jdir = self.env["ALTA_EVENTS_DIR"]
+        for change in (lambda s: s.replace("system.ping", "system.pong", 1), lambda s: "", None):
+            shutil.rmtree(jdir, ignore_errors=True)
+            self.emit("system.ping", {})
+            jf = os.path.join(jdir, next(f for f in os.listdir(jdir) if f.startswith("journal-")))
+            if change:
+                text = change(slurp(jf))
+                with open(jf, "w") as f:
+                    f.write(text)
+            else:
+                os.remove(jf)
+            self.emit("system.ping", {})
+            self.emit("system.ping", {})
+            rc, out = self.run_cli("check")
+            self.assertEqual(rc, 1, out)
+            self.assertIn("rewritten or removed", out)
+
     def test_overlay_type_and_delivery(self):
         self.overlay(["video.edited"], extra='[types."video.edited"]\nversion = 1\ndescription = "edit done"\n'
                                               '[types."video.edited".route]\ntarget = "report"\n')
@@ -235,7 +254,6 @@ class TestCli(Base):
 # ---------------------------------------------------------------- opt-in Gateway hooks step (transform + setup)
 
 import http.server  # noqa: E402
-import shutil  # noqa: E402
 import threading  # noqa: E402
 
 NODE = shutil.which("node")
