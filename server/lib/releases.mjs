@@ -793,7 +793,7 @@ function record(id, scope, before, fields) {
   const last = Math.max(before?.revision ?? 0, ...kept);
   const now = new Date().toISOString();
   const { retiring: _r, undone: _u, ...own } = fields;
-  const retiring = retiringAfter(before, readJson(join(fields.kept ?? fields.folder ?? "", "chart.json")));
+  const retiring = retiringAfter(before, releaseChart(fields));
   const rec = { chart: id, ...scopeFields(scope), revision: last + 1, installedAt: now, conditions: {}, render: renderValues(scope), valuesDigest: valuesDigest(fields.values), ...own,
     ...(retiring.length ? { retiring } : {}), ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
   const file = join(historyDir(id, scope), `${rec.revision}.json`);

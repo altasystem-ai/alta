@@ -35,7 +35,7 @@ export function parseCron(expr: unknown): Cron | null {
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const DAYS = "sunmontuewedthufrisat".match(/.../g)!;
 /** The same expression with the names of months and days (`MON-FRI`) written as numbers; a name that is none stays. */
 export function cronNumbers(expr: string): string {
   const named = (x: string, names: string[], first: number) => x.replace(/[A-Za-z]+/g, w => { const i = names.indexOf(w.toLowerCase()); return i < 0 ? w : String(i + first); });

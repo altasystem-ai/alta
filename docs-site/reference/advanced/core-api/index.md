@@ -16,6 +16,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/agents/match.ts`](./agents-match) | 2 | The agents and the skills of a machine closest to what its owner says (docs/standards/alta-agent-draft-0.1.md §3). |
 | [`core/apps/app.ts`](./apps-app) | 14 | alta.app/0.1: |
 | [`core/automations/automation.ts`](./automations-automation) | 31 | Automations (RFC "Automations": |
+| [`core/automations/cron.ts`](./automations-cron) | 4 | The five fields of a cron expression (minute, hour, day of the month, month, day of the week) and the name of a time zone, read the same way for an automation of the runtime (automation.ts) and for a flow's `schedule` (core/flows/flow.ts). |
 | [`core/charts/asked.ts`](./charts-asked) | 4 | A need asked by a value of the chart (`needs.&lt;id&gt;.from: |
 | [`core/charts/attest.ts`](./charts-attest) | 19 | Attestations of a chart (alta.attestation/0.1, docs/standards/alta-attestation-0.1.md): |
 | [`core/charts/bindings.ts`](./charts-bindings) | 12 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
@@ -52,9 +53,9 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/events/events.ts`](./events-events) | 32 | alta.event/0.1: |
 | [`core/events/run-events.ts`](./events-run-events) | 2 | What a run says as it moves (alta-event-0.1 §3): |
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
-| [`core/flows/flow.ts`](./flows-flow) | 62 | alta.flow/0.1: |
+| [`core/flows/flow.ts`](./flows-flow) | 63 | alta.flow/0.1: |
 | [`core/flows/pick.ts`](./flows-pick) | 17 | A pick (alta-flow-0.1 §5.4): |
-| [`core/flows/run.ts`](./flows-run) | 47 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
+| [`core/flows/run.ts`](./flows-run) | 48 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 13 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/knowledge/document.ts`](./knowledge-document) | 26 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |

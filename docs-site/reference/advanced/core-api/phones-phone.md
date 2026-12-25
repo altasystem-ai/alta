@@ -248,7 +248,7 @@ interface PhoneLease {
   run: string;
   /** The step's instance (`post`, `post@first`). */
   step: string;
-  /** The run's folder: the lease holds while its run says the instance runs. */
+  /** Where the engine keeps the run's `run.json` (out of its agents' reach): the lease holds while it says the instance runs. */
   dir: string;
   /** The run's journal of the phone (`logs/<instance>.r<round>.phone.jsonl`), absolute. */
   journal: string;

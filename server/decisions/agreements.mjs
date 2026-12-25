@@ -66,7 +66,7 @@ export function agreementsView(now = new Date().toISOString(), home = HOME) {
   const { doc, problems } = readAgreements(home);
   const lines = journalLines(home);
   const agreements = doc.agreements.map(a => {
-    const here = flowOf(a.chart, a.flow);
+    const here = flowOf(a.space, a.chart, a.flow);
     const used = A.usedInWindow(a, usesOf(a.id, lines), now);
     return { ...a, used, ...(!here || here.digest !== a.digest ? { void: true } : {}), ...(Date.parse(now) > Date.parse(a.until) ? { ended: true } : {}) };
   });
@@ -79,7 +79,7 @@ export function agreementsView(now = new Date().toISOString(), home = HOME) {
  * @param {{ space?: string, chart: string, flow: string, step: string }} at
  */
 export function offerOf({ space, chart, flow, step }) {
-  const here = flowOf(chart, flow);
+  const here = flowOf(space, chart, flow);
   if (!here) return { problems: [`no flow ${flow} of the chart ${chart} on this machine, approved as it is`] };
   const problems = A.agreementProblems({ agreement: { space, chart, flow, step, answer: "yes" }, item: { kind: "step", space, chart, flow, step }, flow: here.flow });
   return { digest: here.digest, problems };

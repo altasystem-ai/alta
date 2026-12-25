@@ -1504,7 +1504,7 @@ Rules:
   that changes later asks again (the proof `flow` fails). The proof `flow` also fails while the machine's copy is not
   the one the release's chart ships (compared by sha256 with its kept copy): an upgrade that changes the flow runs
   this part again, which replaces the machine's copy and approves it. The chart's removal runs `flow.remove`, which takes
-  the flow off the machine; its runs stay. The validator
+  the flow off the machine; its folder, as it is then, goes to the archive of the instance (§15); its runs stay. The validator
   reads the folder (`chart.flows`): the flow is valid, its id is its folder's, it names this chart or none, its agent
   steps name agents of the chart, each listed flow has its `flow.add` part, and an event of this chart the flow says
   (`emits`) or starts on (`on`) is one the chart declares in `events`. So a chart ships, in one folder, the agents,
@@ -2249,7 +2249,7 @@ File: `~/.config/alta/grants.json`, mode 600, written only by the server after t
 ```
 
 A grant never expires: `expiresAt` is always `null` (any other value fails the file's check). A file that fails its
-check (`checkGrants`) is never used: every repair is asked, and the server refuses to write over it (409) until the
+check (`checkGrants`) is never used: every repair is asked, under either policy, and the server refuses to write over it (409) until the
 owner repairs or removes it.
 
 Rules of the grant:
@@ -2260,7 +2260,7 @@ Rules of the grant:
   `safe` and cannot allow another class. Every box is unticked, Alta's own charts included. A chart cannot tick it, `suggest` only
   adds the words "suggested by the author". There is no "allow all".
 - **Scoped.** Chart id, `space` (the space of the instance, [alta-spaces-0.1](alta-spaces-0.1); absent for a chart
-  of the machine scope: a grant allows one repair of one instance), repair id, kind and the `digest` of the declaration. A new chart version whose declaration of
+  of the machine scope: a grant allows one repair of one instance), `project` for a project instance, repair id, kind and the `digest` of the declaration. A new chart version whose declaration of
   that repair or of its target changed makes the grant void: the box is unticked again and the owner is told.
 - **Visible.** Every grant is listed by `alta repairs list` (and `GET /api/repairs`) with the date it was given, and
   the Guardian reports them (`guardian-act repairs`). No renderer has a panel for them yet.
@@ -2493,7 +2493,7 @@ The release's condition is the worst of its parts and proofs, in the order `Fail
 `~/.local/state/alta/charts/<id>/release.json` for a chart of the machine scope, and
 `~/.local/state/alta/spaces/<space>/charts/<id>/release.json` for an instance of a chart of space scope (section 3b,
 [alta-spaces-0.1](alta-spaces-0.1) §7): `{ chart, space, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating? }`, mode 600, never a secret.
+conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating?, retiring?, undone? }`, mode 600, never a secret.
 `space` is the instance's scope: a space id, or `machine`. `talk` maps each channel need that goes to a channel group
 of the space to that group's id (`{ "messages": "main" }`, alta-spaces-0.1 §3): written at the consent, kept by an
 upgrade; the need's connection steps then run for that group (§15).
@@ -2504,7 +2504,9 @@ earlier one without writing it again (`"agent/<id>"`, `"automation/<key>"`, `"sk
 label still carries (alta-runtime §3.2): an upgrade or a rollback carries every object the revision before wanted,
 except an agent whose files it writes again; a provider change carries them all. The sync of the machine's document
 takes that label as the release's own: an upgrade that changes nothing in an agent leaves it synced at the new
-revision. It is the current
+revision. `retiring` lists the parts of earlier revisions this one has to take away (`{ id, revision }`, the last
+revision that had the part): a step `retire-<id>` that ends well is noted in `undone`, and the next revision, whatever
+its reason, carries those that are not. It is the current
 revision; `revision` starts at 1 and grows with each upgrade, rollback or provider change; the previous record goes to
 the archive.
 
@@ -2689,8 +2691,8 @@ an app's page, a dashboard, a phone):
    then the chart's own sign-ins it requires; then the value step of each value its `args` reference, the value it can be made from
    (`from: "values.<id>"`) right before it;
 3. the need, value and sign-in steps not placed yet, in that order;
-4. in a new revision (an upgrade, a rollback), a step `retire-<part id>` for each part of the revision it replaces
-   that this chart no longer has (a generated part included, such as `mcp-<server>`) and whose executor has an
+4. in a new revision, a step `retire-<part id>` for each part of the revision it replaces, or that one still had to
+   take away, that this chart no longer has (a generated part included, such as `mcp-<server>`) and whose executor has an
    inverse (`agent.create`, `flow.add`, `mcp.add`, `alta.connect`, `automation.enable`, `automation.disable`), unless
    its undo is `none`: the inverse, with that revision's arguments (selector `consent`);
 5. the `ready-<n>` steps.
@@ -2735,7 +2737,9 @@ order above), with its own plan card and the owner's yes, run with the arguments
 kept copy; an MCP server's input is resolved from that copy's `mcp`, and a server that copy declares
 `from: { alta: … }`, the way Alta's own charts registered theirs before RFC 0020, is the runtime's `alta`). The
 inverse removes only what the chart registered (an MCP server another chart or the owner registered under the name
-stays, and the card says so). A removed part with no inverse, or whose revision's files are not kept here, stays: the
+stays, and the card says so). A part that only changed its id takes
+nothing away, nor does one whose object another installed chart declares now. A step `retire-` that did not run before the next revision
+comes again with it, and uninstalling takes away what is left (`undo-<part id>`). A removed part with no inverse, or whose revision's files are not kept here, stays: the
 machine's document lists an object of it that carries the chart's label as no longer wanted (`ObjectExtra`);
 uninstalling, then installing the new version, undoes it. A provider changed after
 `Ready` shows its own plan under the need step (§14), what it adds to what leaves the machine included, and is

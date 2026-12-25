@@ -111,8 +111,8 @@ An item an agreement is asked to answer: its kind and, for a step, where it is.
 interface AgreementItem {
   kind: DecisionKind;
   space?: string; chart?: string; flow?: string; step?: string;
-  /** The step instance's round (1 the first time; more after a no sent the work back). */
-  round?: number;
+  /** The step is asked again after a no (`askedAgain` of core/flows/run.ts). */
+  again?: boolean;
 }
 ```
 

@@ -214,7 +214,7 @@ as it is, and `agreementProblems` (at the give and at each use) adds `NEVER_UNDE
   choose or write, and a review the author left unmarked is a check the author wants a person to make;
 - a step whose run goes on, before the next human step, into a step that spends on a paid online service (its
   `spends: "service"`, or its service's), or into a service whose `data` the flow did not list when it was approved;
-- a round after a no: a step instance sent back (`round` above 1) is asked again;
+- a round after a no: a step whose own no sent work back, and a step instance sent back, are asked again;
 - an answer other than yes: an agreement never refuses, never comments, never picks;
 - a `todo` (a plan card is its own yes; a repair has its grant), a `block` (only the owner confirms), a sign-in, a
   secret, a code;

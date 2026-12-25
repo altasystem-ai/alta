@@ -19,7 +19,7 @@ node ../../server/flows/cli.mjs answer <run> approve@en no "trop formel"
 
 The dashboard is at http://127.0.0.1:8288. The server's flows API links to it (alta-flow §12): every run at
 `/runs?showAllRuns=true`, one run at `/run?runID=<Inngest's run id>` (found through Inngest's API from the event that
-started it, kept in the run's `engine.json`). A run started from the API with `engine: "inngest"` needs this worker
+started it, kept in the run's `engine.json`, alta-flow §7). A run started from the API with `engine: "inngest"` needs this worker
 to serve the flow's folder as it is on the machine (`alta-flow add`, then `node worker.mjs <flows home>/flows/<id>`). `ALTA_FLOW_AGENTS` says how agent steps reach their agent: `runtime` (the
 bound runtime of Alta OS: OpenClaw, Hermes) or `claude` (Claude Code on this machine, `claude -p`).
 
@@ -121,10 +121,10 @@ was done stays done, a paid step is not redone, and an answer given while Innges
 start, then every minute (`ALTA_FLOW_WORKER_HEAL=<seconds>`, `0` never).
 
 What grows on disk, and what to keep. Each run keeps its folder in `~/.local/state/alta/flows/runs/<run>` (its inputs
-are copied there: a full copy of a video on ext4); remove the folders of runs done or cancelled once their deliveries
+are copied there: a full copy of a video on ext4) and its state in `~/.local/state/alta/flows/ledger/<run>`; remove both folders of runs done or cancelled once their deliveries
 are copied out. Inngest keeps its history in `~/.inngest/main.db`, and the queue's append-only file grows until Redis
 rewrites it (`valkey-cli BGREWRITEAOF`, or `auto-aof-rewrite-percentage` in its configuration). To back up: the whole
-`~/.local/state/alta/flows/` (settings, secrets, approvals, flows, runs), `~/.inngest/main.db` and the queue's folder,
+`~/.local/state/alta/flows/` (settings, secrets, approvals, flows, runs, their ledger), `~/.inngest/main.db` and the queue's folder,
 both taken while they are stopped, and the charts in their own git repository.
 
 ## Files

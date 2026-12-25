@@ -143,6 +143,8 @@ interface Grant {
   chart: string;
   /** The space of the instance the grant allows a repair of (RFC 0020 §11); absent for a chart of the machine scope. */
   space?: string;
+  /** The project of a project instance (RFC 0029 §3), always with its space. */
+  project?: string;
   repair: string;
   kind: RepairKind;
   /** sha256 of grantSubject(chart, repair): a new version that changes the repair or its target voids it. */
@@ -189,10 +191,10 @@ function grantSubject(chart: ChartLike, repairId: string): string | null
 
 ### `grantsOfScope` <Badge type="info" text="const" />
 
-The grants of the instances of one scope (a space id, or `machine` for the grants with no `space`).
+The grants of the instances of one scope (a space id, or `machine` for the grants with no `space`), or of one `project` of that space.
 
 ```ts
-const grantsOfScope = (g: G, scope: string): G => …
+const grantsOfScope = (g: G, scope: string, project?: string): G => …
 ```
 
 ### `grantFor` <Badge type="info" text="function" />
