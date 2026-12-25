@@ -22,11 +22,12 @@ import { readChartFolder } from "../packages/sdk/src/node";
 import { chatgptMessages, claudeMessages, eachOfArray } from "../modules/memory-wiki/flows/import-sources/scripts/exports.mjs";
 // @ts-expect-error a script of the chart, plain JavaScript
 import { dayOf, entityId, extractionProblems, inert, memoryHome, norm, plaudMatch, planPages, keepSyntheses, scribeText, slug, synthesisProblems } from "../modules/memory-wiki/flows/import-sources/scripts/lib.mjs";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/memory-wiki");
 const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims", "check-claims", "reread-topics"];
-const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8")) as Chart & Record<string, any>;
+const chart = () => chartAt(join(MODULE, "chart.json")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const script = (flow: string, name: string) => readFileSync(join(MODULE, "flows", flow, "scripts", name), "utf8");
 const which = (bin: string) => { const r = spawnSync("which", [bin], { encoding: "utf8" }); return r.status === 0 ? r.stdout.trim() : undefined; };

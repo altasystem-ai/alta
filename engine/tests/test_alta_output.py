@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""engine/scripts/run/alta-output and lib/alta_output.py (alta-chart-0.1 section 9b, RFC 0057), in a temporary HOME with a
+"""engine/scripts/run/alta-output and lib/alta_output.py (the extension ai.altasystem.output, RFC 0057), in a temporary HOME with a
 fake browser: what may be chosen, what is saved, what is made, and what a broken program or a new version of the chart
 costs."""
 import datetime
@@ -155,7 +155,8 @@ class Command(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.home = os.path.realpath(self.tmp.name)
         self.chart = os.path.join(self.home, "chart")
-        self.put("chart/chart.json", json.dumps({"id": "brief", "title": T("Briefs"), "output": OUTPUT}))
+        self.put("chart/chart.json", json.dumps({"schema": "alta.chart/0.2", "name": "brief", "version": "1.0.0", "displayName": T("Briefs"), "description": "Briefs",
+                                                  "extensions": {"ai.altasystem.output": {"output": OUTPUT}}}))
         self.put("chart/look.css", "h1 { color: red }")
         self.put("browser", BROWSER); os.chmod(os.path.join(self.home, "browser"), 0o755)
         self.put(".local/state/alta/charts/brief/release.json", json.dumps({"chart": "brief", "folder": self.chart, "render": {"language": "French", "timezone": "Europe/Paris"}}))
@@ -216,7 +217,7 @@ class Command(unittest.TestCase):
     def test_the_next_command_names_the_folder_it_was_given(self):
         # A chart not installed, from its folder: the command said next works as it is.
         os.remove(os.path.join(self.home, ".local/state/alta/charts/brief/release.json"))
-        folder = os.path.dirname(self.put("my chart/chart.json", json.dumps({"id": "brief", "title": T("Briefs"), "output": OUTPUT})))
+        folder = os.path.dirname(self.put("my chart/chart.json", json.dumps({"schema": "alta.chart/0.2", "name": "brief", "displayName": T("Briefs"), "extensions": {"ai.altasystem.output": {"output": OUTPUT}}})))
         self.put("my chart/look.css", "h1 { color: red }")
         code, out = self.run_("show", "brief", "--from", folder)
         self.assertEqual(code, 0, out)

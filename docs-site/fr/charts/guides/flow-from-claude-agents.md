@@ -64,36 +64,37 @@ Mettre le corps du fichier de chaque sous-agent dans `agents/<id>/SOUL.md` : qui
 - End the answer with the line of JSON the message asks for, and nothing after it.
 ```
 
-Le déclarer dans `chart.json`, avec les outils qu'il peut utiliser, et le créer avec une partie :
+Le déclarer dans `chart.json`, avec les fichiers de ses instructions et les outils qu'il peut utiliser. Le moteur déduit l'étape qui le crée, `agent-translator-a` :
 
 ```json [chart.json]
-"needs": { "mind": { "features": ["tools"] } },
-"agents": [
-  { "id": "translator-a", "name": { "en": "Translator A", "fr": "Traducteur A" },
-    "summary": { "en": "Translates the script, close to the source.", "fr": "Traduit le script, au plus près de la source." },
-    "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind",
-    "permissions": { "tools": { "allow": ["fs.read", "fs.write"], "deny": ["shell.run", "web.browse"] } } }
-],
-"parts": [
-  { "id": "translator-a", "do": "agent.create", "args": { "agent": "translator-a" }, "requires": ["need:mind"],
-    "undo": "archive", "proof": [{ "type": "agent", "id": "translator-a" }] }
-]
+"needs": { "model": { "features": ["tools"] } },
+"agents": {
+  "translator-a": {
+    "displayName": { "en": "Translator A", "fr": "Traducteur A" },
+    "description": { "en": "Translates the script, close to the source.", "fr": "Traduit le script, au plus près de la source." },
+    "instructions": ["agents/translator-a/SOUL.md", "agents/translator-a/AGENTS.md"],
+    "tools": ["fs.write"]
+  }
+}
 ```
 
 L'id d'un agent est son nom sur toute la machine, à côté des agents des autres charts : choisir des ids propres au chart (`translator-a`, pas `reviewer`).
 
-`need:mind` est l'IA que le propriétaire a choisie dans l'installation (Claude, ChatGPT ou un modèle local), ou depuis dans **Système > Comptes** (Gemini et Antigravity aussi). Les agents d'un chart tournent sur le runtime de la machine ; les outils d'un sous-agent (`Read`, `Write`, `Bash`) deviennent ceux d'Alta (`fs.read`, `fs.write`, `shell.run`) : la liste est dans la [référence des charts](/fr/charts/reference). Un agent sur `need:mind` réfléchit avec cette IA : un flow écrit pour Claude donne le même travail quand le propriétaire a choisi Claude dans l'installation, et un petit modèle local peut ne pas suivre un long brief.
+`needs.model` est l'IA que le propriétaire a choisie dans l'installation (Claude, ChatGPT ou un modèle local), ou depuis dans **Système > Comptes** (Gemini et Antigravity aussi). Les agents d'un chart tournent sur le runtime de la machine ; les outils d'un sous-agent (`Read`, `Write`, `Bash`) deviennent ceux d'Alta (`fs.read`, que tout agent a sauf refus, `fs.write`, `shell.run`) : la liste est dans la [référence des charts](/fr/charts/reference). Un agent réfléchit avec cette IA : un flow écrit pour Claude donne le même travail quand le propriétaire a choisi Claude dans l'installation, et un petit modèle local peut ne pas suivre un long brief.
 
-Pour mettre les agents sur des modèles différents, donner à chacun un besoin à lui, avec un `tier` (`light`, `mid`, `strong` ou `strongest`), et le nommer sur l'agent :
+Pour mettre les agents sur des modèles différents, donner à chacun un besoin à lui, avec une `strength` (`light`, `mid`, `strong` ou `strongest`), et le nommer sur l'agent :
 
 ```json [chart.json]
-"needs": { "mind-fast": { "tier": "light" }, "mind-deep": { "tier": "strong" } },
-"agents": [ { "id": "translator-a", "model": "need:mind-deep", … }, { "id": "translator-c", "model": "need:mind-fast", … } ]
+"needs": { "model-fast": { "strength": "light" }, "model-deep": { "strength": "strong" } },
+"agents": {
+  "translator-a": { "model": "model-deep", … },
+  "translator-c": { "model": "model-fast", … }
+}
 ```
 
 Chaque agent reçoit alors le modèle de cette force chez l'IA que le propriétaire a choisie : le chart tourne avec Claude, ChatGPT ou Gemini, sans changer. Voir [Besoins](/fr/charts/concepts/needs).
 
-Un service qui n'est pas un esprit de la machine (DeepL, Mistral) s'appelle depuis une étape faite par un script, sa clé étant le secret d'un service (étape 4) : trois traductions par trois fournisseurs sont trois étapes de script, puis une étape d'agent qui choisit.
+Un service qui n'est pas un modèle de la machine (DeepL, Mistral) s'appelle depuis une étape faite par un script, sa clé étant le secret d'un service (étape 4) : trois traductions par trois fournisseurs sont trois étapes de script, puis une étape d'agent qui choisit.
 
 ## 3. Faire du script des étapes
 
@@ -204,23 +205,21 @@ Le service est déclaré deux fois : dans `services` de `flow.json` (ce que l'é
 
 ## 5. Livrer le flow dans le chart
 
-```json [chart.json]
+```json [chart.json : extensions → ai.altasystem.engine]
 "requires": { "charts": [ { "id": "alta-os", "version": ">=0.5.0" }, { "id": "flows-inngest", "version": ">=0.4.0" } ] },
 "flows": ["flows/course-localization"],
 "parts": [
-  … the agent.create parts …,
-  { "id": "flow", "do": "flow.add", "args": { "flow": "course-localization" },
-    "requires": ["translator-a", "translator-b", "translator-c", "editor"],
+  { "id": "flow", "do": "flow.add", "args": { "flow": "course-localization" }, "last": true,
+    "requires": ["agent-translator-a", "agent-translator-b", "agent-translator-c", "agent-editor"],
     "undo": "auto", "proof": [{ "type": "flow", "id": "course-localization" }] }
 ]
 ```
 
-La partie `flow.add` vient après les parties qui créent les agents que le flow utilise.
+Tout cela va dans l'extension du moteur, avec `"requires": ["ai.altasystem.engine"]` à la racine de `chart.json`. `"last": true` place la partie après les étapes qui créent les agents.
 
 Chaque secret du flow demande aussi une connexion, `flow.secret`, pour que le propriétaire donne la clé à l'installation du chart. Sans elle, `alta lint` répond <ErrorRef id="chart.flow-secret" />. Le service dans `external.services` la nomme avec `"signin": "heygen"`.
 
-```json [chart.json]
-"capabilities": ["install", "setup"],
+```json [chart.json : extensions → ai.altasystem.engine]
 "signins": {
   "heygen": { "use": "flow.secret", "args": { "name": "HEYGEN_API_KEY", "label": "HeyGen" },
     "proof": { "type": "flow-secret", "name": "HEYGEN_API_KEY" },

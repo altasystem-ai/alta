@@ -1,11 +1,12 @@
 // The Postgres an installed chart keeps its data in stays its provider when the machine is read while that Postgres is
 // stopped or says nothing (RFC 0015): an update is planned and its steps run with it, never with a new, empty one.
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { installPlan } from "../core/charts/plan";
+import { chartAt } from "./helpers/charts";
 import { bind, hostHolding } from "../core/charts/needs";
 
 const home = mkdtempSync(join(tmpdir(), "alta-database-kept-"));
@@ -13,7 +14,7 @@ Object.assign(process.env, sandboxEnv(home));
 const R = await import("../server/lib/releases.mjs" as any);
 const { describeHost } = await import("../server/lib/mode.mjs" as any);
 
-const engine = join(import.meta.dirname, "..", "engine"), chart = JSON.parse(readFileSync(join(engine, "chart.json"), "utf8"));
+const engine = join(import.meta.dirname, "..", "engine"), chart = chartAt(join(engine, "chart.json"));
 const holds = (found: string[]) => writeFileSync(join(home, ".fake-host-found.json"), JSON.stringify({ found }));
 const release = (bindings: object) => {
   const d = join(home, ".local/state/alta/charts/alta-os");

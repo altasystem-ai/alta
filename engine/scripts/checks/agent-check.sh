@@ -40,7 +40,7 @@ for repo in "$AGENTS_ROOT"/*/chart.json(N:h); do
   privacy=$(/usr/bin/env python3 -I "$REPO_PY" privacy "$repo" 2>/dev/null || print personal)
   if [[ -z "$meta" ]]; then
     [[ -n "$want" && "$want" != "$name" ]] && continue
-    n=$((n+1)); bad "$name: chart.json is not an Agent Chart of kind agent with one agent"; continue
+    n=$((n+1)); bad "$name: chart.json is not an Agent Chart with one agent"; continue
   fi
   L=("${(@f)meta}"); id="${L[1]}"; owner="${L[2]}"; domain="${L[3]}"; ws="${L[4]}"; nf="${L[5]}"; files=("${(@)L[6,$((5 + nf))]}")
   cws=$(/usr/bin/env python3 -I -c 'import sys,json,os

@@ -13,7 +13,7 @@ describe("export-agent-charts", () => {
     for (const [src] of FILES) expect(APACHE_FOLDERS.some((f: string) => src.startsWith(f)), src).toBe(true);
     const paths = exportFiles().map(([p]: [string]) => p);
     expect(paths).toEqual([...paths].sort());
-    expect(paths).toContain("spec/alta-chart-0.1.md");
+    expect(paths).toContain("spec/alta-chart-0.2.md");
     expect(paths).toContain("schemas/alta.chart.schema.json");
     expect(paths).toContain("conformance/expect.json");
     expect(paths).toContain("conformance/hello/chart.json");
@@ -39,7 +39,7 @@ describe("export-agent-charts", () => {
 
   it("rewrites links: exported pages stay relative, others point to the source repository", () => {
     const text = "[a](alta-runtime-0.1.md#_2) [b](platform.md) [c](https://x.test/) [d](#top)";
-    expect(rewriteLinks(text, "docs/standards/alta-chart-0.1.md", "spec/alta-chart-0.1.md"))
+    expect(rewriteLinks(text, "docs/standards/alta-chart-0.2.md", "spec/alta-chart-0.2.md"))
       .toBe(`[a](alta-runtime-0.1.md#_2) [b](${SOURCE_REPO}/blob/main/docs/standards/platform.md) [c](https://x.test/) [d](#top)`);
   });
 

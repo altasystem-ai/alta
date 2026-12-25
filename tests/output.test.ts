@@ -6,10 +6,11 @@ import { describe, expect, it } from "vitest";
 import { chartProblems } from "../core/charts/chart";
 import { BLOCK_TYPES, DENSITIES, PAGE_SIZES, RENDERINGS } from "../core/charts/output";
 import { readChartFolder } from "../packages/sdk/src/node";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const EXAMPLE = join(ROOT, "examples/chart-module/reading-digest");
-const edit = (f: (o: any, d: any) => void): any => { const d = JSON.parse(readFileSync(join(EXAMPLE, "chart.json"), "utf8")); f(d.output, d); return d; };
+const edit = (f: (o: any, d: any) => void): any => { const d = chartAt(join(EXAMPLE, "chart.json")); f(d.output, d); return d; };
 const fields = (c: any, files?: any) => chartProblems(c, files ? { files } : {}).filter(p => p.rule === "chart.output").map(p => p.field);
 
 describe("output", () => {

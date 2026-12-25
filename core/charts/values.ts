@@ -1,4 +1,4 @@
-// Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): what the owner chooses at install, how a value is
+// Values of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §4): what the owner chooses at install, how a value is
 // used elsewhere ("$<id>" as the whole string of a field) and the one-value conditions (`when`). Pure.
 //
 // A value is never a secret. There is no interpolation inside a string, no expression, no default operator, no loop.

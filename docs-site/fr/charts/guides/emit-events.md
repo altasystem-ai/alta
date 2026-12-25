@@ -22,9 +22,9 @@ Un **événement** dit que quelque chose est arrivé : une commande a été pay�
 
 <Step title="Déclarer les événements" id="declare">
 
-Dans `chart.json`, lister chaque événement avec un nom, un titre en anglais et en français, et les faits qu'il porte : `needs` pour les faits que chaque événement a, `may` pour ceux qu'il peut avoir.
+Dans `chart.json`, les événements vont dans l'extension du moteur : `"requires": ["ai.altasystem.engine"]` à la racine, et `events` dans `extensions["ai.altasystem.engine"]`. Lister chaque événement avec un nom, un titre en anglais et en français, et les faits qu'il porte : `needs` pour les faits que chaque événement a, `may` pour ceux qu'il peut avoir.
 
-```json [chart.json : events]
+```json [chart.json : extensions → ai.altasystem.engine → events]
 "events": [
   { "name": "draft.ready",
     "title": { "en": "A draft is ready to review", "fr": "Un brouillon est prêt à relire" },
@@ -77,13 +77,13 @@ flows-inngest event emit chart.studio.draft.ready draft=fire-safety file=/Users/
 
 Une valeur qui se lit comme un nombre, `true` ou `false` en est un ; tout le reste est un texte de 500 caractères au plus. `--id <id>` fait qu'un même fait dit deux fois compte une fois.
 
-**Depuis un agent**, avec un outil, pas un shell. Ajouter l'outil `mcp.alta.event_emit` à la liste `allow` de l'agent dans `chart.json`, à côté des outils qu'il a déjà, et dire à l'agent quand s'en servir dans ses propres instructions (un fichier de `agents/<id>/`) :
+**Depuis un agent**, avec un outil, pas un shell. Seul Alta OS a l'outil `mcp.alta.event_emit` : il se donne donc dans la même extension, par l'id de l'agent. Dire à l'agent quand s'en servir dans ses instructions :
 
-```json [chart.json : un agent]
-"permissions": { "tools": { "allow": ["fs.read", "fs.write", "mcp.alta.event_emit"], "deny": ["shell.run"] } }
+```json [chart.json : extensions → ai.altasystem.engine → agents]
+"agents": { "editor": { "tools": ["mcp.alta.event_emit"] } }
 ```
 
-L'outil prend le nom complet de l'événement et ses faits. Il est servi par le serveur MCP d'Alta pour l'instance du chart : aucun chart ne déclare ce serveur. Un chart dont les agents ont droit à l'un de ses outils reçoit une partie faite pour lui, `alta`, qui relie les agents à l'installation, avec sa carte de plan et sa preuve. `alta template studio` liste cette partie.
+L'outil prend le nom complet de l'événement et ses faits. Il est servi par le serveur MCP d'Alta pour l'instance du chart : aucun chart ne déclare ce serveur. Un chart dont les agents ont l'un de ses outils reçoit une étape pour lui, `alta`, qui relie les agents à l'installation. `alta template studio` la liste.
 
 **Depuis un flow**, sans code : lister l'événement dans le `emits` d'une étape, et l'étape le dit quand elle est terminée.
 

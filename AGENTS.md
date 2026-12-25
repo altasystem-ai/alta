@@ -18,7 +18,7 @@ that covers it (`docs/standards/README.md` lists one page per contract, with its
   errors-page anchor), in the JSON schemas, and in the docs reference (`npm run docs:ref`). A change to a format
   goes through an [RFC](rfcs/README.md).
 - **The protocol knows no app.** A chart, a step, a check or an executor never names an app; what an app shows of a
-  chart is an extension the app specifies and validates (`alta-chart-0.1` §3a). An app registers what is its own
+  chart is an extension the app specifies and validates (`alta-chart-extensions-0.2` §3a). An app registers what is its own
   (its formats, its validators, its routes, its commands) in code, at a composition point.
 - **What the engine does, an author can do.** Every proof and every action the engine or an app ships built in must
   be declarable by an author in a chart or a content file, and must pass `alta lint`. When you add one, add an author

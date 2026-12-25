@@ -1,4 +1,4 @@
-// Repair automations.follow (docs/standards/alta-chart-0.1.md §13, RFC 0078): after an update of Alta, its own
+// Repair automations.follow (docs/standards/alta-chart-extensions-0.2.md §13, RFC 0078): after an update of Alta, its own
 // automations take the text of the new version, through the engine's command (`alta-bootstrap automations repair --json`):
 //
 //   - only an automation that still has what Alta last wrote in it: one changed by hand is kept;

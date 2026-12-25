@@ -34,7 +34,7 @@ alta lint support-desk
 (drawn from the CLI)
 ```
 
-`alta lint` lit le chart et ses deux flows. L'avertissement est attendu : la `source` de l'exemple contient des zéros tant que le chart n'est pas publié depuis git ([Publier un chart](/fr/marketplace/publish)).
+`alta lint` lit le chart et ses deux flows. Il dit aussi sur quels runtimes le chart tourne, et ce que chacun laisse de côté.
 
 ```text [support-desk/]
 chart.json                                  ce qu'il est, demande, fait
@@ -50,35 +50,30 @@ flows/weekly-digest/flow.json               le flow du vendredi
 flows/weekly-digest/briefs/sum-up.md
 ```
 
-Pour partir d'une équipe à soi, `alta chart new <nom> --kind team` écrit un squelette avec deux agents d'exemple. Les étapes ci-dessous sont les sections à remplir.
+Pour partir d'une équipe à soi, `alta chart new <nom> --kind team` écrit un squelette avec deux agents d'exemple. Les étapes ci-dessous sont les champs à remplir.
 
 ## Ce qu'un chart fait avec MCP
 
-Un chart **contient** ses serveurs MCP dans des plugins, et les **donne** à ses agents. Un serveur s'installe comme n'importe quelle autre partie.
+Un chart **contient** ses serveurs MCP dans des plugins, et les **donne** à ses agents. Un serveur s'installe avec le reste du chart.
 
-- Un serveur vient dans un [Agent Plugin](/fr/marketplace/install-a-plugin), un dossier sous `plugins/`. Son `mcp.json` dit d'où vient le serveur (un paquet npm ou PyPI à une version exacte, ou une adresse en ligne) et quelles variables le propriétaire doit donner. Le chart liste le plugin dans `plugins`, et chaque agent qui le reçoit le nomme. Voir [Installer des serveurs MCP](/fr/charts/guides/mcp-servers).
-- Chaque serveur devient une partie `mcp-<serveur>` : une carte de plan, une preuve que le runtime le connaît, une réparation, une annulation. Un secret va de la page au coffre à secrets du runtime, jamais dans une ligne de commande ni dans un fichier du chart.
-- Un outil MCP s'écrit `mcp.<serveur>.<outil>` dans les `permissions.tools.allow` d'un agent, comme n'importe quel outil Alta : `mcp.linear.list_issues`. Le runtime le traduit dans son propre nom (OpenClaw : `linear__list_issues`). Un agent qui nomme des outils d'un serveur reçoit ceux-là et aucun autre ; un agent qui n'en nomme aucun les reçoit tous. `alta lint` vérifie qu'un plugin apporte le serveur.
-- L'adresse d'un serveur en ligne est déclarée d'office. Ce qu'il fait sortir de la machine se dit dans `external.services` : l'étape d'accord le montre, et `alta lint` le vérifie contre `locality`.
-- `mcp.alta.event_emit` est un outil du serveur MCP d'Alta lui-même, qu'aucun chart ne déclare. Un chart dont les agents permettent l'un de ses outils reçoit une partie générée, `alta`, placée avant toutes les autres : elle relie ce serveur aux agents du chart. L'outil laisse un agent dire un événement sans `shell.run`.
+- Un serveur vient dans un [Agent Plugin](/fr/marketplace/install-a-plugin), un dossier sous `plugins/`. Son `mcp.json` dit d'où vient le serveur (un paquet npm ou PyPI à une version exacte, ou une adresse en ligne) et quelles variables le propriétaire doit donner. Un plugin est trouvé parce qu'il est là, et chaque agent du chart le reçoit. Voir [Installer des serveurs MCP](/fr/charts/guides/mcp-servers).
+- Chaque serveur devient une étape `mcp-<serveur>`, déduite par le moteur : une preuve que le runtime le connaît, une réparation, une annulation. Un secret va de la page au coffre à secrets du runtime, jamais dans une ligne de commande ni dans un fichier du chart.
+- Un outil MCP s'écrit `mcp.<serveur>.<outil>` dans les `tools` d'un agent, comme n'importe quel autre outil : `mcp.linear.list_issues`. Le runtime le traduit dans son propre nom (OpenClaw : `linear__list_issues`). Un agent qui nomme des outils d'un serveur reçoit ceux-là et aucun autre ; un agent qui n'en nomme aucun les reçoit tous. `alta lint` vérifie qu'un plugin apporte le serveur.
+- L'adresse d'un serveur en ligne est déclarée d'office. Ce qu'il fait sortir de la machine se dit dans `external.services`, dans l'extension du moteur : l'étape d'accord le montre.
+- `mcp.alta.event_emit` est un outil du serveur MCP d'Alta lui-même, qu'aucun chart ne déclare. Il se donne dans l'extension du moteur, puisque seul Alta OS l'a. Un chart dont les agents ont l'un de ses outils reçoit une étape, `alta`, placée en premier : elle relie ce serveur aux agents du chart. L'outil laisse un agent dire un événement sans `shell.run`.
 
 Les limites sont en fin de page, dans [Ce qui manque aujourd'hui](#ce-qui-manque-aujourd-hui).
 
 ## 2. Ce dont il a besoin
 
-Ouvrir `support-desk/chart.json`. Cinq sections disent ce dont le chart a besoin avant de faire quoi que ce soit.
+Ouvrir `support-desk/chart.json`. Sa première moitié est le [format court](/fr/charts/concepts/anatomy) ; la seconde, sous `extensions["ai.altasystem.engine"]`, contient ce que seul Alta OS fait : des événements, des flows, des charts requis.
 
-<!-- example: examples/chart-team/support-desk/chart.json#/requires -->
-```json [chart.json : requires]
+<!-- example: examples/chart-team/support-desk/chart.json#/extensions/ai.altasystem.engine/requires -->
+```json [chart.json : extensions → ai.altasystem.engine → requires]
 (drawn from the example)
 ```
 
 `alta-os` est le système de base. `flows-inngest` est le moteur qui écoute les événements et les horaires : sans lui, un flow ne démarre qu'à la main.
-
-<!-- example: examples/chart-team/support-desk/chart.json#/plugins -->
-```json [chart.json : plugins]
-(drawn from the example)
-```
 
 <!-- example: examples/chart-team/support-desk/plugins/linear/mcp.json -->
 ```json [plugins/linear/mcp.json]
@@ -97,16 +92,14 @@ Le serveur MCP de Linear, en ligne, dans un plugin à lui. Sa clé est un secret
 (drawn from the example)
 ```
 
-Un esprit pour penser, et un canal qui peut écrire en premier. Le chart ne nomme ni Claude ni Telegram : le choix du propriétaire est repris, et les connexions viennent avec. Voir [Besoins](/fr/charts/concepts/needs).
+Un canal qui peut écrire en premier. Le chart ne nomme ni Telegram ni un modèle : le choix du propriétaire est repris, et les connexions viennent avec. Voir [Besoins](/fr/charts/concepts/needs).
 
-<!-- example: examples/chart-team/support-desk/chart.json#/external -->
-```json [chart.json : external]
+<!-- example: examples/chart-team/support-desk/chart.json#/extensions/ai.altasystem.engine/external -->
+```json [chart.json : extensions → ai.altasystem.engine → external]
 (drawn from the example)
 ```
 
-Linear, ce qui sort de la machine (des messages, des identifiants), et qu'il faut un compte payant. L'id `plugin-linear` en fait le service du serveur `linear`, à la place du service général qu'Alta écrirait. Le chart ne marche pas sans : il dit donc `"locality": "cloud"`.
-
-La cinquième section tient en une ligne : `"capabilities": ["ask", "install"]`, ce que le serveur de la machine doit avoir le droit de faire. `alta lint` exige la liste exacte que demandent les parties et les réparations (<ErrorRef id="chart.capabilities" />).
+Linear, ce qui sort de la machine (des messages, des identifiants), et qu'il faut un compte payant. L'id `plugin-linear` en fait le service du serveur `linear`, à la place du service général qu'Alta écrirait.
 
 ## 3. Les agents et leurs outils, MCP compris
 
@@ -115,7 +108,9 @@ La cinquième section tient en une ligne : `"capabilities": ["ask", "install"]`,
 (drawn from the example)
 ```
 
-`plugins` donne le serveur aux deux agents, et `allow` garde les outils utiles à chacun. L'agent de tri lit Linear et dit des événements, mais n'écrit aucun fichier. Le rédacteur lit un ticket et écrit un brouillon, mais n'écrit à personne. `deny` gagne toujours sur `allow`.
+Les deux agents reçoivent le plugin, et `tools` garde ce qui est utile à chacun. L'agent de tri lit Linear et écrit sur le canal. Le rédacteur lit un ticket et écrit un brouillon, mais n'écrit à personne : `"channel": false`. `deny` gagne toujours sur `tools`.
+
+Un droit n'est pas dans cette liste : dire un événement. Il est ajouté à l'agent de tri dans l'extension du moteur, `"agents": { "triage": { "tools": ["mcp.alta.event_emit"] } }`.
 
 Ce que l'agent fait de ses outils est dans ses propres fichiers, en texte :
 
@@ -124,7 +119,7 @@ Ce que l'agent fait de ses outils est dans ses propres fichiers, en texte :
 (drawn from the example)
 ```
 
-`{{owner_display}}` dans `SOUL.md` est remplacé à l'installation : une marque d'une liste fermée de noms, sans logique.
+`{{owner}}` dans `SOUL.md` est remplacé à l'installation : une marque d'une liste fermée de noms, sans logique.
 
 ## 4. Le réveil de chaque heure
 
@@ -133,12 +128,12 @@ Ce que l'agent fait de ses outils est dans ses propres fichiers, en texte :
 (drawn from the example)
 ```
 
-Une automatisation est créée éteinte. Une partie l'allume, après le oui du propriétaire (étape 8). `spends: "model"` dit qu'un passage peut coûter un appel au modèle : la relancer est toujours demandé.
+Le moteur l'allume à l'installation et surveille qu'elle tourne. Un passage peut coûter un appel au modèle : la relancer est toujours demandé.
 
 ## 5. Les événements que le chart dit
 
-<!-- example: examples/chart-team/support-desk/chart.json#/events -->
-```json [chart.json : events]
+<!-- example: examples/chart-team/support-desk/chart.json#/extensions/ai.altasystem.engine/events -->
+```json [chart.json : extensions → ai.altasystem.engine → events]
 (drawn from the example)
 ```
 
@@ -201,32 +196,27 @@ Un déclencheur prend un horaire à la place d'un événement :
 
 Chaque vendredi à 17 h, heure de Paris, l'agent de tri résume la semaine. Les entrées d'un horaire sont écrites dans le flow : un flow qui demande un fichier ne démarre pas à une heure. Côté Inngest, c'est un déclencheur `cron`.
 
-## 8. Les parties, les preuves, une réparation
+## 8. Les étapes, les preuves, une réparation
 
-Le chart liste ses deux flows en une ligne, `"flows": ["flows/answer-ticket", "flows/weekly-digest"]`, puis dit ce qui change sur la machine :
+Le moteur déduit les étapes du plugin, des deux agents et de l'automatisation, chacune avec sa preuve et sa réparation. Il ne peut pas deviner quoi faire d'un flow : le chart liste donc ses deux flows en une ligne, `"flows": ["flows/answer-ticket", "flows/weekly-digest"]`, et écrit une partie pour chacun :
 
-<!-- example: examples/chart-team/support-desk/chart.json#/parts -->
-```json [chart.json : parts]
+<!-- example: examples/chart-team/support-desk/chart.json#/extensions/ai.altasystem.engine/parts -->
+```json [chart.json : extensions → ai.altasystem.engine → parts]
 (drawn from the example)
 ```
 
 - Chaque partie nomme une action d'une [liste fermée](/fr/reference/standards/executors) et dit comment l'annuler. Un chart ne peut pas en ajouter.
-- `flow.add` vient après les parties qui créent les agents dont le flow a besoin. Chaque flow listé dans `flows` a sa partie.
+- `"last": true` la place après les étapes déduites : `agent-writer` est celle qui crée le rédacteur. Chaque flow listé dans `flows` a sa partie.
+- Sa preuve `flow` tient tant que le flow est sur la machine, valide et approuvé tel qu'il est. Si un fichier change, elle échoue et l'accord est redemandé.
 
-<!-- example: examples/chart-team/support-desk/chart.json#/proofs -->
-```json [chart.json : proofs]
+Une vérification en dit plus que ce que ferait le moteur :
+
+<!-- example: examples/chart-team/support-desk/chart.json#/checks -->
+```json [chart.json : checks]
 (drawn from the example)
 ```
 
-- La preuve `flow` tient tant que le flow est sur la machine, valide et approuvé tel qu'il est. Si un fichier change, elle échoue et l'accord est redemandé.
-- `alive` vérifie toutes les heures que le tri a tourné dans les trois dernières heures, et nomme la réparation à proposer.
-
-<!-- example: examples/chart-team/support-desk/chart.json#/repairs -->
-```json [chart.json : repairs]
-(drawn from the example)
-```
-
-Relancer le tri peut coûter un appel au modèle : cette réparation est donc toujours demandée. Voir [Déclarer les réparations](/fr/charts/guides/repairs).
+Un tri qui n'a pas démarré deux heures après son heure est signalé au propriétaire, à qui il est proposé de le relancer. Voir [Déclarer les réparations](/fr/charts/guides/repairs).
 
 ## 9. Le casser pour voir ce que dit lint
 
@@ -266,7 +256,7 @@ alta template support-desk --consent
 (drawn from the CLI)
 ```
 
-Le risque est élevé parce que l'agent de tri tourne seul toutes les heures avec un modèle en ligne, et que plus que des requêtes sort de la machine. Sans machine à lire, `alta template` montre chaque besoin avec le premier fournisseur qui convient : Claude pour l'esprit, et Telegram pour le canal.
+Le risque est élevé parce que l'agent de tri tourne seul toutes les heures avec un modèle en ligne, et que plus que des requêtes sort de la machine. Sans machine à lire, `alta template` montre chaque besoin avec le premier fournisseur qui convient : Claude pour le modèle, et Telegram pour le canal.
 
 Pour voir sur quel runtime il tourne, `alta chart plan` en essaie un autre. Ses cinq premières lignes le disent :
 
@@ -292,7 +282,7 @@ alta package support-desk
 (drawn from the CLI)
 ```
 
-L'empreinte de l'arbre (`tree digest`) est ce qu'un chart publié épingle dans `source.sha256`, avec un commit complet. Elle ne dépend que des fichiers du dossier : une copie inchangée de l'exemple donne la même. La commande affiche le chemin complet de l'archive ; il est raccourci en `./` ici.
+L'empreinte de l'arbre (`tree digest`) est ce que la bibliothèque épingle pour un chart publié, avec un commit complet. Elle ne dépend que des fichiers du dossier : une copie inchangée de l'exemple donne la même. La commande affiche le chemin complet de l'archive ; il est raccourci en `./` ici.
 
 ## 12. L'installer
 
@@ -305,7 +295,7 @@ alta install ./support-desk          # copie le dossier pour le serveur, affiche
 alta install ./support-desk --yes    # lance chaque partie, dans l'ordre
 ```
 
-Écrire `./support-desk` : un simple `support-desk` est lu comme l'id d'un chart d'un catalogue, pas comme ce dossier.
+Écrire `./support-desk` : un simple `support-desk` est lu comme le nom d'un chart d'un catalogue, pas comme ce dossier.
 
 Le plan liste les charts requis, les connexions des fournisseurs liés (Claude, Telegram), puis les parties : `alta`, qui relie le serveur MCP d'Alta, le serveur MCP `linear`, les agents, l'automatisation et les deux flows. La carte de chaque partie `flow.add` liste chaque fichier du flow avec son empreinte, et dit ce qui le démarre (l'événement, l'horaire). Accepter, c'est approuver ces fichiers : le script et les déclencheurs tournent ensuite sans seconde question.
 
@@ -347,7 +337,7 @@ Pour retirer le chart : `alta uninstall support-desk` annule chaque partie dans 
 
 | Ce qui s'affiche | Pourquoi | Quoi faire |
 |---|---|---|
-| `[chart.tool]` | un outil est écrit avec le nom propre au runtime | écrire `mcp.<serveur>.<outil>` (<ErrorRef id="chart.tool" />) |
+| `[chart.core]`, `… is not a tool` | un outil est écrit avec le nom propre au runtime | écrire `mcp.<serveur>.<outil>` (<ErrorRef id="chart.core" />) |
 | `[chart.flows]` | un flow nomme un événement que le chart ne déclare pas, ou n'a pas sa partie `flow.add` | lire la ligne `detail` (<ErrorRef id="chart.flows" />) |
 | `result: degraded` dans le plan | le runtime ne donne pas à un agent tous les outils que le chart autorise | lire les outils nommés ; l'installer sur une machine dont le runtime est OpenClaw pour les garder tous |
 | `alta install` s'arrête à un chart requis | `flows-inngest` n'est pas sur la machine | installer d'abord le module, puis relancer la commande |

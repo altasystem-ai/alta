@@ -1,96 +1,99 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "notes-store",
+  "schema": "alta.chart/0.2",
+  "name": "notes-store",
   "version": "0.1.0",
-  "kind": "module",
-  "title": {
+  "displayName": {
     "en": "Notes store",
     "fr": "Réserve de notes"
   },
-  "summary": {
+  "description": {
     "en": "A database of its own, with vector search, in the Postgres the owner chose: the smallest chart that keeps data in a database.",
     "fr": "Une base de données à elle, avec la recherche vectorielle, dans le Postgres choisi par le propriétaire : la plus petite chart qui garde des données dans une base."
   },
-  "author": "you",
+  "author": {
+    "name": "you"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "alta",
-  "locality": "local",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ]
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "setup"
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "needs": {
-    "database": {
-      "features": [
-        "vector"
-      ]
-    }
-  },
-  "parts": [
-    {
-      "id": "store",
-      "title": {
-        "en": "The notes database",
-        "fr": "La base des notes"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ]
       },
-      "do": "database.create",
-      "args": {
-        "name": "notes",
-        "database": "need:database",
-        "feature": "vector"
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          }
+        ]
       },
-      "requires": [
-        "need:database"
-      ],
-      "undo": "none",
-      "proof": [
-        {
-          "type": "database",
-          "provider": "need:database",
-          "name": "notes",
-          "feature": "vector"
+      "needs": {
+        "database": {
+          "features": [
+            "vector"
+          ]
         }
-      ]
+      },
+      "parts": [
+        {
+          "id": "store",
+          "title": {
+            "en": "The notes database",
+            "fr": "La base des notes"
+          },
+          "do": "database.create",
+          "args": {
+            "name": "notes",
+            "database": "need:database",
+            "feature": "vector"
+          },
+          "requires": [
+            "need:database"
+          ],
+          "undo": "none",
+          "proof": [
+            {
+              "type": "database",
+              "provider": "need:database",
+              "name": "notes",
+              "feature": "vector"
+            }
+          ]
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "database",
+            "provider": "need:database",
+            "name": "notes",
+            "feature": "vector"
+          }
+        ],
+        "alive": [
+          {
+            "id": "store-up",
+            "check": {
+              "type": "database",
+              "provider": "need:database",
+              "name": "notes"
+            },
+            "every": "5m",
+            "part": "store"
+          }
+        ]
+      }
     }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "database",
-        "provider": "need:database",
-        "name": "notes",
-        "feature": "vector"
-      }
-    ],
-    "alive": [
-      {
-        "id": "store-up",
-        "check": {
-          "type": "database",
-          "provider": "need:database",
-          "name": "notes"
-        },
-        "every": "5m",
-        "part": "store"
-      }
-    ]
   }
 }

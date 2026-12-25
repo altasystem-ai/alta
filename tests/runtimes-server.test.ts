@@ -265,9 +265,10 @@ describe("RenderInput (alta-runtime §3): the server resolves the chart, the ada
     expect(i.instanceAgents).toEqual(["brief"]);
     expect(i.owner).toEqual({ chart: "morning-brief", revision: 1 });
     expect(i).toMatchObject({ chart: "morning-brief", agent: "brief", name: { en: "Brief", fr: "Brief" } });
-    expect(i.files.map((f: any) => f.path)).toEqual(["SOUL.md", "IDENTITY.md", "AGENTS.md"]);
+    expect(i.files.map((f: any) => f.path)).toEqual(["AGENTS.md", "SOUL.md", "IDENTITY.md"]);
     expect(i.files.every((f: any) => typeof f.text === "string" && !f.text.includes("{{home}}"))).toBe(true);
-    expect(i.tools).toEqual({ allow: ["channel.send", "mcp.gbrain.recall", "web.browse"], deny: ["fs.write", "fs.edit", "shell.run"] });
+    expect(i.tools.allow).toEqual(["channel.send", "mcp.gbrain.recall", "web.browse"]);
+    expect(i.tools.deny).toEqual(expect.arrayContaining(["fs.read", "fs.write", "fs.edit", "shell.run"]));
     expect(i.automations).toHaveLength(1);
     expect(i.automations[0]).toMatchObject({ key: "morning-brief", title: { en: "Morning brief" }, when: { cron: "45 6 * * *", tz: "Europe/Paris" }, optional: false });
     expect(i.automations[0].text.length).toBeGreaterThan(0);

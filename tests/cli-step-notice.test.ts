@@ -3,14 +3,14 @@
 // space keeps the runtime's own tools, alta-runtime §2.2a), so the step here is the plan's own agent step
 // (core/charts/plan.ts) with a notice added as a fixture; the server is a stand-in that answers the routes the command
 // reads: nothing runs.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { installPlan } from "../core/charts/plan";
 import { drive } from "../tools/cli/src/release";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const chart = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/hello/chart.json"), "utf8"));
+const chart = chartAt(join(ROOT, "runtimes/conformance/hello/chart.json"));
 const steps = installPlan(chart, { runtime: "openclaw", space: "atelier-nord" }).install.steps as any[];
 const agent = steps.find(s => s.run?.do === "agent.create");
 const NOTICE = { en: "A notice of this step, read before it runs.", fr: "Un avis de cette étape, lu avant qu'elle tourne." };
@@ -46,7 +46,7 @@ describe("alta install --yes prints a step's notice", () => {
 
 describe("alta install --yes goes on without an optional sign-in", () => {
   it("the key of sales' mailbox: left out and said, nothing planned, the install ends well", async () => {
-    const sales = JSON.parse(readFileSync(join(ROOT, "modules/sales/chart.json"), "utf8"));
+    const sales = chartAt(join(ROOT, "modules/sales/chart.json"));
     const signin = (installPlan(sales, { runtime: "openclaw", space: "atelier-nord" }).install.steps as any[]).find(x => x.id === "signin-mailbox");
     expect(signin).toMatchObject({ optional: true, run: { do: "flow.secret" } });
     const { s, uid } = server(false, signin);

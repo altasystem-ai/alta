@@ -12,7 +12,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, versionOf } from "./fixtures";
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
@@ -33,7 +33,7 @@ test.describe("on the demo machine", () => {
     await expect(page.locator('[data-part="shown"]')).toBeVisible();
     const lead = card(page, "team-lead");
     await expect(lead.locator('[data-part="role"]')).toHaveText("Lead");
-    await expect(lead.locator('[data-part="not"]')).toHaveText("Already in this workspace (version 0.3.0).");
+    await expect(lead.locator('[data-part="not"]')).toHaveText(`Already in this workspace (version ${versionOf("team-lead")}).`);
     await expect(card(page, "marketing-machine").locator('[data-part="role"]')).toHaveText("Member");
     // Shown only: no Add anywhere, a link to see each.
     await expect(page.locator(".space-add-open")).toHaveCount(0);
@@ -158,11 +158,11 @@ test.describe("on a machine of its own", () => {
 
     // A todo of the lead opens its step in the instance's own install: the address names the space, and Setup plays
     // that one step of `core.atelier.team-lead.install` (without the space, no quest of the machine holds it).
-    await page.goto(`${BASE}/?t=${TOKEN}#setup/team-lead/part-agent?space=atelier`);
+    await page.goto(`${BASE}/?t=${TOKEN}#setup/team-lead/part-agent-director?space=atelier`);
     await expect.poll(() => page.evaluate(() => {
       const v = (document.querySelector("alta-journey") as any)?.view;
       return v ? { missing: v.missing, steps: v.steps.map((x: any) => x.step) } : null;
-    }), { timeout: 20_000 }).toEqual({ missing: [], steps: ["part-agent"] });
+    }), { timeout: 20_000 }).toEqual({ missing: [], steps: ["part-agent-director"] });
 
     // The member's removal, from its address in the space: its remove quest plays, each step with its plan card.
     // Nothing is marked before the first agreement: the page left there keeps the member.
@@ -240,7 +240,7 @@ test.describe("on a machine of its own", () => {
     expect(errors).toEqual([]);
   });
 
-  // A connector (alta-chart-0.1 §3c, RFC 0031) is never a card of the catalog; its add drawer still opens from its address.
+  // A connector (alta-chart-extensions-0.2 §3c, RFC 0031) is never a card of the catalog; its add drawer still opens from its address.
   test("a connector, never a card, still opens its add drawer from #charts/<chart>/add", async ({ page }) => {
     const errors = errorsOf(page);
     const charts = (await (await fetch(`${BASE}/api/charts`, { headers: H })).json() as { charts: { id: string; listed: boolean; connects?: unknown }[] }).charts;

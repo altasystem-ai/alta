@@ -47,23 +47,22 @@ alta chart new morning-brief --kind agent
 (drawn from the CLI)
 ```
 
-La première ligne nomme les quatre fichiers du nouveau dossier `morning-brief/` :
+La première ligne nomme les trois fichiers du nouveau dossier `morning-brief/` :
 
 | Fichier | Ce qu'il contient |
 | --- | --- |
-| `chart.json` | Ce que le chart installe, ce dont il a besoin et comment il prouve qu'il marche. |
+| `chart.json` | Ce qu'est le chart : son nom, son agent, ce dont il a besoin. |
 | `README.md` | Ce que le propriétaire lit en premier. |
-| `agents/morning-brief/SOUL.md` | Qui est l'agent, ce qu'il fait, ce qu'il ne fait jamais. |
-| `agents/morning-brief/AGENTS.md` | Sa routine, les outils qu'il peut utiliser, quand il demande d'abord. |
+| `AGENTS.md` | Les instructions de l'agent : ce qu'il fait, comment, et ce qu'il ne fait jamais. |
 
-`chart.json` est le seul fichier que le moteur lit comme une structure. Sa section `parts` liste les changements que fait une installation, ici un seul :
+Voici tout le `chart.json` :
 
-<!-- example: docs-site/.generated/chart-quickstart/chart.json#/parts -->
-```json [chart.json: parts]
+<!-- example: docs-site/.generated/chart-quickstart/chart.json -->
+```json [chart.json]
 (drawn from the CLI)
 ```
 
-`do` nomme un exécuteur : une action d'une liste fermée, jamais une commande. `undo` dit comment la partie s'annule, et `proof` est la vérification en lecture seule qui montre que l'agent est là. Chaque champ : [Anatomie d'un chart](/fr/charts/concepts/anatomy).
+Rien d'autre n'est nécessaire : un agent, ce sont ses instructions. Alta déduit les étapes de l'installation, la façon d'annuler chacune et celle de la prouver. Chaque champ : [Anatomie d'un chart](/fr/charts/concepts/anatomy).
 
 </Step>
 
@@ -82,13 +81,11 @@ alta lint morning-brief
 
 La ligne qui compte est la dernière : `0 errors`. `runs on` liste les runtimes qui peuvent faire tourner le chart ; les parenthèses après `hermes` nomment ce que ce runtime laisse de côté.
 
-L'avertissement est attendu : <ErrorRef id="chart.source-placeholder" /> dit que `source` contient encore des zéros. Ce champ se remplit quand le chart est [publié](/fr/marketplace/publish).
-
 </Step>
 
 <Step title="Le casser, puis le corriger" id="break-it">
 
-Dans `morning-brief/chart.json`, remplacer `"do": "agent.create"` par `"do": "shell.run"`, puis vérifier à nouveau :
+Dans `morning-brief/chart.json`, écrire `"instuctions"` à la place de `"instructions"`, une lettre en moins, puis vérifier à nouveau :
 
 ```sh [Terminal]
 alta lint morning-brief
@@ -103,14 +100,14 @@ La dernière ligne compte maintenant `2 errors`, et la commande sort avec le cod
 
 | Ligne | Ce qu'elle donne |
 | --- | --- |
-| `error:` ou `warning:` | Le champ (`parts[0].do`), ce qui ne va pas, et l'id de la règle entre crochets. |
-| `detail:` | La valeur trouvée, quand la règle a plus à dire. |
+| `error:` ou `warning:` | Le champ (`agent.instuctions`), ce qui ne va pas, et l'id de la règle entre crochets. |
+| `detail:` | Ce que la règle attendait à cet endroit. |
 | `fix:` | Ce qu'il faut changer. |
 | `docs:` | L'adresse de la règle sur la [page des erreurs](/fr/reference/errors). |
 
-La première erreur est <ErrorRef id="chart.part-executor" /> : `shell.run` n'est pas un exécuteur. La seconde, <ErrorRef id="chart.capabilities" />, en découle : `capabilities` doit lister ce dont les exécuteurs du chart ont besoin, ni plus ni moins.
+Les deux sont <ErrorRef id="chart.core" />. La première dit qu'aucun champ ne porte ce nom, et liste ceux qui existent ; la seconde, que l'agent n'a plus d'instructions.
 
-Remettre `"do": "agent.create"` et relancer `alta lint morning-brief` : la dernière ligne compte `0 errors`.
+Remettre `"instructions"` et relancer `alta lint morning-brief` : la dernière ligne compte `0 errors`.
 
 </Step>
 
@@ -132,16 +129,16 @@ La première ligne finit par `installable`. `on local` nomme la machine pour laq
 | Section | Ce qu'elle dit |
 | --- | --- |
 | `runtime` | Le runtime sur lequel l'agent tournerait, et ce que le chart lui demande. |
-| `needs` | À quoi chaque besoin est lié. Ici l'esprit : l'IA avec laquelle l'agent réfléchit. |
+| `needs` | À quoi chaque besoin est lié. Ici le modèle : l'IA avec laquelle l'agent réfléchit. |
 | `risk` | Le niveau et ses raisons, calculés depuis le chart, jamais déclarés par son auteur. |
 | `network` | Les services en ligne auxquels le chart parle, et ce qui sort de la machine. |
 | `requires` | Les charts à installer d'abord. |
 | `sign-ins` | Les comptes que le propriétaire connecte. |
-| `parts` | Chaque changement dans l'ordre, avec son exécuteur et son annulation. |
+| `parts` | Chaque étape dans l'ordre, avec ce qu'elle fait et son annulation. |
 | `proofs` | Les vérifications en lecture seule qui montrent que ça marche. |
 | `repairs` | Ce qui est réparé sans demander, et ce qui est toujours demandé. |
 
-`parts` a deux lignes pour une seule partie dans `chart.json` : le besoin `mind` ajoute sa propre partie, `bind-need-mind`.
+Aucune de ces étapes n'est écrite dans `chart.json` : Alta les déduit. Un agent donne `agent-morning-brief`, qui le crée, et le modèle avec lequel il réfléchit donne `bind-need-mind`.
 
 </Step>
 
@@ -160,7 +157,7 @@ alta package morning-brief
 
 La première ligne donne l'archive, avec son chemin complet sur la machine. L'archive est déterministe : les mêmes fichiers donnent toujours la même archive, donc les deux mêmes empreintes.
 
-`tree digest` est l'empreinte des fichiers du chart. Elle devient `source.sha256` quand le chart est publié, et c'est elle que `alta pull` compare à l'index quand une machine télécharge le chart.
+`tree digest` est l'empreinte des fichiers du chart. Une version publiée est épinglée à elle, et c'est elle que `alta pull` compare à l'index quand une machine télécharge le chart.
 
 </Step>
 

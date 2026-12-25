@@ -12,6 +12,7 @@ import { calls, sandboxEnv } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
 import { compareObject, extraObjects, observedRevision, outsideObjects } from "../core/system/sync";
 import type { Observe } from "../core/runtimes/observe";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests", "fakes");
@@ -95,7 +96,7 @@ describe("the server's document against the fake runtimes", () => {
   const obj = (chart: string, local: string) => release(chart).objects.find((o: any) => o.id === `${TARGET}/${release(chart).space}/${chart}/${local}`);
   const round = async (check = pass) => { now += 3600_000; await guard.guardOnce({ caps: {}, now, check, run }); expect(checkSystem(doc())).toEqual([]); return doc(); };
   // Installed: each part's step ran and its proof passed (its condition `Ready`): the guard reads only those.
-  const ready = (c: string) => Object.fromEntries([...JSON.parse(readFileSync(join(ROOT, "runtimes/conformance", c, "chart.json"), "utf8")).parts.map((p: any) => p.id), "bind-need-mind"]
+  const ready = (c: string) => Object.fromEntries([...chartAt(join(ROOT, "runtimes/conformance", c, "chart.json")).parts.map((p: any) => p.id), "bind-need-mind"]
     .map(id => [`part-${id}`, { state: "Ready", since: "2026-12-07T00:00:00Z" }]));
   const install = (c: string, revision: number, runtime: string) => {
     mkdirSync(join(state, "charts", c), { recursive: true });
@@ -128,8 +129,8 @@ describe("the server's document against the fake runtimes", () => {
     // readAt: when the runtime was observed (the real clock), not the round's.
     expect(obj("clock", "agent/clock")).toMatchObject({ sync: "synced", health: "healthy", readAt: expect.stringMatching(/^\d{4}-/) });
     expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "synced", health: "healthy", wanted: "on", seen: "on" });
-    expect(obj("clock", "proof/part/clock")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy" });
+    expect(obj("clock", "proof/part/agent-clock")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "synced", health: "healthy" });
     expect(release("clock")).toMatchObject({ sync: "synced" });
     expect(release("clock").observedRevision).toBeUndefined();
     expect(d.todo).toEqual([]);
@@ -143,11 +144,11 @@ describe("the server's document against the fake runtimes", () => {
 
   it("a part's check fails: PartDrift, out of sync, and its step is a todo", async () => {
     await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "out-of-sync", health: "degraded", reason: "PartDrift" });
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "out-of-sync", health: "degraded", reason: "PartDrift" });
     expect(obj("clock", "automation/clock-daily")).toMatchObject({ health: "degraded", reason: "ProofFails" });
-    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-daily", why: "PartDrift" }));
+    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-auto-daily", why: "PartDrift" }));
     await round();
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy" });
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "synced", health: "healthy" });
   });
 
   it("an automation turned off by hand: ObjectModified, wanted on, seen off; its part is a todo that costs money", async () => {
@@ -155,7 +156,7 @@ describe("the server's document against the fake runtimes", () => {
     await round();
     expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "out-of-sync", reason: "ObjectModified", wanted: "on", seen: "off" });
     // A changed object is always asked (RFC 0004 §5b): a person puts it back.
-    expect(doc().todo).toContainEqual({ chart: "clock", space: "default", step: "part-daily", title: { en: "Turn on: Daily time check", fr: "Activer : L'heure, chaque jour" }, why: "ObjectModified", needs: "person",
+    expect(doc().todo).toContainEqual({ chart: "clock", space: "default", step: "part-auto-daily", title: { en: "Turn on: Daily time check", fr: "Activer : L'heure, chaque jour" }, why: "ObjectModified", needs: "person",
       objects: ["m-test01/default/clock/automation/clock-daily"] });
     cron(true);
   });
@@ -188,11 +189,11 @@ describe("the server's document against the fake runtimes", () => {
     const busy = async (c: any) => ({ status: c.type === "automation" ? "unverifiable" : "pass" });
     now -= 1800_000;   // half an hour later
     await round(busy);
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy", readAt: before });
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "synced", health: "healthy", readAt: before });
     await round(busy);
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "unknown", health: "unknown" });
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "unknown", health: "unknown" });
     await round();
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy" });
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "synced", health: "healthy" });
   });
 
   it("the guard job waits longer for a program than the app does", async () => {
@@ -203,11 +204,11 @@ describe("the server's document against the fake runtimes", () => {
 
   it("a part already there at the install (no condition, its step never ran): the guard reads it, Ready, and the chart is read", async () => {
     const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
-    const { "part-daily": _, ...rest } = rec.conditions;
+    const { "part-auto-daily": _, ...rest } = rec.conditions;
     writeFileSync(f, JSON.stringify({ ...rec, conditions: rest }));
     const d = await round();
-    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toEqual({ state: "Ready", since: d.at });
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-auto-daily"]).toEqual({ state: "Ready", since: d.at });
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
     expect(release("clock")).toMatchObject({ sync: "synced", health: "healthy" });
     writeFileSync(f, JSON.stringify(rec));
     await round();
@@ -215,26 +216,26 @@ describe("the server's document against the fake runtimes", () => {
 
   it("a part no run of the engine applied (an installer did) whose check fails: a drift with its todo, never 'not observed'", async () => {
     const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
-    const { "part-daily": _, ...rest } = rec.conditions;
+    const { "part-auto-daily": _, ...rest } = rec.conditions;
     writeFileSync(f, JSON.stringify({ ...rec, conditions: rest }));
     await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
-    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toBeUndefined();
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "out-of-sync", health: "degraded", reason: "PartDrift" });
-    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-daily" }));
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-auto-daily"]).toBeUndefined();
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "out-of-sync", health: "degraded", reason: "PartDrift" });
+    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-auto-daily" }));
     // Applied since (by the todo, or by hand): it passes, Ready, no todo.
     await round();
-    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toMatchObject({ state: "Ready" });
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy" });
-    expect(doc().todo.some((t: any) => t.step === "part-daily")).toBe(false);
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-auto-daily"]).toMatchObject({ state: "Ready" });
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "synced", health: "healthy" });
+    expect(doc().todo.some((t: any) => t.step === "part-auto-daily")).toBe(false);
     writeFileSync(f, JSON.stringify(rec));
     await round();
   });
 
   it("while the machine installs something, a part with no condition whose check fails is not judged: no drift, no todo, read again after", async () => {
     const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
-    const { "part-daily": _, ...rest } = rec.conditions;
+    const { "part-auto-daily": _, ...rest } = rec.conditions;
     const guardFile = join(state, "guard", "state.json"), st = JSON.parse(readFileSync(guardFile, "utf8"));
-    for (const k of Object.keys(st.parts)) if (k.endsWith("clock/daily")) delete st.parts[k];
+    for (const k of Object.keys(st.parts)) if (k.endsWith("clock/auto-daily")) delete st.parts[k];
     writeFileSync(guardFile, JSON.stringify(st));
     writeFileSync(f, JSON.stringify({ ...rec, conditions: rest }));
     const job = join(state, "jobs", "install-1.json");
@@ -242,13 +243,13 @@ describe("the server's document against the fake runtimes", () => {
     writeFileSync(job, JSON.stringify({ state: "running", startedAt: doc().at, server: `${process.pid}-t` }));
     const failing = async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" });
     await round(failing);
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved" });
-    expect(doc().todo.some((t: any) => t.step === "part-daily")).toBe(false);
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved" });
+    expect(doc().todo.some((t: any) => t.step === "part-auto-daily")).toBe(false);
     // The install is over and its check still fails: a drift, with its todo.
     writeFileSync(job, JSON.stringify({ state: "done", startedAt: doc().at }));
     await round(failing);
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "out-of-sync", reason: "PartDrift" });
-    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-daily" }));
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "out-of-sync", reason: "PartDrift" });
+    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-auto-daily" }));
     rmSync(job);
     writeFileSync(f, JSON.stringify(rec));
     await round();
@@ -256,13 +257,13 @@ describe("the server's document against the fake runtimes", () => {
 
   it("a part whose proof failed when its run ended (ProofFails) is read again: once it passes, it is Ready, no todo", async () => {
     const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
-    writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-daily": { state: "Failed", reason: "ProofFails", since: "2026-12-07T00:00:00Z" } } }));
+    writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-auto-daily": { state: "Failed", reason: "ProofFails", since: "2026-12-07T00:00:00Z" } } }));
     await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
-    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"].state).toBe("Failed");
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-auto-daily"].state).toBe("Failed");
     await round();
-    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toMatchObject({ state: "Ready" });
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy" });
-    expect(doc().todo.some((t: any) => t.step === "part-daily")).toBe(false);
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-auto-daily"]).toMatchObject({ state: "Ready" });
+    expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "synced", health: "healthy" });
+    expect(doc().todo.some((t: any) => t.step === "part-auto-daily")).toBe(false);
     writeFileSync(f, JSON.stringify(rec));
     await round();
   });
@@ -270,21 +271,21 @@ describe("the server's document against the fake runtimes", () => {
   it("a part whose apply failed, then applied again by another route: the guard reads its proof, Ready, read at each round", async () => {
     const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
     for (const [state0, reason] of [["Failed", "ApplyFailed"], ["Failed", "JobFailed"], ["Unknown", "JobLost"], ["Unknown", undefined]] as const) {
-      writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-daily": { state: state0, ...(reason ? { reason } : {}), since: "2026-12-07T00:00:00Z" } } }));
+      writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-auto-daily": { state: state0, ...(reason ? { reason } : {}), since: "2026-12-07T00:00:00Z" } } }));
       // Still failing: the condition stays Failed (its reason kept), but the part was read: its readAt is this round's.
       let d = await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
-      expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toMatchObject(state0 === "Failed" ? { state: "Failed", reason } : { state: "Failed", reason: "ProofFails" });
-      expect(obj("clock", "proof/part/daily")).toMatchObject({ health: "degraded", readAt: d.at });
+      expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-auto-daily"]).toMatchObject(state0 === "Failed" ? { state: "Failed", reason } : { state: "Failed", reason: "ProofFails" });
+      expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ health: "degraded", readAt: d.at });
       // Unverifiable: nothing changes but when it was read.
       d = await round(async (c: any) => ({ status: c.type === "automation" ? "unverifiable" : "pass" }));
-      expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"].state).toBe("Failed");
-      expect(obj("clock", "proof/part/daily").readAt).toBe(d.at);
+      expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-auto-daily"].state).toBe("Failed");
+      expect(obj("clock", "proof/part/auto-daily").readAt).toBe(d.at);
       // Applied again outside this server (the engine's own command): its proof passes, the next round makes it Ready.
       d = await round();
-      expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toEqual({ state: "Ready", since: d.at });
-      expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
+      expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-auto-daily"]).toEqual({ state: "Ready", since: d.at });
+      expect(obj("clock", "proof/part/auto-daily")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
       expect(release("clock").health).not.toBe("degraded");
-      expect(doc().todo.some((t: any) => t.step === "part-daily")).toBe(false);
+      expect(doc().todo.some((t: any) => t.step === "part-auto-daily")).toBe(false);
     }
     writeFileSync(f, JSON.stringify(rec));
     await round();
@@ -292,9 +293,9 @@ describe("the server's document against the fake runtimes", () => {
 
   it("a part being applied (Running) is not read and keeps its condition", async () => {
     const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
-    writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-daily": { state: "Running", since: "2026-12-07T00:00:00Z" } } }));
+    writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-auto-daily": { state: "Running", since: "2026-12-07T00:00:00Z" } } }));
     await round();
-    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"].state).toBe("Running");
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-auto-daily"].state).toBe("Running");
     writeFileSync(f, JSON.stringify(rec));
     await round();
   });
@@ -307,7 +308,7 @@ describe("the server's document against the fake runtimes", () => {
     expect(obj("clock", "agent/clock")).toMatchObject({ sync: "out-of-sync", health: "missing", reason: "ObjectMissing", wanted: true, seen: false });
     // The part's check fails too: degraded comes before missing in the release's roll-up.
     expect(release("clock")).toMatchObject({ sync: "out-of-sync", health: "degraded" });
-    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-clock", why: "ObjectMissing", needs: "person" }));
+    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-agent-clock", why: "ObjectMissing", needs: "person" }));
     writeFileSync(f, saved);
   });
 

@@ -2,7 +2,7 @@
 // scripts/ci/check-chart-versions.mjs: a chart of modules/ whose files change carries a new version.
 //
 // usage: node scripts/ci/check-chart-versions.mjs <base> <head>
-// A machine updates an installed chart only when the catalog has it in a newer version (alta-chart-0.1 §14): a chart
+// A machine updates an installed chart only when the catalog has it in a newer version (alta-chart-extensions-0.2 §14): a chart
 // changed without a new version never reaches the machines that have it. For each modules/<id>/ with a changed file,
 // the `version` of its chart.json must differ between base and head (a new chart, or a removed one, passes). Exit 0
 // when every changed chart has a new version, 1 otherwise, with the list and the fix.

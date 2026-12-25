@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/semver.ts"><code>core/charts/semver.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). Pure. A version is semver: MAJOR.MINOR.PATCH, an optional pre-release (-rc.1) and build (+sha). A range is one comparator or several separated by a space, all of which must hold: &gt;=, &gt;, &lt;=, &lt;, =, and the shorthands ^1.2.3 (same major) and ~1.2.3 (same minor). No `||`, no `*`, no `x`. A pre-release only matches a range that names a pre-release of the same MAJOR.MINOR.PATCH.
+Versions and ranges of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §7). Pure. A version is semver: MAJOR.MINOR.PATCH, an optional pre-release (-rc.1) and build (+sha). A range is one comparator or several separated by a space, all of which must hold: &gt;=, &gt;, &lt;=, &lt;, =, and the shorthands ^1.2.3 (same major) and ~1.2.3 (same minor). No `||`, no `*`, no `x`. A pre-release only matches a range that names a pre-release of the same MAJOR.MINOR.PATCH.
 
 **Standards that cite this file**: No standard page cites this file yet.
 

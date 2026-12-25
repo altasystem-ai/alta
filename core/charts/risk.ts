@@ -1,4 +1,4 @@
-// The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): computed from what the chart names,
+// The risk level of a chart (docs/standards/alta-chart-extensions-0.2.md §8, "Risk level"): computed from what the chart names,
 // never declared by its author. Deterministic, because `capabilities` must already equal the capabilities of the
 // executors the chart names (chart.capabilities) and the permissions are closed lists. Every reason is returned: the
 // consent step and `alta verify` show them. Conservative: a `when` is ignored (what a chart may do with some values,

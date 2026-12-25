@@ -92,10 +92,10 @@ Relancer le flow sur le même sujet avec d'autres livres : les fiches déjà éc
 
 <Step title="Donner le skill à un agent" id="give">
 
-Un chart donne le skill à l'un de ses agents avec une partie dont l'exécuteur est `skill.give`. Ici, l'agent du chart est `guide`, et `agent` est la partie qui le crée :
+Un chart donne le skill à l'un de ses agents avec une partie dont l'exécuteur est `skill.give`. Ici, l'agent du chart est `guide`, et `agent-guide` est l'étape que le moteur déduit pour le créer :
 
-```json [chart.json : parts]
-{ "id": "qigong", "do": "skill.give", "args": { "skill": "qigong", "agent": "guide" }, "requires": ["agent"],
+```json [chart.json : extensions → ai.altasystem.engine → parts]
+{ "id": "qigong", "do": "skill.give", "args": { "skill": "qigong", "agent": "guide" }, "requires": ["agent-guide"], "last": true,
   "undo": "none", "proof": [{ "type": "skill", "name": "qigong", "agent": "guide" }] }
 ```
 

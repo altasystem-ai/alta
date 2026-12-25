@@ -14,7 +14,7 @@ The code that turns what a chart asks into the commands of one runtime. Adapters
 
 ### Agent {#agent}
 
-An entry of a chart's `agents` and its text files. It names a need (`need:mind`), never a provider, and lists the tools it may use. See [How it fits together](/charts/concepts/overview).
+An entry of a chart's `agents` and its text files. It lists the tools it may use, and never names a provider. See [How it fits together](/charts/concepts/overview).
 
 ### Agent Chart {#agent-chart}
 
@@ -22,7 +22,7 @@ A versioned folder, `chart.json` and the files it names, that packages what a pe
 
 ### Automation {#automation}
 
-A schedule, an agent and a message: "every evening at six, do this". It is created off, and a part turns it on. See [How it fits together](/charts/concepts/overview).
+A schedule, an agent and a prompt: "every evening at six, do this". See [How it fits together](/charts/concepts/overview).
 
 ### Badge {#badge}
 
@@ -34,7 +34,7 @@ A chart of kind `bundle`: a list of 2 to 12 published charts installed together 
 
 ### Capability {#capability}
 
-What the owner's server must allow for a chart: `install`, `setup`, `ask`. The list must equal what the chart's executors need. A runtime has capabilities too: what a chart may ask of it, from a closed list. See [Trust](/charts/concepts/trust) and [Runtimes](/runtimes/).
+What the owner's server must allow for a chart: `install`, `setup`, `ask`. It is worked out from the steps of the chart, never written. A runtime has capabilities too: what a chart may ask of it, from a closed list. See [Trust](/charts/concepts/trust) and [Runtimes](/runtimes/).
 
 ### Channel {#channel}
 
@@ -70,7 +70,7 @@ A chart that must be on the machine before another one: the base system, a modul
 
 ### Digest {#digest}
 
-The sha256 that identifies the files of a chart's folder; `alta package` prints it as the tree digest. A chart's `source`, a repository's index and a release record carry it: a changed file is a different chart. See [Compute a chart's digest](/recipes/chart-digest).
+The sha256 that identifies the files of a chart's folder; `alta package` prints it as the tree digest. A repository's index and a release record carry it: a changed file is a different chart. See [Compute a chart's digest](/recipes/chart-digest).
 
 ### Event {#event}
 
@@ -94,15 +94,15 @@ The file a charts repository serves, `index.json`: every version of every chart,
 
 ### Kind {#kind}
 
-What a chart installs, from a closed list of nine: `agent`, `team`, `module`, `package`, `skill`, `system`, `runtime`, `content`, `bundle`. Each kind has sections it must hold and sections it must not. See [Anatomy of a chart](/charts/concepts/anatomy#kinds).
+What a chart installs, from a closed list of nine: `agent`, `team`, `module`, `package`, `skill`, `system`, `runtime`, `content`, `bundle`. It is worked out from what the chart holds, for most charts. See [Anatomy of a chart](/charts/concepts/anatomy#kinds).
 
 ### Locality {#locality}
 
-One word that says how much a chart needs the network once installed: `local`, `local-first` or `cloud`. It describes run time: installing may still download something. See [Locality and online services](/charts/concepts/locality).
+One word that says how much a chart needs the network once installed: `local`, `local-first` or `cloud`. It is worked out from what the chart uses. It describes run time: installing may still download something. See [Locality and online services](/charts/concepts/locality).
 
-### Mind {#mind}
+### Model {#mind}
 
-The kind of need for the AI an agent thinks with. An agent writes `need:mind`, never a provider; the owner binds it, for example to a Claude subscription or to a model on the machine. See [Needs](/charts/concepts/needs).
+The kind of need for the AI an agent thinks with. A chart says what the model must be able to do, never which provider; the owner chooses it, for example to a Claude subscription or to a model on the machine. See [Needs](/charts/concepts/needs).
 
 ### Module {#module}
 
@@ -110,19 +110,19 @@ A kind of chart that adds a capability around the agents: scheduled jobs, skills
 
 ### Need {#need}
 
-What a chart needs, named by kind (a mind, a channel, a browser) instead of by product. The owner binds each kind to a provider once, and every chart installed reuses that choice. See [Needs](/charts/concepts/needs).
+What a chart needs, named by kind (a model, a channel, a browser) instead of by product. The owner binds each kind to a provider once, and every chart installed reuses that choice. See [Needs](/charts/concepts/needs).
 
 ### Online service {#online-service}
 
-A service a chart talks to over the network. A chart lists each one in `external.services`: who, why, whether an account is needed, and what leaves the machine. See [Locality and online services](/charts/concepts/locality).
+A service a chart talks to over the network. A chart lists each one in `external.services`, in the engine's extension: who, why, whether an account is needed, and what leaves the machine. See [Locality and online services](/charts/concepts/locality).
 
 ### Owner {#owner}
 
-The person whose machine a chart is installed on. The owner chooses the values, binds the needs and agrees to the plan before anything changes. See [How Alta works](/start/how-it-works).
+The person whose machine a chart is installed on. The owner answers the questions, binds the needs and agrees to the plan before anything changes. See [How Alta works](/start/how-it-works).
 
 ### Part {#part}
 
-One change on the machine: create an agent, turn on an automation, install a program. A part names an executor, and is proven and undone on its own. See [Parts](/charts/concepts/parts).
+One change on the machine: create an agent, turn on an automation, install a program. Most are worked out by the engine; a chart may add its own. A part names an executor, and is proven and undone on its own. See [Parts](/charts/concepts/parts).
 
 ### Permission {#permission}
 
@@ -146,15 +146,19 @@ A read-only check the machine runs, with a role: `installed`, `ready` or `alive`
 
 ### Provider {#provider}
 
-What a need is bound to: Claude for a mind, Telegram for a channel. The providers form a closed table: a chart cannot add one. See [Needs](/charts/concepts/needs).
+What a need is bound to: Claude for a model, Telegram for a channel. The providers form a closed table: a chart cannot add one. See [Needs](/charts/concepts/needs).
 
 ### Publisher {#publisher}
 
-Who publishes a chart in a charts repository, under the id the chart names in `publisher`. The index gives each publisher a tier: `official`, `verified` or `community`. See [Publish a chart](/marketplace/publish).
+Who publishes a chart in a charts repository, under the id made from its author's name. The index gives each publisher a tier: `official`, `verified` or `community`. See [Publish a chart](/marketplace/publish).
+
+### Question {#value}
+
+What a chart asks its owner: at what time, which folder. It never asks for a secret, and the answer is kept with the release. See [Questions](/charts/concepts/values).
 
 ### Release {#release}
 
-The record of an installed chart on a machine: its version, its values, its conditions. `alta status` shows each release. See [`alta status`](/reference/cli/status).
+The record of an installed chart on a machine: its version, its answers, its conditions. `alta status` shows each release. See [`alta status`](/reference/cli/status).
 
 ### Repair {#repair}
 
@@ -195,10 +199,6 @@ The public listing of charts, at `registry.altasystem.ai`. On a machine it is th
 ### Team {#team}
 
 A kind of chart that installs several agents that work together. See [Anatomy of a chart](/charts/concepts/anatomy#kinds).
-
-### Value {#value}
-
-What the owner chooses for one chart: at what time, which folder. A value is never a secret, and the answer is kept with the release. See [Values](/charts/concepts/values).
 
 ### Widening {#widening}
 

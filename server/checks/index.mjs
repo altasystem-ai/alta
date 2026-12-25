@@ -35,7 +35,7 @@ export const TABLE = {
   instructions: "instructions.mjs", // the engine's rules are in the main agent's instructions file (engine alta-instructions)
   automations: "automations.mjs", // the engine's own automations against its templates
   disk: "disk.mjs",             // the owner's disk has room left
-  // Agent Charts (docs/standards/alta-chart-0.1.md §19):
+  // Agent Charts (docs/standards/alta-chart-extensions-0.2.md §19):
   flow: "flow.mjs",
   "flow-secret": "flow-secret.mjs", // a secret a flow's service names is set (never its value)
   mcp: "mcp.mjs",               // an MCP server is registered in the runtime, on (answered by the runtime)             // a flow is on the machine, approved as it is now

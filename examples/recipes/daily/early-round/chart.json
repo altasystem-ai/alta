@@ -1,42 +1,36 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "early-round",
+  "schema": "alta.chart/0.2",
+  "name": "early-round",
   "version": "0.1.0",
-  "kind": "content",
-  "title": {
+  "displayName": {
     "en": "Early round",
     "fr": "Tournée du matin"
   },
-  "summary": {
+  "description": {
     "en": "One small quest a day: a check that the automations ran overnight.",
     "fr": "Une petite quête par jour : vérifier que les automatisations ont tourné cette nuit."
   },
-  "author": "someone",
+  "author": {
+    "name": "someone"
+  },
   "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "source": {
-    "git": "https://git.example.org/someone/alta-early-round",
-    "ref": "v0.1.0",
-    "commit": "5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b",
-    "sha256": "5778e201ee8d79e69b5aed928cde4d36e41e4c08f93e891a8d815e56f1423977"
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ]
-  },
-  "capabilities": [],
-  "parts": [],
-  "proofs": {
-    "ready": []
-  },
+  "requires": [
+    "ai.altasystem.engine"
+  ],
   "extensions": {
+    "ai.altasystem.engine": {
+      "kind": "content",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ]
+      }
+    },
     "alta.world": {
       "quests": {
         "id": "early-round",

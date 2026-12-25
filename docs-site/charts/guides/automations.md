@@ -1,14 +1,14 @@
 ---
 title: Schedule an agent
 type: guide
-description: "Make an agent do something on its own at a set time: the schedule, its message, the part that turns it on, and the proof that says it ran."
+description: "Make an agent do something on its own at a set time: the schedule, its prompt, what each run starts with, and how the machine notices when it stops."
 ---
 
 # Schedule an agent
 
 By the end of this page, an agent of your chart does something on its own at a set time, the owner can choose the hour, and the machine notices when it stops.
 
-An **automation** is a schedule, an agent and a message: at that time, the agent receives the text and works. For work in several steps, or work that starts on an event, use a [flow](/charts/guides/ship-flows).
+An **automation** is a schedule and a prompt: at that time, the agent receives the text and works. For work in several steps, or work that starts on an event, use a [flow](/charts/guides/ship-flows).
 
 <Prereqs time="10 minutes">
 
@@ -20,19 +20,24 @@ An **automation** is a schedule, an agent and a message: at that time, the agent
 
 <Step title="Declare the automation" id="declare">
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/automations -->
 ```json [chart.json: automations]
-(drawn from the example)
+"automations": {
+  "morning": {
+    "title": { "en": "Morning brief", "fr": "Point du matin" },
+    "schedule": { "daily": "$hour" },
+    "prompt": "Write today's brief: the weather in {{answers.city}}, then the three main news. Send it on the channel."
+  }
+}
 ```
 
 | Field | What it says |
 |---|---|
-| `key` | its name on the whole machine: start it with the chart's id |
-| `title` | the name a person reads, in English and French |
-| `agent` | the agent of the chart that does the work |
+| `morning` | its id in the chart. On the machine it is `morning-brief-morning` |
 | `schedule` | when, in one of the forms below |
-| `message` | the file that holds what the agent is asked |
-| `spends` | `"model"` when a run may cost a model call, else `"none"` |
+| `prompt` | what the agent is asked, or `{ "file": "prompts/morning.md" }` for a long one |
+| `title` | the name a person reads |
+| `agent` | who does it, when the chart has several `agents`; `main` for the owner's main agent |
+| `when` | exists only for that answer to a question |
 
 </Step>
 
@@ -41,44 +46,42 @@ An **automation** is a schedule, an agent and a message: at that time, the agent
 | `schedule` | Runs |
 |---|---|
 | `{ "daily": "07:30" }` | every day at that time, two digits for the hour |
-| `{ "daily": "$hour" }` | every day at the time the owner chose, the [value](/charts/concepts/values) `hour` |
+| `{ "daily": "$hour" }` | every day at the time the owner chose, the [question](/charts/concepts/values) `hour` |
 | `{ "every": "2h" }` | again and again, `5m` apart at least |
-| `{ "cron": "30 8 * * 1-5", "tz": "owner" }` | at 8:30 from Monday to Friday, in the owner's time zone |
-| `{ "cron": "0 17 * * 5", "tz": "Europe/Paris" }` | on Fridays at 17:00, Paris time, wherever the owner is |
+| `{ "cron": "30 8 * * 1-5" }` | at 8:30 from Monday to Friday |
+| `{ "cron": "0 17 * * 5", "timezone": "Europe/Paris" }` | on Fridays at 17:00, Paris time, wherever the owner is |
 
-`tz` goes with `cron`, and `alta lint` refuses a `cron` without it (<ErrorRef id="chart.automation" />).
-
-</Step>
-
-<Step title="Write the message" id="message">
-
-Put the request in the file `message` names, `automations/morning-brief.message.md` here. The run starts with no conversation around it: say what to do, where to look and where the result goes.
+Times are in the owner's time zone. `timezone` goes with `cron` only.
 
 </Step>
 
-<Step title="Turn it on" id="turn-on">
+<Step title="Write the prompt" id="message">
 
-An automation is created **off**. A part turns it on, once its agent is there:
+Each run is a new conversation: the agent has its instructions, its skills, its tools and its files, and nothing of what was said before. Say what to do, where to look and where the result goes. **Nothing is sent by itself**: to reach the owner, say "Send it on the channel".
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/parts/1 -->
-```json [chart.json: parts]
-(drawn from the example)
+To remember something from one run to the next, have the agent write it to a file and read it back. It then needs `fs.write` in its `tools`:
+
+```json [chart.json: automations → morning]
+"prompt": "Read notes/last.md if it is there. Suggest one thing to cook that is not in it. Then write today's dish in notes/last.md."
 ```
-
-Without this part, `alta lint` still passes and the automation stays off. `"undo": "auto"` turns it off when the chart is uninstalled.
 
 </Step>
 
 <Step title="Notice when it stops" id="alive">
 
-An `alive` proof reads that it ran lately, and names the repair to try:
+Nothing to write: the engine turns the automation on, puts it back if it goes missing, and tells the owner when a run that was due did not start within two hours. A check changes that delay:
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/proofs/alive -->
-```json [chart.json: proofs.alive]
-(drawn from the example)
+```json [chart.json: checks]
+"checks": {
+  "went-out": {
+    "title": { "en": "The morning brief went out", "fr": "Le point du matin est parti" },
+    "automation": "morning",
+    "late": "1h"
+  }
+}
 ```
 
-Take a little more than the time between two runs: 26 hours for a daily one. See [Declare repairs](/charts/guides/repairs).
+A run may cost a model call, so running it again is offered to the owner, never done alone.
 
 </Step>
 
@@ -86,7 +89,7 @@ Take a little more than the time between two runs: 26 hours for a daily one. See
 
 ```sh [Terminal]
 alta lint morning-brief
-alta install ./morning-brief --yes
+alta install ./morning-brief --values values.json --yes
 alta status morning-brief
 ```
 
@@ -98,21 +101,21 @@ alta status morning-brief
 
 ## Several times a day, or several automations
 
-A chart may hold several automations, each with its own `key`, its message and its part. Give the same agent two automations rather than one long message with an "if it is Monday" in it.
+A chart may hold several automations, each with its own id and its prompt. Give the same agent two automations rather than one long message with an "if it is Monday" in it.
 
 ## In a project {#project}
 
 A chart installed once per [project](/charts/guides/spaces) has no agent of its own. Its automation names a role of the space, and the agent that holds it does the work in the project's folder:
 
-<!-- example: examples/chart-module/project-review/chart.json#/automations -->
-```json [chart.json: automations]
+<!-- example: examples/chart-module/project-review/chart.json#/extensions/ai.altasystem.engine/automations -->
+```json [chart.json: extensions → ai.altasystem.engine → automations]
 (drawn from the example)
 ```
 
-The chart lists the role in `space.requires`, here `lead`. In its message, `{{project}}` and `{{project_title}}` are filled. The whole chart: [`examples/chart-module/project-review`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-module/project-review).
+A role is something only Alta OS knows, so the whole automation goes in its extension, with a part `automation.enable` that turns it on. The chart lists the role in `space.requires`, here `lead`. In its message, `{{project}}` and `{{project_title}}` are filled. The whole chart: [`examples/chart-module/project-review`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-module/project-review).
 
 <NextSteps :items="[
-  { title: 'Declare repairs', text: 'Run it again by itself, or ask first.', link: '/charts/guides/repairs', kind: 'guide' },
+  { title: 'Declare repairs', text: 'What is fixed without asking, and what is always asked.', link: '/charts/guides/repairs', kind: 'guide' },
   { title: 'Ship flows and triggers', text: 'Work in steps, started by hand, at a time or on an event.', link: '/charts/guides/ship-flows', kind: 'guide' },
   { title: 'Automation fields', text: 'Every field, and its rules.', link: '/reference/standards/chart#automation', kind: 'reference' },
 ]" />

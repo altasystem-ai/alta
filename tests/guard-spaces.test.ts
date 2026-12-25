@@ -6,6 +6,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
@@ -16,7 +17,7 @@ const SCOUT = join(ROOT, "examples/chart-agent/issue-scout");
 const T = Date.parse("2026-12-14T03:00:00Z");
 
 function install(space: string) {
-  const c = JSON.parse(readFileSync(join(SCOUT, "chart.json"), "utf8"));
+  const c = chartAt(join(SCOUT, "chart.json"));
   const d = join(HOME, ".local/state/alta/spaces", space, "charts/issue-scout");
   mkdirSync(d, { recursive: true });
   const ready = { state: "Ready", since: "2026-12-14T02:00:00Z" };
@@ -45,7 +46,7 @@ describe("the guard and the instances of the spaces", () => {
     const st = JSON.parse(readFileSync(join(HOME, ".local/state/alta/guard/state.json"), "utf8"));
     expect(Object.keys(st.proofs).sort()).toEqual(["atelier/issue-scout/mcp-github", "atelier/issue-scout/need-claude", "issue-scout/mcp-github", "issue-scout/need-claude"]);
     const parts = Object.keys(st.parts);
-    expect(parts).toEqual(expect.arrayContaining(["atelier/issue-scout/agent", "atelier/issue-scout/mcp-github", "issue-scout/agent", "issue-scout/mcp-github"]));
+    expect(parts).toEqual(expect.arrayContaining(["atelier/issue-scout/agent-scout", "atelier/issue-scout/mcp-github", "issue-scout/agent-scout", "issue-scout/mcp-github"]));
     // every reading of default has its twin in atelier, none shared
     expect(parts.filter(k => !k.startsWith("atelier/")).map(k => `atelier/${k}`).sort()).toEqual(parts.filter(k => k.startsWith("atelier/")).sort());
   });
@@ -53,8 +54,9 @@ describe("the guard and the instances of the spaces", () => {
   it("a repair allowed for a project's instance is that instance's only, and the grants already given stay", async () => {
     const dir = join(HOME, "project-review"), src = join(ROOT, "examples/chart-module/project-review");
     cpSync(src, dir, { recursive: true });
-    const c = JSON.parse(readFileSync(join(src, "chart.json"), "utf8"));
-    writeFileSync(join(dir, "chart.json"), JSON.stringify({ ...c, models: ["qwen3:8b"], repairs: [{ id: "pull", kind: "model.pull", args: { model: "qwen3:8b" } }], proofs: { ...c.proofs, alive: [{ id: "model", check: { type: "project" }, repair: ["pull"] }] } }));
+    const c = JSON.parse(readFileSync(join(src, "chart.json"), "utf8")), engineExt = c.extensions["ai.altasystem.engine"];
+    Object.assign(engineExt, { models: ["qwen3:8b"], repairs: [{ id: "pull", kind: "model.pull", args: { model: "qwen3:8b" } }], proofs: { ...engineExt.proofs, alive: [{ id: "model", check: { type: "project" }, repair: ["pull"] }] } });
+    writeFileSync(join(dir, "chart.json"), JSON.stringify(c));
     for (const project of ["site", "shop"]) {
       const d = join(HOME, ".local/state/alta/spaces/atelier/projects", project, "charts/project-review");
       mkdirSync(d, { recursive: true });

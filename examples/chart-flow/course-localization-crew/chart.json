@@ -1,17 +1,18 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "course-localization-crew",
+  "schema": "alta.chart/0.2",
+  "name": "course-localization-crew",
   "version": "0.2.2",
-  "kind": "team",
-  "title": {
+  "displayName": {
     "en": "Course localization crew",
     "fr": "Équipe de localisation de cours"
   },
-  "summary": {
+  "description": {
     "en": "Five agents and one flow that take a video course to other languages: translated three times, the best text kept, checked, approved by people, packaged per language.",
     "fr": "Cinq agents et un flow qui portent un cours vidéo dans d'autres langues : traduit trois fois, le meilleur texte gardé, contrôlé, validé par des personnes, empaqueté par langue."
   },
-  "author": "someone",
+  "author": {
+    "name": "someone"
+  },
   "license": "MIT",
   "keywords": [
     "course",
@@ -19,391 +20,228 @@
     "video",
     "flow"
   ],
-  "categories": [
-    "media",
-    "work"
-  ],
-  "price": "free",
-  "origin": "community",
-  "locality": "cloud",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      }
-    ]
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
+  "agents": {
+    "translator-a": {
+      "instructions": [
+        "agents/translator-a/SOUL.md",
+        "agents/translator-a/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Translator A",
+        "fr": "Traducteur A"
       },
-      {
-        "id": "flows-inngest",
-        "version": ">=0.4.0"
+      "description": {
+        "en": "Translates the script, close to the source.",
+        "fr": "Traduit le script, au plus près de la source."
+      },
+      "tools": [
+        "fs.write"
+      ]
+    },
+    "translator-b": {
+      "instructions": [
+        "agents/translator-b/SOUL.md",
+        "agents/translator-b/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Translator B",
+        "fr": "Traducteur B"
+      },
+      "description": {
+        "en": "Translates the script the way a native speaker would say it.",
+        "fr": "Traduit le script comme le dirait un locuteur natif."
+      },
+      "tools": [
+        "fs.write"
+      ]
+    },
+    "translator-c": {
+      "instructions": [
+        "agents/translator-c/SOUL.md",
+        "agents/translator-c/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Translator C",
+        "fr": "Traducteur C"
+      },
+      "description": {
+        "en": "Translates the script for the voice: short sentences, easy to say.",
+        "fr": "Traduit le script pour la voix : phrases courtes, faciles à dire."
+      },
+      "tools": [
+        "fs.write"
+      ]
+    },
+    "editor": {
+      "instructions": [
+        "agents/editor/SOUL.md",
+        "agents/editor/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Editor",
+        "fr": "Éditeur"
+      },
+      "description": {
+        "en": "Compares the three translations and keeps the best text.",
+        "fr": "Compare les trois traductions et garde le meilleur texte."
+      },
+      "tools": [
+        "fs.write"
+      ]
+    },
+    "language-checker": {
+      "instructions": [
+        "agents/language-checker/SOUL.md",
+        "agents/language-checker/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Language checker",
+        "fr": "Contrôleur de langue"
+      },
+      "description": {
+        "en": "Checks the language of the texts against the profile.",
+        "fr": "Contrôle la langue des textes par rapport au profil."
       }
-    ]
-  },
-  "capabilities": [
-    "install",
-    "setup"
-  ],
-  "external": {
-    "services": [
-      {
-        "id": "heygen",
-        "name": "HeyGen",
-        "purpose": {
-          "en": "Generates the talking avatar and its voice for each language.",
-          "fr": "Génère l'avatar parlant et sa voix pour chaque langue."
-        },
-        "homepage": "https://www.heygen.com",
-        "hosts": [
-          "api.heygen.com"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "paid",
-        "data": [
-          "prompts",
-          "files"
-        ],
-        "signin": "heygen"
-      }
-    ]
+    }
   },
   "needs": {
-    "mind": {
+    "model": {
       "features": [
         "tools"
       ]
     }
   },
-  "signins": {
-    "heygen": {
-      "use": "flow.secret",
-      "args": {
-        "name": "HEYGEN_API_KEY",
-        "label": "HeyGen"
-      },
-      "proof": {
-        "type": "flow-secret",
-        "name": "HEYGEN_API_KEY"
-      },
-      "why": {
-        "en": "A HeyGen API key, paid by use: the talking avatar and its voice are generated there.",
-        "fr": "Une clé d'API HeyGen, payée à l'usage : l'avatar parlant et sa voix y sont générés."
-      }
-    }
-  },
-  "agents": [
-    {
-      "id": "translator-a",
-      "name": {
-        "en": "Translator A",
-        "fr": "Traducteur A"
-      },
-      "summary": {
-        "en": "Translates the script, close to the source.",
-        "fr": "Traduit le script, au plus près de la source."
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write"
-          ],
-          "deny": [
-            "shell.run",
-            "web.browse"
-          ]
-        }
-      }
-    },
-    {
-      "id": "translator-b",
-      "name": {
-        "en": "Translator B",
-        "fr": "Traducteur B"
-      },
-      "summary": {
-        "en": "Translates the script the way a native speaker would say it.",
-        "fr": "Traduit le script comme le dirait un locuteur natif."
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write"
-          ],
-          "deny": [
-            "shell.run",
-            "web.browse"
-          ]
-        }
-      }
-    },
-    {
-      "id": "translator-c",
-      "name": {
-        "en": "Translator C",
-        "fr": "Traducteur C"
-      },
-      "summary": {
-        "en": "Translates the script for the voice: short sentences, easy to say.",
-        "fr": "Traduit le script pour la voix : phrases courtes, faciles à dire."
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write"
-          ],
-          "deny": [
-            "shell.run",
-            "web.browse"
-          ]
-        }
-      }
-    },
-    {
-      "id": "editor",
-      "name": {
-        "en": "Editor",
-        "fr": "Éditeur"
-      },
-      "summary": {
-        "en": "Compares the three translations and keeps the best text.",
-        "fr": "Compare les trois traductions et garde le meilleur texte."
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write"
-          ],
-          "deny": [
-            "shell.run",
-            "web.browse"
-          ]
-        }
-      }
-    },
-    {
-      "id": "language-checker",
-      "name": {
-        "en": "Language checker",
-        "fr": "Contrôleur de langue"
-      },
-      "summary": {
-        "en": "Checks the language of the texts against the profile.",
-        "fr": "Contrôle la langue des textes par rapport au profil."
-      },
-      "files": [
-        "SOUL.md",
-        "AGENTS.md"
-      ],
-      "model": "need:mind",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read"
-          ],
-          "deny": [
-            "shell.run",
-            "web.browse",
-            "fs.write"
-          ]
-        }
-      }
-    }
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "parts": [
-    {
-      "id": "translator-a",
-      "do": "agent.create",
-      "args": {
-        "agent": "translator-a"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          }
+        ]
       },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "translator-a"
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          },
+          {
+            "id": "flows-inngest",
+            "version": ">=0.4.0"
+          }
+        ]
+      },
+      "external": {
+        "services": [
+          {
+            "id": "heygen",
+            "name": "HeyGen",
+            "purpose": {
+              "en": "Generates the talking avatar and its voice for each language.",
+              "fr": "Génère l'avatar parlant et sa voix pour chaque langue."
+            },
+            "homepage": "https://www.heygen.com",
+            "hosts": [
+              "api.heygen.com"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "paid",
+            "data": [
+              "prompts",
+              "files"
+            ],
+            "signin": "heygen"
+          }
+        ]
+      },
+      "signins": {
+        "heygen": {
+          "use": "flow.secret",
+          "args": {
+            "name": "HEYGEN_API_KEY",
+            "label": "HeyGen"
+          },
+          "proof": {
+            "type": "flow-secret",
+            "name": "HEYGEN_API_KEY"
+          },
+          "why": {
+            "en": "A HeyGen API key, paid by use: the talking avatar and its voice are generated there.",
+            "fr": "Une clé d'API HeyGen, payée à l'usage : l'avatar parlant et sa voix y sont générés."
+          }
         }
-      ]
+      },
+      "flows": [
+        "flows/course-localization",
+        "flows/refusal-review"
+      ],
+      "parts": [
+        {
+          "id": "flow",
+          "do": "flow.add",
+          "args": {
+            "flow": "course-localization"
+          },
+          "requires": [
+            "agent-translator-a",
+            "agent-translator-b",
+            "agent-translator-c",
+            "agent-editor",
+            "agent-language-checker"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "course-localization"
+            }
+          ],
+          "last": true
+        },
+        {
+          "id": "refusal-review",
+          "do": "flow.add",
+          "args": {
+            "flow": "refusal-review"
+          },
+          "requires": [
+            "agent-editor"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "refusal-review"
+            }
+          ],
+          "last": true
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "flow",
+            "id": "course-localization"
+          },
+          {
+            "type": "flow",
+            "id": "refusal-review"
+          }
+        ]
+      },
+      "locality": "cloud"
     },
-    {
-      "id": "translator-b",
-      "do": "agent.create",
-      "args": {
-        "agent": "translator-b"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "translator-b"
-        }
-      ]
-    },
-    {
-      "id": "translator-c",
-      "do": "agent.create",
-      "args": {
-        "agent": "translator-c"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "translator-c"
-        }
-      ]
-    },
-    {
-      "id": "editor",
-      "do": "agent.create",
-      "args": {
-        "agent": "editor"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "editor"
-        }
-      ]
-    },
-    {
-      "id": "language-checker",
-      "do": "agent.create",
-      "args": {
-        "agent": "language-checker"
-      },
-      "requires": [
-        "need:mind"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "language-checker"
-        }
-      ]
-    },
-    {
-      "id": "flow",
-      "do": "flow.add",
-      "args": {
-        "flow": "course-localization"
-      },
-      "requires": [
-        "translator-a",
-        "translator-b",
-        "translator-c",
-        "editor",
-        "language-checker"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "course-localization"
-        }
-      ]
-    },
-    {
-      "id": "refusal-review",
-      "do": "flow.add",
-      "args": {
-        "flow": "refusal-review"
-      },
-      "requires": [
-        "editor"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "refusal-review"
-        }
+    "ai.altasystem.store": {
+      "categories": [
+        "media",
+        "work"
       ]
     }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "agent",
-        "id": "translator-a"
-      },
-      {
-        "type": "agent",
-        "id": "translator-b"
-      },
-      {
-        "type": "agent",
-        "id": "translator-c"
-      },
-      {
-        "type": "agent",
-        "id": "editor"
-      },
-      {
-        "type": "agent",
-        "id": "language-checker"
-      },
-      {
-        "type": "flow",
-        "id": "course-localization"
-      },
-      {
-        "type": "flow",
-        "id": "refusal-review"
-      }
-    ]
-  },
-  "source": {
-    "git": "https://git.example.org/someone/course-localization-crew",
-    "commit": "0123456789abcdef0123456789abcdef01234567",
-    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-  },
-  "flows": [
-    "flows/course-localization",
-    "flows/refusal-review"
-  ]
+  }
 }

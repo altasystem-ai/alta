@@ -12,7 +12,7 @@
 Three things the owner cannot do, and one an author cannot do:
 
 - **One account per provider.** A connection is a provider (`provider/claude`), and the standard says "one account of
-  each per machine" ([alta-chart-0.1](../docs/standards/alta-chart-0.1.md) §4a). An owner with two Claude
+  each per machine" ([alta-chart-0.1](../docs/standards/alta-chart-extensions-0.2.md) §4a). An owner with two Claude
   subscriptions (their own and a team's) cannot give both to the agents, and an agent stops when the one account
   reaches its limit.
 - **No order between accounts.** Even where the runtime keeps several logins, nothing says which one is used first,

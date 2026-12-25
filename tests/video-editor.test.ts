@@ -20,10 +20,11 @@ import { readChartFolder } from "../packages/sdk/src/node";
 import { assOf, captionsOf, cutProblems, renderArgs } from "../modules/video-editor/flows/from-rushes/scripts/cut.mjs";
 // @ts-expect-error a script of the chart, plain JavaScript
 import { motionArgs, motionTotal, templateProblems, valuesProblems, wrapText } from "../modules/video-editor/flows/motion/scripts/motion.mjs";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/video-editor");
-const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8")) as Chart & Record<string, any>;
+const chart = () => chartAt(join(MODULE, "chart.json")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const FLOWS = ["index-rushes", "from-rushes", "motion"];
 const TEMPLATES = join(MODULE, "flows/motion/templates");

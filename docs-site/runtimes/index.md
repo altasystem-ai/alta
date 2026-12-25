@@ -110,13 +110,13 @@ The consent step says the result in one line: "Morning brief will run on OpenCla
 Nothing, most of the time. When it must:
 
 - `needs.runtime` narrows the choice: `{ "accept": ["openclaw"], "prefer": ["openclaw"], "why": {…} }`.
-- `requires.runtime` gives the versions it works with: `{ "openclaw": ">=2026.11.0" }`.
-- `automations[].optional: true` lets the chart install without that automation on a runtime that cannot run schedules.
-- An agent's `permissions.tools` names **Alta tools** (`fs.read`, `shell.run`, `web.browse`…), the same words on every runtime. Each adapter turns them into its own tools. A tool the runtime can only give together with a denied one is left out, never widened.
+- `requires.runtime`, in the engine's extension, gives the versions it works with: `{ "openclaw": ">=2026.11.0" }`.
+- `automations.<id>.optional: true`, in the same extension, lets the chart install without that automation on a runtime that cannot run schedules.
+- An agent's `tools` and `deny` name **Alta tools** (`fs.read`, `shell.run`, `web.browse`…), the same words on every runtime. Each adapter turns them into its own tools. A tool the runtime can only give together with a denied one is left out, never widened.
 - A block named after one runtime, `x-<id>`, holds what only that runtime can do (today an automation started from a trigger file, for Alta's own charts). Every other adapter ignores it, so an object that only works through it must be optional.
 
 <NextSteps :items="[
   { title: 'Adapter reference', text: 'The manifest, the verbs, the Alta tools, the routing.', link: '/runtimes/reference', kind: 'reference' },
   { title: 'Write an adapter', text: 'alta runtime new, then alta runtime test.', link: '/runtimes/write-an-adapter', kind: 'guide' },
-  { title: 'Needs', text: 'The mind and the channel, bound once and reused.', link: '/charts/concepts/needs', kind: 'concept' },
+  { title: 'Needs', text: 'The model and the channel, bound once and reused.', link: '/charts/concepts/needs', kind: 'concept' },
 ]" />

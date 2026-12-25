@@ -8,7 +8,7 @@
 //   pr.both               a chart both kept here (charts/<id>/) and pointed at (sources/<id>.json)
 //   pr.delete             a chart or a pointer removed (a chart is withdrawn through moderation.json, never deleted)
 //   pr.chart              no readable chart.json (for a pointer: no checkout of it at its commit)
-//   pr.id                 chart.json's id differs from its folder or file name
+//   pr.id                 chart.json's name differs from its folder or file name
 //   pr.reserved-id        a new chart or publisher id with a reserved prefix or name
 //   pr.taken              a new chart id that moderation.json already knows (ids stay reserved after a withdrawal)
 //   pr.owner              a change to a chart whose owner is someone else
@@ -19,8 +19,8 @@
 //   pr.publisher-file     a publisher file added for someone else, with a tier other than community, or whose id,
 //                         login or tier is changed by its publisher
 //   pr.version            a chart whose files changed but whose version did not move up
-//   pr.shareable          an agent, team, module, package or skill chart that is not "privacy": "shareable"
-//   pr.origin             a chart whose origin is not community, or that says it is verified
+//   pr.shareable          a chart that is not "privacy": "shareable" (a chart of content has none)
+//   pr.origin             a chart that says it is of another origin than community
 // Moderators (the logins on CODEOWNERS' /publishers/ line, and --moderators) may change the repository's own files
 // and act for a publisher; nobody may touch what CI generates.
 //
@@ -91,10 +91,12 @@ export function readCodeowners(root) {
 }
 const logins = (owners) => owners.filter((o) => !o.includes("/"));
 
-/** The publisher id of a chart: its publisher.id, else its author as an id (as `alta repo index` reads it). */
+const ENGINE = "ai.altasystem.engine", STORE = "ai.altasystem.store";
+/** What an extension of a chart says (alta-chart, extensions). */
+const extension = (chart, id) => chart?.extensions?.[id] ?? {};
+/** The publisher id of a chart: its author's name as an id (as `alta repo index` reads it). */
 export function publisherOf(chart) {
-  if (typeof chart?.publisher?.id === "string") return chart.publisher.id;
-  return String(chart?.author ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
+  return String(chart?.author?.name ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
 /** Semver order: <0, 0, >0. Pre-releases sort before their release. */
@@ -188,7 +190,7 @@ export function checkPr({ base, head, author, checkouts, baseCheckouts, moderato
     const dir = inHead.charts ? join(head, "charts", id) : checkouts ? join(checkouts, id) : undefined;
     const chart = dir ? readJson(join(dir, "chart.json")) : undefined;
     if (!chart) { say(where, "pr.chart", inHead.charts ? "no readable chart.json" : "no checkout of the pointer at its commit (tools/checkout-sources.mjs)"); continue; }
-    if (chart.id !== id) say(where, "pr.id", `chart.json says ${JSON.stringify(chart.id)}, the ${inHead.charts ? "folder" : "file"} says ${id}`);
+    if (chart.name !== id) say(where, "pr.id", `chart.json says ${JSON.stringify(chart.name)}, the ${inHead.charts ? "folder" : "file"} says ${id}`);
     const pub = publisherOf(chart);
     const pubFile = headPublisher(pub);
     if (!pub || !pubFile) say(where, "pr.publisher-unknown", `its publisher ${pub || "(none)"} has no file publishers/${pub || "<id>"}.json`);
@@ -200,8 +202,9 @@ export function checkPr({ base, head, author, checkouts, baseCheckouts, moderato
     if (baseModeration[`${id}@${chart.version}`] && (!baseChart || baseChart.version !== chart.version)) {
       say(where, "pr.version", `${id}@${chart.version} was already reviewed: a published version never changes`);
     }
-    if (PRIVACY_KINDS.includes(chart.kind) && chart.privacy !== "shareable") say(where, "pr.shareable", `a ${chart.kind} chart in a public repository says "privacy": "shareable", so that the privacy rules run on it`);
-    if (chart.origin !== "community" || chart.verified === true) say(where, "pr.origin", `a chart here says "origin": "community" and never "verified": true (the badge comes from the review)`);
+    const engine = extension(chart, ENGINE);
+    if ((engine.kind === undefined || PRIVACY_KINDS.includes(engine.kind)) && extension(chart, STORE).privacy !== "shareable") say(where, "pr.shareable", `a chart in a public repository says "privacy": "shareable" in extensions["${STORE}"], so that the privacy check reads its files`);
+    if (engine.origin !== undefined && engine.origin !== "community") say(where, "pr.origin", `a chart here never says it is of another origin (the badge comes from the review)`);
     charts.push({ id, where, dir, version: chart.version, publisher: pub, kinds: [...kinds] });
   }
 

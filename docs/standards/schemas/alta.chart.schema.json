@@ -1,1701 +1,2258 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "alta.chart.schema.json",
-  "title": "alta.chart/0.1: an Agent Chart (chart.json of a chart folder)",
+  "title": "alta.chart/0.2: an Agent Chart (chart.json of a chart folder)",
+  "description": "chart.json of the core format.",
   "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "name",
+    "version",
+    "description"
+  ],
   "properties": {
-    "$comment": {
+    "$schema": {
       "type": "string",
-      "description": "A note for people; ignored and never shown."
+      "description": "The address of the JSON Schema, for an editor. Ignored."
     },
     "schema": {
-      "const": "alta.chart/0.1",
-      "description": "The standard: `alta.chart/0.1`."
+      "const": "alta.chart/0.2",
+      "description": "The version of the format: `alta.chart/0.2`."
     },
-    "id": {
+    "name": {
       "type": "string",
-      "pattern": "^[a-z][a-z0-9-]{1,40}$",
-      "description": "The chart id, also the folder's name."
+      "pattern": "^[a-z](-?[a-z0-9])*$",
+      "minLength": 2,
+      "maxLength": 41,
+      "not": {
+        "const": "main"
+      },
+      "description": "The name of the chart, for programs, and of its folder: lower-case letters, digits and single dashes, 2 to 41 characters."
     },
     "version": {
       "type": "string",
-      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$",
-      "description": "Its version, semver.",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Its version, `MAJOR.MINOR.PATCH`.",
       "examples": [
         "1.0.0"
       ]
     },
-    "kind": {
-      "enum": [
-        "agent",
-        "team",
-        "module",
-        "package",
-        "skill",
-        "system",
-        "runtime",
-        "content",
-        "bundle"
-      ],
-      "description": "What it installs: agent, team, module, package, skill, system, runtime, content, bundle."
+    "description": {
+      "$ref": "#/$defs/core-text",
+      "description": "What it does, in a sentence."
     },
-    "status": {
-      "enum": [
-        "ready",
-        "draft",
-        "soon"
-      ],
-      "description": "`ready` (default), `draft` (listed, refused at install) or `soon` (announced: listed, never installable; needs an `icon`)."
-    },
-    "title": {
-      "$ref": "#/$defs/text2",
-      "description": "Its name, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    "summary": {
-      "$ref": "#/$defs/text2",
-      "description": "What it does, in a sentence, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    "why": {
-      "$ref": "#/$defs/text2",
-      "description": "Why someone would install it, in English and French: { \"en\": …, \"fr\": … }."
+    "displayName": {
+      "$ref": "#/$defs/core-text",
+      "description": "Its name for people. Absent: `name`."
     },
     "author": {
-      "type": "string",
-      "minLength": 1,
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The author's name."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The author's address, which is published with the chart."
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The author's page."
+        }
+      },
       "description": "Who made it."
     },
     "license": {
       "type": "string",
       "minLength": 1,
-      "description": "Its license, e.g. `MIT`."
-    },
-    "price": {
-      "enum": [
-        "free",
-        "paid"
-      ],
-      "description": "`free` or `paid`; the amount lives in the catalog."
-    },
-    "origin": {
-      "enum": [
-        "alta",
-        "community"
-      ],
-      "description": "`alta` (made by Alta) or `community` (from any git repository)."
-    },
-    "verified": {
-      "type": "boolean",
-      "description": "Set by Alta's review only; never on a community chart."
-    },
-    "privacy": {
-      "enum": [
-        "personal",
-        "shareable"
-      ],
-      "description": "`personal` (default: the owner's own, kept private, never published) or `shareable` (may be published: no secret, token, home path, e-mail or private keyword in it). Agent, team, module, package and skill charts only."
-    },
-    "source": {
-      "$ref": "#/$defs/chartSource",
-      "description": "Where a community chart comes from. Required on a community chart."
-    },
-    "locality": {
-      "enum": [
-        "local",
-        "local-first",
-        "cloud"
-      ],
-      "description": "What it needs of the network at run time: local, local-first, cloud. local: works with the network off; local-first: works offline, some extras go online; cloud: needs the services listed. Absent: not declared. Never on a content chart."
-    },
-    "external": {
-      "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "services": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "$comment": {
-                "type": "string",
-                "description": "A note for people; ignored and never shown."
-              },
-              "id": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9-]{1,31}$",
-                "description": "The service id, unique in the chart."
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60,
-                "description": "Its name, the brand (not translated), 1 to 60 characters."
-              },
-              "purpose": {
-                "$ref": "#/$defs/text2",
-                "description": "Why the chart talks to it, one sentence, in English and French: { \"en\": …, \"fr\": … }."
-              },
-              "homepage": {
-                "type": "string",
-                "pattern": "^https://",
-                "description": "Its web page, an `https://` address without credentials."
-              },
-              "hosts": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
-                },
-                "minItems": 1,
-                "maxItems": 16,
-                "description": "The host names it reaches, lower case; one leading \"*.\" allowed; no IP, port or path (https is implied). 1 to 16."
-              },
-              "phase": {
-                "type": "array",
-                "items": {
-                  "enum": [
-                    "install",
-                    "run"
-                  ]
-                },
-                "minItems": 1,
-                "uniqueItems": true,
-                "description": "When it is reached: install, run (install: a download once; run: while the chart works)."
-              },
-              "required": {
-                "type": "boolean",
-                "description": "False: an optional extra; the chart works without it. Default true."
-              },
-              "account": {
-                "enum": [
-                  "none",
-                  "free",
-                  "paid"
-                ],
-                "description": "Does the owner need an account there: none, free, paid (default none)."
-              },
-              "signin": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9-]{0,31}$",
-                "description": "The sign-in of this chart that connects this account."
-              },
-              "data": {
-                "type": "array",
-                "items": {
-                  "enum": [
-                    "none",
-                    "prompts",
-                    "files",
-                    "messages",
-                    "contacts",
-                    "calendar",
-                    "audio",
-                    "images",
-                    "location",
-                    "identifiers",
-                    "usage",
-                    "browsing"
-                  ]
-                },
-                "uniqueItems": true,
-                "description": "What leaves the machine at run time: none, prompts, files, messages, contacts, calendar, audio, images, location, identifiers, usage, browsing."
-              },
-              "when": {
-                "$ref": "#/$defs/when",
-                "description": "Only when a value is one of a list."
-              }
-            },
-            "required": [
-              "id",
-              "name",
-              "purpose",
-              "hosts",
-              "phase"
-            ],
-            "additionalProperties": false,
-            "description": "An online service the chart talks to: who, why, where, when, and what leaves the machine."
-          },
-          "maxItems": 24,
-          "description": "The services, 24 at most."
-        }
-      },
-      "required": [
-        "services"
-      ],
-      "additionalProperties": false,
-      "description": "The online services it talks to, each with its hosts, phase, account and the data that leaves the machine."
-    },
-    "publisher": {
-      "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "id": {
-          "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9-]{1,38}$",
-          "description": "The publisher id."
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 60,
-          "description": "Its name, 1 to 60 characters."
-        },
-        "url": {
-          "type": "string",
-          "pattern": "^https://",
-          "description": "Its web page, an `https://` address."
-        }
-      },
-      "required": [
-        "id",
-        "name"
-      ],
-      "additionalProperties": false,
-      "description": "Who publishes the chart; never an e-mail."
+      "description": "Its license, by its SPDX id, e.g. `MIT`."
     },
     "homepage": {
       "type": "string",
-      "pattern": "^https://",
-      "description": "Its web page, an `https://` address without credentials."
+      "minLength": 1,
+      "description": "Its web page."
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Where its files are kept."
     },
     "keywords": {
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "^[a-z0-9][a-z0-9-]{1,23}$"
+        "minLength": 1
       },
-      "maxItems": 8,
-      "uniqueItems": true,
-      "description": "Words to find it, 8 at most."
+      "description": "Words to find it."
     },
-    "categories": {
-      "type": "array",
-      "items": {
-        "enum": [
-          "assistant",
-          "writing",
-          "research",
-          "media",
-          "home",
-          "work",
-          "developer",
-          "system"
-        ]
-      },
-      "minItems": 1,
-      "maxItems": 3,
-      "uniqueItems": true,
-      "description": "Where it is listed, 1 to 3 of: assistant, writing, research, media, home, work, developer, system."
-    },
-    "icon": {
-      "type": "string",
-      "pattern": "^[^/].*\\.(png|webp)$",
-      "description": "A .png or .webp file of the chart, 256 KB at most (never SVG)."
-    },
-    "changes": {
-      "$ref": "#/$defs/text2",
-      "description": "What changed in this version, in plain words, in English and French: { \"en\": …, \"fr\": … }."
-    },
-    "previews": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "$comment": {
-            "type": "string",
-            "description": "A note for people; ignored and never shown."
-          },
-          "file": {
-            "oneOf": [
-              {
-                "type": "string",
-                "pattern": "^[^/].*\\.(png|webp|opus|mp3)$"
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "$comment": {
-                    "type": "string",
-                    "description": "A note for people; ignored and never shown."
-                  },
-                  "en": {
-                    "type": "string",
-                    "pattern": "^[^/].*\\.(png|webp|opus|mp3)$"
-                  },
-                  "fr": {
-                    "type": "string",
-                    "pattern": "^[^/].*\\.(png|webp|opus|mp3)$"
-                  }
-                },
-                "required": [
-                  "en",
-                  "fr"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "description": "A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address); or one per language, `{ \"en\": …, \"fr\": … }`, when it shows words."
-          },
-          "caption": {
-            "$ref": "#/$defs/text2",
-            "description": "What the preview shows, in English and French: { \"en\": …, \"fr\": … }."
-          },
-          "when": {
-            "$ref": "#/$defs/when",
-            "description": "Shown only while a value is one of a list, or a need is bound to one of its providers."
-          }
-        },
-        "required": [
-          "file",
-          "caption"
-        ],
-        "additionalProperties": false
-      },
-      "minItems": 1,
-      "maxItems": 6,
-      "description": "What the chart makes, shown before it is added: 1 to 6 files of the chart, each a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB, about 30 seconds). Shown or played, never run."
-    },
-    "support": {
-      "$ref": "#/$defs/support",
-      "description": "Where it runs: systems, hosted, needs."
-    },
-    "resources": {
-      "$ref": "#/$defs/resources",
-      "description": "What it needs of the machine, like Kubernetes requests."
-    },
-    "requires": {
-      "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "alta": {
-          "type": "string",
-          "description": "The Alta OS version range."
-        },
-        "runtime": {
-          "type": "object",
-          "propertyNames": {
-            "pattern": "^[a-z][a-z0-9-]{1,31}$"
-          },
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "The version range of each runtime it works with, when that runtime is bound, by runtime id (`alta runtime list`)."
-        },
-        "charts": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "$comment": {
-                "type": "string",
-                "description": "A note for people; ignored and never shown."
-              },
-              "id": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9-]{1,40}$",
-                "description": "The chart id."
-              },
-              "version": {
-                "type": "string",
-                "description": "A range: >=, >, <=, <, =, ^, ~."
-              },
-              "optional": {
-                "type": "boolean",
-                "description": "True: installed only when the owner wants it."
-              }
-            },
-            "required": [
-              "id",
-              "version"
-            ],
-            "additionalProperties": false
-          },
-          "description": "Other charts, each with a version range."
-        }
-      },
-      "additionalProperties": false,
-      "description": "What must be there first."
-    },
-    "capabilities": {
-      "type": "array",
-      "items": {
-        "enum": [
-          "ask",
-          "setup",
-          "install"
-        ]
-      },
-      "description": "What the server must be allowed to do: exactly those of the executors the chart names."
-    },
-    "needs": {
-      "type": "object",
-      "propertyNames": {
-        "pattern": "^[a-z][a-z0-9-]{0,31}$"
-      },
-      "properties": {
-        "runtime": {
-          "type": "object",
-          "properties": {
-            "$comment": {
-              "type": "string",
-              "description": "A note for people; ignored and never shown."
-            },
-            "accept": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9-]{1,31}$"
-              },
-              "minItems": 1,
-              "description": "The runtimes allowed, by id (`alta runtime list`)."
-            },
-            "prefer": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9-]{1,31}$"
-              },
-              "minItems": 1,
-              "description": "The order when the machine has no runtime yet, by id."
-            },
-            "why": {
-              "$ref": "#/$defs/text2",
-              "description": "Why it needs these runtimes, in English and French: { \"en\": …, \"fr\": … }."
-            },
-            "reuse": {
-              "const": "ask",
-              "description": "`ask`: the owner confirms the runtime of the machine."
-            }
-          },
-          "additionalProperties": false,
-          "description": "The runtimes it may run on (absent: any; the machine's runtime is reused)."
-        }
-      },
-      "additionalProperties": {
-        "$ref": "#/$defs/need"
-      },
-      "description": "What it needs (a mind, a channel, a browser, embeddings, a ranking, a database, a voice, a transcription), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `rerank`, `database`, `speech`, `transcription`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
-    },
-    "values": {
-      "type": "object",
-      "propertyNames": {
-        "pattern": "^[a-z][a-z0-9-]{0,31}$"
-      },
-      "additionalProperties": {
-        "$ref": "#/$defs/value"
-      },
-      "description": "What the owner chooses at install, by id."
-    },
-    "groups": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "$comment": {
-            "type": "string",
-            "description": "A note for people; ignored and never shown."
-          },
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{0,31}$",
-            "description": "The group's id, used by no value."
-          },
-          "title": {
-            "$ref": "#/$defs/text2",
-            "description": "The title of the screen and of the block, in English and French: { \"en\": …, \"fr\": … }."
-          },
-          "lead": {
-            "$ref": "#/$defs/text2",
-            "description": "A sentence under the title, in English and French: { \"en\": …, \"fr\": … }."
-          },
-          "values": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9-]{0,31}$"
-            },
-            "minItems": 1,
-            "description": "The ids of its values, in the order shown. A value is in one group at most."
-          },
-          "ask": {
-            "const": true,
-            "description": "True: asked on one screen when the chart is added, each value with its default proposed."
-          },
-          "advanced": {
-            "const": true,
-            "description": "True: kept apart on the chart's page, closed."
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "values"
-        ],
-        "additionalProperties": false
-      },
-      "minItems": 1,
-      "maxItems": 12,
-      "description": "Values shown together, 1 to 12 (RFC 0055): one screen when the chart is added (`ask`), one block of the chart's page, changed in one go."
-    },
-    "signins": {
-      "type": "object",
-      "propertyNames": {
-        "pattern": "^[a-z][a-z0-9-]{0,31}$"
-      },
-      "additionalProperties": {
-        "$ref": "#/$defs/signin"
-      },
-      "description": "The accounts and devices the chart connects, by id."
+    "agent": {
+      "$ref": "#/$defs/core-agent",
+      "description": "Its agent, when it has one. Its id is the `name` of the chart."
     },
     "agents": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/agent"
-      },
-      "description": "The agents it creates."
-    },
-    "skills": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "$ref": "#/$defs/text2",
-            "description": "Its name (absent: the name written in its SKILL.md), in English and French: { \"en\": …, \"fr\": … }."
-          },
-          "when": {
-            "$ref": "#/$defs/when",
-            "description": "A skill of its own ({ slug, path }) given to the agents only while a value holds (a mission turned on): otherwise not given and not wanted. Not on a pinned skill: its part skill.install has its own."
-          }
-        },
-        "description": "A skill: { slug, path } or { ref, version, sha256 }, and an optional title."
-      },
-      "description": "Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 })."
-    },
-    "automations": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/automation"
-      },
-      "description": "Its automations, all created off."
-    },
-    "flows": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "pattern": "^flows\\/([a-z][a-z0-9-]{1,40})$"
-      },
-      "minItems": 1,
-      "maxItems": 8,
-      "uniqueItems": true,
-      "description": "The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files."
-    },
-    "events": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/chartEvent"
-      },
-      "minItems": 1,
-      "maxItems": 32,
-      "description": "The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`)."
-    },
-    "personalize": {
       "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "about": {
-          "type": "string",
-          "pattern": "^[^/].*\\.md$",
-          "description": "A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try."
-        },
-        "agent": {
-          "type": "string",
-          "minLength": 1,
-          "description": "The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent."
-        }
-      },
-      "required": [
-        "about"
-      ],
-      "additionalProperties": false,
-      "description": "What an agent settles with the owner in a conversation once the chart is installed. What they want is checked and kept in one file, the chart's preferences, which its automations follow each time they run."
-    },
-    "output": {
-      "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "renderings": {
-          "type": "array",
-          "items": {
-            "enum": [
-              "page",
-              "message",
-              "speech"
-            ]
-          },
-          "minItems": 1,
-          "uniqueItems": true,
-          "description": "What it can be made as: a printed `page` (PDF), a `message`, a `speech` (the text to say aloud)."
-        },
-        "page": {
-          "type": "object",
-          "properties": {
-            "$comment": {
-              "type": "string",
-              "description": "A note for people; ignored and never shown."
-            },
-            "size": {
-              "enum": [
-                "A4",
-                "A5",
-                "Letter"
-              ],
-              "description": "The paper."
-            },
-            "maxPages": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 10,
-              "description": "The most pages. The owner may ask for fewer."
-            },
-            "theme": {
-              "type": "string",
-              "pattern": "^[^/].*\\.css$",
-              "description": "A `.css` file of the chart, put after Alta's own style. It loads nothing: a picture or a font is in it (`data:`)."
-            },
-            "density": {
-              "type": "array",
-              "items": {
-                "enum": [
-                  "comfortable",
-                  "dense"
-                ]
-              },
-              "minItems": 1,
-              "uniqueItems": true,
-              "description": "The densities offered, the default first (absent: `comfortable`)."
-            }
-          },
-          "required": [
-            "size",
-            "maxPages"
-          ],
-          "additionalProperties": false,
-          "description": "The page, when `page` is a rendering."
-        },
-        "sections": {
-          "type": "object",
-          "propertyNames": {
-            "pattern": "^[a-z][a-z0-9-]{0,31}$"
-          },
-          "minProperties": 1,
-          "maxProperties": 24,
-          "additionalProperties": {
-            "type": "object",
-            "properties": {
-              "$comment": {
-                "type": "string",
-                "description": "A note for people; ignored and never shown."
-              },
-              "type": {
-                "enum": [
-                  "text",
-                  "callout",
-                  "list",
-                  "checklist",
-                  "timeline",
-                  "facts",
-                  "lines"
-                ],
-                "description": "The block: `text` (paragraphs), `callout` (a framed sentence), `list`, `checklist` (boxes to tick), `timeline` (a time and a text), `facts` (a label and a value), `lines` (a question and a line to write on)."
-              },
-              "title": {
-                "$ref": "#/$defs/text2",
-                "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
-              },
-              "ask": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 400,
-                "description": "What to write there, for the model, in English."
-              },
-              "max": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 30,
-                "description": "The most items (default 8), for a type that holds items."
-              },
-              "maxChars": {
-                "type": "integer",
-                "minimum": 20,
-                "maximum": 6000,
-                "description": "The most characters (default 1200), for `text` and `callout`."
-              },
-              "renderings": {
-                "type": "array",
-                "items": {
-                  "enum": [
-                    "page",
-                    "message",
-                    "speech"
-                  ]
-                },
-                "minItems": 1,
-                "uniqueItems": true,
-                "description": "Where it is shown (absent: everywhere): sources on the page and not said aloud, `[\"page\", \"message\"]`."
-              }
-            },
-            "required": [
-              "type",
-              "title"
-            ],
-            "additionalProperties": false
-          },
-          "description": "The sections it can hold, 1 to 24, by id."
-        },
-        "editions": {
-          "type": "object",
-          "propertyNames": {
-            "pattern": "^[a-z][a-z0-9-]{0,31}$"
-          },
-          "minProperties": 1,
-          "maxProperties": 8,
-          "additionalProperties": {
-            "type": "object",
-            "properties": {
-              "$comment": {
-                "type": "string",
-                "description": "A note for people; ignored and never shown."
-              },
-              "title": {
-                "$ref": "#/$defs/text2",
-                "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
-              },
-              "sections": {
-                "type": "array",
-                "items": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "$comment": {
-                          "type": "string",
-                          "description": "A note for people; ignored and never shown."
-                        },
-                        "id": {
-                          "type": "string",
-                          "description": "The id of the section."
-                        },
-                        "page": {
-                          "anyOf": [
-                            {
-                              "const": true
-                            },
-                            {
-                              "$ref": "#/$defs/text2",
-                              "description": "The title of the page, in English and French: { \"en\": …, \"fr\": … }."
-                            }
-                          ],
-                          "description": "True, or the title at the top of that page."
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "page"
-                      ],
-                      "additionalProperties": false
-                    }
-                  ]
-                },
-                "minItems": 1,
-                "uniqueItems": true,
-                "description": "Its sections by default, in order: the id of each, or `{ id, page }` where a new page starts, `page` being true or the title of that page."
-              },
-              "required": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "minItems": 1,
-                "uniqueItems": true,
-                "description": "Those the owner cannot leave out."
-              },
-              "renderings": {
-                "type": "array",
-                "items": {
-                  "enum": [
-                    "page",
-                    "message",
-                    "speech"
-                  ]
-                },
-                "minItems": 1,
-                "uniqueItems": true,
-                "description": "What this edition is made as by default (absent: all of them)."
-              }
-            },
-            "required": [
-              "title",
-              "sections"
-            ],
-            "additionalProperties": false
-          },
-          "description": "The versions it makes, 1 to 8, by id (`morning`, `evening`)."
-        },
-        "cut": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "minItems": 1,
-          "uniqueItems": true,
-          "description": "The sections that lose items when the page is too long, the first one first. A section not listed is never cut."
-        },
-        "custom": {
-          "type": "object",
-          "properties": {
-            "$comment": {
-              "type": "string",
-              "description": "A note for people; ignored and never shown."
-            },
-            "max": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 8,
-              "description": "How many; 0: none."
-            },
-            "types": {
-              "type": "array",
-              "items": {
-                "enum": [
-                  "text",
-                  "callout",
-                  "list",
-                  "checklist",
-                  "timeline",
-                  "facts",
-                  "lines"
-                ]
-              },
-              "minItems": 1,
-              "uniqueItems": true,
-              "description": "Of which types (absent: all)."
-            },
-            "maxItems": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 30,
-              "description": "The most items of each (default 8)."
-            }
-          },
-          "additionalProperties": false,
-          "description": "The sections of the owner's own, which their agent adds. Absent: 3, of any type."
-        },
-        "renamed": {
-          "type": "object",
-          "propertyNames": {
-            "pattern": "^[a-z][a-z0-9-]{0,31}$"
-          },
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "The old id of a section, and its id now, so that what the owner chose follows."
-        }
-      },
-      "required": [
-        "renderings",
-        "sections",
-        "editions"
-      ],
-      "additionalProperties": false,
-      "description": "What it makes (a brief, a digest, a report): named sections, each of a block type of Alta's. A model fills them with data; Alta checks, lays out, counts the pages and cuts. A chart that sends a plain message does not need it."
-    },
-    "knowledge": {
-      "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "blocks": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "$comment": {
-                "type": "string",
-                "description": "A note for people; ignored and never shown."
-              },
-              "id": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9-]{0,31}$",
-                "description": "The block's id, a lower-case word; two charts meet on a block by its id."
-              },
-              "scope": {
-                "enum": [
-                  "space",
-                  "chart"
-                ],
-                "description": "`space`: the space's, read by every chart of the space that lists it; `chart`: this chart's only (`<chart id>/<id>` in the space)."
-              },
-              "title": {
-                "$ref": "#/$defs/text2",
-                "description": "The block's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
-              },
-              "hint": {
-                "$ref": "#/$defs/text2",
-                "description": "What the block holds, for the agent and for the owner, in English and French: { \"en\": …, \"fr\": … }."
-              },
-              "ask": {
-                "$ref": "#/$defs/text2",
-                "description": "The question the owner sees for an empty block, in English and French: { \"en\": …, \"fr\": … }."
-              },
-              "max": {
-                "type": "integer",
-                "minimum": 100,
-                "maximum": 4000,
-                "description": "The longest text, in characters, 100 to 4000 (default 1500). Two charts that declare one space block agree on it."
-              }
-            },
-            "required": [
-              "id",
-              "scope",
-              "title"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12,
-          "description": "The blocks its agents may propose, 1 to 12. Only the owner confirms a block."
-        },
-        "reads": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{0,31}$"
-          },
-          "minItems": 1,
-          "maxItems": 24,
-          "uniqueItems": true,
-          "description": "Space blocks another chart declares, which its agents read, 1 to 24."
-        },
-        "writes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "$comment": {
-                "type": "string",
-                "description": "A note for people; ignored and never shown."
-              },
-              "kind": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9-]{0,31}$",
-                "description": "The kind, a lower-case word."
-              },
-              "title": {
-                "$ref": "#/$defs/text2",
-                "description": "The kind's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
-              },
-              "max": {
-                "type": "integer",
-                "minimum": 1024,
-                "maximum": 262144,
-                "description": "The largest text, in bytes, 1024 to 262144 (default 65536)."
-              },
-              "fresh": {
-                "type": "string",
-                "pattern": "^([1-9][0-9]{0,2})d$",
-                "description": "How long a document of this kind stays current, `1d` to `365d`; older, it is shown out of date."
-              }
-            },
-            "required": [
-              "kind",
-              "title"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12,
-          "description": "The kinds of documents its agents write, 1 to 12. On the machine a kind is `<chart id>.<kind>`."
-        }
-      },
-      "additionalProperties": false,
-      "description": "The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it."
-    },
-    "services": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/service"
-      },
-      "description": "Services it owns."
-    },
-    "uses": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "pattern": "^service:[a-z][a-z0-9-]{1,31}$"
-      },
-      "description": "Services another chart owns, as \"service:<id>\"."
-    },
-    "models": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "Local models it pulls (the targets of its model.pull repairs)."
-    },
-    "hooks": {
-      "type": "object",
-      "additionalProperties": {
-        "$ref": "#/$defs/hook"
-      },
-      "description": "The points where the owner plugs their own commands or text, by id."
-    },
-    "package": {
-      "type": "object",
-      "properties": {
-        "type": {
-          "enum": [
-            "chart",
-            "alta-module",
-            "skill",
-            "data"
-          ],
-          "description": "The package type."
-        }
-      },
-      "required": [
-        "type"
-      ],
-      "description": "Where its files come from: `chart` (default), alta-module (Alta's own scripts), skill (pinned: ref, version, sha256), or data."
-    },
-    "mcp": {
-      "type": "object",
-      "minProperties": 1,
-      "maxProperties": 8,
       "propertyNames": {
-        "pattern": "^[a-z][a-z0-9-]{0,27}$"
+        "$ref": "#/$defs/core-id"
       },
       "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "$comment": {
-            "type": "string",
-            "description": "A note for people; ignored and never shown."
-          },
-          "title": {
-            "$ref": "#/$defs/text2",
-            "description": "What the server gives, in words, in English and French: { \"en\": …, \"fr\": … }."
-          },
-          "from": {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "$comment": {
-                    "type": "string",
-                    "description": "A note for people; ignored and never shown."
-                  },
-                  "npm": {
-                    "type": "string",
-                    "description": "An npm package name, such as @scope/name."
-                  },
-                  "version": {
-                    "type": "string",
-                    "description": "An exact version: never a range."
-                  }
-                },
-                "required": [
-                  "npm",
-                  "version"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "$comment": {
-                    "type": "string",
-                    "description": "A note for people; ignored and never shown."
-                  },
-                  "pypi": {
-                    "type": "string",
-                    "description": "A PyPI project name."
-                  },
-                  "version": {
-                    "type": "string",
-                    "description": "An exact version: never a range."
-                  }
-                },
-                "required": [
-                  "pypi",
-                  "version"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "$comment": {
-                    "type": "string",
-                    "description": "A note for people; ignored and never shown."
-                  },
-                  "url": {
-                    "type": "string",
-                    "description": "An https address (http only on 127.0.0.1)."
-                  },
-                  "transport": {
-                    "enum": [
-                      "streamable-http",
-                      "sse"
-                    ],
-                    "description": "streamable-http (default) or sse."
-                  }
-                },
-                "required": [
-                  "url"
-                ],
-                "additionalProperties": false
-              }
-            ],
-            "description": "Where it comes from: a pinned npm or PyPI package the runtime starts, or an online address. Alta's own server is never declared: the engine registers it for each instance whose agents allow its tools."
-          },
-          "args": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 500
-            },
-            "maxItems": 16,
-            "description": "A started server only: its arguments, literals or \"$<value>\"; never a secret."
-          },
-          "env": {
-            "type": "object",
-            "propertyNames": {
-              "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
-            },
-            "additionalProperties": {
-              "type": "string",
-              "maxLength": 500
-            },
-            "maxProperties": 16,
-            "description": "A started server only: its environment, literals, \"$<value>\" or \"secret:<id>\"."
-          },
-          "headers": {
-            "type": "object",
-            "propertyNames": {
-              "pattern": "^[A-Za-z][A-Za-z0-9-]{0,63}$"
-            },
-            "additionalProperties": {
-              "type": "string",
-              "maxLength": 500
-            },
-            "maxProperties": 16,
-            "description": "An online server only: the headers sent, literals, \"$<value>\" or \"secret:<id>\"."
-          },
-          "secrets": {
-            "type": "object",
-            "maxProperties": 4,
-            "propertyNames": {
-              "pattern": "^[a-z][a-z0-9-]{0,31}$"
-            },
-            "additionalProperties": {
-              "type": "object",
-              "properties": {
-                "$comment": {
-                  "type": "string",
-                  "description": "A note for people; ignored and never shown."
-                },
-                "label": {
-                  "$ref": "#/$defs/text2",
-                  "description": "What to paste, in English and French: { \"en\": …, \"fr\": … }."
-                },
-                "hint": {
-                  "$ref": "#/$defs/text2",
-                  "description": "Where to find it, in English and French: { \"en\": …, \"fr\": … }."
-                }
-              },
-              "required": [
-                "label"
-              ],
-              "additionalProperties": false
-            },
-            "description": "What the owner gives at install (a key, a token), 4 at most: typed at the server's step, kept in the runtime's secret store, never in the chart or a value."
-          },
-          "tools": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^[a-z0-9][a-z0-9_-]*$"
-            },
-            "minItems": 1,
-            "maxItems": 64,
-            "uniqueItems": true,
-            "description": "The tools it gives: when written, an agent's `mcp.<server>.<tool>` must name one."
-          },
-          "when": {
-            "$ref": "#/$defs/when",
-            "description": "Only when a value is one of a list."
-          },
-          "share": {
-            "enum": [
-              "space"
-            ],
-            "description": "`space`: registered once per space under `<space>--<server>`, its secrets asked once; another instance of the space uses it with `space.uses`. A chart of space scope only."
-          }
-        },
-        "required": [
-          "from"
-        ],
-        "additionalProperties": false
+        "$ref": "#/$defs/core-agent"
       },
-      "description": "The MCP servers it gives its agents (`mcp.<server>.<tool>`), 1 to 8, by server id: each is installed by a generated part `mcp-<server>` (executor `mcp.add`), proven by `mcp { server }`, and removed with the chart."
+      "minProperties": 1,
+      "description": "Its agents, by id, when there are several, or when its agent has another name than the chart. Never with `agent`."
     },
     "plugins": {
       "type": "object",
       "minProperties": 1,
-      "maxProperties": 16,
       "propertyNames": {
-        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+        "$ref": "#/$defs/core-id"
       },
       "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "$comment": {
-            "type": "string",
-            "description": "A note for people; ignored and never shown."
-          },
-          "from": {
-            "type": "object",
-            "properties": {
-              "$comment": {
-                "type": "string",
-                "description": "A note for people; ignored and never shown."
-              },
-              "git": {
-                "type": "string",
-                "pattern": "^https://",
-                "description": "The repository's https address."
-              },
-              "commit": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{40}$",
-                "description": "The whole commit."
-              },
-              "path": {
-                "type": "string",
-                "description": "Its folder in the repository."
-              },
-              "sha256": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{64}$",
-                "description": "The digest of its files (alta.tree/1)."
-              }
+        "$ref": "#/$defs/core-plugin"
+      },
+      "description": "What there is to add about a plugin of `plugins/`, by the name of its folder. A plugin with nothing to add is found by being there."
+    },
+    "needs": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(model|channel)(-[a-z0-9]+)*$",
+        "maxLength": 32
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/core-need"
+      },
+      "description": "What must be there for it to work, by id: `model`, `channel`, or one of the two, a dash and a word (`model-fast`)."
+    },
+    "questions": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/core-id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/core-question"
+      },
+      "description": "What to ask the person, by id. The answer is `$<id>` in a schedule and `{{answers.<id>}}` in a text the agent reads."
+    },
+    "automations": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/core-id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/core-automation"
+      },
+      "description": "The work done on a schedule, by id."
+    },
+    "checks": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/core-id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/core-check"
+      },
+      "description": "How to tell it works, beyond what the host checks by itself, by id."
+    },
+    "platforms": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "macos",
+          "linux",
+          "windows"
+        ]
+      },
+      "description": "The only systems it works on. Absent: all of them."
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/core-extension"
+      },
+      "description": "The extensions it cannot work without: a host that does not know one refuses the chart."
+    },
+    "extensions": {
+      "type": "object",
+      "description": "What the core does not have, by the name of who reads it.",
+      "propertyNames": {
+        "$ref": "#/$defs/core-extension"
+      },
+      "properties": {
+        "ai.altasystem.engine": {
+          "type": "object",
+          "description": "What the engine Alta OS does beyond the core.",
+          "properties": {
+            "$comment": {
+              "type": "string",
+              "description": "A note for people; ignored and never shown."
             },
-            "required": [
-              "git",
-              "commit",
-              "sha256"
-            ],
-            "additionalProperties": false,
-            "description": "Where the plugin was taken, when it comes from elsewhere."
-          },
-          "versions": {
-            "type": "object",
-            "propertyNames": {
-              "pattern": "^(npm|pypi):.+$"
+            "kind": {
+              "enum": [
+                "agent",
+                "team",
+                "module",
+                "package",
+                "skill",
+                "system",
+                "runtime",
+                "content",
+                "bundle"
+              ],
+              "description": "What it installs: agent, team, module, package, skill, system, runtime, content, bundle."
             },
-            "additionalProperties": {
-              "type": "string"
+            "origin": {
+              "enum": [
+                "alta",
+                "community"
+              ],
+              "description": "`alta` (made by Alta) or `community` (from any git repository)."
             },
-            "description": "The exact version of each package the plugin leaves open: `npm:<package>` or `pypi:<project>`."
-          },
-          "share": {
-            "enum": [
-              "space"
-            ],
-            "description": "`space`: its servers are registered once per space, their secrets asked once. A chart of space scope only."
-          },
-          "names": {
-            "type": "object",
-            "properties": {
-              "$comment": {
-                "type": "string",
-                "description": "A note for people; ignored and never shown."
-              },
-              "skills": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
-                },
-                "description": "By skill (its folder)."
-              },
-              "servers": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9-]{0,27}$"
-                },
-                "description": "By server (its id)."
-              }
+            "locality": {
+              "enum": [
+                "local",
+                "local-first",
+                "cloud"
+              ],
+              "description": "What it needs of the network at run time: local, local-first, cloud. local: works with the network off; local-first: works offline, some extras go online; cloud: needs the services listed. Absent: not declared. Never on a content chart."
             },
-            "additionalProperties": false,
-            "description": "Another name here for a skill or a server of the plugin."
-          },
-          "asks": {
-            "type": "object",
-            "additionalProperties": {
+            "support": {
+              "$ref": "#/$defs/support",
+              "description": "Where it runs: systems, hosted, needs."
+            },
+            "resources": {
+              "$ref": "#/$defs/resources",
+              "description": "What it needs of the machine, like Kubernetes requests."
+            },
+            "requires": {
               "type": "object",
               "properties": {
                 "$comment": {
                   "type": "string",
                   "description": "A note for people; ignored and never shown."
                 },
-                "label": {
-                  "$ref": "#/$defs/text2",
-                  "description": "What to give, in English and French: { \"en\": …, \"fr\": … }."
-                },
-                "hint": {
-                  "$ref": "#/$defs/text2",
-                  "description": "Where to find it, in English and French: { \"en\": …, \"fr\": … }."
-                },
-                "secret": {
-                  "type": "boolean",
-                  "description": "Kept in the runtime's secret store (default: read from its name)."
-                },
-                "optional": {
-                  "type": "boolean",
-                  "description": "It may be left empty."
-                },
-                "server": {
+                "alta": {
                   "type": "string",
-                  "description": "The plugin's server that takes it, when several could."
+                  "description": "The Alta OS version range."
+                },
+                "runtime": {
+                  "type": "object",
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{1,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "The version range of each runtime it works with, when that runtime is bound, by runtime id (`alta runtime list`)."
+                },
+                "charts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                        "description": "The chart id."
+                      },
+                      "version": {
+                        "type": "string",
+                        "description": "A range: >=, >, <=, <, =, ^, ~."
+                      },
+                      "optional": {
+                        "type": "boolean",
+                        "description": "True: installed only when the owner wants it."
+                      },
+                      "when": {
+                        "$ref": "#/$defs/when",
+                        "description": "Asked for only when it holds."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "version"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Other charts, each with a version range."
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": false,
+              "description": "What must be there first."
             },
-            "description": "What to ask for its variables, in words, when the plugin does not say it (alta-plugin §6)."
-          },
-          "when": {
-            "$ref": "#/$defs/when",
-            "description": "Only when a value is one of a list."
-          }
-        },
-        "additionalProperties": false
-      },
-      "description": "The Agent Plugins it gives its agents (alta-chart §10b), 1 to 16, by name: the files of each are in the chart, in `plugins/<name>/`, unchanged. A chart with no agent gives them to the main agent."
-    },
-    "space": {
-      "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "scope": {
-          "enum": [
-            "space",
-            "machine",
-            "project"
-          ],
-          "description": "`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine; `project` (a module or content chart only): one instance per project of a space, its parts acting in the project's folder."
-        },
-        "roles": {
-          "type": "object",
-          "minProperties": 1,
-          "maxProperties": 4,
-          "propertyNames": {
-            "pattern": "^[a-z][a-z0-9-]{1,31}$"
-          },
-          "additionalProperties": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{0,31}$"
-          },
-          "description": "The role each of 1 to 4 of its agents holds in its space, by role: `lead` (the one agent that speaks for the space) or a word of the author's; never `member`."
-        },
-        "requires": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{1,31}$"
-          },
-          "minItems": 1,
-          "maxItems": 4,
-          "uniqueItems": true,
-          "description": "Roles another instance of the same space must hold before this one installs."
-        },
-        "uses": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^mcp:[a-z][a-z0-9-]{0,27}$"
-          },
-          "minItems": 1,
-          "maxItems": 8,
-          "uniqueItems": true,
-          "description": "Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`."
-        },
-        "main": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9-]{1,31}$",
-          "description": "A role of `roles`: where the machine's main agent holds that role in the space, the agent of the role is the main agent: the instance gives it its skills, automations, flows and Alta tools, and creates no agent."
-        }
-      },
-      "additionalProperties": false,
-      "description": "Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A system, runtime, package, skill chart is always of the machine scope."
-    },
-    "connects": {
-      "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "kind": {
-          "enum": [
-            "channel",
-            "source",
-            "account",
-            "machine"
-          ],
-          "description": "What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (an online service the owner signs in to), `machine` (a part of the machine, what runs on it: a local voice, a local transcription)."
-        },
-        "directions": {
-          "type": "array",
-          "items": {
-            "enum": [
-              "read",
-              "send"
-            ]
-          },
-          "minItems": 1,
-          "maxItems": 2,
-          "uniqueItems": true,
-          "description": "What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out)."
-        }
-      },
-      "required": [
-        "kind"
-      ],
-      "additionalProperties": false,
-      "description": "A module chart only: it is a connector (alta-chart §3c). Installing it connects the machine to something of the owner's: a `channel` (read, talk), a `source` (read, send) or an `account` (no direction). A catalog never lists it as a card: it is set up with the machine's connections, and the charts that use it require it."
-    },
-    "runtime": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9-]{1,31}$",
-      "description": "A runtime chart only: the id of the runtime it installs (`alta runtime list`)."
-    },
-    "main": {
-      "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "name": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^\\$[a-z][a-z0-9-]{0,31}$"
+            "external": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "services": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                        "description": "The service id, unique in the chart."
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "description": "Its name, the brand (not translated), 1 to 60 characters."
+                      },
+                      "purpose": {
+                        "$ref": "#/$defs/text2",
+                        "description": "Why the chart talks to it, one sentence, in English and French: { \"en\": …, \"fr\": … }."
+                      },
+                      "homepage": {
+                        "type": "string",
+                        "pattern": "^https://",
+                        "description": "Its web page, an `https://` address without credentials."
+                      },
+                      "hosts": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+                        },
+                        "minItems": 1,
+                        "maxItems": 16,
+                        "description": "The host names it reaches, lower case; one leading \"*.\" allowed; no IP, port or path (https is implied). 1 to 16."
+                      },
+                      "phase": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "install",
+                            "run"
+                          ]
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "description": "When it is reached: install, run (install: a download once; run: while the chart works)."
+                      },
+                      "required": {
+                        "type": "boolean",
+                        "description": "False: an optional extra; the chart works without it. Default true."
+                      },
+                      "account": {
+                        "enum": [
+                          "none",
+                          "free",
+                          "paid"
+                        ],
+                        "description": "Does the owner need an account there: none, free, paid (default none)."
+                      },
+                      "signin": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                        "description": "The sign-in of this chart that connects this account."
+                      },
+                      "data": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "none",
+                            "prompts",
+                            "files",
+                            "messages",
+                            "contacts",
+                            "calendar",
+                            "audio",
+                            "images",
+                            "location",
+                            "identifiers",
+                            "usage",
+                            "browsing"
+                          ]
+                        },
+                        "uniqueItems": true,
+                        "description": "What leaves the machine at run time: none, prompts, files, messages, contacts, calendar, audio, images, location, identifiers, usage, browsing."
+                      },
+                      "when": {
+                        "$ref": "#/$defs/when",
+                        "description": "Only when a value is one of a list."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "purpose",
+                      "hosts",
+                      "phase"
+                    ],
+                    "additionalProperties": false,
+                    "description": "An online service the chart talks to: who, why, where, when, and what leaves the machine."
+                  },
+                  "maxItems": 24,
+                  "description": "The services, 24 at most."
+                }
+              },
+              "required": [
+                "services"
+              ],
+              "additionalProperties": false,
+              "description": "The online services it talks to, each with its hosts, phase, account and the data that leaves the machine."
             },
-            {
-              "$ref": "#/$defs/text2"
-            }
-          ],
-          "description": "Its name: a reference \"$<id>\" to a text value, or a name in English and French."
-        },
-        "requires": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\"."
-        },
-        "roles": {
-          "type": "object",
-          "minProperties": 1,
-          "maxProperties": 1,
-          "properties": {
-            "default": {
+            "signins": {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^[a-z][a-z0-9-]{0,31}$"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/signin"
+              },
+              "description": "The accounts and devices the chart connects, by id."
+            },
+            "groups": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                    "description": "The group's id, used by no value."
+                  },
+                  "title": {
+                    "$ref": "#/$defs/text2",
+                    "description": "The title of the screen and of the block, in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "lead": {
+                    "$ref": "#/$defs/text2",
+                    "description": "A sentence under the title, in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                    },
+                    "minItems": 1,
+                    "description": "The ids of its values, in the order shown. A value is in one group at most."
+                  },
+                  "ask": {
+                    "const": true,
+                    "description": "True: asked on one screen when the chart is added, each value with its default proposed."
+                  },
+                  "advanced": {
+                    "const": true,
+                    "description": "True: kept apart on the chart's page, closed."
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "values"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "Values shown together, 1 to 12 (RFC 0055): one screen when the chart is added (`ask`), one block of the chart's page, changed in one go."
+            },
+            "personalize": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "about": {
+                  "type": "string",
+                  "pattern": "^[^/].*\\.md$",
+                  "description": "A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try."
+                },
+                "agent": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent."
+                }
+              },
+              "required": [
+                "about"
+              ],
+              "additionalProperties": false,
+              "description": "What an agent settles with the owner in a conversation once the chart is installed. What they want is checked and kept in one file, the chart's preferences, which its automations follow each time they run."
+            },
+            "flows": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^flows\\/([a-z][a-z0-9-]{1,40})$"
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "description": "The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files."
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/chartEvent"
+              },
+              "minItems": 1,
+              "maxItems": 32,
+              "description": "The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`)."
+            },
+            "knowledge": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "blocks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                        "description": "The block's id, a lower-case word; two charts meet on a block by its id."
+                      },
+                      "scope": {
+                        "enum": [
+                          "space",
+                          "chart"
+                        ],
+                        "description": "`space`: the space's, read by every chart of the space that lists it; `chart`: this chart's only (`<chart id>/<id>` in the space)."
+                      },
+                      "title": {
+                        "$ref": "#/$defs/text2",
+                        "description": "The block's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+                      },
+                      "hint": {
+                        "$ref": "#/$defs/text2",
+                        "description": "What the block holds, for the agent and for the owner, in English and French: { \"en\": …, \"fr\": … }."
+                      },
+                      "ask": {
+                        "$ref": "#/$defs/text2",
+                        "description": "The question the owner sees for an empty block, in English and French: { \"en\": …, \"fr\": … }."
+                      },
+                      "max": {
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 4000,
+                        "description": "The longest text, in characters, 100 to 4000 (default 1500). Two charts that declare one space block agree on it."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "scope",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 12,
+                  "description": "The blocks its agents may propose, 1 to 12. Only the owner confirms a block."
+                },
+                "reads": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 24,
+                  "uniqueItems": true,
+                  "description": "Space blocks another chart declares, which its agents read, 1 to 24."
+                },
+                "writes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "kind": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                        "description": "The kind, a lower-case word."
+                      },
+                      "title": {
+                        "$ref": "#/$defs/text2",
+                        "description": "The kind's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+                      },
+                      "max": {
+                        "type": "integer",
+                        "minimum": 1024,
+                        "maximum": 262144,
+                        "description": "The largest text, in bytes, 1024 to 262144 (default 65536)."
+                      },
+                      "fresh": {
+                        "type": "string",
+                        "pattern": "^([1-9][0-9]{0,2})d$",
+                        "description": "How long a document of this kind stays current, `1d` to `365d`; older, it is shown out of date."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 12,
+                  "description": "The kinds of documents its agents write, 1 to 12. On the machine a kind is `<chart id>.<kind>`."
+                }
+              },
+              "additionalProperties": false,
+              "description": "The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it."
+            },
+            "services": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/service"
+              },
+              "description": "Services it owns."
+            },
+            "uses": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^service:[a-z][a-z0-9-]{1,31}$"
+              },
+              "description": "Services another chart owns, as \"service:<id>\"."
+            },
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Local models it pulls (the targets of its model.pull repairs)."
+            },
+            "hooks": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/hook"
+              },
+              "description": "The points where the owner plugs their own commands or text, by id."
+            },
+            "package": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "chart",
+                    "alta-module",
+                    "skill",
+                    "data"
+                  ],
+                  "description": "The package type."
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "description": "Where its files come from: `chart` (default), alta-module (Alta's own scripts), skill (pinned: ref, version, sha256), or data."
+            },
+            "space": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "scope": {
+                  "enum": [
+                    "space",
+                    "machine",
+                    "project"
+                  ],
+                  "description": "`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine; `project` (a module or content chart only): one instance per project of a space, its parts acting in the project's folder."
+                },
+                "roles": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "maxProperties": 4,
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{1,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "description": "The role each of 1 to 4 of its agents holds in its space, by role: `lead` (the one agent that speaks for the space) or a word of the author's; never `member`."
+                },
+                "requires": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{1,31}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "uniqueItems": true,
+                  "description": "Roles another instance of the same space must hold before this one installs."
+                },
+                "uses": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^mcp:[a-z][a-z0-9-]{0,27}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "uniqueItems": true,
+                  "description": "Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`."
+                },
+                "main": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                  "description": "A role of `roles`: where the machine's main agent holds that role in the space, the agent of the role is the main agent: the instance gives it its skills, automations, flows and Alta tools, and creates no agent."
+                }
+              },
+              "additionalProperties": false,
+              "description": "Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A system, runtime, package, skill chart is always of the machine scope."
+            },
+            "runtime": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9-]{1,31}$",
-              "description": "The role the main agent holds in `default`, such as `lead`."
+              "description": "A runtime chart only: the id of the runtime it installs (`alta runtime list`)."
+            },
+            "main": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\$[a-z][a-z0-9-]{0,31}$"
+                    },
+                    {
+                      "$ref": "#/$defs/text2"
+                    }
+                  ],
+                  "description": "Its name: a reference \"$<id>\" to a text value, or a name in English and French."
+                },
+                "requires": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\"."
+                },
+                "roles": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "maxProperties": 1,
+                  "properties": {
+                    "default": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                      "description": "The role the main agent holds in `default`, such as `lead`."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "The role the main agent holds in the space `default`: one entry, `{ \"default\": \"lead\" }`. A chart of `default` that requires that role is satisfied by the main agent."
+                }
+              },
+              "additionalProperties": false,
+              "description": "A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it."
+            },
+            "repairs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/repair"
+              },
+              "description": "How some failures can be fixed; each may be allowed by the owner."
+            },
+            "review": {
+              "type": "object",
+              "description": "Alta's review notes."
+            },
+            "needs": {
+              "type": "object",
+              "description": "What the core has no word for, added to a need by its id; or a need of another kind.",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "kind": {
+                    "enum": [
+                      "mind",
+                      "channel",
+                      "browser",
+                      "embeddings",
+                      "rerank",
+                      "database",
+                      "speech",
+                      "transcription"
+                    ],
+                    "description": "The kind (mind, channel, browser, embeddings, rerank, database, speech, transcription). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"rerank\", \"database\", \"speech\", \"transcription\" and \"<kind>-<name>\" do."
+                  },
+                  "why": {
+                    "$ref": "#/$defs/text2",
+                    "description": "Why it needs it, shown on the consent screen (absent: the default sentence of its kind), in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "accept": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "claude",
+                        "codex",
+                        "gemini",
+                        "antigravity",
+                        "local",
+                        "telegram",
+                        "whatsapp",
+                        "slack",
+                        "discord",
+                        "inbox",
+                        "agent-chrome",
+                        "vm-chromium",
+                        "owner-chrome",
+                        "ollama",
+                        "openai",
+                        "voyage",
+                        "memory-order",
+                        "voyage-rerank",
+                        "postgres-own",
+                        "postgres-existing",
+                        "qwen3-tts",
+                        "openai-speech",
+                        "elevenlabs-speech",
+                        "whisper",
+                        "openai-transcription"
+                      ]
+                    },
+                    "minItems": 1,
+                    "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, memory-order, voyage-rerank, postgres-own, postgres-existing, qwen3-tts, openai-speech, elevenlabs-speech, whisper, openai-transcription."
+                  },
+                  "model": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$",
+                    "description": "An exact model, provider/model (a mind only); excludes accept."
+                  },
+                  "tier": {
+                    "enum": [
+                      "light",
+                      "mid",
+                      "strong",
+                      "strongest"
+                    ],
+                    "description": "How strong a model the agent needs (a mind only; excludes model; absent: strong): light, mid, strong, strongest. The agent is given the model of that tier of the provider the need is bound to."
+                  },
+                  "features": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "tools",
+                        "vision",
+                        "long-context",
+                        "json",
+                        "push",
+                        "reply",
+                        "files",
+                        "voice",
+                        "buttons",
+                        "downloads",
+                        "uploads",
+                        "headful",
+                        "vector"
+                      ]
+                    },
+                    "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons; a browser downloads, uploads, headful; a database vector."
+                  },
+                  "prefer": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "claude",
+                        "codex",
+                        "gemini",
+                        "antigravity",
+                        "local",
+                        "telegram",
+                        "whatsapp",
+                        "slack",
+                        "discord",
+                        "inbox",
+                        "agent-chrome",
+                        "vm-chromium",
+                        "owner-chrome",
+                        "ollama",
+                        "openai",
+                        "voyage",
+                        "memory-order",
+                        "voyage-rerank",
+                        "postgres-own",
+                        "postgres-existing",
+                        "qwen3-tts",
+                        "openai-speech",
+                        "elevenlabs-speech",
+                        "whisper",
+                        "openai-transcription"
+                      ]
+                    },
+                    "minItems": 1,
+                    "description": "The recommendation order when the owner must choose."
+                  },
+                  "default": {
+                    "enum": [
+                      "claude",
+                      "codex",
+                      "gemini",
+                      "antigravity",
+                      "local",
+                      "telegram",
+                      "whatsapp",
+                      "slack",
+                      "discord",
+                      "inbox",
+                      "agent-chrome",
+                      "vm-chromium",
+                      "owner-chrome",
+                      "ollama",
+                      "openai",
+                      "voyage",
+                      "memory-order",
+                      "voyage-rerank",
+                      "postgres-own",
+                      "postgres-existing",
+                      "qwen3-tts",
+                      "openai-speech",
+                      "elevenlabs-speech",
+                      "whisper",
+                      "openai-transcription"
+                    ],
+                    "description": "A candidate bound with no question when the owner has no default of the kind (a provider of its kind, inside `accept`; never with `model`). `prefer` recommends (asked, preselected); `default` decides (bound, shown with \"change\")."
+                  },
+                  "reuse": {
+                    "enum": [
+                      "owner",
+                      "ask"
+                    ],
+                    "description": "`ask`: always ask the owner. Absent: reuse the owner's own choice."
+                  },
+                  "optional": {
+                    "type": "boolean",
+                    "description": "True: the chart works without it."
+                  },
+                  "apart": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "description": "Another need of the chart, of the same kind: this need never goes with the provider that one goes with (a second mind from another provider). An optional need that has it is bound only when the owner picks its provider."
+                  },
+                  "from": {
+                    "type": "string",
+                    "pattern": "^\\$[a-z][a-z0-9-]*$",
+                    "description": "A choice value of the chart asks this need, written `$<value>`: each of its answers is a provider of the kind, or `none` (RFC 0064). A channel, a voice, a transcription or embeddings only; no other key but `why` and `features`."
+                  },
+                  "sites": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "uniqueItems": true,
+                    "description": "A browser only: the sites where the agent must be signed in, host names such as mail.google.com (1 to 8, no wildcard). Each one is a sign-in step and an online service."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "agents": {
+              "type": "object",
+              "description": "Added to an agent of the core, by its id.",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "emoji": {
+                    "type": "string",
+                    "maxLength": 8,
+                    "description": "Its emoji."
+                  },
+                  "role": {
+                    "enum": [
+                      "daemon",
+                      "architect",
+                      "operator",
+                      "reviewer",
+                      "guardian"
+                    ],
+                    "description": "Its role: daemon, architect, operator, reviewer, guardian."
+                  },
+                  "domain": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "What it takes care of, in a few words."
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "description": "The text files given to the agent, under agents/<id>/ (SOUL.md, AGENTS.md…); never run."
+                  },
+                  "fallbacks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Models tried when the first one fails, provider/model."
+                  },
+                  "watch": {
+                    "type": "object",
+                    "description": "Alta's five-function wiring (Alta's charts only)."
+                  },
+                  "instance": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Paths that are the owner's data, never shipped."
+                  },
+                  "when": {
+                    "$ref": "#/$defs/when",
+                    "description": "Only when a value is one of a list."
+                  },
+                  "engine": {
+                    "type": "object",
+                    "description": "What Alta's own scripts read of it (Alta's charts only): its wiring, its hooks."
+                  },
+                  "threads": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "open": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/threadPeer"
+                        },
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "description": "The agents it may open a thread with, 1 to 8; needs the tool `thread.open`."
+                      },
+                      "answer": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/threadPeer"
+                        },
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "description": "The agents that may open a thread with it, 1 to 8."
+                      },
+                      "tasks": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/threadTask"
+                        },
+                        "minItems": 1,
+                        "maxItems": 16,
+                        "description": "The work it takes from the agents it answers, 1 to 16; only with `answer`."
+                      },
+                      "limits": {
+                        "type": "object",
+                        "properties": {
+                          "$comment": {
+                            "type": "string",
+                            "description": "A note for people; ignored and never shown."
+                          },
+                          "turns": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 12,
+                            "description": "Turns per thread: 2 to 12, default 6."
+                          },
+                          "perDay": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 50,
+                            "description": "Threads it opens per day: 1 to 50, default 20."
+                          },
+                          "timeout": {
+                            "type": "string",
+                            "pattern": "^([1-9][0-9]{0,3})(s|m|h)$",
+                            "description": "How long the other agent may take on one turn: 90s to 48h, default 30m."
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "The limits of the threads it opens; only with `open`."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "description": "Threads with agents of other charts of the same space (RFC 0023): whom it may ask, who may ask it, the work it takes. Both sides name each other, or no thread opens."
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "fs.read",
+                            "fs.write",
+                            "fs.edit",
+                            "fs.patch",
+                            "shell.run",
+                            "shell.process",
+                            "shell.session",
+                            "code.run",
+                            "web.browse",
+                            "web.search",
+                            "web.fetch",
+                            "channel.send",
+                            "agent.start",
+                            "agent.send",
+                            "agent.spawn",
+                            "agent.wait",
+                            "thread.open",
+                            "thread.read",
+                            "board.list",
+                            "board.read",
+                            "board.create",
+                            "board.comment",
+                            "board.move",
+                            "board.block",
+                            "board.claim",
+                            "board.complete",
+                            "board.dispatch",
+                            "schedule.manage",
+                            "skills.manage",
+                            "runtime.admin",
+                            "devices.use",
+                            "canvas.draw",
+                            "secrets.use",
+                            "computer.use",
+                            "media.see",
+                            "media.make",
+                            "speech.say",
+                            "memory.use",
+                            "todo.use",
+                            "owner.ask",
+                            "skills.read",
+                            "knowledge.read",
+                            "knowledge.search",
+                            "knowledge.write",
+                            "knowledge.propose",
+                            "project.list",
+                            "project.read",
+                            "phone.see",
+                            "phone.act"
+                          ]
+                        },
+                        {
+                          "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.(\\*|[a-z0-9][a-z0-9_-]*)$"
+                        }
+                      ]
+                    },
+                    "description": "Tools of Alta the core has no word for."
+                  },
+                  "exec": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "mode": {
+                        "enum": [
+                          "deny",
+                          "allowlist"
+                        ],
+                        "description": "`deny` or `allowlist`."
+                      },
+                      "allow": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "$comment": {
+                              "type": "string",
+                              "description": "A note for people; ignored and never shown."
+                            },
+                            "bin": {
+                              "type": "string",
+                              "description": "The program's path in the agent's folder."
+                            }
+                          },
+                          "required": [
+                            "bin"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "The programs, each a file of the agent's folder."
+                      }
+                    },
+                    "required": [
+                      "mode"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Programs it may run: `deny` (default), or an allowlist of files of its own folder (Alta's charts only)."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "automations": {
+              "type": "object",
+              "description": "Added to an automation of the core, by its id; or an automation started by a program.",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+                    "description": "Its key, unique on the machine."
+                  },
+                  "title": {
+                    "$ref": "#/$defs/text2",
+                    "description": "Its name, in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "agent": {
+                    "type": "string",
+                    "description": "The agent it wakes: an agent of the chart, or main; in a project chart, `role:<role>`, a role of `space.requires`."
+                  },
+                  "schedule": {
+                    "type": "object",
+                    "properties": {
+                      "cron": {
+                        "type": "string",
+                        "description": "Five cron fields."
+                      },
+                      "tz": {
+                        "type": "string",
+                        "description": "`owner`, or an IANA time zone."
+                      },
+                      "daily": {
+                        "type": "string",
+                        "description": "HH:MM, or a value reference."
+                      },
+                      "every": {
+                        "type": "string",
+                        "pattern": "^\\d{1,4}(s|m|h|d)$",
+                        "description": "A duration of 5m or more."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "description": "When: { cron, tz }, { daily: \"HH:MM\" } or { every: \"1h\" }. Required unless a runtime's block `x-<runtime>` starts it."
+                  },
+                  "message": {
+                    "type": "string",
+                    "description": "The message file: automations/<key>.message.md."
+                  },
+                  "edition": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                    "description": "The edition of the chart's `output` it makes: its message then says nothing of the layout."
+                  },
+                  "spends": {
+                    "enum": [
+                      "none",
+                      "model"
+                    ],
+                    "description": "`none`, or `model`: a run may cost a model call."
+                  },
+                  "optional": {
+                    "const": true,
+                    "description": "True: installed without it on a runtime that cannot schedule."
+                  },
+                  "when": {
+                    "$ref": "#/$defs/when",
+                    "description": "Only when a value is one of a list."
+                  }
+                },
+                "additionalProperties": false,
+                "patternProperties": {
+                  "^x-[a-z][a-z0-9-]{1,31}$": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "trigger": {
+                        "type": "string",
+                        "description": "The file `automations/<key>.trigger.js`."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "What only that runtime does (`x-<runtime id>`): `trigger`, a file the runtime runs (Alta's charts only)."
+                  }
+                }
+              }
+            },
+            "values": {
+              "type": "object",
+              "description": "Added to a question of the core, by its id.",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "kind": {
+                    "enum": [
+                      "text",
+                      "choice",
+                      "email",
+                      "path",
+                      "time",
+                      "number",
+                      "boolean"
+                    ],
+                    "description": "The kind of the value: text, choice, email, path, time, number, boolean."
+                  },
+                  "label": {
+                    "$ref": "#/$defs/text2",
+                    "description": "The question the owner sees, in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "hint": {
+                    "$ref": "#/$defs/text2",
+                    "description": "One sentence under the question, in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "description": "False: the owner may leave it empty. Default true."
+                  },
+                  "default": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ],
+                    "description": "The value when the owner changes nothing."
+                  },
+                  "from": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^((answers|owner)\\.[a-z_]+|values\\.[a-z][a-z0-9-]{0,31})$"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^((answers|owner)\\.[a-z_]+|values\\.[a-z][a-z0-9-]{0,31})$"
+                        },
+                        "minItems": 1
+                      }
+                    ],
+                    "description": "Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the owner's default provider), or made from another text value, `values.<id>`. A list: the first that has an answer."
+                  },
+                  "suggest": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(computer\\.(first_name|full_name)|(answers|owner)\\.[a-z_]+)$"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^(computer\\.(first_name|full_name)|(answers|owner)\\.[a-z_]+)$"
+                        },
+                        "minItems": 1
+                      }
+                    ],
+                    "description": "Text: what the field starts with; the question is still asked, and the owner keeps it or types another. `computer.first_name` or `computer.full_name` (the name of the account open on the computer), `answers.<key>` or `owner.<key>`. A list: the first that has an answer. Never with `default`."
+                  },
+                  "ideas": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "$comment": {
+                            "type": "string",
+                            "description": "A note for people; ignored and never shown."
+                          },
+                          "folders": {
+                            "type": "string",
+                            "pattern": "^(remarkable|ipad|\\$[a-z][a-z0-9-]{0,31})$",
+                            "description": "The tablet whose folders are proposed: `remarkable`, `ipad`, or `$<id>`, a choice value whose choices name a tablet."
+                          }
+                        },
+                        "required": [
+                          "folders"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "$comment": {
+                            "type": "string",
+                            "description": "A note for people; ignored and never shown."
+                          },
+                          "agents": {
+                            "const": true,
+                            "description": "True: the agents of the machine are proposed, by their name in the runtime."
+                          }
+                        },
+                        "required": [
+                          "agents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ],
+                    "description": "Text: names of this machine proposed under the field; another one can still be typed (RFC 0060). `folders`: the folders of a tablet, `remarkable` or `ipad`, or of the one a choice value names (`$<id>`). `agents`: the names of its agents, `main` first."
+                  },
+                  "min": {
+                    "type": "number",
+                    "description": "Text: shortest length; number: lowest value."
+                  },
+                  "max": {
+                    "type": "number",
+                    "description": "Text: longest length; number: highest value."
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "pattern": "^\\^.*\\$$",
+                    "maxLength": 200,
+                    "description": "Text: an anchored pattern (`^…$`), 200 characters at most."
+                  },
+                  "when": {
+                    "type": "object",
+                    "required": [
+                      "value",
+                      "is"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "description": "Another value of the chart, a choice or an on/off one, always asked."
+                      },
+                      "is": {
+                        "type": "array",
+                        "items": {
+                          "type": [
+                            "string",
+                            "boolean"
+                          ]
+                        },
+                        "minItems": 1,
+                        "description": "Its answers for which this value is asked and used."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0058)."
+                  },
+                  "choices": {
+                    "type": "object",
+                    "description": "Added to a choice, by its id.",
+                    "additionalProperties": {
+                      "type": "object"
+                    }
+                  },
+                  "soon": {
+                    "type": "object",
+                    "description": "Choices announced, not open yet: their words, by id.",
+                    "additionalProperties": {
+                      "$ref": "#/$defs/core-text"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "plugins": {
+              "type": "object",
+              "description": "Added to a plugin, by its folder.",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "share": {
+                    "enum": [
+                      "space"
+                    ],
+                    "description": "Its servers are registered once per space, their secrets asked once."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "steps": {
+              "const": "none",
+              "description": "The engine's own installer creates what the chart names: no step and no proof is worked out."
+            },
+            "parts": {
+              "type": "array",
+              "description": "Steps of its own, before those of the core.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                    "description": "The part id, unique in the chart."
+                  },
+                  "title": {
+                    "$ref": "#/$defs/text2",
+                    "description": "Its title on the plan card, in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "do": {
+                    "enum": [
+                      "agent.message",
+                      "workflow.install",
+                      "module.download",
+                      "workflow.remove",
+                      "automation.enable",
+                      "automation.disable",
+                      "skill.install",
+                      "skill.give",
+                      "project.kit",
+                      "phone.link",
+                      "phone.push",
+                      "project.run",
+                      "setup.base",
+                      "setup.brew",
+                      "setup.alta-os",
+                      "setup.machine",
+                      "setup.fresh-start",
+                      "runtime.bind",
+                      "setup.other-signin",
+                      "agent.render-main",
+                      "setup.alta-plan",
+                      "setup.alta-apply",
+                      "setup.alta-check",
+                      "llm.signin",
+                      "signin.cli",
+                      "pkg.install",
+                      "runtime.config-set",
+                      "account.add",
+                      "account.order",
+                      "account.remove",
+                      "mac.open-pane",
+                      "app.open",
+                      "channel.connect",
+                      "channel.pair-approve",
+                      "channel.group",
+                      "channel.topics",
+                      "channel.rooms",
+                      "channel.read",
+                      "alert.connect",
+                      "transcription.connect",
+                      "browser.signin",
+                      "connector.connect",
+                      "automation.run",
+                      "prefs.set",
+                      "backup.init",
+                      "backup.run",
+                      "backup.restore-test",
+                      "tablet.pair",
+                      "voice.hear",
+                      "voice.make",
+                      "voice.say",
+                      "memory.import",
+                      "agent.create",
+                      "agent.archive",
+                      "flow.add",
+                      "flow.secret",
+                      "flow.remove",
+                      "mcp.add",
+                      "mcp.remove",
+                      "alta.connect",
+                      "alta.disconnect",
+                      "service.restart",
+                      "database.create",
+                      "knowledge.meaning",
+                      "model.pull",
+                      "signin.refresh",
+                      "channel.reconnect",
+                      "runtime.recover",
+                      "instructions.restore",
+                      "runtime.link",
+                      "runtime.rollback",
+                      "runtime.settings",
+                      "disk.clean",
+                      "automations.follow",
+                      "runtime.install",
+                      "runtime.update",
+                      "runtime.read"
+                    ],
+                    "description": "The executor, from the closed list."
+                  },
+                  "args": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "description": "Its arguments: literals (or a list of texts), or \"$<value>\"."
+                  },
+                  "requires": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Parts, sign-ins (\"signin:<id>\") and needs (\"need:<id>\": its provider connected) that come first."
+                  },
+                  "when": {
+                    "$ref": "#/$defs/when",
+                    "description": "Only when a value is one of a list."
+                  },
+                  "host": {
+                    "enum": [
+                      "local",
+                      "hosted",
+                      "hosted-free",
+                      "hosted-paid"
+                    ],
+                    "description": "Where it exists: `local`, `hosted`, `hosted-free` or `hosted-paid`; elsewhere it counts as done for `requires`."
+                  },
+                  "resources": {
+                    "$ref": "#/$defs/resources",
+                    "description": "What it needs of the machine."
+                  },
+                  "downloads": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^~/"
+                    },
+                    "minItems": 1,
+                    "maxItems": 16,
+                    "description": "What it downloads: files under `~/`, there once the download is whole. All of them there, the add says nothing is left to download."
+                  },
+                  "undo": {
+                    "enum": [
+                      "auto",
+                      "command",
+                      "archive",
+                      "none"
+                    ],
+                    "description": "How it is undone: `auto`, `command`, `archive` or `none`."
+                  },
+                  "repair": {
+                    "enum": [
+                      "ask"
+                    ],
+                    "description": "`ask`: what this part installed is always repaired after a yes, whatever the machine's policy. Absent: the machine's policy."
+                  },
+                  "proof": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/check"
+                    },
+                    "description": "The read-only checks that prove it."
+                  },
+                  "last": {
+                    "type": "boolean",
+                    "description": "It comes after the steps of the core."
+                  }
+                },
+                "required": [
+                  "id",
+                  "do",
+                  "proof"
+                ],
+                "additionalProperties": false,
+                "description": "One unit of work with plan, apply and check."
+              }
+            },
+            "proofs": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "installed": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/check"
+                  },
+                  "description": "The checks that say its files and programs are there."
+                },
+                "ready": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/check"
+                  },
+                  "description": "The checks that say it works once, end to end."
+                },
+                "alive": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/alive"
+                  },
+                  "description": "The checks that say it still works, read by the guard loop."
+                }
+              },
+              "additionalProperties": false,
+              "description": "How it is proven: installed, ready, alive."
             }
           },
-          "additionalProperties": false,
-          "description": "The role the main agent holds in the space `default`: one entry, `{ \"default\": \"lead\" }`. A chart of `default` that requires that role is satisfied by the main agent."
+          "additionalProperties": false
+        },
+        "ai.altasystem.output": {
+          "type": "object",
+          "description": "What the chart makes, laid out by the host.",
+          "properties": {
+            "output": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "renderings": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "page",
+                      "message",
+                      "speech"
+                    ]
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "description": "What it can be made as: a printed `page` (PDF), a `message`, a `speech` (the text to say aloud)."
+                },
+                "page": {
+                  "type": "object",
+                  "properties": {
+                    "$comment": {
+                      "type": "string",
+                      "description": "A note for people; ignored and never shown."
+                    },
+                    "size": {
+                      "enum": [
+                        "A4",
+                        "A5",
+                        "Letter"
+                      ],
+                      "description": "The paper."
+                    },
+                    "maxPages": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10,
+                      "description": "The most pages. The owner may ask for fewer."
+                    },
+                    "theme": {
+                      "type": "string",
+                      "pattern": "^[^/].*\\.css$",
+                      "description": "A `.css` file of the chart, put after Alta's own style. It loads nothing: a picture or a font is in it (`data:`)."
+                    },
+                    "density": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "comfortable",
+                          "dense"
+                        ]
+                      },
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "description": "The densities offered, the default first (absent: `comfortable`)."
+                    }
+                  },
+                  "required": [
+                    "size",
+                    "maxPages"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The page, when `page` is a rendering."
+                },
+                "sections": {
+                  "type": "object",
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "minProperties": 1,
+                  "maxProperties": 24,
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "type": {
+                        "enum": [
+                          "text",
+                          "callout",
+                          "list",
+                          "checklist",
+                          "timeline",
+                          "facts",
+                          "lines"
+                        ],
+                        "description": "The block: `text` (paragraphs), `callout` (a framed sentence), `list`, `checklist` (boxes to tick), `timeline` (a time and a text), `facts` (a label and a value), `lines` (a question and a line to write on)."
+                      },
+                      "title": {
+                        "$ref": "#/$defs/text2",
+                        "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
+                      },
+                      "ask": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 400,
+                        "description": "What to write there, for the model, in English."
+                      },
+                      "max": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 30,
+                        "description": "The most items (default 8), for a type that holds items."
+                      },
+                      "maxChars": {
+                        "type": "integer",
+                        "minimum": 20,
+                        "maximum": 6000,
+                        "description": "The most characters (default 1200), for `text` and `callout`."
+                      },
+                      "renderings": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "page",
+                            "message",
+                            "speech"
+                          ]
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "description": "Where it is shown (absent: everywhere): sources on the page and not said aloud, `[\"page\", \"message\"]`."
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "The sections it can hold, 1 to 24, by id."
+                },
+                "editions": {
+                  "type": "object",
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "minProperties": 1,
+                  "maxProperties": 8,
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "title": {
+                        "$ref": "#/$defs/text2",
+                        "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
+                      },
+                      "sections": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "$comment": {
+                                  "type": "string",
+                                  "description": "A note for people; ignored and never shown."
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "description": "The id of the section."
+                                },
+                                "page": {
+                                  "anyOf": [
+                                    {
+                                      "const": true
+                                    },
+                                    {
+                                      "$ref": "#/$defs/text2",
+                                      "description": "The title of the page, in English and French: { \"en\": …, \"fr\": … }."
+                                    }
+                                  ],
+                                  "description": "True, or the title at the top of that page."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "page"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "description": "Its sections by default, in order: the id of each, or `{ id, page }` where a new page starts, `page` being true or the title of that page."
+                      },
+                      "required": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "description": "Those the owner cannot leave out."
+                      },
+                      "renderings": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "page",
+                            "message",
+                            "speech"
+                          ]
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "description": "What this edition is made as by default (absent: all of them)."
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "sections"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "The versions it makes, 1 to 8, by id (`morning`, `evening`)."
+                },
+                "cut": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "description": "The sections that lose items when the page is too long, the first one first. A section not listed is never cut."
+                },
+                "custom": {
+                  "type": "object",
+                  "properties": {
+                    "$comment": {
+                      "type": "string",
+                      "description": "A note for people; ignored and never shown."
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 8,
+                      "description": "How many; 0: none."
+                    },
+                    "types": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "text",
+                          "callout",
+                          "list",
+                          "checklist",
+                          "timeline",
+                          "facts",
+                          "lines"
+                        ]
+                      },
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "description": "Of which types (absent: all)."
+                    },
+                    "maxItems": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30,
+                      "description": "The most items of each (default 8)."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "The sections of the owner's own, which their agent adds. Absent: 3, of any type."
+                },
+                "renamed": {
+                  "type": "object",
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "The old id of a section, and its id now, so that what the owner chose follows."
+                }
+              },
+              "required": [
+                "renderings",
+                "sections",
+                "editions"
+              ],
+              "additionalProperties": false,
+              "description": "What it makes (a brief, a digest, a report): named sections, each of a block type of Alta's. A model fills them with data; Alta checks, lays out, counts the pages and cuts. A chart that sends a plain message does not need it."
+            },
+            "personalize": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "about": {
+                  "type": "string",
+                  "pattern": "^[^/].*\\.md$",
+                  "description": "A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try."
+                },
+                "agent": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent."
+                }
+              },
+              "required": [
+                "about"
+              ],
+              "additionalProperties": false,
+              "description": "What an agent settles with the owner in a conversation once the chart is installed. What they want is checked and kept in one file, the chart's preferences, which its automations follow each time they run."
+            }
+          },
+          "additionalProperties": false
+        },
+        "ai.altasystem.store": {
+          "type": "object",
+          "description": "The page of the chart in the library.",
+          "properties": {
+            "categories": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "assistant",
+                  "writing",
+                  "research",
+                  "media",
+                  "home",
+                  "work",
+                  "developer",
+                  "system"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 3,
+              "uniqueItems": true,
+              "description": "Where it is listed, 1 to 3 of: assistant, writing, research, media, home, work, developer, system."
+            },
+            "why": {
+              "$ref": "#/$defs/text2",
+              "description": "Why someone would install it, in English and French: { \"en\": …, \"fr\": … }."
+            },
+            "previews": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "file": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[^/].*\\.(png|webp|opus|mp3)$"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "$comment": {
+                            "type": "string",
+                            "description": "A note for people; ignored and never shown."
+                          },
+                          "en": {
+                            "type": "string",
+                            "pattern": "^[^/].*\\.(png|webp|opus|mp3)$"
+                          },
+                          "fr": {
+                            "type": "string",
+                            "pattern": "^[^/].*\\.(png|webp|opus|mp3)$"
+                          }
+                        },
+                        "required": [
+                          "en",
+                          "fr"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ],
+                    "description": "A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address); or one per language, `{ \"en\": …, \"fr\": … }`, when it shows words."
+                  },
+                  "caption": {
+                    "$ref": "#/$defs/text2",
+                    "description": "What the preview shows, in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "when": {
+                    "$ref": "#/$defs/when",
+                    "description": "Shown only while a value is one of a list, or a need is bound to one of its providers."
+                  }
+                },
+                "required": [
+                  "file",
+                  "caption"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "description": "What the chart makes, shown before it is added: 1 to 6 files of the chart, each a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB, about 30 seconds). Shown or played, never run."
+            },
+            "price": {
+              "enum": [
+                "free",
+                "paid"
+              ],
+              "description": "`free` or `paid`; the amount lives in the catalog."
+            },
+            "privacy": {
+              "enum": [
+                "personal",
+                "shareable"
+              ],
+              "description": "`personal` (default: the owner's own, kept private, never published) or `shareable` (may be published: no secret, token, home path, e-mail or private keyword in it). Agent, team, module, package and skill charts only."
+            },
+            "changes": {
+              "$ref": "#/$defs/text2",
+              "description": "What changed in this version, in plain words, in English and French: { \"en\": …, \"fr\": … }."
+            },
+            "connects": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "kind": {
+                  "enum": [
+                    "channel",
+                    "source",
+                    "account",
+                    "machine"
+                  ],
+                  "description": "What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (an online service the owner signs in to), `machine` (a part of the machine, what runs on it: a local voice, a local transcription)."
+                },
+                "directions": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "read",
+                      "send"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 2,
+                  "uniqueItems": true,
+                  "description": "What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out)."
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false,
+              "description": "A module chart only: it is a connector (alta-chart §3c). Installing it connects the machine to something of the owner's: a `channel` (read, talk), a `source` (read, send) or an `account` (no direction). A catalog never lists it as a card: it is set up with the machine's connections, and the charts that use it require it."
+            },
+            "status": {
+              "enum": [
+                "ready",
+                "draft",
+                "soon"
+              ],
+              "description": "`ready` (default), `draft` (listed, refused at install) or `soon` (announced: listed, never installable; needs an `icon`)."
+            }
+          },
+          "additionalProperties": false
         }
       },
-      "additionalProperties": false,
-      "description": "A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it."
-    },
-    "parts": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/part"
-      },
-      "description": "Its units of work, each with plan, apply and check."
-    },
-    "proofs": {
-      "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "installed": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/check"
-          },
-          "description": "The checks that say its files and programs are there."
-        },
-        "ready": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/check"
-          },
-          "description": "The checks that say it works once, end to end."
-        },
-        "alive": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/alive"
-          },
-          "description": "The checks that say it still works, read by the guard loop."
-        }
-      },
-      "required": [
-        "ready"
-      ],
-      "additionalProperties": false,
-      "description": "How it is proven: installed, ready, alive."
-    },
-    "repairs": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/repair"
-      },
-      "description": "How some failures can be fixed; each may be allowed by the owner."
-    },
-    "extensions": {
-      "type": "object",
-      "propertyNames": {
-        "pattern": "^[a-z][a-z0-9]{0,31}(\\.[a-z][a-z0-9-]{0,31}){1,3}$"
-      },
-      "maxProperties": 8,
       "additionalProperties": {
         "type": "object"
-      },
-      "description": "Data for apps, by app id (dotted lower-case words such as `example.notes`), 8 at most, each a JSON object of 128 KB at most: read by the app that knows it, never run, never widening what the chart does. A reader that does not know one leaves it out."
-    },
-    "review": {
-      "type": "object",
-      "description": "Alta's review notes."
+      }
     }
   },
-  "required": [
-    "schema",
-    "id",
-    "version",
-    "kind",
-    "title",
-    "summary",
-    "author",
-    "license",
-    "price",
-    "origin",
-    "support"
-  ],
-  "additionalProperties": false,
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "status": {
-            "const": "soon"
-          }
-        },
-        "required": [
-          "status"
-        ]
-      },
-      "else": {
-        "required": [
-          "capabilities",
-          "parts",
-          "proofs"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "origin": {
-            "const": "community"
-          }
-        },
-        "required": [
-          "origin"
-        ]
-      },
-      "then": {
-        "required": [
-          "source"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "kind": {
-            "const": "content"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "then": {
-        "required": [
-          "extensions"
-        ]
-      }
-    },
-    {
-      "if": {
-        "required": [
-          "main"
-        ]
-      },
-      "then": {
-        "properties": {
-          "kind": {
-            "const": "system"
-          }
-        }
-      }
-    }
-  ],
+  "not": {
+    "required": [
+      "agent",
+      "agents"
+    ]
+  },
   "$defs": {
     "text": {
       "description": "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
@@ -2080,10 +2637,11 @@
                   "buttons",
                   "downloads",
                   "uploads",
-                  "headful"
+                  "headful",
+                  "vector"
                 ]
               },
-              "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons; a browser downloads, uploads, headful."
+              "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons; a browser downloads, uploads, headful; a database vector."
             },
             "prefer": {
               "type": "array",
@@ -2186,45 +2744,6 @@
         }
       ],
       "description": "Something the chart needs (a mind, a channel, a browser, embeddings, a ranking, a database), bound by the owner to a provider. `{}` or `true`: any provider of its kind, the owner's own choice."
-    },
-    "chartSource": {
-      "type": "object",
-      "properties": {
-        "$comment": {
-          "type": "string",
-          "description": "A note for people; ignored and never shown."
-        },
-        "git": {
-          "type": "string",
-          "pattern": "^https://[a-zA-Z0-9.-]+(:\\d+)?/\\S+$",
-          "description": "The repository, an `https://` address without credentials.",
-          "examples": [
-            "https://github.com/someone/their-pack"
-          ]
-        },
-        "ref": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9._/-]{1,100}$",
-          "description": "The branch or tag it was read from."
-        },
-        "commit": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{40}$",
-          "description": "The full commit (40 hexadecimal characters)."
-        },
-        "sha256": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$",
-          "description": "The digest of the chart tree, printed by `alta package` (64 hexadecimal characters)."
-        }
-      },
-      "required": [
-        "git",
-        "commit",
-        "sha256"
-      ],
-      "additionalProperties": false,
-      "description": "Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree."
     },
     "value": {
       "type": "object",
@@ -2818,14 +3337,6 @@
           "additionalProperties": false,
           "description": "What it may do: tools allowed and denied (deny wins), programs, channels."
         },
-        "wake": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
-          },
-          "description": "Keys of the chart's automations that wake it."
-        },
         "plugins": {
           "type": "array",
           "items": {
@@ -2858,6 +3369,10 @@
         "when": {
           "$ref": "#/$defs/when",
           "description": "Only when a value is one of a list."
+        },
+        "engine": {
+          "type": "object",
+          "description": "What Alta's own scripts read of it (Alta's charts only): its wiring, its hooks."
         },
         "threads": {
           "type": "object",
@@ -3287,6 +3802,13 @@
         "timeoutS": {
           "type": "integer",
           "description": "A command's time limit, in seconds."
+        },
+        "heading": {
+          "description": "The heading its text is put under."
+        },
+        "when": {
+          "$ref": "#/$defs/when",
+          "description": "Asked for only when it holds."
         }
       },
       "required": [
@@ -3407,10 +3929,16 @@
               },
               {
                 "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             ]
           },
-          "description": "Its arguments: literals, or \"$<value>\"."
+          "description": "Its arguments: literals (or a list of texts), or \"$<value>\"."
         },
         "requires": {
           "type": "array",
@@ -3597,6 +4125,515 @@
       ],
       "additionalProperties": false,
       "description": "A named fix from the closed list of repair kinds."
+    },
+    "core-id": {
+      "type": "string",
+      "pattern": "^[a-z](-?[a-z0-9])*$",
+      "maxLength": 32,
+      "description": "An id: lower-case letters, digits and single dashes, starting with a letter, 32 characters at most."
+    },
+    "core-text": {
+      "description": "A string, or one per language.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z]{2}(-[A-Za-z]{2,4})?$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    "core-path": {
+      "type": "string",
+      "description": "A path inside the chart, with /.",
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$"
+    },
+    "core-extension": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*){1,4}$",
+      "description": "The name of an extension: words joined by dots, as in `com.example.product`."
+    },
+    "core-when": {
+      "type": "object",
+      "description": "One question, and the answer needed or a list of them.",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/core-id"
+      }
+    },
+    "core-tool": {
+      "type": "string",
+      "anyOf": [
+        {
+          "enum": [
+            "fs.read",
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.search",
+            "web.fetch",
+            "web.browse",
+            "channel.send",
+            "agent.send"
+          ]
+        },
+        {
+          "pattern": "^mcp\\.[a-z0-9][a-z0-9_-]*\\.(\\*|[A-Za-z0-9][A-Za-z0-9_-]*)$"
+        }
+      ],
+      "description": "A tool: one of the closed list, or `mcp.<server>.<tool>`."
+    },
+    "core-agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instructions"
+      ],
+      "properties": {
+        "instructions": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/core-path"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/core-path"
+              }
+            }
+          ],
+          "description": "What the agent is told about itself and its work: a Markdown file of the chart, or several, given one after the other."
+        },
+        "displayName": {
+          "$ref": "#/$defs/core-text",
+          "description": "Its name for people. Absent: the chart's."
+        },
+        "description": {
+          "$ref": "#/$defs/core-text",
+          "description": "What it does, in a sentence. Absent: the chart's."
+        },
+        "plugins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/core-id"
+          },
+          "description": "The plugins it has, by folder. Absent: every plugin of the chart; `[]`: none."
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/core-tool"
+          },
+          "description": "What it may do, beyond reading its files, using its plugins and writing on its channel."
+        },
+        "deny": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/core-tool"
+          },
+          "description": "What is taken back, `fs.read` or a tool of a server for instance. It wins over `tools`."
+        },
+        "model": {
+          "$ref": "#/$defs/core-id",
+          "description": "The need it thinks with, by id. Absent: `model`."
+        },
+        "channel": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/core-id"
+            },
+            {
+              "const": false
+            }
+          ],
+          "description": "The need it writes on, by id, or `false` for none. Absent: `channel`, when the chart has that need."
+        }
+      },
+      "description": "An agent of the chart: who it is, and what it may do."
+    },
+    "core-plugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "git",
+            "commit",
+            "sha256"
+          ],
+          "properties": {
+            "git": {
+              "type": "string",
+              "pattern": "^https://",
+              "description": "The repository, an `https://` address."
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$",
+              "description": "The commit, its 40 characters."
+            },
+            "path": {
+              "$ref": "#/$defs/core-path",
+              "description": "Its folder in the repository. Absent: the root."
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "description": "The digest of its files, as they were taken."
+            }
+          },
+          "description": "Where a plugin made by someone else was copied from."
+        },
+        "versions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(npm|pypi):.+$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The exact version of each package the plugin leaves open, by `npm:<package>` or `pypi:<package>`."
+        },
+        "asks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "label": {
+                "$ref": "#/$defs/core-text",
+                "description": "What is asked, in a few words."
+              },
+              "hint": {
+                "$ref": "#/$defs/core-text",
+                "description": "A sentence of help: where to find it."
+              },
+              "secret": {
+                "type": "boolean",
+                "description": "True for a password or a key: kept in the machine's secret store, given to that server only."
+              },
+              "optional": {
+                "type": "boolean",
+                "description": "True when it may be left empty."
+              }
+            }
+          },
+          "description": "The variables its servers need, by name, and the words to ask for them."
+        },
+        "when": {
+          "$ref": "#/$defs/core-when",
+          "description": "Given only for this answer."
+        }
+      },
+      "description": "What the chart adds about one of its plugins."
+    },
+    "core-need": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "why": {
+          "$ref": "#/$defs/core-text",
+          "description": "Why the chart needs it, in the person's words."
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "tools",
+              "vision",
+              "long-context",
+              "json",
+              "push",
+              "reply",
+              "files",
+              "voice",
+              "buttons"
+            ]
+          },
+          "description": "What it must be able to do. A model: `tools`, `vision`, `long-context`, `json`. A channel: `push`, `reply`, `files`, `voice`, `buttons`."
+        },
+        "strength": {
+          "enum": [
+            "light",
+            "mid",
+            "strong",
+            "strongest"
+          ],
+          "description": "A model only: how strong it should be. Absent: `strong`."
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "True when the chart works without it."
+        }
+      },
+      "description": "Something the person has set up once, and every chart uses."
+    },
+    "core-question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ask",
+        "type"
+      ],
+      "properties": {
+        "ask": {
+          "$ref": "#/$defs/core-text",
+          "description": "The question."
+        },
+        "type": {
+          "enum": [
+            "text",
+            "number",
+            "boolean",
+            "time",
+            "choice"
+          ],
+          "description": "What kind of answer: `text`, `number`, `boolean`, `time` (`HH:MM`) or `choice`."
+        },
+        "hint": {
+          "$ref": "#/$defs/core-text",
+          "description": "A sentence of help, shown under the question."
+        },
+        "choices": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/core-id"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/core-text"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "label"
+                ],
+                "properties": {
+                  "label": {
+                    "$ref": "#/$defs/core-text",
+                    "description": "The choice, as the person reads it."
+                  },
+                  "hint": {
+                    "$ref": "#/$defs/core-text",
+                    "description": "A sentence of help, shown under that choice."
+                  }
+                }
+              }
+            ]
+          },
+          "description": "For `choice`: the answers, by id, each a text or a `label` with its `hint`. Two or more, counting those that come `soon`."
+        },
+        "default": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "The answer proposed: a value of the type, or the id of a choice."
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "True when it may be left empty."
+        },
+        "when": {
+          "$ref": "#/$defs/core-when",
+          "description": "Asked only for this answer to another question, always asked itself."
+        }
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "choice"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "choices"
+        ]
+      },
+      "else": {
+        "properties": {
+          "choices": false
+        }
+      },
+      "description": "Something the person chooses when the chart is installed, and can change later."
+    },
+    "core-automation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schedule",
+        "prompt"
+      ],
+      "properties": {
+        "schedule": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "daily"
+              ],
+              "properties": {
+                "daily": {
+                  "type": "string",
+                  "pattern": "^(([01][0-9]|2[0-3]):[0-5][0-9]|\\$[a-z](-?[a-z0-9])*)$"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "every"
+              ],
+              "properties": {
+                "every": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,3}[mhd]$"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cron"
+              ],
+              "properties": {
+                "cron": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "timezone": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ],
+          "description": "When: `{ \"daily\": \"09:00\" }`, `{ \"every\": \"6h\" }` or `{ \"cron\": \"0 8 * * 1-5\" }`, in the person's time zone."
+        },
+        "prompt": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "file"
+              ],
+              "properties": {
+                "file": {
+                  "$ref": "#/$defs/core-path"
+                }
+              }
+            }
+          ],
+          "description": "What the agent is asked: a text, or `{ \"file\": \"<path>\" }`."
+        },
+        "agent": {
+          "$ref": "#/$defs/core-id",
+          "description": "Who does it: the id of an agent, or `main`. Needed with several agents."
+        },
+        "title": {
+          "$ref": "#/$defs/core-text",
+          "description": "Its name for people. Absent: its id."
+        },
+        "when": {
+          "$ref": "#/$defs/core-when",
+          "description": "It exists only for this answer."
+        }
+      },
+      "description": "Work done on a schedule. Each run is a new conversation."
+    },
+    "core-check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/core-text",
+          "description": "What is checked, as the person reads it."
+        },
+        "automation": {
+          "$ref": "#/$defs/core-id",
+          "description": "The automation that must have run, by id."
+        },
+        "late": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,3}[mhd]$",
+          "description": "How late it may be: `2h`."
+        },
+        "file": {
+          "type": "string",
+          "pattern": "^~/",
+          "description": "A file that must be there, from the home folder: `~/…`."
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^http://127\\.0\\.0\\.1:[0-9]{2,5}(/|$)",
+          "description": "An address of this machine that must answer: `http://127.0.0.1:<port>/…`."
+        },
+        "run": {
+          "$ref": "#/$defs/core-id",
+          "description": "The automation run again when the check fails, by id."
+        },
+        "when": {
+          "$ref": "#/$defs/core-when",
+          "description": "Checked only for this answer."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "automation",
+            "late"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        },
+        {
+          "required": [
+            "url"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "late": [
+          "automation"
+        ]
+      },
+      "description": "A check the host reads on its own, with no call to a model: an automation, a file or a service."
     }
   }
 }

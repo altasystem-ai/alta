@@ -14,6 +14,7 @@ import { checkPackFiles, ruleInfo, ruleUrl, sha256, treeDigest, unpack, type Pac
 import { chartWithPlugins, readTree } from "../../../packages/sdk/src/node";
 import { edVerify } from "./ed25519";
 import { check, formatCheck } from "./check";
+import { publisherOf } from "./index-build";
 import { cached, readPublicKey, readRepos } from "./repos";
 
 export interface VerifyIO { out: (s: string) => void; err: (s: string) => void; cwd: string }
@@ -35,14 +36,14 @@ export async function subjectOf(path: string, o: { cwd: string; lint?: boolean }
   }
   const cj = files.find(f => f.path === "chart.json");
   let chart: Chart;
-  try { chart = JSON.parse(new TextDecoder().decode(cj!.bytes)); } catch { return { problem: `${path}: no readable chart.json` }; }
+  try { chart = chartWithPlugins(JSON.parse(new TextDecoder().decode(cj!.bytes)), files); } catch { return { problem: `${path}: no readable chart.json` }; }
   if (typeof chart?.id !== "string" || typeof chart?.version !== "string") return { problem: `${path}: chart.json has no id or version` };
   if (o.lint && st.isDirectory()) {
     const r = await check([path], { cwd: o.cwd });
     if (!r.ok) return { problem: `${path} does not pass alta lint:\n${formatCheck(r)}` };
   }
-  const publisher = (chart as { publisher?: { id?: string } }).publisher?.id;
-  return { id: chart.id, version: chart.version, kind: chart.kind, ...(publisher ? { publisher } : {}), tree: treeDigest(files), chart: chartWithPlugins(chart, files), where: path };
+  const publisher = publisherOf(chart as never);
+  return { id: chart.id, version: chart.version, kind: chart.kind, ...(publisher ? { publisher } : {}), tree: treeDigest(files), chart, where: path };
 }
 
 /** The keys a repository added here trusts for a chart: its publisher's (from the cached index) and the repository's own. */

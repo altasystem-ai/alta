@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const env = sandboxEnv();
@@ -13,7 +14,7 @@ const DIR = join(HOME, ".local/state/alta/charts/briefing"), FILE = join(DIR, "r
 const conditions = () => JSON.parse(readFileSync(FILE, "utf8")).conditions as Record<string, { state: string }>;
 const release = (c: Record<string, unknown> = {}) => {
   mkdirSync(DIR, { recursive: true });
-  const folder = join(ROOT, "modules/briefing"), version = JSON.parse(readFileSync(join(folder, "chart.json"), "utf8")).version;
+  const folder = join(ROOT, "modules/briefing"), version = chartAt(join(folder, "chart.json")).version;
   writeFileSync(FILE, JSON.stringify({ chart: "briefing", version, revision: 2, digest: "x", values: { "delivery-target": "ipad" }, installedAt: "2026-12-21T15:00:00Z", conditions: c, folder, render: {} }));
 };
 

@@ -122,7 +122,7 @@ describe("ensureAltaOs", () => {
   const root = (engine = "0.5.0", app = "1.0.0") => {
     const r = mkdtempSync(join(tmpdir(), "world-app-"));
     for (const p of ["engine", "modules", "agents"]) { mkdirSync(join(r, p)); writeFileSync(join(r, p, "a.txt"), p); }
-    writeFileSync(join(r, "engine", "chart.json"), JSON.stringify({ id: "alta-os", version: engine }));
+    writeFileSync(join(r, "engine", "chart.json"), JSON.stringify({ name: "alta-os", version: engine }));
     writeFileSync(join(r, "package.json"), JSON.stringify({ version: app }));
     return r;
   };
@@ -132,7 +132,7 @@ describe("ensureAltaOs", () => {
     expect(JSON.parse(readFileSync(join(dir, MARKER), "utf8"))).toMatchObject({ engine: "0.5.0" });
     writeFileSync(join(dir, "engine", "kept.txt"), "written by the engine");
     expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
-    writeFileSync(join(r, "engine", "chart.json"), JSON.stringify({ id: "alta-os", version: "0.6.0" }));
+    writeFileSync(join(r, "engine", "chart.json"), JSON.stringify({ name: "alta-os", version: "0.6.0" }));
     writeFileSync(join(r, "engine", "a.txt"), "new");
     expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
     expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("new");

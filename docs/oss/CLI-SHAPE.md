@@ -93,7 +93,7 @@ With shortcuts kept, none of those pages has to change. The files that do change
 - `docs-site/anchors.lock.json` (checked by `docs-site/scripts/anchors.mjs`): the new anchors.
 - `tests/cli.test.ts` (the list of verbs), `tests/cli-polish.test.ts` (help text), `tests/docs-site.test.ts` (no
   orphan, redirects), `tests/docs-snippets.test.ts` (examples replayed from `alta help --json`).
-- `docs/standards/alta-chart-0.1.md` §20 (the commands), `tools/mcp` where its tool descriptions name a
+- `docs/standards/alta-chart-extensions-0.2.md` §20 (the commands), `tools/mcp` where its tool descriptions name a
   verb, `CHANGELOG.md` (a minor version: new spellings, nothing removed).
 - The game's quests that print an `alta` command (`content/`, checked by `tests/purity.test.ts`): none need to change
   if the short forms stay.

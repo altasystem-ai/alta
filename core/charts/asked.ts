@@ -1,4 +1,4 @@
-// A need asked by a value of the chart (`needs.<id>.from: "$<value>"`, alta-chart-0.1 §4a, RFC 0064): the chart asks
+// A need asked by a value of the chart (`needs.<id>.from: "$<value>"`, alta-chart-extensions-0.2 §4a, RFC 0064): the chart asks
 // the question in its own words, in its own place, and the owner's answer names the provider. What each provider of the
 // answers brings (its sign-ins, its online service, the chart that puts it on the machine) comes from its row of the
 // table (needs.ts), each held by that answer (`when`), exactly as a chart could write it by hand. Pure.

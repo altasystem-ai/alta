@@ -6,7 +6,9 @@ description: "Un mot dit à quel point un chart a besoin du réseau une fois ins
 
 # Localité et services en ligne
 
-Un chart dit à quel point il a besoin du réseau une fois installé, en un mot, `locality`, et liste les services en ligne derrière ce mot dans `external.services` : qui, pourquoi, s'il faut un compte, et ce qui sort de la machine. Le mot sert à filtrer, et la liste se lit avant d'accepter l'installation.
+À quel point un chart a besoin du réseau une fois installé se dit en un mot, sa localité, avec les services en ligne derrière : qui, pourquoi, s'il faut un compte, et ce qui sort de la machine. Le mot sert à filtrer, et la liste se lit avant d'installer.
+
+**Le moteur calcule les deux** depuis le modèle, le canal, les outils et les serveurs MCP du chart. Un auteur n'écrit un service que quand le moteur ne peut pas le voir, dans `extensions["ai.altasystem.engine"].external` ; et `locality`, au même endroit, que pour promettre un niveau.
 
 ## Les trois niveaux
 
@@ -18,19 +20,19 @@ Un chart dit à quel point il a besoin du réseau une fois installé, en un mot,
 
 Les niveaux décrivent le **fonctionnement**. L'installation peut quand même télécharger quelque chose : c'est un service avec `"phase": ["install"]`, et ça ne rend pas un chart `cloud`.
 
-Un chart qui ne dit rien est « non déclaré » : il est montré ainsi, et ne correspond jamais à un filtre de localité. Omettre `locality` est une erreur pour un chart de la communauté ou un chart partageable, et un avertissement sinon (<ErrorRef id="chart.locality-required" />). Un chart de contenu ne contient que des données : il est local par construction et ne dit ni l'une ni l'autre clé (<ErrorRef id="chart.locality" />).
+Un chart de contenu ne contient que des données : il est local par construction et ne dit ni l'une ni l'autre clé (<ErrorRef id="chart.locality" />).
 
 ## Un service
 
-<!-- example: docs-site/.generated/services/telegram.json -->
-```json [chart.json : external.services[0]]
+<!-- example: docs-site/.generated/services/external.json -->
+```json [chart.json : extensions → ai.altasystem.engine]
 (drawn from the example)
 ```
 
 | Champ | Dit |
 |---|---|
 | `id`, `name` | le service, et son nom de marque (60 caractères au plus) |
-| `purpose` | pourquoi le chart lui parle, une phrase, en anglais et en français : le propriétaire la lit |
+| `purpose` | pourquoi le chart lui parle, une phrase que le propriétaire lit |
 | `homepage` | optionnel : son adresse https |
 | `hosts` | les noms d'hôtes qu'il contacte (`api.telegram.org`), de 1 à 16 ; un `*.` en tête permis, pas d'adresse, pas de port, pas de chemin |
 | `phase` | `run`, `install`, ou les deux |
@@ -38,17 +40,17 @@ Un chart qui ne dit rien est « non déclaré » : il est montré ainsi, et ne c
 | `account` | `none`, `free` ou `paid` : faut-il un compte au propriétaire |
 | `signin` | la connexion du chart qui relie ce compte |
 | `data` | ce qui sort de la machine en tournant : `prompts`, `files`, `messages`, `contacts`, `calendar`, `audio`, `images`, `location`, `identifiers`, `usage`, `browsing`, ou `none` |
-| `when` | seulement quand une valeur est dans une liste (ou qu'un besoin est lié à un fournisseur d'une liste) |
+| `when` | seulement pour certaines réponses à une question (ou quand un besoin est lié à un fournisseur d'une liste) |
 
 Un chart liste 24 services au plus. Une clé ou un mot de passe n'apparaît jamais ici : la liste nomme un compte, et un identifiant arrive sur la machine par une [connexion](/fr/charts/concepts/sign-ins).
 
-## Un esprit et un canal sont des besoins
+## Un modèle et un canal sont des besoins
 
-Claude, ChatGPT ou Telegram ne s'écrivent jamais dans `external` : un esprit et un canal sont des [besoins](/fr/charts/concepts/needs), et le service vient du fournisseur que le propriétaire lie. La `locality` écrite dans le chart couvre ses services fixes ; le niveau d'une installation ajoute les fournisseurs liés. Avant que quiconque lie, le store liste le pire cas parmi les fournisseurs que chaque besoin peut prendre, et dit « peut tourner 100 % en local » quand chaque besoin en a un local.
+Claude, ChatGPT ou Telegram ne s'écrivent jamais dans `external` : un modèle et un canal sont des [besoins](/fr/charts/concepts/needs), et le service vient du fournisseur que le propriétaire lie. Le niveau d'un chart couvre ses services fixes ; le niveau d'une installation ajoute les fournisseurs liés. Avant que quiconque lie, le store liste le pire cas parmi les fournisseurs que chaque besoin peut prendre, et dit « peut tourner 100 % en local » quand chaque besoin en a un local.
 
 ## Ça dépend des choix du propriétaire
 
-Un service avec un `when` ne compte que quand sa valeur tient. La `locality` écrite dans le chart vaut pour les valeurs par défaut ; le niveau d'une installation vient des valeurs que son propriétaire a choisies et des fournisseurs liés à ses besoins.
+Un service avec un `when` ne compte que pour cette réponse. Le niveau d'un chart vaut pour ses réponses par défaut ; le niveau d'une installation vient des réponses de son propriétaire et des fournisseurs liés à ses besoins.
 
 ## Ce que lint peut prouver {#what-lint-can-prove}
 
@@ -65,7 +67,7 @@ Lint ne peut pas tout lire : le texte d'un skill peut dire à un agent d'ouvrir 
 | le canal d'un agent (Telegram, Slack…) | `cloud` ; un service doit couvrir ses hôtes |
 | un outil qui contacte le réseau là où l'agent choisit (`web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`, `phone.act`) | au moins `local-first` : le chart ne peut pas être `local` |
 
-Chaque usage du réseau que lint voit doit être couvert par un service de même phase et de mêmes hôtes (<ErrorRef id="external.undeclared" />), et un chart ne peut pas se dire plus local que le plancher (<ErrorRef id="chart.locality-floor" />).
+Dans un chart qui écrit `external` ou ses propres étapes, chaque usage du réseau que lint voit doit être couvert par un service de même phase et de mêmes hôtes (<ErrorRef id="external.undeclared" />), et un chart ne peut pas se dire plus local que le plancher (<ErrorRef id="chart.locality-floor" />).
 
 ## Ce qui n'est pas vérifié
 
@@ -84,7 +86,7 @@ Rien n'impose `locality` pendant que le chart tourne. C'est une déclaration vé
 Une nouvelle version qui ajoute un service, un hôte, un type de données, rend un service obligatoire, ou va vers `cloud` redemande au propriétaire. Une réparation ou une mise à jour en arrière-plan ne l'élargit jamais.
 
 <NextSteps :items="[
-  { title: 'Besoins', text: 'Un esprit, un canal : ce que le propriétaire lie.', link: '/fr/charts/concepts/needs', kind: 'concept' },
+  { title: 'Besoins', text: 'Un modèle, un canal : ce que le propriétaire lie.', link: '/fr/charts/concepts/needs', kind: 'concept' },
   { title: 'Déclarer les services en ligne', text: 'Déclarer un service, pas à pas, avec lint qui dit ce qui manque.', link: '/fr/charts/guides/declare-services', kind: 'guide' },
   { title: 'Chaque champ de chart.json', text: 'locality, external et leurs règles.', link: '/fr/reference/standards/chart#online-services', kind: 'reference' },
 ]" />

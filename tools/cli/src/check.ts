@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { validate, explain, detect, formatProblem, ruleInfo, ruleUrl, type Env, type Kind, type Problem } from "../../../packages/sdk/src/index";
+import { CHART_SCHEMA, fromShort, shortFolderOf, shortOf } from "../../../core/charts/short";
 import { pluginDigests, readChartFolder } from "../../../packages/sdk/src/node";
 import { jsonFiles, readJson, real, repoCharts, repoRoot } from "./repo";
 import { runsOn } from "./runtime";
@@ -125,6 +126,8 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
   for (const d of docs) {
     if (d.problems || d.kind === "document") continue;
     d.kind = detect(d.doc);
+    // The other charts are checked against what this one becomes.
+    if (d.kind === "chart" && d.doc?.schema === CHART_SCHEMA) d.doc = fromShort(d.doc, shortFolderOf(readChartFolder(dirname(d.path))));
     if (!d.kind && d.doc && typeof d.doc === "object" && !("schema" in d.doc)) {
       try {
         for (const sc of SCOPES) {
@@ -168,7 +171,10 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
       // The chart whose folder holds the flow (<chart>/flows/<id>/) first: an example elsewhere may share its id.
       const own = docs.find(x => x.kind === "chart" && dirname(x.path) === dirname(dirname(dirname(d.path))) && x.doc?.id === d.doc?.chart)?.doc;
       const chart = (own ?? [...docs.filter(x => x.kind === "chart").map(x => x.doc), ...catalogCharts].find((c: any) => c?.id === d.doc?.chart)) as any;
+      // A chart with a mistake has no agents to read yet: the names its author wrote are enough here.
+      const wrote = shortOf(chart)?.written as { agents?: unknown } | undefined;
       if (chart && Array.isArray(chart.agents)) env.flowAgents = chart.agents.map((a: any) => a?.id).filter((x: unknown) => typeof x === "string");
+      else if (wrote?.agents && typeof wrote.agents === "object") env.flowAgents = Object.keys(wrote.agents);
       if (chart && typeof chart.id === "string") env.flowBlocks = requirableBlocks(chart);
     }
     if (d.kind === "app") {
@@ -212,7 +218,7 @@ export function formatCheck(r: CheckReport): string {
         const c = p.context ?? {};
         lines.push(`     ${p.level === "warning" ? "warning" : "error"}: ${where ? `${where}: ` : ""}${r.summary.replace(/`/g, "")} [${r.id}]`,
           ...(c.where ? [`       in: ${c.where}`] : []),
-          ...(c.detail ? [`       detail: ${c.detail}`] : []),
+          ...(c.detail ? [`       detail: ${(where && c.detail.startsWith(`${where}: `) ? c.detail.slice(where.length + 2) : c.detail).replace(` (${r.id})`, "")}`] : []),
           ...(c.hint ? [`       hint: ${c.hint}`] : []),
           `       fix: ${r.fix.replace(/`/g, "")}`, `       docs: ${ruleUrl(r.id)}`);
       } else lines.push(`     ${formatProblem(p)}`);

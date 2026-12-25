@@ -20,6 +20,7 @@ import { readChartFolder } from "../packages/sdk/src/node";
 import { checkMissionRequest, missionsByKey, type Mission } from "../core/missions/missions";
 import { EXECUTOR_IDS } from "../core/runs/executors";
 import { ENTITY_KINDS, type WorldState } from "../core/worldmodel/types";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
 const EX = join(ROOT, "examples");
@@ -38,9 +39,9 @@ const baseUids = new Set(allQuests(base).map(x => x.q.uid));
 const focus = ex("quest-pack/focus.game.json") as Game;
 const coreFragment = ex("quest-pack/core.fragment.json") as QuestFragment;
 const missionFragment = ex("mission/quest.fragment.json") as QuestFragment;
-const evening = ex("chart-data/evening-pack/chart.json") as Chart;
-const community = ex("chart-community/reading-log/chart.json") as Chart;
-const videoEditor = ex("chart-agent/teaser-editor/chart.json") as Chart;
+const evening = chartAt(join(EX, "chart-data/evening-pack/chart.json")) as Chart;
+const community = chartAt(join(EX, "chart-community/reading-log/chart.json")) as Chart;
+const videoEditor = chartAt(join(EX, "chart-agent/teaser-editor/chart.json")) as Chart;
 /** The quests a chart carries for the game (its World extension). */
 const questsOf = (c: unknown) => (worldOf(c as Chart) as { quests?: unknown } | undefined)?.quests as any;
 /** The real game, plus every example: a new branch, two fragments, the charts' quests. */
@@ -208,16 +209,15 @@ describe("examples/mission", () => {
 
 // ---------------------------------------------------------------- charts the store shows
 
-describe("examples/chart-* the store shows (alta.chart/0.1, alta.catalog/0.2)", () => {
+describe("examples/chart-* the store shows (alta.chart/0.2, alta.catalog/0.2)", () => {
   for (const [name, dir, chart] of [["chart-data/evening-pack (Alta, data only)", "chart-data/evening-pack", evening], ["chart-community/reading-log (from git)", "chart-community/reading-log", community], ["chart-agent/teaser-editor (Alta agent)", "chart-agent/teaser-editor", videoEditor]] as const)
     it(`${name}: its quests and scene have no unknown keys`, () => {
       expect(unknownKeys(chart, "chart", chart.id)).toEqual([]);
       expect(Object.keys(readChartFolder(join(EX, dir)))).toContain("chart.json");
     });
-  it("the community chart is pinned and never claims to be verified", () => {
+  it("the community chart is one, and never claims to be verified", () => {
     expect(community.origin).toBe("community");
-    expect(community.source?.commit).toMatch(/^[0-9a-f]{40}$/);
-    expect(community.verified).toBeUndefined();
+    expect(community).not.toHaveProperty("verified");
   });
   it("the catalog lists the three charts, by folder, and passes checkCatalog", () => {
     const cat = ex("catalog.json");

@@ -1,90 +1,99 @@
 ---
 title: Needs
 type: concept
-description: "A chart says it needs a mind, a channel or a browser instead of naming Claude, Telegram or Chrome. The owner binds each kind once."
+description: "A chart says it needs a model, a channel or a browser instead of naming Claude, Telegram or Chrome. The owner binds each kind once."
 ---
 
 # Needs
 
-A chart says what it **needs**, a mind to think with, a channel to write to its owner, a browser signed in to some sites, instead of naming Claude, Telegram or Chrome. The owner binds each kind once, when they set up their machine, and every chart they install reuses that choice. The agent never names its provider: it thinks with `"need:mind"`, and the engine binds it.
+A chart says what it **needs**, a model to think with, a channel to write to its owner, a browser signed in to some sites, instead of naming Claude, Telegram or Chrome. The owner binds each kind once, when they set up their machine, and every chart they install reuses that choice.
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/needs -->
 ```json [chart.json: needs]
 (drawn from the example)
 ```
 
-## Before and after
+This agent needs a channel that can write first. It also thinks with a model, like every agent: a chart writes that need only to say more about it. An owner whose machine thinks with a model on the machine installs the chart with no sign-in at all.
 
-The same morning brief, written with its providers by hand:
+## The two needs of the format
 
-```json [before]
-"values": { "mind": { "kind": "choice", "choices": [{ "id": "claude", … }, { "id": "local", … }] } },
-"signins": { "claude": { "use": "signin.cli", … }, "telegram": { … }, "telegram-pairing": { … } },
-"external": { "services": [{ "id": "claude", … }, { "id": "telegram", … }] },
-"agents": [{ "model": { "from": "$mind" }, "channel": { "kind": "telegram" }, … }],
-"parts": [{ "id": "agent", "requires": ["signin:claude", "signin:telegram"], … }]
+| Need | What it is |
+|---|---|
+| `model` | the language model the agent thinks with |
+| `channel` | a chat app where the owner and the agent write to each other |
+
+| Field | What it says |
+|---|---|
+| `why` | why, in a sentence; the engine has one for each kind |
+| `features` | what the provider must offer. A model: `tools`, `vision`, `long-context`, `json`. A channel: `push` (it can write first), `reply`, `files`, `voice`, `buttons` |
+| `strength` | a model only: `light`, `mid`, `strong` (the default) or `strongest`. The agent is given that strength of the provider the owner picks, never a model by its name |
+| `optional` | the chart works without it: an optional need asks for no connection by itself |
+
+`{}` is broad: any provider of that kind, and the owner's own choice is reused. A second need of a kind takes a word after a dash, and an agent names the one it uses:
+
+```json
+"needs": { "model-fast": { "strength": "light" }, "channel-alerts": {} },
+"agents": {
+  "sorter": { "instructions": "sorter.md", "model": "model-fast" },
+  "watcher": { "instructions": "watcher.md", "channel": "channel-alerts" }
+}
 ```
 
-With needs:
+An agent of a chart that needs a channel can write on it, with nothing more to say.
 
-```json [after]
-"needs": { "mind": {}, "channel": { "features": ["push"] } },
-"agents": [{ "model": "need:mind", "channel": "need:channel", … }],
-"parts": [{ "id": "agent", "requires": ["need:mind", "need:channel"], … }]
-```
+## The other needs, with the engine's extension
 
-The chart is shorter, and an owner whose machine thinks with a model on the machine installs it with no sign-in at all.
+`extensions["ai.altasystem.engine"].needs` has the kinds the format does not: `browser`, `embeddings`, `rerank` (who ranks what the memory's search finds), `database`, `speech` (a voice that reads aloud) and `transcription` (voice notes turned into text).
 
-## Writing a need
+- **A browser names its sites**: `"browser": { "sites": ["mail.google.com"] }`, the host names where the agent must be signed in, eight at most (<ErrorRef id="chart.need-sites" />). Each one is a sign-in step the owner does and an online service on the consent step ([Sign an agent in to a site](/charts/guides/browser-signin)). Its features: `downloads`, `uploads`, `headful` (a window on the owner's screen).
+- **A database** may ask for the feature `vector`.
 
-- **The kind comes from the name.** `mind`, `channel`, `browser`, `embeddings`, `rerank` (who ranks what the memory's search finds), `database`, `speech` (a voice that reads aloud) and `transcription` (voice notes turned into text) are their own kind; `mind-deep` or `channel-alerts` take the kind of their first word. Write `"kind"` only for a name of your own: `"notify": { "kind": "channel" }`.
-- **`{}` (or `true`) is broad**: any provider of that kind, and the owner's own choice is reused.
-- **Constrained**: `accept` lists the providers allowed, `features` what the provider must offer. A mind: `tools`, `vision`, `long-context`, `json`. A channel: `push` (it can write first), `reply`, `files`, `voice`, `buttons`. A browser: `downloads`, `uploads`, `headful` (a window on the owner's screen). A database: `vector`.
-- **A browser names its sites**: `"browser": { "sites": ["mail.google.com"] }`, the host names where the agent must be signed in, eight at most (<ErrorRef id="chart.need-sites" />). Each one is a sign-in step the owner does and an online service on the consent step ([Sign an agent in to a site](/charts/guides/browser-signin)).
-- **Pinned**: `model` puts a mind on one model, such as `"anthropic/claude-sonnet-5-5"`. It excludes `accept`.
-- **A tier**: `tier` says how strong a model an agent needs, never which one: `light`, `mid`, `strong` (the default) or `strongest`. The agent is given that tier of the provider the owner picks (for `strong`, the model the machine is already set on when it is that provider's); a team gives each agent its own mind need (`"mind-reviewer": { "tier": "strong" }`, `"mind-developer": { "tier": "mid" }`). Never with `model` (<ErrorRef id="chart.need-tier" />).
-- `why` is optional: the engine has a sentence for each kind. `optional: true` when the chart works without it: an optional need asks for no connection by itself. `reuse: "ask"` asks each time, even when the owner has a default.
-- **Two providers that must differ**: `apart` names another need of the chart, of the same kind, and this need never goes with that one's provider: `"mind-second": { "optional": true, "apart": "mind" }` is a second mind from another provider than the first. An optional need kept apart is bound only when the owner picks its provider (<ErrorRef id="chart.need-apart" />).
-- **`prefer` recommends, `default` decides.** `prefer` orders the providers when the owner must choose. `default` names one provider that is bound with no question when the owner has no default of that kind.
+The same place adds to a need of the format, by its id:
 
-Leave the defaults out: no `"reuse": "owner"`, no `"optional": false`. Lint warns about them (<ErrorRef id="chart.need-default" />).
+- `accept` lists the providers allowed. `prefer` orders them when the owner must choose: it recommends. `default` decides: it names one provider bound with no question when the owner has no default of that kind.
+- `model` puts it on one model, such as `"anthropic/claude-sonnet-5-5"`. It excludes `accept` and `strength`.
+- `reuse: "ask"` asks each time, even when the owner has a default.
+- `apart` names another need of the chart, of the same kind, and this need never goes with that one's provider: `"model-second": { "optional": true, "apart": "model" }` is a second model from another provider than the first. An optional need kept apart is bound only when the owner picks its provider (<ErrorRef id="chart.need-apart" />).
 
 ### Asked in the words of the chart
 
-A need asks its question in the engine's words. When the question belongs to your chart ("An audio brief too?"), write it as a choice value and name that value in the need:
+A need asks its question in the engine's words. When the question belongs to your chart ("An audio brief too?"), write it as a question and name that question in the need:
 
 ```json
-"values": { "audio-channel": { "kind": "choice", "label": { "en": "An audio brief too?", "fr": "Un brief audio aussi ?" }, "default": "none",
-  "choices": [ { "id": "none", "label": { "en": "No audio brief", "fr": "Pas de brief audio" } },
-               { "id": "telegram", "label": { "en": "Telegram", "fr": "Telegram" } } ] } },
-"needs": { "channel": { "from": "$audio-channel" } }
+"questions": {
+  "audio-channel": {
+    "ask": "An audio brief too?", "type": "choice", "default": "none",
+    "choices": { "none": "No audio brief", "telegram": "Telegram" }
+  }
+},
+"extensions": {
+  "ai.altasystem.engine": { "needs": { "channel": { "from": "$audio-channel" } } }
+}
 ```
 
-Each choice is `none` or a provider of the table below. The provider picked brings its sign-ins and its online service; the others bring nothing. The answer is a value: read it as `$audio-channel`. This works for a channel, a voice, a transcription and embeddings (<ErrorRef id="chart.need-from" />).
+Each choice is `none` or a provider of the table below. The provider picked brings its sign-ins and its online service; the others bring nothing. The answer is read as `$audio-channel`. This works for a channel, a voice, a transcription and embeddings (<ErrorRef id="chart.need-from" />).
 
-## Where a need is named
+## Naming a need
 
-Always the whole string `"need:<id>"`:
+An agent names its model and its channel by their id: `"model": "model-fast"`. In the engine's extension, a need is the whole string `"need:<id>"`, and the model is called a mind:
 
 | Where | Means |
 |---|---|
-| `agents[].model` | the agent thinks with that mind |
-| `agents[].channel`, `permissions.channels` | the agent writes on that channel |
-| `parts[].requires` | the part waits until the provider is connected |
+| `parts[].requires`: `"need:channel"` | the step waits until the provider is connected |
 | a proof `{ "type": "need", "id": "channel" }` | the provider's own check: Claude signed in, Telegram paired |
-| `"when": { "need": "mind", "is": ["local"] }` | only when that need is bound to one of these providers |
+| `"when": { "need": "mind", "is": ["local"] }` | only when the model is bound to one of these providers |
 
-A value never picks a provider. A choice "Claude or local?" is a need; lint says so (<ErrorRef id="chart.need-instead" />).
+A question never picks a provider. A choice "Claude or local?" is a need; lint says so (<ErrorRef id="chart.need-instead" />).
 
 ## The providers
 
 | Provider | Kind | On the machine | Account |
 |---|---|---|---|
-| `claude` | mind | no: what you ask goes to Claude | a paid Claude subscription |
-| `codex` | mind | no: what you ask goes to ChatGPT | a paid ChatGPT subscription |
-| `gemini` | mind | no: the prompts go to the Gemini API | a paid Gemini API key |
-| `antigravity` | mind | no: the prompts go to Google Antigravity | a Google account, signed in with Google's Antigravity CLI |
-| `local` | mind | yes; needs 16 GB of memory and 10 GB of disk | none |
+| `claude` | model | no: what you ask goes to Claude | a paid Claude subscription |
+| `codex` | model | no: what you ask goes to ChatGPT | a paid ChatGPT subscription |
+| `gemini` | model | no: the prompts go to the Gemini API | a paid Gemini API key |
+| `antigravity` | model | no: the prompts go to Google Antigravity | a Google account, signed in with Google's Antigravity CLI |
+| `local` | model | yes; needs 16 GB of memory and 10 GB of disk | none |
 | `telegram` | channel | no: messages go through Telegram | a free Telegram account |
 | `whatsapp` | channel | no: messages go through WhatsApp | a WhatsApp number, linked by a QR code |
 | `slack` | channel | no: messages go through Slack | a Slack workspace and an app made in it (two tokens) |
@@ -115,7 +124,7 @@ This table is closed: a chart cannot add a provider. Each provider brings its si
 For each need, the first rule that applies:
 
 1. Only the providers that fit: the right kind, inside `accept`, with the `features`, that this machine can run, the owner's own Chrome only if they turned it on, and only local ones if the owner chose "100% local".
-2. None fits: the chart is greyed with the reason ("Asks for a mind with vision; none can."), never hidden. An optional need is left out instead.
+2. None fits: the chart is greyed with the reason, never hidden. An optional need is left out instead.
 3. One fits: it is used; the owner connects it if needed.
 4. The owner's own choice fits: it is used, with no question. Failing that, the chart's `default` is used the same way.
 5. Another provider already connected fits: it is proposed, one question.
@@ -132,7 +141,7 @@ Reuse is never silent. The first step of every install says it, one line per nee
 
 ## The runtime
 
-The kinds `agent` and `team` also need a **runtime**, the program that keeps their agents alive. You never name it: the owner's runtime is reused like their mind, and `alta template` says it in one line (`runtime: Morning Brief will run on OpenClaw (openclaw)`). Written, `needs.runtime` only narrows the choice: `{ "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }`. What your chart asks of the runtime is computed from what it names: see [Runtimes](/runtimes/).
+The kinds `agent` and `team` also need a **runtime**, the program that keeps their agents alive. You never name it: the owner's runtime is reused like their model, and `alta template` says it in one line (`runtime: Morning Brief will run on OpenClaw (openclaw)`). Written in the engine's extension, `needs.runtime` only narrows the choice: `{ "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }`. What your chart asks of the runtime is computed from what it names: see [Runtimes](/runtimes/).
 
 ## Locality and risk
 

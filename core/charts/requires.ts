@@ -1,4 +1,4 @@
-// The charts a chart requires (alta.chart/0.1 §7, `requires.charts`), for the values chosen: an entry with a `when`
+// The charts a chart requires (alta-chart-extensions-0.2 §7, `requires.charts`), for the values chosen: an entry with a `when`
 // counts only while that value has one of these answers (the briefs sent to a reMarkable require its connector, those
 // sent to an iPad the iPad's). Pure.
 

@@ -22,7 +22,7 @@ description: "Créer un chart de module fait de données seulement, le vérifier
 alta chart new my-module --kind module
 ```
 
-La commande écrit `my-module/chart.json`, un README et `automations/my-module.daily.message.md`. Le module n'est fait que de données : une automatisation qui envoie ce message à l'agent principal de la machine chaque jour, et une partie qui l'allume. Le propriétaire choisit l'heure, la valeur `hour` (`08:00` par défaut).
+La commande écrit `my-module/chart.json`, un README et `daily.md`. Le module n'est fait que de données : une automatisation qui envoie le prompt de `daily.md` à l'agent principal de la machine chaque jour. Le propriétaire choisit l'heure, la question `hour` (`08:00` par défaut).
 
 </Step>
 
@@ -32,7 +32,7 @@ La commande écrit `my-module/chart.json`, un README et `automations/my-module.d
 alta lint my-module
 ```
 
-La première ligne commence par `ok` et la dernière dit `1 checked, 0 errors, 1 warning`. L'avertissement est la `source` provisoire, remplie à la [publication](/fr/marketplace/publish).
+La première ligne commence par `ok` et la dernière dit `1 checked, 0 errors, 0 warnings`.
 
 </Step>
 

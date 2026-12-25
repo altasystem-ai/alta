@@ -85,7 +85,7 @@ ids, URLs, the repository folder and the desktop app's bundle id are not renamed
 
 ## D6. Chart ids and publishers
 
-**Recommendation**: keep flat ids in `alta.chart/0.1`, first come first served in the public index, with the
+**Recommendation**: keep flat ids in `alta.chart/0.2`, first come first served in the public index, with the
 publisher recorded next to the id; reserve `publisher/id` for `alta.chart/0.2`. Reserved prefixes: `alta-`, `core-`,
 `openclaw-`, `claude-`, `official-`. An id stays reserved 30 days after withdrawal. See
 [MARKETPLACE-MODERATION.md](MARKETPLACE-MODERATION.md#ids).

@@ -1,4 +1,4 @@
-// The chart commands of `alta`, in a package manager's words (docs/standards/alta-chart-0.1.md): a chart, its values, a release
+// The chart commands of `alta`, in a package manager's words (docs/standards/alta-chart-extensions-0.2.md): a chart, its values, a release
 // and its revision, a repo.
 //
 //   alta template <dir>        what installing the chart does here: its install plan (read only; --consent: only

@@ -1,4 +1,4 @@
-// A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): what the install plan, the guard loop and
+// A chart with its needs bound (docs/standards/alta-chart-extensions-0.2.md, "Needs"): what the install plan, the guard loop and
 // the agent's files read once the owner's providers are known. The sign-ins, proofs and repairs of a provider come
 // from its row of the closed table (core/charts/needs.ts), never from the chart; a chart that names "need:mind" never
 // learns which provider it is. Pure: no disk, no network.
@@ -282,7 +282,7 @@ export const withBindings = (values: Record<string, unknown>, b: Record<string, 
 export const bindingIds = (b: Record<string, Binding>): Record<string, string> =>
   Object.fromEntries(Object.values(b).filter(x => x.provider && x.status !== "unmet" && x.status !== "skip").map(x => [x.need, x.provider!]));
 /**
- * What a release record keeps of its needs (alta-chart-0.1 §4): the provider of each bound need, and `none` for an
+ * What a release record keeps of its needs (alta-chart-extensions-0.2 §4): the provider of each bound need, and `none` for an
  * optional need the owner left unticked (rule 0), so that the steps, an upgrade and the guard leave it out too. A need
  * left out because nothing is connected keeps nothing: it is decided again when something is.
  */

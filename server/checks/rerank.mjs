@@ -1,5 +1,5 @@
 // rerank { provider }: who ranks what the memory's search finds (the need kind `rerank`,
-// docs/standards/alta-chart-0.1.md §4a, RFC 0066).
+// docs/standards/alta-chart-extensions-0.2.md §4a, RFC 0066).
 //
 //   rerank { provider: "voyage-rerank" }  the memory's ranking is turned on (`gbrain config get search.reranker.enabled`
 //                                         says `true`) and a key for its service is set: the status command of the

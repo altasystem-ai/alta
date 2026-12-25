@@ -10,7 +10,7 @@ outline: [2,3]
 
 What a catalog shows of a chart before it is added (RFC 0019): its card (title, summary, why, icon, categories), what it makes (`previews`), what comes with it (`requires.charts`), what it connects (`signins`), what goes online (`external.services`), what it takes of the machine (`resources`), and, on this machine, why it cannot be added. Pure: the server gives each row of GET /api/charts these fields, an interface draws them.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 

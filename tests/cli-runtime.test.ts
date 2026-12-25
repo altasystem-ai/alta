@@ -11,6 +11,7 @@ import { COMMANDS, EXIT, main, VERBS } from "../tools/cli/src/world/cli";
 import { ADAPTER_VERBS, CONFORMANCE, expectedState, runsOn, skeleton } from "../tools/cli/src/runtime";
 import { RUNTIMES, RUNTIME_IDS } from "../core/runtimes/registry";
 import { checkRuntime, RUNTIME_CAPABILITIES, type RuntimeManifest } from "../core/runtimes/runtime";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
 const FIRST = RUNTIME_IDS[0];
@@ -109,11 +110,11 @@ describe("alta lint: runs on", () => {
   });
   it("says none, with the reason, when no runtime of the registry can run it", () => {
     const none = { ...RUNTIMES[0], id: "plain", title: { en: "Plain", fr: "Plain" }, capabilities: { ...RUNTIMES[0].capabilities, schedule: "none" } } as RuntimeManifest;
-    const drill = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/drill/chart.json"), "utf8"));
+    const drill = chartAt(join(ROOT, "runtimes/conformance/drill/chart.json"));
     expect(runsOn(drill, [none]).line).toBe("runs on: none — Needs schedules; Plain cannot run them.");
-    const clock = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/clock/chart.json"), "utf8"));
-    expect(runsOn(clock, [none]).line).toBe("runs on: plain (without automations[0])");
-    const rt = JSON.parse(readFileSync(join(ROOT, `runtimes/${FIRST}/runtime-${FIRST}/chart.json`), "utf8"));
+    const clock = chartAt(join(ROOT, "runtimes/conformance/clock/chart.json"));
+    expect(runsOn(clock, [none]).line).toBe("runs on: plain (without automations.daily)");
+    const rt = chartAt(join(ROOT, `runtimes/${FIRST}/runtime-${FIRST}/chart.json`));
     expect(runsOn(rt).line).toBe(`installs the runtime: ${FIRST}`);
   });
 });
@@ -128,7 +129,7 @@ describe("alta runtime new", () => {
     const m = JSON.parse(readFileSync(join(dir, "runtime.json"), "utf8"));
     expect(checkRuntime(m)).toEqual([]);
     expect(Object.values(m.capabilities).every(x => x === "none")).toBe(true);
-    const chart = JSON.parse(readFileSync(join(dir, "runtime-my-runtime/chart.json"), "utf8"));
+    const chart = chartAt(join(dir, "runtime-my-runtime/chart.json"));
     expect(chart).toMatchObject({ id: "runtime-my-runtime", kind: "runtime", runtime: "my-runtime", origin: "alta" });
     // The skeleton's verbs: describe and detect answer, the others say "not yet".
     const adapter = (await import(join(dir, "adapter.mjs"))).default;

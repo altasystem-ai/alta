@@ -86,14 +86,14 @@ export const CHECK_TYPE_IDS = [
   "answer", "host",
   "identity", "module", "automation", "config", "file", "skill", "service", "task", "signin", "model",
   "bin", "permission", "channel", "account", "backup", "part", "fresh", "probe", "script",
-  // Agent Charts (docs/standards/alta-chart-0.1.md §19): an agent is in the runtime's list; a chart is installed; a
+  // Agent Charts (docs/standards/alta-chart-extensions-0.2.md §19): an agent is in the runtime's list; a chart is installed; a
   // need of a chart is met (its bound provider's own proof); a runtime is installed or alive (alta-runtime §4).
   "agent", "chart", "need", "runtime",
   // A flow is among the flows of the machine, approved as it is now (alta-flow-0.1 §7).
   "flow",
   // A secret a flow's service names is set on this machine, its value never read out (RFC 0071).
   "flow-secret",
-  // An MCP server is registered in the runtime, on (alta-chart-0.1 §10a; alta-runtime §4).
+  // An MCP server is registered in the runtime, on (alta-chart-extensions-0.2 §10a; alta-runtime §4).
   "mcp",
   // Voice notes are transcribed on this machine by the bound runtime (alta-runtime §4).
   "transcription",

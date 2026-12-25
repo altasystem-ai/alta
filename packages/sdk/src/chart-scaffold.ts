@@ -1,6 +1,5 @@
-// Skeletons of Agent Charts (alta.chart/0.1): `alta chart new <dir> --kind <kind>` writes a chart folder that passes
-// `alta lint` as written (tested for every kind), and says in its texts what to change. A community chart is
-// pinned on a commit: the placeholders (zeros) are replaced with what `alta package` and git print. `content` writes
+// Skeletons of Agent Charts (alta.chart/0.2): `alta chart new <dir> --kind <kind>` writes a chart folder that passes
+// `alta lint` as written (tested for every kind), and says in its texts what to change.  `content` writes
 // a content chart: data for an app in one extension (`extensions["<app id>"]`, alta-chart §3a), here a placeholder
 // app id to replace with the app's own.
 
@@ -16,106 +15,56 @@ const L = (en: string, fr: string) => ({ en, fr });
 const json = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
 const title = (id: string) => id.split("-").map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
 
-/** The head of a new chart.json: its id, version, kind, texts to replace, author, licence and placeholder source. */
+/** The head of a new chart.json: its name, its version, the texts to replace, its author and its licence. */
 export function chartHead(id: string, kind: string) {
   return {
-    schema: "alta.chart/0.1", id, version: "0.1.0", kind,
-    title: L(title(id), title(id)),
-    summary: L(`A new ${kind} chart: its author has not described it yet.`, "Un nouveau chart : son auteur ne l'a pas encore décrit."),
-    author: "you", license: "MIT", price: "free",
-    origin: "community",
-    ...(kind === "agent" || kind === "team" ? { privacy: "personal" } : {}),
-    source: { git: `https://example.invalid/you/${id}`, commit: "0".repeat(40), sha256: "0".repeat(64) },
+    schema: "alta.chart/0.2", name: id, version: "0.1.0", displayName: title(id),
+    description: L(`A new ${kind} chart: its author has not described it yet.`, "Un nouveau chart : son auteur ne l'a pas encore décrit."),
+    author: { name: "you" }, license: "MIT",
   };
 }
-const SUPPORT = { platforms: [{ os: "macos" }, { os: "linux" }], hosted: "ok" };
-const ALTA_OS = { charts: [{ id: "alta-os", version: ">=0.1.0 <1.0.0" }] };
-
-function agentEntry(id: string, name: string) {
-  return {
-    id, name: L(name, name), files: ["SOUL.md", "AGENTS.md"],
-    model: "need:mind",
-    permissions: { tools: { allow: ["fs.read", "channel.send"], deny: ["fs.write", "fs.edit", "shell.run", "web.browse"] } },
-  };
-}
-/** The id of the agent of a new agent chart: the chart's id ("main" is the runtime's own agent: "main-agent"). */
-export const agentIdFor = (chartId: string) => (chartId === "main" ? "main-agent" : chartId);
-/** An agent or a team thinks with the owner's own mind (a need): Claude, ChatGPT or a model on this machine. */
-const NEEDS = { mind: {} };
-const soul = (name: string) => `# ${name}\n\nReplace this text: who this agent is, what it does, what it never does.\n\nIt works for {{owner_display}}, in {{language}}.\n`;
-const agentsMd = (name: string) => `# How ${name} works\n\nReplace this text: its routine, the tools it may use, when it asks first.\n`;
+const instructions = (name: string) => `# ${name}\n\nReplace this text: who this agent is, what it does and how, what it never does.\n\nIt works for {{owner}}, in {{language}}.\n`;
 /** The README.md of a new chart folder. */
-export const chartReadme = (id: string) => `# ${title(id)}\n\nAn Agent Chart (alta.chart/0.1). Check it with \`alta lint ./${id}\`, then install it on this machine with\n\`alta install ./${id}\` (it shows the plan; \`--yes\` runs it).\n`;
+export const chartReadme = (id: string) => `# ${title(id)}\n\nAn Agent Chart (alta.chart/0.2). Check it with \`alta lint ./${id}\`, then install it on this machine with\n\`alta install ./${id}\` (it shows the plan; \`--yes\` runs it).\n`;
 
 /** The files of a new chart folder (paths relative to it). */
 export function chartScaffold(id: string, kind: ChartScaffoldKind): ScaffoldFile[] {
   if (!ID_RE.test(id)) throw new Error(`id must match ${ID_RE} (lower case, digits and dashes): ${id}`);
+  if (id === "main") throw new Error("main is the machine's own agent: choose another id");
   if (!(CHART_SCAFFOLD_KINDS as readonly string[]).includes(kind)) throw new Error(`unknown chart kind ${kind}: ${CHART_SCAFFOLD_KINDS.join(", ")}`);
   const files: ScaffoldFile[] = [{ path: "README.md", content: chartReadme(id) }];
   const add = (path: string, content: string) => files.push({ path, content });
-  let chart: Record<string, unknown>;
+  const chart: Record<string, unknown> = chartHead(id, kind);
   switch (kind) {
-    case "agent": {
-      // The agent is named after the chart: an agent belongs to one installed chart, so a second chart made the same
-      // way does not take the first one's agent ("main" is the runtime's own agent).
-      const a = agentIdFor(id), name = title(a);
-      chart = {
-        ...chartHead(id, "agent"), support: SUPPORT, requires: ALTA_OS, capabilities: ["install"],
-        locality: "local-first", needs: NEEDS,
-        agents: [agentEntry(a, name)],
-        parts: [{ id: "agent", do: "agent.create", args: { agent: a }, requires: ["need:mind"], undo: "archive", proof: [{ type: "agent", id: a }] }],
-        proofs: { ready: [{ type: "agent", id: a }], alive: [{ id: "agent-there", check: { type: "agent", id: a }, every: "1h" }] },
-      };
-      add(`agents/${a}/SOUL.md`, soul(name)); add(`agents/${a}/AGENTS.md`, agentsMd(name));
+    case "agent":
+      chart.agent = { instructions: "AGENTS.md" };
+      add("AGENTS.md", instructions(title(id)));
       break;
-    }
-    case "team": {
-      chart = {
-        ...chartHead(id, "team"), support: SUPPORT, requires: ALTA_OS, capabilities: ["install"],
-        locality: "local-first", needs: NEEDS,
-        agents: [agentEntry("writer", "Writer"), { ...agentEntry("editor", "Editor"), permissions: { tools: { allow: ["fs.read", "agent.send"], deny: ["fs.write", "fs.edit", "shell.run", "web.browse"] } } }],
-        parts: [
-          { id: "writer", do: "agent.create", args: { agent: "writer" }, requires: ["need:mind"], undo: "archive", proof: [{ type: "agent", id: "writer" }] },
-          { id: "editor", do: "agent.create", args: { agent: "editor" }, requires: ["writer"], undo: "archive", proof: [{ type: "agent", id: "editor" }] },
-        ],
-        proofs: { ready: [{ type: "agent", id: "writer" }, { type: "agent", id: "editor" }] },
+    case "team":
+      chart.agents = {
+        writer: { instructions: "agents/writer.md", displayName: "Writer", tools: ["agent.send"] },
+        editor: { instructions: "agents/editor.md", displayName: "Editor", tools: ["agent.send"] },
       };
-      for (const [a, n] of [["writer", "Writer"], ["editor", "Editor"]]) { add(`agents/${a}/SOUL.md`, soul(n)); add(`agents/${a}/AGENTS.md`, agentsMd(n)); }
+      for (const [a, n] of [["writer", "Writer"], ["editor", "Editor"]]) add(`agents/${a}.md`, instructions(n));
       break;
-    }
-    case "module": {
-      chart = {
-        ...chartHead(id, "module"), support: SUPPORT, requires: ALTA_OS, capabilities: ["install"], locality: "local",
-        values: { hour: { kind: "time", label: L("At what time?", "À quelle heure ?"), default: "08:00" } },
-        automations: [{ key: `${id}.daily`, title: L("Every morning", "Chaque matin"), agent: "main", schedule: { daily: "$hour" }, message: `automations/${id}.daily.message.md`, spends: "model" }],
-        parts: [{ id: "schedule", do: "automation.enable", args: { key: `${id}.daily` }, undo: "auto", proof: [{ type: "automation", key: `${id}.daily`, enabled: true }] }],
-        proofs: { ready: [{ type: "automation", key: `${id}.daily`, enabled: true }] },
-      };
-      add(`automations/${id}.daily.message.md`, "Replace this text: what the agent is asked every morning.\n");
+    case "module":
+      chart.questions = { hour: { ask: L("At what time?", "À quelle heure ?"), type: "time", default: "08:00" } };
+      chart.automations = { daily: { title: L("Every morning", "Chaque matin"), schedule: { daily: "$hour" }, prompt: { file: "daily.md" } } };
+      add("daily.md", "Replace this text: what the agent is asked every morning.\n");
       break;
-    }
-    case "skill": {
-      chart = {
-        ...chartHead(id, "skill"), support: SUPPORT, requires: ALTA_OS, capabilities: ["install"], locality: "local",
-        external: { services: [{ id: "clawhub", name: "ClawHub", purpose: L("The skill is downloaded from there once.", "La compétence est téléchargée de là une fois."), hosts: ["clawhub.ai"], phase: ["install"] }] },
-        skills: [{ ref: `@you/${id}`, version: "0.1.0", sha256: "0".repeat(64) }],
-        parts: [{ id: "skill", do: "skill.install", args: { ref: `@you/${id}` }, proof: [{ type: "skill", name: id }] }],
-        proofs: { installed: [{ type: "skill", name: id }], ready: [{ type: "skill", name: id }] },
-      };
+    case "skill":
+      add(`plugins/${id}/plugin.json`, json({ $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", name: id, version: "0.1.0", description: "Replace this text: what the plugin adds to an agent." }));
+      add(`plugins/${id}/skills/${id}/SKILL.md`, `---\nname: ${id}\ndescription: Replace this text with what the skill does and when to use it.\n---\n\n# ${title(id)}\n\nReplace this text: how to do it, step by step.\n`);
       break;
-    }
-    case "content": {
+    case "content":
       // Data for an app, never run: its extension names the app that reads it (an app this machine does not run is
       // left out with a warning, and the chart installs without it).
-      chart = {
-        ...chartHead(id, "content"), support: { platforms: [{ os: "macos" }, { os: "linux" }, { os: "windows" }], hosted: "ok" },
-        capabilities: [],
-        parts: [],
-        proofs: { ready: [{ type: "chart", id }] },
-        extensions: { "example.app": { note: "Replace example.app with the id of the app that reads this data, and this object with its data." } },
+      chart.platforms = ["macos", "linux", "windows"];
+      chart.extensions = {
+        "ai.altasystem.engine": { kind: "content" },
+        "example.app": { note: "Replace example.app with the id of the app that reads this data, and this object with its data." },
       };
       break;
-    }
   }
-  return [{ path: "chart.json", content: json(chart!) }, ...files];
+  return [{ path: "chart.json", content: json(chart) }, ...files];
 }

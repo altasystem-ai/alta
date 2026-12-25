@@ -1,4 +1,4 @@
-// A chart's texts address nobody (docs/standards/alta-chart-0.1.md, "Texts address nobody", rule chart.texts-address):
+// A chart's texts address nobody (docs/standards/alta-chart-extensions-0.2.md, "Texts address nobody", rule chart.texts-address):
 // no tu or vous in French (an error), no you or your in English (a warning). The tone belongs to the journey that
 // shows the chart. Every chart of this repository, and every chart of the standard's examples, passes. So do the words
 // the library writes around a chart, which every piece (World, Company, the CLI) reads as they are: the steps
@@ -9,7 +9,7 @@
 // journey (content/branches.json, the narrator's voice) and the copy of runs (content/copy/*/runs.json).
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { addressWords, chartProblems, chartTexts } from "../core/charts/chart";
@@ -20,11 +20,13 @@ import { riskLines, riskOf, RISK_WORDS } from "../core/charts/risk";
 import { NEED_TITLE } from "../core/charts/plan";
 import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
+import { readChart } from "../packages/sdk/src/node";
 import { RULES } from "../packages/sdk/src/rules";
+import { chartAt, pinnedBrief } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const load = (p: string): any => JSON.parse(readFileSync(join(ROOT, p, "chart.json"), "utf8"));
-const brief = () => load("tests/fixtures/charts/pinned-brief");
+const load = (p: string): any => chartAt(join(ROOT, p, "chart.json"));
+const brief = () => pinnedBrief();
 const address = (c: unknown) => chartProblems(c).filter(p => p.rule === "chart.texts-address");
 const fr = (s: string) => addressWords({ en: "", fr: s }).fr;
 const en = (s: string) => addressWords({ en: s, fr: "" }).en;
@@ -94,7 +96,7 @@ describe("chart.texts-address", () => {
     const r = RULES.find(x => x.id === "chart.texts-address");
     expect(r).toMatchObject({ standard: "chart" });
     expect(r!.fix).toMatch(/Un agent qui écrit chaque matin/);
-    expect(readFileSync(join(ROOT, "docs/standards/alta-chart-0.1.md"), "utf8")).toMatch(/\| `chart.texts-address` \|/);
+    expect(readFileSync(join(ROOT, "docs/standards/alta-chart-extensions-0.2.md"), "utf8")).toMatch(/\| `chart.texts-address` \|/);
   });
 });
 
@@ -107,7 +109,7 @@ describe("every chart of this repository addresses nobody", () => {
       expect(address(c).map(p => `${p.level ?? "error"} ${p.field}`)).toEqual([]);
     });
   it("and so does every chart of the standard's examples", () => {
-    const md = readFileSync(join(ROOT, "docs/standards/alta-chart-0.1.md"), "utf8");
+    const md = readFileSync(join(ROOT, "docs/standards/alta-chart-extensions-0.2.md"), "utf8");
     const blocks = [...md.matchAll(/```json\n([\s\S]*?)```/g)].map(m => m[1]).filter(b => b.includes("\"en\""));
     expect(blocks.length).toBeGreaterThan(3);
     for (const b of blocks)
@@ -171,7 +173,7 @@ describe("the shared words of the library address nobody", () => {
   ];
   const hosts: (Host | undefined)[] = [undefined, REF_HOSTS.local, REF_HOSTS["hosted-free"]];
   const files = execFileSync("git", ["ls-files", "*chart.json"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(f => /(^|\/)chart\.json$/.test(f));
-  const charts = files.map(f => [f, JSON.parse(readFileSync(join(ROOT, f), "utf8"))] as const).filter(([, c]) => !chartProblems(c).some(p => p.level !== "warning"));
+  const charts = files.map(f => [f, readChart(join(ROOT, dirname(f)))] as const).filter(([, c]) => !chartProblems(c).some(p => p.level !== "warning"));
   it("there are valid charts, the system chart among them", () => {
     expect(charts.length).toBeGreaterThan(20);
     expect(charts.some(([f]) => f === "engine/chart.json")).toBe(true);

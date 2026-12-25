@@ -2,7 +2,7 @@
 
 An automation is private when its agent keeps a repo of its own: a custom agent repo (~/alta_system/agents/<owner>-
 <domain>/chart.json, an Agent Chart of kind agent: the owner's own private repo, personal content by definition, R-059),
-or a pointer in the owner's core to the agent's own private repo (agents/<id>/chart.json with source.git)
+or a pointer in the owner's core to the agent's own private repo (agents/<id>/chart.json with its repository)
 (agent_configs(): ALTA_AGENTS_ROOT, else <core>/agents/<id>/ and ~/alta_system/agents), or when the job is labelled private:
 `private: true` (or `labels: [private]`) on its MANIFEST.yaml entry (the repo-side label: Gateway jobs carry no
 labels), a `labels` or `tags` list holding "private", or a "[private]" marker in its name, displayName or description.
@@ -39,7 +39,7 @@ def agent_configs():
     """[config path] of every agent the owner runs that can carry its own privacy flag, plus the number of agent
     sources read (form A core-agent folders count: a core agent has no personal content by definition).
     ALTA_AGENTS_ROOT (tests, explicit): <root>/*/chart.json (custom agent repos) only. Otherwise (plan 2026-11-28 core-agent overlays and
-    hooks, R-059): the owner's core repo pointers agents/<id>/chart.json (kind agent, source.git: an agent with its
+    hooks, R-059): the owner's core repo pointers agents/<id>/chart.json (kind agent, a repository: an agent with its
     own private repo, personal by R-059) and its form A folders agents/<id>/hooks.json (core agents: Engine template
     plus fillers, never personal), then the ~/alta_system/agents/<owner>-<domain>/chart.json repos (custom agents
     with their own repo on an OS repo install)."""
@@ -78,19 +78,22 @@ def _core_repo():
 
 
 def _personal_ids(p):
-    """Agent ids a chart.json makes personal. A core pointer (<core>/agents/<id>/chart.json, kind agent, source.git: the
-    agent keeps its own private repo, R-059): its id. A custom agent repo (<repo>/chart.json, kind agent, its agents
-    listed): each agent's id, the repo being the owner's own, unless the chart says "privacy": "shareable" (then none:
+    """Agent ids a chart.json makes personal. A core pointer (<core>/agents/<id>/chart.json, kind agent, a repository: the
+    agent keeps its own private repo, R-059): its id. A custom agent repo (<repo>/chart.json, its one
+    agent): that agent's id, the repo being the owner's own, unless its library extension says "privacy": "shareable" (then none:
     its automations are exported as they are). Anything else: none."""
     with open(p, encoding="utf-8") as f:
         c = json.load(f)
-    if not isinstance(c, dict) or c.get("kind") != "agent" or c.get("privacy") == "shareable":
+    if not isinstance(c, dict):
         return set()
-    agents = [a for a in c.get("agents") or [] if isinstance(a, dict) and a.get("id")]
-    if agents:
-        return {str(a["id"]) for a in agents}
-    src = c.get("source") if isinstance(c.get("source"), dict) else {}
-    return {str(c["id"])} if isinstance(src.get("git"), str) and c.get("id") else set()
+    ext = c.get("extensions") if isinstance(c.get("extensions"), dict) else {}
+    own, shop = (ext.get(k) if isinstance(ext.get(k), dict) else {} for k in ("ai.altasystem.engine", "ai.altasystem.store"))
+    if shop.get("privacy") == "shareable":
+        return set()
+    agents = [c.get("name")] if c.get("agent") else list(c.get("agents") or {})
+    if len(agents) == 1:
+        return {str(agents[0])}
+    return {str(c["name"])} if not agents and own.get("kind") == "agent" and isinstance(c.get("repository"), str) and c.get("name") else set()
 
 
 def private_agents(root=None):

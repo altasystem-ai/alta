@@ -1,111 +1,106 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "connector",
+  "schema": "alta.chart/0.2",
+  "name": "connector",
   "version": "0.1.1",
-  "kind": "module",
-  "connects": {
-    "kind": "source",
-    "directions": [
-      "read"
-    ]
-  },
-  "title": {
+  "displayName": {
     "en": "Issue tracker (read only)",
     "fr": "Suivi de tickets (lecture seule)"
   },
-  "summary": {
+  "description": {
     "en": "Connects a space to the owner's issue tracker through its online MCP server, read only: the smallest connector chart.",
     "fr": "Relie un espace au suivi de tickets du propriétaire par son serveur MCP en ligne, en lecture seule : la plus petite chart de connexion."
   },
-  "why": {
-    "en": "The agents of the space read the issues without each chart asking for its own key.",
-    "fr": "Les agents de l'espace lisent les tickets sans que chaque chart demande sa propre clé."
+  "author": {
+    "name": "you"
   },
-  "author": "you",
   "license": "MIT",
-  "price": "free",
-  "origin": "alta",
-  "locality": "cloud",
-  "external": {
-    "services": [
-      {
-        "id": "plugin-tracker",
-        "name": "Linear",
-        "purpose": {
-          "en": "The MCP server reads the issues the agents are asked about.",
-          "fr": "Le serveur MCP lit les tickets sur lesquels les agents sont interrogés."
-        },
-        "homepage": "https://linear.app",
-        "hosts": [
-          "mcp.linear.app"
-        ],
-        "phase": [
-          "run"
-        ],
-        "account": "free",
-        "data": [
-          "identifiers"
-        ],
-        "required": true
-      }
-    ]
-  },
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ],
-    "hosted": "ok"
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "space": {
-    "scope": "space"
-  },
-  "plugins": {
-    "issue-tracker": {
-      "share": "space"
-    }
-  },
-  "parts": [
-    {
-      "id": "mcp-tracker",
-      "title": {
-        "en": "The tracker's MCP server",
-        "fr": "Le serveur MCP du suivi"
-      },
-      "do": "mcp.add",
-      "args": {
-        "server": "tracker"
-      },
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "mcp",
-          "server": "tracker"
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "plugins": {
+        "issue-tracker": {
+          "share": "space"
         }
-      ]
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "mcp",
-        "server": "tracker"
+      },
+      "external": {
+        "services": [
+          {
+            "id": "plugin-tracker",
+            "name": "Linear",
+            "purpose": {
+              "en": "The MCP server reads the issues the agents are asked about.",
+              "fr": "Le serveur MCP lit les tickets sur lesquels les agents sont interrogés."
+            },
+            "homepage": "https://linear.app",
+            "hosts": [
+              "mcp.linear.app"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "data": [
+              "identifiers"
+            ],
+            "required": true
+          }
+        ]
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          }
+        ]
+      },
+      "space": {
+        "scope": "space"
+      },
+      "parts": [
+        {
+          "id": "mcp-tracker",
+          "title": {
+            "en": "The tracker's MCP server",
+            "fr": "Le serveur MCP du suivi"
+          },
+          "do": "mcp.add",
+          "args": {
+            "server": "tracker"
+          },
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "mcp",
+              "server": "tracker"
+            }
+          ]
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "mcp",
+            "server": "tracker"
+          }
+        ]
+      },
+      "locality": "cloud"
+    },
+    "ai.altasystem.store": {
+      "why": {
+        "en": "The agents of the space read the issues without each chart asking for its own key.",
+        "fr": "Les agents de l'espace lisent les tickets sans que chaque chart demande sa propre clé."
+      },
+      "connects": {
+        "kind": "source",
+        "directions": [
+          "read"
+        ]
       }
-    ]
+    }
   }
 }

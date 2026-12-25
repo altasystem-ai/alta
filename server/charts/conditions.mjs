@@ -1,4 +1,4 @@
-// The conditions of a release's parts (docs/standards/alta-chart-0.1.md §14, `conditions["part-<id>"]`), written by
+// The conditions of a release's parts (docs/standards/alta-chart-extensions-0.2.md §14, `conditions["part-<id>"]`), written by
 // the run engine as a part's install step runs (server/runs/index.mjs: `onStart`, `onEnd`):
 //
 //   the run starts                         Running

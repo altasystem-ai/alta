@@ -1,17 +1,17 @@
 ---
 title: Empaqueter un agent
 type: guide
-description: "Faire du squelette de alta chart new un chart d'agent complet : besoins, valeur, agent, horaire quotidien, deux parties, preuves et réparation."
+description: "Faire du squelette d'alta chart new un chart d'agent complet : ses instructions, ses outils, un canal, deux questions, un horaire quotidien et une vérification."
 ---
 
 # Empaqueter un agent
 
-À la fin de cette page, le squelette qu'écrit `alta chart new` est un chart d'agent complet : un point du matin qui écrit à son propriétaire chaque jour, à l'heure qu'il choisit, sur le canal qu'il a choisi. `alta lint` le valide et `alta template` affiche son plan d'installation.
+À la fin de cette page, le squelette qu'écrit `alta chart new` est un chart d'agent complet : un point du matin qui écrit à son propriétaire chaque jour, à l'heure qu'il choisit, sur le canal qu'il a choisi. `alta lint` l'accepte et `alta template` affiche son plan d'installation.
 
-<Prereqs time="20 minutes">
+<Prereqs time="10 minutes">
 
 - Le [Démarrage rapide](/fr/start/quickstart) : `alta chart new`, `alta lint` et `alta template`.
-- Pour la dernière étape seulement, Alta OS en marche sur la machine : [Installer un chart sur un Mac](/fr/start/first-install).
+- Pour la dernière étape seulement, Alta OS qui tourne sur la machine : [Installer un chart sur un Mac](/fr/start/first-install).
 
 </Prereqs>
 
@@ -23,120 +23,106 @@ description: "Faire du squelette de alta chart new un chart d'agent complet : be
 alta chart new morning-brief --kind agent
 ```
 
-La commande écrit `morning-brief/` avec un agent, un besoin (un esprit) et une partie. Étape à sauter si le dossier du Démarrage rapide est toujours là.
+La commande écrit un dossier avec deux fichiers qui comptent : `chart.json`, et `AGENTS.md`, ce qui est dit à l'agent. Passer cette étape si le dossier du démarrage rapide est toujours là.
 
-Le chart terminé est dans le dépôt, sous `examples/chart-agent/morning-brief` : chaque bloc de `chart.json` ci-dessous en est tiré. Son dossier contient :
+</Step>
 
-```text
-morning-brief/
-  chart.json                            ce qu'il est, demande, fait
-  README.md                             ce que le propriétaire lit en premier
-  agents/brief/SOUL.md                  qui est l'agent
-  agents/brief/IDENTITY.md              son nom et sa voix
-  agents/brief/AGENTS.md                ce qu'il fait
-  automations/morning-brief.message.md  sa consigne du matin
+<Step title="Dire qui est l'agent" id="instructions">
+
+Remplacer le texte de `AGENTS.md` :
+
+```md [morning-brief/AGENTS.md]
+You are Brief. You write one short message a day, never more than ten lines.
+You say where each piece of news comes from. When a site does not answer, you say so and go on.
+You answer in {{language}}.
 ```
+
+`{{language}}` devient la langue du propriétaire. Les autres marques sont `{{owner}}`, `{{timezone}}` et `{{answers.<question>}}`.
+
+</Step>
+
+<Step title="Lui donner des outils" id="agent">
+
+Un agent peut lire ses propres fichiers et utiliser ses plugins. Tout le reste est listé dans `tools`. Celui-ci cherche sur le web :
+
+```json [chart.json : agent]
+"agent": {
+  "instructions": "AGENTS.md",
+  "tools": ["web.search", "web.fetch"]
+}
+```
+
+Les noms forment une [liste fermée (en anglais)](/reference/advanced/specs/alta-chart-0.2#tools), la même sur chaque runtime. Pour les outils d'un serveur MCP : [Donner des outils MCP à un agent](/fr/charts/guides/mcp-servers).
 
 </Step>
 
 <Step title="Dire ce dont il a besoin" id="needs">
 
-Remplacer `needs` dans `chart.json` : un esprit pour penser, un canal qui peut écrire en premier (`push`), et un navigateur facultatif connecté à la boîte mail.
+Pour écrire à son propriétaire, l'agent a besoin d'un canal qui peut écrire en premier (`push`) :
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/needs -->
-```json [chart.json: needs]
-(drawn from the example)
+```json [chart.json : needs]
+"needs": {
+  "channel": { "features": ["push"] }
+}
 ```
 
-Le chart ne nomme ni Claude ni Telegram : les choix du propriétaire sont repris, et le moteur ajoute les connexions du fournisseur lié à chaque besoin. Voir [Besoins](/fr/charts/concepts/needs).
-
-Un canal qui doit écrire en premier ne peut être lié qu'à un fournisseur en ligne. Changer `"locality": "local-first"` en `"locality": "cloud"`, sans quoi `alta lint` refuse le chart (<ErrorRef id="chart.locality-floor" />).
+Le chart ne nomme ni Telegram ni un modèle : les choix du propriétaire sont repris, et le moteur ajoute les connexions. Voir [Besoins](/fr/charts/concepts/needs).
 
 </Step>
 
-<Step title="Ajouter le choix du propriétaire" id="values">
+<Step title="Demander au propriétaire" id="values">
 
-Ajouter `values` : le propriétaire choisit une heure, demandée une fois, à l'installation.
+Deux questions. L'heure a un `default` : elle est montrée avec « changer » et n'est pas demandée ; la ville est demandée.
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/values -->
-```json [chart.json: values]
-(drawn from the example)
+```json [chart.json : questions]
+"questions": {
+  "hour": {
+    "ask": { "en": "At what time?", "fr": "À quelle heure ?" },
+    "type": "time",
+    "default": "07:30"
+  },
+  "city": {
+    "ask": { "en": "The weather of which city?", "fr": "La météo de quelle ville ?" },
+    "type": "text"
+  }
+}
 ```
 
-`pattern` refuse une réponse qui n'est pas de la forme `HH:MM`. Une valeur porte ce qui est propre au chart ; elle ne choisit jamais un fournisseur, ce qui est un besoin. Voir [Valeurs](/fr/charts/concepts/values).
+Une question porte ce qui est propre au chart. Elle ne demande jamais un mot de passe, et ne choisit jamais un fournisseur. Voir [Questions](/fr/charts/concepts/values).
 
 </Step>
 
-<Step title="Décrire l'agent" id="agent">
+<Step title="Le planifier" id="schedule">
 
-Remplacer `agents`. `"need:mind"` donne à l'agent l'esprit lié à ce besoin, `"need:channel"` son canal. `allow` est la liste entière de ses outils, et `deny` l'emporte toujours.
+Chaque jour à l'heure du propriétaire, l'agent reçoit le prompt. Dans `chart.json` une réponse s'écrit `"$hour"`, la chaîne entière ; dans un texte que l'agent lit, elle s'écrit `{{answers.city}}`.
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/agents -->
-```json [chart.json: agents]
-(drawn from the example)
+```json [chart.json : automations]
+"automations": {
+  "morning": {
+    "title": { "en": "Morning brief", "fr": "Point du matin" },
+    "schedule": { "daily": "$hour" },
+    "prompt": "Write today's brief: the weather in {{answers.city}}, then the three main news. Send it on the channel."
+  }
+}
 ```
 
-L'id de l'agent est maintenant `brief` : ses fichiers vont dans `agents/brief/`. Déplacer le dossier et écrire le troisième fichier que liste le chart :
-
-```sh [Terminal]
-mv morning-brief/agents/morning-brief morning-brief/agents/brief
-echo "Name: Brief. Role: the morning note." > morning-brief/agents/brief/IDENTITY.md
-```
-
-`wake` nomme l'automatisation de l'étape suivante : tant qu'elle n'existe pas, `alta lint` signale <ErrorRef id="chart.agent" />.
+Chaque exécution est une conversation nouvelle, et rien n'est envoyé tout seul : le prompt dit « Send it on the channel ». Pour aller plus loin : [Planifier un agent](/fr/charts/guides/automations).
 
 </Step>
 
-<Step title="Lui donner un horaire" id="schedule">
+<Step title="Dire quand il est en retard" id="proofs">
 
-Ajouter `automations`. Chaque jour, à l'heure du propriétaire, l'agent reçoit le message d'un fichier du chart. `"$hour"` est la valeur, écrite comme la chaîne entière.
+Le moteur vérifie déjà que l'agent est là, que l'automatisation est allumée et qu'elle a tourné à l'heure, et remet ce qui disparaît. Une vérification en dit plus, ici qu'un point en retard d'une heure est déjà un problème :
 
-<!-- example: examples/chart-agent/morning-brief/chart.json#/automations -->
-```json [chart.json: automations]
-(drawn from the example)
+```json [chart.json : checks]
+"checks": {
+  "went-out": {
+    "title": { "en": "The morning brief went out", "fr": "Le point du matin est parti" },
+    "automation": "morning",
+    "late": "1h"
+  }
+}
 ```
-
-Écrire le fichier de message que nomme l'automatisation :
-
-```sh [Terminal]
-mkdir morning-brief/automations
-echo "Write today's morning brief and send it." > morning-brief/automations/morning-brief.message.md
-```
-
-`"spends": "model"` dit qu'un lancement peut coûter un appel à un modèle. Une automatisation est créée éteinte : une partie l'allume.
-
-</Step>
-
-<Step title="Lister les parties, dans l'ordre" id="parts">
-
-Remplacer `parts`. Chaque partie nomme un exécuteur de la [liste fermée](/fr/reference/standards/executors), ce qu'elle attend, comment elle s'annule, et la vérification en lecture seule qui la prouve.
-
-<!-- example: examples/chart-agent/morning-brief/chart.json#/parts -->
-```json [chart.json: parts]
-(drawn from the example)
-```
-
-`agent` attend que l'esprit et le canal soient connectés ; `schedule` attend `agent`. `"undo": "archive"` déplace l'agent dans l'archive, et `"undo": "auto"` éteint l'automatisation. Voir [Parties](/fr/charts/concepts/parts).
-
-</Step>
-
-<Step title="Le prouver, et proposer une réparation" id="proofs">
-
-Remplacer `proofs`. `ready` tient quand le canal marche et que l'horaire est allumé : `{ "type": "need", "id": "channel" }` est la preuve du fournisseur lié, quel qu'il soit. `alive` vérifie toutes les heures que le point est parti dans les 26 dernières heures.
-
-<!-- example: examples/chart-agent/morning-brief/chart.json#/proofs -->
-```json [chart.json: proofs]
-(drawn from the example)
-```
-
-La preuve `alive` nomme une réparation, `rerun`. La déclarer dans `repairs` :
-
-<!-- example: examples/chart-agent/morning-brief/chart.json#/repairs -->
-```json [chart.json: repairs]
-(drawn from the example)
-```
-
-Relancer une automatisation demande la capacité `ask` : écrire `"capabilities": ["ask", "install"]`. Comment une réparation est lancée ou demandée : [Déclarer les réparations](/fr/charts/guides/repairs).
 
 </Step>
 
@@ -146,28 +132,28 @@ Relancer une automatisation demande la capacité `ask` : écrire `"capabilities"
 alta lint morning-brief
 ```
 
-La première ligne commence par `ok` et la dernière dit `1 checked, 0 errors, 1 warning`. L'avertissement est la `source` provisoire, remplie à la [publication](/fr/marketplace/publish).
+La première ligne commence par `ok` et la dernière dit `1 checked, 0 errors, 0 warnings`.
 
 Afficher ensuite le plan d'installation avec les réponses d'un propriétaire :
 
 ```sh [Terminal]
-echo '{ "hour": "06:45" }' > values.json
+echo '{ "hour": "06:45", "city": "Lyon" }' > values.json
 alta template morning-brief --values values.json --bind mind=local
 ```
 
-`--bind` choisit un fournisseur pour un besoin, comme le « changer » du propriétaire. Le plan montre `hour = "06:45"` sous `values`, les parties `agent` et `schedule` avec leur annulation, et `Run morning-brief again` sous `Always asked`. Rien n'est installé.
+`--bind` choisit un fournisseur pour un besoin, comme le « changer » du propriétaire. Le plan montre les réponses sous `values`, et sous `parts` les étapes que le moteur a déduites : `agent-morning-brief`, puis `auto-morning`, chacune avec son annulation. Rien n'est installé.
 
 </Step>
 
 <Step title="L'installer" id="install">
 
-Avec Alta OS en marche sur la machine :
+Avec Alta OS qui tourne sur la machine :
 
 ```sh [Terminal]
 alta install ./morning-brief --values values.json
 ```
 
-Le `./` compte : un `morning-brief` seul est lu comme l'id d'un chart du catalogue, pas comme ce dossier. `alta install` affiche le plan ; avec `--yes`, chaque partie tourne dans l'ordre et ses preuves sont montrées. `alta status morning-brief` lit ensuite l'état de la release.
+Le `./` compte : `morning-brief` seul est lu comme le nom d'un chart du catalogue, pas comme ce dossier. `alta install` affiche le plan ; avec `--yes`, chaque étape tourne dans l'ordre et sa preuve est montrée. `alta status morning-brief` lit ensuite l'état de la release.
 
 Une connexion qui demande un code, comme l'appairage avec une messagerie, arrête la commande : la terminer dans l'app, puis lancer le reste avec `alta upgrade morning-brief --yes`, qui garde les parties déjà en place.
 
@@ -177,18 +163,18 @@ Une connexion qui demande un code, comme l'appairage avec une messagerie, arrêt
 
 ## Si alta lint refuse le chart
 
-`alta lint morning-brief --json` donne le message complet du validateur pour chaque problème, avec le champ concerné.
+Chaque problème nomme le champ, dit ce qui n'y va pas et comment le corriger.
 
-| Règle | Cause sur cette page | Correction |
-|---|---|---|
-| <ErrorRef id="chart.locality-floor" /> | `locality` dit encore `local-first` | `"locality": "cloud"` |
-| <ErrorRef id="chart.agent" /> | un fichier de `files` n'est pas dans `agents/brief/`, ou `wake` nomme une automatisation pas encore déclarée | déplacer le dossier, écrire `IDENTITY.md`, ajouter `automations` |
-| <ErrorRef id="chart.automation" /> | `automations/morning-brief.message.md` manque | écrire le fichier |
-| <ErrorRef id="repair.proof" /> | la preuve `alive` nomme `rerun` et `repairs` manque | ajouter `repairs` |
-| <ErrorRef id="chart.capabilities" /> | `capabilities` n'a pas `ask` | `"capabilities": ["ask", "install"]` |
+| Ce qu'il dit | Correction |
+|---|---|
+| `there is no field …` (<ErrorRef id="chart.core" />) | corriger le nom : le message liste les champs de cet endroit |
+| un fichier absent (<ErrorRef id="chart.core" />) | écrire le fichier, ou corriger son chemin depuis le dossier du chart |
+| `… is not a question of this chart` (<ErrorRef id="chart.core" />) | ajouter la question, ou corriger la marque |
+
+Les autres erreurs courantes, avant et après : [Dépannage](/fr/troubleshooting).
 
 <NextSteps :items="[
-  { title: 'Déclarer les réparations', text: 'Ce qui est réparé sans demander, et ce qui est toujours demandé.', link: '/fr/charts/guides/repairs', kind: 'guide' },
+  { title: 'Empaqueter une compétence', text: 'Un savoir-faire que l\'agent ouvre quand une tâche l\'appelle.', link: '/fr/charts/guides/skill', kind: 'guide' },
   { title: 'Publier un chart', text: 'Épingler un commit et le lister dans un dépôt.', link: '/fr/marketplace/publish', kind: 'guide' },
-  { title: 'Anatomie d’un chart', text: 'Chaque section, sur une page.', link: '/fr/charts/concepts/anatomy', kind: 'concept' },
+  { title: 'Anatomie d\'un chart', text: 'Chaque champ, sur une seule page.', link: '/fr/charts/concepts/anatomy', kind: 'concept' },
 ]" />

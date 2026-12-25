@@ -12,7 +12,7 @@ Status: **alpha**. This format can still change before its 1.0; a change follows
 The page of an instance of a space (`#spaces/<space>/agents/<chart>`) is the same for every chart: what waits from it,
 its flows, what it wrote, its threads, its settings. A chart may add **tabs** of its own beside that common tab: the
 work of its agents grouped as its author sees it (the content, the search, the ads of a marketing chart). The chart
-([alta-chart-0.1](alta-chart-0.1.md)) knows nothing of the page; its tabs are an **extension**: data under
+([alta-chart-0.2](alta-chart-0.2.md)) knows nothing of the page; its tabs are an **extension**: data under
 `extensions["alta.os"]` (alta-chart §3a), checked by the validator Alta OS registers in code. A reader that does not
 read `alta.os` ignores it and installs the chart the same way.
 

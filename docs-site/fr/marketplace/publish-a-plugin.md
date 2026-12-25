@@ -80,20 +80,20 @@ mkdir plugin-try/plugins
 cp -R people plugin-try/plugins/people
 ```
 
-Dans `plugin-try/chart.json`, déclarer le plugin, avec la version de chaque paquet qu'il laisse ouvert :
+Dans `plugin-try/chart.json`, écrire la version de chaque paquet que le plugin laisse ouvert. S'il n'en laisse aucun, il n'y a rien à écrire :
 
 <!-- example: examples/chart-agent/people-notes/chart.json#/plugins -->
 ```json [plugin-try/chart.json : plugins]
 (drawn from the example)
 ```
 
-Ajouter `"plugins": ["people"]` à l'agent dans `agents`, puis :
+L'agent reçoit le plugin de lui-même. Puis :
 
 ```sh [Terminal]
 alta lint plugin-try
 ```
 
-La première ligne commence par `ok`. Un avertissement est attendu, <ErrorRef id="chart.source-placeholder" /> : le chart d'essai n'a pas encore de source. <ErrorRef id="chart.plugin-refused" /> ou <ErrorRef id="chart.plugin-left" /> concerne le plugin : `alta lint plugin-try --json` donne la phrase entière, avec le skill ou le serveur en cause.
+La première ligne commence par `ok`. <ErrorRef id="chart.plugin-refused" /> ou <ErrorRef id="chart.plugin-left" /> concerne le plugin : `alta lint plugin-try --json` donne la phrase entière, avec le skill ou le serveur en cause.
 
 </Step>
 

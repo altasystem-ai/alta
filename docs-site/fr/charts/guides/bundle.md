@@ -8,7 +8,7 @@ description: "Écrire un chart bundle : une installation qui amène plusieurs ch
 
 À la fin de cette page, un chart bundle liste trois charts publiés, dont un optionnel, passe `alta lint` seul et avec ses membres, et montre son plan avec `alta template`.
 
-Un bundle (`"kind": "bundle"`) installe un service entier en une fois : le responsable d'un espace et les agents qui travaillent avec lui, les agents d'une boutique, une équipe commerciale. Son seul contenu est la liste de ses **membres**, `requires.charts`. Il ne copie rien. Chaque membre est installé comme sa propre instance de l'espace, avec sa release, son rôle, ses valeurs, ses besoins et ses mises à jour, exactement comme s'il était installé seul. Un membre fait pour être installé une fois par machine l'est pour la machine, pas dans l'espace : ici `morning-brief`, qui se sert de la mémoire de la machine.
+Un bundle (`"kind": "bundle"`) installe un service entier en une fois : le responsable d'un espace et les agents qui travaillent avec lui, les agents d'une boutique, une équipe commerciale. Son seul contenu est la liste de ses **membres**, `requires.charts`. Il ne copie rien. Chaque membre est installé comme sa propre instance de l'espace, avec sa release, son rôle, ses réponses, ses besoins et ses mises à jour, exactement comme s'il était installé seul. Un membre fait pour être installé une fois par machine l'est pour la machine, pas dans l'espace : ici `morning-brief`, qui se sert de la mémoire de la machine.
 
 Un store montre un bundle comme un pack (« Pack · 3 charts en une installation »), et son aperçu liste les membres, les optionnels étant marqués.
 
@@ -39,22 +39,21 @@ cp -r alta/examples/chart-bundle/space-starter alta/examples/chart-agent/space-l
 (tiré de l'exemple)
 ```
 
-En plus de ce que dit tout chart (son id, sa version, ses textes, son auteur, sa licence, son prix, son origine, `source` et `support`), un bundle a trois choses :
+En plus de ce que dit tout chart (son nom, sa version, ses textes, son auteur et sa licence), un bundle a deux choses, dans l'extension du moteur :
 
 | Champ | Ce qu'un bundle écrit |
 |---|---|
 | `kind` | `"bundle"` |
 | `requires.charts` | ses membres : de 2 à 12 charts publiés, dans l'ordre de leur installation |
-| `parts`, `capabilities` | `[]` et `[]` : un bundle ne fait rien lui-même |
 
-Il n'a ni agent, ni valeur, ni besoin, ni connexion, ni flow, ni preuve à lui, et ne dit ni `locality`, ni `external`, ni `privacy` : ce qu'un bundle demande, c'est ce que demandent ses membres.
+Il n'a ni agent, ni question, ni besoin, ni connexion, ni flow, ni preuve à lui, et ne dit ni `locality`, ni `external`, ni `privacy` : ce qu'un bundle demande, c'est ce que demandent ses membres.
 
 </Step>
 
 <Step title="Lister les membres" id="members">
 
-<!-- example: examples/chart-bundle/space-starter/chart.json#/requires -->
-```json [space-starter/chart.json : requires]
+<!-- example: examples/chart-bundle/space-starter/chart.json#/extensions/ai.altasystem.engine/requires -->
+```json [space-starter/chart.json : extensions → ai.altasystem.engine → requires]
 (tiré de l'exemple)
 ```
 
@@ -202,7 +201,7 @@ Les trois membres de cette page sont des exemples : les services en ligne qu'ils
 | Des plages qui suivent les membres (`^0.1.0`, `>=0.4.0 <1.0.0`) | Une version exacte : le bundle est périmé à chaque version d'un membre |
 | `optional` sur ce dont un service peut se passer | Tous les membres optionnels : le bundle est refusé |
 | Les membres sur la machine avant le bundle (`alta pull <id>`) | Le bundle d'abord : il est grisé tant qu'il manque un membre qu'il installe |
-| Une valeur, un besoin ou une connexion dans le membre qui s'en sert | Une section à lui dans le bundle : il est refusé |
+| Une question, un besoin ou une connexion dans le membre qui s'en sert | Une section à lui dans le bundle : il est refusé |
 
 Le bundle et ses membres sont dans le dépôt, à `examples/chart-bundle/space-starter` et `examples/chart-agent/` : les blocs de cette page en sont tirés.
 

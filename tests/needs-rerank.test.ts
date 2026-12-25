@@ -1,4 +1,4 @@
-// The need kind `rerank` (RFC 0066, docs/standards/alta-chart-0.1.md §4a, "The ranking of a search"): who ranks what the
+// The need kind `rerank` (RFC 0066, docs/standards/alta-chart-extensions-0.2.md §4a, "The ranking of a search"): who ranks what the
 // memory's search finds. Its providers work beside those of the embeddings: what `bind` offers beside each, how the
 // ranking follows a change of embeddings, its row in the machine's defaults and connections, its check, the switch of
 // the guide Alta OS ships, and the routes on a sandboxed server with the fakes in a temporary home.
@@ -13,9 +13,10 @@ import { bindingChoices, defaultRows } from "../core/system/defaults";
 import { answersOf, cardOf, journey, proposed, questionsOf, rowsOf, screensOf, type GameAnswer } from "../packages/ui-core/src/index";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const OS = json("engine/chart.json");
 const mac: Host = { ...REF_HOSTS.local, machine: { cores: 10, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30 } as never };
 

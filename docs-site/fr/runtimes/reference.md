@@ -62,18 +62,18 @@ pour qu'il ne devine jamais le dossier.
 
 | Capacité | Le runtime sait | Un chart la demande quand il nomme |
 |---|---|---|
-| `agent.persistent` | garder un agent d'un tour à l'autre, avec son identité et sa mémoire | un agent (sorte `agent`, `team`, ou `agents[]`) |
-| `agent.files` | donner à un agent les fichiers texte de son chart | un agent avec `files` |
-| `skills` | installer une compétence et la donner à un agent | `skills[]`, un `package.type: "skill"`, une partie `skill.install` |
+| `agent.persistent` | garder un agent d'un tour à l'autre, avec son identité et sa mémoire | un agent (`agent`, `agents`) |
+| `agent.files` | donner à un agent les fichiers texte de son chart | un agent, par ses `instructions` |
+| `skills` | installer une compétence et la donner à un agent | un plugin avec un skill, un `package.type: "skill"`, une partie `skill.install` |
 | `schedule` | lancer une automatisation à heure fixe | une automatisation (facultatif quand elle l'est) |
 | `channel` | laisser un agent parler sur une messagerie | un besoin de messagerie, un `channel` d'agent, une connexion ou un exécuteur de messagerie |
 | `browser` | laisser un agent piloter un navigateur | un besoin de navigateur, ou un agent qui permet `web.browse` |
-| `mcp` | brancher un agent à un serveur MCP | un serveur MCP (`mcp`) |
+| `mcp` | brancher un agent à un serveur MCP | un plugin avec un serveur MCP |
 | `multi-agent` | laisser les agents d'un chart se parler | deux agents, ou un agent qui permet un outil qui touche un autre agent (`agent.start`, `agent.send`, `agent.spawn`, `agent.wait`) |
 | `permissions.tools` | permettre et interdire chaque outil, par agent ; l'interdit l'emporte | un agent (ne se dégrade jamais) |
-| `exec.allowlist` | tenir un agent à une liste de programmes | `permissions.exec.mode: "allowlist"` (ne se dégrade jamais) |
-| `mind.choice` | laisser chaque agent penser avec son propre esprit | deux besoins d'esprit, un besoin d'esprit avec `model`, un `agents[].model` fixé |
-| `mind.local` | penser avec un modèle sur la machine | un besoin d'esprit lié ou fixé à un fournisseur local |
+| `exec.allowlist` | tenir un agent à une liste de programmes | `exec`, dans les charts d'Alta (ne se dégrade jamais) |
+| `mind.choice` | laisser chaque agent penser avec son propre esprit | deux besoins de modèle, ou un modèle fixé |
+| `mind.local` | penser avec un modèle sur la machine | un besoin de modèle lié ou fixé à un fournisseur local |
 | `transcription` | transcrire les notes vocales avec un programme de la machine | une partie `transcription.connect` |
 | `phones` | lister les téléphones qui lui sont appairés et, sur celui dont le propriétaire a activé le contrôle de l'écran, voir l'écran et faire un geste | un agent qui permet `phone.see` ou `phone.act` |
 | `accounts` | garder plusieurs connexions à un même fournisseur d'esprit, les utiliser dans un ordre et passer à la suivante quand l'une atteint sa limite | jamais : le propriétaire le règle, dans les réglages de la machine |
@@ -97,7 +97,7 @@ Niveaux : `native` (le runtime le fait), `assisted` (l'adaptateur le fait pour l
 
 ## Les outils Alta {#tools}
 
-Les `permissions.tools.allow` et `deny` d'un agent nomment des **outils Alta** : une seule liste fermée de mots pour tous les runtimes. Un chart ne nomme jamais un outil propre à un runtime (règle [`chart.tool`](/fr/reference/errors#chart-tool)). Chaque manifeste dit lesquelles de ses propres **unités** donnent chaque outil Alta, dans `tools.map`. Une unité est la plus petite chose que le runtime allume ou éteint pour un agent : un outil sur OpenClaw, un ensemble d'outils sur Hermes. Chaque outil Alta a un point dans son nom, donc il ne se confond jamais avec un outil du runtime.
+Les `tools` et `deny` d'un agent nomment des **outils Alta** : une seule liste fermée de mots pour tous les runtimes. Un chart ne nomme jamais un outil propre à un runtime (règle [`chart.tool`](/fr/reference/errors#chart-tool)). Chaque manifeste dit lesquelles de ses propres **unités** donnent chaque outil Alta, dans `tools.map`. Une unité est la plus petite chose que le runtime allume ou éteint pour un agent : un outil sur OpenClaw, un ensemble d'outils sur Hermes. Chaque outil Alta a un point dans son nom, donc il ne se confond jamais avec un outil du runtime.
 
 Les outils Alta, avec les unités de chaque adaptateur du registre :
 
@@ -107,7 +107,7 @@ Sorte (« Kind ») : `floor`, un chart de la communauté ne le permet jamais ; `
 
 Chaque adaptateur traduit les outils d'un agent quand il le rend :
 
-1. L'agent reçoit ce que `allow` nomme, et rien d'autre. Un outil à la fois dans `allow` et `deny` est interdit.
+1. L'agent reçoit ce que ses `tools` nomment, `fs.read`, et rien d'autre. Un outil à la fois dans `tools` et `deny` est interdit.
 2. Une unité est **allumée** quand chaque outil Alta qui y mène est permis. Toute autre unité est **éteinte**.
 3. Un outil permis dont l'unité est éteinte, ou que le runtime n'a pas, est **retiré** : l'agent est installé sans lui, et l'étape d'accord le nomme (`RuntimeDegraded`). Jamais élargi.
 4. Un outil interdit que le runtime donne quand même (il est dans `always`) est **inapplicable** : le chart est refusé sur ce runtime (`RuntimeLacks`).
@@ -278,8 +278,8 @@ Le runtime lié est celui de la release du chart (`runtime: { id, version, adapt
 
 Un adaptateur est livré comme un chart de sorte `runtime`, `runtime-<id>`, d'origine `alta`. Il a `runtime: "<id>"`, une partie `runtime.install`, les preuves `installed` et `ready` `{ "type": "runtime", "id" }` et une preuve `alive` `{ "type": "runtime", "id", "state": "alive" }`. Il n'a ni agents, ni automatisations, ni compétences, et pas d'autres besoins que `mind` et `channel`. Sur une machine où le runtime est déjà là et en bonne santé, sa preuve `installed` passe et le chart est enregistré sans qu'aucune étape ne tourne.
 
-<!-- example: docs-site/.generated/runtimes/runtime-chart.json#/proofs -->
-```json [runtime-openclaw/chart.json: proofs]
+<!-- example: docs-site/.generated/runtimes/runtime-chart.json#/extensions/ai.altasystem.engine/proofs -->
+```json [runtime-openclaw/chart.json : extensions → ai.altasystem.engine → proofs]
 (drawn from the example)
 ```
 

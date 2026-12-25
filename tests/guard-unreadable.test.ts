@@ -5,10 +5,11 @@
 //     channel and model proofs answer unverifiable and launch nothing.
 //   - Ollama stopped: ollama-up fails and restart-ollama runs; need-ollama stays unverifiable, no pull.
 import { createServer, type Server } from "node:http";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests/fakes");
@@ -24,7 +25,7 @@ const T = Date.parse("2026-12-08T03:00:00Z");
 function install(id: string, folder: string, extra: Record<string, unknown> = {}) {
   const d = join(HOME, ".local/state/alta/charts", id);
   mkdirSync(d, { recursive: true });
-  const c = JSON.parse(readFileSync(join(folder, "chart.json"), "utf8"));
+  const c = chartAt(join(folder, "chart.json"));
   writeFileSync(join(d, "release.json"), JSON.stringify({ chart: id, version: c.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder, render: {}, ...extra }));
 }
 const reset = () => { for (const f of [".local/state/alta/guard", ".local/share/lifecycle", "calls.jsonl"]) rmSync(join(HOME, f), { recursive: true, force: true }); };

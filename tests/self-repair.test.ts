@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkFix, checkProblems } from "../core/steps/checks";
 import { calls, sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 vi.mock("node:os", async original => { const os = await original<typeof import("node:os")>(); return { ...os, platform: () => "darwin" }; });
 
@@ -30,7 +31,7 @@ beforeAll(async () => {
   const m = await import("../runtimes/openclaw/exec/settings.mjs" as any);
   Object.assign(m.WAIT, { startMs: 50, everyMs: 10 });
   settings = m.default;
-  const c = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8"));
+  const c = chartAt(join(ROOT, "engine/chart.json"));
   put(join(HOME, ".local/state/alta/charts/alta-os/release.json"), JSON.stringify({ chart: "alta-os", version: c.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder: join(ROOT, "engine"), render: {}, bindings: { mind: "claude", channel: "telegram", embeddings: "ollama", database: "postgres-own" } }));
   put(join(HOME, ".config/alta/system.toml"), 'target = "m-test01"\n');
 });

@@ -6,11 +6,13 @@ description: "Fixes a chart may offer from a closed list, the owner's standing y
 
 # Repairs and standing grants
 
-A repair is a named fix a chart offers for the day one of its `alive` proofs fails: restart a service, pull a model again. Repairs exist so that a machine puts back what broke without waiting for its owner, and without a chart being able to do more than the closed list allows.
+A repair is a named fix for the day an `alive` proof of a chart fails: restart a service, pull a model again. Repairs exist so that a machine puts back what broke without waiting for its owner, and without a chart being able to do more than the closed list allows.
+
+The engine repairs what it put there with nothing to write: an agent, an automation, an MCP server. A chart adds its own in `extensions["ai.altasystem.engine"].repairs`.
 
 Under the machine's policy `auto` (the default, `alta repairs policy`) the guard fixes by itself, then reports, a repair of the class `safe`; every other repair is asked. Under `ask` every repair is asked, until the owner allows it in advance. That standing yes is a **grant**.
 
-<!-- example: docs-site/.generated/charts/alta-os.json#/repairs -->
+<!-- example: docs-site/.generated/charts/alta-os.json#/extensions/ai.altasystem.engine/repairs -->
 ```json [alta-os chart.json: repairs]
 (drawn from the CLI)
 ```
@@ -57,7 +59,7 @@ Three limits stop automatic repairs until the owner looks:
 | The owner | Gives, sees and takes back every grant. |
 
 <NextSteps :items="[
-  { title: 'Declare repairs', text: 'Add an alive proof and a repair to a chart.', link: '/charts/guides/repairs', kind: 'guide' },
+  { title: 'Declare repairs', text: 'Watch a file or a server, and add a repair.', link: '/charts/guides/repairs', kind: 'guide' },
   { title: 'Conditions', text: 'The states a part, a proof and a release can be in.', link: '/charts/concepts/conditions', kind: 'concept' },
   { title: 'alta repairs', text: 'The command, its subcommands and options.', link: '/reference/cli/repairs', kind: 'reference' },
 ]" />

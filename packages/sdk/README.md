@@ -1,7 +1,7 @@
 # @altasystem/sdk
 
 The [Agent Charts](https://docs.altasystem.ai/charts/) standard as a library: the types, validators and JSON Schemas
-of `alta.chart/0.1` and the formats around it, the chart skeletons of `alta chart new`, and deterministic packing. The
+of `alta.chart/0.2` and the formats around it, the chart skeletons of `alta chart new`, and deterministic packing. The
 `alta` command (`@altasystem/cli`) is built on it, so a program that uses the SDK applies the rules `alta lint` applies.
 
 An Agent Chart is one folder with a `chart.json` that says what an agent needs. The main entry is pure: no runtime
@@ -29,7 +29,7 @@ const chart = JSON.parse(files.find(f => f.path === "chart.json").content);
 
 console.log(validate(chart).ok); // true
 
-delete chart.kind;
+delete chart.name;
 const bad = validate(chart);
 console.log(bad.ok, bad.problems[0].rule); // false, and the rule that failed
 console.log(formatProblem(bad.problems[0]));
@@ -39,8 +39,8 @@ Saved as `example.mjs` and run with `node example.mjs`, it prints:
 
 ```text
 true
-false chart.kind
-error: kind: unknown kind undefined (agent, team, module, package, skill, system, runtime, content, bundle) (chart.kind) [chart.kind] (see https://docs.altasystem.ai/reference/errors#chart-kind)
+false chart.core
+error: name: 2 to 41 lower-case letters, digits and single dashes, starting with a letter, and not main (chart.core) [chart.core] (see https://docs.altasystem.ai/reference/errors#chart-core)
 ```
 
 `validate` reads the kind of a document from its `schema` field and returns `{ kind, ok, problems, warnings }`. Each
@@ -57,7 +57,7 @@ page.
 | `@altasystem/sdk/world` | the formats of Alta World, an app built on Alta OS; importing it registers them, and `validate`, `SCHEMAS` and the rules then know them too |
 
 `pack` gives the same archive and the same digests for the same files. `treeDigest` is the digest a published chart
-carries in `source.sha256`.
+carries in the `sha256` of its pointer.
 
 The `node` entry touches only the folder it is given. `emit` calls the machine's own server on its loopback address
 and never throws.

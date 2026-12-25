@@ -1,16 +1,16 @@
 // RFC 0041: a system chart's channel need, bound to a channel whose person is paired, generates the step that tells the
 // runtime where automatic messages go; nothing else does.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { bind, bindsRuntime, provider, RUNTIME_BOUND_CHANNELS } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
 import type { Chart } from "../core/charts/chart";
 import { REF_HOSTS } from "../core/platform/platform";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const OS = JSON.parse(readFileSync(join(ROOT, "engine/chart.json"), "utf8")) as Chart;
-const TEAM = JSON.parse(readFileSync(join(ROOT, "agents/chart.json"), "utf8")) as Chart;
+const OS = chartAt(join(ROOT, "engine/chart.json")) as Chart;
+const TEAM = chartAt(join(ROOT, "agents/chart.json")) as Chart;
 const mac = REF_HOSTS.local;
 const partOf = (c: Chart, channel: string) =>
   expandChart(c, bind(c, { owner: { mind: "local" }, picked: { channel } }, mac)).parts!.find(p => p.id === "bind-need-channel");

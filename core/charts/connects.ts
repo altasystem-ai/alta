@@ -1,4 +1,4 @@
-// A chart that is a connector (alta.chart/0.1 §3c, RFC 0031 §1): `connects` says that installing it connects the
+// A chart that is a connector (alta-chart-extensions-0.2 §3c, RFC 0031 §1): `connects` says that installing it connects the
 // machine to something of the owner's: a channel (where the owner writes to the agents and they answer), a
 // source (mail, a calendar, a tablet, a drive: what they read, where they send files), an account (an online service
 // the owner signs in to) or a part of the machine (what runs on it: a local voice, a local transcription). A connector adds no capability of its own: a catalog never lists it as a card,

@@ -167,7 +167,7 @@ the command line was not in this version (`alta repo add` exists), and `helm rol
 | `docs-site/charts/guides/from-helm.md` | 2, 4, 7, 9, 11, 21–31 | title, description, comparison table (`helm create` … `helm show`) | keep: a comparison for people who know Helm; add once, under the title, "Helm is a project of the Cloud Native Computing Foundation; Alta OS is not affiliated with it." |
 | `docs-site/fr/charts/guides/from-helm.md` | same | same | keep, with "Helm est un projet de la Cloud Native Computing Foundation ; Alta OS n'y est pas affilié." |
 | `docs-site/.vitepress/nav.ts` | 71 | sidebar item "Coming from Helm" / "Si tu viens de Helm" | keep |
-| `docs/standards/alta-chart-0.1.md` (and its generated spec page) | 1007 | "The words are Helm's: a chart, its values, a release and its revision, a repo." | "The words are the ones package managers use (Helm's among them): a chart, its values, a release and its revision, a repository." |
+| `docs/standards/alta-chart-0.2.md` (and its generated spec page) | 1007 | "The words are Helm's: a chart, its values, a release and its revision, a repo." | "The words are the ones package managers use (Helm's among them): a chart, its values, a release and its revision, a repository." |
 | `docs/standards/alta-index-0.1.md` (and its generated spec page) | 16 | "It follows Helm's chart repository (`index.yaml`…)" | keep (a technical reference to a format) |
 | `tools/cli/src/main.ts` | 1 | code comment "in Helm's words" | "in a package manager's words" (code comment, nobody reads it as a claim) |
 | `tools/cli/src/release.ts` | 1 | code comment "in Helm's words" | same |

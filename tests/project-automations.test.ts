@@ -4,7 +4,7 @@
 // the project's folder and context before its message; read by the machine's document and the project's list; written
 // again when the context or the title of the project changes; its role kept; taken away with the instance. In a
 // temporary home with ALTA_SANDBOX=1.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -15,18 +15,21 @@ import { installPlan } from "../core/charts/plan";
 import { chartQuestUid } from "../core/quests/from-chart";
 import { runtimeName } from "../core/spaces/spaces";
 import { readChartFolder } from "../packages/sdk/src/node";
+import { readJson, writeShape, writtenAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const EXAMPLE = join(ROOT, "examples/chart-module/project-review");
-const json = (f: string) => JSON.parse(readFileSync(f, "utf8"));
+const json = (f: string) => readJson(f);
 const CHART = (): Chart => json(join(EXAMPLE, "chart.json"));
+/** The chart as its author writes it, the engine's extension changed. */
+const engine = (c: any, f: (e: any) => void) => { f(c.extensions["ai.altasystem.engine"]); return c; };
 const edit = (f: (d: any) => void): Chart => { const d: any = CHART(); f(d); return d; };
 
 const CHARTS = mkdtempSync(join(tmpdir(), "alta-charts-"));
 const REVIEW = join(CHARTS, "project-review");
 cpSync(EXAMPLE, REVIEW, { recursive: true });
 // It spends nothing here, so that the guard may put it back by itself.
-writeFileSync(join(REVIEW, "chart.json"), JSON.stringify(edit(d => { d.automations[0].spends = "none"; }), null, 2));
+writeFileSync(join(REVIEW, "chart.json"), JSON.stringify(engine(writtenAt(EXAMPLE), e => { e.automations["weekly-review"].spends = "none"; }), null, 2));
 const env = sandboxEnv(undefined, { ALTA_CHARTS: CHARTS });
 Object.assign(process.env, env);
 const HOME = realpathSync(env.ALTA_USER_HOME);
@@ -68,7 +71,7 @@ describe("the format", () => {
     expect(undo).toMatchObject({ title: { en: "Remove: Weekly review", fr: "Retirer : Point de la semaine" }, run: { do: "automation.disable", args: { key: KEY, ...inst } } });
     // In a space the same part keeps its one argument.
     const lead = json(join(ROOT, "modules/team-lead/chart.json"));
-    const own = installPlan(lead, { values: { "report-day": "monday" }, space: "atelier" }).install.steps.find((s: any) => s.id === "part-report-monday") as any;
+    const own = installPlan(lead, { values: { "report-day": "monday" }, space: "atelier" }).install.steps.find((s: any) => s.id === "part-auto-report-monday") as any;
     expect(own.run.args).toEqual({ key: "atelier--report-monday" });
   });
 });
@@ -122,9 +125,9 @@ describe("one installed in a project, on the fake runtime", () => {
     // The space's lead: a team chart installed there, its agent `director`.
     const folder = join(CHARTS, "lead-of-atelier");
     mkdirSync(folder);
-    writeFileSync(join(folder, "chart.json"), JSON.stringify({ schema: "alta.chart/0.1", id: "lead-of-atelier", version: "1.0.0", kind: "agent", title: { en: "Lead", fr: "Responsable" }, summary: { en: "Leads.", fr: "Dirige." },
+    writeShape(folder, { id: "lead-of-atelier", version: "1.0.0", kind: "agent", title: { en: "Lead", fr: "Responsable" }, summary: { en: "Leads.", fr: "Dirige." },
       author: "someone", license: "MIT", price: "free", origin: "community", support: { platforms: [{ os: "macos" }] }, capabilities: ["install"], space: { scope: "space", roles: { lead: "director" } },
-      agents: [{ id: "director", name: { en: "Director", fr: "Direction" }, summary: { en: "Leads.", fr: "Dirige." }, files: [], permissions: { tools: { allow: [], deny: [] } } }], parts: [], proofs: { ready: [], alive: [] } }));
+      agents: [{ id: "director", name: { en: "Director", fr: "Direction" }, summary: { en: "Leads.", fr: "Dirige." }, files: [], permissions: { tools: { allow: [], deny: [] } } }], parts: [], proofs: { ready: [], alive: [] } });
     mkdirSync(state("spaces/atelier/charts/lead-of-atelier"), { recursive: true });
     writeFileSync(state("spaces/atelier/charts/lead-of-atelier/release.json"), JSON.stringify({ chart: "lead-of-atelier", space: "atelier", version: "1.0.0", revision: 1, digest: "x", values: {}, installedAt: "2026-12-20T08:00:00Z", conditions: {}, folder, render: {} }));
     expect(P.roleAgent("atelier", "lead")).toBe("atelier--director");
@@ -195,7 +198,7 @@ describe("one installed in a project, on the fake runtime", () => {
 
   it("a new version whose message changed runs its step again: the automation has the new words", async () => {
     writeFileSync(join(REVIEW, "automations/weekly-review.message.md"), "Say what is stuck in {{project_title}}.\n");
-    const c = json(join(REVIEW, "chart.json"));
+    const c = writtenAt(REVIEW);
     c.version = "0.2.0";
     writeFileSync(join(REVIEW, "chart.json"), JSON.stringify(c, null, 2));
     const r = await R.admit({ id: "project-review", space: scope }, mac).catch((e: any) => { throw new Error(JSON.stringify(e.body ?? e.stack)); });
@@ -209,7 +212,7 @@ describe("one installed in a project, on the fake runtime", () => {
   it("an update the server drives runs its steps in the project; a plan it does not serve is a stop, never an end", async () => {
     const AD = await import("../server/charts/auto-drive.mjs" as any);
     writeFileSync(join(REVIEW, "automations/weekly-review.message.md"), "Say what is late in {{project_title}}.\n");
-    const c = json(join(REVIEW, "chart.json"));
+    const c = writtenAt(REVIEW);
     writeFileSync(join(REVIEW, "chart.json"), JSON.stringify({ ...c, version: "0.3.0" }, null, 2));
     const row = (await R.updateDueCharts(mac, { drivable: G.servesPlan })).find((x: any) => x.id === "project-review");
     expect(row).toMatchObject({ ok: true, space: scope, rewrite: ["part-review"] });

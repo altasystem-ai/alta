@@ -22,9 +22,9 @@ The owner's machine has one Postgres for every chart: Alta's own, or one that wa
 
 <Step title="Declare the need" id="need">
 
-Add the need to your chart. Ask for `vector` only when your data uses vector search (the extension `vector`).
+A database is a need only Alta OS knows: it goes in the engine's extension, with `"requires": ["ai.altasystem.engine"]` at the root of `chart.json`. Ask for `vector` only when your data uses vector search (the extension `vector`).
 
-```json [chart.json: needs]
+```json [chart.json: extensions → ai.altasystem.engine → needs]
 "needs": { "database": { "features": ["vector"] } }
 ```
 
@@ -36,7 +36,7 @@ On a machine where the need is already bound (the memory of Alta OS uses it), yo
 
 Add a part that creates it. `need:database` becomes the owner's choice when the part runs.
 
-```json [chart.json: parts]
+```json [chart.json: extensions → ai.altasystem.engine → parts]
 {
   "id": "store",
   "title": { "en": "The notes database", "fr": "La base des notes" },
@@ -51,8 +51,7 @@ Add a part that creates it. `need:database` becomes the owner's choice when the 
 The owner sees a plan card that names the database and the Postgres it goes in, and agrees before anything runs. A second install keeps the database that is there. An undo never drops a database, so the part says `"undo": "none"`.
 
 - The name is a lowercase letter, then letters, digits or `_`, 31 characters at most.
-- The executor asks for the capability `setup`: add it to `capabilities`, or `alta lint` reports <ErrorRef id="chart.capabilities" />.
-- It does not run on a hosted machine. In a chart made with `alta chart new`, remove `"hosted": "ok"` from `support`, or `alta lint` reports <ErrorRef id="chart.part-os" />.
+- It does not run on a hosted machine. Say so in the same extension, with `"support": { "platforms": [{ "os": "macos" }, { "os": "linux" }] }`, or `alta lint` reports <ErrorRef id="chart.part-os" />.
 
 </Step>
 
@@ -60,7 +59,7 @@ The owner sees a plan card that names the database and the Postgres it goes in, 
 
 The same check is your chart's ready proof. Add it to `proofs.alive` when your chart should say so as soon as its database stops answering:
 
-```json [chart.json: proofs]
+```json [chart.json: extensions → ai.altasystem.engine → proofs]
 "proofs": {
   "ready": [{ "type": "database", "provider": "need:database", "name": "notes", "feature": "vector" }],
   "alive": [{ "id": "store-up", "check": { "type": "database", "provider": "need:database", "name": "notes" }, "every": "5m", "part": "store" }]
@@ -102,7 +101,7 @@ Give the password to your program in its environment (`PGPASSWORD`), never in an
 The complete example is the chart [`examples/chart-database/notes-store`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-database/notes-store) of the repository.
 
 <NextSteps :items="[
-  { title: 'Needs', text: 'A mind, a channel, a database: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },
+  { title: 'Needs', text: 'A model, a channel, a database: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },
   { title: 'Declare repairs', text: 'What happens when a proof stops holding.', link: '/charts/guides/repairs', kind: 'guide' },
   { title: 'Checks', text: 'The check database and its fields.', link: '/reference/standards/checks', kind: 'reference' },
 ]" />

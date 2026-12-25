@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.10 (2026-12-26)
+- The chart is written in the short format (`alta.chart/0.2`). The tools are the same.
+
 ## 0.2.9 (2026-12-25)
 A subject, a sender, an event's title or place written by someone else is always one line: it can no longer pose as a
 heading or a line of its own in what an agent reads. `events` says a whole-day event is one, and its last day, not the day after.

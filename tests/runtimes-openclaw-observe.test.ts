@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
 import { observeConformance, observeProblems } from "../core/runtimes/observe";
 import { installPlan } from "../core/charts/plan";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const home = mkdtempSync(join(tmpdir(), "world-openclaw-observe-"));
@@ -55,7 +56,7 @@ describe("observe on OpenClaw: what it holds, from a chart or not", () => {
     const forbidden: string[] = [];
     for (const [c, want] of Object.entries<any>(expectFile.observe.after)) {
       install(c, 2);
-      const chart = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance", c, "chart.json"), "utf8"));
+      const chart = chartAt(join(ROOT, "runtimes/conformance", c, "chart.json"));
       for (const a of chart.agents) {
         const input = renderInput({ chart: c, agent: a.id });
         expect(input.error, `${c}/${a.id}`).toBeUndefined();
@@ -96,7 +97,7 @@ describe("observe on OpenClaw: what it holds, from a chart or not", () => {
   });
 
   it("a chart's part skill.install names its chart in the step (the server adds its label from there)", () => {
-    const chart = { schema: "alta.chart/0.1", id: "weather", version: "0.1.0", kind: "skill", title: { en: "W", fr: "W" },
+    const chart = { schema: "alta.chart/engine", id: "weather", version: "0.1.0", kind: "skill", title: { en: "W", fr: "W" },
       skills: [{ id: "weather" }], parts: [{ id: "skill", do: "skill.install", args: { ref: "@you/weather" } }] } as any;
     expect(installPlan(chart).install.steps.find(s => s.id === "part-skill")?.run).toEqual({ do: "skill.install", args: { ref: "@you/weather", chart: "weather" } });
   });

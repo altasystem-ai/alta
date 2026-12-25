@@ -24,11 +24,9 @@ A **dashboard** is a page an agent writes to show what it follows: figures, a ch
 
 An agent makes a dashboard with the tools it already has: it writes two files. In `chart.json`, the agent is allowed to write in its working folder, and nothing more is needed:
 
-```json [reporter/chart.json: the agent]
-"permissions": { "tools": { "allow": ["fs.read", "fs.write", "fs.edit"], "deny": ["shell.run", "web.browse", "channel.send"] } }
+```json [reporter/chart.json: agent]
+"tools": ["fs.write", "fs.edit"]
 ```
-
-These tools reach no network. If nothing else in the chart does, as in the skeleton of `alta chart new`, write `"locality": "local"`: with `local-first`, `alta lint` answers <ErrorRef id="chart.locality-first" />.
 
 No tool, no step and no field of the chart is specific to dashboards.
 

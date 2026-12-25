@@ -10,6 +10,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { withDefaults } from "../core/charts/values";
 import { calls, sandboxEnv } from "./helpers/server";
+import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const GOLDEN = join(ROOT, "tests/fixtures/openclaw-golden.json");
@@ -20,7 +21,7 @@ const create = (await import("../server/exec/agent-chart.mjs" as any)).default.b
 /** The charts with agents, wherever they are in the repository (the generated docs aside). */
 const CHARTS = ["agents", "engine", "registry/charts/note-keeper", "examples/chart-team/studio", "examples/chart-agent/morning-brief",
   "examples/chart-agent/teaser-editor", "examples/charts-repo/checkouts/tea-timer", "examples/charts-repo/checkouts/sky-notes",
-  "tests/fixtures/charts/pinned-brief", "runtimes/conformance/hello", "runtimes/conformance/clock", "runtimes/conformance/drill"];
+  "runtimes/conformance/hello", "runtimes/conformance/clock", "runtimes/conformance/drill"];
 const RENDER = { timezone: "Europe/Paris", owner_display: "Sam", owner_name: "Sam" };
 const state = join(home, ".local/state/alta");
 
@@ -37,7 +38,7 @@ async function observe() {
   const out: Record<string, unknown> = {};
   for (const rel of CHARTS) {
     const folder = join(ROOT, rel);
-    const c = JSON.parse(readFileSync(join(folder, "chart.json"), "utf8"));
+    const c = chartAt(join(folder, "chart.json"));
     for (const a of c.agents ?? []) {
       if (a.id === "main") continue;
       mkdirSync(join(state, "charts", c.id), { recursive: true });

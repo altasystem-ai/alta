@@ -1,4 +1,4 @@
-// Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). Pure.
+// Versions and ranges of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §7). Pure.
 //
 // A version is semver: MAJOR.MINOR.PATCH, an optional pre-release (-rc.1) and build (+sha). A range is one comparator
 // or several separated by a space, all of which must hold: >=, >, <=, <, =, and the shorthands ^1.2.3 (same major) and

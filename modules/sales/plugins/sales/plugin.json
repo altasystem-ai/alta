@@ -1,0 +1,34 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sales",
+  "version": "1.0.0",
+  "description": "The skills of Sales.",
+  "author": {
+    "name": "Alta"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "prospect-research": {
+          "title": {
+            "en": "Reading a company's site for a reason to write",
+            "fr": "Lire le site d'une entreprise pour une raison d'écrire"
+          }
+        },
+        "cold-email": {
+          "title": {
+            "en": "A short first email and its follow-ups",
+            "fr": "Un premier email court et ses relances"
+          }
+        },
+        "deliverability": {
+          "title": {
+            "en": "Keeping the mailbox healthy",
+            "fr": "Garder la boîte en bonne santé"
+          }
+        }
+      }
+    }
+  }
+}

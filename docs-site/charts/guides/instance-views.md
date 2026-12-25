@@ -1,7 +1,7 @@
 ---
 title: Give the page of an agent its own tabs
 type: guide
-description: "Declare the tabs the page of a chart's instance shows in Alta OS: sections drawn from what its agents write, its flows, what waits for the owner and its values."
+description: "Declare the tabs the page of a chart's instance shows in Alta OS: sections drawn from what its agents write, its flows, what waits for the owner and its answers."
 ---
 
 # Give the page of an agent its own tabs
@@ -13,7 +13,7 @@ Each agent installed in a space has a page: what waits from it, its flows, what 
 <Prereqs time="10 minutes">
 
 - The `alta` command: [Install the CLI](/start/install).
-- A chart that declares what the tabs name: kinds of documents ([Share what a space knows](/charts/guides/space-knowledge)), flows ([Ship flows and triggers](/charts/guides/ship-flows)) or values.
+- A chart that declares what the tabs name: kinds of documents ([Share what a space knows](/charts/guides/space-knowledge)), flows ([Ship flows and triggers](/charts/guides/ship-flows)) or questions.
 - To see the tabs: a Mac with Alta OS and the chart installed in a space ([Install a chart on a Mac](/start/first-install)). Writing and checking them needs none.
 
 </Prereqs>
@@ -58,7 +58,7 @@ A tab is a list of sections. Each section is one of four kinds, and lists ids yo
 | `documents` | `kinds`: kinds of `knowledge.writes` | the documents your agent wrote in the space, of these kinds, newest first |
 | `flows` | `flows`: ids of `flows` (`flows/<id>`) | each flow, its last run, the runs waiting for a person |
 | `decisions` | `flows`: ids of `flows` | what waits for the owner from these flows |
-| `values` | `values`: keys of `values` | each value as the release holds it, with a link to change it |
+| `values` | `values`: ids of `questions` | each answer as the release holds it, with a link to change it |
 
 </Step>
 

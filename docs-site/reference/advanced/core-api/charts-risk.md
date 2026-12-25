@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/risk.ts"><code>core/charts/risk.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): computed from what the chart names, never declared by its author. Deterministic, because `capabilities` must already equal the capabilities of the executors the chart names (chart.capabilities) and the permissions are closed lists. Every reason is returned: the consent step and `alta verify` show them. Conservative: a `when` is ignored (what a chart may do with some values, it may do). Pure: no disk, no network.
+The risk level of a chart (docs/standards/alta-chart-extensions-0.2.md §8, "Risk level"): computed from what the chart names, never declared by its author. Deterministic, because `capabilities` must already equal the capabilities of the executors the chart names (chart.capabilities) and the permissions are closed lists. Every reason is returned: the consent step and `alta verify` show them. Conservative: a `when` is ignored (what a chart may do with some values, it may do). Pure: no disk, no network.
 
-**Standards that cite this file**: [alta.attestation/0.1: who signed which files of a chart](/reference/advanced/specs/alta-attestation-0.1) · [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [alta.attestation/0.1: who signed which files of a chart](/reference/advanced/specs/alta-attestation-0.1) · [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 

@@ -22,9 +22,9 @@ La machine du propriétaire a un seul Postgres pour tous les charts : celui d'Al
 
 <Step title="Déclarer le besoin" id="need">
 
-Ajouter le besoin au chart. Demander `vector` seulement quand les données utilisent la recherche vectorielle (l'extension `vector`).
+Une base de données est un besoin que seul Alta OS connaît : il va dans l'extension du moteur, avec `"requires": ["ai.altasystem.engine"]` à la racine de `chart.json`. Demander `vector` seulement quand les données utilisent la recherche vectorielle (l'extension `vector`).
 
-```json [chart.json : needs]
+```json [chart.json : extensions → ai.altasystem.engine → needs]
 "needs": { "database": { "features": ["vector"] } }
 ```
 
@@ -36,7 +36,7 @@ Sur une machine où le besoin est déjà lié (la mémoire d'Alta OS l'utilise),
 
 Ajouter une partie qui la crée. `need:database` devient le choix du propriétaire quand la partie s'exécute.
 
-```json [chart.json : parts]
+```json [chart.json : extensions → ai.altasystem.engine → parts]
 {
   "id": "store",
   "title": { "en": "The notes database", "fr": "La base des notes" },
@@ -51,8 +51,7 @@ Ajouter une partie qui la crée. `need:database` devient le choix du propriétai
 Le propriétaire voit une carte de plan qui nomme la base et le Postgres où elle va, et donne son accord avant que quoi que ce soit s'exécute. Une deuxième installation garde la base qui est là. Une annulation ne supprime jamais une base, donc la partie dit `"undo": "none"`.
 
 - Le nom est une lettre minuscule, puis des lettres, des chiffres ou `_`, 31 caractères au plus.
-- L'exécuteur demande la capacité `setup` : l'ajouter à `capabilities`, sinon `alta lint` signale <ErrorRef id="chart.capabilities" />.
-- Il ne tourne pas sur une machine hébergée. Dans un chart créé avec `alta chart new`, retirer `"hosted": "ok"` de `support`, sinon `alta lint` signale <ErrorRef id="chart.part-os" />.
+- Il ne tourne pas sur une machine hébergée. Le dire dans la même extension, avec `"support": { "platforms": [{ "os": "macos" }, { "os": "linux" }] }`, sinon `alta lint` signale <ErrorRef id="chart.part-os" />.
 
 </Step>
 
@@ -60,7 +59,7 @@ Le propriétaire voit une carte de plan qui nomme la base et le Postgres où ell
 
 Le même check est la preuve « prêt » du chart. L'ajouter à `proofs.alive` quand le chart doit le dire dès que sa base ne répond plus :
 
-```json [chart.json : proofs]
+```json [chart.json : extensions → ai.altasystem.engine → proofs]
 "proofs": {
   "ready": [{ "type": "database", "provider": "need:database", "name": "notes", "feature": "vector" }],
   "alive": [{ "id": "store-up", "check": { "type": "database", "provider": "need:database", "name": "notes" }, "every": "5m", "part": "store" }]

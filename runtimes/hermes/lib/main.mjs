@@ -1,4 +1,4 @@
-// The main agent of Hermes, its default profile (docs/standards/alta-chart-0.1.md §9, "The main agent"):
+// The main agent of Hermes, its default profile (docs/standards/alta-chart-extensions-0.2.md §9, "The main agent"):
 // agent.render { agent: "main", name } (executor agent.render-main) and the check `identity`.
 //
 // Hermes has no field for an agent's name: what an agent reads about itself is ~/.hermes/SOUL.md, first in every

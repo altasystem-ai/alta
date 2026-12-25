@@ -28,18 +28,22 @@ For each agent that holds a role in its space and declares no `threads`, `alta t
 
 <Step title="The lead: whom it asks, whom it answers" id="lead">
 
-In the lead's `chart.json`, give its agent a `threads` block and the two tools of threads:
+In the lead's `chart.json`, give its agent a `threads` block and the two tools of threads. Both go in the engine's extension, by the agent's id, with `"requires": ["ai.altasystem.engine"]` at the root:
 
-```json [lead/chart.json: the agent]
-"permissions": { "tools": { "allow": ["fs.read", "fs.write", "thread.open", "thread.read"], "deny": ["shell.run", "web.browse", "channel.send"] } },
-"threads": { "open": [{ "role": "member" }], "answer": [{ "role": "member" }], "limits": { "turns": 6, "perDay": 20, "timeout": "2h" } }
+```json [lead/chart.json: extensions → ai.altasystem.engine → agents]
+"agents": {
+  "director": {
+    "tools": ["thread.open", "thread.read"],
+    "threads": { "open": [{ "role": "member" }], "answer": [{ "role": "member" }], "limits": { "turns": 6, "perDay": 20, "timeout": "2h" } }
+  }
+}
 ```
 
 - `open` lists the agents it may open a thread with; `answer` the agents that may open one with it. A peer is `{ "role": "member" }` (any agent of the space that is not the lead), `{ "role": "lead" }` or another role of the space, `{ "chart": "<id>" }` (the agents of that chart), or `{ "chart": "<id>", "agent": "<id>" }`.
 - `limits` bounds the threads it opens: turns per thread (2 to 12, 6 by default), threads per day (1 to 50, 20 by default), how long the other agent may take on a turn (90s to 48h, 30m by default).
 - `thread.open` goes to the agent that declares `open`, and only to it. `thread.read` goes with `open` or `answer`. A block without its tool is <ErrorRef id="chart.threads-tool" />.
 
-The role itself is given in the chart's `space`: the lead writes `"space": { "roles": { "lead": "director" } }`, and a member that needs a lead in its space writes `"space": { "requires": ["lead"] }`. An agent that holds no role is a member.
+The role itself is given in `space`, in the same extension: the lead writes `"space": { "roles": { "lead": "director" } }`, and a member that needs a lead in its space writes `"space": { "requires": ["lead"] }`. An agent that holds no role is a member.
 
 </Step>
 
@@ -47,7 +51,7 @@ The role itself is given in the chart's `space`: the lead writes `"space": { "ro
 
 In the member's `chart.json`, `answer` names the lead and `tasks` the work it takes from it:
 
-```json [writer/chart.json: the agent's threads]
+```json [writer/chart.json: extensions → ai.altasystem.engine → agents → writer]
 "threads": {
   "answer": [{ "role": "lead" }],
   "open": [{ "role": "lead" }],
@@ -58,7 +62,7 @@ In the member's `chart.json`, `answer` names the lead and `tasks` the work it ta
 }
 ```
 
-A task has a name unique in the chart (`post.draft`), a title in English and French, and its result: `note` (a note of 500 characters) or `files` (files written in the thread's result folder). `tasks` needs `answer`: without it, `alta lint` reports <ErrorRef id="chart.threads" />. This agent declares both `open` and `answer`: its `allow` takes `thread.open` and `thread.read` too.
+A task has a name unique in the chart (`post.draft`), a title in English and French, and its result: `note` (a note of 500 characters) or `files` (files written in the thread's result folder). `tasks` needs `answer`: without it, `alta lint` reports <ErrorRef id="chart.threads" />. This agent declares both `open` and `answer`: its `tools` take `thread.open` and `thread.read` too.
 
 </Step>
 

@@ -15,9 +15,10 @@ import { signinTool } from "../core/runs/signin";
 import { paramProblems } from "../core/runs/inputs";
 import { ruleInfo } from "../packages/sdk/src/rules";
 import { CHART_DEFS } from "../packages/sdk/src/chart-schema";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const read = (p: string): any => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const read = (p: string): any => readJson(join(ROOT, p));
 const game0 = read("content/branches.json");
 const brief = (): any => read("examples/chart-agent/morning-brief/chart.json");
 const withNeeds = (needs: unknown) => { const c = brief(); c.needs = needs; return c; };
@@ -25,7 +26,7 @@ const rules = (needs: unknown) => chartProblems(withNeeds(needs)).filter(p => p.
 
 /** A chart of one agent that thinks with the mind need `mind`; kind `agent` unless said. */
 const thinker = (needs: Record<string, unknown> = { mind: {} }, kind = "agent") => ({
-  schema: "alta.chart/0.1", id: "thinker", version: "0.1.0", kind, title: { en: "Thinker", fr: "Penseur" }, needs,
+  schema: "alta.chart/engine", id: "thinker", version: "0.1.0", kind, title: { en: "Thinker", fr: "Penseur" }, needs,
   agents: [{ id: "t", name: { en: "T", fr: "T" }, model: "need:mind" }],
   parts: [{ id: "agent", do: "agent.create", args: { agent: "t" }, requires: ["need:mind"], proof: [{ type: "agent", id: "t" }] }],
   proofs: { ready: [{ type: "agent", id: "t" }] },
@@ -49,7 +50,7 @@ describe("lint: chart.need-tier", () => {
     expect(rules({ mind: { model: "google/gemini-4-argon" }, channel: {} })).toEqual([]);
   });
   it("has its rule, fix and errors-page anchor, and the schema knows the field", () => {
-    expect(ruleInfo("chart.need-tier")).toMatchObject({ standard: "chart", fix: expect.stringContaining("tier") });
+    expect(ruleInfo("chart.need-tier")).toMatchObject({ standard: "chart", fix: expect.stringContaining("strength") });
     const o = (CHART_DEFS.need as any).anyOf.find((x: any) => x.type === "object");
     expect(o.properties.tier.enum).toEqual([...MIND_TIERS]);
     const errorsPage = readFileSync(join(ROOT, "docs-site/reference/errors.md"), "utf8");

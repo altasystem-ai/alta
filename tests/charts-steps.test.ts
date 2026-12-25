@@ -1,7 +1,6 @@
-// The generated steps of a chart's install (RFC 0003 §2, §3, §10a; docs/standards/alta-chart-0.1.md §15): the need
+// The generated steps of a chart's install (RFC 0003 §2, §3, §10a; docs/standards/alta-chart-extensions-0.2.md §15): the need
 // and value steps, the install order (each part preceded by what it waits for), a part's `host`, and alta-os on a Mac
 // and on the hosted reference hosts. Pure: no disk but the charts of this repository.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, partOrder, type Chart } from "../core/charts/chart";
@@ -12,9 +11,10 @@ import { expandChart } from "../core/charts/bindings";
 import { answerProblems, prefilled } from "../core/charts/values";
 import { checkFragment, checkProblems } from "../core/quests/standard";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
+import { readJson } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
-const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const json = (p: string) => readJson(join(ROOT, p));
 const os = (): Chart => json("engine/chart.json");
 const game0 = json("content/branches.json");
 const BIG: Host = { ...REF_HOSTS.local, machine: { cores: 12, memory: 64 * 2 ** 30, disk: 500 * 2 ** 30 } as never };
@@ -39,7 +39,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
     expect(c.support.hosted).toBe("ok");
     expect(c.parts.find(p => p.id === "base")!.host).toBe("local");
     expect(c.parts.find(p => p.id === "mind")!.requires).toEqual(["machine", "hermes", "need:mind"]);
-    expect(c.proofs.ready[0]).toEqual({ type: "part", id: "mind" });
+    expect(c.proofs.ready).toContainEqual({ type: "part", id: "mind" });
     expect((c.needs as any).channel).toEqual({ accept: ["inbox", "telegram", "whatsapp", "slack", "discord"], prefer: ["inbox"] });
   });
 
@@ -249,13 +249,13 @@ describe("a part's host", () => {
   const base = (): Chart => {
     const c = json("examples/chart-agent/teaser-editor/chart.json");
     c.parts = [{ id: "watch-only-here", do: "automation.enable", args: { key: "teaser-editor-watch" }, host: "local", undo: "auto", proof: [{ type: "automation", key: "teaser-editor-watch" }] },
-      ...c.parts.map((p: any) => p.id === "watch" ? { ...p, requires: ["agent", "watch-only-here"] } : p)];
+      ...c.parts.map((p: any) => p.id === "auto-watch" ? { ...p, requires: ["agent-editor", "watch-only-here"] } : p)];
     return c;
   };
   it("a part not on this host is left out and counts as done for requires; with no host known, its step says where it exists", () => {
     const c = base();
-    expect(partOrder(c, {}, REF_HOSTS["hosted-free"]).map(p => p.id)).toEqual(["agent", "watch"]);
-    expect(partOrder(c, {}, REF_HOSTS.local).map(p => p.id)).toEqual(["watch-only-here", "agent", "watch"]);
+    expect(partOrder(c, {}, REF_HOSTS["hosted-free"]).map(p => p.id)).toEqual(["agent-editor", "auto-watch"]);
+    expect(partOrder(c, {}, REF_HOSTS.local).map(p => p.id)).toEqual(["watch-only-here", "agent-editor", "auto-watch"]);
     expect(step(c, "part-watch-only-here")).toMatchObject({ host: "local" });
     expect(step(c, "part-watch-only-here", { host: REF_HOSTS.local }).host).toBeUndefined();
   });

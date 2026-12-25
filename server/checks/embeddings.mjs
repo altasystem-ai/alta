@@ -1,5 +1,5 @@
 // embeddings { provider }: the memory indexes its pages for search through that provider (the need kind `embeddings`,
-// docs/standards/alta-chart-0.1.md §4a). Not the runtime's mind (`model { mind }`): the memory's search has its own
+// docs/standards/alta-chart-extensions-0.2.md §4a). Not the runtime's mind (`model { mind }`): the memory's search has its own
 // model, whatever mind the owner picked.
 //
 //   embeddings { provider: "ollama" }   the provider's embeddings model (EMBEDDINGS_MODELS in core/steps/checks.ts,

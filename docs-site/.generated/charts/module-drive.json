@@ -1,114 +1,124 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "external-drive-ingest",
-  "version": "0.2.7",
-  "changes": {
-    "en": "A card plugged in while another is being read has its turn too, and the drive's trash and hidden files are left out.",
-    "fr": "Une carte branchée pendant la lecture d'une autre passe aussi, et la corbeille et les fichiers cachés du disque sont laissés de côté."
-  },
-  "kind": "module",
-  "connects": { "kind": "source", "directions": ["read"] },
-  "title": {
+  "schema": "alta.chart/0.2",
+  "name": "external-drive-ingest",
+  "version": "0.2.8",
+  "displayName": {
     "en": "External drive import",
     "fr": "Import depuis un disque externe"
   },
-  "summary": {
+  "description": {
     "en": "Import photos, video and audio from mounted external drives into the owner's library.",
     "fr": "Importe photos, vidéos et sons des disques externes branchés dans la bibliothèque du propriétaire."
   },
-  "why": {
-    "en": "Photos, videos and sounds of a plugged drive land in one library, without copying them by hand.",
-    "fr": "Les photos, vidéos et sons d'un disque branché arrivent dans une seule bibliothèque, sans les copier à la main."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "FSL-1.1-ALv2",
-  "price": "free",
-  "origin": "alta",
-  "categories": [
-    "media",
-    "home"
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "icon": "icon.png",
-  "locality": "local",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      }
-    ],
-    "needs": [
-      "local-device"
-    ],
-    "notes": {
-      "macos": {
-        "en": "Uses diskutil, tmutil and a launchd StartOnMount job: macOS only by design.",
-        "fr": "Utilise diskutil, tmutil et une tâche launchd StartOnMount : macOS seulement, par conception."
-      }
-    }
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
-      }
-    ]
-  },
-  "capabilities": [
-    "install"
-  ],
-  "package": {
-    "type": "alta-module",
-    "scripts": {
-      "macos": {
-        "install": "scripts/install.sh",
-        "check": "scripts/check.sh",
-        "selftest": "tests/selftest.sh"
-      }
-    },
-    "module": {
-      "packages": {},
-      "workflows": {},
-      "requires": {
-        "bins": [
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
           {
-            "name": "python3",
-            "how": "Install Python 3"
+            "os": "macos"
           }
         ],
-        "paths": [],
-        "devices": [
-          {
-            "name": "External storage",
-            "how": "Mount a USB drive or SD card"
-          }
+        "needs": [
+          "local-device"
         ],
-        "accounts": []
-      }
-    }
-  },
-  "parts": [
-    {
-      "id": "install",
-      "do": "workflow.install",
-      "args": {
-        "id": "external-drive-ingest"
-      },
-      "undo": "command",
-      "proof": [
-        {
-          "type": "module",
-          "id": "external-drive-ingest"
+        "notes": {
+          "macos": {
+            "en": "Uses diskutil, tmutil and a launchd StartOnMount job: macOS only by design.",
+            "fr": "Utilise diskutil, tmutil et une tâche launchd StartOnMount : macOS seulement, par conception."
+          }
         }
-      ]
-    }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "module",
-        "id": "external-drive-ingest"
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          }
+        ]
+      },
+      "package": {
+        "type": "alta-module",
+        "scripts": {
+          "macos": {
+            "install": "scripts/install.sh",
+            "check": "scripts/check.sh",
+            "selftest": "tests/selftest.sh"
+          }
+        },
+        "module": {
+          "packages": {},
+          "workflows": {},
+          "requires": {
+            "bins": [
+              {
+                "name": "python3",
+                "how": "Install Python 3"
+              }
+            ],
+            "paths": [],
+            "devices": [
+              {
+                "name": "External storage",
+                "how": "Mount a USB drive or SD card"
+              }
+            ],
+            "accounts": []
+          }
+        }
+      },
+      "parts": [
+        {
+          "id": "install",
+          "do": "workflow.install",
+          "args": {
+            "id": "external-drive-ingest"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "module",
+              "id": "external-drive-ingest"
+            }
+          ]
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "module",
+            "id": "external-drive-ingest"
+          }
+        ]
+      },
+      "locality": "local"
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "media",
+        "home"
+      ],
+      "why": {
+        "en": "Photos, videos and sounds of a plugged drive land in one library, without copying them by hand.",
+        "fr": "Les photos, vidéos et sons d'un disque branché arrivent dans une seule bibliothèque, sans les copier à la main."
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
+      },
+      "connects": {
+        "kind": "source",
+        "directions": [
+          "read"
+        ]
       }
-    ]
+    }
   }
 }

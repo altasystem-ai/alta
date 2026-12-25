@@ -1,7 +1,7 @@
 ---
 title: Donner des onglets à la page d'un agent
 type: guide
-description: "Déclarer les onglets de la page qu'a l'instance d'un chart dans Alta OS : des sections tirées de ce qu'écrivent ses agents, de ses flows et de ses valeurs."
+description: "Déclarer les onglets de la page qu'a l'instance d'un chart dans Alta OS : des sections tirées de ce qu'écrivent ses agents, de ses flows et de ses réponses."
 ---
 
 # Donner des onglets à la page d'un agent
@@ -13,7 +13,7 @@ Chaque agent installé dans un espace a une page : ce qui attend de lui, ses flo
 <Prereqs time="10 minutes">
 
 - La commande `alta` : [Installer la CLI](/fr/start/install).
-- Un chart qui déclare ce que nomment les onglets : des sortes de documents ([Partager ce que sait un espace](/fr/charts/guides/space-knowledge)), des flows ([Livrer des flows et des déclencheurs](/fr/charts/guides/ship-flows)) ou des valeurs.
+- Un chart qui déclare ce que nomment les onglets : des sortes de documents ([Partager ce que sait un espace](/fr/charts/guides/space-knowledge)), des flows ([Livrer des flows et des déclencheurs](/fr/charts/guides/ship-flows)) ou des questions.
 - Pour voir les onglets : un Mac avec Alta OS et le chart installé dans un espace ([Installer un chart sur un Mac](/fr/start/first-install)). Les écrire et les vérifier n'en demande pas.
 
 </Prereqs>
@@ -58,7 +58,7 @@ Un onglet est une liste de sections. Chaque section est d'une des quatre sortes,
 | `documents` | `kinds` : des sortes de `knowledge.writes` | les documents que l'agent a écrits dans l'espace, de ces sortes, du plus récent au plus ancien |
 | `flows` | `flows` : des identifiants de `flows` (`flows/<id>`) | chaque flow, son dernier run, les runs qui attendent une personne |
 | `decisions` | `flows` : des identifiants de `flows` | ce qui attend le propriétaire de ces flows |
-| `values` | `values` : des clés de `values` | chaque valeur telle que la release la garde, avec un lien pour la changer |
+| `values` | `values` : des identifiants de `questions` | chaque réponse telle que la release la garde, avec un lien pour la changer |
 
 </Step>
 

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
+import { writeShape } from "./helpers/charts";
 
 const CHARTS = mkdtempSync(join(tmpdir(), "alta-charts-")), FOLDER = join(CHARTS, "two-questions");
 const env = sandboxEnv(undefined, { ALTA_CHARTS: CHARTS });
@@ -14,16 +15,15 @@ const HOME = realpathSync(env.ALTA_USER_HOME);
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
 const T = (en: string) => ({ en, fr: en });
 const chart = (version: string) => ({
-  schema: "alta.chart/0.1", id: "two-questions", version, kind: "agent", title: T("Two questions"), summary: T("It asks two things."),
+  schema: "alta.chart/engine", id: "two-questions", version, kind: "agent", title: T("Two questions"), summary: T("It asks two things."),
   author: "someone", license: "MIT", price: "free", origin: "community", privacy: "personal", locality: "local",
-  source: { git: "https://example.invalid/you/two-questions", commit: "0".repeat(40), sha256: "0".repeat(64) },
   support: { platforms: [{ os: "macos" }] }, capabilities: ["install"], space: { scope: "space" },
   values: Object.fromEntries(["first", "second"].map(v => [v, { kind: "text", label: T(v), pattern: "^[a-z]{1,20}$" }])),
   agents: [{ id: "asker", name: T("Asker"), files: ["SOUL.md"], model: { id: "ollama/qwen3:8b" }, permissions: { tools: { allow: ["fs.read"], deny: ["shell.run"] } } }],
   parts: [{ id: "agent", do: "agent.create", args: { agent: "asker" }, undo: "archive", proof: [{ type: "agent", id: "asker" }] }],
   proofs: { ready: [{ type: "agent", id: "asker" }] },
 });
-const put = (version: string) => { mkdirSync(join(FOLDER, "agents/asker"), { recursive: true }); writeFileSync(join(FOLDER, "agents/asker/SOUL.md"), "# Asker\n"); writeFileSync(join(FOLDER, "chart.json"), JSON.stringify(chart(version))); };
+const put = (version: string) => { mkdirSync(join(FOLDER, "agents/asker"), { recursive: true }); writeFileSync(join(FOLDER, "agents/asker/SOUL.md"), "# Asker\n"); writeShape(FOLDER, chart(version)); };
 const space = "atelier", id = "two-questions";
 const file = join(HOME, ".local/state/alta/spaces/atelier/charts/two-questions/release.json");
 const rec = () => JSON.parse(readFileSync(file, "utf8"));

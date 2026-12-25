@@ -1,4 +1,4 @@
-// Repair runtime.settings of OpenClaw (docs/standards/alta-chart-0.1.md §13, alta-runtime-0.1 §3.9, RFC 0074): its
+// Repair runtime.settings of OpenClaw (docs/standards/alta-chart-extensions-0.2.md §13, alta-runtime-0.1 §3.9, RFC 0074): its
 // settings file cannot be read any more (cut by a full disk or a power loss, a comma lost in an edit by hand), so its
 // Gateway does not start, and OpenClaw's own Doctor leaves a file it cannot parse to a person.
 //

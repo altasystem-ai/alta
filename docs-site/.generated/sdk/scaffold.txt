@@ -1,5 +1,4 @@
 agent, team, module, skill, content
-chart.json alta.chart/0.1 true
+chart.json alta.chart/0.2 true
 README.md
-agents/my-agent/SOUL.md
-agents/my-agent/AGENTS.md
+AGENTS.md

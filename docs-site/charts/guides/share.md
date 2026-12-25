@@ -8,7 +8,7 @@ description: "Make a personal chart shareable: say it in chart.json, let alta li
 
 By the end of this page, a chart you made says `"privacy": "shareable"`, `alta lint` has checked that nothing of yours is left in it, and `alta package --public` has written its archive.
 
-Every agent starts as yours alone. `alta chart new` writes `"privacy": "personal"` in an agent's `chart.json`, and a chart without the field is personal too. A personal chart stays in a private repository, its schedules are hidden when they are exported, and it is never packaged for a public repository.
+Every agent starts as yours alone. A chart that says nothing is personal. A personal chart stays in a private repository, its schedules are hidden when they are exported, and it is never packaged for a public repository.
 
 <Prereqs time="10 minutes">
 
@@ -20,10 +20,12 @@ Every agent starts as yours alone. `alta chart new` writes `"privacy": "personal
 
 <Step title="Say it is shareable" id="shareable">
 
-In `chart.json`, next to `origin`, replace `personal`:
+What a library reads of a chart goes in its extension, `ai.altasystem.store`. Add it to `chart.json`:
 
 ```json [chart.json]
-"privacy": "shareable"
+"extensions": {
+  "ai.altasystem.store": { "privacy": "shareable" }
+}
 ```
 
 Agent, team, module, package and skill charts may say it. On any other kind, `alta lint` reports <ErrorRef id="chart.privacy" />.
@@ -70,7 +72,7 @@ Each problem names the file and the field, never the text it found. When nothing
 alta package my-agent --public
 ```
 
-The command lints the chart, writes `my-agent.alta.tar` and prints the archive's sha256 and the tree digest, the `source.sha256` a published chart pins.
+The command lints the chart, writes `my-agent.alta.tar` and prints the archive's sha256 and the tree digest, the one a published version is pinned to.
 
 On a personal chart, `--public` writes nothing, prints `not packaged: this chart is personal` with what to change, and exits with code 1. Without `--public`, `alta package` packages any chart, for your own use.
 

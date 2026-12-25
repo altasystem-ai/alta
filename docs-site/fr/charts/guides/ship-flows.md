@@ -40,24 +40,23 @@ Le nom du dossier est l'id du flow. Dans `flow.json`, `chart` est l'id du chart 
 
 <Step title="Le lister et l'ajouter avec une partie" id="part">
 
-```json [chart.json]
+```json [chart.json : extensions → ai.altasystem.engine]
 "flows": ["flows/review-draft"],
 "parts": [
-  { "id": "editor", "do": "agent.create", "args": { "agent": "editor" }, "undo": "archive", "proof": [{ "type": "agent", "id": "editor" }] },
-  { "id": "review-flow", "do": "flow.add", "args": { "flow": "review-draft" }, "requires": ["editor"], "undo": "auto",
+  { "id": "review-flow", "do": "flow.add", "args": { "flow": "review-draft" }, "requires": ["agent-editor"], "last": true, "undo": "auto",
     "proof": [{ "type": "flow", "id": "review-draft" }] }
 ]
 ```
 
-La partie vient après celles qui créent les agents que le flow utilise. À l'installation, sa carte de plan liste chaque fichier du flow avec son empreinte et dit ce qui démarre le flow. Accepter approuve ces fichiers : un flow avec des scripts, ou qui démarre tout seul, tourne ensuite sans seconde question. Si un fichier change plus tard, la preuve échoue et l'étape redemande l'accord.
+Seul Alta OS fait tourner un flow : les deux vont donc dans l'extension du moteur, avec `"requires": ["ai.altasystem.engine"]` à la racine de `chart.json`. `"last": true` place la partie après les étapes que le moteur déduit, et `agent-editor` est celle qui crée l'agent. À l'installation, sa carte de plan liste chaque fichier du flow avec son empreinte et dit ce qui démarre le flow. Accepter approuve ces fichiers : un flow avec des scripts, ou qui démarre tout seul, tourne ensuite sans seconde question. Si un fichier change plus tard, la preuve échoue et l'étape redemande l'accord.
 
 </Step>
 
 <Step title="Déclarer les événements que nomme le flow" id="events">
 
-Le flow ci-dessus démarre sur un événement du chart, dans `on`, et en dit un autre quand son travail est fait, dans le `emits` de sa dernière étape. Leurs noms sont `chart.<id du chart>.<nom>` : `chart.studio.draft.ready` et `chart.studio.review.done`. Les deux sont déclarés dans le `events` du chart :
+Le flow ci-dessus démarre sur un événement du chart, dans `on`, et en dit un autre quand son travail est fait, dans le `emits` de sa dernière étape. Leurs noms sont `chart.<id du chart>.<nom>` : `chart.studio.draft.ready` et `chart.studio.review.done`. Les deux sont déclarés dans `events`, à côté de `flows` :
 
-```json [chart.json]
+```json [chart.json : extensions → ai.altasystem.engine → events]
 "events": [
   { "name": "draft.ready", "title": { "en": "A draft is ready to review", "fr": "Un brouillon est prêt à relire" }, "needs": ["draft"], "may": ["file", "words"] },
   { "name": "review.done", "title": { "en": "The evening review is done", "fr": "La relecture du soir est faite" }, "may": ["drafts", "file"] }

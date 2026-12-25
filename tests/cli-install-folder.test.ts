@@ -83,7 +83,6 @@ describe("alta install <folder>, through the server", () => {
     const plan = await alta("install", "./morning-brief", "--server", base);
     expect(plan.code, plan.out + plan.err).toBe(0);
     expect(plan.out).toMatch(new RegExp(`copied morning-brief 0\\.1\\.0 from \\./morning-brief to ${join(local, "morning-brief").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
-    expect(plan.out).toMatch(/alta lint: \d+ warnings?/);
     expect(plan.out).toMatch(/morning-brief 0\.1\.0 \(agent\)/);
     expect(plan.out).toMatch(/Nothing installed \(only the copy above was made\)/);
     expect(existsSync(join(local, "morning-brief", "chart.json"))).toBe(true);
@@ -174,7 +173,7 @@ describe("alta install <folder>, through the server", () => {
 
   it("stops on a lint error, copies nothing", async () => {
     mkdirSync(join(work, "broken"));
-    writeFileSync(join(work, "broken", "chart.json"), JSON.stringify({ schema: "alta.chart/0.1", id: "broken-chart", version: "x" }));
+    writeFileSync(join(work, "broken", "chart.json"), JSON.stringify({ schema: "alta.chart/0.2", name: "broken-chart", version: "x" }));
     const r = await alta("install", "./broken", "--server", base);
     expect(r.code).toBe(1);
     expect(r.err).toMatch(/FAIL/);

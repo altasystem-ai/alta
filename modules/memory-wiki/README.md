@@ -119,7 +119,7 @@ most a subject, within a quarter of what a day may read. A source is marked once
 - A source that was itself read again does not make a subject move: one look does not start the next.
 - Played with a real model on a trial memory (0.6.4): the sources chosen were the right ones and nothing kept was
   lost, but 7 additions in 10 said again what was kept. With 0.6.5, which keeps the reading to the subjects, the same
-  trial added 19 claims in place of 96, 8 of them still said again. 0.6.6 (no claim without a quote, the kept claims
+  trial added 19 claims in place of 96, 8 of them still said again. 0.6.7 (no claim without a quote, the kept claims
   shown to the reader) is coded and tried on the fakes.
 
 ## What is read in a day

@@ -1,17 +1,18 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "voice-tasks",
+  "schema": "alta.chart/0.2",
+  "name": "voice-tasks",
   "version": "0.1.0",
-  "kind": "agent",
-  "title": {
+  "displayName": {
     "en": "Voice notes to tasks",
     "fr": "Des vocaux aux tâches"
   },
-  "summary": {
+  "description": {
     "en": "An agent that reads the transcripts of voice notes with the memory and the work in progress, groups them by topic and asks on the channel what to launch.",
     "fr": "Un agent qui lit les transcriptions des vocaux avec la mémoire et le travail en cours, les groupe par sujet et demande sur le canal quoi lancer."
   },
-  "author": "someone",
+  "author": {
+    "name": "someone"
+  },
   "license": "MIT",
   "keywords": [
     "voice",
@@ -19,39 +20,29 @@
     "tasks",
     "flow"
   ],
-  "categories": [
-    "assistant"
-  ],
-  "price": "free",
-  "origin": "community",
-  "locality": "cloud",
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
+  "agents": {
+    "scribe": {
+      "instructions": [
+        "agents/scribe/SOUL.md",
+        "agents/scribe/IDENTITY.md",
+        "agents/scribe/AGENTS.md"
+      ],
+      "displayName": {
+        "en": "Scribe",
+        "fr": "Scribe"
       },
-      {
-        "os": "linux"
-      }
-    ]
-  },
-  "requires": {
-    "charts": [
-      {
-        "id": "alta-os",
-        "version": ">=0.5.0"
+      "description": {
+        "en": "Turns voice notes into a short recap of what could be launched, and launches what the owner accepts.",
+        "fr": "Fait des vocaux un court récap de ce qui pourrait être lancé, et lance ce que le propriétaire accepte."
       },
-      {
-        "id": "local-transcription",
-        "version": ">=0.1.0"
-      }
-    ]
+      "tools": [
+        "fs.write",
+        "mcp.gbrain.recall"
+      ]
+    }
   },
-  "capabilities": [
-    "install"
-  ],
   "needs": {
-    "mind": {
+    "model": {
       "features": [
         "tools"
       ]
@@ -63,103 +54,79 @@
       ]
     }
   },
-  "agents": [
-    {
-      "id": "scribe",
-      "name": {
-        "en": "Scribe",
-        "fr": "Scribe"
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ]
       },
-      "summary": {
-        "en": "Turns voice notes into a short recap of what could be launched, and launches what the owner accepts.",
-        "fr": "Fait des vocaux un court récap de ce qui pourrait être lancé, et lance ce que le propriétaire accepte."
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          },
+          {
+            "id": "local-transcription",
+            "version": ">=0.1.0"
+          }
+        ]
       },
-      "files": [
-        "SOUL.md",
-        "IDENTITY.md",
-        "AGENTS.md"
+      "flows": [
+        "flows/voice-tasks"
       ],
-      "model": "need:mind",
-      "channel": "need:channel",
-      "permissions": {
-        "tools": {
-          "allow": [
-            "fs.read",
-            "fs.write",
-            "channel.send",
-            "mcp.gbrain.recall",
+      "agents": {
+        "scribe": {
+          "tools": [
             "board.list",
             "board.read",
             "board.create",
             "agent.send"
-          ],
-          "deny": [
-            "shell.run",
-            "fs.edit",
-            "web.browse"
           ]
-        },
-        "channels": [
-          "need:channel"
+        }
+      },
+      "parts": [
+        {
+          "id": "flow",
+          "do": "flow.add",
+          "args": {
+            "flow": "voice-tasks"
+          },
+          "requires": [
+            "agent-scribe"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "voice-tasks"
+            }
+          ],
+          "last": true
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "flow",
+            "id": "voice-tasks"
+          }
         ]
       }
-    }
-  ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": {
-        "agent": "scribe"
-      },
-      "requires": [
-        "need:mind",
-        "need:channel"
-      ],
-      "undo": "archive",
-      "proof": [
-        {
-          "type": "agent",
-          "id": "scribe"
-        }
-      ]
     },
-    {
-      "id": "flow",
-      "do": "flow.add",
-      "args": {
-        "flow": "voice-tasks"
-      },
-      "requires": [
-        "agent"
-      ],
-      "undo": "auto",
-      "proof": [
-        {
-          "type": "flow",
-          "id": "voice-tasks"
-        }
+    "ai.altasystem.store": {
+      "categories": [
+        "assistant"
       ]
     }
-  ],
-  "proofs": {
-    "ready": [
-      {
-        "type": "agent",
-        "id": "scribe"
-      },
-      {
-        "type": "flow",
-        "id": "voice-tasks"
-      }
-    ]
-  },
-  "source": {
-    "git": "https://git.example.org/someone/voice-tasks",
-    "commit": "0123456789abcdef0123456789abcdef01234567",
-    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-  },
-  "flows": [
-    "flows/voice-tasks"
-  ]
+  }
 }

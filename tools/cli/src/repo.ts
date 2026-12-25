@@ -6,6 +6,8 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "n
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LOCAL_REPO_FOLDERS } from "../../../core/charts/catalog";
+import { readChart } from "../../../packages/sdk/src/node";
+import { CHART_SHAPE } from "../../../core/charts/short";
 
 /** The repository root: ALTA_ROOT, else three folders above this file (tools/cli/src or tools/cli/dist). */
 export function repoRoot(): string | undefined {
@@ -21,7 +23,7 @@ export const inside = (p: string, dir: string) => { const a = real(p), b = real(
 /** The charts of the build's catalog (the chart folders of modules/, agents/, engine/ and announced/, as the server offers them). */
 export function repoCharts(root: string): { id: string }[] {
   const out = new Map<string, { id: string }>();
-  const take = (d: string) => { try { const c = readJson(join(d, "chart.json")) as { schema?: string; id?: unknown }; if (c?.schema === "alta.chart/0.1" && typeof c.id === "string" && !out.has(c.id)) out.set(c.id, c as { id: string }); } catch { /* reported when checked */ } };
+  const take = (d: string) => { try { const c = readChart(d) as { schema?: string; id?: unknown } | undefined; if (c?.schema === CHART_SHAPE && typeof c.id === "string" && !out.has(c.id)) out.set(c.id, c as { id: string }); } catch { /* reported when checked */ } };
   for (const f of LOCAL_REPO_FOLDERS) {
     const r = join(root, f);
     if (!existsSync(r)) continue;

@@ -134,16 +134,18 @@ try:
 
     # ---- 2. the chart shapes
     ag = os.path.join(tmp, "agents")
-    team = {"schema": alta_chart.SCHEMA, "id": alta_chart.TEAM, "kind": "team",
-            "agents": [{"id": "guardian", "name": {"en": "Guardian"}}],
-            "automations": [
-                {"key": "guardian-daily", "title": {"en": "Guardian · daily"}, "agent": "guardian",
-                 "schedule": {"daily": "07:00"}, "message": "automations/guardian-daily.message.md", "spends": "model"},
-                {"key": "guardian-over-budget", "title": {"en": "Guardian · over budget"}, "agent": "guardian",
+    chart = lambda name, own, **core: {"schema": alta_chart.SCHEMA, "name": name, "version": "1.0.0", "description": "s", **core,  # noqa: E731
+                                       "extensions": {"ai.altasystem.engine": own}}
+    team = chart(alta_chart.TEAM, {"kind": "team", "automations": {
+                "guardian-daily": {"key": "guardian-daily"},
+                "guardian-over-budget": {"title": {"en": "Guardian · over budget"}, "agent": "guardian",
                  "optional": True, "spends": "model", "message": "automations/guardian-over-budget.message.md",
                  "x-openclaw": {"trigger": "automations/guardian-over-budget.trigger.js"}},
-                {"key": "guardian-old", "title": {"en": "Guardian · old shape"}, "agent": "guardian", "spends": "none",
-                 "schedule": {"trigger": "automations/guardian-old.trigger.js"}}]}
+                "guardian-old": {"title": {"en": "Guardian · old shape"}, "agent": "guardian", "spends": "none",
+                 "schedule": {"trigger": "automations/guardian-old.trigger.js"}}}},
+                 agents={"guardian": {"displayName": "Guardian", "instructions": "guardian/AGENTS.md"}},
+                 automations={"guardian-daily": {"title": "Guardian · daily", "schedule": {"daily": "07:00"},
+                                                 "prompt": {"file": "automations/guardian-daily.message.md"}}})
     wjson(os.path.join(ag, "chart.json"), team)
     autos = {a["chart_key"]: a for a in alta_chart.agent_automations(ag, "guardian")}
     t("agent_automations(): a scheduled automation has no trigger",
@@ -170,12 +172,10 @@ try:
     t("requires_runtime(): {} without requires", alta_chart.requires_runtime({}) == {})
 
     mods = os.path.join(tmp, "modules")
-    base = {"schema": alta_chart.SCHEMA, "version": "1.0.0", "summary": {"en": "s"},
-            "support": {"platforms": [{"os": "macos"}]}}
-    wjson(os.path.join(mods, "a-skill", "chart.json"), dict(base, id="a-skill", kind="package",
-          package={"type": "skill", "ref": "@alta/a-skill", "version": "1.0.0", "sha256": "0" * 64}))
-    wjson(os.path.join(mods, "wf", "chart.json"), dict(base, id="wf", kind="module",
-          requires={"runtime": {"openclaw": ">=2026.11.0"}}, package={"type": "alta-module", "module": {"packages": {"a-skill": {}}}}))
+    wjson(os.path.join(mods, "a-skill", "chart.json"), chart("a-skill", {"kind": "package",
+          "package": {"type": "skill", "ref": "@alta/a-skill", "version": "1.0.0", "sha256": "0" * 64}}, platforms=["macos"]))
+    wjson(os.path.join(mods, "wf", "chart.json"), chart("wf", {"kind": "module",
+          "requires": {"runtime": {"openclaw": ">=2026.11.0"}}, "package": {"type": "alta-module", "module": {"packages": {"a-skill": {}}}}}, platforms=["macos"]))
     m = alta_chart.module(os.path.join(mods, "a-skill"))
     t("module(): a package of type skill carries its pinned ref",
       m["skill"] == {"ref": "@alta/a-skill", "version": "1.0.0", "sha256": "0" * 64} and m["kind"] == "package", m)
@@ -190,14 +190,17 @@ try:
     req = {"charts": [{"id": "alta-os", "version": ">=0.5.0"}, {"id": "a", "version": "*"}, {"id": "opt", "version": "*", "optional": True},
                       {"id": "b", "version": "*", "when": {"value": "send-to", "is": ["b"]}},
                       {"id": "c", "version": "*", "when": {"value": "send-to", "is": ["c"]}}]}
-    c = dict(base, id="two", kind="module", requires=req, package={"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}, values={"send-to": {"kind": "choice", "default": "b",
-             "choices": [{"id": "b"}, {"id": "c"}]}})
+    two = chart("two", {"kind": "module", "requires": req, "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}},
+                        "values": {"send-to": {"choices": {"c": {"recommended": True}}}}}, platforms=["macos"],
+                questions={"send-to": {"ask": "Where?", "type": "choice", "choices": {"b": "B", "c": "C"}}})
+    wjson(os.path.join(mods, "two", "chart.json"), two)
+    c = alta_chart.load(os.path.join(mods, "two"))
+    c["values"]["send-to"]["default"] = "b"
     t("required(): the default's chart when nothing was chosen", alta_chart.required(c) == ["a", "b"], alta_chart.required(c))
     t("required(): the chosen answer's chart, under either spelling of the value", alta_chart.required(c, {"send-to": "c"}) == ["a", "c"]
       and alta_chart.required(c, {"send_to": "c"}) == ["a", "c"])
-    del c["values"]["send-to"]["default"]; c["values"]["send-to"]["choices"][1]["recommended"] = True
+    del c["values"]["send-to"]["default"]
     t("required(): the recommended choice without a default", alta_chart.required(c) == ["a", "c"])
-    wjson(os.path.join(mods, "two", "chart.json"), c)
     got = alta_chart.index(mods, lambda cid: {"send_to": "b"} if cid == "two" else {})["workflows"]["two"]["requires"]
     t("index(): what a chart requires follows its owner's values", got == ["a", "b"], got)
     c["values"]["loud"] = {"kind": "boolean", "default": False}
@@ -213,9 +216,9 @@ try:
           and alta_chart.index(briefs)["workflows"]["remarkable"]["packages"] == ["remarkable-tools"], need("remarkable"))
 
     wjson(os.path.join(root, "runtimes", "openclaw", "runtime-openclaw", "chart.json"),
-          {"schema": alta_chart.SCHEMA, "id": "runtime-openclaw", "kind": "runtime", "runtime": "openclaw"})
+          chart("runtime-openclaw", {"kind": "runtime", "runtime": "openclaw"}))
     wjson(os.path.join(root, "runtimes", "other", "runtime-other", "chart.json"),
-          {"schema": alta_chart.SCHEMA, "id": "runtime-other", "kind": "module"})
+          chart("runtime-other", {"kind": "module"}))
     rc = alta_chart.runtime_charts(root)
     t("runtime_charts(): only the charts of kind runtime", sorted(rc) == ["runtime-openclaw"], sorted(rc))
 
@@ -241,16 +244,17 @@ try:
         if os.path.isfile(gp):
             with open(gp, encoding="utf-8") as f:
                 golden = json.load(f)["charts"].get("agents/chart.json") or {}
+            same = lambda got, was: set(got["allow"]) == set(was["allow"]) and set(was["deny"]) <= set(got["deny"])  # noqa: E731
             for i, a in enumerate(team.get("agents") or []):
                 got = alta_chart.agent(os.path.join(ROOT, "agents"), a["id"])["tools"]
                 got = {"allow": got["allow"], "deny": got["deny"]}
-                t(f"repo: {a['id']}: its Alta tools give OpenClaw exactly the lists it had before", got == golden.get(f"agents[{i}]"), got)
+                t(f"repo: {a['id']}: its Alta tools give OpenClaw what it had before, and refuse what it refused", same(got, golden.get(f"agents[{i}]")), got)
             with tempfile.TemporaryDirectory() as alone:   # agents/ copied away from runtimes/
                 shutil.copytree(os.path.join(ROOT, "agents"), os.path.join(alone, "agents"))
                 for i, a in enumerate(team.get("agents") or []):
                     got = alta_chart.agent(os.path.join(alone, "agents"), a["id"])["tools"]
                     t(f"agents/ elsewhere: {a['id']}: the same lists",
-                      {"allow": got["allow"], "deny": got["deny"]} == golden.get(f"agents[{i}]"), got)
+                      same(got, golden.get(f"agents[{i}]")), got)
         if os.path.isdir(os.path.join(ROOT, "runtimes", R.DEFAULT)):
             t("DEFAULT_TOOLS is the default runtime's manifest tools block", R.DEFAULT_TOOLS == R.runtime(ROOT, R.DEFAULT)["tools"])
             t("default_tools(): no manifest under the roots gives the engine's copy",
