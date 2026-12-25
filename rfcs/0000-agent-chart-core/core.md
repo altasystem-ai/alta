@@ -452,7 +452,7 @@ Each check has exactly one of `automation`, `file` or `url`:
 ## Extensions
 
 What this page does not say goes in `extensions`, under a name made from a domain its author owns, written backwards, as
-in Agent Plugins. The files of an extension are in a folder of the same name.
+in Agent Plugins. The files an extension names are anywhere in the chart, by their path.
 
 ```json
 "requires": ["com.example.dashboards"],

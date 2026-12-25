@@ -24,7 +24,7 @@ content, the host lays it out. The person changes the sections, the length and t
 | `output` | the renderings, the sections and what goes in each, the editions, what is cut first when it is too long | alta-chart §9b |
 | `personalize` | the conversation after the install: `about`, a file that says what the chart does by default and what to learn from the person | alta-chart §9a |
 
-The files are in the folder `ai.altasystem.output/`. The edition an automation makes is written in the engine's page:
+The files are in the chart, by their path. The edition an automation makes is written in the engine's page:
 `automations.<id>.edition`.
 
 **Why it is not in the core.** A host that takes it has to carry a layout engine, and the conversation has only been run on

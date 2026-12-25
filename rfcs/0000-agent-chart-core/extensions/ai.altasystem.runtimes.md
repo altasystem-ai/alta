@@ -14,7 +14,7 @@ applies.
 | Field | What it says |
 |---|---|
 | `<runtime>.versions` | the versions it was tried on; another one is a warning before installing, not a refusal |
-| `<runtime>.automations.<id>.trigger` | a file, in `ai.altasystem.runtimes/`, that starts the automation on that program; Alta's own charts only |
+| `<runtime>.automations.<id>.trigger` | a file of the chart that starts the automation on that program; Alta's own charts only |
 
 There is no way here to write an agent program's own settings: a chart that needs them does not run everywhere, and
 belongs to that program.

@@ -13,7 +13,7 @@ ones there are and how they join the core, and the page of each one stays the re
 }
 ```
 
-The files these fields name are in the folder `ai.altasystem.engine/` of the chart: `ai.altasystem.engine/flows/orders/flow.json`.
+The files these fields name are in the chart, by their path. A flow `orders` is `flows/orders/flow.json`.
 
 ## Fields
 

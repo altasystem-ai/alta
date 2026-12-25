@@ -308,6 +308,7 @@
   ],
   "extensions": {
     "ai.altasystem.engine": {
+      "origin": "alta",
       "kind": "module",
       "locality": "cloud",
       "support": {

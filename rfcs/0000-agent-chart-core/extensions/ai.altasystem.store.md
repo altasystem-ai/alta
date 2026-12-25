@@ -7,7 +7,7 @@ sentence, the author, the license, the keywords and the icon are those of the co
 |---|---|---|
 | `categories` | 1 to 3 of the library's list | where it is found |
 | `why` | `{ en, fr }` | the problem it solves, in a few sentences |
-| `previews` | up to 6 `{ file, caption }` | pictures, in the folder `ai.altasystem.store/` |
+| `previews` | up to 6 `{ file, caption }` | pictures of the chart |
 | `price` | `free` or `paid` | `free` by default; the amount is in the catalog, never in the chart |
 | `privacy` | `personal` or `shareable` | whether it may be published |
 | `changes` | `{ en, fr }` | what is new in this version |
