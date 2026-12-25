@@ -12,7 +12,7 @@ Nothing here acts on its own. A checkpoint proposes; the owner's yes is the go.
 |---|---|---|
 | The clock | Engine: `lib/alta_rhythm.py`, `~/.local/bin/alta-rhythm` (S4) | computes the dates on the Mac (no model, no network), says what is due, records each run |
 | The automation | Engine: `templates/automations/rhythms/ritual.*`, created disabled by `alta-bootstrap` M3 | "Daemon · rhythm": hourly 08:15 to 21:15, `alta-rhythm due --json`, an agent turn only when a checkpoint is due, has not run and its skill is installed |
-| The skills | this workflow: `skills/<name>/SKILL.md`, copied to the main agent's workshop skills | what the Daemon does at each checkpoint |
+| The skills | this workflow: `plugins/rhythms/skills/<name>/SKILL.md`, copied to the main agent's workshop skills | what the Daemon does at each checkpoint |
 | The pages | Engine: `views/rhythms/`, rendered by `alta-rhythm pages` | the live clock (`rhythms.html`) and the explainer (`universe.html`) next to the galaxy page |
 
 Until this workflow is installed the automation stays quiet: `alta-rhythm due` lists the skills as missing and the

@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "library",
-  "version": "0.2.10",
+  "version": "0.2.11",
+  "changes": {
+    "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+    "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
+  },
   "kind": "module",
   "title": {
     "en": "Library",
@@ -228,16 +232,9 @@
       }
     }
   ],
-  "skills": [
-    {
-      "slug": "alta-library",
-      "path": "skills/alta-library",
-      "title": {
-        "en": "The library",
-        "fr": "La bibliothèque"
-      }
-    }
-  ],
+  "plugins": {
+    "library": {}
+  },
   "flows": [
     "flows/learn-topic"
   ],

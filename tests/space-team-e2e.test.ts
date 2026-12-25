@@ -232,7 +232,9 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
   it("3b. the state document: each instance as wanted, the skills of its chart in its agent's own folder; a skill gone is missing, with a todo that names it", async () => {
     const { systemLines } = await import("../tools/cli/src/release");
     const added = () => json(join(HOME, ".fake-openclaw-agents.json")).__added ?? {};
-    const allSkills = (chart: string) => json(join(ROOT, "modules", chart, "chart.json")).skills.map((s: any) => s.slug);
+    // Its skills come from its plugins (alta-chart §10b): the chart is read as every reader of the server reads it.
+    const { readChart } = await import("../server/lib/chart-file.mjs" as any);
+    const allSkills = (chart: string): string[] => readChart(join(ROOT, "modules", chart)).skills.map((s: any) => s.slug);
     // A skill of a mission comes only with its mission (alta-chart §9): A's marketer has the SEO audit and the blog on,
     // B's the blog only (step 2); the director's skills belong to no value.
     const MISSIONS: Record<string, string[]> = { [A]: ["seo-audit", "blog-daily"], [B]: ["blog-daily"] };
@@ -268,7 +270,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     // `--space` shows the space's releases.
     const lines = systemLines(d, { space: A });
     expect(lines.join("\n")).toMatch(/Maison Lune \(maison-lune\)/);
-    expect(lines.some(l => /^ +team-lead +0\.2\.0/.test(l))).toBe(true);
+    expect(lines.some(l => /^ +team-lead +0\.3\.0/.test(l))).toBe(true);
     expect(lines.some(l => /^ +marketing-machine +0\.3\.2/.test(l))).toBe(true);
 
     // A skill taken out of the director's folder: missing, and a todo of the step that creates the agent names it.

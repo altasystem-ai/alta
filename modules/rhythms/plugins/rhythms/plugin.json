@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rhythms",
+  "version": "1.0.0",
+  "description": "Maintenance checkpoints on a fixed calendar: planning, check-in, scorecard, cleanup, quarterly and charter reviews. Each one proposes, never acts. Works with the alta-rhythm program of Alta.",
+  "author": {
+    "name": "Alta System"
+  },
+  "license": "FSL-1.1-ALv2"
+}

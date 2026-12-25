@@ -113,4 +113,3 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0072](0072-downloads-before-their-turn.md) | What a line of the install downloads before its turn, beside the line being installed (`ahead`, `module.download`, a module's `download` script) | `alta.onboarding/0.3`, `alta.chart/0.1` | accepted |
 | [0073](0073-agent-plugins.md) | Agent Plugins in a chart, and a plugin installed alone | `alta.chart/0.1` | draft |
 | [0074](0074-more-breakdowns-repaired-alone.md) | More breakdowns repaired alone: settings that cannot be read (`runtime.settings`), a full disk (`disk`, `disk.clean`), a service the system dropped | `alta.chart/0.1`, `alta.runtime/0.1` | accepted |
-| [0075](0075-a-program-from-npm.md) | A program that comes from npm (`pkg.install`, kind `npm`), and the sign-in tool `plaud` | the table of executors, the table of sign-in tools | accepted |

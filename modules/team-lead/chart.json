@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "team-lead",
-  "version": "0.2.0",
+  "version": "0.3.0",
+  "changes": {
+    "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+    "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
+  },
   "kind": "agent",
   "title": {
     "en": "Lead of a workspace",
@@ -139,6 +143,9 @@
       ]
     }
   },
+  "plugins": {
+    "workspace-lead": {}
+  },
   "agents": [
     {
       "id": "director",
@@ -185,11 +192,8 @@
           "need:channel"
         ]
       },
-      "skills": [
-        "lead-interview",
-        "lead-handover",
-        "lead-weekly-report",
-        "lead-decisions"
+      "plugins": [
+        "workspace-lead"
       ],
       "wake": [
         "report-monday",
@@ -216,40 +220,6 @@
           "perDay": 6,
           "timeout": "2h"
         }
-      }
-    }
-  ],
-  "skills": [
-    {
-      "slug": "lead-interview",
-      "path": "skills/lead-interview",
-      "title": {
-        "en": "The interview of the owner",
-        "fr": "L'entretien avec le propriétaire"
-      }
-    },
-    {
-      "slug": "lead-handover",
-      "path": "skills/lead-handover",
-      "title": {
-        "en": "Handing work to a member",
-        "fr": "Confier du travail à un membre"
-      }
-    },
-    {
-      "slug": "lead-weekly-report",
-      "path": "skills/lead-weekly-report",
-      "title": {
-        "en": "The weekly report",
-        "fr": "Le rapport de la semaine"
-      }
-    },
-    {
-      "slug": "lead-decisions",
-      "path": "skills/lead-decisions",
-      "title": {
-        "en": "The decisions waiting",
-        "fr": "Les décisions en attente"
       }
     }
   ],

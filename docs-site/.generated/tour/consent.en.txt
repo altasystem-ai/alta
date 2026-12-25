@@ -12,7 +12,7 @@ Risk: high. It can change this machine or act on its own. The reasons are below.
 - An agent writes on a messaging channel (Telegram).
 - An agent may reach the network where it chooses (channel.send).
 - Its agents send tool calls to online MCP servers (linear: mcp.linear.app).
-- It talks to online services while it runs (linear, Claude, Telegram).
+- It talks to online services while it runs (plugin-linear, Claude, Telegram).
 
 Tools it connects to the agents:
 - MCP server linear: connects to https://mcp.linear.app/mcp. Asks for: A Linear API key (kept in the runtime's secret store).

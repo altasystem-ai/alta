@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "people-digest",
-  "version": "0.3.1",
+  "version": "0.3.2",
+  "changes": {
+    "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+    "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
+  },
   "kind": "module",
   "title": {
     "en": "People digest",
@@ -98,12 +102,9 @@
       ]
     }
   },
-  "skills": [
-    {
-      "slug": "social-watch",
-      "path": "skills/social-watch"
-    }
-  ],
+  "plugins": {
+    "social-watch": {}
+  },
   "signins": {
     "whatsapp": {
       "use": "signin.cli",

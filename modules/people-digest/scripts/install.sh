@@ -10,7 +10,7 @@
 #   config with --config FILE (the owner's copy, usually in the owner's OS repo): ~/.config/alta/people-digest.json
 #          is linked to FILE with the same KEEP / RELINK / ARCHIVE / LINK rules. Without --config the config is left
 #          alone (the tool runs on its defaults when there is none).
-#   skill  skills/social-watch/ copied into the OpenClaw workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
+#   skill  plugins/social-watch/skills/social-watch/ copied into the OpenClaw workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
 #          ~/.openclaw/agents/main/agent/workshop-skills; a differing live copy is archived first). --no-skills skips.
 #   watch list: a missing ~/.openclaw/workspace/memory/network-watchlist.md is reported with the template path.
 # --dry-run prints the actions and writes nothing. --link-dir overrides ~/.local/bin (tests).
@@ -80,7 +80,7 @@ if (( NOSKILLS )); then
 elif [[ ! -d $SKILLDIR ]]; then
   print "NOTE skills dir $SKILLDIR missing (no OpenClaw agent here yet): skill not installed"
 else
-  s=social-watch src=$ROOT/skills/social-watch dst=$SKILLDIR/social-watch
+  s=social-watch src=$ROOT/plugins/social-watch/skills/social-watch dst=$SKILLDIR/social-watch
   if [[ -f $dst/SKILL.md ]] && diff -q $src/SKILL.md $dst/SKILL.md >/dev/null; then print "KEEP skill $s"
   else
     if [[ -e $dst ]]; then

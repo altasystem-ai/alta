@@ -355,7 +355,7 @@ space?: {
             "undo": "none", "proof": [{ "type": "project-kit", "kit": "alta-architecture" }] }]
 ```
 
-Examples: `examples/chart-agent/space-lead` (the lead, which declares a shared server), `examples/chart-agent/social-posts`
+Examples: `examples/chart-agent/space-lead` (the lead, with a plugin whose server the space shares, section 10b), `examples/chart-agent/social-posts`
 (a member that requires a lead and uses the shared server), `examples/chart-module/alta-architecture` (a project chart).
 
 ## 3c. Connector
@@ -412,7 +412,7 @@ installed); then each chart of `requires.charts` that is a connector,
 `{ chart, connects, connected, optional? }`, `connected` when it has a release on this machine. A store shows it as
 the card's "Uses" line.
 
-Example: `examples/chart-module/connector` (a source that reads, with its sign-in and its read-only proof).
+Example: `examples/chart-module/connector` (a source that reads: a plugin with one online server, section 10b, its key asked once, and its read-only proof).
 
 ## 4. Values
 
@@ -1945,6 +1945,7 @@ plugins?: {                                     1 to 16, by name ^[a-z][a-z0-9-]
     versions?: { "npm:<package>" | "pypi:<project>": "<x.y.z>" }   the packages the plugin leaves open
     asks?:     { <VARIABLE>: { label?, hint?, secret?, optional?, server? } }   what to ask for its variables, in words
     names?:    { skills?: { <skill>: <name> }, servers?: { <server>: <name> } }   another name here
+    share?:    "space"          its servers are the space's (a chart of space scope): registered once, their secrets asked once
     when?:     When
   }
 }
@@ -1969,16 +1970,22 @@ of (`withPlugins`), and everything after reads that:
 | anything else it asks | a value of kind `text`; left empty when optional, the variable is not set |
 | the address of a server, a package registry | a service of `external` |
 
-`mcp.<server>.*` is every tool of a server. An author may write it too, for any server but Alta's own; a tool in
+`mcp.<server>.*` is every tool of a server. An agent whose `allow` already names tools of that server
+(`mcp.<server>.<tool>`) gets those and no other. An author may write `mcp.<server>.*` too, for any server but Alta's own; a tool in
 `deny` stays denied.
+
+**The service of a server.** The generated service has the id `plugin-<server>` (32 characters at most) and general words. A chart that
+writes a service of that id in `external` keeps its own: it says there the account, what leaves the machine and why. What a package
+calls once it runs is in its code only: the chart declares it.
 
 **Names.** A skill and a server keep the name they have in the plugin. When the chart already has one of that name, the
 second is `<plugin>-<name>`: two plugins with the same names work together. `names` chooses another one. The copy of a skill given under another
 name says that name in its `SKILL.md`.
 
 **A chart with no agent** gives its plugins to the main agent: its skills through a generated part `main-agent`
-(`agent.create` with `main: true`, RFC 0032), its servers as above. A module whose part is `workflow.install` installs
-its skills itself.
+(`agent.create` with `main: true`, RFC 0032), its servers as above. The servers of a plugin with `"share": "space"` are given to no agent there: each agent of the space
+that uses them names them (`space.uses`, §4). A module whose part is `workflow.install` installs
+its skills itself, for the main agent, whatever agents it has: its plugins need not be named by one.
 
 **What a server finds.** A server the runtime starts gets `PLUGIN_ROOT` (the plugin's folder in the installed version)
 and `PLUGIN_DATA` (`~/.local/share/alta/plugins/<space>/<chart>/<name>/`, made before it starts, kept from one
