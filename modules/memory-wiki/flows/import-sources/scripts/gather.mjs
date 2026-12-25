@@ -3,7 +3,7 @@
 // the memory does not know yet are listed for the next step, the most spoken-of first, with the names that look alike.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BRIEF_VERSION, addedMentions, done, entities, extraction, extractionProblems, keptClaims, turnOfQuote, turnsOfSource, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
+import { BRIEF_VERSION, addedClaims, addedMentions, focusOf, done, entities, extraction, extractionProblems, keptClaims, turnOfQuote, turnsOfSource, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.mentions);
@@ -52,7 +52,10 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
     if (date && record.dated === "file") { record.said = date; }
     // A source read again (`reread`): what was kept of it stays, and the new reading adds to it.
     const before = record.reread ? extraction(home, id) : undefined;
-    const read = parts.flatMap(p => p.s.mentions).map(m => {
+    // Of such a reading, only what it says of the subjects it was read again for counts.
+    const said = before ? focusOf(record.reread.for, { mentions: parts.flatMap(p => p.s.mentions), claims: parts.flatMap(p => p.s.claims ?? []) })
+      : { mentions: parts.flatMap(p => p.s.mentions), claims: parts.flatMap(p => p.s.claims ?? []) };
+    const read = said.mentions.map(m => {
         // A quote is kept only when its words are in the source, in a turn that is not an assistant's; it carries who says it.
         const turn = m.quote?.trim() ? turnOfQuote(turns, m.quote, ["owner", "unknown"]) : undefined;
         if (m.quote?.trim() && !turn) unquoted++;
@@ -63,11 +66,12 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
       mentions, at: now() });
     // The claims of the reading, each with its origin as the scripts could check it (memory-wiki.claim/1).
     const reader = { model: parts[0].model || "unknown", brief: BRIEF_VERSION };
-    const found = keptClaims(id, turns, parts.flatMap(p => p.s.claims ?? []), reader);
+    const found = keptClaims(id, turns, said.claims, reader);
     const kept0 = before ? readJsonOr(join(home, "state/claims", `${id}.json`), undefined) : undefined;
-    // Read again: every claim kept stays as it is, with what a second reading and the owner said of it; the new ones are added.
+    // Read again: every claim kept stays as it is, with what a second reading and the owner said of it; what is new
+    // about the subjects is added, never what says a kept claim again.
     const old = kept0?.schema === "memory-wiki.claims/1" && Array.isArray(kept0.claims) ? kept0.claims : undefined;
-    const list = old ? [...old, ...found.filter(c => !old.some(o => o.id === c.id)).map(c => ({ ...c, found: "reread" }))] : found;
+    const list = old ? [...old, ...addedClaims(old, found)] : found;
     writeJson(join(home, "state/claims", `${id}.json`), { ...(old ? kept0 : { schema: "memory-wiki.claims/1", source: id, reader }), claims: list, at: now() });
     claimed += old ? list.length - old.length : list.length;
     record.state = "extracted";

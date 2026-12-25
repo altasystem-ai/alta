@@ -110,12 +110,15 @@ names and that gave its page nothing are marked to be read again (`reread` in th
 most a subject, within a quarter of what a day may read. A source is marked once for a subject (`state/reread.json`).
 
 - The import reads them after everything that was never read, with the subjects named to the reader (`focus`).
-- What was kept of the source stays: a mention is added when it names something new, or quotes words not quoted
-  before; a claim is added with `found: "reread"`. A claim kept before is never changed, with what a second reading and
-  the owner said of it.
+- What was kept of the source stays, and only what the reading says of these subjects is added: a mention that names
+  one of them, a claim the reader marks as about one of them (`about`), kept with `found: "reread"`. A claim that says
+  a kept one again (the same sentence, or quoted words inside a quote already kept or holding one) is left out. A claim
+  kept before is never changed, with what a second reading and the owner said of it.
 - A second reading takes such a source again for the added claims only.
 - A source that was itself read again does not make a subject move: one look does not start the next.
-- Coded and tried on the fakes; not yet played on a real machine.
+- Played with a real model on a trial memory (0.6.4): the sources chosen were the right ones and nothing kept was
+  lost, but 7 additions in 10 said again what was kept; 0.6.5 keeps the reading to the subjects. That version is coded
+  and tried on the fakes.
 
 ## What is read in a day
 
