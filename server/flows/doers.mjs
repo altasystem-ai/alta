@@ -223,9 +223,10 @@ export function claudeEnv(from = process.env) {
 export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime", chart, flowDir, step, input, text, session, timeoutMs, parse, signal }) {
   makeWrites(input);
   // The cap of messages of the day (alta-activity-0.1 §3): this step's `agent.asked` is journaled when the step began.
+  // The step waits for the owner's next day, like an account at its limit; a cap of 0 is lifted by no day: it fails.
   const held = holdBack({ space: input?.space, agent: typeof chart === "string" ? `${chart}/${step.agent}` : step.agent, via: "flow", counted: true,
     run: input?.run, flow: input?.flow?.id, step: step.id });
-  if (held) return { ok: false, final: true, error: held };
+  if (held) return { ok: false, error: held.error, ...(held.until ? { until: held.until } : { final: true }) };
   let r, log = null;
   try {
     if (typeof via === "function") r = await via(step.agent, text, { chart, step, input, session, signal });
