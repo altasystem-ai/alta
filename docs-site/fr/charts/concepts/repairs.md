@@ -42,9 +42,9 @@ Trois limites arrêtent les réparations automatiques jusqu'à ce que le propri�
 
 | Limite | Valeur |
 |---|---|
-| Plafond par jour | 6 lancements d'une réparation d'un chart en 24 heures ; 1 pour `automation.rerun` |
+| Plafond par jour | 6 lancements d'une réparation d'un chart en 24 heures ; 3 pour `runtime.settings` et `disk.clean`, 1 pour `automation.rerun` |
 | Preuve qui clignote | 3 incidents de la même preuve en 24 heures : cette preuve n'est plus réparée automatiquement (`RepairFlapping`) |
-| Disjoncteur | 10 lancements automatiques sur la machine en 24 heures : chaque réparation automatique est mise en pause (`RepairsPaused`) |
+| Disjoncteur | 20 lancements automatiques sur la machine en 24 heures : chaque réparation automatique est mise en pause (`RepairsPaused`) |
 
 ## Qui fait quoi
 

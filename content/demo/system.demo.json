@@ -41,7 +41,7 @@
     {
       "chart": "alta-os",
       "space": "machine",
-      "version": "0.10.2",
+      "version": "0.11.0",
       "revision": 3,
       "target": "maya-mac",
       "objects": [

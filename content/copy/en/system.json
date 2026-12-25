@@ -74,6 +74,7 @@
  "system.check.rerank": "What the memory finds is ranked as chosen ({provider})",
  "system.check.database": "The database answers",
  "system.check.database.feature": "The database answers, with {feature}",
+ "system.check.disk": "{minFreeGb} GB free on the disk",
  "system.check.alta-mcp": "Alta's tools are connected for this chart",
  "system.check.project": "The project's folder is a git work tree",
  "system.check.project-kit": "The kit {kit} is in place in the project",

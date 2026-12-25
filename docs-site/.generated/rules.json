@@ -220,6 +220,11 @@
   "summary": "A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or `memory-order`."
  },
  {
+  "id": "check.disk",
+  "space": "protocol",
+  "summary": "A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most)."
+ },
+ {
   "id": "check.database",
   "space": "protocol",
   "summary": "A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name."
