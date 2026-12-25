@@ -34,6 +34,7 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   rerank: [""],
   memory: ["", "upkeep"],
   database: ["", "feature"],
+  disk: [""],
   "alta-mcp": [""],
   project: [""], "project-kit": [""],
   instructions: [""],

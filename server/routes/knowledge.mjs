@@ -4,14 +4,14 @@
 // Alta server (server/alta-mcp/tools/knowledge.mjs).
 //
 //   GET  /api/spaces/<space>/profile                    { space, blocks: { <key>: { title, scope, state, change?, rev,
-//                                                        confirmed?, proposed?, declined?, declared, max, hint?, ask? } } }
+//                                                        confirmed?, proposed?, declined?, declared, max, hint?, ask? } }, titles }
 //   POST /api/spaces/<space>/profile/<key>              { do: confirm | write | decline | clear, rev, text? } → { block }
 //                                                        (a chart block: /profile/<chart>/<block>); 409 StaleRev with the
 //                                                        block as it is now
 //   GET  /api/spaces/<space>/documents?q=&kind=&about=&since=&by=&thread=&status=&n=&from=
-//                                                       { rows, total, next?, choices: { kinds, by } }: one page;
+//                                                       { rows, total, next?, choices: { kinds, by }, titles }: one page;
 //                                                       with meaning on, the documents near q follow (found: meaning)
-//   GET  /api/spaces/<space>/documents/<id>             { header, status, body }; ?file=1: the file the owner added
+//   GET  /api/spaces/<space>/documents/<id>             { header, status, body, titles }; ?file=1: the file the owner added
 //   POST /api/spaces/<space>/documents                  { kind: "owner.note", title, body, about? } → 201 { id }
 //   PUT  /api/spaces/<space>/files/<name>?title=&note=  the file as it is, ≤ 25 MB → 201 { id }
 //   POST /api/spaces/<space>/documents/<id>             { do: confirm | unconfirm | stale | remove }
@@ -25,7 +25,7 @@ import { DEMO } from "../lib/args.mjs";
 import { core } from "../lib/core.mjs";
 import { listSpaces } from "../spaces/paths.mjs";
 import { meaningHits } from "../knowledge/meaning.mjs";
-import { D, documentGesture, ensureKnowledge, openDemo, openSpace, ownerFile, ownerGesture, ownerNote, profileView, readDocument, readFile, reindex, searchDocuments } from "../knowledge/store.mjs";
+import { D, documentGesture, ensureKnowledge, openDemo, openSpace, ownerFile, ownerGesture, ownerNote, profileView, readDocument, readFile, reindex, searchDocuments, titlesOf } from "../knowledge/store.mjs";
 
 const SID = await core("spaces/space-id.ts");
 
@@ -75,7 +75,8 @@ export default [
       const f = /** @type {{ ok: boolean, bytes?: Buffer, type?: string }} */ (readFile(store, id));
       return f.ok ? send(res, 200, f.bytes, f.type) : answer(res, f);
     }
-    return answer(res, readDocument(store, id));
+    const r = readDocument(store, id);
+    return answer(res, r.ok ? { ...r, titles: titlesOf(store) } : r);
   } },
   { method: "POST", path: "/api/spaces/:space/documents", handler: async (req, res, url, { space }) => {
     const store = storeOf(space);

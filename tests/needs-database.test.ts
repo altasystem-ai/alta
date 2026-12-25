@@ -129,8 +129,10 @@ describe("the check database { provider, feature?, name? }", () => {
     expect(await check({ type: "database", provider: "postgres-own", feature: "vector" })).toMatchObject({ status: "fail", detail: expect.stringContaining("not available") });
   });
 
-  it("a Postgres that does not answer is unverifiable, not a failure", async () => {
+  it("a Postgres that does not answer: the one Alta runs has failed, and the guard starts it again; the owner's own is unverifiable", async () => {
     state({ answers: false });
-    expect(await check({ type: "database", provider: "postgres-own" })).toMatchObject({ status: "unverifiable" });
+    expect(await check({ type: "database", provider: "postgres-own" })).toMatchObject({ status: "fail" });
+    state({ provider: "existing", answers: false });
+    expect(await check({ type: "database", provider: "postgres-existing" })).toMatchObject({ status: "unverifiable" });
   });
 });

@@ -17,9 +17,9 @@
 // Words: strings-instance.ts. It may use frame.tsx (Frame, Back) to look like the other pages of spaces.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  chartDetailOf, spaceClient, documentsByKind, fullDate, instanceDecisions, instanceFlows, instanceTabs, kindWord, sectionDecisions, sectionDocuments, sectionFlows, sectionValues, sideOf, stateWord,
+  chartDetailOf, spaceClient, documentsByKind, fullDate, instanceDecisions, instanceFlows, instanceTabs, kindTitle, sectionDecisions, sectionDocuments, sectionFlows, sectionValues, sideOf, stateWord,
   statusWord, threadLine, threadsOfChart, viewOf, whenWords,
-  type ChartDetail, type Decision, type Decisions, type DetailSetting, type DocumentRow, type FlowsIndex, type FlowSummary, type ListedChart, type OsSection, type OsView, type SectionFlow, type Thread,
+  type ChartDetail, type Decision, type Decisions, type DetailSetting, type DocumentRow, type KnowledgeTitles, type FlowsIndex, type FlowSummary, type ListedChart, type OsSection, type OsView, type SectionFlow, type Thread,
 } from "@altasystem/ui-core";
 import { chartsHash, flowsHash, spacesHash } from "../chrome/pages";
 import { Preferences } from "../charts/Preferences";
@@ -64,7 +64,7 @@ export function InstancePage({ lang, source, space, system, example, chart, inst
   const more = threadsSourceOf(source);
   const queue = useRead(() => source.decisions(space.id), [source, space.id]);
   const flows = useRead(() => more.flows(), [more]);
-  const docs = useRead(() => source.documents(space.id, { by: chart, n: 20 }), [source, space.id, chart]);
+  const docs = useRead(() => source.documentPage(space.id, { by: chart, n: 20 }), [source, space.id, chart]);
   const threads = useRead(() => source.threads(space.id, { n: 200 }), [source, space.id]);
   const release = useRead<{ listed: ListedChart; detail: ChartDetail } | null>(async () => {
     const listed = (await more.charts(space.id)).find(c => c.id === chart);
@@ -122,7 +122,7 @@ export function InstancePage({ lang, source, space, system, example, chart, inst
             {index => <Work lang={lang} rows={instanceFlows(index, space.id, chart)} />}
           </Section>
           <Section lang={lang} title={t(lang, "docs.title")} part="documents" read={docs}>
-            {rows => <Documents lang={lang} space={space.id} chart={chart} rows={rows} />}
+            {p => <Documents lang={lang} space={space.id} rows={p.rows} titles={p.titles} />}
           </Section>
         </div>
         <div className="instance-col">
@@ -189,13 +189,13 @@ function Work({ lang, rows }: { lang: Lang; rows: FlowSummary[] }) {
   );
 }
 
-function Documents({ lang, space, chart, rows }: { lang: Lang; space: string; chart: string; rows: DocumentRow[] }) {
+function Documents({ lang, space, rows, titles }: { lang: Lang; space: string; rows: DocumentRow[]; titles: KnowledgeTitles }) {
   if (!rows.length) return <p>{t(lang, "docs.none")}</p>;
   return (
     <>
       {documentsByKind(rows).map(g => (
         <div key={g.kind} data-kind={g.kind}>
-          <h3 className="instance-kind">{kindWord(g.kind, chart)}</h3>
+          <h3 className="instance-kind">{kindTitle(g.kind, titles, lang)}</h3>
           <ul className="instance-rows">
             {g.rows.map(r => (
               <li key={r.id} data-document={r.id}>
@@ -294,16 +294,19 @@ function ViewSection({ lang, space, chart, section, named, example, source, queu
 /** A section `documents`: each kind read on its own (the route's filter `kind`, at most 20 rows each), then merged. */
 function ViewDocuments({ lang, space, chart, title, kinds, source }: { lang: Lang; space: string; chart: string; title: string; kinds: string[]; source: InstanceProps["source"] }) {
   const key = kinds.join(",");
-  const read = useRead(async () => sectionDocuments((await Promise.all(kinds.map(k => source.documents(space, { by: chart, kind: `${chart}.${k}`, n: 20 })))).flat(), chart, kinds), [source, space, chart, key]);
+  const read = useRead(async () => {
+    const pages = await Promise.all(kinds.map(k => source.documentPage(space, { by: chart, kind: `${chart}.${k}`, n: 20 })));
+    return { rows: sectionDocuments(pages.flatMap(x => x.rows), chart, kinds), titles: pages[0]?.titles };
+  }, [source, space, chart, key]);
   return (
     <Section lang={lang} title={title} part="view-documents" read={read}>
-      {rows => !rows.length ? <p>{t(lang, "view.docs.none")}</p> : (
+      {({ rows, titles }) => !rows.length || !titles ? <p>{t(lang, "view.docs.none")}</p> : (
         <ul className="instance-rows">
           {rows.map(r => (
             <li key={r.id} data-document={r.id} data-kind={r.kind}>
               <span className="instance-main">
                 <a href={spacesHash({ view: "space", space, tab: "knowledge", doc: r.id })}>{r.title}</a>
-                <span className="instance-small">{kindWord(r.kind, chart)}</span>
+                <span className="instance-small">{kindTitle(r.kind, titles, lang)}</span>
               </span>
               <span className="instance-side" title={fullDate(r.at, lang)}>{whenWords(r.at, Date.now(), lang)}</span>
             </li>

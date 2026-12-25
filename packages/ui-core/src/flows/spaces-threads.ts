@@ -11,10 +11,10 @@ import type { Thread } from "../../../../core/threads/thread";
 import type { ReleaseRecord } from "../../../../core/charts/catalog";
 import { DEFAULT_SPACE } from "../../../../core/spaces/space-id";
 import { callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
-import type { Text } from "../model";
+import { textOf, type Text } from "../model";
 import type { FlowsIndex, FlowSummary } from "./flows";
 import type { ListedChart } from "./system";
-import type { Decision, Decisions, DocumentRow, InstanceRow, ThreadsList } from "./spaces";
+import type { KnowledgeTitles, Decision, Decisions, DocumentRow, InstanceRow, ThreadsList } from "./spaces";
 
 // ---------------------------------------------------------------- the routes
 
@@ -130,5 +130,6 @@ export function documentsByKind(rows: readonly DocumentRow[]): { kind: string; r
   return [...by].map(([kind, list]) => ({ kind, rows: list.sort(newest) })).sort((a, b) => newest(a.rows[0], b.rows[0]) || a.kind.localeCompare(b.kind));
 }
 
-/** A chart's own kind without its chart's prefix (`marketing-machine.article` → `article`); an engine's kind as it is. */
-export const kindWord = (kind: string, chart: string): string => (kind.startsWith(`${chart}.`) ? kind.slice(chart.length + 1) : kind);
+/** The title of a kind of documents, as the server gives it (`titles.kinds`); that of a chart no longer in the space has
+ *  none: its own word, without its chart's prefix (`marketing-machine.article` → `article`). */
+export const kindTitle = (kind: string, titles: KnowledgeTitles, lang: string): string => (titles.kinds[kind] ? textOf(titles.kinds[kind], lang) : kind.slice(kind.indexOf(".") + 1));

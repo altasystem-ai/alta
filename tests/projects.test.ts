@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
-import { MAX_PROJECTS, parseProjectInstanceId, projectInstanceId, projectPathProblem, projectsProblems, chartSegment } from "../core/projects/project";
+import { MAX_PROJECTS, projectInstanceId, projectPathProblem, projectsProblems, chartSegment } from "../core/projects/project";
 import { endsOnQuestion, HEADLESS_NOTE, kitArgv, kitRun, kitTableProblems, kitTools, PROJECT_KITS, requestProblem, requestTitle, runTool } from "../core/projects/kits";
 import { chartProjectProblems, projectMarkProblems } from "../core/projects/chart";
 import { checkChart, type Chart } from "../core/charts/chart";
@@ -60,8 +60,6 @@ describe("the format", () => {
 
   it("a project instance's id and its objects' ids: <space>/<chart>@<project>, never in the machine scope", () => {
     expect(projectInstanceId("atelier", "alta-architecture", "site")).toBe("atelier/alta-architecture@site");
-    expect(parseProjectInstanceId("atelier/alta-architecture@site")).toEqual({ space: "atelier", chart: "alta-architecture", project: "site" });
-    expect(parseProjectInstanceId("atelier/alta-architecture")).toBeNull();
     expect(chartSegment("alta-architecture@site")).toEqual({ chart: "alta-architecture", project: "site" });
     const oid = objectId("mac", "atelier", "alta-architecture", "proof", "part/kit", "site");
     expect(oid).toBe("mac/atelier/alta-architecture@site/proof/part/kit");

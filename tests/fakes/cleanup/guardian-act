@@ -1,0 +1,5 @@
+#!/usr/bin/env node
+// A fake `guardian-act` for the tests: it is there (the engine's cleanup asks it about each path), and does nothing.
+import { logCall } from "../lib/fake.mjs";
+
+logCall("guardian-act", process.argv.slice(2));

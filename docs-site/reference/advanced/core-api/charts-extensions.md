@@ -38,14 +38,6 @@ The JSON of one extension, in bytes (chart.json itself stays at most 256 KB).
 const EXTENSION_MAX_BYTES = 128 * 1024
 ```
 
-### `extensionFolder` <Badge type="info" text="const" />
-
-The folder a chart keeps an extension's files in: `extensions/<app id>/`.
-
-```ts
-const extensionFolder = (id: string) => …
-```
-
 ### `ExtensionProblem` <Badge type="info" text="interface" />
 
 A problem an extension's validator finds, as a chart's own (alta-chart §18): its field starts with `extensions["<id>"]`.
@@ -123,14 +115,6 @@ The extensions a chart carries, as given (an empty object when it has none or th
 
 ```ts
 const extensionsOf = (c: unknown): Record<string, unknown> => …
-```
-
-### `unknownExtensions` <Badge type="info" text="function" />
-
-The ids of the extensions a chart carries that no validator here knows: a reader leaves them out and says so.
-
-```ts
-function unknownExtensions(c: unknown, known: readonly ExtensionValidator[] = registeredExtensions()): string[]
 ```
 
 ### `extensionProblems` <Badge type="info" text="function" />

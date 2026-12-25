@@ -36,12 +36,12 @@ test.describe("on the demo machine", () => {
     await expect(block(page, "offer").locator('[data-part="confirmed"]')).toContainText("Sourdough bread and pastries");
     const audience = block(page, "audience");
     await expect(audience.locator('[data-part="state"]')).toHaveText("Proposed");
-    await expect(audience.locator('[data-part="proposed"]')).toContainText("Proposed by team-lead (director)");
+    await expect(audience.locator('[data-part="proposed"]')).toContainText("Proposed by Lead of a workspace (Ada)");
     await expect(audience.locator('[data-part="why"]')).toHaveText("Why: Said in the interview of 13 December.");
     await expect(audience.locator('[data-part="from"] a')).toHaveText("What the owner said about Sundays");
     await expect(audience.getByRole("button", { name: "Confirm" })).toBeEnabled();
     await expect(block(page, "voice").locator('[data-part="state"]')).toHaveText("Empty");
-    await expect(block(page, "voice").locator('[data-part="declined"]')).toContainText("The last proposal of director was declined");
+    await expect(block(page, "voice").locator('[data-part="declined"]')).toContainText("The last proposal of Lead of a workspace was declined");
     await expect(block(page, "positioning").locator('[data-part="ask"]')).toContainText("Asked: What sets the offer apart");
     // The proposal's document opens.
     await audience.locator('[data-part="from"] a').click();
@@ -73,12 +73,12 @@ test.describe("on the demo machine", () => {
     await page.locator('.kn-search select[name="kind"]').selectOption("");
     await page.locator('.kn-search select[name="by"]').selectOption("marketing-machine");
     await expect(rows(page)).toHaveCount(5);
-    await expect(rows(page).first()).toContainText("Written by marketing-machine (marketer)");
+    await expect(rows(page).first()).toContainText("Written by Marketing (Iris)");
     await rows(page).first().locator("a").click();
     await expect(page).toHaveURL(/#spaces\/bakery\/knowledge\/d-20261214-k3p9qa$/);
     // The text, rendered as text: its Markdown heading is a heading, nothing else of it is markup.
     await expect(page.locator('.kn-doc-body h3')).toHaveText("Why sourdough keeps longer");
-    await expect(page.locator('[data-part="who"]')).toContainText("Written by marketing-machine (marketer)");
+    await expect(page.locator('[data-part="who"]')).toContainText("Written by Marketing (Iris)");
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.locator('[data-part="refused"]')).toHaveText("Refused by the server: a demo keeps nothing.");
     // A block's gesture, refused the same way.
@@ -175,7 +175,7 @@ test.describe("on a machine of its own", () => {
     await expect(offer.locator('[data-part="state"]')).toHaveText("Proposed");
     await expect(offer.locator('[data-part="why"]')).toHaveText("Why: Said in the interview of Monday.");
     await expect(offer.locator('[data-part="from"] a')).toHaveText("The interview of Monday");
-    await expect(block(page, "marketing/channels").locator(".kn-tag")).toHaveText("marketing only");
+    await expect(block(page, "marketing/channels").locator(".kn-tag")).toHaveText("Marketing of a space only");
 
     // Written by the owner: confirmed at once.
     await expect(voice.locator('[data-part="state"]')).toHaveText("Empty");
@@ -199,7 +199,7 @@ test.describe("on a machine of its own", () => {
     await expect(offer.locator('[data-part="change"] [data-part="proposed"]')).toContainText("a brunch box on Sunday");
     await offer.getByRole("button", { name: "Decline" }).click();
     await expect(offer.locator('[data-part="state"]')).toHaveText("Confirmed");
-    await expect(offer.locator('[data-part="declined"]')).toContainText("The last proposal of director was declined");
+    await expect(offer.locator('[data-part="declined"]')).toContainText("The last proposal of Director of a space was declined");
 
     // A lost race: the block changes after the page showed it; the page's gesture is refused as the server words it.
     await voice.getByRole("button", { name: "Edit" }).click();
@@ -236,7 +236,7 @@ test.describe("on a machine of its own", () => {
     // The text is shown as text: the tag is words on the page, never an element.
     await expect(page.locator(".kn-doc-body")).toContainText("<script>alert(1)</script>");
     await expect(page.locator(".kn-doc-body script")).toHaveCount(0);
-    await expect(page.locator('[data-part="about"]')).toHaveText("offer");
+    await expect(page.locator('[data-part="about"]')).toHaveText("What is sold");
 
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.locator('[data-part="done"]')).toHaveText("The document is confirmed.");

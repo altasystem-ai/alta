@@ -83,7 +83,6 @@ const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 const strings = (x: unknown): x is string[] => Array.isArray(x) && x.every(s => typeof s === "string" && !!s);
 const bothLangs = (t: unknown) => isObj(t) && typeof t.en === "string" && !!t.en.trim() && typeof t.fr === "string" && !!t.fr.trim();
 
-/** The key of a runtime's private block in a chart. */
 /**
  * Where the runtime keeps its state (alta-runtime §2.3), as the manifest writes it (`~/` not expanded): its `home`, or,
  * with a profile, the profile's home with the name put in. Null when a profile is asked of a runtime that has none, or
@@ -95,7 +94,6 @@ export function runtimeHome(m: Pick<RuntimeManifest, "home" | "profile">, profil
   return { home: m.profile.home.split("{profile}").join(profile), profile, ...(m.profile.env ? { env: m.profile.env } : {}) };
 }
 
-export const extensionKey = (m: Pick<RuntimeManifest, "id" | "extension">) => m.extension ?? `x-${m.id}`;
 
 /** The problems of a manifest (empty: valid). */
 export function checkRuntime(input: unknown): RuntimeProblem[] {

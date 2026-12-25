@@ -9,8 +9,7 @@ import { inSentence } from "../src/system/accounts-words";
 
 const SRC = join(__dirname, "../src");
 const files = (readdirSync(SRC, { recursive: true }) as string[]).map(f => join(SRC, f));
-// The page of what the agents know is redone on its own: its lists are not read here yet.
-const read = (ext: string) => files.filter(f => f.endsWith(ext) && !f.endsWith("knowledge.css")).map(f => readFileSync(f, "utf8")).join("\n");
+const read = (ext: string) => files.filter(f => f.endsWith(ext)).map(f => readFileSync(f, "utf8")).join("\n");
 
 describe("the lists", () => {
   it("one that keeps the room of its numbers or points shows them", () => {

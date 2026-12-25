@@ -103,12 +103,12 @@ function listedTools(kit, path) {
 }
 
 /**
- * Whether the team is ready in the project: `{ ok: true, kit }` or `{ ok: false, why: { en, fr } }`. `check`: run the
- * kit's own check too (read only); the probe of a plan and the start of a run both do.
+ * Whether the team is ready in the project: `{ ok: true, kit }` or `{ ok: false, why: { en, fr } }`. Runs
+ * the kit's own check too (read only).
  * @param {any} a
- * @param {{ check?: boolean, signal?: AbortSignal }} [opts]
+ * @param {{ signal?: AbortSignal }} [opts]
  */
-export async function teamReady(a, { check = true, signal } = {}) {
+export async function teamReady(a, { signal } = {}) {
   const proj = projectOfArgs(a);
   if (!proj) return { ok: false, why: say(`There is no project ${a?.project} in the space ${spaceOf(a)}.`, `Il n'y a pas de projet ${a?.project} dans l'espace ${spaceOf(a)}.`) };
   const t = proj.title;
@@ -119,7 +119,7 @@ export async function teamReady(a, { check = true, signal } = {}) {
     const kit = kitOf(id);
     if (!kitMarker(proj.path, kit)) continue;
     if (!kitGenerated(proj.path, kit)) return { ok: false, proj, kit, why: say(`The development team is in ${t} but its files are not generated yet: run its install again (alta upgrade).`, `L'équipe de développement est dans ${t} mais ses fichiers ne sont pas encore générés : relancer son installation (alta upgrade).`) };
-    if (check && (await kitCheck(proj.path, kit, { signal })) !== true) return { ok: false, proj, kit, why: say(`The check of the development team does not pass in ${t}: run its install again (alta upgrade).`, `La vérification de l'équipe de développement ne passe pas dans ${t} : relancer son installation (alta upgrade).`) };
+    if ((await kitCheck(proj.path, kit, { signal })) !== true) return { ok: false, proj, kit, why: say(`The check of the development team does not pass in ${t}: run its install again (alta upgrade).`, `La vérification de l'équipe de développement ne passe pas dans ${t} : relancer son installation (alta upgrade).`) };
     return { ok: true, proj, kit };
   }
   return { ok: false, proj, why: say(`The development team's files are not in the folder of ${t}: run its install again (alta upgrade).`, `Les fichiers de l'équipe de développement ne sont pas dans le dossier de ${t} : relancer son installation (alta upgrade).`) };

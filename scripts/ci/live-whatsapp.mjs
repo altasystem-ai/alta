@@ -273,9 +273,9 @@ check(restarts === 1, "OpenClaw restarted once, before the QR code, and never af
 
 out("== The owner's messages, for their main agent");
 /** The owner asks; the main agent reads its messages; what the tool answered. */
-async function agentReads(params, at = {}) {
+async function agentReads(params) {
   const before = told.length;
-  await arrives({ from: ME, fromMe: true, ...at, text: `CALL:whatsapp_messages${JSON.stringify(params)}END` });
+  await arrives({ from: ME, fromMe: true, text: `CALL:whatsapp_messages${JSON.stringify(params)}END` });
   await until(() => told.length > before, 45000);
   await sleep(1500);
   return told.length > before ? told.at(-1) : "";

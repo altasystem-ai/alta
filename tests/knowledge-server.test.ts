@@ -205,16 +205,15 @@ describe("the owner's gestures", () => {
       return { exec, writes };
     };
     const there = chain({ item: KEY });
-    expect(fromKeychain(true, there.exec)).toBe(KEY);
+    expect(fromKeychain(there.exec)).toBe(KEY);
     for (const o of [{ item: KEY, locked: true }, { item: "something else" }]) {
       const c = chain(o);
-      expect(() => fromKeychain(true, c.exec)).toThrow(/key of the confirmed texts/);
+      expect(() => fromKeychain(c.exec)).toThrow(/key of the confirmed texts/);
       expect(c.writes).toEqual([]);
     }
     expect(there.writes).toEqual([]);
-    expect(fromKeychain(false, chain({}).exec)).toBeNull();
-    expect(fromKeychain(true, chain({}).exec)).toMatch(/^[0-9a-f]{64}$/);
-    expect(() => fromKeychain(true, chain({ keeps: false }).exec)).toThrow(/did not keep/);
+    expect(fromKeychain(chain({}).exec)).toMatch(/^[0-9a-f]{64}$/);
+    expect(() => fromKeychain(chain({ keeps: false }).exec)).toThrow(/did not keep/);
   });
 
   it("an owner's file is kept with its header; reindex rebuilds the index from the headers", () => {
