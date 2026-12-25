@@ -11,7 +11,7 @@ description: "La documentation développeur d'Agent Charts et d'Alta OS : créer
 
 <section class="alta-hero" aria-labelledby="hero-title">
 <div class="alta-hero-text">
-<p class="alta-eyebrow"><b>CLI</b> alta 0.12 · Docs développeur d'Alta OS</p>
+<p class="alta-eyebrow"><b>CLI</b> alta 0.13 · Docs développeur d'Alta OS</p>
 <h1 id="hero-title">Construire un agent une fois. <em>Il tourne partout.</em></h1>
 <p class="alta-hero-lead">Un Agent Chart est un dossier qui dit ce dont un agent a besoin. Alta OS l'installe sur un Mac, vérifie chaque partie et répare ce qui casse. Publié dans le store, il est prêt à être installé par d'autres.</p>
 <div class="alta-cmd alta-hero-cmd"><code><span class="alta-cmd-prompt" aria-hidden="true">$ </span>npm install --global @altasystem/cli</code><CopyButton text="npm install --global @altasystem/cli" /></div>
