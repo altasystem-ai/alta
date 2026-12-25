@@ -35,6 +35,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
+import { readChart } from "../lib/chart-file.mjs";
 import { HOME, ROOT } from "../lib/paths.mjs";
 import { readLinks } from "../phones/adb.mjs";
 import { readAlert } from "../lib/alert.mjs";
@@ -96,7 +97,7 @@ export function connectionInputs() {
   const connectors = [], manifest = machineManifest();
   let systemChart;
   for (const [, folder] of catalogFolders()) {
-    const c = readJson(join(folder, "chart.json"));
+    const c = readChart(folder);
     if (!c || typeof c !== "object") continue;
     if (K.connectsOf(c) && !(manifest && CAP.degrade(CAP.requiredCapabilities(c), manifest).state === "blocked")) connectors.push(c);
     if (c.kind === "system" && !systemChart) systemChart = c;

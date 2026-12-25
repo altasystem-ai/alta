@@ -33,7 +33,9 @@ describe("riskOf: one rule at a time", () => {
   it("nothing asked: low, no reason", () => {
     expect(riskOf(base())).toEqual({ level: "low", reasons: [] });
   });
-  const cases: [RiskRuleId, never, "high" | "medium"][] = [
+  const cases: [RiskRuleId, never, "critical" | "high" | "medium"][] = [
+    // A server of a verified plugin that starts the plugin's own file (alta-chart §10b).
+    ["risk.plugin-program", base({ mcp: { tools: { from: { program: "./server.sh" }, plugin: "team" } } }), "critical"],
     // Of the machine scope, so that a space's other risk (risk.space-shell) does not come with it.
     ["risk.exec", agentWith({ exec: { mode: "allowlist", allow: [{ bin: "run.sh" }] } }, {}, { space: { scope: "machine" } }), "high"],
     // An agent of a chart of space scope that runs programs reads the files of every space.

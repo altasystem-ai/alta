@@ -57,7 +57,7 @@
 
 import { randomBytes } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
-import { cp, mkdir, rename, rmdir, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rename, rmdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { HOME } from "../../../server/lib/paths.mjs";
 import { altaUnits, multiTools, nativeLists } from "../../lib/tools.mjs";
@@ -213,14 +213,25 @@ async function writeFiles(files, dir) {
 const SKILL = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const skillsOf = a => (Array.isArray(a?.skills) ? a.skills : []).filter(k => typeof k?.id === "string" && SKILL.test(k.id) && typeof k?.dir === "string" && resolve(k.dir) === k.dir);
 
+/**
+ * Copies a skill's folder to `to`. OpenClaw knows a skill by the `name` of its SKILL.md: when the skill has another
+ * name here (two plugins brought the same one, alta-chart §10b), the copy says that name.
+ */
+async function copySkill(k, to) {
+  await mkdir(dirname(to), { recursive: true, mode: 0o700 });
+  await cp(k.dir, to, { recursive: true, dereference: false, filter: src => !lstatSync(src).isSymbolicLink() });
+  const file = join(to, "SKILL.md"), text = await readFile(file, "utf8");
+  const named = text.replace(/^(---\r?\n(?:(?!---\s*$).*\n)*?name:[ \t]*)[^\r\n]*/m, `$1${k.id}`);
+  if (named !== text) await writeFile(file, named);
+}
+
 /** Copies the agent's own skills into `dir`/skills/<id>/; the ids copied. */
 async function writeSkills(skills, dir) {
   const done = [];
   for (const k of skills) {
     if (!existsSync(join(k.dir, "SKILL.md"))) continue;
     const to = join(dir, "skills", k.id);
-    await mkdir(dirname(to), { recursive: true, mode: 0o700 });
-    await cp(k.dir, to, { recursive: true, dereference: false, filter: src => !lstatSync(src).isSymbolicLink() });
+    await copySkill(k, to);
     done.push(k.id);
   }
   return done;
@@ -369,8 +380,7 @@ async function giveMain(a, { signal, log, keep } = {}) {
     if (!existsSync(join(k.dir, "SKILL.md"))) continue;
     const to = mainSkillDir(k.id);
     if (existsSync(to)) { const slot = archiveSlot(); await mkdir(slot.dir, { recursive: true, mode: 0o700 }); const was = join(slot.dir, `skill-${k.id}.${slot.stamp}`); await rename(to, was); moved.push(was); }
-    await mkdir(dirname(to), { recursive: true, mode: 0o700 });
-    await cp(k.dir, to, { recursive: true, dereference: false, filter: src => !lstatSync(src).isSymbolicLink() });
+    await copySkill(k, to);
     log?.(`skill ${k.id} given to the main agent`);
   }
   if (moved.length) keep?.({ archived: moved });

@@ -8,7 +8,7 @@ import { CHART_ID } from "../../../core/charts/catalog";
 import type { Chart } from "../../../core/charts/chart";
 import { riskOf } from "../../../core/charts/risk";
 import type { IndexChart } from "../../../core/charts/index-format";
-import { packDir } from "../../../packages/sdk/src/node";
+import { packDir, readChart } from "../../../packages/sdk/src/node";
 import { chartsIn, releaseRecords, repoFolders, type ChartIO } from "./release";
 import { cachedIndexes, machinePaths } from "./repos";
 
@@ -25,21 +25,21 @@ interface Found { chart?: Chart; folder?: string; from: string; index?: { repo: 
 function find(what: string, io: ChartIO): Found | string {
   const at = resolve(io.cwd, what);
   if (existsSync(join(at, "chart.json"))) {
-    const c = readJson(join(at, "chart.json"));
-    return c ? { chart: c as Chart, folder: at, from: "this folder" } : `${join(at, "chart.json")} is not JSON`;
+    const c = readChart(at) as Chart | undefined;
+    return c ? { chart: c, folder: at, from: "this folder" } : `${join(at, "chart.json")} is not JSON`;
   }
   if (!CHART_ID.test(what)) return `${what}: neither a chart folder nor a chart id`;
   const indexed = cachedIndexes().flatMap(c => (c.index.charts?.[what] ? [{ repo: c.name, entry: c.index.charts[what] }] : []))[0];
   for (const r of repoFolders()) {
     const hit = chartsIn(r.path).find(x => x.chart.id === what);
-    if (hit) return { chart: hit.chart, folder: hit.folder, from: r.name === "ALTA_CHARTS" ? "a folder of ALTA_CHARTS" : r.name === "local" ? "a copy made by alta install <folder>" : `this repository's ${r.name}/`, ...(indexed ? { index: indexed } : {}) };
+    if (hit) return { chart: (readChart(hit.folder) ?? hit.chart) as Chart, folder: hit.folder, from: r.name === "ALTA_CHARTS" ? "a folder of ALTA_CHARTS" : r.name === "local" ? "a copy made by alta install <folder>" : `this repository's ${r.name}/`, ...(indexed ? { index: indexed } : {}) };
   }
   const pulled = machinePaths().pulled;
   // The copies `alta install <folder>` made come first, as the server's catalog reads them.
   if (existsSync(pulled)) for (const repo of ["local", ...(readdirSync(pulled) as string[]).filter(n => !n.startsWith(".") && n !== "local").sort()]) {
     const d = join(pulled, repo, what);
-    const c = readJson(join(d, "chart.json"));
-    if (c?.id === what) return { chart: c as Chart, folder: d, from: repo === "local" ? "a copy made by alta install <folder>" : `pulled from ${repo}`, ...(indexed ? { index: indexed } : {}) };
+    const c = readChart(d) as Chart | undefined;
+    if (c?.id === what) return { chart: c, folder: d, from: repo === "local" ? "a copy made by alta install <folder>" : `pulled from ${repo}`, ...(indexed ? { index: indexed } : {}) };
   }
   if (indexed) return { from: `the index of ${indexed.repo} (not pulled: alta pull ${what})`, index: indexed };
   return `no chart ${what} here: not a folder, not in this machine's folders, not pulled, not in a cached index (alta search)`;

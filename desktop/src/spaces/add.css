@@ -5,6 +5,7 @@
 .space-add-card { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); min-width: 0; }
 .space-add-list > li:not([data-addable]) .space-add-card { background: var(--aui-color-canvas); }
 #space-add > .page > .space-add-card { margin-top: 12px; }
+.space-add-back { margin: 20px 0 0; font-size: 14px; }
 .space-add-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .space-add-title { margin: 0; font-family: var(--aui-font-display); font-size: 21px; font-weight: 500; letter-spacing: -.01em; }
 h1.space-add-title { font-size: 30px; }

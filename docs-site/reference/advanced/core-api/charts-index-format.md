@@ -59,7 +59,7 @@ const LOCALITY_CHECKS = ["declared", "linted", "tested"] as const
 ### `RISKS` <Badge type="info" text="const" />
 
 ```ts
-const RISKS = ["low", "medium", "high"] as const
+const RISKS = ["low", "medium", "high", "critical"] as const
 ```
 
 ### `AUDIT_STATUSES` <Badge type="info" text="const" />

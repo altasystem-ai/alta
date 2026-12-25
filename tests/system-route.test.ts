@@ -42,7 +42,7 @@ beforeAll(async () => {
   srv = await launchServer(["--allow-install", "--allow-setup"], { env, home });
   await pastFirstDocument(home);
 }, 30000);
-afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });   // a program the server started may still be writing there
 
 describe("GET /api/system", () => {
   it("refuses a request without the token", async () => {

@@ -8,8 +8,8 @@
 // `#spaces/<space>/add/<chart>` for the workspace shown (picked at the foot of the left bar, chrome/workspace.ts),
 // which plays this same drawer for that space (`ChartAdd` with `into`). The
 // removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
-import { useCallback, useEffect, useRef, useState } from "react";
-import { accountsKept, addable, answeredRequires, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemDocument, type SystemSource, type ChartDetail, type ChartUpdatePlan } from "@altasystem/ui-core";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { accountsKept, addable, answeredRequires, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, titledSpaces, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemDocument, type SystemSource, type ChartDetail, type ChartUpdatePlan } from "@altasystem/ui-core";
 import { installGuide, installKey, leftToInstall, missingRequires, requiresFirst, type Session } from "../journey/session";
 import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
 import { currentOf, keptSpace, PICK_SPACE, useCurrentSpace, type SpaceItem } from "../chrome/workspace";
@@ -79,7 +79,7 @@ function SpaceShown({ lang, source }: { lang: Lang; source: Pick<SystemSource, "
     source.system().then(d => { if (!gone && d?.spaces?.length) setSpaces(d.spaces.map(x => ({ id: x.id, title: x.title }))); }, () => {});
     return () => { gone = true; };
   }, [source]);
-  const space = useCurrentSpace(spaces);
+  const space = useCurrentSpace(useMemo(() => spaces && titledSpaces(spaces, lang), [spaces, lang]));
   if (!space) return null;
   return (
     <p className="charts-space" role="note" data-space={space.id}>
@@ -339,7 +339,7 @@ type JourneyEl = HTMLElement & { onboarding?: unknown; kept?: readonly string[];
 
 /** Removes a chart: asked once, then its remove quest undoes what it made, each step with its plan; then it is forgotten. */
 /** The title of a space as the machine's document names it (`spaces[].title`); its id until it is read, or when absent. */
-function useSpaceTitle(source: SystemSource, space?: string): string | undefined {
+function useSpaceTitle(source: SystemSource, lang: Lang, space?: string): string | undefined {
   const [title, setTitle] = useState<string>();
   useEffect(() => {
     if (!space) return;
@@ -347,7 +347,7 @@ function useSpaceTitle(source: SystemSource, space?: string): string | undefined
     source.system().then(d => { const t = d?.spaces?.find(x => x.id === space)?.title; if (!gone && t) setTitle(t); }, () => {});
     return () => { gone = true; };
   }, [source, space]);
-  return space ? title ?? space : undefined;
+  return space ? titledSpaces([{ id: space, title: title ?? space }], lang)[0]!.title : undefined;
 }
 
 /** The title of a chart of the catalog, in the page's language; its id until it is read. */
@@ -363,7 +363,7 @@ function useChartTitle(source: SystemSource, chart: string, lang: Lang): string 
 
 function ChartRemove({ session, lang, source, chart, space }: P & { chart: string; space?: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const spaceTitle = useSpaceTitle(source, space);
+  const spaceTitle = useSpaceTitle(source, lang, space);
   const chartTitle = useChartTitle(source, chart, lang);
   const [asked, setAsked] = useState(false);
   // Refused (any reason but InUse): the server's own words, so the page never says a reason it did not give.
@@ -407,6 +407,7 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
         <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{spaceTitle}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{chartTitle}</a></p>
         {!asked && (
           <div className="charts-remove">
+            <h1>{tr(lang, "charts.removeTitle", { chart: chartTitle })}</h1>
             <p className="lead">{tr(lang, "charts.removeAsk", { chart: chartTitle })}</p>
             <p className="charts-remove-acts">
               <button type="button" className="setup-button" onClick={() => setAsked(true)}>{tr(lang, "charts.removeYes")}</button>
@@ -426,7 +427,7 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
 function ChartUpdate({ session, lang, source, chart, space }: P & { chart: string; space?: string }) {
   const client = clientIn(session, space);
   const after = space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart });
-  const spaceTitle = useSpaceTitle(source, space);
+  const spaceTitle = useSpaceTitle(source, lang, space);
   const title = useChartTitle(source, chart, lang);
   const [plan, setPlan] = useState<ChartUpdatePlan>();
   const [phase, setPhase] = useState<"ask" | "run">("ask");
@@ -505,7 +506,7 @@ type ChoiceEl = HTMLElement & { choices?: unknown[] };
 function ChartValue({ session, lang, source, chart, value, space }: P & { chart: string; value: string; space?: string }) {
   const client = clientIn(session, space);
   const after = space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart });
-  const spaceTitle = useSpaceTitle(source, space);
+  const spaceTitle = useSpaceTitle(source, lang, space);
   const [edit, setEdit] = useState<ValueEdit | null>();
   const [name, setName] = useState<unknown>();
   const [picked, setPicked] = useState("");

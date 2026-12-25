@@ -595,6 +595,8 @@ export const fr: Record<StringKey, string> = {
   "flows.lead": "Les suites d'étapes installées sur cette machine : chacune est faite par un agent, un script ou une personne.",
   "flows.loading": "Lecture des flows…",
   "flows.error": "Le serveur n'a pas répondu. Réessayer dans un instant.",
+  "flows.missing": "Ce flow n'est pas sur cette machine.",
+  "flows.run.missing": "Ce run n'est pas sur cette machine.",
   "flows.retry": "Réessayer",
   "flows.empty": "Aucun flow sur cette machine pour l'instant.",
   "flows.add": "Ajouter un flow :",

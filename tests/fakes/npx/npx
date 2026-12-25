@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+// A fake npx for the tests of mcp.add (tests/chart-mcp.test.ts puts this folder on the search): logs the call and
+// downloads nothing. FAKE_NPX_FAIL=all: npm's words for a package that does not exist, exit 1.
+import { fails, logCall } from "../lib/fake.mjs";
+
+logCall("npx", process.argv.slice(2));
+if (fails("npx", "")) { process.stderr.write("npm error 404 Not Found\nnpm error A complete log of this run can be found in: /tmp/x.log\n"); process.exit(1); }

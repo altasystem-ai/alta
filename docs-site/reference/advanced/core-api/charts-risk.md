@@ -17,7 +17,7 @@ The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): 
 ### `RiskLevel` <Badge type="info" text="type" />
 
 ```ts
-type RiskLevel = "low" | "medium" | "high";
+type RiskLevel = "low" | "medium" | "high" | "critical";
 ```
 
 ### `RISK_LEVELS` <Badge type="info" text="const" />
@@ -31,7 +31,7 @@ const RISK_LEVELS: readonly RiskLevel[]
 The rules, in the order they are checked. Ids are stable: the docs and the tests name them.
 
 ```ts
-const RISK_RULES = [ { id: "risk.exec", level: "high" }, { id: "risk.tools-floor", level: "high" }, { id: "risk.setup", level: "high" }, { …
+const RISK_RULES = [ { id: "risk.plugin-program", level: "critical" }, { id: "risk.exec", level: "high" }, { id: "risk.tools-floor", …
 ```
 
 ### `RiskRuleId` <Badge type="info" text="type" />
