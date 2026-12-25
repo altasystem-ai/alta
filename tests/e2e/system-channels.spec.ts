@@ -434,5 +434,23 @@ test.describe("on a server of its own", () => {
     expect(existsSync(join(home, ".openclaw/alta/whatsapp"))).toBe(false);
     expect(errors).toEqual([]);
   });
+  test("WhatsApp that stopped after an outage: the list and its page say so, and no code is scanned again", async ({ page }) => {
+    const errors = errorsOf(page);
+    await page.route("**/api/system", async route => {
+      let d;
+      try { d = await (await route.fetch()).json(); } catch { return; }
+      const c = d.connections.find((x: { id: string }) => x.id === "provider/whatsapp");
+      Object.assign(c, { health: "degraded", reason: "ProofFails" });
+      await route.fulfill({ json: d }).catch(() => {});
+    });
+    await page.goto(`${BASE}/?t=${TOKEN}#system/channels`);
+    await expect(page.locator('alta-connection-list [data-part="row"][data-id="provider/whatsapp"] [data-health="degraded"]')).toBeVisible({ timeout: 15_000 });
+    if (process.env.ALTA_E2E_SHOTS) await page.locator("#system").screenshot({ path: join(process.env.ALTA_E2E_SHOTS, "whatsapp-stopped-list.png") });
+    await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/whatsapp`);
+    await expect(page.locator('[data-part="stopped"]')).toContainText("starts it again if it stopped");
+    await expect(page.locator(".channels-steps")).toHaveCount(0);
+    if (process.env.ALTA_E2E_SHOTS) await page.locator("#system").screenshot({ path: join(process.env.ALTA_E2E_SHOTS, "whatsapp-stopped.png") });
+    await page.unrouteAll({ behavior: "wait" });
+    expect(errors).toEqual([]);
+  });
 });
-
