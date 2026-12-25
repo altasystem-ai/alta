@@ -129,4 +129,27 @@ describe("flow.add and the check flow", () => {
     expect(await e.run(p.planId, { agree: true, wait: true })).toMatchObject({ state: "ok" });
     expect(existsSync(join(HOME, ".local/state/alta/flows/flows/review-draft/flow.json"))).toBe(true);
   });
+  it("undo of an older run never takes away the flow a newer one put; undone in order, each gives back its own", async () => {
+    const { createEngine } = await import("../server/runs/engine.mjs" as any);
+    const e = createEngine({ caps: { install: true }, host: { os: "macos", arch: "arm64", hosted: false } });
+    const { removeFlow } = await import("../server/flows/store.mjs" as any);
+    removeFlow("review-draft");
+    const from = join(HOME, "charts/studio/flows/review-draft/briefs/notes.md"), there = join(HOME, ".local/state/alta/flows/flows/review-draft/briefs/notes.md");
+    const add = async (text: string) => {
+      writeFileSync(from, text);
+      const r = await e.run((await e.plan("flow.add", { chart: "studio", flow: "review-draft" })).planId, { agree: true, wait: true });
+      expect(r.state).toBe("ok");
+      return r.id;
+    };
+    const undo = async (id: string) => { const u = await e.undo(id, { wait: true }); return [u.state, existsSync(there) ? readFileSync(there, "utf8") : null, u.result?.error]; };
+    const one = await add("one"), two = await add("two");
+    expect(await undo(one)).toEqual(["failed", "two", expect.stringMatching(/changed since this run/)]);
+    expect(await undo(two)).toEqual(["ok", "one", undefined]);
+    expect(await undo(one)).toEqual(["ok", null, undefined]);
+    // Only the last flow replaced is kept: an older run whose copy is gone says so, and changes nothing.
+    await add("one"); const b = await add("two"), c = await add("three");
+    expect(await undo(b)).toEqual(["failed", "three", expect.stringMatching(/changed since this run/)]);
+    expect(await undo(c)).toEqual(["ok", "two", undefined]);
+    expect(await undo(b)).toEqual(["failed", "two", expect.stringMatching(/copy of the flow before is gone/)]);
+  });
 });

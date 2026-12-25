@@ -4,6 +4,7 @@
 //   kickstart -k gui/<uid>/<label>    restarts the label: exit 0, the count kept in $ALTA_USER_HOME/.fake-launchctl.json
 //   list                              "PID\tStatus\tLabel" then one line per loaded label
 //   bootout gui/<uid>/<label>         unloads it (exit 0; exit 3 "No such process" when it was not loaded)
+//   print gui/<uid>/<label>           exit 0 while the label is loaded, else exit 113
 //   bootstrap gui/<uid> <plist>       loads the label of the plist (its file name without .plist)
 //   anything else                     usage, exit 64
 // FAKE_LAUNCHCTL_FAIL=kickstart makes the restart fail (exit 113, as launchd answers an unknown service);
@@ -33,6 +34,11 @@ if (argv[0] === "bootout" && TARGET.test(argv[1] ?? "") && argv.length === 2) {
   s.loaded = s.loaded.filter(l => l !== label);
   writeState(s);
   process.exit(0);
+}
+if (argv[0] === "print" && TARGET.test(argv[1] ?? "") && argv.length === 2) {
+  const loaded = (readState().loaded ?? []).includes(argv[1].split("/").pop());
+  if (!loaded) process.stderr.write("Could not find service in domain for port\n");
+  process.exit(loaded ? 0 : 113);
 }
 if (argv[0] === "bootstrap" && /^gui\/\d+$/.test(argv[1] ?? "") && argv.length === 3) {
   if (!existsSync(argv[2])) { process.stderr.write("Bootstrap failed: 2: No such file or directory\n"); process.exit(2); }

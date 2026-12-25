@@ -363,17 +363,23 @@ export function addFlow(folder, { space } = {}) {
 
 /**
  * Keeps the flow of the machine as it is, before another takes its place: `{ dir, approved }` (one kept copy per key,
- * beside the flows), or null when there is none. `putBack` gives it back.
+ * beside the flows, in a folder of its own: a later copy never passes for an earlier one), or null when there is none.
+ * `putBack` gives it back.
  */
 export function keepFlow(key) {
   const from = libraryDir(key);
   if (!from) return null;
   const { flow } = readFlowFolder(from);
-  const dir = join(flowsHome(), "replaced", key);
-  rmSync(dir, { recursive: true, force: true });
+  const all = join(flowsHome(), "replaced", key), dir = join(all, randomBytes(6).toString("hex"));
+  rmSync(all, { recursive: true, force: true });
   mkdirSync(dirname(dir), { recursive: true, mode: 0o700 });
   cpSync(from, dir, { recursive: true, filter: src => !lstatSync(src).isSymbolicLink() });
   return { dir, approved: everApproved(flow, from) && !unapproved(from, flow).length };
+}
+/** The sha256 of each file of the machine's flow under this key, or null when there is none. */
+export function flowDigests(key) {
+  const dir = libraryDir(key);
+  return dir && Object.fromEntries(listFiles(dir).map(f => [f, sha256(join(dir, f))]));
 }
 /** Puts a kept flow back under its key, approved only if it was. */
 export function putBack(key, kept) {
