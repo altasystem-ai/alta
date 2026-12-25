@@ -20,14 +20,7 @@ on() { [ -z "${BRIEF_SECTIONS:-}" ] && return 0; local s; for s in "$@"; do [[ "
 skiplog() { mkdir -p ~/.local/share/briefing; print -r -- "$(date +%Y-%m-%dT%H:%M:%S%z) briefing.tool:$1 missing $2" >> ~/.local/share/briefing/hooks.log; }
 TZV=$(param timezone);
 tzdate() { if [ -n "$TZV" ]; then TZ="$TZV" date "$@"; else date "$@"; fi; }
-# plaud_part <heading> <today|hours>: the recordings under their heading. None, no Plaud, or a Plaud that fails: nothing in
-# the brief, not even the heading; the reason goes to hooks.log.
-HERE=${0:A:h}
-plaud_part() {
-  [ $OFF = 1 ] && return 0
-  command -v plaud >/dev/null || { skiplog plaud-pull "plaud CLI not installed"; return 0; }
-  local l; if l=$( [ -n "$TZV" ] && export TZ="$TZV"; python3 -I "$HERE/plaud-recent.py" "$2" 2>/dev/null); then [ -n "$l" ] && { echo "$1"; print -r -- "$l"; }
-  else skiplog plaud-pull "plaud ${l:-failed}"; fi; return 0; }
+HERE=${0:A:h}; . "$HERE/collect-parts.sh"
 D=$(tzdate +%Y-%m-%d); O=~/.local/share/morning-briefing/$D
 [ $DRY = 1 ] && O=$(mktemp -d "${TMPDIR:-/tmp}/morning-briefing-dry.XXXXXX")
 mkdir -p $O; F=$O/inputs.md
@@ -44,12 +37,12 @@ AG=${commands[alta-google]:-$HOME/.local/bin/alta-google}
 if ! on agenda mails; then :
 elif [ -x $AG ] && $AG status >/dev/null 2>&1; then   # package google: direct to Google, any model
 echo "\n## Gmail + Calendar (alta-google, direct)"
-echo "### Calendar today (every shown calendar)"; net timeout 60 $AG events --days 1 2>&1 | head -40
-echo "### Unread mail (last 2 days)"; net timeout 60 $AG mail --query "is:unread newer_than:2d" --max 8 2>&1 | head -20
+echo "### Calendar today (every shown calendar)"; answered google 40 timeout 60 $AG events --days 1
+echo "### Unread mail (last 2 days)"; answered google 20 timeout 60 $AG mail --query "is:unread newer_than:2d" --max 8
 else
 # A mail is someone else's text: only the connectors' reading tools are allowed, never one that sends or changes.
 echo "\n## Gmail + Calendar (via Claude Code connectors)"
-cd /tmp && net timeout 240 claude -p "Using only the Gmail connector and, if available, a Google Calendar connector: (1) list today's calendar events in ${TZV:-local} time, across every calendar the account can read, not only the primary one (or the single word NO_CALENDAR if no calendar tool exists); (2) list the up to 8 most important unread emails from the last 36 hours: sender, subject, one line on why it matters and whether action is needed. Classify from sender/subject/snippet; do not send, archive or modify anything. Plain text, no preamble." --allowedTools "mcp__claude_ai_Gmail__get_*" "mcp__claude_ai_Gmail__list_*" "mcp__claude_ai_Gmail__search_*" "mcp__claude_ai_Google_Calendar__get_*" "mcp__claude_ai_Google_Calendar__list_*" "mcp__claude_ai_Google_Calendar__search_*" 2>&1 | head -60
+cd /tmp && answered claude 60 timeout 240 claude -p "Using only the Gmail connector and, if available, a Google Calendar connector: (1) list today's calendar events in ${TZV:-local} time, across every calendar the account can read, not only the primary one (or the single word NO_CALENDAR if no calendar tool exists); (2) list the up to 8 most important unread emails from the last 36 hours: sender, subject, one line on why it matters and whether action is needed. Classify from sender/subject/snippet; do not send, archive or modify anything. Plain text, no preamble." --allowedTools "mcp__claude_ai_Gmail__get_*" "mcp__claude_ai_Gmail__list_*" "mcp__claude_ai_Gmail__search_*" "mcp__claude_ai_Google_Calendar__get_*" "mcp__claude_ai_Google_Calendar__list_*" "mcp__claude_ai_Google_Calendar__search_*"
 fi
 SYNC=$(param syncthing_folders)
 echo "\n## Data collection status"
@@ -60,5 +53,5 @@ fi
 plaud_part "\n## New Plaud recordings (24h)" 24
 S=$(hook passion-status "$D"); [ -n "$S" ] && print -rl -- "" "$S"
 echo "\n## Open loops"; cat ~/.openclaw/workspace/memory/open-loops.md 2>/dev/null
-} > $F 2>&1
+} > $F 2>$O/errors.log   # what a program complains of stays out of the inputs
 echo $F
