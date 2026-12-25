@@ -25,7 +25,8 @@ test.beforeEach(async () => {
 test.afterEach(async () => {
   const gone = new Promise(r => server.once("exit", r));
   server.kill(); await gone;
-  rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });   // the install may still be writing
+  // The step the server had started goes on to its end, and may write between the emptying of the folder and its removal.
+  await expect.poll(() => { try { rmSync(home, { recursive: true, force: true }); return "gone"; } catch (e) { return (e as NodeJS.ErrnoException).code; } }, { timeout: 30_000 }).toBe("gone");
 });
 
 /** The questions answered with the AI and the memory of this Mac. */
