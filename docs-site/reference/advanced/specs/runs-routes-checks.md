@@ -72,7 +72,7 @@ Declared, file to come (an absent file is "not in this version"):
 | Executor | Cap | OS | Hosted | Writes | Card | Undo | Arguments |
 |---|---|---|---|---|---|---|---|
 | `workflow.install` | install | macOS, Linux | yes | yes | plan | command | `id`: a module chart of `modules/` |
-| `module.download` | install | macOS, Linux | yes | yes | plan | none | `id`: a module chart of `modules/` whose `scripts` name a `download` (RFC 0071) |
+| `module.download` | install | macOS, Linux | yes | yes | plan | none | `id`: a module chart of `modules/` whose `scripts` name a `download` (RFC 0072) |
 | `workflow.remove` | install | macOS, Linux | yes | yes | plan | command (adding the chart again) | `id`: a module chart of `modules/` |
 | `automation.enable`, `automation.disable` | install | macOS, Linux | yes | yes | plan | auto | `key` (text); the plan adds `chart`, `space` and `project` for the automations of a project instance, `chart` and `space` for those of the main agent: `automation.enable` then makes the automation and `automation.disable` removes it (RFC 0047). `automation.enable` is a repair (`repair: "auto"`): the guard's sync repair of a missing automation that spends nothing (alta-chart §13) |
 | `skill.install` | install | macOS, Linux | yes | yes | plan | none (OpenClaw has no uninstall command) | `ref` (`@owner/slug`), `chart` (optional: the chart whose part installs it, added by the server; the runtime labels the skill with it). A repair (`repair: "auto"`): the guard's sync repair of a missing skill (alta-chart §13) |
