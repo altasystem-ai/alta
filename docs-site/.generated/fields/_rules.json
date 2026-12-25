@@ -294,6 +294,13 @@
   "anchor": "check-embeddings"
  },
  {
+  "id": "check.flow-secret",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "A `flow-secret` check must name the secret, as the flow's service names it.",
+  "anchor": "check-flow-secret"
+ },
+ {
   "id": "check.rerank",
   "standard": "steps",
   "space": "protocol",
@@ -1104,6 +1111,13 @@
   "space": "protocol",
   "summary": "A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, it names an event of the chart that `events` does not declare, or an agent step needs a tool its agent's `permissions.tools` refuses.",
   "anchor": "chart-flows"
+ },
+ {
+  "id": "chart.flow-secret",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A flow the chart ships needs a secret no sign-in of the chart asks, or that sign-in is not proven by the check `flow-secret`: the owner would find it out at the flow's first run.",
+  "anchor": "chart-flow-secret"
  },
  {
   "id": "chart.owner-channel",

@@ -235,7 +235,8 @@ export const MAX_RETRIES = 5;
 export const SERVICE_DATA = ["prompts", "files", "messages", "media"] as const;
 export const SCRIPT = /^[a-z0-9][a-z0-9._/-]{0,120}\.(mjs|js|py|sh)$/;
 const HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
-const SECRET = /^[A-Z][A-Z0-9_]{1,63}$/;
+/** The name of a secret: an environment variable. */
+export const SECRET = /^[A-Z][A-Z0-9_]{1,63}$/;
 /** The engine's own variables (its token, the host's key, the Inngest keys): a flow never names one as its secret. */
 export const ENGINE_SECRET_PREFIXES = ["ALTA_", "INNGEST_"] as const;
 export const engineSecret = (name: string): boolean => ENGINE_SECRET_PREFIXES.some(p => name.startsWith(p));

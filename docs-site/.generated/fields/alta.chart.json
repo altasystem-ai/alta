@@ -732,14 +732,15 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "The connection executor: signin.cli, setup.other-signin, channel.connect, channel.pair-approve, connector.connect, tablet.pair.",
+     "description": "The connection executor: signin.cli, setup.other-signin, channel.connect, channel.pair-approve, connector.connect, tablet.pair, flow.secret.",
      "values": [
       "signin.cli",
       "setup.other-signin",
       "channel.connect",
       "channel.pair-approve",
       "connector.connect",
-      "tablet.pair"
+      "tablet.pair",
+      "flow.secret"
      ]
     },
     {
@@ -1746,6 +1747,7 @@
       "agent.create",
       "agent.archive",
       "flow.add",
+      "flow.secret",
       "flow.remove",
       "mcp.add",
       "mcp.remove",

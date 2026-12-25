@@ -15,7 +15,7 @@ Replace them one by one with the real work.
 alta lint examples/chart-flow/course-localization-crew
 alta install ./examples/chart-flow/course-localization-crew --yes
 
-# the avatar step calls a service with a secret; for the stub, any value does
+# the install asks for the HeyGen key; to give it by hand instead (for the stub, any value does)
 echo 'HEYGEN_API_KEY=stub' >> ~/.local/state/alta/flows/secrets.env && chmod 600 ~/.local/state/alta/flows/secrets.env
 
 alta flow show course-localization

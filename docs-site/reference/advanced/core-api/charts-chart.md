@@ -77,7 +77,7 @@ const reservedPrefix = (id: string): string | undefined => …
 The connection executors a sign-in may use: they declare `secret` and connect an account or a device.
 
 ```ts
-const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair"] as const
+const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair", "flow.secret"] as const
 ```
 
 ### `CHART_FLOW` <Badge type="info" text="const" />
