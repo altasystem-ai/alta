@@ -119,6 +119,7 @@ var NEED_KEYS = [
 	"default",
 	"reuse",
 	"optional",
+	"apart",
 	"sites",
 	"from"
 ];
@@ -1340,6 +1341,8 @@ function unmetReason(n, host, localOnly) {
 	if (short.length) return t(`Asks for ${what.en} this machine is too small for (${[...new Set(short)].join(", ")}).`, `Demande ${what.fr} trop grand pour cette machine (${[...new Set(short)].join(", ")}).`);
 	return t(`Asks for ${what.en} this machine cannot run.`, `Demande ${what.fr} que cette machine ne peut pas faire tourner.`);
 }
+/** Why an optional need kept apart from another one is left out until its provider is picked. */
+var apartReason = (n) => t(`Not used until a provider other than the one of ${n.apart} is chosen.`, `Non utilisé tant qu'un autre fournisseur que celui de ${n.apart} n'est pas choisi.`);
 /** Why an optional need is left out when none of its candidates is connected: it asks for no connection by itself. */
 function notConnectedReason(n) {
 	const what = NEED_WHAT[n.kind];
@@ -1420,13 +1423,16 @@ function bind(chart, setup = {}, machine) {
 		...setup.owner,
 		...Object.fromEntries(Object.values(out).filter((b) => b.provider && b.status !== "skip" && b.status !== "unmet").reverse().map((b) => [b.kind, b.provider]))
 	});
-	for (const n of [
+	const order = [
 		...all.filter((x) => !x.optional && !last(x)),
 		...all.filter((x) => x.optional && !last(x)),
 		...all.filter(last)
-	]) {
+	];
+	for (const n of [...order.filter((x) => x.apart === void 0), ...order.filter((x) => x.apart !== void 0)]) {
 		const beside = last(n) ? going() : {};
-		const here = fitting(n, machine, !!setup.localOnly, enabled, beside);
+		const far = n.apart !== void 0 ? out[n.apart] : void 0;
+		const away = far?.provider && far.status !== "skip" && far.status !== "unmet" ? far.provider : void 0;
+		const here = fitting(n, machine, !!setup.localOnly, enabled, beside).filter((p) => p.id !== away);
 		const fit = here.filter((p) => runtimeCarries(p, setup.carried));
 		const no = n.kind === "mind" ? here.filter((p) => !fit.includes(p)).map((p) => p.id) : [];
 		const ids = fit.map((p) => p.id);
@@ -1474,6 +1480,15 @@ function bind(chart, setup = {}, machine) {
 		const picked = fit.find((p) => p.id === pick);
 		if (picked) {
 			out[n.id] = decided(picked, 0);
+			continue;
+		}
+		if (n.optional && n.apart !== void 0 && fit.length) {
+			out[n.id] = {
+				...base,
+				status: "skip",
+				rule: 2,
+				reason: apartReason(n)
+			};
 			continue;
 		}
 		const joined = new Set(Object.values(out).filter((b) => b.status === "bound" || b.status === "connect").map((b) => b.provider));
