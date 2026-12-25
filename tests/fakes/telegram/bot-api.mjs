@@ -24,7 +24,8 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
     /** @type {any[]} */ updates: [], /** @type {Record<string, any>} */ chats: {}, /** @type {any[]} */ sent: [],
     /** @type {{ method: string, params: any }[]} */ calls: [], conflicts: 0, /** topics made before Telegram says to wait (0: never) */ limit: 0, made: 0,
   };
-  let seq = 100, msg = 1, topic = 10, group = 4100005000;
+  // Telegram's update ids only grow: a bot read again by another run is never given ids OpenClaw has already read.
+  let seq = Math.floor(Date.now() / 1000), msg = 1, topic = 10, group = 4100005000;
   /** @type {{ end(j: any): void } | null} */
   let reader = null;
   const wake = () => { if (reader) { const r = reader; reader = null; r.end({ ok: true, result: state.updates }); } };

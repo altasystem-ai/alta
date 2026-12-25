@@ -103,7 +103,8 @@ const plugin = await oc(["plugins", "install", process.env.ALTA_LIVE_WA_PLUGIN ?
 if (!plugin.ok) die(`the plugin was not added: ${plugin.err.trim().split("\n").pop()}`);
 await gone(g);
 const file = String((await oc(["config", "file"], { timeout: 20000 })).out).trim().split("\n").pop().replace(/^~/, HOME);
-if (!standIn(join(file, "..", "npm")).length) die("no baileys in the plugin: the stand-in has no place");
+// OpenClaw keeps the plugins it adds in `extensions` (2026.12.21) or in `npm` (before).
+if (!["extensions", "npm"].map(d => join(file, "..", d)).filter(existsSync).flatMap(d => standIn(d)).length) die("no baileys in the plugin: the stand-in has no place");
 for (const [path, value] of [
   ["models.providers.live", { baseUrl: `http://127.0.0.1:${model.address().port}/v1`, apiKey: "none", api: "openai-completions", models: [{ id: "one", name: "One", contextWindow: 200000, maxTokens: 1000 }] }],
   ["agents.defaults.model.primary", "live/one"],
