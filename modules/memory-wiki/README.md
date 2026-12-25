@@ -63,4 +63,7 @@ the end of each path; the wiki holds everything.
 - A page is written for a project, a person, an experience or a book as soon as it is named, and for an idea once two
   sources speak of it.
 - The flows start on an event and run many steps, which needs Inngest (module `flows-inngest`).
-- Coded and tried on the fake programs of the tests; not yet played on a real machine with real exports.
+- In the brain, the memory is a source of its own: `alta-memory` (searched with the rest of the brain) for the first
+  space, `alta-memory-<space>` (searched only by name) for another. `gbrain sources remove <id>` takes it away whole.
+- Played once on a real machine with an invented sample, up to the wiki and the questions; the index in the brain,
+  the answers and ElevenLabs were not yet played there.

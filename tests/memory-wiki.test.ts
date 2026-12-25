@@ -358,14 +358,21 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
   it("index: the archive and the wiki are given to gbrain; without gbrain the step fails and says the pages are written", () => {
     const r = play("import-sources", "index.mjs", "index", { writes: ["indexed"] });
     expect(r.code, r.last + r.err).toBe(0);
-    expect(r.note).toBe("indexed: raw 7 imported, 0 unchanged; wiki 5 imported, 0 unchanged");
+    expect(r.note).toBe("indexed in the source alta-memory: raw 7 imported, 0 unchanged; wiki 5 imported, 0 unchanged");
+    // The memory has its own source in the brain, taken away whole with one command; another space has another, searched only by name.
+    expect(json(join(home, ".gbrain-fake-sources.json"))).toEqual({ "alta-memory": { path: memory, federated: true } });
+    expect(play("import-sources", "index.mjs", "index", { writes: ["indexed"] }).note).toMatch(/^indexed in the source alta-memory: /);
+    const other = spawnSync(process.execPath, [join(MODULE, "flows/import-sources/scripts/index.mjs")], { encoding: "utf8", env: { PATH, HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory },
+      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "r", flow: { id: "import-sources" }, space: "trial", step: "index", round: 1, inputs: {}, reads: {}, writes: { indexed: join(work, "trial-indexed") }, comments: [], dir: work }) });
+    expect(other.stdout.trim().split("\n").pop()).toMatch(/indexed in the source alta-memory-trial: /);
+    expect(json(join(home, ".gbrain-fake-sources.json"))["alta-memory-trial"]).toEqual({ path: memory, federated: false });
     // gbrain is a program of Bun: it starts `bun` by name, from a folder the step's PATH does not hold.
     const bun = join(home, ".bun/bin");
     put(join(bun, "bun"), "#!/bin/sh\necho '{\"imported\": 3, \"skipped\": 1}'\n");
     put(join(bun, "gbrain"), "#!/bin/sh\nexec bun \"$@\"\n");
     chmodSync(join(bun, "bun"), 0o755); chmodSync(join(bun, "gbrain"), 0o755);
     const byBun = play("import-sources", "index.mjs", "index", { writes: ["indexed"], env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } });
-    expect([byBun.code, byBun.note]).toEqual([0, "indexed: raw 3 imported, 1 unchanged; wiki 3 imported, 1 unchanged"]);
+    expect([byBun.code, byBun.note]).toEqual([0, "indexed in the source alta-memory: raw 3 imported, 1 unchanged; wiki 3 imported, 1 unchanged"]);
     spawnSync("rm", ["-rf", bun]);
     const none = play("import-sources", "index.mjs", "index", { writes: ["indexed"], env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } });
     expect([none.code, none.last]).toEqual([1, expect.stringMatching(/gbrain is not installed.*the pages are written, but not indexed/)]);
