@@ -198,7 +198,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `locate` | no | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }`: where the runtime keeps its state (`runtime`, section 2.3) and, with an agent, where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
 | `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, primary?, agent?, args? }`; a secret only in `ctx.secrets`; `primary` (a mind or a channel, default `false`, below). A channel group of a space (alta-spaces-0.1 §3): `args.group`, its runtime name (`<space>--<talk id>`, the talk id alone in `default`), kept as its own group; the check `channel { id, group, agent? }` reads that group, and with `agent` that agent's route in it. An adapter that cannot keep several groups of one provider answers `unsupported`. A site of a browser need bound to `agent-chrome` (RFC 0038): `{ kind: "browser", provider: "agent-chrome", args: { site } }` signs the owner in to the site in the agent's own browser profile (OpenClaw: `browser.signin`), its proof `browser { site }`; an adapter without a browser profile of its own answers `unsupported` | same |
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner?: Owner }` | same |
-| `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
+| `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail, reason? }`; `reason: "outdated"` on a `fail`: what is there works and waits for the version Alta ships |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |
 | `send` | yes | `{ agent, text, session?, timeoutMs? }` (the text arrives on standard input of the runtime, never in argv; `agent`: any agent's runtime name; `text`: 16000 characters at most, a thread's turn and the engine's framing; `session`: a key of the agent's session the turn goes to, in lower case, e.g. one per step of a flow or `alta-thread-<thread id>`, absent for its main session; an adapter that has no sessions may ignore it; `timeoutMs`: how long the sender waits for the answer, e.g. the `timeout` of a flow's step, 3 minutes when absent, 48 hours at most) | `Result` `{ ok, reply?, error?, running? }`: `reply` at most 8000 characters (the adapter's cut); `running: true` when the turn ended while agents it waits for still run |
 | `mcp.set` | yes | `McpInput` (below); `state: "off"` takes the server away; a secret only in `ctx.secrets` | plan, apply, check as above |
@@ -841,8 +841,10 @@ at most). A fact of an agent whose space is gone is dropped.
 
 **The link.** What writes the facts down inside the runtime is the adapter's own. The check
 `runtime { id, state: "linked" }` passes when it is there, in the version the adapter ships, and loaded; it fails when
-it is absent or older; it is `unverifiable` when the runtime does not run or is not there. The repair `runtime.link` puts
-it there.
+it is absent, and when it is in another version, then with `reason: "outdated"`: what is there works and an update is due,
+which is no breakdown (alta-chart §13). It is `unverifiable` when the runtime does not run or is not there. The repair
+`runtime.link` puts it there. No other check of the adapter fails because of that version: a channel that works stays
+connected while its update is due.
 
 **OpenClaw.** The plugin `alta-link` (`runtimes/openclaw/plugin/`), put in by
 `openclaw plugins install <folder> --force --accept-capabilities`: the Gateway loads it while it runs. It listens to the
@@ -876,7 +878,9 @@ lets an agent start a message to any group, found by a part of its name. A messa
 `before_tool_call` on `message` holds an agent's files, polls and reactions too, and a target given by a name, and on `exec`
 the plain commands that send those. A check that fails holds the message. Of a message it reads the channel and the address,
 and keeps none of its words. Not held: a poll, a reaction or a document sent from a terminal out of an agent, and a program
-written to go around it.
+written to go around it. The check `channel { id: "whatsapp" }` reads this part in the plugin that is in OpenClaw,
+whatever its version: it fails when the plugin is absent, and is `unverifiable` when no running Gateway has it loaded.
+The other channels do not depend on the plugin.
 
 Played on a real OpenClaw 2026.12.17 on Linux: the repair run by the guard, an account at its limit, an automation that
 failed, a message held back, a command that waited for a yes. Not played: OpenClaw on a Mac, a sign-in that ended.

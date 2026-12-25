@@ -25,6 +25,33 @@ const state = (o: Partial<RepairState> = {}): RepairState => ({ capOn: true, pau
 const auto = (o: Partial<RepairState> = {}) => state({ policy: "auto", ...o });
 const G = granted(grant("restart-ollama"));
 
+describe("an update due is no breakdown (reason outdated)", () => {
+  const due = (o: Partial<Incident> = {}) => incident({ failures: 1, outdated: true, ...o });
+  const flapped: RepairHistory = { runs: [], incidents: [1, 2, 3].map(i => ({ at: T0 - i * 3_600_000, chart: "alta-os", proof: "ollama-up" })) };
+  it("is due at the first reading, and three incidents before it do not stop it; a breakdown is still stopped", () => {
+    expect(decideRepair(due(), chart, emptyGrants(), flapped, auto(), T0)).toMatchObject({ do: "run", attempt: 1 });
+    expect(decideRepair(incident(), chart, emptyGrants(), flapped, auto(), T0)).toMatchObject({ do: "ask", reason: "flapping" });
+  });
+  it("the switch, the pause, the policy, the breaker, busy, the settle time and the attempts still hold", () => {
+    const say = (i: Incident, h = none, s = auto(), at = T0) => decideRepair(i, chart, emptyGrants(), h, s, at);
+    expect(say(due(), none, auto({ capOn: false }))).toMatchObject({ reason: "switch-off" });
+    expect(say(due(), none, auto({ paused: true }))).toMatchObject({ reason: "paused" });
+    expect(say(due(), none, state())).toMatchObject({ reason: "not-granted" });
+    expect(say(due(), none, auto({ busy: "apply" }))).toMatchObject({ do: "wait", reason: "busy" });
+    expect(say(due(), { runs: Array.from({ length: 10 }, () => ({ at: T0 - 1, chart: "x", repair: "y", kind: "service.restart" as const })), incidents: [] })).toMatchObject({ reason: "circuit-breaker" });
+    expect(say(due({ attempts: { "restart-ollama": { count: 3, last: T0 } } }), none, auto(), T0 + 600_000)).toMatchObject({ do: "give-up" });
+  });
+  it("an update that becomes a breakdown is a new incident, which keeps the last run", () => {
+    const lastRun = { repair: "link-runtime", kind: "runtime.link" as const, at: T0 };
+    const i = due({ failures: 4, lastRun });
+    expect(nextIncident(i, "alta-os", "runtime-link", false, T0 + 1, true)).toMatchObject({ failures: 5, outdated: true });
+    const broken = nextIncident(i, "alta-os", "runtime-link", false, T0 + 1)!;
+    expect(broken).toMatchObject({ failures: 1, openedAt: T0 + 1, attempts: {}, lastRun });
+    expect(broken.outdated).toBeUndefined();
+    expect(nextIncident(i, "alta-os", "runtime-link", true, T0 + 1)).toBeNull();
+  });
+});
+
 describe("decideRepair: every row of the table", () => {
   it("grace: before `grace` failures in a row, nothing happens", () => {
     expect(decideRepair(incident({ failures: 1 }), chart, G, none, state(), T0)).toMatchObject({ do: "wait", reason: "grace" });

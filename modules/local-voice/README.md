@@ -28,7 +28,7 @@ Clone only a voice that is yours, or that you have permission to use.
 
 ```sh
 scripts/install.sh --dry-run     # what it would do
-scripts/install.sh               # engine, models (about 4 GB, once), command, a first voice, the server
+scripts/install.sh               # engine, models (about 3.3 GB, once), command, a first voice, the server
 scripts/install.sh --with-design # also the design model
 scripts/check.sh                 # read-only
 ```

@@ -630,7 +630,8 @@ memory (`ctx.keep`), never shown and lost when the server restarts. The one clic
 A `planId` is single-use and bound to its arguments. An undo is a run. The journal
 (`<save dir>/logs/runs.jsonl`) holds only `at`, `run`, `executor`, `event` (`start`, `end`, `undo-start`,
 `undo-end`), `state` and, for a failed run, `error` (its result's error, scrubbed, one cleaned line of 300 characters at
-most: why it stopped), and, for an executor that says where it acts (`where(args)`: `project.run`), the ids `space` and
+most: why it stopped) and, when its result lists what failed (`fails`: `{ where, text }`, a part of the engine), `fails`:
+these lines, scrubbed and cleaned the same way, 12 at most; and, for an executor that says where it acts (`where(args)`: `project.run`), the ids `space` and
 `project`: no other argument value, no log line, no other part of the result.
 
 ## Routes
@@ -1050,7 +1051,8 @@ chart's part: its first proof and each proof that names a need.
 | `identity` | `~/.openclaw/workspace/IDENTITY.md` has a `**Name:**` field with a name (same line or the indented line under it; OpenClaw's template hint `_(pick something you like)_` is no name): what the agent reads about itself. A name in OpenClaw's config alone does not pass | "no name in ~/.openclaw/workspace/IDENTITY.md" |
 
 A result carries no token, e-mail, account or model name: only pass or fail and why, in words, and for a missing
-program `reason: "not-installed"` (`CheckResult.reason`), which the page says in the owner's language. `model` runs
+program `reason: "not-installed"` (`CheckResult.reason`), which the page says in the owner's language. `reason: "outdated"` says
+that what is there works and waits for the version Alta ships: an update, not a breakdown (alta-chart §13). `model` runs
 `openclaw models status` once for all its checks (cached 5 s), and so do `permission` (`nodes status`) and `channel`
 (`channels list`). Neither ever returns a node, an account, a sender or a code. A page can ask for every check again at once (at most
 every 2 s), through its app's routes.
