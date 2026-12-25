@@ -722,13 +722,14 @@ export class AltaStepChain extends AltaElement {
 
   /**
    * Sends a chart's answer (RFC 0003 §7): the consent, a need's provider or a value. Kept: a step not done yet is
-   * finished; a done step (changed) keeps its new answer, folds, and the page is told (`alta-step-change`). Refused:
-   * said in `note`, nothing kept.
+   * finished; a done step (changed) keeps its new answer, folds, and the page is told (`alta-step-change`). A first
+   * answer whose step the page drew done before the server's word came back here has nothing left to do: a field
+   * reopened meanwhile stays open. Refused: said in `note`, nothing kept.
    */
   private async keep(step: ChainStep, answer: string | undefined, shown: Text | undefined, note: HTMLElement, change?: { box: HTMLElement; back(): void }) {
     const r = step.release;
     if (!r) return;
-    const client = this.clientOf;
+    const client = this.clientOf, first = !this.chain.get().steps.find(x => x.id === step.id)?.done;
     delete note.dataset.refused;
     if (change) { change.box.hidden = true; change.box.replaceChildren(); }
     note.textContent = this.t("chain.sending");
@@ -759,6 +760,7 @@ export class AltaStepChain extends AltaElement {
       return;
     }
     note.textContent = "";
+    if (first && this.chain.get().steps.find(x => x.id === step.id)?.done) return;
     this.kept(step, answer, shown);
   }
 
