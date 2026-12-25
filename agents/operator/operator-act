@@ -34,12 +34,16 @@ Acting (each takes --dry-run; each is logged; the 4th attempt on the same action
   audit-missed <daily|weekly|monthly> [--date YYYY-MM-DD]
                                     re-queue a missed AUDIT review as one Workboard card for the reviewer agent,
                                     idempotent per review and date; refuses when the review is not missed
-  disk-clean [--nightly] [--json]   delete the SAFE class (temp files, package caches, Xcode build products, git-ignored
+  disk-clean [--nightly [--background]] [--json]
+                                    delete the SAFE class (temp files, package caches, Xcode build products, git-ignored
                                     .preview test output, logs > 30 d), each path once quiet long enough and passed by
                                     the Guardian veto (guardian-act veto-delete); then write the ASK class (stale clean
                                     and pushed worktrees, node_modules, big app caches, old user temp, unused ~/.cache
                                     stores) as ONE proposal for the owner. --nightly: only inside the disk.window and
-                                    once a day (SKIP otherwise). Never: user data, Tailscale, secrets, Alta state
+                                    once a day (SKIP otherwise). --background: starts that nightly run on its own and
+                                    answers at once (SKIP started, SKIP running), then what the run said, with its `run`
+                                    id, for the hours after it: a condition trigger is stopped after 30 s, a cleanup takes
+                                    minutes. Never: user data, Tailscale, secrets, Alta state
   disk-approve <proposal-id> <A1 ...|all>
                                     delete owner-approved items of the open proposal only (re-measured, re-vetted);
                                     run it only on the owner's own yes in the Operator topic
@@ -1032,6 +1036,72 @@ def ran_today(now_s):
     return False
 
 
+NIGHTLY_MAX_S = 3 * H     # a run still going after that is said to have failed
+NIGHTLY_SAID_S = 12 * H   # how long the outcome of a night is given
+
+
+def nightly_paths():
+    return os.path.join(disk_dir(), "nightly.json"), os.path.join(disk_dir(), "nightly.out")
+
+
+def is_alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+
+
+def last_nightly(now_s):
+    """The last run started in the background: None, or (run id, state, answer), state running | ended | lost."""
+    state, out = nightly_paths()
+    try:
+        with open(state) as f:
+            s = json.load(f)
+        run_id, pid, age = str(s["run"]), int(s["pid"]), now_s - s["started_s"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if age > NIGHTLY_SAID_S:
+        return None
+    alive = is_alive(pid)   # before the answer is read: a run that ends in between is read as ended
+    try:
+        with open(out) as f:
+            return run_id, "ended", json.load(f)
+    except (OSError, ValueError):
+        return run_id, "running" if alive and age <= NIGHTLY_MAX_S else "lost", None
+
+
+def disk_clean_background(c, now_s=None):
+    now_s = now_s or time.time()
+    last = last_nightly(now_s)
+    if last and last[1] == "running":
+        say("SKIP", "the nightly cleanup is still running", {"skip": "running", "run": last[0]}, True)
+        return 0
+    if in_window(disk_cfg(c)["window"], now_s) and not ran_today(now_s):
+        state, out = nightly_paths()
+        os.makedirs(disk_dir(), exist_ok=True)
+        # A session of its own, and none of the caller's pipes: it outlives the command that starts it.
+        with open(out, "w") as f:
+            p = subprocess.Popen([sys.executable, os.path.realpath(__file__), "disk-clean", "--nightly", "--json"],
+                                 stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.DEVNULL, start_new_session=True)
+        run_id = time.strftime("%Y%m%d-%H%M%S", time.localtime(now_s))
+        with open(state + ".tmp", "w") as f:
+            json.dump({"run": run_id, "pid": p.pid, "started_s": now_s}, f)
+        os.replace(state + ".tmp", state)
+        say("SKIP", "the nightly cleanup is started", {"skip": "started", "run": run_id}, True)
+        return 0
+    if last and last[1] == "lost":
+        say("FAIL", "the nightly cleanup stopped before its end", {"run": last[0]}, True)
+        return 0   # the marker says it: a trigger reads the answer, and an exit code adds a line to it
+    if last:
+        print(json.dumps(dict(last[2], run=last[0]), ensure_ascii=False))
+        return 0
+    say("SKIP", "no nightly cleanup to run or to tell", {"skip": "window"}, True)
+    return 0
+
+
 def delete_vetted(items, verdicts, dry):
     done, refused, failed, freed = [], [], [], 0
     for x in items:
@@ -1055,6 +1125,8 @@ def delete_vetted(items, verdicts, dry):
 def act_disk_clean(args, c, dry, now_s=None, cands=None):
     as_json = "--json" in args
     nightly = "--nightly" in args
+    if nightly and "--background" in args and not dry:
+        return disk_clean_background(c, now_s)
     now_s = now_s or time.time()
     dc = disk_cfg(c)
     target = "nightly" if nightly else "manual"
@@ -1514,6 +1586,45 @@ def disk_selftest(expect):
         log_action("disk-clean", "nightly", "done", False, now_s=n3)
         rc, out = call(act_disk_clean, ["--nightly", "--json"], c, False, n3 + 600)
         expect("disk nightly once a day", json.loads(out).get("skip"), "done")
+        # --background: started once, running, then what it said, by its own process outside this one.
+        in_w, off_w = n3 + 86400, n3 + 86400 + 3 * H
+        real, started = subprocess.Popen, []
+        answer = {"marker": "DONE", "text": "freed 1 B", "proposal": None}
+
+        def fake(argv, stdout=None, **k):
+            started.append((argv[2:], k.get("start_new_session")))
+            return real([sys.executable, "-c", f"import time; time.sleep(1); print({json.dumps(json.dumps(answer))})"],
+                        stdout=stdout, **k)
+
+        def night(now_s):
+            rc, out = call(act_disk_clean, ["--nightly", "--background", "--json"], c, False, now_s)
+            return rc, json.loads(out)
+        expect("disk background outside window: SKIP", night(n3 + 5 * H)[1].get("skip"), "window")
+        subprocess.Popen = fake
+        try:
+            t0 = time.time()
+            first = night(in_w)[1]
+            expect("disk background answers at once", (first["skip"], time.time() - t0 < 0.9), ("started", True))
+            expect("disk background still running", night(in_w + 60)[1].get("skip"), "running")
+            expect("disk background too long: FAIL", night(in_w + 4 * H)[1]["marker"], "FAIL")
+            for _ in range(100):
+                if last_nightly(in_w)[1] == "ended":
+                    break
+                time.sleep(0.1)
+            log_action("disk-clean", "nightly", "done", False, now_s=in_w)
+            expect("disk background tells its outcome, also after the window", [night(x) for x in (in_w + H, off_w)],
+                   [(0, dict(answer, run=first["run"]))] * 2)
+            expect("disk background forgets it the next evening", night(in_w + 13 * H)[1].get("skip"), "window")
+            expect("disk background started one run, on its own", started,
+                   [(["disk-clean", "--nightly", "--json"], True)])
+            open(nightly_paths()[1], "w").close()
+            gone = real([sys.executable, "-c", ""])
+            gone.wait()
+            json.dump({"run": "x", "pid": gone.pid, "started_s": in_w}, open(nightly_paths()[0], "w"))
+            rc, d = night(off_w)
+            expect("disk background killed: FAIL", (rc, d["marker"], d["run"]), (0, "FAIL", "x"))
+        finally:
+            subprocess.Popen = real
         expect("disk human", (human(512), human(5 * 1024 ** 3)), ("512 B", "5.0 GB"))
     LIFE, UHOME, TMP_ROOT, guardian_verdicts = saved
 

@@ -2,12 +2,16 @@
 // read-only everywhere except its own state (~/.local/share/improve/). {{home}} is rendered at install (triggers do no
 // ~ expansion; the Architect's allowlist matches the resolved alta-improve path).
 // Fires only when collect reports open (undecided) signals > 0: a quiet day costs no model call. At most once per date.
+// The runtime stops a trigger after 30 s and a collect may take minutes: the first pass starts it in the background, a
+// pass a few minutes later (the schedule has six) reads what it found.
 const st = trigger.state || {};
-const r = await exec({command: "{{home}}/.local/bin/alta-improve collect --json"});
+const r = await exec({command: "{{home}}/.local/bin/alta-improve collect --background --json"});
 const raw = typeof r === 'string' ? r : String((r && (r.aggregated ?? r.stdout)) ?? JSON.stringify(r));
 const i = raw.lastIndexOf('{"date"');
 let res;
 try { res = JSON.parse(raw.slice(i < 0 ? raw.indexOf('{') : i)); } catch (e) { throw new Error('alta-improve collect unreadable: ' + raw.slice(0, 200)); }
+if (res.later === 'lost') throw new Error('alta-improve collect stopped before its end');
+if (res.later) return {fire: false, state: Object.assign({}, st, {at: Date.now(), last: 'collect ' + res.later})};
 const now = Date.now();
 const base = {at: now, firedDate: st.firedDate || null,
               last: (res.date + ' open ' + res.signals + ' new ' + res.new + ' total ' + res.total

@@ -1,5 +1,5 @@
 #!/usr/bin/env -S /usr/bin/python3 -I
-"""alta-improve collect [--date D] [--json] | decide <signal-id> <decision> | status [--json] | check | selftest
+"""alta-improve collect [--date D] [--json] [--background] | decide <signal-id> <decision> | status [--json] | check | selftest
 
 Self-improvement loop, Engine module `improve` (plan architect/plans/2026-11-27-improve-loop-and-catalogue-taxonomy.md
 part A, rule R-057). Deterministic, no LLM, read-only everywhere except its own state directory.
@@ -27,6 +27,9 @@ collect   Records what happened on day D (default today, local time) as signals,
           Writes <state>/<D>/signals.jsonl and signals.md, updates <state>/seen.json. Exit 0 always (a broken source
           is a WARN line). --json prints one object: {"date", "signals": <undecided>, "new": <undecided first seen
           on D>, "total": <all>, "warns": [...]}. The daily trigger fires only when signals > 0.
+          --background (for a trigger, which the runtime stops after 30 s; the inventory alone may take minutes): starts
+          the collect of today on its own and answers {"later": "started"}; the next calls answer {"later": "running"},
+          then the object above for an hour, or {"later": "lost"} once when it stopped before its end.
 
 decide <signal-id> drop --why "<reason>"
 decide <signal-id> merge <card-id>
@@ -595,6 +598,44 @@ def collect(date, as_json):
     return 0
 
 
+LATER_MAX_S, LATER_SAID_S = 1200, 3600   # a collect still going is lost; how long its answer is given
+
+
+def is_alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+
+
+def collect_background():
+    """One step of a collect run on its own: starts it, or says where the last one started is."""
+    state, out = os.path.join(STATE, "collect-later.json"), os.path.join(STATE, "collect-later.out")
+    last = read_json(state, None)
+    age = time.time() - last["started"] if last else None
+    if last and 0 <= age <= LATER_SAID_S:
+        alive = is_alive(last["pid"])   # before the answer is read: one that ends in between is read as ended
+        res = read_json(out, None)
+        if res is None and alive and age <= LATER_MAX_S:
+            res = {"later": "running"}
+        elif res is None:
+            os.unlink(state)   # said once: the next call starts again
+            res = {"later": "lost"}
+        print(json.dumps(res, ensure_ascii=False))
+        return 0
+    os.makedirs(STATE, exist_ok=True)
+    # A session of its own, and none of the caller's pipes: it outlives the command that starts it.
+    with open(out, "w", encoding="utf-8") as f:
+        p = subprocess.Popen([sys.executable, "-I", os.path.realpath(__file__), "collect", "--json"],
+                             stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.DEVNULL, start_new_session=True)
+    write_json(state, {"pid": p.pid, "started": time.time()})
+    print(json.dumps({"later": "started"}))
+    return 0
+
+
 def write_md(p, date, rows, open_rows, new, warns, active):
     L = [f"# Improve signals {date}", "",
          f"{len(open_rows)} open ({len(new)} first seen today), {len(rows)} total. One `alta-improve decide` per open "
@@ -805,6 +846,11 @@ def main(argv):
         print(__doc__)
         return 0
     cmd, rest = argv[0], argv[1:]
+    if cmd == "collect" and "--background" in rest:
+        if "--date" in rest:
+            print("--background collects today: no --date", file=sys.stderr)
+            return 2
+        return collect_background()
     if cmd == "collect":
         date = rest[rest.index("--date") + 1] if "--date" in rest else today()
         try:

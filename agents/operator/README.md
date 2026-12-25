@@ -29,8 +29,9 @@ definition (a proposal: `alta-bootstrap` step 6 creates it disabled; main export
   `operator-act anomalies --json`, fires only on a new anomaly (6 h dedupe), no model call otherwise; anomalies about
   the Operator itself go to main (pulse.py), never to the Operator.
 - `disk-cleanup.json` + `disk-cleanup.trigger.js` + `disk-cleanup.message.md`: hourly condition trigger on
-  `operator-act disk-clean --nightly --json`, which acts once a night inside `disk.window` (default 03:00-05:00, after
-  the backup window). It deletes the safe class (temp files, package download caches, Xcode build products,
+  `operator-act disk-clean --nightly --background --json`, which starts one cleanup a night inside `disk.window`
+  (default 03:00-05:00, after the backup window) on its own, since OpenClaw stops a trigger after 30 s, and gives its
+  outcome to a later hour. It deletes the safe class (temp files, package download caches, Xcode build products,
   git-ignored `.preview` test output, logs older than 30 days) and writes the uncertain rest (stale clean and pushed
   worktrees, node_modules, app caches over 1 GB, old user temp, unused `~/.cache` stores, temp folders holding
   unpushed git work) as one proposal A1..An. The agent wakes only when that proposal has items not asked in 7 days: it

@@ -5,7 +5,7 @@
     "channel": "last",
     "mode": "none"
   },
-  "description": "Module improve: daily improve pass at 21:30 by the Architect (core). The trigger runs alta-improve collect --json and fires only when open signals > 0 (quiet day: no model call). The Architect gives every open signal exactly one alta-improve decide (drop, merge into a card, or a new card in lane L0/L1/L2), writes <date>/triage.md and ticks decided idea lines on one arch/<date>-improve branch handed to the Reviewer. Before the 23:00 night window, so L0 cards are built the same night. Playbook modules/improve.md.",
+  "description": "Module improve: daily improve pass at 21:30 by the Architect (core). The trigger runs alta-improve collect --background --json (a pass starts it, one of the next, every 5 minutes until 21:55, reads it) and fires only when open signals > 0 (quiet day: no model call). The Architect gives every open signal exactly one alta-improve decide (drop, merge into a card, or a new card in lane L0/L1/L2), writes <date>/triage.md and ticks decided idea lines on one arch/<date>-improve branch handed to the Reviewer. Before the 23:00 night window, so L0 cards are built the same night. Playbook modules/improve.md.",
   "displayName": "Architect · improve daily",
   "enabled": false,
   "name": "Architect · improve daily",
@@ -30,7 +30,7 @@
     ]
   },
   "schedule": {
-    "expr": "30 21 * * *",
+    "expr": "30-55/5 21 * * *",
     "kind": "cron",
     "tz": "{{timezone}}"
   },
