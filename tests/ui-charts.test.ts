@@ -49,6 +49,10 @@ describe("catalogView", () => {
     // Each card says its state from the document, listed by the store or not; a connector has none here.
     expect(added.onMac.map(m => [m.id, m.health])).toEqual([["alta-os", "ok"], ["local-voice", "ok"], ["briefing", "ok"]]);
     expect(catalogView(rows, doc).cards.map(c => c.id)).toEqual(["rhythms"]);
+    // Its newer version is listed in Updates like any other: "every chart added is up to date" is then true when said.
+    expect(catalogView(rows, doc, { tab: "updates" }).cards).toEqual([]);
+    const newer = catalogView(rows.map(r => (r.id === "local-transcription" ? { ...r, version: "0.1.1", update: "due" } : r)) as never, doc, { tab: "updates" });
+    expect([newer.cards.map(c => c.id), newer.counts.updates]).toEqual([["local-transcription"], 1]);
   });
   it("filters by category and searches the words, accents ignored", () => {
     // The tablets are connectors (RFC 0031 §1): no card; writing keeps only what adds a capability.
