@@ -34,20 +34,21 @@ Ajouter `connects` au premier niveau de `tracker-link/chart.json`. Seul un chart
 |---|---|---|
 | `channel` | là où le propriétaire écrit aux agents : ils lisent les messages qui leur sont envoyés et y répondent | à ne pas mettre |
 | `source` | ce que les agents lisent du propriétaire, là où ils envoient des fichiers | `read`, `send` : l'un ou les deux |
-| `account` | ce avec quoi les agents travaillent, comme une voix ou une transcription | aucune : ne pas l'écrire |
+| `account` | un service en ligne où le propriétaire se connecte, comme une voix ou une transcription | aucune : ne pas l'écrire |
+| `machine` | une partie de la machine, ce qui y tourne, comme une voix locale ou une transcription locale | aucune : ne pas l'écrire |
 
 <!-- example: examples/chart-module/connector/chart.json#/connects -->
 ```json [tracker-link/chart.json : connects]
 (drawn from the example)
 ```
 
-Un compte dit seulement son type : `"connects": { "kind": "account" }`.
+Un canal, un compte ou une partie de la machine dit seulement son type : `"connects": { "kind": "account" }`.
 
 ```sh [Terminal]
 alta lint tracker-link
 ```
 
-La première ligne commence par `ok`. Un type hors de la liste, un canal ou une source sans direction, une direction que son type n'a pas, ou toute direction sur un compte est refusé (<ErrorRef id="chart.connects" />).
+La première ligne commence par `ok`. Un type hors de la liste, une source sans direction, une direction écrite deux fois, ou toute direction sur un autre type est refusé (<ErrorRef id="chart.connects" />).
 
 </Step>
 

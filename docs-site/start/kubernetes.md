@@ -16,6 +16,7 @@ Kubernetes and Helm are projects of the Cloud Native Computing Foundation; Alta 
 |---|---|
 | Kubernetes | Alta OS |
 | containerd and the CRI | a [runtime](/runtimes/) (OpenClaw, Hermes) and its adapter, behind the [`alta.runtime/0.1`](/runtimes/reference) contract |
+| a container image | an [Agent Plugin](/marketplace/install-a-plugin): skills and MCP servers in an open format, made once, read by several programs, and named by a chart |
 | a Helm chart | an [Agent Chart](/charts/) |
 | `values.yaml` | the chart's [values](/charts/concepts/values) (asked once, at install) and its [needs](/charts/concepts/needs) (a mind, a channel, a browser, bound once for every chart) |
 | readiness and liveness probes | [proofs](/charts/concepts/proofs): `installed`, `ready`, `alive`, read-only checks |

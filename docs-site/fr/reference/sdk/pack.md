@@ -18,7 +18,7 @@ L'empaquetage déterministe : les mêmes fichiers donnent toujours la même arch
 (drawn from the example)
 ```
 
-Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
+À lancer depuis un dossier où le paquet est installé : `node example.mjs`.
 
 <!-- example: docs-site/.generated/sdk/pack.txt -->
 ```text [Sortie]

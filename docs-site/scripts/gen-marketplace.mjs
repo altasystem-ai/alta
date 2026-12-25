@@ -80,7 +80,7 @@ function tidy(text, { home, local, work, name = "~/my-charts" }) {
   for (const [from, to] of [[local, "https://charts.example.org"], [work, name], [home, "~"]]) s = s.split(from).join(to);
   return s
     .replace(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/g, "2026-12-05 09:00")
-    .replace(/archive\/\d{4}-\d{2}-\d{2}\/repo-([\w-]+)\.[\w.-]+/g, "archive/2026-12-05/repo-$1.<time>")
+    .replace(/archive\/\d{4}-\d{2}-\d{2}\/repo-([\w-]+)\.[\w-]+/g, "archive/2026-12-05/repo-$1.<time>")
     .replace(/\n+$/, "");
 }
 

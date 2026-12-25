@@ -86,7 +86,8 @@ export interface CommandSpec {
   args: { name: string; required: boolean; description: string }[];
   options: { name: string; type: "string" | "number" | "flag"; default?: string; description: string; space?: Space }[];
   /** Commands as an author types them, each with what it shows (the docs replay them and print the real output;
-   *  `server`: it needs a machine's server (`"read"`: it only reads it), `network`: it reaches a repository, so the docs do not replay them). */
+   *  `server`: it needs a machine's server (`"read"`: it only reads it), `network`: it needs a repository, or files the
+   *  docs do not have, so the docs do not replay them). */
   examples: { title: string; command: string; server?: boolean | "read"; network?: boolean }[];
   /** The page of the docs for this command. */
   docs: string;
@@ -121,7 +122,7 @@ const PROJECT_OPT = { name: "project", type: "string" as const, description: "Th
 const SPACE_OPT = { name: "space", type: "string" as const, description: "The space the chart is installed in (its id; alta space list). A chart installed once per machine ignores it. With two spaces or more, a chart installed per space needs it: the server refuses the install otherwise (SpaceMissing)." };
 
 export const COMMANDS: readonly CommandSpec[] = [
-  { verb: "chart", usage: "alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template] | pin <chart> --reason <text> | unpin <chart> | drop <id>",
+  { verb: "chart", usage: "alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template, without --consent] | pin <chart> --reason <text> | unpin <chart> | drop <id>",
     summary: `creates a chart from a skeleton (kinds: ${CHART_SCAFFOLD_KINDS.join(", ")}), reads one without installing it, plans its install on a runtime, pins a release at its version, or puts away the copy of a folder installed`,
     args: [
       { name: "new|inspect|plan|pin|unpin|drop", required: true, description: "new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). plan: the same plan as alta template, with the runtime it runs on, what it asks of that runtime and what is left out (read only). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back. drop: put away the copy `alta install <folder>` made: the chart of Alta or of its repository is read again (nothing installed changes)." },
@@ -187,9 +188,9 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [{ title: "What installing it does", command: "alta template my-agent" }, { title: "What the owner agrees to", command: "alta template my-agent --consent" }, { title: "On a hosted machine", command: "alta template my-agent --host hosted-free" }, { title: "For a script", command: "alta template my-agent --json" }],
     docs: `${DOCS_URL}/reference/cli/template` },
-  { verb: "install", usage: "alta install <chart|folder> [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]",
-    summary: "installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/<id>/ where the server reads it",
-    args: [{ name: "chart|folder", required: true, description: "The id of a chart of the machine's repos (`alta repo search`), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to ~/.local/share/alta/charts/local/<id>/, replacing an earlier copy. The copy is read in place of any other chart of that id, one Alta OS carries included, until `alta chart drop <id>`. Refused for Alta OS itself, and for a module when the server runs from a checkout." }],
+  { verb: "install", usage: "alta install <chart|folder|address> [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
+    summary: "installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/<id>/ where the server reads it. An Agent Plugin (a folder with plugin.json, or the https address of its Git repository) is installed as a chart made for it",
+    args: [{ name: "chart|folder", required: true, description: "The id of a chart of the machine's repos (`alta repo search`), or an Agent Plugin (its folder, or the https address of its Git repository, with #<folder> when the repository holds several), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to ~/.local/share/alta/charts/local/<id>/, replacing an earlier copy. The copy is read in place of any other chart of that id, one Alta OS carries included, until `alta chart drop <id>`. Refused for Alta OS itself, and for a module when the server runs from a checkout." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
       { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's \"change\". Absent: the owner's own choice." },
@@ -200,7 +201,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       REPLACE_EDITED,
       ...SERVER_OPTS,
     ],
-    examples: [{ title: "The plan, nothing changed", command: "alta install morning-brief --values values.json", server: true }, { title: "Install it", command: "alta install morning-brief --values values.json --yes", server: true }, { title: "Install a chart from its folder", command: "alta install ./morning-brief --yes", server: true }, { title: "Install it in one space", command: "alta install social-posts --space atelier-nord --yes", server: true }, { title: "Install it in one project of a space", command: "alta install alta-architecture --space atelier-nord --project site --yes", server: true }],
+    examples: [{ title: "The plan, nothing changed", command: "alta install morning-brief --values values.json", server: true }, { title: "Install it", command: "alta install morning-brief --values values.json --yes", server: true }, { title: "Install a chart from its folder", command: "alta install ./morning-brief --yes", server: true }, { title: "Install an Agent Plugin", command: "alta install https://git.example.org/someone/people --yes", server: true }, { title: "Install it in one space", command: "alta install social-posts --space atelier-nord --yes", server: true }, { title: "Install it in one project of a space", command: "alta install alta-architecture --space atelier-nord --project site --yes", server: true }],
     docs: `${DOCS_URL}/reference/cli/install` },
   { verb: "upgrade", usage: "alta upgrade <chart|folder> [--space <id>] [--project <id>] [--values <file>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
     summary: "a new revision of an installed release: the chart's current version, its values kept unless --values changes them; parts already there are kept, an agent whose files change is written again. Skipped when pinned; a lower version is refused (that is a rollback); stops when its agent files were edited by hand",
@@ -257,7 +258,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "The revisions of one release", command: "alta status --history morning-brief", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/status` },
-  { verb: "repo", usage: "alta repo list | add <name> <url> [--key <file>] [--insecure-unsigned] | remove <name> | update [<name>] | index <folder> [--out <file>] [--archives <url>] [--checkouts <dir>] [--commit <sha>] [--previous <file>] | sign <index.json> --key <private key file> [--out <file>] | search [<words>] [--json]",
+  { verb: "repo", usage: "alta repo list | add <name> <url> [--key <file>] [--insecure-unsigned] | remove <name> | update [<name>] | index <folder> [--out <file>] [--archives <url>] [--checkouts <dir>] [--commit <sha>] [--previous <file>] | sign <index.json> --key <private key file> [--out <file>] | search [<words>] [the options of alta search]",
     summary: "where this machine installs charts from: its folders and the repositories you add; update fetches their indexes (the only network use, with pull)",
     args: [
       { name: "list|add|remove|update|index|sign|search", required: true, description: "list: the local folders and the repositories added, with the date of their last update. add: record a repository (fetches nothing). remove: forget it (its cache goes to the archive). update: fetch the index of one repository or all, and check its signature with the key given to add. index: build the index of a charts repository folder (for its maintainers). sign: write index.json.sig with the repository's private key (for its maintainers). search: the same as alta search." },
@@ -534,7 +535,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     summary: "dry run: checks the folder is committed and pushed, prints the source block; sends nothing",
     args: [{ name: "dir", required: true, description: "A folder inside a git repository." }],
     options: [JSON_OPT("the result")],
-    examples: [{ title: "Print the source block of a pushed folder", command: "alta publish my-pack" }],
+    examples: [{ title: "What a folder still needs before it can be published", command: "alta publish my-agent" }],
     docs: `${DOCS_URL}/reference/cli/publish` },
   { verb: "schemas", usage: "alta schemas [--out <dir>] [--check]",
     summary: "writes the JSON Schemas (default docs/standards/schemas/)",
@@ -563,7 +564,7 @@ export const MCP_COMMAND: CommandSpec = {
   args: [],
   options: [
     { name: "author", type: "flag", description: "The author profile (the only one in this version)." },
-    { name: "root", type: "string", default: "the current folder", description: "The only folder the agent can read and write." },
+    { name: "root", type: "string", description: "The only folder the agent can read and write (required; `.` for the current one)." },
   ],
   examples: [{ title: "Add it to Claude Code", command: "claude mcp add alta-author -- alta mcp --author --root ." }],
   docs: `${DOCS_URL}/reference/mcp/`,

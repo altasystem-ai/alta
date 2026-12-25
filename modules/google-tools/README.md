@@ -1,8 +1,8 @@
-# google
+# google-tools
 
 Gmail and Google Calendar for every agent of Alta System, and, when the owner adds them, Search Console and Google
 Analytics (GA4) for the scripts of the flows, read only, whatever the model (Claude, Ollama, Codex) and whatever the
-Anthropic account. No claude.ai connector, no Alta server: the Mac talks to Google directly, through
+Anthropic account. No claude.ai connector, and no Alta server between the two: the Mac talks to Google directly, through
 [gog](https://github.com/openclaw/gogcli), the Google CLI of the OpenClaw project.
 
 ```
@@ -20,6 +20,8 @@ alta-google mcp                    # gog's MCP server on stdio, read-only, sendi
 alta-google gog-args               # that gog command line as JSON
 alta-google disconnect             # gog forgets the account (revoke at myaccount.google.com/permissions)
 ```
+
+Exit codes: 0 ok, 1 failed, 2 usage, 3 not connected, 4 a service not granted, 5 the mail may have left (`send`).
 
 ## How it works
 
@@ -55,7 +57,9 @@ Codex (`~/.codex/config.toml`) when present.
 
 gog needs a Google "Desktop app" client once. alta-google hands it one when gog has none (through stdin): `--client
 FILE`, `$ALTA_GOOGLE_CLIENT`, `~/.config/alta/google/client.json`, then `config/client.json` bundled with a release
-(never committed: `config/.gitignore`). Your own Google Cloud project needs the Gmail and Calendar APIs enabled and the
+(never committed: `config/.gitignore`), then Alta's own client, fetched once from
+`https://os.altasystem.ai/api/google-client` (`$ALTA_GOOGLE_CLIENT_URL` names another address). That address only gives
+the client's identity: no mail, no event and no token goes through it. Your own Google Cloud project needs the Gmail and Calendar APIs enabled and the
 consent screen "In production"; Search Console and Analytics need the Search Console API, and the Google Analytics Admin
 and Data APIs, enabled there too (in "Testing", Google expires refresh tokens after 7 days).
 

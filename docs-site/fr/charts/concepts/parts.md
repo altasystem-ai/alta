@@ -50,7 +50,7 @@ Les parties tournent avec `requires` d'abord, puis dans l'ordre de la liste, une
 | `undo` | Ce que ça veut dire |
 |---|---|
 | `"auto"` | l'action connaît son inverse |
-| `"archive"` | ce que la partie a créé est déplacé dans `~/.local/share/archive/<date>/<id du chart>/` ; rien n'est supprimé |
+| `"archive"` | ce que la partie a créé est déplacé dans `~/.local/share/archive/<date>/alta-charts/<id du chart>/` (sous `spaces/<espace>/` pour un autre espace que `default`) ; rien n'est supprimé |
 | `"command"` | une commande que le plan montre |
 | `"none"` | le plan dit, avant le oui, qu'elle ne peut pas être annulée |
 

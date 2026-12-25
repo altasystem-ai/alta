@@ -30,13 +30,13 @@ Tu écris une étape qui demande de la place (un téléchargement de 4 Go), ou u
 | `gpu` | `true` | un GPU que les modèles peuvent utiliser (Apple Silicon compte) |
 | `arch` | `["arm64"]`, `["x64"]` | la famille de processeur |
 
-Sur une étape pas encore faite, là où la machine a moins, l'étape dit ce qui manque et ne montre pas de « Fais-le ». Elle reste visible : elle n'est pas cachée comme une étape d'un autre système (`os`). Une étape qui lance un exécuteur demande aussi ce que cet exécuteur demande (le plus grand des deux est gardé).
+Sur une étape pas encore faite, là où la machine a moins, l'étape dit ce qui manque et ne montre pas de bouton pour la lancer. Elle reste visible : elle n'est pas cachée comme une étape d'un autre système (`os`). Une étape qui lance un exécuteur demande aussi ce que cet exécuteur demande (le plus grand des deux est gardé).
 
 <template #code>
 
 <!-- example: examples/quest-pack/resources.fragment.json#/quests/0/steps/0 -->
 ```json [my-pack/resources.json]
-(drawn from the example)
+(tiré de l'exemple)
 ```
 
 </template>
@@ -50,7 +50,7 @@ Sur un choix, `resources` grise l'option là où la machine a moins, avec la mê
 
 <!-- example: examples/quest-pack/resources.fragment.json#/quests/0/steps/1 -->
 ```json [my-pack/resources.json]
-(drawn from the example)
+(tiré de l'exemple)
 ```
 
 </template>
@@ -64,14 +64,14 @@ Une quantité mal écrite, une ressource inconnue, ou une option recommandée qu
 
 <!-- example: examples/quest-pack/resources.fragment.json -->
 ```json [my-pack/resources.json]
-(drawn from the example)
+(tiré de l'exemple)
 ```
 
 ```sh [Terminal]
 alta lint my-pack
 ```
 
-```text [Output]
+```text [Sortie]
 ok   my-pack/quests.json (quests)
 ok   my-pack/resources.json (quests)
 2 checked, 0 errors, 0 warnings

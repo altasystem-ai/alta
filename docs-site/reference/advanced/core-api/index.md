@@ -26,7 +26,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/connects.ts`](./charts-connects) | 8 | A chart that is a connector (alta.chart/0.1 §3c, RFC 0031 §1): |
 | [`core/charts/extensions.ts`](./charts-extensions) | 12 | Extensions (alta-chart §3a, RFC 0007): |
 | [`core/charts/external.ts`](./charts-external) | 37 | What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): |
-| [`core/charts/index-format.ts`](./charts-index-format) | 37 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
+| [`core/charts/index-format.ts`](./charts-index-format) | 38 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
 | [`core/charts/knowledge.ts`](./charts-knowledge) | 26 | What a chart says of the knowledge of its space (alta-chart-0.1 §9b, docs/standards/alta-knowledge-0.1.md §3): |
 | [`core/charts/listing.ts`](./charts-listing) | 6 | What a catalog shows of a chart before it is added (RFC 0019): |
 | [`core/charts/mcp.ts`](./charts-mcp) | 41 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
@@ -67,9 +67,10 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/platform/platform.ts`](./platform-platform) | 32 | Compatibility by operating system (PLAN-V2 §2.6): |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/platform/sha256.ts`](./platform-sha256) | 2 | sha256 (FIPS 180-4), synchronous and pure: |
-| [`core/plugins/expand.ts`](./plugins-expand) | 14 | The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0073), turned into what a chart is made of: |
+| [`core/plugins/chart.ts`](./plugins-chart) | 4 | A plugin installed alone is installed as a chart (docs/standards/alta-plugin-0.1.md §8): |
+| [`core/plugins/expand.ts`](./plugins-expand) | 16 | The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0073), turned into what a chart is made of: |
 | [`core/plugins/files.ts`](./plugins-files) | 2 | The plugins of a chart, read from the chart's own files (docs/standards/alta-chart-0.1.md §10b). |
-| [`core/plugins/plugin.ts`](./plugins-plugin) | 27 | An Agent Plugin (docs/standards/alta-plugin-0.1.md): |
+| [`core/plugins/plugin.ts`](./plugins-plugin) | 28 | An Agent Plugin (docs/standards/alta-plugin-0.1.md): |
 | [`core/plugins/policy.ts`](./plugins-policy) | 14 | What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0073): |
 | [`core/projects/chart.ts`](./projects-chart) | 10 | What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-0.1 §3b, §9): |
 | [`core/projects/kits.ts`](./projects-kits) | 20 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |

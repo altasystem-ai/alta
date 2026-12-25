@@ -30,7 +30,7 @@ You write a step that needs room (a 4 GB download), or an option that only a big
 | `gpu` | `true` | a GPU the models can use (Apple Silicon counts) |
 | `arch` | `["arm64"]`, `["x64"]` | the processor family |
 
-On a step not done yet, where the machine has less, the step says what is missing and shows no "Do it". It stays visible: it is not hidden like a step of another system (`os`). A step that runs an executor also needs what that executor needs (the larger of the two is kept).
+On a step not done yet, where the machine has less, the step says what is missing and shows no button to run it. It stays visible: it is not hidden like a step of another system (`os`). A step that runs an executor also needs what that executor needs (the larger of the two is kept).
 
 <template #code>
 

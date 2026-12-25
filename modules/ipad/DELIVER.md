@@ -1,7 +1,6 @@
 # The `deliver` contract, version 1
 
-One interface for every device that receives a PDF and may give it back annotated (design:
-the 2026-11-25 PR integration plan, section 3; idea from alta-brain-setup PR #11). A caller (the
+One interface for every device that receives a PDF and may give it back annotated. A caller (the
 briefing, the library, an agent) picks a backend by name and never holds device code.
 
 ## Declaration
@@ -26,8 +25,6 @@ Backends today:
 | `remarkable` | `rm-deliver` (package remarkable-tools) (wraps `rm-send.py`, `rm-pull-annotations.py`) | yes | yes |
 | `ipad` | `ipad-deliver` (workflow ipad) (iCloud Drive) | yes | yes |
 | `email` | `email-deliver` (module email) (Gmail, through alta-google) | yes | always `NONE` |
-
-The kindle tool (own repo) is a natural `put`-only backend; it does not declare the contract yet.
 
 ## Verbs
 
@@ -61,9 +58,9 @@ The kindle tool (own repo) is a natural `put`-only backend; it does not declare 
 - No backend installed or the script missing: the caller prints `UPLOADFAIL no-backend` and keeps the PDF where it
   rendered it.
 - A backend touches only its own target folder (allowlist on the reMarkable, `iCloud Drive/<folder>` on the iPad).
-- Bump the version for any breaking change of verbs, arguments or markers; a caller checks `[provides] deliver`.
+- Bump the version for any breaking change of verbs, arguments or markers; a caller checks `provides.deliver`.
 
 ## Test
 
-`tests/test_deliver_contract.sh` runs put and pull of every backend against fixtures: temp HOME, a fake `rmapi` in
+`/usr/bin/python3 -I tests/test_deliver_contract.py` runs put and pull of every backend against fixtures: temp HOME, a fake `rmapi` in
 it, a temp iCloud Drive root; no network, no device.

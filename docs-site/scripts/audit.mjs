@@ -26,7 +26,7 @@ import { DESC_MAX, REGISTER_SKIP, SITE, descriptionFromLead, frontDescription, s
  *  `/marketplace/` is not the word: only prose is read, and a path is left alone. */
 export const WORDS = [
   [/\bfingerprint\b/i, "digest"], [/\blog ?in\b(?! ?shell)/i, "sign-in"], [/\bcatalogue\b/i, "catalog"],
-  [/\bplugin\b/i, "chart or module"], [/(?<![/\w.-])market ?place(?![/\w-])/i, "store (the public listing) or charts repository"],
+  [/\badd-?on\b/i, "chart, module or plugin (an Agent Plugin)"], [/(?<![/\w.-])market ?place(?![/\w-])/i, "store (the public listing) or charts repository"],
   [/\blots? [A-Z]\d?\b|\bWP-\d+|\bPLAN\b|\bGAPS?\b|\bwave \d\b/, "internal word"],
 ];
 const TYPES_WITH_COMMAND = ["tutorial", "guide"];

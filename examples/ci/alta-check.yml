@@ -7,8 +7,16 @@ on: [push, pull_request]
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      ALTA_ROOT: ${{ github.workspace }}/.alta
     steps:
       - uses: actions/checkout@v4
+
+      # The game your content is checked against: its quests, branches and words.
+      - uses: actions/checkout@v4
+        with:
+          repository: altasystem-ai/alta
+          path: .alta
 
       - uses: actions/setup-node@v4
         with:

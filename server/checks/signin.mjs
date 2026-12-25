@@ -2,7 +2,8 @@
 // command line on this machine. Read only, from the closed table of the core (core/runs/signin.ts, `status`):
 //   read "json-loggedIn"  the program's JSON says loggedIn: true (only that field is read): claude auth status --json
 //   read "json-authenticated"  its JSON envelope says data.authenticated: true (only that field): wacli auth status
-//   read "exit-0"         the program exits 0 (its output is not read): codex login status, gh auth status
+//   read "exit-0"         the program exits 0 (its output is not read): codex login status, gh auth status,
+//                         plaud recordings list (asks Plaud's servers: the program has no local status command)
 //   read "file"           one of the tool's own files exists (never read, nothing run): rmapi's pairing
 // With `live: true` the account is then asked to its provider (`live` of the same table, server/lib/signin-live.mjs): one
 // it refuses fails, a provider not reached is unverifiable.
