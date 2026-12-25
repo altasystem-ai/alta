@@ -11,7 +11,7 @@ import { INDEX_SCHEMA } from "../../../core/charts/index-format";
 import { riskOf, type Risk } from "../../../core/charts/risk";
 import type { Chart } from "../../../core/charts/chart";
 import { checkPackFiles, ruleInfo, ruleUrl, sha256, treeDigest, unpack, type PackFile } from "../../../packages/sdk/src/index";
-import { readTree } from "../../../packages/sdk/src/node";
+import { chartWithPlugins, readTree } from "../../../packages/sdk/src/node";
 import { edVerify } from "./ed25519";
 import { check, formatCheck } from "./check";
 import { cached, readPublicKey, readRepos } from "./repos";
@@ -42,7 +42,7 @@ export async function subjectOf(path: string, o: { cwd: string; lint?: boolean }
     if (!r.ok) return { problem: `${path} does not pass alta lint:\n${formatCheck(r)}` };
   }
   const publisher = (chart as { publisher?: { id?: string } }).publisher?.id;
-  return { id: chart.id, version: chart.version, kind: chart.kind, ...(publisher ? { publisher } : {}), tree: treeDigest(files), chart, where: path };
+  return { id: chart.id, version: chart.version, kind: chart.kind, ...(publisher ? { publisher } : {}), tree: treeDigest(files), chart: chartWithPlugins(chart, files), where: path };
 }
 
 /** The keys a repository added here trusts for a chart: its publisher's (from the cached index) and the repository's own. */

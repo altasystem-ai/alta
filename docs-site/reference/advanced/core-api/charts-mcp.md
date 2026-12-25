@@ -102,8 +102,10 @@ const envDenied = (name: string): boolean => …
 
 ```ts
 type McpFrom =
-  | { npm: string; version: string }
-  | { pypi: string; version: string }
+  | { npm: string; version: string; bin?: string }
+  | { pypi: string; version: string; bin?: string }
+  /** A program of a verified plugin, never written by a chart (alta-plugin-0.1 §4). */
+  | { program: string; cwd?: string }
   | { url: string; transport?: (typeof MCP_TRANSPORTS)[number] };
 ```
 
@@ -131,6 +133,8 @@ interface McpServer {
   /** The tools it gives: when written, an agent's `mcp.<server>.<tool>` must be one of them. */
   tools?: string[];
   when?: When;
+  /** The plugin of the chart it comes from (core/plugins/expand.ts); never written by a chart. */
+  plugin?: string;
 }
 ```
 
@@ -150,10 +154,10 @@ const mcpOf = (c: { mcp?: unknown }): McpServers => …
 
 ### `mcpWay` <Badge type="info" text="const" />
 
-How a server is run: from a registry (`npm`, `pypi`) or at an address (`url`).
+How a server is run: from a registry (`npm`, `pypi`), at an address (`url`), or by a plugin's own program.
 
 ```ts
-const mcpWay = (s: McpServer): "npm" | "pypi" | "url" | undefined => …
+const mcpWay = (s: McpServer): "npm" | "pypi" | "url" | "program" | undefined => …
 ```
 
 ### `mcpName` <Badge type="info" text="const" />
@@ -240,8 +244,11 @@ server is not declared or its `when` fails.
 ```ts
 interface McpSpec {
   name: string;
-  way: "npm" | "pypi" | "url";
-  package?: string; version?: string;
+  way: "npm" | "pypi" | "url" | "program";
+  /** `bin`: the package's program, when it is not named like it. */
+  package?: string; version?: string; bin?: string;
+  /** The plugin it comes from; a program of its own, with the folder it starts in. */
+  plugin?: string; program?: string; cwd?: string;
   url?: string; transport?: string;
   args: string[];
   env: Record<string, string | { secret: string }>;
@@ -277,7 +284,7 @@ chart's; `kind`: its kind (a content, skill or runtime chart has none); `values`
 "$&lt;value&gt;" references.
 
 ```ts
-function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown; space?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never> }): McpProblem[]
+function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown; space?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never>; /** The servers that come from its plugins, already judged. */ plugged?: readonly string[] }): McpProblem[]
 ```
 
 ### `McpNetUse` <Badge type="info" text="interface" />

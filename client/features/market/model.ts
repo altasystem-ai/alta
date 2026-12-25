@@ -13,7 +13,7 @@ export interface MarketService { id: string; name: string; hosts: string[]; phas
 export interface MarketVersion {
   version: string; created: string;
   locality?: Locality; localityRange?: { best: Locality; worst: Locality }; localityCheck?: "declared" | "linted" | "tested";
-  services: MarketService[]; capabilities: string[]; risk?: "low" | "medium" | "high";
+  services: MarketService[]; capabilities: string[]; risk?: "low" | "medium" | "high" | "critical";
   audit: { status: string; at?: string; by?: string };
   changes?: Text; withdrawn?: { at: string; reason: Text };
   installable: boolean; note?: string; why?: string;
@@ -97,7 +97,7 @@ export const pullCommand = (id: string, version: string, repo: string) => `alta 
  */
 export function riskReasons(v: Pick<MarketVersion, "capabilities" | "services" | "risk">, kind: string, chart?: unknown): { reasons: RiskReason[]; complete: boolean } {
   if (chart && typeof chart === "object") return { reasons: riskOf(chart as never).reasons, complete: true };
-  const rank = (l: string) => ["low", "medium", "high"].indexOf(l);
+  const rank = (l: string) => ["low", "medium", "high", "critical"].indexOf(l);
   const max = rank(v.risk ?? "high");
   const reasons = riskOf({ kind, capabilities: v.capabilities, external: { services: v.services } } as never).reasons.filter(r => rank(r.level) <= max);
   return { reasons, complete: false };

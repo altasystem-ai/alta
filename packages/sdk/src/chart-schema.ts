@@ -13,6 +13,7 @@ import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS } from "../../../core/runtimes/tools";
 import { MACHINE_KINDS, MAX_ROLES, MCP_SHARES, SCOPES, SPACE_ROLE } from "../../../core/spaces/spaces";
+import { MAX_PLUGINS, PLUGIN_ID } from "../../../core/plugins/expand";
 import { MAX_MCP, MAX_MCP_ARGS, MAX_MCP_SECRETS, MAX_MCP_TOOLS, MCP_SERVER, MCP_TOOL_NAME, MCP_TRANSPORTS } from "../../../core/charts/mcp";
 import { AGENT_ROLES, ENTITY_KINDS } from "../../../core/platform/entities";
 import { EXTENSION_ID, EXTENSION_MAX_BYTES, MAX_EXTENSIONS } from "../../../core/charts/extensions";
@@ -132,6 +133,7 @@ export const CHART_DEFS: Record<string, Schema> = {
       channels: d("Channels it may write to: \"need:<id>\" (a channel need), or pinned (telegram, whatsapp, slack, discord).", arr({ anyOf: [{ enum: ["telegram", "whatsapp", "slack", "discord"] }, str({ pattern: "^need:[a-z][a-z0-9-]{0,31}$" })] })),
     }, ["tools"])),
     wake: d("Keys of the chart's automations that wake it.", arr(str({ pattern: KEY }))),
+    plugins: d("The chart's plugins it gets: names of `plugins`. Their skills are copied in its workspace, the tools of their servers allowed.", arr(str({ pattern: PLUGIN_ID.source }), { uniqueItems: true })),
     skills: d("The chart's own skills it gets in its workspace: slugs of `skills` entries { slug, path }.", arr(str({ pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }), { uniqueItems: true })),
     watch: d("Alta's five-function wiring (Alta's charts only).", { type: "object" }),
     instance: d("Paths that are the owner's data, never shipped.", arr(str())),
@@ -356,6 +358,15 @@ export const CHART_ROOT: Schema = {
         when: d("Only when a value is one of a list.", ref("when")),
         share: d("`space`: registered once per space under `<space>--<server>`, its secrets asked once; another instance of the space uses it with `space.uses`. A chart of space scope only.", { enum: [...MCP_SHARES] }),
       }, ["from"]),
+    }),
+    plugins: d("The Agent Plugins it gives its agents (alta-chart §10b), 1 to 16, by name: the files of each are in the chart, in `plugins/<name>/`, unchanged. A chart with no agent gives them to the main agent.", {
+      type: "object", minProperties: 1, maxProperties: MAX_PLUGINS, propertyNames: { pattern: PLUGIN_ID.source },
+      additionalProperties: obj({
+        from: d("Where the plugin was taken, when it comes from elsewhere.", obj({ git: str({ pattern: "^https://", description: "The repository's https address." }), commit: str({ pattern: "^[0-9a-f]{40}$", description: "The whole commit." }), path: str({ description: "Its folder in the repository." }), sha256: str({ pattern: "^[0-9a-f]{64}$", description: "The digest of its files (alta.tree/1)." }) }, ["git", "commit", "sha256"])),
+        versions: d("The exact version of each package the plugin leaves open: `npm:<package>` or `pypi:<project>`.", { type: "object", propertyNames: { pattern: "^(npm|pypi):.+$" }, additionalProperties: str() }),
+        asks: d("What to ask for its variables, in words, when the plugin does not say it (alta-plugin §6).", { type: "object", additionalProperties: obj({ label: text("What to give"), hint: text("Where to find it"), secret: { type: "boolean", description: "Kept in the runtime's secret store (default: read from its name)." }, optional: { type: "boolean", description: "It may be left empty." }, server: str({ description: "The plugin's server that takes it, when several could." }) }) }),
+        when: d("Only when a value is one of a list.", ref("when")),
+      }),
     }),
     space: d(`Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A ${MACHINE_KINDS.join(", ")} chart is always of the machine scope.`, obj({
       scope: d("`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine; `project` (a module or content chart only): one instance per project of a space, its parts acting in the project's folder.", { enum: [...SCOPES] }),
