@@ -5,8 +5,10 @@
 .channels-steps > li[data-state="later"] .channels-panel { background: var(--aui-color-canvas); color: var(--aui-color-muted); }
 .channels-panel p { margin: 0; }
 .channels-panel .notice { margin: 0; }
-.channels-howto { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
-.channels-howto > li { display: flex; flex-direction: column; gap: 3px; }
+.channels-howto { list-style: decimal; margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
+/* The number of each step is kept: its lines are blocks under each other, not a flex box. */
+.channels-howto > li > * { display: block; width: fit-content; }
+.channels-howto > li > * + * { margin-top: 3px; }
 .channels-howto-do { font-size: 15px; font-weight: 500; }
 .channels-back { align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--aui-color-muted); text-decoration: underline; cursor: pointer; }
 .channels-after { margin: 16px 0; max-width: 760px; }

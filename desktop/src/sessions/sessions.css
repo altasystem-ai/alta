@@ -146,7 +146,8 @@ a.session-pick:hover { border-color: var(--aui-color-line-strong); }
 .session-md h3, .session-md h4, .session-md h5, .session-md h6 { font: inherit; font-weight: 600; margin-top: 6px; }
 .session-md h3[data-level="1"] { font-size: 19px; font-weight: 500; }
 .session-md h4[data-level="2"] { font-size: 17px; font-weight: 500; }
-.session-md ul, .session-md ol { padding-left: 22px; }
+.session-md ul, .session-md ol { padding-left: 22px; list-style: disc; }
+.session-md ol { list-style: decimal; }
 .session-md li + li { margin-top: 2px; }
 .session-md li { white-space: pre-wrap; }
 .session-md code, .session-ask-title code { font-family: var(--aui-font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace); font-size: 12.5px; }

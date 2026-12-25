@@ -102,7 +102,7 @@ test.describe("on the demo machine", () => {
       await expect(page.locator(`.space-body[data-tab="${tab}"]`)).toBeVisible();
     }
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/nowhere`);
-    await expect(page.locator("#spaces .notice")).toHaveText("No workspace nowhere on this machine.");
+    await expect(page.locator("#spaces .notice")).toHaveText("This machine has no workspace “nowhere”.");
     expect(errors).toEqual([]);
   });
 

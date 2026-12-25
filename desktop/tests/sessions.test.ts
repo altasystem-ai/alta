@@ -18,7 +18,7 @@ import { Markdown } from "../src/sessions/Markdown";
 import { inline, markdown, safeHref } from "../src/sessions/markdownParse";
 import { gitWords } from "../src/sessions/SessionsList";
 import { activityWords, t } from "../src/sessions/strings";
-import { Starting, Working } from "../src/sessions/Working";
+import { Starting, Working, spentWords } from "../src/sessions/Working";
 
 const W = (words: string) => `(?<![\\p{L}])(${words})(?![\\p{L}])`;
 const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e|Ajoute|Ajoutez|Choisis|Choisissez|Écris|Écrivez|Ouvre|Ouvrez|Pose|Posez|Confie|Confiez|Envoie|Envoyez|Réponds|Répondez|Autorise|Autorisez|Refuse|Refusez")}`, "u");
@@ -49,6 +49,13 @@ describe("the turn that runs", () => {
   });
 });
 
+describe("the time a turn took so far", () => {
+  it("in minutes, then hours, then days", () => {
+    expect([4, 65, 3_599, 3_600, 7_500, 913_632].map(s => spentWords(s, "fr"))).toEqual(["4 s", "1 min 05 s", "59 min 59 s", "1 h 00 min", "2 h 05 min", "10 j 13 h"]);
+    expect(spentWords(913_632, "en")).toBe("10 d 13 h");
+  });
+});
+
 describe("the words of the pages of sessions", () => {
   it("the same keys in both languages, none empty, nobody addressed", () => {
     const en = t.tables.en as Record<string, string>, fr = t.tables.fr as Record<string, string>;
@@ -68,11 +75,13 @@ describe("the words of the pages of sessions", () => {
   it("when a session was last active, short", () => {
     const now = new Date(2026, 11, 21, 15, 0).getTime(), at = (h: number, m: number, d = 21) => new Date(2026, 11, d, h, m).toISOString();
     expect(activityWords(at(15, 0), now + 20_000, "fr")).toBe("maintenant");
-    expect(activityWords(at(14, 52), now, "fr")).toBe("8 min");
-    expect(activityWords(at(9, 12), now, "fr")).toBe("9 h 12");
-    expect(activityWords(at(17, 40, 20), now, "fr")).toBe("hier, 17 h 40");
+    expect(activityWords(at(14, 52), now, "fr")).toBe("il y a 8 min");
+    expect(activityWords(at(9, 12), now, "fr")).toBe("9:12");
+    expect(activityWords(at(17, 40, 20), now, "fr")).toBe("hier, 17:40");
     expect(activityWords(at(17, 40, 20), now, "en")).toBe("yesterday, 5:40 PM");
-    expect(activityWords(at(11, 5, 14), now, "fr")).toMatch(/^14 déc\.?, 11 h 05$/);
+    expect(activityWords(at(11, 5, 14), now, "fr")).toMatch(/^14 déc\.?, 11:05$/);
+    // Just after midnight: a time, never what reads as 33 minutes.
+    expect(activityWords(at(0, 33), now, "fr")).toBe("0:33");
     expect(gitWords({ branch: "fix/cart-vat", added: 42, removed: 7 })).toBe("fix/cart-vat · +42 −7");
   });
 });

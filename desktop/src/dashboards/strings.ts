@@ -28,7 +28,7 @@ const FR: Record<keyof typeof EN, string> = {
   "lead": "Faits par les agents et les flows de l'espace de travail. Chacun est une page réécrite quand ses chiffres changent.",
   "reading": "Lecture des tableaux de bord…",
   "failed": "Les tableaux de bord n'ont pas pu être lus. {error}",
-  "empty": "Aucun tableau de bord pour l'instant. Un agent, ou un flow d'une chart, en fait un en écrivant deux fichiers dans un dossier dashboards : une page et son titre.",
+  "empty": "Aucun tableau de bord pour l'instant. Un agent, ou un flow d'un chart, en fait un en écrivant deux fichiers dans un dossier dashboards : une page et son titre.",
   "filter": "Filtrer par emplacement",
   "all": "Tous",
   "space": "Espace de travail",
