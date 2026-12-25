@@ -119,9 +119,9 @@ describe("what is read in a day", () => {
     const home = mkdtempSync(join(tmpdir(), "alta-memory-budget-"));
     expect(budget(home, {})).toMatchObject({ choice: "none", spent: 0, left: Infinity });
     expect(budget(home, { inputs: { daily: "h6" } })).toMatchObject({ choice: "h6", limit: DAILY["h6"], spent: 0, left: DAILY["h6"] });
-    spend(home, 220_000);
+    spend(home, 100_000);
     // The next run names nothing: the choice kept applies, and today's count goes on.
-    expect(budget(home, {})).toMatchObject({ choice: "h6", spent: 220_000, left: 50_000 });
+    expect(budget(home, {})).toMatchObject({ choice: "h6", spent: 100_000, left: 50_000 });
     spend(home, 90_000);
     expect(budget(home, {}).left).toBe(0);
     // Another day starts from nothing.
