@@ -1013,7 +1013,9 @@ Signin {
 
 `flow.secret` asks a password or key a script step of the chart's flow needs (`alta-flow-0.1` §7, a service's `secret`):
 `args: { name, label }`, the secret's name and what it opens; its proof is `{ "type": "flow-secret", "name": … }`. A chart
-whose flow needs a secret no sign-in asks is refused (`chart.flow-secret`).
+whose flow needs a secret no sign-in asks is refused (`chart.flow-secret`). The value is kept for the flows of the
+instance's space: another space is asked for its own. Two sign-ins of the chart that ask the same secret make one step,
+required when one of them is. The removal leaves the value in its file and says so.
 
 With `signin.cli`, the arguments are those of the sign-in standard (`core/runs/signin.ts`):
 

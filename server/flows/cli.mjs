@@ -176,7 +176,7 @@ switch (cmd) {
     const w = F.flowWarnings(flow, { files, agents });
     for (const x of p) out(`error    ${x}`);
     for (const x of w) out(`warning  ${x}`);
-    for (const x of secretProblems(flow)) out(`secret   ${x}`);
+    for (const x of secretProblems(flow, flowSpace(flow, folder))) out(`secret   ${x}`);
     // who does the agent steps is the engine's matter, not the flow's: said, never an error of the flow
     for (const x of await agentsProblem(flow, "local")) out(`agents   ${x.replace(/ \(flow\.agent\)$/, "")} (on Inngest, the worker's own setting counts)`);
     const todo = p.length ? [] : unapproved(folder, flow);
@@ -210,7 +210,7 @@ switch (cmd) {
     if (engineName === "inngest") {
       const p = flowProblems(folder);
       if (p.length) fail(p.join("\n"));
-      const sp = secretProblems(flow);
+      const sp = secretProblems(flow, flowSpace(flow, folder));
       if (sp.length) fail(`not started:\n${sp.join("\n")}`);
       const ip = R.checkInputs(flow, inputs);
       if (ip.length) fail(`inputs: ${ip.join("; ")}`);
