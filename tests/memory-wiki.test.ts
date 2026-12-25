@@ -62,6 +62,22 @@ describe("the chart passes alta lint --strict", () => {
   });
 });
 
+describe("the day a Plaud recording was made", () => {
+  it("a whole date in the name, a month and a day with the year it reached the account or the one before, else unsure", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { madeOn } = await import("../modules/memory-wiki/flows/follow-sources/scripts/plaud-day.mjs");
+    expect(madeOn("2025-03-04 10:22:33", "2026-04-12")).toEqual({ day: "2025-03-04", sure: true });
+    expect(madeOn("20250304 talk", "2026-04-12")).toEqual({ day: "2025-03-04", sure: true });
+    expect(madeOn("03-04 Meeting about the garden", "2026-04-12")).toEqual({ day: "2026-03-04", sure: true });
+    expect(madeOn("11-20 Walk", "2026-04-12")).toEqual({ day: "2025-11-20", sure: true });
+    expect(madeOn("A walk", "2026-04-12")).toEqual({ day: "2026-04-12", sure: false });
+    // A date later than the day it reached the account, or one that does not exist, is not the day it was made.
+    expect(madeOn("2027-01-01 plan", "2026-04-12")).toEqual({ day: "2026-04-12", sure: false });
+    expect(madeOn("02-30 nothing", "2026-04-12")).toEqual({ day: "2026-04-12", sure: false });
+    expect(madeOn("Room 12-30", "2026-04-12")).toEqual({ day: "2025-12-30", sure: true });
+  });
+});
+
 describe("the guard rails", () => {
   const c = chart();
   it("the agent reads and writes files, and nothing else", () => {
@@ -667,9 +683,11 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(chosen.note).toMatch(/^2 recordings of Plaud, 1 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: /);
     expect(json(join(memory, "state/follow.json")).owed).toBe(true);
     // A recording Plaud gives no state to has its transcript: it is taken, at the day its name says it was made; one with another state waits.
-    expect(inbox("plaud")).toEqual([expect.stringMatching(/^2023-11-20 2023-11-20 09 15 00 No state [0-9a-f]{6}\.md$/), expect.stringMatching(/^2024-06-01 Walk with Claire [0-9a-f]{6}\.md$/)]);
+    expect(inbox("plaud")).toEqual([expect.stringMatching(/^2023-11-20 2023-11-20 09 15 00 No state [0-9a-f]{6}\.md$/), expect.stringMatching(/^Walk with Claire [0-9a-f]{6}\.md$/)]);
     const walk = readFileSync(join(memory, "inbox/plaud", inbox("plaud")[1]), "utf8");
-    expect(walk).toContain("# Walk: with/Claire\n\nA recording of 2024-06-01, 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: Bonjour Claire.\n[00:01] Speaker 2: Bonjour.");
+    // No day in its name: the day it reached the account, kept as unsure (the date of the file, no day in its name).
+    expect(statSync(join(memory, "inbox/plaud", inbox("plaud")[1])).mtime.toISOString().slice(0, 10)).toBe("2024-06-01");
+    expect(walk).toContain("# Walk: with/Claire\n\nA recording whose day is not known (it reached the Plaud account on 2024-06-01), 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: Bonjour Claire.\n[00:01] Speaker 2: Bonjour.");
     expect(inbox("claude-code")).toEqual(["2025-02-03 garden 0a1b2c3d.md"]);
     const session = readFileSync(join(memory, "inbox/claude-code/2025-02-03 garden 0a1b2c3d.md"), "utf8");
     expect(session).toContain("**Me:** I want the plan of the garden");

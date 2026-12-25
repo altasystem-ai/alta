@@ -6,11 +6,12 @@
 // When something arrived, the event `sources.arrived` is said: the flow import-sources starts on it and reads the
 // inbox; when the event could not be said, the next look says it. What was taken is remembered in state/follow.json, so nothing is written twice. Nothing is changed in the
 // Plaud account or in the folders of Claude Code: they are only read.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, utimesSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { done, emit, folder, line, locked, memoryHome, now, readJsonOr, run, sha, spaceOf, step, tool, transcribePlaud, writeJson, writeText } from "./lib.mjs";
 import { writeDashboard } from "./dashboard.mjs";
+import { madeOn } from "./plaud-day.mjs";
 import { sessionDays } from "./sessions.mjs";
 
 /** The most recordings and the most session days taken at one look; the rest comes at the next one (FLOW_FOLLOW_MOST names another count, for a first small lot). */
@@ -81,13 +82,13 @@ function followPlaud(state) {
       else kept[r.file_id] = { at: now(), empty: true };
       continue;
     }
-    // Plaud keeps the day a recording reached the account. A day written in its name (Plaud names a recording by the
-    // moment it was made) and not later than that day is the day it was made.
-    const reached = day(Number(r.created_at_ms)) ?? now().slice(0, 10), inName = String(r.name ?? "").match(/(20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])/);
-    const named = inName ? `${inName[1]}-${inName[2]}-${inName[3]}` : undefined;
-    const made = named && named <= reached && !isNaN(Date.parse(named)) ? named : reached, name = line(r.name ?? "", 120) || "Recording", minutes = Math.max(1, Math.round((Number(r.duration_ms) || 0) / 60_000));
-    writeText(join(inbox, "plaud", `${made} ${fileName(name)} ${sha(r.file_id).slice(0, 6)}.md`),
-      `# ${name}\n\nA recording of ${made}, ${minutes} min, ${t.speakers} ${t.speakers > 1 ? "voices" : "voice"}, put into words by Plaud.\n\n${t.text}\n`);
+    const name = line(r.name ?? "", 120) || "Recording", minutes = Math.max(1, Math.round((Number(r.duration_ms) || 0) / 60_000));
+    const d = madeOn(name, day(Number(r.created_at_ms)) ?? now().slice(0, 10));
+    // A day that is known leads the file's name, where the archive reads it. A day that is not is the file's own date,
+    // which the archive keeps as unsure (`dated: "file"`).
+    const path = join(inbox, "plaud", `${d.sure ? `${d.day} ` : ""}${fileName(d.sure ? name : name.replace(/\d/g, " "))} ${sha(r.file_id).slice(0, 6)}.md`);
+    writeText(path, `# ${name}\n\nA recording ${d.sure ? `of ${d.day}` : `whose day is not known (it reached the Plaud account on ${d.day})`}, ${minutes} min, ${t.speakers} ${t.speakers > 1 ? "voices" : "voice"}, put into words by Plaud.\n\n${t.text}\n`);
+    if (!d.sure) { const at = new Date(`${d.day}T12:00:00`); utimesSync(path, at, at); }
     kept[r.file_id] = { at: now() };
     wrote++;
   }
@@ -158,7 +159,9 @@ const total = result.wrote.plaud + result.wrote["claude-code"];
 // keeps it, and the next look says it.
 const owed = readJsonOr(file, {}).owed === true;
 let said = "";
-if (total > 0 || result.dropped || owed) {
+// FLOW_FOLLOW_QUIET=1: the notes are written and the import is not asked for (a first filling of the archive, read later).
+if (process.env.FLOW_FOLLOW_QUIET === "1") said = total > 0 || result.dropped ? "; the import is not asked for (FLOW_FOLLOW_QUIET)" : "";
+else if (total > 0 || result.dropped || owed) {
   const e = await emit("chart.memory-wiki.sources.arrived", { count: total }, { space: input.space ? spaceOf(input) : undefined });
   said = e.ok ? "; the import was asked for" : `; the import was not asked for, it will be at the next look: ${e.error}`;
   if (e.ok !== !owed) await locked(home, async () => { const state = readJsonOr(file, undefined); if (state) { if (e.ok) delete state.owed; else state.owed = true; writeJson(file, state); } });
