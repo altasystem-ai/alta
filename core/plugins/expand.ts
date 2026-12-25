@@ -193,7 +193,7 @@ const DECLARED = ["$comment", "from", "versions", "asks", "names", "share", "whe
 const FROM = ["git", "commit", "path", "sha256"];
 
 /** The problems of what a chart says of its plugins, and of the plugins themselves when its files are given. */
-export function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; values?: unknown; origin?: unknown; kind?: unknown }, files?: Record<string, FileOf>): ChartPluginProblem[] {
+export function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; values?: unknown; origin?: unknown; kind?: unknown; parts?: unknown }, files?: Record<string, FileOf>): ChartPluginProblem[] {
   const out: ChartPluginProblem[] = [];
   const say = (rule: string, field: string, msg: string) => out.push({ rule, field, msg });
   const declared = pluginsOf(c), cited = new Set<string>();
@@ -211,6 +211,8 @@ export function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; va
   });
   if (c.plugins === undefined) return out;
   if (!isObj(c.plugins)) { say("chart.plugin", "plugins", "{ <name>: { from?, versions?, asks?, names?, share?, when? } }: the Agent Plugins the chart gives its agents"); return out; }
+  // The engine puts the skills of its own modules on the runtime itself, whatever agents the module has.
+  const engine = (Array.isArray(c.parts) ? c.parts : []).some(p => isObj(p) && p.do === "workflow.install");
   if (["content", "runtime", "bundle"].includes(String(c.kind))) say("chart.plugin", "plugins", `a ${String(c.kind)} chart gives no plugin`);
   const ids = Object.keys(c.plugins);
   if (!ids.length) say("chart.plugin", "plugins", "one plugin at least, or no plugins");
@@ -241,7 +243,7 @@ export function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; va
       const m = /^(npm|pypi):.+$/.exec(k);
       if (!m || !isPin(m[1] as "npm" | "pypi", v)) say("chart.plugin-version", `${at}.versions.${k}`, `"npm:<package>" or "pypi:<project>", with an exact version (1.2.3)`);
     }
-    if (agents.length && !cited.has(id)) say("chart.plugin", at, `${id} is given to no agent: list it in agents[].plugins`);
+    if (agents.length && !engine && !cited.has(id)) say("chart.plugin", at, `${id} is given to no agent: list it in agents[].plugins`);
     if (!read) continue;
     const r = read(pluginFolder(id));
     if (!r) { say("chart.plugin", at, `its files are missing: put the plugin in the folder ${pluginFolder(id)}/`); continue; }

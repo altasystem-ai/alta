@@ -1984,7 +1984,7 @@ name says that name in its `SKILL.md`.
 **A chart with no agent** gives its plugins to the main agent: its skills through a generated part `main-agent`
 (`agent.create` with `main: true`, RFC 0032), its servers as above. The servers of a plugin with `"share": "space"` are given to no agent there: each agent of the space
 that uses them names them (`space.uses`, §4). A module whose part is `workflow.install` installs
-its skills itself.
+its skills itself, for the main agent, whatever agents it has: its plugins need not be named by one.
 
 **What a server finds.** A server the runtime starts gets `PLUGIN_ROOT` (the plugin's folder in the installed version)
 and `PLUGIN_DATA` (`~/.local/share/alta/plugins/<space>/<chart>/<name>/`, made before it starts, kept from one

@@ -21,7 +21,7 @@ alta flow start learn-topic topic="Education by Maria Montessori" person="Maria 
 | `agents/librarian/` | chooses the books, gathers what is public about each, joins the notes, writes the skill (web search, read, write) |
 | `agents/library-reader/` | reads one book whole and writes its note (read and write in the run's folder; no web, no command) |
 | `agents/library-reviewer/` | checks a note against the book, and the skill against the notes (read only) |
-| `skills/alta-library/` | how an agent starts the flow, finds what the library says, gets a book |
+| `plugins/library/skills/alta-library/` | how an agent starts the flow, finds what the library says, gets a book |
 | package [`library-tools`](../library-tools/README.md) | `alta-library get` (a copy of a book, split into chapters) and the fetch layer |
 
 ## The steps

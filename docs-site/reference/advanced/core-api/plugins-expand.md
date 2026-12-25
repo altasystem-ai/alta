@@ -145,5 +145,5 @@ interface ChartPluginProblem { rule: string; field: string; msg: string; level?:
 The problems of what a chart says of its plugins, and of the plugins themselves when its files are given.
 
 ```ts
-function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; values?: unknown; origin?: unknown; kind?: unknown }, files?: Record<string, FileOf>): ChartPluginProblem[]
+function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; values?: unknown; origin?: unknown; kind?: unknown; parts?: unknown }, files?: Record<string, FileOf>): ChartPluginProblem[]
 ```

@@ -228,16 +228,9 @@
       }
     }
   ],
-  "skills": [
-    {
-      "slug": "alta-library",
-      "path": "skills/alta-library",
-      "title": {
-        "en": "The library",
-        "fr": "La bibliothèque"
-      }
-    }
-  ],
+  "plugins": {
+    "library": {}
+  },
   "flows": [
     "flows/learn-topic"
   ],
