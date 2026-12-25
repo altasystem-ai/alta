@@ -4,7 +4,7 @@
 // ones of the version installed. Another author's repository never takes an id of Alta's. Temporary home, the fakes.
 import { execFileSync } from "node:child_process";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -237,6 +237,9 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     expect(r.code, r.out + r.err).toBe(0);
     expect(release().version).toBe("9.0.0");
     expect(readme()).toBe("version 9.0.0");
+    // The archive keeps no rights; the engine runs these two, and refuses a module whose script has no right to run.
+    for (const s of ["scripts/install.sh", "scripts/check.sh"]) for (const d of [join(home, ".local/share/alta/charts/alta", ID), engineCopy]) expect(statSync(join(d, s)).mode & 0o111, join(d, s)).toBe(0o111);
+    expect(statSync(join(engineCopy, "README.md")).mode & 0o111).toBe(0);
   });
 
   it("a pulled copy whose files are not the signed ones, or an index changed since, is not read", async () => {
