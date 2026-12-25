@@ -20,7 +20,7 @@ beforeAll(async () => {
   srv = await launchServer([], { env, home });
   await pastFirstDocument(home);
 }, 30000);
-afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
 it("reads the real route: not read yet, then the machine's document", async () => {
   const modes: string[] = [];

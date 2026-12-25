@@ -51,7 +51,7 @@ beforeAll(async () => {
   home = mkdtempSync(join(tmpdir(), "alta-chart-file-test-"));
   srv = await startServer([], { ALTA_USER_HOME: home });
 }, 20000);
-afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
 describe("what goes online, with the needs", () => {
   it("adds the service of the provider a need goes with on this machine", async () => {

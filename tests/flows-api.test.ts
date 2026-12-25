@@ -42,7 +42,7 @@ beforeAll(async () => {
   symlinkSync("/etc/hosts", join(flowsHome(), "flows/translate-review/briefs/out.md"));
   srv = await launchServer(["--allow-flows"], { env, home });
 }, 20000);
-afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
 describe("/api/flows: reading", () => {
   it("lets a page frame the engines' own interfaces, as the server was configured, and nothing else", async () => {
@@ -216,7 +216,7 @@ describe("/api/flows: a run, from the start to the end", () => {
       expect(r.status).toBe(200);
       expect(sent).toEqual([{ name: "alta/flow.start", data: { run: id, flow: "atelier--translate-review" } }]);
       expect(JSON.parse(readFileSync(join(runs, id, "engine.json"), "utf8")).event).toBe("01EVENTNEW0001");
-    } finally { other.stop(); inngest.close(); rmSync(join(runs, id), { recursive: true, force: true }); }
+    } finally { await other.stop(); inngest.close(); rmSync(join(runs, id), { recursive: true, force: true }); }
   });
 });
 

@@ -63,12 +63,16 @@ for n in $WANT; do
       fi
     done
   fi
+  got=$(du -sk $dir | cut -f1); at=$SECONDS
   HF_HUB_DISABLE_TELEMETRY=1 "$(lv_python)" -I -c 'import sys; from huggingface_hub import snapshot_download as s; s(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])' \
-       $repo $rev $dir >/dev/null 2>&1 & pid=$!
+       $repo $rev $dir >$LV_DL_LOG 2>&1 & pid=$!
   if lv_watch $pid $LV_MODELS $mb "the voice models" && [[ -f $dir/config.json ]]; then
     print -r -- $rev > $dir/.revision
+    got=$(( ($(du -sk $dir | cut -f1) - got) / 1024 )); at=$(( SECONDS - at ))
+    print "downloaded the voice model $n: $got MB in $at s ($(( got / (at > 0 ? at : 1) )) MB/s)"
+    if grep -q "max quota for anonymous" $LV_DL_LOG; then print "NOTE Hugging Face says this internet address has downloaded a lot in 30 days: it may slow the next downloads down"; fi
   else
-    print "FAIL model $n did not download completely: run this again (it resumes)"; rc=1
+    print -r -- "FAIL model $n did not download completely: run this again (it resumes)$(lv_dl_why)"; rc=1
   fi
 done
 if (( ! DRY )); then

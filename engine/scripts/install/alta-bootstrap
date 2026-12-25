@@ -418,13 +418,13 @@ def run(argv, check=False, input_text=None, env=None, cwd=None, timeout=120):
     return p.returncode, out, err
 
 
-DOWNLOADING = re.compile(r"^downloading .*\d{1,3}%$")
+DOWNLOADING = re.compile(r"^(downloading .*\d{1,3}%|downloaded .*\bMB/s\))$")
 
 
 def run_script(argv, env=None, cwd=None, silent=None):
     """A module's install script, as run(). It may download for as long as it takes: it is stopped, with everything it
-    started, only after SILENT seconds without a word (default 1800). Its lines "downloading <what>: N%" are said as
-    they come, for the page's progress."""
+    started, only after SILENT seconds without a word (default 1800). Its lines "downloading <what>: N%", and "downloaded
+    <what>: N MB in N s (N MB/s)", are said as they come: the page's progress, and the speed kept in the run's log."""
     silent = silent or float(os.environ.get("ALTA_SCRIPT_SILENT_S") or 1800)
     try:
         p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
