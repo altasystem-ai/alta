@@ -274,8 +274,8 @@ describe("order, widening and repairs", () => {
     expect(widenings(a, d)).toEqual([]);
     expect(widenings(b, a)).toEqual([]);
   });
-  it("only six repairs are grantable now, each an executor marked repair auto", () => {
-    expect(REPAIR_KINDS.filter(k => grantable(k.kind)).map(k => k.kind).sort()).toEqual(["disk.clean", "instructions.restore", "model.pull", "runtime.link", "runtime.recover", "runtime.rollback", "runtime.settings", "service.restart"]);
+  it("only these repairs are grantable now, each an executor marked repair auto", () => {
+    expect(REPAIR_KINDS.filter(k => grantable(k.kind)).map(k => k.kind).sort()).toEqual(["channel.reconnect", "disk.clean", "instructions.restore", "model.pull", "runtime.link", "runtime.recover", "runtime.rollback", "runtime.settings", "service.restart"]);
     for (const k of REPAIR_KINDS.filter(k => grantable(k.kind))) expect(EXECUTORS.find(e => e.id === k.executor)?.repair, k.kind).toBe("auto");
   });
 });

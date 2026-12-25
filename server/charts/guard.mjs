@@ -63,7 +63,7 @@ import { executorInfo } from "../runs/registry.mjs";
 import { instanceCheck, instanceScope, scopeWhere } from "../projects/scope.mjs";
 import { isProjectScope, scopeFields, scopeOfRecord, spaceOfScope } from "../spaces/paths.mjs";
 import { readGrants, readPolicy, repairDigest, setPaused } from "./grants.mjs";
-import { installedReleases, objectStates, writeSystem } from "../system/document.mjs";
+import { installedReleases, objectStates, UNREADABLE_AFTER_MS, writeSystem } from "../system/document.mjs";
 import { ensureTarget } from "../lib/target.mjs";
 import { describeHost } from "../lib/mode.mjs";
 import { answers, boundRuntime, call } from "../runtimes/index.mjs";
@@ -169,8 +169,8 @@ async function keepRuntime(chart) {
   const rt = boundRuntime(chart);
   if (rt && answers(rt, "runtime.keep")) return call(rt, "runtime.keep", {}, "apply");
 }
-/** The repairs that often have nothing to do: a version or settings to go back to, a cleanup that is installed. */
-const MAY_BE_IDLE = ["runtime.rollback", "runtime.settings", "disk.clean"];
+/** The repairs that often have nothing to do: a version or settings to go back to, a cleanup that is installed, a channel that gave up. */
+const MAY_BE_IDLE = ["runtime.rollback", "runtime.settings", "disk.clean", "channel.reconnect"];
 /** Has this repair something to do? (Its plan, read only: `blocked`, or `already` done, is nothing.) */
 async function hasWork(repair) {
   try {
@@ -241,7 +241,7 @@ export async function readPartsNow(id, scope, { check } = {}) {
  * is read on the default period; a part `Failed` or `Unknown` at every round, and its condition follows the reading:
  * every check passes, `Ready`; one fails, `Failed` (its reason kept when it was already `Failed`, else `ProofFails`);
  * unverifiable, unchanged. A `Ready` part whose proof cannot be read keeps its last reading for an hour, read again at
- * every round, then is `unknown`. Writes `st.parts` (when each part was last read); a part no longer there is forgotten.
+ * every round, then is `unknown`, still read at every round. Writes `st.parts` (when each part was last read); a part no longer there is forgotten.
  */
 async function readParts(st, now, read) {
   const kept = {};
@@ -259,7 +259,7 @@ async function readParts(st, now, read) {
       if (UNDER_WAY.includes(cond?.state)) continue;
       const settling = !cond?.state || SETTLING.includes(cond.state);
       const old = st.parts?.[key];
-      if (!settling && old?.lastAt && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
+      if (!settling && old?.lastAt && old.status !== "unknown" && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
       const checks = await readProofs(p, record, scope, read);
       // A run may have written this part while its proofs were read: they say nothing of what it did.
       if (JSON.stringify(installedChart(record.chart, scope)?.release?.conditions?.[step]) !== JSON.stringify(cond)) { if (old) kept[key] = old; continue; }
@@ -392,7 +392,10 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       const key = SP.guardKey(at, id, proof.id);
       const ps = st.proofs[key] ?? { failures: 0, incident: null, lastAt: 0 };
       const every = (C.durationS(proof.every) ?? DEFAULT_EVERY_S) * 1000;
-      if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident) { out.push({ chart: id, ...where, proof: proof.id, status: "not-due" }); continue; }
+      // A proof that could not be read (the network was down) is read again at the next round, not a period later: for a
+      // day, then at its own period (what cannot be read for a day will not be at the next round either).
+      const unread = Number.isFinite(ps.unreadableSince) && now - ps.unreadableSince < UNREADABLE_AFTER_MS;
+      if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident && !unread) { out.push({ chart: id, ...where, proof: proof.id, status: "not-due" }); continue; }
       // An agent that is the machine's main agent (RFC 0032, the release's `main`) is read as `main`.
       const k = instanceCheck(at, SP.onMainCheck(ic.release.main, proof.check));
       const res = check ? await check(k) : await runCheck(k, { ...env, chart: id, ...where });

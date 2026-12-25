@@ -474,7 +474,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
   // signin.refresh: the tool's own `refresh` command (core/runs/signin.ts), for tools that have one; no secret typed.
   { id: "signin.refresh", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, net: "run", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOL_IDS } },
-  // channel.reconnect: in the closed list, not in this version (no real command verified yet).
+  // channel.reconnect: a channel that gave up after an outage, started again by the runtime's adapter (alta-runtime §3.9).
   { id: "channel.reconnect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", net: "run", hosts: CHANNEL_NET_HOSTS, undo: "none", repair: "auto", args: { channel: CHANNELS } },
   { id: "runtime.recover", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
   // instructions.restore: the engine's rules put back in the main agent's instructions file (`alta-instructions

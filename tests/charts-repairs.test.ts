@@ -151,7 +151,7 @@ describe("classes (RFC 0004 section 5b): closed, in code, on the repair kinds", 
     expect(REPAIR_CLASSES).toEqual(["safe", "person", "money", "data"]);
     expect(Object.fromEntries(REPAIR_KINDS.map(k => [k.kind, k.class]))).toEqual({
       "service.restart": "safe", "model.pull": "safe", "runtime.recover": "safe", "runtime.rollback": "safe", "runtime.settings": "safe", "disk.clean": "safe", "instructions.restore": "safe", "runtime.link": "safe",
-      "signin.refresh": "person", "channel.reconnect": "person", "signin.again": "person", "channel.pair": "person",
+      "signin.refresh": "person", "channel.reconnect": "safe", "signin.again": "person", "channel.pair": "person",
       "part.reapply": "person", "automation.rerun": "money",
     });
     expect(repairClass("nope")).toBeUndefined();
@@ -217,7 +217,7 @@ describe("decideRepair: the policy (auto | ask)", () => {
         .toMatchObject({ do: "run", repair: { kind }, class: "safe" });
     });
   for (const [kind, needs] of [
-    ["signin.again", "person"], ["channel.pair", "person"], ["signin.refresh", "person"], ["channel.reconnect", "person"],
+    ["signin.again", "person"], ["channel.pair", "person"], ["signin.refresh", "person"],
     ["part.reapply", "person"], ["automation.rerun", "money"],
   ] as const)
     it(`5b ${needs}: ${kind} never runs by itself in auto, it is asked with its class`, () => {

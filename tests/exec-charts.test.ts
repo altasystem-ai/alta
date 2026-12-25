@@ -346,7 +346,7 @@ describe("the checks chart and automation { ranWithinHours }", () => {
 });
 
 describe("channel.reconnect", () => {
-  it("is in the closed list, not in this version", async () => {
-    expect(engine().list().find((x: any) => x.id === "channel.reconnect")).toMatchObject({ present: false });
+  it("is in the closed list, with its file", async () => {
+    expect(engine().list().find((x: any) => x.id === "channel.reconnect")).toMatchObject({ present: true });
   });
 });

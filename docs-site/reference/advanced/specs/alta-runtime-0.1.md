@@ -985,6 +985,25 @@ then, with `OPENCLAW_CONFIG_PATH`, on `openclaw.json.last-good` (kept by its Gat
 Played on a real OpenClaw 2026.12.20 on Linux: the file cut in the middle, the Gateway out, the copy put back, the Gateway
 answering again after about 25 seconds, started by a script in place of the system's service. Not played: a Mac.
 
+**A channel that gave up** (RFC 0076). A channel is set up, signed in, and may still not run. The check `channel` says so
+with `fail` and the reason `stopped`; it is `unverifiable` while the channel's service cannot be reached from the machine,
+or while the channel tries again by itself. The repair `channel.reconnect { channel }`, called with the verb `repair`:
+
+1. refuses, changing nothing, while the channel runs or its service cannot be reached, and when somebody stopped the
+   channel, signed it out, or another session took its place;
+2. starts each account that gave up, with what it holds: nothing is signed in, paired or changed in the settings;
+3. waits until it is connected. One that is not is a failed repair.
+
+OpenClaw: `openclaw channels status --channel <id> --probe --json` gives, per account, `running`, `restartPending`,
+`terminalDisconnect`, `healthState`, `reconnectAttempts` and `lastDisconnect.loggedOut`; then `openclaw gateway call
+channels.start --params {"channel","accountId"} --json`. Its WhatsApp gives up after 12 tries, about 15 minutes, and is not
+started again by its own health monitor. Any other stop is left alone: that monitor starts it again, or somebody
+stopped it.
+
+Played on a real OpenClaw 2026.12.20 on Linux, with a WhatsApp account made up and no network: 12 tries in four minutes,
+given up, read as stopped, nothing tried while the service is out of reach, then started again and trying. Not played:
+the connection that comes back, a Mac.
+
 ### 3.10 The public skills: `skill.find` and `skill.read`
 
 Proposal: RFC "An agent is made by talking" (`rfcs/0062-an-agent-made-by-talking.md`). Read only, one mode, no
