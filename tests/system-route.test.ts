@@ -81,17 +81,16 @@ describe("GET /api/system", () => {
     expect(r.body.secret).toBeUndefined();
     expect(r.body.target).toBe("m-test01");
     expect(JSON.parse(readFileSync(docPath(), "utf8")).secret).toBeUndefined();
-    // The fresh write the server queued behind it (a second later) would put a valid document back over the next one:
-    // wait until the document stays the same for two seconds, so that no write is still on its way.
-    const at = () => { try { return JSON.parse(readFileSync(docPath(), "utf8")).at; } catch { return undefined; } };
-    for (let last = at(), same = 0, i = 0; same < 20 && i < 150; i++) {
-      await new Promise(res => setTimeout(res, 100));
-      const now = at();
-      same = now === last ? same + 1 : 0;
-      last = now;
+    // The fresh write the server queued behind it lands when its reads end, seconds later on a busy machine, and puts a
+    // valid document back over the unreadable one: only an answer read while the file is still unreadable counts.
+    const unreadable = "{ not json";
+    for (let i = 0; ; i++) {
+      writeFileSync(docPath(), unreadable);
+      const { body } = await get();
+      if (readFileSync(docPath(), "utf8") !== unreadable && i < 20) continue;
+      expect(body.reason).toBe("NoDocument");
+      break;
     }
-    writeFileSync(docPath(), "{ not json");
-    expect((await get()).body.reason).toBe("NoDocument");
   });
 
   it("an install writes the document again at once; an uninstall too", async () => {
