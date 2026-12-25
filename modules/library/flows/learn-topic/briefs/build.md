@@ -4,6 +4,8 @@ Read `synthesis.md` in the folder `synthesis`, every `note.md` of the folder `no
 `list`, and what the library already held in the folder `known`: `known.json`, the notes of `known/notes/`, and
 the skill as it stood, `known/skill/`, when there is one. When there is one, this is its next revision: keep what
 is still right, add what the new books bring, correct what they contradict.
+Nothing useful is lost for length: a checklist or a detail that no longer fits in `SKILL.md` moves to its book's
+reference file, and "Find more" says where it is.
 
 Sources left out of this run, if any, are named below with why: the skill says in one line that they were not read.
 
