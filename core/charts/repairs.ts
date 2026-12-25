@@ -192,7 +192,10 @@ export const REPAIR_RULES = {
   dayMs: 24 * 3600 * 1000,
 } as const;
 
-/** An open incident: an alive proof failed `grace` times in a row. It closes only when the proof passes again. */
+/**
+ * An open incident: an alive proof failed `grace` times in a row, or its check answered `outdated` (an update is due:
+ * `outdated`, which is no breakdown). It closes only when the proof passes again.
+ */
 export interface Incident {
   chart: string;
   proof: string;
@@ -203,6 +206,8 @@ export interface Incident {
   attempts: Record<string, { count: number; last: number }>;
   /** The last run, for the settle time. */
   lastRun?: { repair: string; kind: RepairKind; at: number };
+  /** What the proof reads works and waits for the version Alta ships: due at once, never counted as flapping. */
+  outdated?: true;
 }
 /** What happened before, read from the ledger and the guard's state. */
 export interface RepairHistory {
@@ -240,10 +245,15 @@ export type RepairDecision =
   | { do: "ask"; repairs: string[]; reason: "not-granted" | "not-safe" | "nothing-declared" | "switch-off" | "paused" | "flapping" | "daily-cap" | "circuit-breaker"; pause?: true; needs?: Exclude<RepairClass, "safe"> }
   | { do: "give-up"; reason: "RepairGaveUp"; condition: "Drifted" };
 
-/** The incident after one reading of the proof: null when it passes (the only success), else one more failure. */
-export function nextIncident(prev: Incident | null, chart: string, proof: string, passed: boolean, now: number): Incident | null {
+/**
+ * The incident after one reading of the proof: null when it passes (the only success), else one more failure. An
+ * update due and a breakdown are two incidents: a reading of the other kind opens a new one, which keeps the last run
+ * for its settle time.
+ */
+export function nextIncident(prev: Incident | null, chart: string, proof: string, passed: boolean, now: number, outdated = false): Incident | null {
   if (passed) return null;
-  return prev ? { ...prev, failures: prev.failures + 1 } : { chart, proof, openedAt: now, failures: 1, attempts: {} };
+  if (prev && !!prev.outdated === outdated) return { ...prev, failures: prev.failures + 1 };
+  return { chart, proof, openedAt: now, failures: 1, attempts: {}, ...(prev?.lastRun ? { lastRun: prev.lastRun } : {}), ...(outdated ? { outdated: true as const } : {}) };
 }
 
 /**
@@ -277,11 +287,12 @@ export function stopReason(d: RepairDecision): StopReason | null {
  * of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff). A repair is
  * allowed when the policy is `auto` and its class is `safe`, or when the policy is `ask` and the owner granted it.
  * The policy is the machine's (`state.policy`), or `ask` for a proof whose part says so (`proofPolicy`).
+ * An incident `outdated` (an update due) waits for no grace and is never flapping; every other rule holds.
  */
 export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<GrantsFile, "grants">, history: RepairHistory, state: RepairState, now: number): RepairDecision {
   const proof = (chart.proofs?.alive ?? []).find(a => a.id === incident.proof);
   const grace = proof?.grace ?? REPAIR_RULES.grace;
-  if (incident.failures < grace) return { do: "wait", until: now, reason: "grace" };
+  if (!incident.outdated && incident.failures < grace) return { do: "wait", until: now, reason: "grace" };
   const list = (proof?.repair ?? []).map(id => (chart.repairs ?? []).find(r => r.id === id)).filter((r): r is Repair => !!r && !state.idle?.includes(r.id));
   const ids = list.map(r => r.id);
   if (!list.length) return { do: "ask", repairs: [], reason: "nothing-declared" };
@@ -291,7 +302,7 @@ export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<
   // The daily cap and the flapping count one instance (its space and chart, RFC 0020 §11); the circuit breaker, the machine.
   const mine = (x: { chart: string; space?: string }) => x.chart === chart.id && (x.space ?? undefined) === (state.space ?? undefined);
   const opened = history.incidents.filter(i => mine(i) && i.proof === incident.proof && i.at > day).length;
-  if (opened >= REPAIR_RULES.flapping) return { do: "ask", repairs: ids, reason: "flapping" };
+  if (!incident.outdated && opened >= REPAIR_RULES.flapping) return { do: "ask", repairs: ids, reason: "flapping" };
   const recent = history.runs.filter(r => r.at > day);
   if (recent.length >= REPAIR_RULES.circuit) return { do: "ask", repairs: ids, reason: "circuit-breaker", pause: true };
   if (state.busy) return { do: "wait", until: now + 60_000, reason: "busy" };

@@ -129,7 +129,8 @@ export function linkCheck(via = "") {
   const s = linkState();
   return s === "linked" ? { status: "pass", detail: `Hermes tells Alta what happens${via}` }
     : s === "none" || s === "stopped" ? { status: "unverifiable", detail: `${s === "none" ? "Hermes is not set up yet" : "no running gateway has Alta's plugin loaded"}${via}` }
-    : { status: "fail", detail: `${s === "old" ? "Alta's plugin in Hermes is not the current one" : "Alta's plugin is not in Hermes"}${via}` };
+    : s === "old" ? { status: "fail", reason: "outdated", detail: `Alta's plugin in Hermes is not the current one${via}` }
+    : { status: "fail", detail: `Alta's plugin is not in Hermes${via}` };
 }
 
 // ---------------------------------------------------------------- skill.learned

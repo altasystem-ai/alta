@@ -1050,7 +1050,8 @@ chart's part: its first proof and each proof that names a need.
 | `identity` | `~/.openclaw/workspace/IDENTITY.md` has a `**Name:**` field with a name (same line or the indented line under it; OpenClaw's template hint `_(pick something you like)_` is no name): what the agent reads about itself. A name in OpenClaw's config alone does not pass | "no name in ~/.openclaw/workspace/IDENTITY.md" |
 
 A result carries no token, e-mail, account or model name: only pass or fail and why, in words, and for a missing
-program `reason: "not-installed"` (`CheckResult.reason`), which the page says in the owner's language. `model` runs
+program `reason: "not-installed"` (`CheckResult.reason`), which the page says in the owner's language. `reason: "outdated"` says
+that what is there works and waits for the version Alta ships: an update, not a breakdown (alta-chart §13). `model` runs
 `openclaw models status` once for all its checks (cached 5 s), and so do `permission` (`nodes status`) and `channel`
 (`channels list`). Neither ever returns a node, an account, a sender or a code. A page can ask for every check again at once (at most
 every 2 s), through its app's routes.

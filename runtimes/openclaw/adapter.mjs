@@ -303,7 +303,8 @@ async function check(i, ctx = {}) {
       const s = linkState(ctx.profile);
       return s === "linked" ? { status: "pass", detail: `OpenClaw tells Alta what happens${via}` }
         : s === "none" || s === "stopped" ? { status: "unverifiable", detail: `${s === "none" ? "OpenClaw is not set up yet" : "no running Gateway has Alta's plugin loaded"}${via}` }
-        : { status: "fail", detail: `${s === "old" ? "Alta's plugin in OpenClaw is not the current one" : "Alta's plugin is not in OpenClaw"}${via}` };
+        : s === "old" ? { status: "fail", reason: "outdated", detail: `Alta's plugin in OpenClaw is not the current one${via}` }
+        : { status: "fail", detail: `Alta's plugin is not in OpenClaw${via}` };
     }
     return runtimeCheck(k, manifest, via);
   }

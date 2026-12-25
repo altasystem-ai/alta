@@ -382,11 +382,13 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       if (res.status === "unverifiable") { st.proofs[key] = { ...ps, unreadableSince: Number.isFinite(ps.unreadableSince) ? ps.unreadableSince : now }; out.push({ chart: id, ...where, proof: proof.id, status: res.status }); continue; }
       const passed = res.status === "pass";
       const before = ps.incident;
-      const inc = R.nextIncident(before, id, proof.id, passed, now);
+      // `outdated` (core/steps/checks.ts): what is there works and waits for the version Alta ships. The repair brings it;
+      // no incident is counted, so new versions never stop the proof's automatic repair.
+      const inc = R.nextIncident(before, id, proof.id, passed, now, res.reason === "outdated");
       const policy = R.proofPolicy(ic.chart, proof.id, machinePolicy);
       const tags = { ...about(ic.raw ?? ic.chart, proof, policy, ic.release), ...where };
       if (!inc) {
-        if (before?.lastRun) ledger({ marker: "OK", chart: id, proof: proof.id, repair: before.lastRun.repair, kind: before.lastRun.kind, result: "fixed", ms: now - before.openedAt, class: R.repairClass(before.lastRun.kind), ...tags }, now);
+        if (before?.lastRun) ledger({ marker: "OK", chart: id, proof: proof.id, repair: before.lastRun.repair, kind: before.lastRun.kind, result: "fixed", ...(before.outdated ? { reason: "outdated" } : {}), ms: now - before.openedAt, class: R.repairClass(before.lastRun.kind), ...tags }, now);
         st.proofs[key] = { failures: 0, incident: null, lastAt: now };
         // The runtime works: a copy of its data, when one is due, is what a version that does not is left with.
         if (caps.repair && !pausedNow && (proof.repair ?? []).some(r => rollbacks(ic.chart).includes(r))) {
@@ -395,7 +397,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         out.push({ chart: id, ...where, proof: proof.id, status: res.status });
         continue;
       }
-      if (inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id, ...where }); inc.counted = true; }
+      if (!inc.outdated && inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id, ...where }); inc.counted = true; }
       const back = (proof.repair ?? []).filter(r => rollbacks(ic.chart).includes(r));
       const idle = back.length && inc.failures > 1 && !(await rollBack(id)) ? back : [];
       const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, at), { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, idle, ...where }, now);
@@ -415,7 +417,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         inc.attempts[decision.repair.id] = { count: a.count + 1, last: now };
         inc.lastRun = { repair: decision.repair.id, kind: decision.repair.kind, at: now };
         runs.push({ at: now, chart: id, repair: decision.repair.id, kind: decision.repair.kind, ...where });
-        ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ms: Date.now() - t0, ...(decision.grant ? { grant: decision.grant.id } : {}), class: decision.class, ...tags }, now);
+        ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ...(inc.outdated ? { reason: "outdated" } : {}), ms: Date.now() - t0, ...(decision.grant ? { grant: decision.grant.id } : {}), class: decision.class, ...tags }, now);
         row.result = r.ok ? "ran" : "failed";
       } else if (decision.do === "ask" && inc.asked !== decision.reason) {
         inc.asked = decision.reason;
