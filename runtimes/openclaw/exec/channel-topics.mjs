@@ -20,7 +20,7 @@
 //           .requireMention false, .allowFrom [<owner>], .topics.<topic>.agentId <agent>, .topics.1.agentId main
 //   undo    the group's key as it was; the topics made stay in Telegram, and in the map (used again by the next run)
 
-import { ocJson, oc, say, shown, why } from "../lib/oc.mjs";
+import { ocJson, oc, say, setting, shown, why } from "../lib/oc.mjs";
 import { tg } from "../../lib/telegram.mjs";
 import { botTokenKept, groupTodo, missing, ownerGroup, tgWaiting } from "../lib/telegram.mjs";
 import { AGENT } from "./agent-chart.mjs";
@@ -40,10 +40,8 @@ const keep = entry => keepMap({ ...groupMap(), [OWN]: entry });
 
 /** OpenClaw's own list of groups ({} when it has none), or null when it did not answer. */
 async function groupsIn(signal) {
-  const r = await ocJson(["config", "get", "channels.telegram.groups", "--json"], { signal, timeout: 20000 });
-  if (isObj(r.json) && r.json.ok === false) return {};
-  if (r.ok && isObj(r.json)) return r.json;
-  return r.code === 1 && !r.out.trim() ? {} : null;
+  const r = await setting("channels.telegram.groups", signal);
+  return r && (r.set ? (isObj(r.value) ? r.value : null) : {});
 }
 
 /** The agents that get a topic, with their names, or null when OpenClaw did not answer. */

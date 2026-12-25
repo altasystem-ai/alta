@@ -84,6 +84,24 @@ export async function ocJson(args, opts) {
 }
 
 /**
+ * What OpenClaw holds, asked with a command that ends in `--json` (`config get <path>`, `mcp show <name>`): `{ set: true,
+ * value }`, `{ set: false }`, or null when it did not say. Never set is an answer of its own, `{ ok: false }` on
+ * standard output with exit 1. A state that stayed locked, a command cut short or one that printed nothing is null: a
+ * caller that writes from what it read stops there, or it would write over values the owner has.
+ * @param {string[]} args @param {AbortSignal} [signal]
+ * @returns {Promise<{ set: true, value: any } | { set: false, value?: undefined } | null>}
+ */
+export async function held(args, signal) {
+  const r = await ocJson(args, { signal, timeout: 20000 });
+  if (r.aborted || r.json === null) return null;
+  const no = typeof r.json === "object" && r.json.ok === false;
+  if (r.ok) return no ? { set: false } : { set: true, value: r.json };
+  return no && !BUSY.test(`${r.err}\n${r.out}`) ? { set: false } : null;
+}
+/** A config value (`held`). @param {string} path @param {AbortSignal} [signal] */
+export const setting = (path, signal) => held(["config", "get", path, "--json"], signal);
+
+/**
  * The line of a program's error output that says what went wrong, for the run's result (never used on a command that
  * was given a secret): a line naming an error first ("Error: node:sqlite is unavailable"), else the first line that is
  * not Node's own noise (a "(node:123) …Warning", a stack frame, the file and caret of a thrown error).

@@ -17,22 +17,13 @@
 
 import { platform } from "node:os";
 import { existsSync } from "node:fs";
-import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
+import { oc, say, setting, shown, why } from "../lib/oc.mjs";
 
 const BCP47 = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$/;
 const ABS = /^\/[^\0\n]{1,500}$/;
 const MODEL = /\/\.local\/share\/alta\/models\/whisper\/[A-Za-z0-9._-]{1,80}\.bin$/;
 const PATHS = ["tools.media.models", "tools.media.audio.enabled", "talk.provider", "talk.speechLocale"];
 const mac = () => platform() === "darwin";
-
-/** The value of a path now: { set: true, value } or { set: false }; null when OpenClaw did not answer. */
-async function current(path, signal) {
-  const r = await ocJson(["config", "get", path, "--json"], { signal, timeout: 20000 });
-  if (r.ok && r.json !== null && r.json !== undefined && !(typeof r.json === "object" && r.json?.ok === false)) return { set: true, value: r.json };
-  if (r.json && typeof r.json === "object" && r.json.ok === false) return { set: false };
-  if (r.code === 1 && !r.out.trim()) return { set: false };
-  return null;
-}
 
 /** Is an audio model already named in OpenClaw's media models (the owner's own, or ours)? */
 export const audioSet = v => Array.isArray(v) && v.some(e => e && typeof e === "object" && (e.capabilities ?? []).includes("audio"));
@@ -69,7 +60,7 @@ export default {
   },
   async probe(a) {
     const before = {};
-    for (const path of PATHS) before[path] = await current(path);
+    for (const path of PATHS) before[path] = await setting(path);
     const model = !!a.model && existsSync(a.model);
     // `installed: false` while the model is missing: the card offers to install the module local-transcription first.
     return { before, program: !!a.program, model, installed: model };
@@ -101,7 +92,7 @@ export default {
     if (!a.program || !existsSync(a.model)) return { ok: false, error: "whisper-cli or the voice model is missing on this machine" };
     const before = {};
     for (const path of [...PATHS, "talk.providers.system"]) {
-      before[path] = await current(path, signal);
+      before[path] = await setting(path, signal);
       if (!before[path]) return { ok: false, error: "openclaw config get did not answer" };
     }
     const done = [];
@@ -114,7 +105,7 @@ export default {
     return { ok: true, before, done };
   },
   async verify() {
-    const m = await current("tools.media.models");
+    const m = await setting("tools.media.models");
     return { ok: audioSet(m?.value) };
   },
   /**

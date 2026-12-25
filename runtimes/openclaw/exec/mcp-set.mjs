@@ -33,7 +33,7 @@ import { join } from "node:path";
 import { runtimeHome } from "../../lib/home.mjs";
 import { NAME, inputProblems as problems, isObj, isOurs, ownerFields, refs, secretSlots, secretValue, stepProblems, varName } from "../../lib/mcp.mjs";
 import { manifest } from "../lib/manifest.mjs";
-import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
+import { held, oc, say, shown, why } from "../lib/oc.mjs";
 
 export const RECORD = "alta-mcp.json";
 
@@ -96,10 +96,8 @@ export function entryOf(a) {
 
 /** What OpenClaw has saved under the name: { present, entry } (entry redacted by OpenClaw); null when it did not answer. */
 async function saved(name, signal) {
-  const r = await ocJson(["mcp", "show", name, "--json"], { signal, timeout: 20000 });
-  if (r.ok && isObj(r.json) && r.json.ok !== false) return { present: true, entry: r.json };
-  if (!r.ok && (isObj(r.json) && r.json.ok === false || r.code === 1)) return { present: false, entry: null };
-  return null;
+  const r = await held(["mcp", "show", name, "--json"], signal);
+  return r && { present: r.set, entry: r.set ? r.value : null };
 }
 
 export default {
@@ -275,6 +273,7 @@ export const remove = {
     const p = await remove.probe(a);
     if (p.error) return { ok: false, error: p.error };
     if (!p.ours) return { ok: true, kept: true };
+    if (p.present === null) return { ok: false, error: "openclaw mcp show did not answer: nothing was changed" };
     if (p.present) {
       const r = await oc(["mcp", "unset", p.name], { signal, timeout: 30000 });
       if (!r.ok) return { ok: false, error: why(r, "openclaw mcp unset failed") };
