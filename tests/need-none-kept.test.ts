@@ -1,7 +1,8 @@
 // An optional need the owner left unticked stays left out (alta-chart-0.1 §4, rule 0): the release record keeps
 // `bindings.<need>: "none"`, the steps of the install leave the need's parts out, and an upgrade reads the answer back
 // instead of deciding the need again. In a temporary home, with the fakes.
-import { readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bind, type Setup } from "../core/charts/needs";
@@ -48,5 +49,33 @@ describe("the server keeps the answer none", () => {
     // A new pick comes over the answer kept.
     const other = first.body.bindings.browser.candidates[0];
     if (other) expect((await post("/api/charts/template", { id: "morning-brief", values: {}, bindings: { browser: other } })).body.bindings.browser.provider).toBe(other);
+  });
+});
+
+describe("the lists of an upgrade follow the parts' conditions", () => {
+  // The example chart, with its second part made for the optional need only.
+  const charts = mkdtempSync(join(tmpdir(), "alta-charts-"));
+  cpSync(join(ROOT, "examples/chart-agent/morning-brief"), join(charts, "morning-brief"), { recursive: true });
+  const c = JSON.parse(readFileSync(join(charts, "morning-brief/chart.json"), "utf8"));
+  c.parts = c.parts.map((p: { id: string }) => (p.id === "schedule" ? { ...p, when: { need: "browser" } } : p));
+  writeFileSync(join(charts, "morning-brief/chart.json"), JSON.stringify(c, null, 2));
+  const env = sandboxEnv(undefined, { ALTA_CHARTS: charts });
+  let srv: Running | undefined, base = "", H: Record<string, string> = {};
+  const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+  beforeAll(async () => {
+    srv = await launchServer(["--allow-install", "--allow-setup"], { env });
+    base = srv.base;
+    H = { "X-Alta-Token": "test-token", Origin: base, "Content-Type": "application/json" };
+  });
+  afterAll(() => srv?.stop());
+
+  it("a part of a need left unticked is neither kept nor changed nor new", async () => {
+    const a = await post("/api/charts/install", { id: "morning-brief", values: {}, bindings: { browser: "none" } });
+    expect(a.status, JSON.stringify(a.body).slice(0, 600)).toBe(200);
+    const t = await post("/api/charts/template", { id: "morning-brief", values: {} });
+    expect(t.status).toBe(200);
+    const ch = t.body.changes;
+    expect([...ch.kept, ...ch.changed, ...ch.added]).toContain("agent");
+    expect([...ch.kept, ...ch.changed, ...ch.added]).not.toContain("schedule");
   });
 });
