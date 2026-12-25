@@ -24,6 +24,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { bin } from "../lib/bins.mjs";
 import { HOME } from "../lib/paths.mjs";
+import { trimmed } from "../lib/secrets.mjs";
 import { argsProblems, pathIs } from "./args.mjs";
 import { lastJson, runProgram } from "./proc.mjs";
 
@@ -39,7 +40,6 @@ export const localDiskYaml = volume => `# Written by Alta (backup.init): the dis
 
 const R2_KEYS = { key_id: "access_key_id", key: "secret_access_key" };
 const plainKey = c => (c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || [0x2b, 0x2f, 0x3d, 0x5f, 0x2e, 0x2d].includes(c);
-const isSpace = c => c === 0x20 || c === 0x09 || c === 0x0a || c === 0x0d;
 
 /**
  * The two R2 keys of the run as JSON lines for `alta-backup r2-init` (a Buffer built without any string of a value),
@@ -52,10 +52,7 @@ export function r2KeyLines(ctx) {
     if (raw === null || raw === undefined) return { taken, error: `${arg}: the key was not given` };
     const buf = Buffer.isBuffer(raw) ? raw : Buffer.from(String(raw), "utf8");
     taken.push(buf);
-    let st = 0, e = buf.length;
-    while (st < e && isSpace(buf[st])) st++;
-    while (e > st && isSpace(buf[e - 1])) e--;
-    const v = buf.subarray(st, e);
+    const v = trimmed(buf);
     if (v.length < 8 || v.length > 256 || !v.every(plainKey)) return { taken, error: `${arg}: this does not look like an R2 key (letters, digits and + / = _ . -)` };
     parts.push(Buffer.from(`{"name":"${name}","value":"`), v, Buffer.from(`"}\n`));
   }

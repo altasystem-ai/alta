@@ -46,6 +46,8 @@ export class AltaRunHeader extends AltaElement {
     if (name === "run" && was !== is && this.connected && this._source) { this._detail = undefined; void this.refresh(); }
     else this.requestRender();
   }
+  /** Not on this machine (404), rather than a server that did not answer: nothing to try again. */
+  private gone = false;
   async refresh() {
     const id = this.getAttribute("run");
     if (!this._source || !id) return;
@@ -60,8 +62,9 @@ export class AltaRunHeader extends AltaElement {
       this.emit("alta-run-update", { run: d.summary });
       const every = pollEvery(d.run.state);
       if (every && this.connected) this.timer = setTimeout(() => void this.refresh(), every);
-    } catch {
+    } catch (e) {
       if (n !== this.loads) return;
+      this.gone = (e as AltaError).status === 404;
       this.state = "error";
     }
     this.requestRender();
@@ -109,10 +112,10 @@ export class AltaRunHeader extends AltaElement {
     if (this.state === "error" || !d) {
       const list: (HTMLElement | null)[] = [crumbs];
       if (this.state === "error") {
-        const p = this.node("error", "p", "error", { role: "alert" }); this.text(p, this.t("flows.error"));
+        const p = this.node("error", "p", "error", { role: "alert" }); this.text(p, this.t(this.gone ? "flows.run.missing" : "flows.error"));
         const retry = this.button("retry", "retry", () => void this.refresh());
         this.data("variant", "quiet", retry); this.text(retry, this.t("flows.retry"));
-        list.push(p, retry);
+        list.push(p, this.gone ? null : retry);
       } else { const p = this.node("loading", "p", "loading", { role: "status" }); this.text(p, this.t("flows.loading")); list.push(p); }
       this.root(list);
       return;

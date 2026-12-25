@@ -676,7 +676,8 @@ Rules every adapter follows:
 - **Errors** are `{ error, code }`, `error` one line in the runtime's own words: `BadInput`; `SessionClosed` (the
   session is not held, or its program ended: the server opens it again with `session.load` before the next turn);
   `TurnRuns`; `RuntimeRefused` (the runtime answered an error); `RuntimeSilent` (it did not answer in time);
-  `LimitReached` with `until` (ISO: the account the agent thinks with is at its limit, and when that ends). A runtime that
+  `LimitReached` with `until` (ISO: the account the agent thinks with is at its limit, and when that ends), or with `retryAt`
+  when the program does not say when it ends: a time to try again, never shown as the end. A runtime that
   says a failed turn as words of the agent (OpenClaw: `[OpenClaw interruption] <why>`, then `end_turn`) is read as this
   error: those words are never handed on, live or replayed.
 - **Nothing of a text is logged** by an adapter, and no session id, title or text goes in an argv.

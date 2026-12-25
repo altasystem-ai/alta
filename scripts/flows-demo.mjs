@@ -98,7 +98,7 @@ const fail = (ms, error) => ({ ms, outcome: { ok: false, error } });
 const answered = (ms, note) => ({ ms, outcome: { ok: true, note } });
 
 /** The time and the outcome of the common steps, for a run where nothing goes wrong. */
-function usual(key, r, s) {
+function usual(r, s) {
   const lang = r.item ?? "";
   switch (s.id) {
     case "profile": return answered(2 * H + 10 * MIN, "text given");
@@ -143,7 +143,7 @@ const RUNS = [
       if (key === "text-review@de" && r.attempt === 1) return no(38 * MIN, "Le registre est trop familier : vouvoyer la personne qui suit le cours.");
       if (key === "avatar@en" && r.attempt === 1) return fail(3 * MIN, "HeyGen a répondu 503 (service indisponible)");
       if (key === "avatar@en") return ok(20 * H, "avatar généré");
-      return usual(key, r, s);
+      return usual(r, s);
     },
   },
   {
@@ -156,7 +156,7 @@ const RUNS = [
         no(10 * MIN, "Coupure du son à 05:40 depuis le nouvel export."),
         no(9 * MIN, "Le logo de fin manque encore, et la coupure à 05:40 est revenue."),
       ][r.attempt - 1] ?? yes(9 * MIN);
-      return usual(key, r, s);
+      return usual(r, s);
     },
   },
   {
@@ -166,20 +166,20 @@ const RUNS = [
     policy: (key, r, s) => {
       if (key === "translate-b@es" && r.attempt === 1) return fail(30 * MIN, "timed out after 1800 s");
       if (key === "check-language@es" && r.attempt === 1) return no(7 * MIN, "« onboarding » est resté en anglais : écrire « incorporación ».");
-      return usual(key, r, s);
+      return usual(r, s);
     },
   },
   {
     // Cancelled while the translations ran.
     id: "20261203-secinfo", title: "Sécurité informatique", start: Date.parse("2026-12-03T10:00:00Z"), until: Date.parse("2026-12-03T10:05:00Z"),
     opts: { languages: ["de"] }, cancelAt: Date.parse("2026-12-03T10:05:00Z"),
-    policy: (key, r, s) => usual(key, r, s),
+    policy: (key, r, s) => usual(r, s),
   },
   {
     // Waiting for people only: the client approves each language.
     id: "20261207-distance", title: "Management à distance", start: Date.parse("2026-12-07T08:00:00Z"),
     opts: { languages: ["en", "nl-be"] },
-    policy: (key, r, s) => (s.id === "client-review" ? null : usual(key, r, s)),
+    policy: (key, r, s) => (s.id === "client-review" ? null : usual(r, s)),
   },
 ];
 

@@ -61,7 +61,7 @@
 .project-session:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
 .project-session .session-mark { margin-top: 6px; }
 .project-session-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.project-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.project-session-title { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-weight: 500; }
 .project-session-by, .project-session-when { font-size: 12.5px; color: var(--aui-color-muted); }
 .project-all { padding-top: 2px; }
 .project-sessions { margin-top: 24px; }

@@ -147,7 +147,8 @@ human report, `--json` for its own object). Without `--part` it refuses (exit 64
 Exit codes: `0` ok or diff, `1` drift or fail, `2` engine, `3` need, `4` blocked, `5` unsupported, `64` usage,
 `75` busy. A successful apply writes `~/.local/state/alta/steps/<part>.json` (`{part, status: "ok", at, engine,
 summary, inputs}`): what `blocked` and `list` read. `inputs` keeps what the part was applied with: the value of
-`--model`, `--channel`, `--embeddings`, `--rerank` and `--database` when given (`{"model": "local", "channel": "none"}`, `{}` without them), never a secret; a
+`--model`, `--channel`, `--embeddings`, `--rerank`, `--database` and `--slow` when given (`{"model": "local", "channel": "none"}`, `{}` without them), never a secret
+(`mind` applied again with the same local model keeps its `--slow keep`); a
 caller compares it with what it would pass now (the server's `part { id, inputs }` check), and a part applied with
 another value is to apply again. Nothing else is recorded between parts.
 

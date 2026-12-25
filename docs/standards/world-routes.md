@@ -61,7 +61,7 @@ The run engine's `plan` and `direct` take a quest step instead of `{executor, ar
 
 | Call | Route |
 |---|---|
-| `planStep(step, values, answers)` | `POST /api/runs/plan {quest, step, values}` → the same as `plan`, plus `secretIds`, `saves` |
+| `planStep(step, values, answers)` | `POST /api/runs/plan {quest, step, values, settle?}` (`settle`: the arguments of a choice that settles what stopped the step, as its need offers them) → the same as `plan`, plus `secretIds`, `saves` |
 | `direct(id, args, { click })` | `POST /api/runs/direct {quest, step, values}` → the finished run |
 
 From a quest step, the server finds the step in its own game (never a step sent by the page) and turns the typed

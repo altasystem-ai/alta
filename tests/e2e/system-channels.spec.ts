@@ -319,7 +319,7 @@ test.describe("on a server of its own", () => {
     await expect(page.locator("label[data-chart]")).toHaveCount(0);
     // One screen, one action. The app: Slack's own form, already filled.
     const at = (step: string) => page.locator(`[data-slack-step="${step}"]`);
-    const create = new URL((await page.getByRole("link", { name: "Create my Slack app" }).getAttribute("href"))!);
+    const create = new URL((await page.getByRole("link", { name: "Create the Slack app" }).getAttribute("href"))!);
     expect(JSON.parse(create.searchParams.get("manifest_json")!)).toMatchObject({ display_information: { name: "Alta" }, settings: { socket_mode_enabled: true } });
     await page.getByRole("button", { name: "The app is created" }).click();
     // The app-level token alone; the bot's pasted there is said, and nothing moves.

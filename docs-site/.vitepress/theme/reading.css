@@ -56,10 +56,10 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .VPNavBarMenuLink:hover { color: var(--alta-ink) !important; }
 .VPNavBarMenuLink.active { color: var(--alta-ink) !important; position: relative; }
 .VPNavBarMenuLink.active::after { content: ""; position: absolute; left: 11px; right: 11px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--alta-accent); }
-.VPNavBarSearch .DocSearch-Button, .VPNavBarSearch button { border-radius: 9px !important; border: 1px solid var(--alta-hair2) !important; background: var(--alta-bg2) !important; }
-@media (min-width: 768px) { .VPNavBarSearch .DocSearch-Button, .VPNavBarSearch #local-search > button { min-width: 240px; justify-content: flex-start; } }
+.VPNavBarSearch button { border-radius: 9px !important; border: 1px solid var(--alta-hair2) !important; background: var(--alta-bg2) !important; }
+@media (min-width: 768px) { .VPNavBarSearch #local-search > button { min-width: 240px; justify-content: flex-start; } }
 /* On a phone the search is an icon in the bar, not a filled block as tall as the bar. */
-@media (max-width: 767px) { .VPNavBarSearch .DocSearch-Button, .VPNavBarSearch button { background: transparent !important; border-color: transparent !important; } }
+@media (max-width: 767px) { .VPNavBarSearch button { background: transparent !important; border-color: transparent !important; } }
 .VPSwitchAppearance { background-color: var(--alta-bg2) !important; border-color: var(--alta-hair2) !important; }
 
 .VPSidebar { border-right: 1px solid var(--alta-hair); }
@@ -104,7 +104,7 @@ html[lang="fr"] .en, html[lang="en"] .fr { display: none; }
 /* Search: the local search dialog, calm and rounded. */
 .VPLocalSearchBox .shell { border-radius: 14px !important; border: 1px solid var(--alta-hair2); box-shadow: var(--alta-shadow-lg) !important; }
 .VPLocalSearchBox .result { border-radius: 10px !important; }
-.VPLocalSearchBox .result.selected { --vp-c-bg-search-result: var(--alta-accent-soft); border-color: var(--alta-accent-line) !important; }
+.VPLocalSearchBox .result.selected { border-color: var(--alta-accent-line) !important; }
 
 /* Mobile: 16 px, 20 px margins, 44 px targets. */
 @media (max-width: 640px) {

@@ -20,12 +20,6 @@ Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). Pu
 interface Version { major: number; minor: number; patch: number; pre: string[]; build?: string }
 ```
 
-### `VERSION_PATTERN` <Badge type="info" text="const" />
-
-```ts
-const VERSION_PATTERN = VERSION_RE.source
-```
-
 ### `parseVersion` <Badge type="info" text="function" />
 
 ```ts
