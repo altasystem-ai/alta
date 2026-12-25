@@ -127,7 +127,7 @@ The check names a type neither the protocol nor a registered app knows, so the s
 
 ### `check.signin` {#check-signin}
 
-A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, practice), or `mind` (claude or codex), not both.
+A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, plaud, practice), or `mind` (claude or codex), not both.
 
 **Réparer :** Write `"check": { "type": "signin", "tool": "gh" }`.
 
@@ -135,7 +135,7 @@ A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh
 
 `signin.cli` names a tool that is not in the closed table of sign-in tools of this version.
 
-**Réparer :** Use `"tool"`: claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi or practice. A new tool is added in the engine's code, never by a pack.
+**Réparer :** Use `"tool"`: claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, plaud or practice. A new tool is added in the engine's code, never by a pack.
 
 ### `signin.flow` {#signin-flow}
 

@@ -82,7 +82,7 @@
  {
   "id": "check.signin",
   "space": "protocol",
-  "summary": "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, practice), or `mind` (claude or codex), not both."
+  "summary": "A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, plaud, practice), or `mind` (claude or codex), not both."
  },
  {
   "id": "signin.tool",

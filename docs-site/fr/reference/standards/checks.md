@@ -325,7 +325,7 @@ Passe quand : the owner is signed in to that tool on this machine (its own statu
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `tool` | a sign-in tool: `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` (or, in its place, `mind`: `claude` or `codex`) | oui |
+| `tool` | a sign-in tool: `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `plaud`, `practice` (or, in its place, `mind`: `claude` or `codex`) | oui |
 | `live` | `true`: the account answers now, asked to its provider; absent: only what is kept on the machine is read | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.2

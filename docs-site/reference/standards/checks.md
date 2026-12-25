@@ -324,7 +324,7 @@ Passes when: the owner is signed in to that tool on this machine (its own status
 
 | Field | What it is | Required |
 |---|---|---|
-| `tool` | a sign-in tool: `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` (or, in its place, `mind`: `claude` or `codex`) | yes |
+| `tool` | a sign-in tool: `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `plaud`, `practice` (or, in its place, `mind`: `claude` or `codex`) | yes |
 | `live` | `true`: the account answers now, asked to its provider; absent: only what is kept on the machine is read | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.2
