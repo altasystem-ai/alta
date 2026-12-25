@@ -23,6 +23,14 @@ tzdate() { if [ -n "$TZV" ]; then TZ="$TZV" date "$@"; else date "$@"; fi; }
 # tzday N: the date N calendar days away in that zone (date's -v of BSD and -d of GNU differ: Python, the same everywhere)
 tzday() { set -- python3 -I -c 'import datetime as d, sys; print(d.date.today() + d.timedelta(days=int(sys.argv[1])))' "$1"
           if [ -n "$TZV" ]; then TZ="$TZV" "$@"; else "$@"; fi; }
+# plaud_part <heading> <today|hours>: the recordings under their heading. None, no Plaud, or a Plaud that fails: nothing in
+# the brief, not even the heading; the reason goes to hooks.log.
+HERE=${0:A:h}
+plaud_part() {
+  [ $OFF = 1 ] && return 0
+  command -v plaud >/dev/null || { skiplog plaud-pull "plaud CLI not installed"; return 0; }
+  local l; if l=$( [ -n "$TZV" ] && export TZ="$TZV"; python3 -I "$HERE/plaud-recent.py" "$2" 2>/dev/null); then [ -n "$l" ] && { echo "$1"; print -r -- "$l"; }
+  else skiplog plaud-pull "plaud ${l:-failed}"; fi; return 0; }
 D=$(tzdate +%Y-%m-%d); T=$(tzday 1)
 O=~/.local/share/bedtime-briefing/$D
 [ $DRY = 1 ] && O=$(mktemp -d "${TMPDIR:-/tmp}/bedtime-briefing-dry.XXXXXX")
@@ -41,8 +49,7 @@ cd /tmp && net timeout 180 claude -p "Using only the Google Calendar connector (
 fi
 on recap && { echo "\n## Git activity today"
 for r in ${(z)$(param git_repos)}; do r=${~r}; [ -d $r/.git ] && { echo "### $r"; git -C $r log --since="$D 00:00" --pretty='- %h %s' 2>/dev/null | head -25; }; done; }
-if ! on recap; then :
-elif command -v plaud >/dev/null; then echo "\n## Plaud recordings today"; net plaud recent --days 1 2>&1 | head -15; else skiplog plaud-pull "plaud CLI not installed"; fi
+on recap && plaud_part "\n## Plaud recordings today" today
 if ! on recap; then :
 elif [ -e ~/.local/bin/health-receiver.py ]; then
   echo "\n## Health today (watch)"; /usr/bin/python3 -I ~/.local/bin/health-receiver.py brief $T 2>&1 | grep -E '^(Activité|Dernière|SANTE)' | sed 's/Activité hier/Activité aujourd hui/'

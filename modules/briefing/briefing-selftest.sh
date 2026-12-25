@@ -85,5 +85,34 @@ chk "C params: tool default without owner value" [ "$("$HOOKBIN" param briefing 
 chk "C contract check of the fake registry exits 0" "$HOOKBIN" check briefing --no-approvals
 not "C no real owner file read: inputs come from the temp HOME" grep -qF "$REALHOME/" "$M" "$B"
 rm -rf "${M:h}" "${B:h}"
+print "== D. Plaud: its recordings in the brief, its failures never"
+# the other programs of the network sections, silent: the collects run without --offline here
+for c in curl claude; do print -r -- $'#!/bin/sh\nexit 0' > "$H/.local/bin/$c"; chmod +x "$H/.local/bin/$c"; done
+fakeplaud() { print -r -- "#!/bin/sh
+echo \"\$*\" >> $T/plaud.args
+$1" > "$H/.local/bin/plaud"; chmod +x "$H/.local/bin/plaud"; }
+plaudrun() {  # both collects, the sections that read the network left out
+  : > "$LOG"; : > "$T/plaud.args"
+  M=$(PLAUD_TIMEOUT=2 BRIEF_SECTIONS=" recap " zsh "$TOOL/briefing-collect.sh" --dry-run 2>/dev/null); RC=$?
+  B=$(PLAUD_TIMEOUT=2 BRIEF_SECTIONS=" recap " zsh "$TOOL/bedtime-collect.sh" --dry-run 2>/dev/null); RC=$((RC+$?)); }
+NOWMS=$(( $(date +%s) * 1000 ))
+fakeplaud "cat <<'J'
+{\"schema_version\": 1, \"recordings\": [{\"file_id\": \"f1\", \"name\": \"Call with\\nthe bank\", \"created_at_ms\": $NOWMS, \"duration_ms\": 720000}], \"next_cursor\": null}
+J"
+plaudrun; chk "D both collects exit 0" [ $RC -eq 0 -a -s "$M" -a -s "$B" ]
+for f in "$M" "$B"; do chk "D the recording is one line, with its length" grep -qE '^- [0-9]{2}:[0-9]{2} Call with the bank \(12 min\)$' "$f"; done
+chk "D the command of the official tool" [ "$(grep -cE '^recordings list --json --start-date [0-9]{13} --end-date [0-9]{13} --limit 15$' "$T/plaud.args")" = 2 ]
+rm -rf "${M:h}" "${B:h}"
+plaudbad() {  # plaudbad <name> <script> <reason in hooks.log, "" = none>
+  fakeplaud "$2"; plaudrun; chk "D $1: both collects exit 0" [ $RC -eq 0 -a -s "$M" -a -s "$B" ]
+  not "D $1: nothing of it in the brief" grep -qiE 'plaud|UNSUPPORTED|Traceback|refused' "$M" "$B"
+  if [ -n "$3" ]; then chk "D $1: the reason in hooks.log, twice" [ "$(grep -cF "$3" "$LOG")" = 2 ]; else not "D $1: no line in hooks.log" grep -q plaud "$LOG"; fi
+  rm -rf "${M:h}" "${B:h}"; }
+plaudbad "no recording" "echo '{\"recordings\": []}'" ""
+plaudbad "refused on stderr" "echo '[UNSUPPORTED] plaud is not available' >&2; exit 1" "refused: UNSUPPORTED"
+plaudbad "refused on stdout" "echo '[AUTH_FAILED] Run plaud login'; exit 3" "refused: AUTH_FAILED"
+plaudbad "words in place of JSON, exit 0" "echo 'plaud: a new version is out'" "answer not understood"
+plaudbad "another shape" "echo '{\"recordings\": [{\"name\": \"plaud\"}]}'" "answer not understood"
+plaudbad "no answer" "sleep 20" "no answer in 2 s"
 print "briefing selftest: $P/$((P+F)) passed"
 [ $F -eq 0 ]
