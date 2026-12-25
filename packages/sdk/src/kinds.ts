@@ -20,6 +20,7 @@ import { checkDecisions } from "../../../core/decisions/queue";
 import { checkAgreements } from "../../../core/decisions/agreements";
 import { checkThread } from "../../../core/threads/thread";
 import { checkDashboard } from "../../../core/dashboards/dashboard";
+import { CHART_SCHEMA, fromShort, shortFolderOf, shortOf, writtenField } from "../../../core/charts/short";
 import { explain, type Problem } from "./explain";
 import type { Space } from "./rules";
 
@@ -31,7 +32,7 @@ export type Kind = string;
 export interface KindInfo { kind: Kind; schemas: string[]; title: string; guide: string; key?: "schema" | "format"; space?: Space }
 /** Every kind the SDK validates, with the page of docs/standards that describes it: the protocol's, then the ones an app registered. */
 export const KINDS: KindInfo[] = [
-  { kind: "chart", schemas: ["alta.chart/0.1", "alta.chart/0.2"], title: "Agent Chart (chart.json of a chart folder)", guide: "docs/standards/alta-chart-0.1.md", space: "protocol" },
+  { kind: "chart", schemas: ["alta.chart/0.2"], title: "Agent Chart (chart.json of a chart folder)", guide: "docs/standards/alta-chart-0.1.md", space: "protocol" },
   { kind: "catalog", schemas: ["alta.catalog/0.2"], title: "chart catalog", guide: "docs/standards/alta-chart-0.1.md", space: "protocol" },
   { kind: "license", schemas: ["alta.license/0.2"], title: "right of use of a paid chart", guide: "docs/standards/alta-chart-0.1.md", space: "protocol" },
   { kind: "index", schemas: ["alta.index/0.1"], title: "index of a charts repository (index.json)", guide: "docs/standards/alta-index-0.1.md", space: "protocol" },
@@ -162,13 +163,21 @@ export function rawProblems(kind: Kind, doc: any, env: Env = {}): Raw {
   return c(doc, env);
 }
 
+/** A chart's problem with the field where its author wrote it, wherever the engine keeps it. */
+function asWritten(p: Problem, chart: unknown): Problem {
+  const field = p.rule === "chart.core" ? p.field : writtenField(chart, p.field), say = (s: string) => (s.startsWith(p.field) ? field + s.slice(p.field.length) : s);
+  return field === p.field ? p : { ...p, field, message: say(p.message), ...(p.context?.detail ? { context: { ...p.context, detail: say(p.context.detail) } } : {}) };
+}
+
 /** Validates a document: its kind (detected unless given), its problems explained (field, rule, guide). */
-export function validate(doc: unknown, env: Env = {}, kind: Kind | undefined = detect(doc)): Result {
+export function validate(doc: unknown, env: Env = {}, kind: Kind | undefined = detect(doc) ?? (shortOf(doc) ? "chart" : undefined)): Result {
   if (!kind) {
     const s = (doc as { schema?: unknown })?.schema;
     const problems = explain("unknown", [typeof s === "string" ? `schema: unknown schema ${s}` : "schema: no schema field"], doc);
     return { kind, ok: false, problems, warnings: [] };
   }
+  if (kind === "chart" && (doc as { schema?: unknown }).schema === CHART_SCHEMA) doc = fromShort(doc as Record<string, unknown>, env.chartFiles && shortFolderOf(env.chartFiles));
   const { problems, warnings } = rawProblems(kind, doc, env);
-  return { kind, ok: problems.length === 0, problems: explain(kind, problems, doc), warnings: explain(kind, warnings, doc, "warning") };
+  const said = (list: Problem[]) => (kind === "chart" ? list.map(p => asWritten(p, doc)) : list);
+  return { kind, ok: problems.length === 0, problems: said(explain(kind, problems, doc)), warnings: said(explain(kind, warnings, doc, "warning")) };
 }

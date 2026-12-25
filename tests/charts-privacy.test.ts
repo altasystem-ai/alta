@@ -23,7 +23,7 @@ async function alta(argv: string[], cwd: string) {
 }
 
 const BASE = {
-  schema: "alta.chart/0.1", id: "helper", version: "0.1.0", kind: "agent",
+  schema: "alta.chart/engine", id: "helper", version: "0.1.0", kind: "agent",
   title: { en: "Helper", fr: "Helper" }, summary: { en: "Helps.", fr: "Aide." }, author: "you", license: "MIT", price: "free", origin: "alta",
   support: { platforms: [{ os: "macos" }] }, capabilities: [], parts: [], proofs: { ready: [] },
 };

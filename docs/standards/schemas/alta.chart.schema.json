@@ -807,28 +807,685 @@
               "type": "object",
               "description": "What the core has no word for, added to a need by its id; or a need of another kind.",
               "additionalProperties": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "kind": {
+                    "enum": [
+                      "mind",
+                      "channel",
+                      "browser",
+                      "embeddings",
+                      "rerank",
+                      "database",
+                      "speech",
+                      "transcription"
+                    ],
+                    "description": "The kind (mind, channel, browser, embeddings, rerank, database, speech, transcription). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"rerank\", \"database\", \"speech\", \"transcription\" and \"<kind>-<name>\" do."
+                  },
+                  "why": {
+                    "$ref": "#/$defs/text2",
+                    "description": "Why it needs it, shown on the consent screen (absent: the default sentence of its kind), in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "accept": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "claude",
+                        "codex",
+                        "gemini",
+                        "antigravity",
+                        "local",
+                        "telegram",
+                        "whatsapp",
+                        "slack",
+                        "discord",
+                        "inbox",
+                        "agent-chrome",
+                        "vm-chromium",
+                        "owner-chrome",
+                        "ollama",
+                        "openai",
+                        "voyage",
+                        "memory-order",
+                        "voyage-rerank",
+                        "postgres-own",
+                        "postgres-existing",
+                        "qwen3-tts",
+                        "openai-speech",
+                        "elevenlabs-speech",
+                        "whisper",
+                        "openai-transcription"
+                      ]
+                    },
+                    "minItems": 1,
+                    "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, memory-order, voyage-rerank, postgres-own, postgres-existing, qwen3-tts, openai-speech, elevenlabs-speech, whisper, openai-transcription."
+                  },
+                  "model": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$",
+                    "description": "An exact model, provider/model (a mind only); excludes accept."
+                  },
+                  "tier": {
+                    "enum": [
+                      "light",
+                      "mid",
+                      "strong",
+                      "strongest"
+                    ],
+                    "description": "How strong a model the agent needs (a mind only; excludes model; absent: strong): light, mid, strong, strongest. The agent is given the model of that tier of the provider the need is bound to."
+                  },
+                  "features": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "tools",
+                        "vision",
+                        "long-context",
+                        "json",
+                        "push",
+                        "reply",
+                        "files",
+                        "voice",
+                        "buttons",
+                        "downloads",
+                        "uploads",
+                        "headful",
+                        "vector"
+                      ]
+                    },
+                    "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons; a browser downloads, uploads, headful; a database vector."
+                  },
+                  "prefer": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "claude",
+                        "codex",
+                        "gemini",
+                        "antigravity",
+                        "local",
+                        "telegram",
+                        "whatsapp",
+                        "slack",
+                        "discord",
+                        "inbox",
+                        "agent-chrome",
+                        "vm-chromium",
+                        "owner-chrome",
+                        "ollama",
+                        "openai",
+                        "voyage",
+                        "memory-order",
+                        "voyage-rerank",
+                        "postgres-own",
+                        "postgres-existing",
+                        "qwen3-tts",
+                        "openai-speech",
+                        "elevenlabs-speech",
+                        "whisper",
+                        "openai-transcription"
+                      ]
+                    },
+                    "minItems": 1,
+                    "description": "The recommendation order when the owner must choose."
+                  },
+                  "default": {
+                    "enum": [
+                      "claude",
+                      "codex",
+                      "gemini",
+                      "antigravity",
+                      "local",
+                      "telegram",
+                      "whatsapp",
+                      "slack",
+                      "discord",
+                      "inbox",
+                      "agent-chrome",
+                      "vm-chromium",
+                      "owner-chrome",
+                      "ollama",
+                      "openai",
+                      "voyage",
+                      "memory-order",
+                      "voyage-rerank",
+                      "postgres-own",
+                      "postgres-existing",
+                      "qwen3-tts",
+                      "openai-speech",
+                      "elevenlabs-speech",
+                      "whisper",
+                      "openai-transcription"
+                    ],
+                    "description": "A candidate bound with no question when the owner has no default of the kind (a provider of its kind, inside `accept`; never with `model`). `prefer` recommends (asked, preselected); `default` decides (bound, shown with \"change\")."
+                  },
+                  "reuse": {
+                    "enum": [
+                      "owner",
+                      "ask"
+                    ],
+                    "description": "`ask`: always ask the owner. Absent: reuse the owner's own choice."
+                  },
+                  "optional": {
+                    "type": "boolean",
+                    "description": "True: the chart works without it."
+                  },
+                  "from": {
+                    "type": "string",
+                    "pattern": "^\\$[a-z][a-z0-9-]*$",
+                    "description": "A choice value of the chart asks this need, written `$<value>`: each of its answers is a provider of the kind, or `none` (RFC 0064). A channel, a voice, a transcription or embeddings only; no other key but `why` and `features`."
+                  },
+                  "sites": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "uniqueItems": true,
+                    "description": "A browser only: the sites where the agent must be signed in, host names such as mail.google.com (1 to 8, no wildcard). Each one is a sign-in step and an online service."
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "agents": {
               "type": "object",
               "description": "Added to an agent of the core, by its id.",
               "additionalProperties": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "emoji": {
+                    "type": "string",
+                    "maxLength": 8,
+                    "description": "Its emoji."
+                  },
+                  "role": {
+                    "enum": [
+                      "daemon",
+                      "architect",
+                      "operator",
+                      "reviewer",
+                      "guardian"
+                    ],
+                    "description": "Its role: daemon, architect, operator, reviewer, guardian."
+                  },
+                  "domain": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "What it takes care of, in a few words."
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "description": "The text files given to the agent, under agents/<id>/ (SOUL.md, AGENTS.md…); never run."
+                  },
+                  "fallbacks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Models tried when the first one fails, provider/model."
+                  },
+                  "watch": {
+                    "type": "object",
+                    "description": "Alta's five-function wiring (Alta's charts only)."
+                  },
+                  "instance": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Paths that are the owner's data, never shipped."
+                  },
+                  "when": {
+                    "$ref": "#/$defs/when",
+                    "description": "Only when a value is one of a list."
+                  },
+                  "engine": {
+                    "type": "object",
+                    "description": "What Alta's own scripts read of it (Alta's charts only): its wiring, its hooks."
+                  },
+                  "threads": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "open": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/threadPeer"
+                        },
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "description": "The agents it may open a thread with, 1 to 8; needs the tool `thread.open`."
+                      },
+                      "answer": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/threadPeer"
+                        },
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "description": "The agents that may open a thread with it, 1 to 8."
+                      },
+                      "tasks": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/threadTask"
+                        },
+                        "minItems": 1,
+                        "maxItems": 16,
+                        "description": "The work it takes from the agents it answers, 1 to 16; only with `answer`."
+                      },
+                      "limits": {
+                        "type": "object",
+                        "properties": {
+                          "$comment": {
+                            "type": "string",
+                            "description": "A note for people; ignored and never shown."
+                          },
+                          "turns": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 12,
+                            "description": "Turns per thread: 2 to 12, default 6."
+                          },
+                          "perDay": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 50,
+                            "description": "Threads it opens per day: 1 to 50, default 20."
+                          },
+                          "timeout": {
+                            "type": "string",
+                            "pattern": "^([1-9][0-9]{0,3})(s|m|h)$",
+                            "description": "How long the other agent may take on one turn: 90s to 48h, default 30m."
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "The limits of the threads it opens; only with `open`."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "description": "Threads with agents of other charts of the same space (RFC 0023): whom it may ask, who may ask it, the work it takes. Both sides name each other, or no thread opens."
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "fs.read",
+                            "fs.write",
+                            "fs.edit",
+                            "fs.patch",
+                            "shell.run",
+                            "shell.process",
+                            "shell.session",
+                            "code.run",
+                            "web.browse",
+                            "web.search",
+                            "web.fetch",
+                            "channel.send",
+                            "agent.start",
+                            "agent.send",
+                            "agent.spawn",
+                            "agent.wait",
+                            "thread.open",
+                            "thread.read",
+                            "board.list",
+                            "board.read",
+                            "board.create",
+                            "board.comment",
+                            "board.move",
+                            "board.block",
+                            "board.claim",
+                            "board.complete",
+                            "board.dispatch",
+                            "schedule.manage",
+                            "skills.manage",
+                            "runtime.admin",
+                            "devices.use",
+                            "canvas.draw",
+                            "secrets.use",
+                            "computer.use",
+                            "media.see",
+                            "media.make",
+                            "speech.say",
+                            "memory.use",
+                            "todo.use",
+                            "owner.ask",
+                            "skills.read",
+                            "knowledge.read",
+                            "knowledge.search",
+                            "knowledge.write",
+                            "knowledge.propose",
+                            "project.list",
+                            "project.read",
+                            "phone.see",
+                            "phone.act"
+                          ]
+                        },
+                        {
+                          "pattern": "^mcp\\.([a-z0-9][a-z0-9_-]*)\\.(\\*|[a-z0-9][a-z0-9_-]*)$"
+                        }
+                      ]
+                    },
+                    "description": "Tools of Alta the core has no word for."
+                  },
+                  "exec": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "mode": {
+                        "enum": [
+                          "deny",
+                          "allowlist"
+                        ],
+                        "description": "`deny` or `allowlist`."
+                      },
+                      "allow": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "$comment": {
+                              "type": "string",
+                              "description": "A note for people; ignored and never shown."
+                            },
+                            "bin": {
+                              "type": "string",
+                              "description": "The program's path in the agent's folder."
+                            }
+                          },
+                          "required": [
+                            "bin"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "The programs, each a file of the agent's folder."
+                      }
+                    },
+                    "required": [
+                      "mode"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Programs it may run: `deny` (default), or an allowlist of files of its own folder (Alta's charts only)."
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "automations": {
               "type": "object",
               "description": "Added to an automation of the core, by its id; or an automation started by a program.",
               "additionalProperties": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+                    "description": "Its key, unique on the machine."
+                  },
+                  "title": {
+                    "$ref": "#/$defs/text2",
+                    "description": "Its name, in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "agent": {
+                    "type": "string",
+                    "description": "The agent it wakes: an agent of the chart, or main; in a project chart, `role:<role>`, a role of `space.requires`."
+                  },
+                  "schedule": {
+                    "type": "object",
+                    "properties": {
+                      "cron": {
+                        "type": "string",
+                        "description": "Five cron fields."
+                      },
+                      "tz": {
+                        "type": "string",
+                        "description": "`owner`, or an IANA time zone."
+                      },
+                      "daily": {
+                        "type": "string",
+                        "description": "HH:MM, or a value reference."
+                      },
+                      "every": {
+                        "type": "string",
+                        "pattern": "^\\d{1,4}(s|m|h|d)$",
+                        "description": "A duration of 5m or more."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "description": "When: { cron, tz }, { daily: \"HH:MM\" } or { every: \"1h\" }. Required unless a runtime's block `x-<runtime>` starts it."
+                  },
+                  "message": {
+                    "type": "string",
+                    "description": "The message file: automations/<key>.message.md."
+                  },
+                  "edition": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                    "description": "The edition of the chart's `output` it makes: its message then says nothing of the layout."
+                  },
+                  "spends": {
+                    "enum": [
+                      "none",
+                      "model"
+                    ],
+                    "description": "`none`, or `model`: a run may cost a model call."
+                  },
+                  "optional": {
+                    "const": true,
+                    "description": "True: installed without it on a runtime that cannot schedule."
+                  },
+                  "when": {
+                    "$ref": "#/$defs/when",
+                    "description": "Only when a value is one of a list."
+                  }
+                },
+                "additionalProperties": false,
+                "patternProperties": {
+                  "^x-[a-z][a-z0-9-]{1,31}$": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "trigger": {
+                        "type": "string",
+                        "description": "The file `automations/<key>.trigger.js`."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "What only that runtime does (`x-<runtime id>`): `trigger`, a file the runtime runs (Alta's charts only)."
+                  }
+                }
               }
             },
             "values": {
               "type": "object",
               "description": "Added to a question of the core, by its id.",
               "additionalProperties": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "kind": {
+                    "enum": [
+                      "text",
+                      "choice",
+                      "email",
+                      "path",
+                      "time",
+                      "number",
+                      "boolean"
+                    ],
+                    "description": "The kind of the value: text, choice, email, path, time, number, boolean."
+                  },
+                  "label": {
+                    "$ref": "#/$defs/text2",
+                    "description": "The question the owner sees, in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "hint": {
+                    "$ref": "#/$defs/text2",
+                    "description": "One sentence under the question, in English and French: { \"en\": …, \"fr\": … }."
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "description": "False: the owner may leave it empty. Default true."
+                  },
+                  "default": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ],
+                    "description": "The value when the owner changes nothing."
+                  },
+                  "from": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^((answers|owner)\\.[a-z_]+|values\\.[a-z][a-z0-9-]{0,31})$"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^((answers|owner)\\.[a-z_]+|values\\.[a-z][a-z0-9-]{0,31})$"
+                        },
+                        "minItems": 1
+                      }
+                    ],
+                    "description": "Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the owner's default provider), or made from another text value, `values.<id>`. A list: the first that has an answer."
+                  },
+                  "suggest": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(computer\\.(first_name|full_name)|(answers|owner)\\.[a-z_]+)$"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^(computer\\.(first_name|full_name)|(answers|owner)\\.[a-z_]+)$"
+                        },
+                        "minItems": 1
+                      }
+                    ],
+                    "description": "Text: what the field starts with; the question is still asked, and the owner keeps it or types another. `computer.first_name` or `computer.full_name` (the name of the account open on the computer), `answers.<key>` or `owner.<key>`. A list: the first that has an answer. Never with `default`."
+                  },
+                  "ideas": {
+                    "type": "object",
+                    "properties": {
+                      "$comment": {
+                        "type": "string",
+                        "description": "A note for people; ignored and never shown."
+                      },
+                      "folders": {
+                        "type": "string",
+                        "pattern": "^(remarkable|ipad|\\$[a-z][a-z0-9-]{0,31})$",
+                        "description": "The tablet whose folders are proposed: `remarkable`, `ipad`, or `$<id>`, a choice value whose choices name a tablet."
+                      }
+                    },
+                    "required": [
+                      "folders"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Text: names of this machine proposed under the field; another one can still be typed (RFC 0060). `folders`: the folders of a tablet, `remarkable` or `ipad`, or of the one a choice value names (`$<id>`)."
+                  },
+                  "min": {
+                    "type": "number",
+                    "description": "Text: shortest length; number: lowest value."
+                  },
+                  "max": {
+                    "type": "number",
+                    "description": "Text: longest length; number: highest value."
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "pattern": "^\\^.*\\$$",
+                    "maxLength": 200,
+                    "description": "Text: an anchored pattern (`^…$`), 200 characters at most."
+                  },
+                  "when": {
+                    "type": "object",
+                    "required": [
+                      "value",
+                      "is"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "description": "Another value of the chart, a choice or an on/off one, always asked."
+                      },
+                      "is": {
+                        "type": "array",
+                        "items": {
+                          "type": [
+                            "string",
+                            "boolean"
+                          ]
+                        },
+                        "minItems": 1,
+                        "description": "Its answers for which this value is asked and used."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0058)."
+                  },
+                  "choices": {
+                    "type": "object",
+                    "description": "Added to a choice, by its id.",
+                    "additionalProperties": {
+                      "type": "object"
+                    }
+                  },
+                  "soon": {
+                    "type": "object",
+                    "description": "Choices announced, not open yet: their words, by id.",
+                    "additionalProperties": {
+                      "$ref": "#/$defs/core-text"
+                    }
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "plugins": {
@@ -1953,10 +2610,11 @@
                   "buttons",
                   "downloads",
                   "uploads",
-                  "headful"
+                  "headful",
+                  "vector"
                 ]
               },
-              "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons; a browser downloads, uploads, headful."
+              "description": "What the provider must offer: a mind tools, vision, long-context, json; a channel push, reply, files, voice, buttons; a browser downloads, uploads, headful; a database vector."
             },
             "prefer": {
               "type": "array",
@@ -2665,14 +3323,6 @@
           "additionalProperties": false,
           "description": "What it may do: tools allowed and denied (deny wins), programs, channels."
         },
-        "wake": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
-          },
-          "description": "Keys of the chart's automations that wake it."
-        },
         "plugins": {
           "type": "array",
           "items": {
@@ -2705,6 +3355,10 @@
         "when": {
           "$ref": "#/$defs/when",
           "description": "Only when a value is one of a list."
+        },
+        "engine": {
+          "type": "object",
+          "description": "What Alta's own scripts read of it (Alta's charts only): its wiring, its hooks."
         },
         "threads": {
           "type": "object",

@@ -808,11 +808,13 @@ export function validateSchema(schema: Schema, value: unknown): string[] {
       const o = v as Record<string, unknown>;
       for (const k of (s.required as string[] | undefined) ?? []) if (!(k in o)) errs.push(`${path ? `${path}.${k}` : k}: required`);
       if (typeof s.minProperties === "number" && Object.keys(o).length < s.minProperties) errs.push(`${at}: at least ${s.minProperties} properties`);
-      const props = (s.properties as Record<string, Schema> | undefined) ?? {};
+      const props = (s.properties as Record<string, Schema> | undefined) ?? {}, byPattern = Object.entries((s.patternProperties as Record<string, Schema> | undefined) ?? {});
+      const kept = (k: string) => byPattern.filter(([r]) => re(r).test(k)).map(([, x]) => x);
       for (const [k, x] of Object.entries(o)) {
         const p = path ? `${path}.${k}` : k;
         if (s.propertyNames) { const e: string[] = []; walk(s.propertyNames as Schema, k, p, e); if (e.length) errs.push(`${p}: name not allowed`); }
         if (props[k]) walk(props[k], x, p, errs);
+        else if (kept(k).length) for (const x1 of kept(k)) walk(x1, x, p, errs);
         else if (s.additionalProperties === false) errs.push(`${p}: not allowed`);
         else if (s.additionalProperties && typeof s.additionalProperties === "object") walk(s.additionalProperties as Schema, x, p, errs);
       }

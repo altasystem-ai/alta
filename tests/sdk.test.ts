@@ -16,13 +16,12 @@ import { checkPack as coreCheckPack } from "../core/universe/pack";
 import type { Game } from "../core/quests/standard";
 // @ts-ignore: a plain .mjs script
 import { neutralWords } from "../scripts/neutral-words.mjs";
-import { readJson } from "./helpers/charts";
 
 /** Both entries: the protocol's, and World's (imported, it registers its kinds, rules and schemas). */
 const sdk = { ...protocol, ...world };
 const ROOT = join(__dirname, "..");
 const FIX = join(ROOT, "tests", "fixtures", "cli");
-const json = (p: string) => readJson(p);
+const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 const expected: Record<string, { field: string; rule: string; shape: boolean }> = json(join(FIX, "expected.json")).invalid;
 const game = json(join(ROOT, "content", "branches.json")) as Game;
 const universeNames = readdirSync(join(ROOT, "universes")).filter(d => !d.startsWith("_")).flatMap(d => { const m = json(join(ROOT, "universes", d, "universe.json")); return [m.id, m.name]; });
@@ -63,7 +62,7 @@ describe("the SDK carries core/ as it is", () => {
     const cases: [unknown, protocol.Kind | undefined][] = [
       [{ schema: "alta.game/0.1" }, "game"], [{ schema: "alta.game/0.2" }, "game"], [{ schema: "alta.quests/0.2" }, "quests"],
       [{ schema: "alta.onboarding/0.1" }, "onboarding"], [{ schema: "alta.cinematics/0.1" }, "cinematics"], [{ schema: "alta.universe/0.1" }, "universe"],
-      [{ schema: "alta.chart/0.1" }, "chart"], [{ schema: "alta.catalog/0.2" }, "catalog"], [{ schema: "alta.license/0.2" }, "license"],
+      [{ schema: "alta.chart/0.2" }, "chart"], [{ schema: "alta.chart/0.1" }, undefined], [{ schema: "alta.catalog/0.2" }, "catalog"], [{ schema: "alta.license/0.2" }, "license"],
       [{ schema: "alta.catalog/0.1" }, undefined],
       [{ schema: "alta.weather/9" }, undefined], [{}, undefined], [null, undefined],
     ];

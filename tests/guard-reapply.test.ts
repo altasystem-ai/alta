@@ -16,7 +16,7 @@ Object.assign(process.env, env);
 const T = Date.parse("2026-12-08T09:00:00Z");
 const TARGET = "m-test01";
 const CHART = {
-  schema: "alta.chart/0.1", id: "tidy-up", version: "1.0.0", kind: "agent",
+  schema: "alta.chart/engine", id: "tidy-up", version: "1.0.0", kind: "agent",
   title: { en: "Tidy up", fr: "Rangement" }, summary: { en: "Tidies.", fr: "Range." },
   author: "someone", license: "MIT", price: "free", origin: "community",
   support: { platforms: [{ os: "macos" }] }, capabilities: ["install"],

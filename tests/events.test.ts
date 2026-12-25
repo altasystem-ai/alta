@@ -350,7 +350,7 @@ describe("a flow that starts on an event (on)", () => {
 });
 
 const chart = (more: Record<string, unknown> = {}) => ({
-  schema: "alta.chart/0.1", id: "shop-team", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
+  schema: "alta.chart/engine", id: "shop-team", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
   agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] } } }],
   events: [{ name: "order.paid", title: { en: "An order was paid", fr: "Une commande a été payée" }, needs: ["order"], may: ["total", "file"] }],
   ...more,

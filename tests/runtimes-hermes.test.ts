@@ -378,7 +378,7 @@ describe("bind", () => {
   });
   it("the step a chart generates for a mind need (runtime.bind) works on Hermes: named Hermes, applied, proven by model { mind }", async () => {
     installed();
-    const chart = { schema: "alta.chart/0.1", id: "thinker", version: "0.1.0", kind: "agent", title: { en: "Thinker", fr: "Penseur" }, needs: { mind: {} },
+    const chart = { schema: "alta.chart/engine", id: "thinker", version: "0.1.0", kind: "agent", title: { en: "Thinker", fr: "Penseur" }, needs: { mind: {} },
       agents: [{ id: "t", name: { en: "T", fr: "T" }, model: "need:mind" }], parts: [], proofs: { ready: [] } } as any;
     for (const [mind, provider] of [["claude", "anthropic"], ["codex", "openai-codex"]] as const) {
       // Hermes provides the mind: the generated part is there, titled with Hermes' manifest title.

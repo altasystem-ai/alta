@@ -35,7 +35,7 @@ describe("the validator and the schema", () => {
     const c = { ...brief(), skills: [{ slug: "tea", path: "skills/tea" }] };
     c.agents = [{ ...c.agents[0], skills: ["tea"] }];
     expect(agentRules(c)).toEqual([]);
-    expect(validateSchema(schemaFor("alta.chart/0.1")!, c)).toEqual([]);
+    expect(validateSchema(schemaFor("alta.chart/0.2")!, c)).toEqual([]);
   });
   it("refuses a slug the chart does not ship, a hub skill, and a slug listed twice", () => {
     const c = { ...brief(), skills: [{ slug: "tea", path: "skills/tea" }, { ref: "@someone/walks", version: "1.0.0", sha256: "0".repeat(64) }] };

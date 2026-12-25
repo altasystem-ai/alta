@@ -6,17 +6,24 @@ import type { Schema } from "./schemas";
 const FIELDS = CHART_ROOT.properties as Record<string, Schema>;
 const pick = (names: string): Record<string, Schema> => Object.fromEntries(names.split(" ").map(n => [n, FIELDS[n]]));
 const extension = (description: string, properties: Record<string, Schema>): Schema => ({ type: "object", description, properties, additionalProperties: false });
-const byId = (description: string): Schema => ({ type: "object", description, additionalProperties: { type: "object" } });
+/** By id, what is added to an entry of the core: the fields of the engine's entry (chart-schema.ts), but the ones the core says. */
+const byId = (description: string, def: string, said: string, more: Record<string, Schema> = {}): Schema => {
+  const whole = CHART_DEFS[def] as Schema & { anyOf?: Schema[] };
+  const { required: _, description: __, ...entry } = (whole.anyOf?.at(-1) ?? whole) as Schema & { properties: Record<string, Schema> };
+  return { type: "object", description, additionalProperties: { ...entry, properties: { ...Object.fromEntries(Object.entries(entry.properties).filter(([k]) => !said.split(" ").includes(k))), ...more } } };
+};
+const TOOLS = (CHART_DEFS.agent as any).properties.permissions.properties as { tools: { properties: { allow: Schema } }; exec: Schema };
+const ref = (name: string): Schema => ({ $ref: `#/$defs/${name}` });
 const PART = CHART_DEFS.part as Schema & { properties: Record<string, Schema> }, PROOFS = FIELDS.proofs as Schema;
 
 /** What Alta OS does beyond the core (`ai.altasystem.engine`). */
 const ENGINE = extension("What the engine Alta OS does beyond the core.", {
   ...pick("$comment kind origin locality support resources requires external signins groups personalize flows events knowledge services uses models hooks package space runtime main repairs review"),
-  needs: byId("What the core has no word for, added to a need by its id; or a need of another kind."),
-  agents: byId("Added to an agent of the core, by its id."),
-  automations: byId("Added to an automation of the core, by its id; or an automation started by a program."),
-  values: byId("Added to a question of the core, by its id."),
-  plugins: { ...byId("Added to a plugin, by its folder."), additionalProperties: { type: "object", properties: { share: { enum: ["space"], description: "Its servers are registered once per space, their secrets asked once." } }, additionalProperties: false } },
+  needs: byId("What the core has no word for, added to a need by its id; or a need of another kind.", "need", ""),
+  agents: byId("Added to an agent of the core, by its id.", "agent", "id name summary model channel permissions plugins skills", { tools: { ...TOOLS.tools.properties.allow, description: "Tools of Alta the core has no word for." }, exec: TOOLS.exec }),
+  automations: byId("Added to an automation of the core, by its id; or an automation started by a program.", "automation", ""),
+  values: byId("Added to a question of the core, by its id.", "value", "", { choices: { type: "object", description: "Added to a choice, by its id.", additionalProperties: { type: "object" } }, soon: { type: "object", description: "Choices announced, not open yet: their words, by id.", additionalProperties: ref("core-text") } }),
+  plugins: { type: "object", description: "Added to a plugin, by its folder.", additionalProperties: { type: "object", properties: { share: { enum: ["space"], description: "Its servers are registered once per space, their secrets asked once." } }, additionalProperties: false } },
   steps: { const: "none", description: "The engine's own installer creates what the chart names: no step is worked out, it is only read." },
   parts: { type: "array", description: "Steps of its own, before those of the core.", items: { ...PART, properties: { ...PART.properties, last: { type: "boolean", description: "It comes after the steps of the core." } } } },
   proofs: { ...PROOFS, required: undefined },

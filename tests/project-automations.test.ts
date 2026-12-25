@@ -123,7 +123,7 @@ describe("one installed in a project, on the fake runtime", () => {
     // The space's lead: a team chart installed there, its agent `director`.
     const folder = join(CHARTS, "lead-of-atelier");
     mkdirSync(folder);
-    writeFileSync(join(folder, "chart.json"), JSON.stringify({ schema: "alta.chart/0.1", id: "lead-of-atelier", version: "1.0.0", kind: "agent", title: { en: "Lead", fr: "Responsable" }, summary: { en: "Leads.", fr: "Dirige." },
+    writeFileSync(join(folder, "chart.json"), JSON.stringify({ schema: "alta.chart/engine", id: "lead-of-atelier", version: "1.0.0", kind: "agent", title: { en: "Lead", fr: "Responsable" }, summary: { en: "Leads.", fr: "Dirige." },
       author: "someone", license: "MIT", price: "free", origin: "community", support: { platforms: [{ os: "macos" }] }, capabilities: ["install"], space: { scope: "space", roles: { lead: "director" } },
       agents: [{ id: "director", name: { en: "Director", fr: "Direction" }, summary: { en: "Leads.", fr: "Dirige." }, files: [], permissions: { tools: { allow: [], deny: [] } } }], parts: [], proofs: { ready: [], alive: [] } }));
     mkdirSync(state("spaces/atelier/charts/lead-of-atelier"), { recursive: true });

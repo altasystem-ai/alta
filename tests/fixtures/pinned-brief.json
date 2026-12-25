@@ -1,6 +1,6 @@
 {
-  "$comment": "The morning brief written before needs: a mind value, Claude and Telegram sign-ins and services by hand. Still valid (warned chart.need-instead); the rules of sign-ins and services are tested on it.",
-  "schema": "alta.chart/0.1",
+  "$comment": "A chart as the engine holds it in memory (core/charts/short.ts), with a mind value, sign-ins and services by hand: the rules of these fields are tested on it.",
+  "schema": "alta.chart/engine",
   "id": "morning-brief",
   "version": "0.3.0",
   "kind": "agent",
@@ -14,11 +14,6 @@
   },
   "author": "someone",
   "license": "MIT",
-  "publisher": {
-    "id": "example-author",
-    "name": "Example Author",
-    "url": "https://example.com"
-  },
   "homepage": "https://example.com/morning-brief",
   "keywords": [
     "morning",
@@ -30,11 +25,6 @@
   ],
   "price": "free",
   "origin": "community",
-  "source": {
-    "git": "https://git.example.org/someone/morning-brief",
-    "commit": "0123456789abcdef0123456789abcdef01234567",
-    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-  },
   "locality": "cloud",
   "external": {
     "services": [
@@ -243,10 +233,7 @@
         "channels": [
           "telegram"
         ]
-      },
-      "wake": [
-        "morning-brief"
-      ]
+      }
     }
   ],
   "automations": [

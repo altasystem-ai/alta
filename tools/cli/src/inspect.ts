@@ -63,7 +63,7 @@ function summaryLines(c: Chart): string[] {
   const x = c as unknown as Json;
   const risk = riskOf(c);
   const lines = [`${c.id} ${c.version} (${c.kind})  ${en(c.title)}`, `  ${en(c.summary)}`];
-  const who = x.publisher?.name ?? x.author;
+  const who = x.author;
   const row = (k: string, v: unknown) => { if (v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)) lines.push(`${k.padEnd(13)} ${Array.isArray(v) ? v.join(", ") : String(v)}`); };
   row("publisher:", who);
   row("license:", x.license);

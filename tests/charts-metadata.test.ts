@@ -15,18 +15,10 @@ const rules = (c: unknown, env = {}) => [...new Set(errors(c, env).map(p => p.ru
 const warnRules = (c: unknown) => chartProblems(c).filter(p => p.level === "warning").map(p => p.rule);
 
 describe("marketplace metadata", () => {
-  it("the example carries publisher, homepage, keywords and categories, and passes", () => {
+  it("the example carries homepage, keywords and categories, and passes", () => {
     const c = brief();
-    expect(c.publisher).toMatchObject({ id: "example-author" });
+    expect([c.homepage, c.keywords, c.categories].every(Boolean)).toBe(true);
     expect(rules(c)).toEqual([]);
-  });
-  it("chart.publisher: an id, a name, an https url, never an e-mail", () => {
-    expect(rules({ ...brief(), publisher: { id: "Bad Id", name: "x" } })).toContain("chart.publisher");
-    expect(rules({ ...brief(), publisher: { id: "me", name: "" } })).toContain("chart.publisher");
-    expect(rules({ ...brief(), publisher: { id: "me", name: "me@example.com" } })).toContain("chart.publisher");
-    expect(rules({ ...brief(), publisher: { id: "me", name: "Me", url: "http://example.com" } })).toContain("chart.publisher");
-    expect(rules({ ...brief(), publisher: { id: "me", name: "Me", email: "me@example.com" } })).toContain("chart.unknown-key");
-    expect(rules({ ...brief(), publisher: "me" })).toContain("chart.publisher");
   });
   it("chart.homepage: https without credentials", () => {
     expect(rules({ ...brief(), homepage: "ftp://example.com" })).toContain("chart.homepage");
@@ -72,7 +64,7 @@ describe("marketplace metadata", () => {
     const props = (CHART_ROOT as { properties: Record<string, unknown> }).properties;
     for (const k of ["locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes"]) expect(props[k], k).toBeDefined();
     const ids = new Map(RULES.map(r => [r.id, r]));
-    for (const id of ["chart.publisher", "chart.homepage", "chart.keywords", "chart.categories", "chart.icon", "chart.changes", "chart.license-spdx"]) {
+    for (const id of ["chart.homepage", "chart.keywords", "chart.categories", "chart.icon", "chart.changes", "chart.license-spdx"]) {
       expect(ids.get(id)?.fix, id).toBeTruthy();
       expect(ids.get(id)?.standard, id).toBe("chart");
     }

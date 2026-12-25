@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pack, treeDigest, type PackFile } from "../../../packages/sdk/src/index";
-import { readChartFolder, readTree } from "../../../packages/sdk/src/node";
+import { readChart, readChartFolder, readTree } from "../../../packages/sdk/src/node";
 import { CHART_ID } from "../../../core/charts/catalog";
 import { chartEntryOf, checkIndex, PUBLISHER_ID, REPO_ID, versionOf, type Index, type IndexChart, type IndexVersion, type Publisher } from "../../../core/charts/index-format";
 import { compare } from "../../../core/charts/semver";
@@ -24,7 +24,7 @@ import { riskOf } from "../../../core/charts/risk";
 import { LOCALITIES, localityOf, localityRange, type Locality } from "../../../core/charts/external";
 import { isContentChart } from "../../../core/charts/chart";
 import { chartOfPlugin, PLUGIN_SELF } from "../../../core/plugins/chart";
-import { pluginFolder, withPlugins } from "../../../core/plugins/expand";
+import { pluginFolder } from "../../../core/plugins/expand";
 import { pluginsIn } from "../../../core/plugins/files";
 import { PLUGIN_FILE } from "../../../core/plugins/plugin";
 import { check, formatCheck } from "./check";
@@ -36,9 +36,8 @@ const readJson = (f: string): Json | undefined => { try { return JSON.parse(read
 const dirs = (d: string) => (existsSync(d) ? (readdirSync(d) as string[]).filter(n => !n.startsWith(".") && statSync(join(d, n)).isDirectory()).sort() : []);
 const jsons = (d: string) => (existsSync(d) ? (readdirSync(d) as string[]).filter(n => n.endsWith(".json")).sort() : []);
 
-/** The publisher id of a chart: its `publisher.id`, else its author as an id. */
+/** The publisher id of a chart: its author's name as an id. */
 export function publisherOf(chart: Json): string {
-  if (typeof chart?.publisher?.id === "string") return chart.publisher.id;
   return String(chart?.author ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
@@ -151,10 +150,9 @@ async function build(folder: string, o: BuildOptions, cwd: string, work: string)
   const charts: Record<string, IndexChart> = {};
   for (const c of found) {
     if (!c.dir) continue;
-    const written = readJson(join(c.dir, "chart.json"));
     // With its plugins: what it may do, its risk and its services are theirs too.
-    const chart = written && withPlugins(written, pluginsIn(readChartFolder(c.dir)));
-    if (!chart || chart.id !== c.id) { p.push(`${c.where}: its chart.json must have the id ${c.id}${typeof chart?.id === "string" ? `, not ${chart.id}` : ""}`); continue; }
+    const chart = readChart(c.dir) as Json | undefined;
+    if (!chart || chart.id !== c.id) { p.push(`${c.where}: its chart.json must have the name ${c.id}${typeof chart?.id === "string" ? `, not ${chart.id}` : ""}`); continue; }
     if (charts[c.id]) { p.push(`${c.where}: ${c.id} is listed twice`); continue; }
     const r = await check([c.dir], { cwd });
     if (!r.ok) { p.push(`${c.where} does not pass alta lint:\n${formatCheck(r)}`); continue; }

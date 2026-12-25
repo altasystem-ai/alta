@@ -125,7 +125,7 @@ export function threadsProblems(c: { id?: unknown; kind?: unknown; space?: unkno
     const th = isObj(t) ? t : {};
     const opens = Array.isArray(th.open) && th.open.length > 0, answers = Array.isArray(th.answer) && th.answer.length > 0;
     if (allowed.includes(THREAD_OPEN) && !opens) say("chart.threads-tool", `${at}.permissions.tools.allow`, "thread.open is allowed but threads.open names no peer: declare whom the agent may ask, or take the tool away");
-    if (opens && !allowed.includes(THREAD_OPEN)) say("chart.threads-tool", `${at}.threads.open`, "threads.open needs the tool thread.open in permissions.tools.allow: without it the agent cannot open a thread");
+    if (opens && !allowed.includes(THREAD_OPEN)) say("chart.threads-tool", `${at}.threads.open`, "threads.open needs the tool thread.open among the tools of the agent: without it the agent cannot open a thread");
     if (allowed.includes(THREAD_READ) && !opens && !answers) say("chart.threads-tool", `${at}.permissions.tools.allow`, "thread.read is allowed to an agent that neither opens nor answers threads");
     if (answers) {
       const outward = outwardTools(a);

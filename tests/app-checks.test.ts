@@ -13,7 +13,7 @@ import { chartAt } from "./helpers/charts";
 const ROOT = join(__dirname, "..");
 const WORLD_TYPES = ["entity", "world", "mission", "seen", "item"];
 const chart = chartAt(join(ROOT, "examples/chart-agent/morning-brief/chart.json"));
-const withProof = (k: object) => ({ ...chart, proofs: { ...chart.proofs, installed: [...chart.proofs.installed, k] } });
+const withProof = (k: object) => ({ ...chart, proofs: { ...chart.proofs, installed: [...(chart.proofs?.installed ?? []), k] } });
 
 describe("the protocol alone", () => {
   it("lists no app check type, and answers none", () => {

@@ -14,6 +14,7 @@ import { checkPackFiles, ruleInfo, ruleUrl, sha256, treeDigest, unpack, type Pac
 import { chartWithPlugins, readTree } from "../../../packages/sdk/src/node";
 import { edVerify } from "./ed25519";
 import { check, formatCheck } from "./check";
+import { publisherOf } from "./index-build";
 import { cached, readPublicKey, readRepos } from "./repos";
 
 export interface VerifyIO { out: (s: string) => void; err: (s: string) => void; cwd: string }
@@ -41,7 +42,7 @@ export async function subjectOf(path: string, o: { cwd: string; lint?: boolean }
     const r = await check([path], { cwd: o.cwd });
     if (!r.ok) return { problem: `${path} does not pass alta lint:\n${formatCheck(r)}` };
   }
-  const publisher = (chart as { publisher?: { id?: string } }).publisher?.id;
+  const publisher = publisherOf(chart as never);
   return { id: chart.id, version: chart.version, kind: chart.kind, ...(publisher ? { publisher } : {}), tree: treeDigest(files), chart, where: path };
 }
 

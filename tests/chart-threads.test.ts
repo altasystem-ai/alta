@@ -11,7 +11,7 @@ import { isAltaTool, multiTools, netTools, peerTools, TOOLS } from "../core/runt
 import { checkEventData, EVENTS, isSayable, saidByEngine } from "../core/events/events";
 import { readChartFolder } from "../packages/sdk/src/node";
 import * as sdk from "../packages/sdk/src/index";
-import { chartAt } from "./helpers/charts";
+import { chartAt, writtenAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
 const LEAD = join(ROOT, "examples/threads/lead"), WRITER = join(ROOT, "examples/threads/writer");
@@ -27,7 +27,7 @@ describe("the examples", () => {
     for (const [c, d] of [[lead(), LEAD], [writer(), WRITER]] as const) {
       expect(lint(c, d)).toEqual([]);
       expect(warns(c, d)).toEqual([]);
-      expect(sdk.validateSchema(sdk.schemaFor(c.schema)!, c)).toEqual([]);
+      expect(sdk.validateSchema(sdk.schemaFor("alta.chart/0.2")!, writtenAt(d))).toEqual([]);
     }
   });
 });
@@ -140,7 +140,8 @@ describe("widening", () => {
 });
 
 describe("the JSON Schema of the field", () => {
-  const schema = () => sdk.schemaFor("alta.chart/0.1")!;
+  const schema = () => sdk.schemaFor("alta.chart/0.2")!;
+  const withThreads = (t: unknown) => { const c = writtenAt(WRITER); c.extensions["ai.altasystem.engine"].agents.writer.threads = t; return c; };
   it("refuses the shapes the validator refuses", () => {
     expect(sdk.validateSchema(schema(), withThreads({})).length).toBeGreaterThan(0);
     expect(sdk.validateSchema(schema(), withThreads({ answer: [{ role: "lead", chart: "lead" }] })).length).toBeGreaterThan(0);

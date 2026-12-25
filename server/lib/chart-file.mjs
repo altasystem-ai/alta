@@ -19,6 +19,6 @@ function shortFolder(folder) {
 export function readChart(folder) {
   let c;
   try { c = JSON.parse(readFileSync(join(folder, "chart.json"), "utf8")); } catch { return null; }
-  if (c?.schema === S.SHORT_SCHEMA) c = S.fromShort(c, shortFolder(folder));
-  return withPlugins(c, at => readPluginFolder(join(folder, at)));
+  c = S.readChartJson(c, () => shortFolder(folder));
+  return c ? withPlugins(c, at => readPluginFolder(join(folder, at))) : null;
 }

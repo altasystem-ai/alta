@@ -1,6 +1,6 @@
 {
   "schema": "alta.index/0.1",
-  "generatedAt": "2026-12-06T07:30:17Z",
+  "generatedAt": "2026-12-25T09:11:50Z",
   "repo": {
     "id": "example",
     "title": {
@@ -38,7 +38,7 @@
         {
           "version": "1.0.0",
           "created": "2026-12-06T07:30:17Z",
-          "digest": "d42fec06e4795b12c3317ca7e15d10cec292e9689816a8cf5b3caf17842523bb",
+          "digest": "344695b2549e55a8bce824a5641ef3a7ef97f954e1809870103ed55f78420ecf",
           "source": {
             "git": "https://git.example.org/alta/charts",
             "commit": "3333333333333333333333333333333333333333",
@@ -88,7 +88,7 @@
         {
           "version": "0.1.0",
           "created": "2026-12-06T07:30:17Z",
-          "digest": "8ef021a1d6461bc01f724b8629494d7d9ff59a78e880aaafb83f7015ea69b862",
+          "digest": "52138c9166ac2ecd7a3718011f5467c601d721151b63695db9c5ac2e3023c941",
           "source": {
             "git": "https://git.example.org/quiet-lab/sky-notes",
             "commit": "1111111111111111111111111111111111111111",
@@ -141,7 +141,7 @@
             "by": "example review"
           },
           "localityRange": {
-            "best": "local-first",
+            "best": "local",
             "worst": "cloud"
           },
           "risk": "medium"
@@ -163,7 +163,7 @@
         {
           "version": "0.1.0",
           "created": "2026-12-06T07:30:17Z",
-          "digest": "ccbfec9b24d16c9d972031c45ad26531e1da0fb667ed13b73ffa7845dfad37cf",
+          "digest": "756195de52748c7255f0a6b8d9ff5bd74c77c369ea2b6db34eeec131dc1c13a7",
           "source": {
             "git": "https://git.example.org/quiet-lab/tea-timer",
             "commit": "2222222222222222222222222222222222222222"
@@ -213,7 +213,7 @@
             "status": "pending"
           },
           "localityRange": {
-            "best": "local-first",
+            "best": "local",
             "worst": "cloud"
           },
           "risk": "medium"

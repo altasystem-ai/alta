@@ -344,7 +344,7 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
 
 describe("a mind signed in to is bound into the runtime: one generated step", () => {
   const chart = (needs: Record<string, unknown> = { mind: {} }) => ({
-    schema: "alta.chart/0.1", id: "thinker", version: "0.1.0", kind: "agent", title: { en: "Thinker", fr: "Penseur" }, needs,
+    schema: "alta.chart/engine", id: "thinker", version: "0.1.0", kind: "agent", title: { en: "Thinker", fr: "Penseur" }, needs,
     agents: [{ id: "t", name: { en: "T", fr: "T" }, model: "need:mind" }],
     parts: [{ id: "agent", do: "agent.create", args: { agent: "t" }, requires: ["need:mind"], proof: [{ type: "agent", id: "t" }] }],
     proofs: { ready: [{ type: "agent", id: "t" }] },
@@ -424,7 +424,7 @@ describe("a mind signed in to is bound into the runtime: one generated step", ()
 
 describe("a check argument \"need:<id>\" names the provider that need is bound to", () => {
   const chart = (proof: unknown[], needs: Record<string, unknown> = { mind: {}, channel: {} }) => ({
-    schema: "alta.chart/0.1", id: "thinker", version: "0.1.0", kind: "module", title: { en: "Thinker", fr: "Penseur" },
+    schema: "alta.chart/engine", id: "thinker", version: "0.1.0", kind: "module", title: { en: "Thinker", fr: "Penseur" },
     summary: { en: "Thinks.", fr: "Pense." }, needs,
     parts: [{ id: "mind", do: "setup.alta-apply", args: { part: "mind", model: "need:mind" }, requires: ["need:mind"], proof }],
     proofs: { ready: [{ type: "model", mind: "need:mind" }] },
@@ -513,7 +513,7 @@ describe("a check argument \"need:<id>\" names the provider that need is bound t
 
 describe("part { id, inputs }: a part applied with the needs its arguments name", () => {
   const chart = (args: Record<string, unknown>, proof: unknown[], needs: Record<string, unknown> = { mind: {}, channel: {} }) => ({
-    schema: "alta.chart/0.1", id: "teamer", version: "0.1.0", kind: "module", title: { en: "Teamer", fr: "Equipe" },
+    schema: "alta.chart/engine", id: "teamer", version: "0.1.0", kind: "module", title: { en: "Teamer", fr: "Equipe" },
     summary: { en: "Builds a team.", fr: "Monte une equipe." }, needs,
     parts: [{ id: "agents", do: "setup.alta-apply", args: { part: "agents", ...args }, proof }],
     proofs: { ready: [{ type: "part", id: "agents" }] },

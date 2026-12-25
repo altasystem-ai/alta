@@ -3,7 +3,7 @@
 // are declared here as structural types written from alta.chart/0.1 (§4 values, §13 repairs).
 import { CONDITION_REASONS, CONDITION_STATES, WORST_FIRST, type ConditionReason, type ConditionState } from "../../../core/charts/conditions";
 
-export const CHART_SCHEMA = "alta.chart/0.1";
+export const CHART_SCHEMA = "alta.chart/0.2";
 
 /** alta.chart/0.1 §14, in the standard's spelling. */
 export { CONDITION_STATES, WORST_FIRST };

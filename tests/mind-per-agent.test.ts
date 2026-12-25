@@ -68,7 +68,7 @@ describe("RenderInput.model (RFC 0028 §5): the model each agent is given", () =
     const folder = join(home, "team-chart");
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, "chart.json"), JSON.stringify({
-      schema: "alta.chart/0.1", id: "team", version: "0.1.0", title: { en: "Team", fr: "Équipe" },
+      schema: "alta.chart/engine", id: "team", version: "0.1.0", title: { en: "Team", fr: "Équipe" },
       needs: { "mind-architect": { tier: "strong" }, "mind-developer": { tier: "mid" }, "mind-reviewer": { tier: "light", optional: true } },
       agents: [
         { id: "architect", model: "need:mind-architect" },

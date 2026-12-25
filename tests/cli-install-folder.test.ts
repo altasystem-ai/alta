@@ -145,7 +145,7 @@ describe("alta install <folder>, through the server", () => {
 
   it("stops on a lint error, copies nothing", async () => {
     mkdirSync(join(work, "broken"));
-    writeFileSync(join(work, "broken", "chart.json"), JSON.stringify({ schema: "alta.chart/0.1", id: "broken-chart", version: "x" }));
+    writeFileSync(join(work, "broken", "chart.json"), JSON.stringify({ schema: "alta.chart/engine", id: "broken-chart", version: "x" }));
     const r = await alta("install", "./broken", "--server", base);
     expect(r.code).toBe(1);
     expect(r.err).toMatch(/FAIL/);

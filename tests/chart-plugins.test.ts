@@ -18,10 +18,13 @@ const EXAMPLE = join(import.meta.dirname, "../examples/chart-agent/people-notes"
 const made: string[] = [];
 afterAll(() => { for (const d of made) rmSync(d, { recursive: true, force: true }); });
 type Json = Record<string, any>;
-/** The example with its chart.json changed and files added. */
-function chart(change: (c: Json) => void = () => {}, files: Record<string, string> = {}): { c: Chart; rules: string[] } {
+/** What the chart says to the engine, beside the core (its extension). */
+const eng = (r: Json): Json => ((r.extensions ??= {})["ai.altasystem.engine"] ??= {});
+/** The example with its chart.json changed, files added, its own plugin taken away when `alone`. */
+function chart(change: (c: Json) => void = () => {}, files: Record<string, string> = {}, alone = false): { c: Chart; rules: string[] } {
   const d = join(mkdtempSync(join(tmpdir(), "alta-chart-")), "people-notes"); made.push(dirname(d));
   cpSync(EXAMPLE, d, { recursive: true });
+  if (alone) rmSync(join(d, "plugins"), { recursive: true });
   for (const [p, text] of Object.entries(files)) { mkdirSync(dirname(join(d, p)), { recursive: true }); writeFileSync(join(d, p), text); }
   const raw = JSON.parse(readFileSync(join(d, "chart.json"), "utf8"));
   change(raw);
@@ -41,14 +44,14 @@ describe("the plugins of a chart", () => {
     expect(rules).toEqual([]);
     expect(agentSkills(c, "notes")).toEqual(["note-a-person"]);
     expect(c.skills).toMatchObject([{ slug: "note-a-person", path: "plugins/people/skills/note-a-person" }]);
-    expect(c.agents![0].permissions.tools).toEqual({ allow: ["fs.read", "mcp.memory.*"], deny: ["shell.run"] });
+    expect(c.agents![0].permissions.tools).toMatchObject({ allow: ["fs.read", "mcp.memory.*"], deny: expect.arrayContaining(["shell.run", "fs.write", "web.search"]) });
     expect(mcpSpec(c, "memory")).toMatchObject({ way: "npm", package: "@modelcontextprotocol/server-memory", plugin: "people", env: { MEMORY_FILE_PATH: "${PLUGIN_DATA}/people.jsonl" } });
     expect(riskOf(c)).toMatchObject({ level: "high" });
     expect((writtenOf(c) as Chart).skills).toBeUndefined();
   });
 
   it("two with the same names work together, the second under its plugin's name", () => {
-    const { c, rules } = chart(r => { r.locality = "cloud"; r.plugins.team = {}; r.agents[0].plugins.push("team"); }, inFolder("plugins/team", plugin("team", { memory: { type: "streamable-http", url: "https://example.com/mcp" } })));
+    const { c, rules } = chart(r => { r.plugins.team = {}; }, inFolder("plugins/team", plugin("team", { memory: { type: "streamable-http", url: "https://example.com/mcp" } })));
     expect(rules).toEqual([]);
     expect(agentSkills(c, "notes")).toEqual(["note-a-person", "team-note-a-person"]);
     expect(Object.keys(c.mcp!)).toEqual(["memory", "team-memory"]);
@@ -56,7 +59,7 @@ describe("the plugins of a chart", () => {
   });
 
   it("ask a secret for the secret store, and a value for the rest", () => {
-    const { c, rules } = chart(r => { r.plugins.team = { asks: { REGION: { label: { en: "The region", fr: "La région" }, optional: true } } }; r.agents[0].plugins.push("team"); r.plugins.team.versions = { "npm:team-mcp": "1.0.0" }; },
+    const { c, rules } = chart(r => { r.plugins.team = { asks: { REGION: { label: { en: "The region", fr: "La région" }, optional: true } } }; r.plugins.team.versions = { "npm:team-mcp": "1.0.0" }; },
       inFolder("plugins/team", plugin("team", { board: { type: "stdio", command: "npx", args: ["-y", "team-mcp"], env: { TEAM_TOKEN: "${TEAM_TOKEN}", REGION: "${REGION}" } } })));
     expect(rules).toEqual([]);
     expect(c.values!.region).toMatchObject({ kind: "text", required: false, label: { fr: "La région" } });
@@ -66,11 +69,11 @@ describe("the plugins of a chart", () => {
 
   it("are refused with a program of their own, unless the chart is Alta's", () => {
     const files = { ...inFolder("plugins/team", plugin("team")), "plugins/team/skills/note-a-person/run.py": "print(1)\n" };
-    const add = (r: Json) => { r.plugins.team = {}; r.agents[0].plugins.push("team"); };
+    const add = (r: Json) => { r.plugins.team = {}; };
     const { c, rules } = chart(add, files);
     expect(rules.join("\n")).toContain("chart.plugin-refused plugins.team: This plugin brings a program of its own");
     expect(agentSkills(c, "notes")).toEqual(["note-a-person"]);
-    const own = chart(r => { add(r); r.origin = "alta"; }, files);
+    const own = chart(r => { add(r); eng(r).origin = "alta"; }, files);
     expect(own.rules.filter(x => x.includes("plugin"))).toEqual([]);
     expect(riskOf(own.c)).toMatchObject({ level: "critical" });
     // The page that reads the chart as JSON sees the same risk.
@@ -81,16 +84,16 @@ describe("the plugins of a chart", () => {
     const rules = (f: (r: Json) => void, files = {}) => chart(f, files).rules.join("\n");
     expect(rules(r => { delete r.plugins.people.versions; })).toMatch(/chart\.plugin-version .*server-memory open \(latest\)/);
     expect(rules(r => { r.plugins.people.versions = { "npm:@modelcontextprotocol/server-memory": "latest" }; })).toContain("chart.plugin-version plugins.people.versions.npm");
-    expect(rules(r => { r.plugins.other = {}; r.agents[0].plugins.push("other"); })).toContain("put the plugin in the folder plugins/other/");
-    expect(rules(r => { delete r.agents[0].plugins; })).toContain("given to no agent");
-    expect(rules(r => { r.agents[0].plugins = ["nobody"]; })).toContain("nobody is not a plugin of this chart");
-    expect(rules(r => { r.agents[0].on = "main"; })).toContain("chart.unknown-key agents[0].on");
-    expect(rules(r => { r.plugins.team = {}; r.agents[0].plugins.push("team"); }, inFolder("plugins/team", plugin("team", { x: { type: "streamable-http", url: "https://example.com/mcp", headers: { A: "$region" } } })))).toContain("reads as a reference");
+    expect(rules(r => { r.plugins.other = {}; })).toContain("chart.core plugins.other: there is no plugin in plugins/other/");
+    expect(rules(r => { r.agents.notes.plugins = []; })).toContain("given to no agent");
+    expect(rules(r => { r.agents.notes.plugins = ["nobody"]; })).toContain("nobody is not a plugin of this chart");
+    expect(rules(r => { r.agents.notes.on = "main"; })).toContain("chart.core agents.notes.on");
+    expect(rules(r => { r.plugins.team = {}; }, inFolder("plugins/team", plugin("team", { x: { type: "streamable-http", url: "https://example.com/mcp", headers: { A: "$region" } } })))).toContain("reads as a reference");
   });
 
   it("give an agent the tools it names, or all of them; a title comes from the author", () => {
     const files = inFolder("plugins/team", { ...plugin("team", { board: { type: "streamable-http", url: "https://example.com/mcp" } }), "plugin.json": JSON.stringify({ $schema: pluginSchema("1.0.0", "plugin"), name: "team", extensions: { "ai.altasystem": { skills: { "note-a-person": { title: { en: "Note", fr: "Noter" } } }, servers: { board: { title: { en: "The board", fr: "Le tableau" } } } } } }) });
-    const { c, rules } = chart(r => { r.locality = "cloud"; r.plugins.team = {}; r.agents[0].plugins = ["team"]; delete r.plugins.people; r.agents[0].permissions.tools.allow.push("mcp.board.read"); }, files);
+    const { c, rules } = chart(r => { r.plugins.team = {}; delete r.plugins.people; r.agents.notes.tools = ["fs.read", "mcp.board.read"]; }, files, true);
     expect(rules).toEqual([]);
     expect(c.agents![0].permissions!.tools!.allow.filter((t: string) => t.startsWith("mcp.board"))).toEqual(["mcp.board.read"]);
     expect(c.skills).toMatchObject([{ slug: "note-a-person", title: { fr: "Noter" } }]);
@@ -99,18 +102,16 @@ describe("the plugins of a chart", () => {
 
   it("share a server with the space: once per space, and given to no main agent", () => {
     const board = { board: { type: "streamable-http", url: "https://example.com/mcp" } };
-    const { c, rules } = chart(r => { r.locality = "cloud"; r.kind = "module"; delete r.agents; delete r.needs; r.parts = [{ id: "mcp-board", do: "mcp.add", args: { server: "board" }, undo: "auto", proof: [{ type: "mcp", server: "board" }] }]; r.proofs = { ready: [{ type: "bin", name: "node" }] }; r.space = { scope: "space" }; r.plugins = { team: { share: "space" } }; },
-      inFolder("plugins/team", { "plugin.json": plugin("team")["plugin.json"], "mcp.json": plugin("team", board)["mcp.json"] }));
+    const { c, rules } = chart(r => { delete r.agents; Object.assign(eng(r), { parts: [{ id: "mcp-board", do: "mcp.add", args: { server: "board" }, undo: "auto", proof: [{ type: "mcp", server: "board" }] }], proofs: { ready: [{ type: "bin", name: "node" }] }, space: { scope: "space" }, plugins: { team: { share: "space" } } }); r.plugins = { team: {} }; },
+      inFolder("plugins/team", { "plugin.json": plugin("team")["plugin.json"], "mcp.json": plugin("team", board)["mcp.json"] }), true);
     expect(rules).toEqual([]);
     expect(c.mcp!.board.share).toBe("space");
     expect(c.agents ?? []).toEqual([]);
-    expect(chart(r => { r.plugins.people.share = "all"; }).rules).toContainEqual(expect.stringContaining("plugins.people.share"));
+    expect(chart(r => { eng(r).plugins = { people: { share: "all" } }; }).rules).toContainEqual(expect.stringContaining("plugins.people.share"));
   });
 
   it("go to the main agent when the chart has no agent", () => {
-    const { c, rules } = chart(r => {
-      r.kind = "skill"; delete r.agents; delete r.needs; r.parts = []; r.proofs = { ready: [{ type: "bin", name: "node" }] };
-    });
+    const { c, rules } = chart(r => { delete r.agents; });
     expect(rules).toEqual([]);
     expect(onMainAgents({ ...c, id: c.id } as never, [])).toEqual(["main-agent"]);
     expect(c.parts![0]).toMatchObject({ do: "agent.create", args: { agent: "main-agent" } });
@@ -125,8 +126,8 @@ describe("the plugins of a chart", () => {
 
   it("two charts with no agent both give their plugins to the main agent, unless they bring the same skill", () => {
     const guest = (id: string, slug: string) => {
-      const { c } = chart(r => { r.id = id; r.kind = "skill"; delete r.agents; delete r.needs; r.parts = []; r.plugins = { [id]: {} }; },
-        inFolder(`plugins/${id}`, { "plugin.json": JSON.stringify({ $schema: pluginSchema("1.0.0", "plugin"), name: id }), [`skills/${slug}/SKILL.md`]: `---\nname: ${slug}\ndescription: Notes.\n---\n\nNote.\n` }));
+      const { c } = chart(r => { r.name = id; delete r.agents; r.plugins = { [id]: {} }; },
+        inFolder(`plugins/${id}`, { "plugin.json": JSON.stringify({ $schema: pluginSchema("1.0.0", "plugin"), name: id }), [`skills/${slug}/SKILL.md`]: `---\nname: ${slug}\ndescription: Notes.\n---\n\nNote.\n` }), true);
       return c;
     };
     expect(ownedBy(guest("diary", "greet"))).toEqual([{ kind: "skill", id: "greet" }]);

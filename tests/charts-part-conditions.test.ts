@@ -18,7 +18,7 @@ const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 
 const CHART = {
-  schema: "alta.chart/0.1", id: "night-desk", version: "1.0.0", kind: "agent",
+  schema: "alta.chart/engine", id: "night-desk", version: "1.0.0", kind: "agent",
   title: { en: "Night desk", fr: "Bureau de nuit" }, summary: { en: "A desk.", fr: "Un bureau." },
   needs: { mind: {} },
   agents: [{ id: "keeper", name: { en: "Keeper", fr: "Gardien" }, files: [], model: "need:mind", permissions: { tools: { allow: [], deny: [] } } }],

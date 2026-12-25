@@ -14,7 +14,7 @@ const HOME = realpathSync(env.ALTA_USER_HOME);
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
 const T = (en: string) => ({ en, fr: en });
 const chart = (version: string) => ({
-  schema: "alta.chart/0.1", id: "two-questions", version, kind: "agent", title: T("Two questions"), summary: T("It asks two things."),
+  schema: "alta.chart/engine", id: "two-questions", version, kind: "agent", title: T("Two questions"), summary: T("It asks two things."),
   author: "someone", license: "MIT", price: "free", origin: "community", privacy: "personal", locality: "local",
   source: { git: "https://example.invalid/you/two-questions", commit: "0".repeat(40), sha256: "0".repeat(64) },
   support: { platforms: [{ os: "macos" }] }, capabilities: ["install"], space: { scope: "space" },

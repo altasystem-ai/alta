@@ -85,7 +85,7 @@ describe("the install plan, the consent, the risk", () => {
   it("one generated part per server, first, its secrets typed at its step; the removal takes it away", () => {
     const plan = installPlan(scout());
     const ids = plan.install.steps.map(s => s.id);
-    expect(ids.indexOf("part-mcp-github")).toBeLessThan(ids.indexOf("part-agent"));
+    expect(ids.indexOf("part-mcp-github")).toBeLessThan(ids.indexOf("part-agent-scout"));
     const step: any = plan.install.steps.find(s => s.id === "part-mcp-github");
     expect(step.run).toEqual({ do: "mcp.add", args: { server: "github", chart: "issue-scout", secret1: { input: "secret1" } } });
     expect(step.inputs).toEqual([expect.objectContaining({ id: "secret1", kind: "secret", label: { en: "A GitHub token that can read issues", fr: "Un jeton GitHub qui peut lire les tickets" } })]);
@@ -102,15 +102,15 @@ describe("the install plan, the consent, the risk", () => {
     const step = (id: string): any => plan.install.steps.find(s => s.id === id);
     expect(step("part-mcp-github").run.args).toMatchObject({ server: "github", chart: "issue-scout", space: "atelier" });
     expect(step("part-mcp-github").check).toEqual({ type: "mcp", server: "atelier--github" });
-    expect(step("part-agent").run.args).toEqual({ agent: "scout", chart: "issue-scout", space: "atelier" });
-    expect(step("part-agent").check).toEqual({ type: "agent", id: "atelier--scout" });
+    expect(step("part-agent-scout").run.args).toEqual({ agent: "scout", chart: "issue-scout", space: "atelier" });
+    expect(step("part-agent-scout").check).toEqual({ type: "agent", id: "atelier--scout" });
     expect(plan.install.steps.filter(s => s.id.startsWith("ready-")).map((s: any) => s.check)).toEqual([{ type: "agent", id: "atelier--scout" }, { type: "mcp", server: "atelier--github" }]);
     expect(plan.remove.steps.map((s: any) => s.run.args.space)).toEqual(plan.remove.steps.map(() => "atelier"));
     // default and the machine scope: the ids as written, no `space` argument
     for (const o of [{ space: "default" }, {}]) {
       const p = installPlan(scout(), o);
       expect(p.install.steps.some((s: any) => s.run?.args?.space !== undefined)).toBe(false);
-      expect((p.install.steps.find(s => s.id === "part-agent") as any).check).toEqual({ type: "agent", id: "scout" });
+      expect((p.install.steps.find(s => s.id === "part-agent-scout") as any).check).toEqual({ type: "agent", id: "scout" });
     }
     // what the server hands the adapter for that instance: the server's runtime name, the label with the space
     const dir = join(HOME, ".local/state/alta/spaces/atelier/charts/issue-scout");

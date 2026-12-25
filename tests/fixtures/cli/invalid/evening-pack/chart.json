@@ -1,51 +1,54 @@
 {
-  "schema": "alta.chart/0.1",
-  "id": "evening-pack",
+  "schema": "alta.chart/0.2",
+  "name": "evening-pack",
   "version": "1.0.0",
-  "kind": "content",
-  "title": {
+  "displayName": {
     "en": "Evening routine",
     "fr": "Routine du soir"
   },
-  "summary": {
+  "description": {
     "en": "Two small quests to close the day: review, then rest.",
     "fr": "Deux petites quêtes pour finir la journée : le bilan, puis le repos."
   },
-  "why": {
-    "en": "A day that ends cleanly starts the next one well.",
-    "fr": "Une journée bien finie fait bien commencer la suivante."
+  "author": {
+    "name": "Alta"
   },
-  "author": "Alta",
   "license": "MIT",
-  "price": "free",
-  "origin": "alta",
-  "verified": true,
-  "support": {
-    "platforms": [
-      {
-        "os": "macos"
-      },
-      {
-        "os": "linux"
-      }
-    ]
-  },
-  "capabilities": [],
-  "parts": [
-    {
-      "id": "flow",
-      "do": "workflow.install",
-      "args": {
-        "workflow": "evening"
-      },
-      "undo": "auto",
-      "proof": []
-    }
+  "requires": [
+    "ai.altasystem.engine"
   ],
-  "proofs": {
-    "ready": []
-  },
   "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "kind": "content",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          },
+          {
+            "os": "linux"
+          }
+        ]
+      },
+      "parts": [
+        {
+          "id": "flow",
+          "do": "workflow.install",
+          "args": {
+            "workflow": "evening"
+          },
+          "undo": "auto",
+          "proof": []
+        }
+      ]
+    },
+    "ai.altasystem.store": {
+      "why": {
+        "en": "A day that ends cleanly starts the next one well.",
+        "fr": "Une journée bien finie fait bien commencer la suivante."
+      }
+    },
     "alta.world": {
       "spawn": {
         "entity": {

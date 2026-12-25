@@ -26,7 +26,7 @@ const rules = (needs: unknown) => chartProblems(withNeeds(needs)).filter(p => p.
 
 /** A chart of one agent that thinks with the mind need `mind`; kind `agent` unless said. */
 const thinker = (needs: Record<string, unknown> = { mind: {} }, kind = "agent") => ({
-  schema: "alta.chart/0.1", id: "thinker", version: "0.1.0", kind, title: { en: "Thinker", fr: "Penseur" }, needs,
+  schema: "alta.chart/engine", id: "thinker", version: "0.1.0", kind, title: { en: "Thinker", fr: "Penseur" }, needs,
   agents: [{ id: "t", name: { en: "T", fr: "T" }, model: "need:mind" }],
   parts: [{ id: "agent", do: "agent.create", args: { agent: "t" }, requires: ["need:mind"], proof: [{ type: "agent", id: "t" }] }],
   proofs: { ready: [{ type: "agent", id: "t" }] },

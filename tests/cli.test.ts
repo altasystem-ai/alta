@@ -71,7 +71,7 @@ describe("verbs", () => {
     expect(q.code, q.err).toBe(EXIT.ok);
     expect(q.out).toMatch(/^morning-brief 0\.4\.1 \(agent\) on local: installable/);
     // The mind bound to Claude is then bound into the runtime (generated), before the chart's own parts.
-    expect(q.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind \{"kind":"mind","provider":"claude"\}.*\n {2}agent +agent\.create \{"agent":"brief","chart":"morning-brief"\} +undo: agent\.archive/);
+    expect(q.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind \{"kind":"mind","provider":"claude"\}.*\n {2}agent-brief +agent\.create \{"agent":"brief","chart":"morning-brief"\} +undo: agent\.archive/);
     expect(q.out).not.toMatch(/quest|achievement/);
     // The plain plan says what the consent step says: the risk level with its reasons, then the network lines.
     expect(q.out).toMatch(/\nrisk:\n {2}Risk: (low|medium|high)\./);
@@ -465,7 +465,7 @@ describe("alta.game/0.3 for authors", () => {
       expect(c.docs, c.verb).toMatch(c.space === "world" ? /^https:\/\/docs\.altasystem\.ai\/world\/reference\/cli\/world-/ : /^https:\/\/docs\.altasystem\.ai\/reference\/(cli|mcp)\//);
     }
     expect(h.standards).toContainEqual({ kind: "quests", schemas: ["alta.quests/0.2", "alta.quests/0.3"], current: "alta.quests/0.3", space: "world" });
-    expect(h.standards).toContainEqual({ kind: "chart", schemas: ["alta.chart/0.1", "alta.chart/0.2"], current: "alta.chart/0.2" });
+    expect(h.standards).toContainEqual({ kind: "chart", schemas: ["alta.chart/0.2"], current: "alta.chart/0.2" });
     expect(h.reserved).toEqual([]);
     expect((await alta(["help"])).out).toContain("alta.chart/0.2");
   });

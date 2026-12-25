@@ -327,7 +327,7 @@ describe("chart rules that name runtimes", () => {
   });
   it("a runtime chart: what it must have and must not have", () => {
     const rt: any = {
-      schema: "alta.chart/0.1", id: `runtime-${RT}`, version: "0.1.0", kind: "runtime", runtime: RT,
+      schema: "alta.chart/engine", id: `runtime-${RT}`, version: "0.1.0", kind: "runtime", runtime: RT,
       title: { en: "R", fr: "R" }, summary: { en: "R", fr: "R" }, author: "Alta", license: "MIT", price: "free", origin: "alta",
       support: { platforms: [{ os: "macos" }, { os: "linux" }] }, capabilities: ["install", "setup"],
       parts: [{ id: "install", do: "runtime.install", args: { runtime: RT }, undo: "command", proof: [{ type: "runtime", id: RT }] }],

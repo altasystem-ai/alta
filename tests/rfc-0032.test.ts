@@ -32,7 +32,7 @@ describe("the validators and the schema", () => {
     expect(chartMainRole(teamLead())).toBe("lead");
     for (const c of [engine(), teamLead()]) {
       expect(chartProblems(c).filter(p => p.level !== "warning")).toEqual([]);
-      expect(validateSchema(schemaFor("alta.chart/0.1")!, c).filter(e => /main|space/.test(e))).toEqual([]);
+      expect(validateSchema(schemaFor("alta.chart/0.2")!, c).filter(e => /main|space/.test(e))).toEqual([]);
     }
   });
   it("main.roles: one entry, the space default, a role (chart.main-role)", () => {

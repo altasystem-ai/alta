@@ -155,8 +155,8 @@ describe("status soon", () => {
     void parts; void proofs; void capabilities; void agents; void automations; void repairs;
     expect(rules({ ...card, kind: "module", status: "soon", icon: "icon.png" })).toEqual([]);
     expect(rules({ ...card, kind: "module", icon: "icon.png" })).toEqual(expect.arrayContaining(["chart.capabilities", "chart.part-id", "chart.proof-ready"]));
-    expect(validateSchema(schemaFor("alta.chart/0.1")!, { ...card, kind: "module", status: "soon", icon: "icon.png" })).toEqual([]);
-    expect(validateSchema(schemaFor("alta.chart/0.1")!, { ...card, kind: "module", icon: "icon.png" }).join(" ")).toMatch(/parts/);
+    expect(validateSchema(schemaFor("alta.chart/0.2")!, { ...card, kind: "module", status: "soon", icon: "icon.png" })).toEqual([]);
+    expect(validateSchema(schemaFor("alta.chart/0.2")!, { ...card, kind: "module", icon: "icon.png" }).join(" ")).toMatch(/parts/);
   });
 });
 

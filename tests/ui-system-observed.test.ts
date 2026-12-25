@@ -27,7 +27,7 @@ const setTarget = (line: string | null) => {
 };
 
 const CHART = {
-  schema: "alta.chart/0.1", id: "morning-brief", version: "1.2.0", kind: "agent",
+  schema: "alta.chart/engine", id: "morning-brief", version: "1.2.0", kind: "agent",
   title: { en: "Morning brief", fr: "Point du matin" }, summary: { en: "A brief.", fr: "Un point." },
   author: "someone", license: "MIT", price: "free", origin: "community",
   support: { platforms: [{ os: "macos" }] }, capabilities: ["install"],

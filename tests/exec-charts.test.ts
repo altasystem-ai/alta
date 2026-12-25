@@ -33,7 +33,7 @@ function install(id: string, chart: any, files: Record<string, string>, release:
 }
 
 const WRITER = {
-  schema: "alta.chart/0.1", id: "writing-desk", version: "1.2.0", kind: "agent",
+  schema: "alta.chart/engine", id: "writing-desk", version: "1.2.0", kind: "agent",
   agents: [{ id: "writer", name: { en: "Writer", fr: "Plume" }, files: ["AGENTS.md", "SOUL.md"], model: { from: "$model" },
     permissions: { tools: { allow: ["fs.read", "fs.write"], deny: ["shell.run"] } } }],
 };

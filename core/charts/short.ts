@@ -10,7 +10,9 @@ import { localityFloor } from "./external";
 import { RENDER_NAMES } from "./marks";
 import { repairKind } from "./repairs";
 
-export const SHORT_SCHEMA = "alta.chart/0.2";
+export const CHART_SCHEMA = "alta.chart/0.2";
+/** What a chart says of itself in memory, once read: never written in a file, so that no file is taken for one already read. */
+export const CHART_SHAPE = "alta.chart/engine";
 /** The extensions this engine applies; any other is an app's to read (core/charts/extensions.ts), or refuses the chart when `requires` names it. */
 export const ENGINE_EXTENSION = "ai.altasystem.engine", OUTPUT_EXTENSION = "ai.altasystem.output", STORE_EXTENSION = "ai.altasystem.store";
 export const KNOWN_EXTENSIONS: readonly string[] = [ENGINE_EXTENSION, OUTPUT_EXTENSION, STORE_EXTENSION];
@@ -297,7 +299,7 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   const proven = (proofs ?? {}) as Record<string, Json[]>;
   const platforms = list((c.platforms as string[] | undefined) ?? ["macos", "linux"]);
   const chart: Json = {
-    schema: "alta.chart/0.1", id: name, version: c.version, kind: agents.length > 1 ? "team" : agents.length ? "agent" : plugins.length && !autos.length && !own.package && !steps.length ? "skill" : "module", title, summary: about,
+    schema: CHART_SHAPE, id: name, version: c.version, kind: agents.length > 1 ? "team" : agents.length ? "agent" : plugins.length && !autos.length && !own.package && !steps.length ? "skill" : "module", title, summary: about,
     author: (c.author as Json | undefined)?.name ?? "unknown", license: c.license ?? "LicenseRef-Unknown", price: "free", origin: "community",
     ...(c.homepage ? { homepage: c.homepage } : {}), ...(c.keywords ? { keywords: c.keywords } : {}), ...(folder?.has("assets/icon.png") ? { icon: "assets/icon.png" } : {}),
     support: { platforms: platforms.map(os => ({ os })), hosted: platforms.includes("linux") ? "ok" : "no" },
@@ -333,11 +335,65 @@ export function localityUnsaid(c: unknown): boolean {
   const written = shortOf(c)?.written, ext = isObj(written?.extensions) ? written.extensions[ENGINE_EXTENSION] : undefined;
   return !!written && !(isObj(ext) && "locality" in ext) && isObj(c) && "locality" in c;
 }
+/** The words the core has for a field of the engine's shape: `agents[0].name` is `agents.<id>.displayName`. */
+const CORE_FIELD: Record<string, string> = { name: "displayName", summary: "description", files: "instructions", message: "prompt", label: "ask", kind: "type", required: "optional" };
+/**
+ * Where the author finds a field of the engine's shape in the chart.json written: an agent, an automation, a question, a
+ * need or a check by its id, what is in an extension with its path there. As given when nothing written matches it
+ * (a step worked out, what a plugin brings).
+ */
+export function writtenField(chart: unknown, field: string): string {
+  const written = shortOf(chart)?.written, c = chart as Json;
+  if (!written || !field) return field;
+  const ext = (isObj(written.extensions) ? written.extensions : {}) as Record<string, Json>, own = ext[ENGINE_EXTENSION] ?? {};
+  const inOwn = (path: string) => `extensions.${ENGINE_EXTENSION}.${path}`, has = (o: unknown, k: string): o is Json => isObj(o) && Object.hasOwn(o, k);
+  const [, root, i0, k0, rest = ""] = /^([\w-]+)(?:\[(\d+)\]|\.([\w-]+))?(.*)$/.exec(field) ?? [], at = i0 ?? k0;
+  if (!root) return field;
+  /** A field of an entry the core knows: in the core under its word, else in the extension's entry of the same id. */
+  const entry = (group: string, id: string, base: string) => {
+    const [, first = "", more = ""] = /^\.([\w-]+)(.*)$/.exec(rest) ?? [], core = CORE_FIELD[first] ?? first, there = has(own[group], id) ? own[group][id] : undefined;
+    const node = base === "agent" ? written.agent : (written[base.split(".")[0]] as Json | undefined)?.[id];
+    if (!first || has(node, core)) return `${base}${first ? `.${core}${more}` : ""}`;
+    return has(there, first) || !isObj(node) ? inOwn(`${group}.${id}${rest}`) : `${base}${rest}`;
+  };
+  if (root === "agents" && at !== undefined) {
+    const id = String((c.agents as Json[] | undefined)?.[Number(at)]?.id), base = written.agent ? "agent" : `agents.${id}`;
+    const list = /^\.permissions\.tools(\.(allow|deny))?/.exec(rest);
+    if (list) return has((own.agents as Json | undefined)?.[id], "tools") && list[2] !== "deny" ? inOwn(`agents.${id}.tools`) : `${base}.${list[2] === "deny" ? "deny" : "tools"}`;
+    return entry("agents", id, base);
+  }
+  if (root === "automations" && at !== undefined) {
+    const id = Object.keys(isObj(written.automations) ? written.automations : {})[Number(at)];
+    return id ? entry("automations", id, `automations.${id}`) : inOwn(`automations.${String((c.automations as Json[] | undefined)?.[Number(at)]?.key)}${rest}`);
+  }
+  if (root === "values" && at !== undefined) return entry("values", at, `questions.${at}`);
+  if (root === "needs" && at !== undefined) {
+    const id = Object.keys(isObj(written.needs) ? written.needs : {}).find(k => needId(k) === at);
+    return id ? entry("needs", id, `needs.${id}`) : inOwn(`needs.${at.replace(/^mind/, "model")}${rest}`);
+  }
+  if ((root === "parts" || root === "repairs") && at !== undefined) {
+    const id = (c[root] as Json[] | undefined)?.[Number(at)]?.id, i = Array.isArray(own[root]) ? (own[root] as Json[]).findIndex(p => p.id === id) : -1;
+    return i >= 0 ? inOwn(`${root}[${i}]${rest}`) : field;
+  }
+  if (root === "proofs" && at !== undefined) {
+    const [, i, more = ""] = /^\[(\d+)\](.*)$/.exec(rest) ?? [], list = (own.proofs as Json | undefined)?.[at];
+    if (i === undefined) return Array.isArray(list) ? inOwn(field) : field;
+    const said = ((c.proofs as Json | undefined)?.[at] as Json[] | undefined)?.[Number(i)];
+    if (at === "alive" && has(written.checks, String(said?.id))) return `checks.${String(said!.id)}${more}`;
+    const j = Array.isArray(list) ? list.findIndex(p => JSON.stringify(p) === JSON.stringify(said)) : -1;
+    return j >= 0 ? inOwn(`proofs.${at}[${j}]${more}`) : field;
+  }
+  const head = { id: "name", title: "displayName", summary: "description", support: has(own, "support") ? "support" : "platforms" }[root] ?? root;
+  for (const [k, v] of Object.entries(ext)) if (KNOWN_EXTENSIONS.includes(k) && has(v, root)) return `extensions.${k}.${field}`;
+  return head === root ? field : head;
+}
 /** Reads a chart.json of the short format. With a problem, only its name and its version are given: nothing can be done with it. */
 export function fromShort(c: Json, folder?: ShortFolder): Json {
   const problems = shortProblems(c, folder);
-  return { ...(problems.length ? { schema: "alta.chart/0.1", id: c.name, version: c.version } : chartOfShort(c, folder)), [SHORT]: { written: c, problems } };
+  return { ...(problems.length ? { schema: CHART_SHAPE, id: c.name, version: c.version } : chartOfShort(c, folder)), [SHORT]: { written: c, problems } };
 }
+/** What a chart.json gives once parsed: read when it is of the format, as it is otherwise (its schema then says what it is). */
+export const readChartJson = (c: unknown, folder: () => ShortFolder): Json | undefined => (!isObj(c) || c.schema === CHART_SHAPE ? undefined : c.schema === CHART_SCHEMA ? fromShort(c, folder()) : c);
 /** The folder `fromShort` reads, over the files of a chart by relative path (`ChartEnv.files`). */
 export const shortFolderOf = (files: Record<string, { text?: string; escapes?: boolean }>): ShortFolder => ({
   text: p => (files[p]?.escapes ? undefined : files[p]?.text), has: p => files[p] !== undefined,

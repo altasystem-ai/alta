@@ -250,7 +250,7 @@ export function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; va
       const m = /^(npm|pypi):.+$/.exec(k);
       if (!m || !isPin(m[1] as "npm" | "pypi", v)) say("chart.plugin-version", `${at}.versions.${k}`, `"npm:<package>" or "pypi:<project>", with an exact version (1.2.3)`);
     }
-    if (agents.length && !engine && !cited.has(id)) say("chart.plugin", at, `${id} is given to no agent: list it in agents[].plugins`);
+    if (agents.length && !engine && !cited.has(id)) say("chart.plugin", at, `${id} is given to no agent: list it in the "plugins" of an agent`);
     if (!read) continue;
     const r = read(pluginFolder(id));
     if (!r) { say("chart.plugin", at, `its files are missing: put the plugin in the folder ${pluginFolder(id)}/`); continue; }

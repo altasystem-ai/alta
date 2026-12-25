@@ -37,7 +37,7 @@ const when = (c: unknown) => chartProblems(c as never).filter(p => p.rule === "c
 describe("the format", () => {
   it("a skill of its own may carry a when on a value; the validator and the schema take it", () => {
     expect(chartProblems(chart()).filter(p => (p.severity ?? "error") === "error")).toEqual([]);
-    expect(validateSchema(schemaFor("alta.chart/0.1")!, chart())).toEqual([]);
+    expect(validateSchema(schemaFor("alta.chart/0.2")!, chart())).toEqual([]);
   });
   it("refuses a when on an unknown value, and a when on a pinned skill", () => {
     const c = chart();

@@ -5,7 +5,7 @@
 import { reservedPrefix } from "../charts/chart";
 import { CHART_ID } from "../charts/catalog";
 import { isVersion } from "../charts/semver";
-import { SHORT_SCHEMA, STORE_EXTENSION } from "../charts/short";
+import { CHART_SCHEMA, STORE_EXTENSION } from "../charts/short";
 import { serverName, type PluginFrom } from "./expand";
 import type { Plugin } from "./plugin";
 
@@ -46,7 +46,7 @@ export function chartOfPlugin(p: Plugin, o: ChartOfPluginOptions = {}): PluginCh
   const names = { ...(renamed.skills ? { skills: renamed.skills } : {}), ...(renamed.servers ? { servers: renamed.servers } : {}) };
   const self = { ...(o.from ? { from: o.from } : {}), ...(o.versions && Object.keys(o.versions).length ? { versions: o.versions } : {}), ...(Object.keys(names).length ? { names } : {}) };
   return {
-    schema: SHORT_SCHEMA, name: id, version: isVersion(p.version) ? p.version! : "0.0.0",
+    schema: CHART_SCHEMA, name: id, version: isVersion(p.version) ? p.version! : "0.0.0",
     ...(p.title && p.title !== id ? { displayName: p.title } : {}), description: (p.description || p.title || p.name).slice(0, 400),
     author: { name: p.author?.name || p.name }, ...(p.license ? { license: p.license } : {}),
     ...(Object.keys(self).length ? { plugins: { [PLUGIN_SELF]: self } } : {}),

@@ -17,13 +17,13 @@ const read = (p: string) => readJson(join(ROOT, p)) as Chart;
 
 /** A bare agent chart that asks for nothing. */
 const agent = (more: Record<string, unknown> = {}) => ({
-  schema: "alta.chart/0.1", id: "probe", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
+  schema: "alta.chart/engine", id: "probe", version: "0.1.0", kind: "agent", capabilities: [], parts: [], proofs: { ready: [] },
   agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] } } }],
   ...more,
 }) as unknown as Chart;
 /** A bare content chart. */
 const content = (more: Record<string, unknown> = {}) => ({
-  schema: "alta.chart/0.1", id: "probe", version: "0.1.0", kind: "content", capabilities: [], parts: [], proofs: { ready: [] },
+  schema: "alta.chart/engine", id: "probe", version: "0.1.0", kind: "content", capabilities: [], parts: [], proofs: { ready: [] },
   title: { en: "Probe", fr: "Sonde" }, summary: { en: "Notes for one app.", fr: "Des notes pour une app." },
   author: "Alta", license: "MIT", price: "free", origin: "alta", support: { platforms: [{ os: "linux" }] },
   extensions: { "acme.notes": { note: "hello" } },

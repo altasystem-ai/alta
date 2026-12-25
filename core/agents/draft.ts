@@ -4,7 +4,7 @@
 // chart, and never names an agent or a skill Alta did not list to it. Pure: the format, its rules, the chart it makes.
 
 import { safePath } from "../charts/chart";
-import { CORE_TOOLS, ENGINE_EXTENSION, SHORT_SCHEMA } from "../charts/short";
+import { CORE_TOOLS, ENGINE_EXTENSION, CHART_SCHEMA } from "../charts/short";
 import { SKILL_FILE, skillFront } from "../skills/store";
 
 export const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
@@ -230,7 +230,7 @@ export function chartFiles(d: AgentDraft, a: { id: string; version?: string; mat
     extensions: { "ai.altasystem": { skills: Object.fromEntries(skills.map(s => [s.slug, { title: s.title }])) } },
   }));
   add("chart.json", json({
-    schema: SHORT_SCHEMA, name: id, version: a.version ?? "0.1.0", displayName: d.name, description: d.role, author: { name: "owner" }, license: "MIT",
+    schema: CHART_SCHEMA, name: id, version: a.version ?? "0.1.0", displayName: d.name, description: d.role, author: { name: "owner" }, license: "MIT",
     agent: { instructions: [...names.map(n => `agents/${n}`), "agents/SOUL.md", "agents/AGENTS.md"], ...(can.some(t => CORE_TOOLS.includes(t)) ? { tools: can.filter(t => CORE_TOOLS.includes(t)) } : {}) },
     ...(channel ? { needs: { channel: {} } } : {}),
     ...(tasks.length ? { automations: Object.fromEntries(tasks) } : {}),

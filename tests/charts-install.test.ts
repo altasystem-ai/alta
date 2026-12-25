@@ -10,7 +10,7 @@ import { chartToQuests } from "../core/quests/from-chart";
 import { checkFragment } from "../core/quests/standard";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/world/cli";
-import { chartAt } from "./helpers/charts";
+import { chartAt, pinnedBrief } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const game0 = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8"));
@@ -25,7 +25,7 @@ describe("chartToQuests", () => {
     expect(install.steps[0]).toMatchObject({ id: "consent", kind: "choice" });
   });
   it("resolves values into literal arguments, asks a pairing code at its step, and fills the chart of agent.create", () => {
-    const f = chartToQuests(chartOf("tests/fixtures/charts/pinned-brief"), { values: { hour: "06:45" } });
+    const f = chartToQuests(pinnedBrief(), { values: { hour: "06:45" } });
     const steps = f.quests[0].steps as any[];
     expect(steps.find(s => s.id === "signin-telegram-pairing")).toMatchObject({ inputs: [{ id: "code", kind: "text" }], run: { args: { channel: "telegram", code: { input: "code" } } } });
     expect(steps.find(s => s.id === "signin-telegram")).toMatchObject({ inputs: [{ id: "token", kind: "secret" }] });
@@ -93,15 +93,15 @@ describe("the server installs a chart", () => {
     let g = await game();
     expect(g.charts).toEqual({ "teaser-editor": "0.2.0" });
     const q = quest(g, "core.teaser-editor.install");
-    expect(q.steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-agent", "part-watch", "value-rushes", "ready-1"]);
+    expect(q.steps.map((s: any) => s.id)).toEqual(["consent", "requires-alta-os", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-agent-editor", "part-auto-watch", "value-rushes", "ready-1"]);
     // Given in the install dialog: the need and the value are answered (the release holds them).
     expect(checkOf(g, { type: "chart", id: "teaser-editor", need: "mind" })?.status).toBe("pass");
     expect(checkOf(g, { type: "chart", id: "teaser-editor", value: "rushes" })?.status).toBe("pass");
     expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("fail");
 
-    const agent = await runStep("core.teaser-editor.install", "part-agent");
+    const agent = await runStep("core.teaser-editor.install", "part-agent-editor");
     expect(agent.state, JSON.stringify(agent)).toBe("ok");
-    const watch = await runStep("core.teaser-editor.install", "part-watch");
+    const watch = await runStep("core.teaser-editor.install", "part-auto-watch");
     expect(watch.state, JSON.stringify(watch)).toBe("ok");
     g = await game();
     expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("pass");
@@ -111,9 +111,9 @@ describe("the server installs a chart", () => {
     const rm = await post("/api/charts/remove", { id: "teaser-editor" });
     expect(rm.body.quest).toBe("core.teaser-editor.remove");
     g = await game();
-    expect(quest(g, "core.teaser-editor.remove").steps.map((s: any) => s.id)).toEqual(["undo-watch", "undo-agent"]);
-    expect((await runStep("core.teaser-editor.remove", "undo-watch")).state).toBe("ok");
-    expect((await runStep("core.teaser-editor.remove", "undo-agent")).state).toBe("ok");
+    expect(quest(g, "core.teaser-editor.remove").steps.map((s: any) => s.id)).toEqual(["undo-auto-watch", "undo-agent-editor"]);
+    expect((await runStep("core.teaser-editor.remove", "undo-auto-watch")).state).toBe("ok");
+    expect((await runStep("core.teaser-editor.remove", "undo-agent-editor")).state).toBe("ok");
     g = await game();
     expect(checkOf(g, { type: "agent", id: "editor" })?.status).toBe("fail");
     expect((await post("/api/charts/forget", { id: "teaser-editor" })).status).toBe(200);
@@ -161,14 +161,14 @@ describe("the server installs a chart", () => {
       writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
       const plan = await alta("install", "teaser-editor", "--values", join(d, "values.json"), "--server", base);
       expect(plan.code, plan.err).toBe(0);
-      expect(plan.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind .*\n {2}agent +agent\.create/);
+      expect(plan.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind .*\n {2}agent-editor +agent\.create/);
       expect(plan.out).toMatch(/Nothing changed/);
       expect(existsSync(join(env.ALTA_USER_HOME, ".local/state/alta/spaces/default/charts/teaser-editor/release.json"))).toBe(false);
 
       const inst = await alta("install", "teaser-editor", "--values", join(d, "values.json"), "--server", base, "--yes");
       expect(inst.code, inst.out + inst.err).toBe(0);
       expect(inst.out).toMatch(/revision 1: recorded/);
-      expect(inst.out).toMatch(/part-agent: /);
+      expect(inst.out).toMatch(/part-agent-editor: /);
       expect(inst.out).toMatch(/ok {6}agent editor/);
       expect((await alta("install", "teaser-editor", "--server", base)).err).toMatch(/alta upgrade teaser-editor/);
       expect((await alta("status", "--history", "teaser-editor")).out).toMatch(/1 \* +0\.2\.0 /);
@@ -176,7 +176,7 @@ describe("the server installs a chart", () => {
       const up = await alta("upgrade", "teaser-editor", "--server", base, "--yes");
       expect(up.code, up.out + up.err).toBe(0);
       expect(up.out).toMatch(/revision 1 \(0\.2\.0\) → revision 2/);
-      expect(up.out).toMatch(/part-agent: already there/);
+      expect(up.out).toMatch(/part-agent-editor: already there/);
       expect(JSON.parse(readFileSync(join(env.ALTA_USER_HOME, ".local/state/alta/spaces/default/charts/teaser-editor/release.json"), "utf8"))).toMatchObject({ revision: 2, values: { rushes: "~/Movies/Alta/inbox" } });
 
       const un = await alta("uninstall", "teaser-editor", "--server", base, "--yes");
