@@ -8,6 +8,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { KIND_FOLDER, line, now, questions, readJsonOr, sources, spaceOf, synthesis, writeJson, writeText } from "./lib.mjs";
 
+/** A text cut for the page at the end of a word, with the sign that it goes on; the wiki holds the whole text. */
+const clip = (s, max) => { const t = line(s, max + 1); return t.length <= max ? t : `${t.slice(0, max).replace(/\s+\S*$/, "") || t.slice(0, max)}…`; };
+
 /** The most bytes of a dashboard's page (alta-dashboard-0.1 §1), with room to spare. */
 const MAX = 480 * 1024;
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "memory-view.html");
@@ -26,14 +29,14 @@ function dataOf(home, graph, most, steps) {
     const syn = synthesis(home, n.id), path = n.path ?? [];
     // A long path is shown by its start and its end: where the idea came from, and where it is.
     const shown = path.length > steps ? [...path.slice(0, Math.ceil(steps / 3)), ...path.slice(-(steps - Math.ceil(steps / 3)))] : path;
-    return [`${KIND_FOLDER[n.kind]}/${n.id}`, n.kind, n.title, line(n.about, 200), n.first, n.last, n.moments, line(syn?.today, 400), line(syn?.evolution, 700),
-      shown.map(m => [m.date, sourceAt(m.source), line(m.said, 200), line(m.quote, 160), line(syn?.changes?.[m.source], 200)])];
+    return [`${KIND_FOLDER[n.kind]}/${n.id}`, n.kind, n.title, clip(n.about, 240), n.first, n.last, n.moments, clip(syn?.today, 1200), clip(syn?.evolution, 1600),
+      shown.map(m => [m.date, sourceAt(m.source), clip(m.said, 280), clip(m.quote, 240), clip(syn?.changes?.[m.source], 280)])];
   });
   const edges = (graph.edges ?? []).filter(e => at.has(e.from) && at.has(e.to)).sort((a, b) => b.weight - a.weight).slice(0, most * 4).map(e => [at.get(e.from), at.get(e.to), e.weight]);
   const kinds = {};
   for (const s of records.values()) kinds[s.kind] = (kinds[s.kind] ?? 0) + 1;
   return { language: graph.language, at: graph.at ?? now(), wiki: "wiki", nodes, edges, sources: list,
-    questions: questions(home).slice(0, 50).map(q => [line(q.statement, 200), line(q.why, 400)]), counts: { ...graph.counts, kinds } };
+    questions: questions(home).slice(0, 50).map(q => [clip(q.statement, 240), clip(q.why, 500)]), counts: { ...graph.counts, kinds } };
 }
 
 /**
