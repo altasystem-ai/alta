@@ -44,8 +44,8 @@ function redact(text, needles) {
   for (const n of needles) {
     if (n.length < 4) continue;
     b ??= Buffer.from(String(text), "utf8");
-    let i;
-    while ((i = b.indexOf(n)) !== -1) b = Buffer.concat([b.subarray(0, i), MASK, b.subarray(i + n.length)]);
+    // Goes on after the mask just written: a value made of bullets is found again in its own mask, without end.
+    for (let i = 0; (i = b.indexOf(n, i)) !== -1; i += MASK.length) b = Buffer.concat([b.subarray(0, i), MASK, b.subarray(i + n.length)]);
   }
   if (!b) return text;
   const out = b.toString("utf8");
