@@ -1,6 +1,6 @@
 # memory-wiki: years of conversations, notes and recordings, kept as a wiki
 
-An agent chart (`kind: "agent"`, installed once per space): one agent, `archivist`, and three flows that turn what a
+An agent chart (`kind: "agent"`, installed once per space): one agent, `archivist`, and five flows that turn what a
 person kept over the years (ChatGPT and Claude exports, notes, photos of handwritten pages, voice recordings, videos)
 into a memory with two parts: `raw/`, where every source is kept once, as it came, with its day; and `wiki/`, one page
 per idea, project, person, experience and book, that tells how it changed over time, each moment with its date and a

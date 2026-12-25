@@ -52,9 +52,9 @@ Le niveau est celui de l'éditeur, pas du chart : un éditeur obtient `verified`
 
 | Badge | Dans le store |
 |---|---|
-| Officiel | Aucun : le store est un dépôt communautaire. Les charts d'Alta sont livrés avec Alta OS. |
+| Officiel | Les charts d'Alta. Ils sont livrés avec Alta OS, et le store les liste aussi : une nouvelle version de l'un d'eux arrive ainsi sur une machine sans nouvelle version d'Alta OS. |
 | Vérifié | Affiché sur aucune version : l'index ne porte aucune relecture signée. Un éditeur demande le niveau `verified` dans une issue du registre communautaire, et un modérateur vérifie qui il est. |
-| Communauté | Tous les charts listés. |
+| Communauté | Tous les autres charts listés. |
 | Retiré, Obsolète | Fixés par un modérateur, avec la raison. |
 
 Les règles sont dans le [MODERATION.md](https://github.com/altasystem-ai/registry/blob/main/MODERATION.md) du registre (en anglais).

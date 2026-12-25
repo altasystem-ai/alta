@@ -43,12 +43,12 @@ Le jeu parle anglais et français. Il montre chaque texte dans la langue du joue
 
 ## Variantes
 
-- **En CI.** Ajoute `node missing-fr.mjs <fichier>` après `alta lint` dans ton workflow : il fait échouer le job quand un texte n'a pas de français. Vois [Vérifier un dépôt dans GitHub Actions](https://docs.altasystem.ai/fr/recipes/ci-github-actions).
+- **En CI.** Ajoute `node missing-fr.mjs <fichier>` après `alta lint` dans ton workflow : il fait échouer le job quand un texte n'a pas de français. Vois [Valider en CI](/fr/guides/tools/validate-ci).
 - **D'autres langues.** Le jeu ne parle pour l'instant qu'anglais et français ; une autre clé reste dans le fichier mais n'est jamais affichée.
 - **Avec un agent.** Le [MCP auteur](/fr/recipes/agent-writes-pack) lit et écrit les mêmes fichiers : demande à ton agent d'ajouter le français et de lancer la vérification.
 
 <NextSteps :items="[
   { title: 'Créer un pack de quêtes', text: 'Ton premier pack, vérifié et joué.', link: '/fr/guides/quests/create-pack', kind: 'guide' },
-  { title: 'Vérifier un dépôt dans GitHub Actions', text: 'alta lint à chaque pull request.', link: 'https://docs.altasystem.ai/fr/recipes/ci-github-actions', kind: 'guide' },
+  { title: 'Valider en CI', text: 'alta lint à chaque push et chaque pull request.', link: '/fr/guides/tools/validate-ci', kind: 'guide' },
   { title: 'Faire écrire un pack par un agent', text: 'Ton agent écrit, alta lint vérifie.', link: '/fr/recipes/agent-writes-pack', kind: 'guide' },
 ]" />

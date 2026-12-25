@@ -9,7 +9,7 @@ Three ways to make the voice, the three choices of the quest "Give me a voice":
 | Way | Command | Model |
 |---|---|---|
 | An existing voice | `local-voice preset ryan` (ryan, aiden, eric, dylan, serena, vivian, ...) | custom |
-| A voice you describe | `local-voice design "a warm, calm voice, a little deep, speaking slowly"` | design (3.1 GB, downloaded the first time) |
+| A voice you describe | `local-voice design "a warm, calm voice, a little deep, speaking slowly"` | design (3.1 GB, downloaded only by `scripts/install.sh --with-design`) |
 | A voice you clone | `local-voice clone recording.m4a` (the recording says the sentence from `local-voice sentence`) | base |
 
 Whichever way, the result is the same: a short **reference clip** and its exact words (`~/.local/share/alta/voice/`).

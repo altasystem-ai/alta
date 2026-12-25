@@ -16,7 +16,7 @@ Tu empaquettes un agent, un module ou un pack de quêtes pour que d'autres l'ins
 |---|---|
 | [Créer un pack de quêtes](/fr/guides/quests/create-pack) | Ajouter des quêtes au jeu, ou une branche à toi |
 | [Prouver une étape par la machine](/fr/guides/quests/prove-with-checks) | Laisser la machine dire qu'une étape est faite |
-| [Faire une étape qui le fait](/fr/guides/quests/do-it-step) | Demander ce qu'il faut, le lancer après un oui, prouver le résultat |
+| [Faire une étape qui le fait](/fr/guides/quests/do-it-step) | Demander ce qu'il faut, le lancer, prouver le résultat |
 | [Faire agir une étape](/fr/guides/quests/run-actions) | Agir sur la machine, avec l'accord du joueur |
 | [Une étape de connexion](/fr/guides/quests/sign-in-step) | Se connecter à Claude ou à ChatGPT, le prouver, brancher OpenClaw |
 | [Quêtes quotidiennes et répétables](/fr/guides/quests/daily-repeatable) | Des quêtes qui reviennent |
@@ -44,4 +44,4 @@ Tu empaquettes un agent, un module ou un pack de quêtes pour que d'autres l'ins
 | Je veux… | |
 |---|---|
 | [Comprendre les idées](/fr/concepts/) | Le modèle du monde, la preuve, l'accord, les univers, les systèmes |
-| [Copier une recette](https://docs.altasystem.ai/fr/recipes/) | Des solutions courtes : CI, schémas dans l'éditeur, une quête quotidienne, une traduction |
+| [Copier une recette](/fr/recipes/) | Des solutions courtes : une quête quotidienne, une traduction, vingt quêtes depuis un tableau |

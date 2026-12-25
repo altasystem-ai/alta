@@ -90,7 +90,7 @@ alta install ./morning-brief --yes
 alta status morning-brief
 ```
 
-`alta status` a une ligne de sorte `automation` qui finit par `wanted on, seen on`. Dans l'app, **Automatisations** la liste avec sa prochaine heure et son dernier passage, et **Lancer maintenant** la démarre sans attendre.
+`alta status` a une ligne de sorte `automation` qui finit par `wanted on, seen on`. Dans l'app, **Automatisations** la liste avec sa prochaine heure et son dernier passage, et **Lancer maintenant** la démarre sans attendre. Si `alta install` s'arrête à une connexion : [L'installer](/fr/charts/guides/agent#install).
 
 </Step>
 
