@@ -56,8 +56,8 @@ a run's milestones from the card alone. The executor only names, while it runs, 
 | `backup.run` | `dump`, `snapshot` | `alta-backup dump`, then `backup` |
 | `voice.make` | `archive`, `make` | the current voice set aside, then `local-voice` |
 
-Every executor of the table has its file in `server/exec/`, except `setup.other-signin` and `channel.reconnect`: a plan of
-one of those two answers 404 "not in this version". The runtime's executors go to the adapter of the bound runtime
+Every executor of the table has its file in `server/exec/`, except `setup.other-signin`: a plan of it answers
+404 "not in this version". The runtime's executors go to the adapter of the bound runtime
 ([alta-runtime-0.1](alta-runtime-0.1.md) §4; for OpenClaw, see [OpenClaw executors](#openclaw-executors)). `signin.cli`
 and its alias `llm.signin` (`mind`: claude, codex) are in [Secrets](#secrets), `project.kit`, `project.run`,
 `phone.link` and `phone.push` in [Agent Charts executors](#agent-charts-executors), `browser.signin` with the OpenClaw
