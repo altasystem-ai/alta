@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| State | draft |
+| State | accepted |
 | Format | the closed table of executors (`pkg.install`, its `pkg` values and its hosts), the closed table of sign-in tools (`SIGNIN_TOOLS`), [runs-routes-checks](../docs/standards/runs-routes-checks.md) |
 | Issue | none |
 | Authors | the maintainers |
