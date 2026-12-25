@@ -648,18 +648,24 @@ export function plaudMatch(recordings, name, ms) {
   return same.length === 1 ? same[0] : undefined;
 }
 
-/** What Plaud's segments say, one paragraph a turn: `{ text, speakers }`. */
+/**
+ * What Plaud's segments say, one paragraph a turn: `{ text, speakers, renamed }`. A voice keeps the label Plaud gives
+ * it, as written, alone or not. `renamed`: the voices somebody named by hand in Plaud, `{ "<label>": "<the label Plaud
+ * first gave>" }`: a name that was typed, never one that was guessed.
+ */
 export function plaudText(items) {
-  const turns = [];
+  const turns = [], renamed = {};
   for (const it of Array.isArray(items) ? items : []) {
     const said = String(it?.content ?? "").trim();
     if (!said) continue;
-    const who = String(it.speaker ?? it.original_speaker ?? "").trim() || "1", last = turns.at(-1);
+    const label = String(it.speaker ?? "").trim(), first = String(it.original_speaker ?? "").trim();
+    const who = label || first, last = turns.at(-1);
+    if (label && first && label !== first) renamed[label] = first;
     if (last && last.who === who && (Number(it.start_time) || 0) - last.end < 20_000) { last.text += ` ${said}`; last.end = Number(it.end_time) || last.end; }
     else turns.push({ who, start: Number(it.start_time) || 0, end: Number(it.end_time) || 0, text: said });
   }
   const speakers = new Set(turns.map(t => t.who));
-  return { text: turns.map(t => `[${clock(t.start / 1000)}] ${speakers.size > 1 ? `${t.who}: ` : ""}${t.text}`).join("\n"), speakers: Math.max(1, speakers.size) };
+  return { text: turns.map(t => `[${clock(t.start / 1000)}] ${t.who ? `${t.who.replace(/[:\n]/g, " ")}: ` : ""}${t.text}`).join("\n"), speakers: Math.max(1, speakers.size), renamed };
 }
 
 /** The transcript Plaud made of one recording of the account: `{ text, speakers, engine: "plaud" }` or `{ why }`. */

@@ -18,6 +18,9 @@ import { sessionDays } from "./sessions.mjs";
 const MOST = Math.max(1, Math.min(5000, Math.floor(Number(process.env.FLOW_FOLLOW_MOST)) || 200));
 const FOLLOWED = ["plaud", "claude-code"];
 
+/** The line of a note that says which voices were named by hand in Plaud, and the label each had before. */
+const named = renamed => { const l = Object.entries(renamed ?? {}); return l.length ? `\n\nVoices named in Plaud: ${l.map(([name, was]) => `${name} (${was})`).join(", ")}.` : ""; };
+
 const input = step();
 const out = folder(input.writes.followed);
 const home = folder(memoryHome(input));
@@ -87,7 +90,7 @@ function followPlaud(state) {
     // A day that is known leads the file's name, where the archive reads it. A day that is not is the file's own date,
     // which the archive keeps as unsure (`dated: "file"`).
     const path = join(inbox, "plaud", `${d.sure ? `${d.day} ` : ""}${fileName(d.sure ? name : name.replace(/\d/g, " "))} ${sha(r.file_id).slice(0, 6)}.md`);
-    writeText(path, `# ${name}\n\nA recording ${d.sure ? `of ${d.day}` : `whose day is not known (it reached the Plaud account on ${d.day})`}, ${minutes} min, ${t.speakers} ${t.speakers > 1 ? "voices" : "voice"}, put into words by Plaud.\n\n${t.text}\n`);
+    writeText(path, `# ${name}\n\nA recording ${d.sure ? `of ${d.day}` : `whose day is not known (it reached the Plaud account on ${d.day})`}, ${minutes} min, ${t.speakers} ${t.speakers > 1 ? "voices" : "voice"}, put into words by Plaud.${named(t.renamed)}\n\n${t.text}\n`);
     if (!d.sure) { const at = new Date(`${d.day}T12:00:00`); utimesSync(path, at, at); }
     kept[r.file_id] = { at: now() };
     wrote++;
