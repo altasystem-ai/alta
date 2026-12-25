@@ -116,7 +116,7 @@ as `mcp.alta.thread_open` or `mcp.alta.thread_read` (`chart.tool`).
 | Last line | Means |
 |---|---|
 | none, or `{"thread":"reply"}` | the answer goes to the other agent, which gets the next turn |
-| `{"thread":"done","note":"…"}` | closes the thread with its result; on a task, only the receiver says it, and a `files` task must have written a new file in the result folder |
+| `{"thread":"done","note":"…"}` | closes the thread with its result; on a task, only the receiver says it, and a `files` task must have a file in the result folder: every file there, whatever the turn that wrote it, is the result |
 | `{"thread":"declined","note":"…"}` | the receiver will not take it (not its work, a question it cannot answer) |
 | `{"refused":"why"}` | it must not be done: closes as `refused`, never asked again |
 
@@ -135,7 +135,7 @@ approval and no payment." (`PEER_WORDS`).
 `nextThread(thread, by, end, facts, task?)` (pure) keeps a turn of the side the thread waits for, then closes the
 thread (`done`, `declined`, `refused`, or `limit` at its last turn) or waits for the other side. It refuses, and
 changes nothing: a closed thread, the wrong side, an `invalid` end, `declined` by the opener, `done` by the opener of a
-task, a `files` task done with no new file in the result folder (a fact the engine gives). `closeThread(thread, state,
+task, a `files` task done with no file in the result folder (a fact the engine gives). `closeThread(thread, state,
 at, note?, files?)` closes it otherwise: `expired` (a turn not answered in time), `failed` (no answer after one
 retry), `stopped` (by the owner, the removal of an instance, or the cap of messages of the day,
 [alta-activity-0.1](alta-activity-0.1.md) §3).

@@ -256,7 +256,7 @@ export function createThreads(deps = {}) {
     const receiver = side === "to";
     lines.push("End the answer with one line of JSON:",
       `- nothing, or {"thread":"reply"}: the answer goes to ${writer.name.en}, who answers in the next turn`,
-      `- {"thread":"done","note":"…"}: the thread closes with its result${t.kind === "task" ? (receiver ? (task?.result === "files" ? ", once a new file is in the result folder" : "") : " (only the agent that takes the task says it)") : ""}`);
+      `- {"thread":"done","note":"…"}: the thread closes with its result${t.kind === "task" ? (receiver ? (task?.result === "files" ? ", once a file is in the result folder: every file there is the result" : "") : " (only the agent that takes the task says it)") : ""}`);
     if (receiver) lines.push(`- {"thread":"declined","note":"…"}: this work or question is not for ${me?.name.en ?? t[side].agent}`);
     lines.push(`- {"refused":"why"}: it must not be done`);
     if (retry) lines.push("", `The previous answer was not kept: ${retry}. Answer again.`);
@@ -339,7 +339,6 @@ export function createThreads(deps = {}) {
     if (!a) { await closeWith(id, space, "stopped", `${keyOf(t[side])} is no longer installed in the space`); return false; }
     const here = shareWith(t, a);
     const resultDir = here ? join(here, "result") : null;
-    const before = new Set(resultDir ? filesOfDir(resultDir) : []);
     const task = t.task ? (find(space, t.to)?.threads?.tasks ?? []).find(k => k.name === t.task) : undefined;
     // The agent, or the space, reached its cap of messages for the day: the turn is not sent and the thread stops.
     const held = hold(space, keyOf(a), id);
@@ -366,9 +365,10 @@ export function createThreads(deps = {}) {
       if (charsOf(body) > T.ENGINE_LIMITS.turnChars) issues.push(`${T.ENGINE_LIMITS.turnChars} characters at most`);
       const secret = T.secretProblem(body) ?? T.secretProblem(end.note) ?? T.secretProblem(end.reason);
       if (secret) issues.push(secret);
-      const fresh = resultDir && side === "to" && isOwn(resultDir) ? filesOfDir(resultDir).filter(f => !before.has(f)) : [];
-      const taken = new Set(filesOfDir(join(S.threadDir(space, id, home), "result")));
-      const names = fresh.map(f => ({ src: join(resultDir, f), name: uniqueName(taken, f) }));
+      // The folder is this thread's alone: a draft shown in an earlier turn, or corrected since, is its result too.
+      const written = resultDir && side === "to" && isOwn(resultDir) ? filesOfDir(resultDir) : [];
+      const taken = new Set();
+      const names = written.map(f => ({ src: join(resultDir, f), name: uniqueName(taken, f) }));
       let res = null;
       if (!issues.length) {
         const at = now().toISOString();
