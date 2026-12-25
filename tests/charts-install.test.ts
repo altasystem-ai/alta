@@ -37,7 +37,7 @@ describe("chartToQuests", () => {
     expect(hint().en).toMatch(/\n\nFixed without asking, and reported:\n- Reconnect Telegram\nAlways asked:\n- Run morning-brief again: it may cost money\.\n- Sign in to Claude again: a person must act\./);
     expect(hint().fr).toMatch(/\n\nRéparé sans demander, et signalé :\n- Reconnecter Telegram\nToujours demandé :\n- Refaire tourner morning-brief : ça peut coûter de l'argent\./);
     const os = chartToQuests(chartOf("engine"), { values: { name: "Nova" } }).quests[0].steps[0] as any;
-    expect(os.hint.en).toContain("Fixed without asking, and reported:\n- Free disk space\n- Restart Ollama\n- Restart the memory's server\n- Put back OpenClaw's last settings that worked\n- Restart OpenClaw\n- Go back to the last OpenClaw version that worked\n- Link Alta to OpenClaw\n- Put Alta's rules back in the agent's instructions\n- Download qwen3-embedding:0.6b again");
+    expect(os.hint.en).toContain("Fixed without asking, and reported:\n- Free disk space\n- Restart Ollama\n- Restart the memory's server\n- Put back OpenClaw's last settings that worked\n- Restart OpenClaw\n- Go back to the last OpenClaw version that worked\n- Link Alta to OpenClaw\n- Put Alta's rules back in the agent's instructions\n- Give Alta's automations their new text\n- Download qwen3-embedding:0.6b again");
     expect(os.hint.fr).toContain("Réparé sans demander, et signalé :\n- Libérer de la place sur le disque\n- Relancer Ollama");
     const asked = chartToQuests(chartOf("engine"), { values: { name: "Nova" }, repairPolicy: "ask" }).quests[0].steps[0] as any;
     expect(asked.hint.en).toContain("Asked before it runs (this machine asks before every repair):\n- Free disk space\n- Restart Ollama");

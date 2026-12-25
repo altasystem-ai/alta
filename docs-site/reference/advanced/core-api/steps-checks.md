@@ -45,6 +45,14 @@ runtime sends the messages no conversation asked for, automations and alerts, to
 const CHANNEL_STATES = ["configured", "paired", "default"] as const
 ```
 
+### `AUTOMATIONS_STATES` <Badge type="info" text="const" />
+
+What an `automations` check reads (RFC 0078).
+
+```ts
+const AUTOMATIONS_STATES = ["current", "allowed"] as const
+```
+
 ### `UNDO_STEP` <Badge type="info" text="const" />
 
 The id of a step of a chart's removal (core/charts/plan.ts: `undo-<part id>`, `undo-uses-<server>`), as `chart { id, undone }` names it.

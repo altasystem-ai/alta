@@ -76,6 +76,8 @@
  "system.check.memory.upkeep": "The memory is set up, with the model of its upkeep",
  "system.check.database": "The database answers",
  "system.check.database.feature": "The database answers, with {feature}",
+ "system.check.automations": "Alta's automations have the text of this version",
+ "system.check.automations.allowed": "Alta's agents may run the commands of this version",
  "system.check.disk": "{minFreeGb} GB free on the disk",
  "system.check.alta-mcp": "Alta's tools are connected for this chart",
  "system.check.project": "The project's folder is a git work tree",

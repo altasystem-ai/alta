@@ -10,7 +10,7 @@
 // `validateSchema` is a small validator of the subset these schemas use (no dependency).
 
 import { OS_EXTENSION_DEFS } from "./os-extension-schema";
-import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, RERANK_PROVIDERS, DATABASE_PROVIDERS, DATABASE_FEATURES, DATABASE_NAME, PERMISSIONS, SIGNIN_MINDS, BROWSER_SITE } from "../../../core/steps/checks";
+import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, AUTOMATIONS_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, RERANK_PROVIDERS, DATABASE_PROVIDERS, DATABASE_FEATURES, DATABASE_NAME, PERMISSIONS, SIGNIN_MINDS, BROWSER_SITE } from "../../../core/steps/checks";
 import { CHOICE_ICON, STEP_KINDS, HUMAN_REASONS } from "../../../core/steps/step";
 import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP } from "../../../core/runs/inputs";
 import { OSES, ARCHES, NEEDS, HOST_CONDS } from "../../../core/platform/platform";
@@ -122,6 +122,7 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
           when(isType("channel"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,31}$" }), state: { enum: [...CHANNEL_STATES] } } }),
           when(isType("account"), { required: ["service"], properties: { service: { enum: Object.keys(ACCOUNT_SCOPES) }, scope: { enum: [...new Set(Object.values(ACCOUNT_SCOPES).flat())] } } }),
           when(isType("backup"), { properties: { maxAgeHours: { type: "number", exclusiveMinimum: 0, maximum: 24 * 366 }, restoreTested: { const: true } } }),
+          when(isType("automations"), { required: ["state"], properties: { state: { enum: [...AUTOMATIONS_STATES] } } }),
           when(isType("disk"), { required: ["minFreeGb"], properties: { minFreeGb: { type: "number", exclusiveMinimum: 0, maximum: 1000 } } }),
           when(isType("host"), { required: ["mode"], properties: { mode: { enum: ["local", "hosted"] } } }),
           when(isType("part"), { required: ["id"], properties: { id: { enum: [...INSTALL_PARTS] }, inputs: { type: "object", minProperties: 1, properties: Object.fromEntries(PART_INPUTS.map(k => [k, str({ pattern: "^(need:)?[a-z][a-z0-9-]{0,31}$" })])), additionalProperties: false } } }),

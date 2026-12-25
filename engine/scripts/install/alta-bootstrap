@@ -37,6 +37,8 @@ Modes
             entries its core agent lacks are added to the approvals (step 4: none removed, the floor unchanged);
             owner or main only, never run automatically
   workflow-launchagent apply|plan|check [--no-load]   install/check the external-drive mount job only
+  automations check|repair --json   the engine's own jobs against their templates: check reads, repair applies a newer
+            template to the jobs nobody changed; a core agent that lacks an exec entry waits for the owner's apply
   automation-check   the step-6 and M3 template check alone, read-only (run by alta-os-check --live)
   seed-core --slug S --os-repo PATH   O3's local part only: owner core repo from templates/owner-os-repo, missing
             files only, one local commit; no network, no config (replaces the retired alta-owner-init)
@@ -178,8 +180,9 @@ created with workboard.boards.upsert when missing, never upserted when present; 
 templates/automations/<module>/<slug>.{json,message.md,trigger.js} (same format as step 6, agent {{main_agent}}).
 Automation identity (step 6 and M3): declarationKey alta:<module>:<slug> (core agents: alta:agent-<id>:<slug>), passed
 to cron.add through `automations add --declaration-key`; a job created before keys matches by name. Missing: created
-disabled. Present: never overwritten; a differing agent is a FAIL, a differing message, trigger, schedule or toolsAllow
-a WARN (automation-update applies it). check: missing FAIL; disabled WARN until the install marker
+disabled. Present as Alta last wrote it (fingerprints in ~/.local/state/alta/bootstrap/automations.json): a newer template
+replaces it. Changed since: never overwritten; a differing agent is a FAIL, a differing message, trigger, schedule or
+toolsAllow a WARN (automation-update applies it). check: missing FAIL; disabled WARN until the install marker
 ~/.local/state/alta/bootstrap/installed exists (written by the install's last step, after enabling all), then OK
 (paused by the owner).
 Never: overwrite or delete live state (a differing value is reported and stops apply), print, log or store a token,
@@ -2433,8 +2436,9 @@ def agents_phase(opts, ctx):
 #                                                   run once after the agents as "M3 automations", agent {{main_agent}}
 # Identity: cron.add takes declarationKey (`automations add --declaration-key`, cron-cli; a second add with the same key
 # RECONCILES the job, so bootstrap adds only when no job has the key or the name). Jobs created before keys match by name.
-# Missing: created disabled. Present: never overwritten (drift = WARN; `alta-bootstrap automation-update <key>` applies
-# the template, by the owner or main only). check: missing FAIL, disabled WARN before the install marker, OK after
+# Missing: created disabled. Present, as Alta last wrote it (AUTOMATIONS_KEPT): an apply replaces it by a newer template.
+# Present and changed since: never overwritten (drift = WARN; `alta-bootstrap automation-update <key>` applies the
+# template, by the owner or main only). check: missing FAIL, disabled WARN before the install marker, OK after
 # (the install turned it on, so off means the owner paused it).
 MODULE_AUTOMATIONS = os.path.join(ENGINE, "templates", "automations")
 INSTALL_MARKER = os.path.join(STATE_DIR, "installed")   # written by the install's last step (owner or main), after enabling
@@ -2521,6 +2525,38 @@ def automation_drift(j, msg, trig, live):
     return d
 
 
+# What Alta last wrote in each of its jobs ({key: fingerprint}): a job that still says it was changed by nobody, so a
+# newer template may replace it. A job with no fingerprint, or another one, is its owner's: never touched alone.
+AUTOMATIONS_KEPT = os.path.join(STATE_DIR, "automations.json")
+
+
+def job_fingerprint(live):
+    """The fields `automation_drift` compares, as the live job has them."""
+    p, s = live.get("payload") or {}, live.get("schedule") or {}
+    said = [live.get("agentId"), (p.get("message") or "").strip(), ((live.get("trigger") or {}).get("script") or "").strip(),
+            {k: str(s[k]) for k in ("kind", "expr", "everyMs", "tz") if s.get(k) is not None}, sorted(p.get("toolsAllow") or [])]
+    return hashlib.sha256(json.dumps(said, sort_keys=True).encode()).hexdigest()
+
+
+def jobs_kept():
+    try:
+        d = json.load(open(AUTOMATIONS_KEPT))
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def keep_job(key, live):
+    d, fp = jobs_kept(), job_fingerprint(live)
+    if d.get(key) != fp:
+        d[key] = fp
+        write_private(AUTOMATIONS_KEPT, json.dumps(d, indent=1, sort_keys=True) + "\n")
+
+
+def job_untouched(key, live):
+    return jobs_kept().get(key) == job_fingerprint(live)
+
+
 def installed():
     return os.path.exists(INSTALL_MARKER)
 
@@ -2544,8 +2580,19 @@ def report_live_job(w, key, j, msg, trig, cur, how, opts, miss=()):
         R.line("WARN", w, f"'{name}' not compared with its template: owner values missing ({', '.join(sorted(miss))}, "
                "~/.config/alta/system.toml)")
         return status
-    d = automation_drift(j, msg, trig, full_job(cur))
-    if d:
+    live = full_job(cur)
+    d = automation_drift(j, msg, trig, live)
+    if not d and opts["mode"] == "apply":
+        keep_job(key, live)
+    elif d and job_untouched(key, live):   # Alta's own text, older than the template: replaced, its state kept
+        R.line("DIFF", w, f"'{name}' has an older text of Alta ({', '.join(d)}): the template replaces it")
+        if opts["mode"] == "apply":
+            why = apply_template(key, j, msg, trig, cur)[1]
+            if why:
+                R.line("FAIL", w, why)
+                return "fail"
+            R.line("OK", w, f"'{name}' updated from its template, {on} as before")
+    elif d:
         R.line("WARN", w, f"'{name}' differs from its template ({', '.join(d)}): kept as it is; "
                f"`alta-bootstrap automation-update {key}` applies the template (owner or main)")
     return status
@@ -2582,7 +2629,9 @@ def automations_pass(w, tpls, vals, jobs, opts):
         for key, j, argv in todo:
             rc, out, err = run([oc_bin()] + argv)
             jobs, _ = list_jobs()
-            if find_job(jobs, key, j["name"])[0]:
+            made = find_job(jobs, key, j["name"])[0]
+            if made:
+                keep_job(key, full_job(made))
                 R.line("OK", w, f"created '{j['name']}' disabled ({key})")
             else:
                 R.line("FAIL", w, f"'{j['name']}' not listed after add (exit {rc}: {oc_why(out, err)[:120]})")
@@ -2757,6 +2806,33 @@ def automation_check():
     return 1 if R.fails else 0
 
 
+def apply_template(key, j, msg, trig, cur):
+    """The template on its live job through `automations edit` (same id, enabled state kept), read back and kept as
+    Alta's own (keep_job): (the job after, None), or (None, why)."""
+    tmpdir = tempfile.mkdtemp(prefix="alta-bootstrap-auto-")
+    try:
+        tp = None
+        if trig is not None:
+            tp = os.path.join(tmpdir, "trigger.js")
+            open(tp, "w").write(trig)
+        argv = ["automations", "edit", cur["id"]] + automation_fields(j, msg, tp, edit=True)
+        if trig is None and (cur.get("trigger") or {}).get("script"):
+            argv.append("--clear-trigger")
+        rc, out, err = run([oc_bin()] + argv)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    if rc != 0:
+        return None, f"automations edit {cur['id']} exit {rc}: {oc_why(out, err)[:200]}"
+    jobs, _ = list_jobs()
+    after, _ = find_job(jobs, key, j["name"])
+    live = full_job(after) if after else None
+    left = automation_drift(j, msg, trig, live) if live else ["gone"]
+    if left:
+        return None, f"'{j['name']}' still differs after the edit: {', '.join(left)}"
+    keep_job(key, live)
+    return after, None
+
+
 def automation_update(key):
     """`alta-bootstrap automation-update <key>`: apply the template to the live job through `automations edit`
     (same id, enabled state kept), a core agent's exec approvals first (step 4). Run by the owner or main only: core agents have no exec right on alta-bootstrap
@@ -2791,34 +2867,82 @@ def automation_update(key):
     if j["agentId"] in CORE_AGENTS and step4_approvals(j["agentId"], ctx, {"mode": "apply"}, {}) != "ok":
         print(f"FAIL {key} left as it is: the exec approvals of {j['agentId']} are not those its template needs", file=sys.stderr)
         return 1
-    d = automation_drift(j, msg, trig, full_job(cur))
+    live = full_job(cur)
+    d = automation_drift(j, msg, trig, live)
     if not d:
+        keep_job(key, live)
         print(f"OK {key} ('{j['name']}', {cur['id']}) already matches its template")
         return 0
-    tmpdir = tempfile.mkdtemp(prefix="alta-bootstrap-auto-")
-    try:
-        tp = None
-        if trig is not None:
-            tp = os.path.join(tmpdir, "trigger.js")
-            open(tp, "w").write(trig)
-        argv = ["automations", "edit", cur["id"]] + automation_fields(j, msg, tp, edit=True)
-        if trig is None and (cur.get("trigger") or {}).get("script"):
-            argv.append("--clear-trigger")
-        rc, out, err = run([oc_bin()] + argv)
-    finally:
-        shutil.rmtree(tmpdir, ignore_errors=True)
-    if rc != 0:
-        print(f"FAIL automations edit {cur['id']} exit {rc}: {oc_why(out, err)[:200]}", file=sys.stderr)
-        return 1
-    jobs, _ = list_jobs()
-    after, _ = find_job(jobs, key, j["name"])
-    left = automation_drift(j, msg, trig, full_job(after)) if after else ["gone"]
-    if left:
-        print(f"FAIL '{j['name']}' still differs after the edit: {', '.join(left)}", file=sys.stderr)
+    after, why = apply_template(key, j, msg, trig, cur)
+    if why:
+        print(f"FAIL {why}", file=sys.stderr)
         return 1
     print(f"OK {key} ('{j['name']}', {cur['id']}, matched by {how}): {', '.join(d)} updated from the template; "
           f"{'enabled' if after.get('enabled') else 'disabled'} as before")
     return 0
+
+
+def exec_entries_lacking(aid, ctx, approvals):
+    """The exec entries of a core agent's chart that the approvals store does not hold; [] for an agent not installed."""
+    cur = ((approvals.get("file") or {}).get("agents") or {}).get(aid)
+    t, _ = agent_toml(aid, placeholder_values(aid, ctx))
+    if not cur or t is None:
+        return []
+    have = [{k: e[k] for k in ("pattern", "argPattern") if k in e} for e in cur.get("allowlist") or []]
+    return [e for e in resolved_allowlist(aid, t)[1] if e not in have]
+
+
+def automations_follow(mode):
+    """`alta-bootstrap automations check|repair --json`: Alta's own automations follow the engine's templates after an
+    update. One JSON object (alta.automations/1): `due` the jobs nobody changed whose template is newer (repair applies
+    it), `waits` the core agents whose chart asks for commands their approvals lack, with the jobs held back until the
+    owner applies the agents part again (step 4 adds the entries, step 6 the texts), `kept` the jobs changed by hand.
+    Never adds an exec entry, never creates a job, never turns one on or off."""
+    out = {"schema": "alta.automations/1", "mode": mode, "status": "ok", "due": [], "waits": [], "kept": [], "done": []}
+
+    def end(status, error=None):
+        out["status"] = status
+        if error:
+            out["error"] = str(error)[:200]
+        print(json.dumps(out))
+        return {"ok": 0, "due": 1}.get(status, 2)
+    caller = os.environ.get("OPENCLAW_AGENT_ID") or os.environ.get("OPENCLAW_AGENT")
+    if mode == "repair" and caller and caller != "main":
+        return end("error", f"for the owner or main, not agent {caller}")
+    if mode == "repair" and take_lock("automations"):
+        return end("error", "another apply runs")
+    ctx = config_ctx()
+    approvals, err = oc_json(["approvals", "get"])
+    if not isinstance(approvals, dict):
+        return end("error", f"cannot read the approvals store: {err}")
+    jobs, err = list_jobs()
+    if jobs is None:
+        return end("error", f"cannot list automations: {err}")
+    lacking = {aid: n for aid in CORE_AGENTS for n in [len(exec_entries_lacking(aid, ctx, approvals))] if n}
+    held = {aid: [] for aid in lacking}
+    todo = [(agent_automation_key(aid, p), p, placeholder_values(aid, ctx)) for aid in CORE_AGENTS for p in automation_templates(aid)]
+    todo += [(key, p, module_values(ctx)) for key, p in module_automation_templates()]
+    for key, p, vals in todo:
+        j, msg, trig, miss = render_automation(p, vals)
+        cur, _ = find_job(jobs, key, j["name"])
+        if not cur or miss or cur.get("agentId") not in (None, j["agentId"]):
+            continue
+        live = full_job(cur)
+        if not automation_drift(j, msg, trig, live):
+            continue
+        if not job_untouched(key, live):
+            out["kept"].append(key)
+        elif j["agentId"] in lacking:
+            held[j["agentId"]].append(key)
+        elif mode == "check":
+            out["due"].append(key)
+        else:
+            why = apply_template(key, j, msg, trig, cur)[1]
+            out["due" if why else "done"].append(key)
+            if why:
+                out["error"] = why[:200]
+    out["waits"] = [{"agent": aid, "commands": lacking[aid], "automations": held[aid]} for aid in lacking]
+    return end("due" if out["due"] else "ok")
 
 
 # ------------------------------------------------------------------ system phase (S1-S4; S5 after the owner phase), known issues X6, X1, G1/G9
@@ -5037,6 +5161,11 @@ def main(argv):
             print("usage: alta-bootstrap automation-update alta:<module>:<slug>", file=sys.stderr)
             return 64
         return automation_update(argv[1])
+    if argv[:1] == ["automations"]:         # Alta's own automations follow their templates (the guard's check and repair)
+        if len(argv) != 3 or argv[1] not in ("check", "repair") or argv[2] != "--json":
+            print("usage: alta-bootstrap automations check|repair --json", file=sys.stderr)
+            return 64
+        return automations_follow(argv[1])
     if argv[:1] == ["automation-check"]:    # the template check alone, read-only (alta-os-check --live)
         return automation_check()
     opts = {"mode": "plan"}
@@ -8144,6 +8273,62 @@ def selftest(section=None):
     s = st()
     s["approvals"]["agents"]["architect"]["security"] = "allowlist"
     json.dump(s, open(state, "w"))
+    # 4c. the jobs nobody changed follow a newer template; one changed by hand is kept; a new command waits for the owner
+    IK, GK, kept_path = "alta:improve:daily", "alta:agent-guardian:night-plan", os.path.join(home, ".local/state/alta/bootstrap/automations.json")
+
+    def follow(mode, **kw):
+        rc, out = bs("automations", mode, "--json", **kw)
+        return rc, next((json.loads(l) for l in out.splitlines() if l.startswith('{"schema"')), {})
+
+    def older(key):   # this job as an earlier Alta wrote it
+        s, k = st(), json.load(open(kept_path))
+        jb = next(j for j in s["jobs"] if j.get("declarationKey") == key)
+        jb["payload"]["message"] = "text of an earlier version"
+        json.dump(s, open(state, "w"))
+        k[key] = job_fingerprint(jb)
+        json.dump(k, open(kept_path, "w"))
+    text = lambda key: job(key)["payload"]["message"]
+    s = st()
+    fresh = {j["declarationKey"]: job_fingerprint(j) for j in s["jobs"] if j.get("declarationKey") in (IK, GK)}
+    kept_now = json.load(open(kept_path))
+    t("what Alta writes in a job is kept as a fingerprint, private", {k: kept_now.get(k) for k in fresh} == fresh
+      and os.stat(kept_path).st_mode & 0o777 == 0o600, json.dumps(kept_now)[:400])
+    older(GK)
+    rc, a = follow("check")
+    t("automations check: a job nobody changed, with an older text, is due; read only", rc == 1 and a.get("due") == [GK]
+      and a["waits"] == [] and text(GK) == "text of an earlier version", json.dumps(a))
+    on = job(GK)["enabled"]
+    rc, a = follow("repair", extra={"OPENCLAW_AGENT_ID": "reviewer"})
+    t("automations repair: refused for an agent other than main", rc == 2 and a.get("status") == "error" and text(GK) == "text of an earlier version", json.dumps(a))
+    rc, a = follow("repair")
+    t("automations repair: the template replaces it, its state kept", rc == 0 and a.get("done") == [GK] and "Guardian" in text(GK)
+      and job(GK)["enabled"] == on and follow("check")[1]["due"] == [], json.dumps(a))
+    s = st()
+    next(j for j in s["jobs"] if j.get("declarationKey") == GK)["payload"]["message"] = "the owner's text"
+    json.dump(s, open(state, "w"))
+    rc, a = follow("repair")
+    t("automations repair: a job changed by hand is kept", rc == 0 and GK in a.get("kept", []) and a["done"] == [] and text(GK) == "the owner's text", json.dumps(a))
+    s, k = st(), json.load(open(kept_path))
+    k.pop(GK)
+    json.dump(k, open(kept_path, "w"))
+    rc, a = follow("repair")
+    t("automations repair: a job with no fingerprint is kept", rc == 0 and GK in a.get("kept", []) and text(GK) == "the owner's text", json.dumps(a))
+    bs("automation-update", GK)
+    older(IK)
+    s = st()
+    al = s["approvals"]["agents"]["architect"]["allowlist"]
+    s["approvals"]["agents"]["architect"]["allowlist"] = [e for e in al if e != {k: old_imp[k] for k in e}]
+    n_al = len(s["approvals"]["agents"]["architect"]["allowlist"])
+    json.dump(s, open(state, "w"))
+    rc, a = follow("repair")
+    t("automations repair: a job whose agent lacks a command waits, text and approvals unchanged", rc == 0 and a.get("done") == []
+      and a["waits"] == [{"agent": "architect", "commands": 1, "automations": [IK]}] and text(IK) == "text of an earlier version"
+      and len(st()["approvals"]["agents"]["architect"]["allowlist"]) == n_al, json.dumps(a))
+    older(GK)
+    rc, out = bs("apply", "--yes", "--non-interactive")
+    a = follow("check")[1]
+    t("apply, the owner's agreement: the command is added and the texts follow", rc == 0 and a["waits"] == [] and a["due"] == []
+      and "earlier version" not in text(IK) + text(GK), out[-900:])
     _selftest_lap(clock, '5')
     # 5. drift: a live value differs -> reported, never overwritten
     s = st()

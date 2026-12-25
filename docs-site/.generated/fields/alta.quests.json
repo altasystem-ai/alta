@@ -312,6 +312,7 @@
       "project-kit",
       "instructions",
       "disk",
+      "automations",
       "entity",
       "world",
       "mission",
@@ -417,10 +418,12 @@
      "values": [
       "configured",
       "paired",
-      "default"
+      "default",
+      "current",
+      "allowed"
      ],
      "default": "configured",
-     "when": "when `type` is `channel`"
+     "when": "when `type` is `channel` or `automations`"
     },
     {
      "name": "check.service",
@@ -961,6 +964,7 @@
       "runtime.rollback",
       "runtime.settings",
       "disk.clean",
+      "automations.follow",
       "runtime.install",
       "runtime.update",
       "runtime.read"

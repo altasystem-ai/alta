@@ -516,6 +516,7 @@ export const en = {
   "system.repairKind.runtime.link": "Link to the runtime",
   "system.repairKind.runtime.settings": "Last runtime settings that worked put back",
   "system.repairKind.disk.clean": "Disk space freed",
+  "system.repairKind.automations.follow": "Alta's automations updated",
   "system.repairKind.runtime.rollback": "Return to the runtime version that worked",
   "system.repairKind.runtime.recover": "Runtime recovery",
   "system.repairKind.instructions.restore": "Agent's rules put back",
