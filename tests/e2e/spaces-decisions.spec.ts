@@ -44,7 +44,7 @@ test.describe("on the demo machine", () => {
     await expect(pick.locator(".decisions-row-title")).toHaveText("Keep the fixes to write");
     await expect(pick.locator(".decisions-row-subject")).toHaveText("Week 51");
     await expect(pick.locator('[data-part="chart"]')).toHaveText("marketing-machine");
-    await expect(row(page, "step:wk51-bakery-ads:golive").locator(".decisions-row-ask")).toHaveText("Choose among 1");
+    await expect(row(page, "step:wk51-bakery-ads:golive").locator(".decisions-row-ask")).toHaveText("Choose");
     const todo = row(page, "todo:machine/briefing:ready-1");
     await expect(todo.locator('[data-part="reminded"]')).toHaveText("reminded once");
     await expect(todo.locator('[data-part="needs"]')).toHaveText("needs a person");
@@ -56,7 +56,7 @@ test.describe("on the demo machine", () => {
     await expect(closed.nth(0).locator('[data-part="outcome"]')).toContainText("Closed: Chosen, by the owner, from a page");
     await expect(closed.nth(1).locator('[data-part="outcome"]')).toContainText("Closed: Chosen, by the owner, from a page");
     // The budget of messages outside the apps.
-    await expect(page.locator('[data-part="notify-line"]')).toContainText("4 a day at most, none between 21:00 and 08:00, 2h apart at least (1 sent today).");
+    await expect(page.locator('[data-part="notify-line"]')).toContainText("4 a day at most, none between 21:00 and 08:00, 2 h apart at least (sent today: 1).");
     await expect(page.locator('[data-part="agreements"]')).toContainText("No standing agreement.");
     // In French.
     await page.locator(".lang button", { hasText: "FR" }).click();
@@ -96,7 +96,7 @@ test.describe("on the demo machine", () => {
     await page.goto(demo(`#decisions/${encodeURIComponent("step:wk50-bakery-ads:golive")}`));
     await expect(page.locator('[data-part="closed-as"]')).toContainText("Closed: Chosen, by the owner, from a page");
     await page.goto(demo(`#decisions/${encodeURIComponent("step:nothing:here")}`));
-    await expect(page.locator('[data-part="missing"]')).toHaveText("No decision step:nothing:here in the queue.");
+    await expect(page.locator('[data-part="missing"]')).toHaveText("The queue has no decision “step:nothing:here”: it is closed, or was never there.");
     await page.locator(".spaces-back", { hasText: "All decisions" }).click();
     await expect(page).toHaveURL(/#decisions$/);
     expect(errors).toEqual([]);

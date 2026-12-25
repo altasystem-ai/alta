@@ -1,5 +1,5 @@
 // The interface of the missions: the form (who goes, the exact text, "Send"), the state of a mission (on the way
-// with the time elapsed and the estimate, back with the answer), the step `mission`, the board and the review panel.
+// with the time elapsed and the estimate, back with the answer), the step `mission`, the board and the panel.
 // An agent's answer is always shown as text (textContent), never as HTML.
 
 import { MISSION_AGENTS, type MissionAgent } from "../../../core/missions/missions";
@@ -188,36 +188,12 @@ function card(app: App, m: Listed) {
   return c;
 }
 
-export interface PanelArg { agent?: string; text?: string; target?: string; review?: { item: string; name: string; source?: string } }
+export interface PanelArg { agent?: string; text?: string; target?: string }
 
-/** The panel "mission": a free mission, or the opinion of the Reviewer and the Guardian on a store item (lot S2). */
+/** The panel "mission": a free mission. */
 export function missionPanel(app: App, box: HTMLElement, arg: unknown) {
   const a = (arg ?? {}) as PanelArg;
-  const { el, button } = app.ui;
-  if (a.review) {
-    const r = a.review, slot = `review:${r.item}`;
-    box.append(el("h2", "", app.T("missions.review.title", { reviewer: agentName("reviewer"), guardian: agentName("guardian") })), el("p", "gloss", app.T("missions.review.gloss")));
-    const ta = el("textarea", "mtext");
-    ta.rows = 5; ta.maxLength = 4000;
-    ta.value = M.drafts.get(slot) ?? app.T("missions.review.brief", { name: r.name, source: r.source ?? r.item });
-    ta.oninput = () => M.drafts.set(slot, ta.value);
-    box.append(ta, el("small", "gloss", app.T("missions.whatHint")));
-    const slug = r.item.toLowerCase().replace(/[^a-z0-9.\-_]+/g, "-").replace(/^[^a-z0-9_]+/, "").slice(0, 60) || "item";
-    const mine = M.list.filter(m => m.key?.startsWith(`_review.${slug}/`)).sort((x, y) => y.sentAt.localeCompare(x.sentAt));
-    for (const who of ["reviewer", "guardian"] as const) { const m = mine.find(x => x.agent === who); if (m) box.append(missionState(app, m)); }
-    const blocked = !app.S.allowAsk || busy("reviewer") || busy("guardian") || outNow().length > 1;
-    const ctl = el("div", "ctl");
-    ctl.append(button(app.T("missions.review.send"), "btn small primary msend", async b => {
-      b.disabled = true;
-      try {
-        for (const who of ["reviewer", "guardian"] as const) await send(app, { agent: who, text: ta.value.trim(), key: `_review.${slug}/${who}`, ...(a.target ? { target: a.target } : {}) });
-      } catch (e: any) { app.ui.toast(String(e?.message ?? e)); }
-      app.S.missions = proofs(); app.ui.refresh();
-    }, blocked));
-    box.append(ctl);
-    if (!app.S.allowAsk) box.append(el("small", "gloss mwhy", app.T("missions.off", { agent: agentName("reviewer") })));
-    return;
-  }
+  const { el } = app.ui;
   box.append(el("h2", "", app.T("missions.new")));
   box.append(missionForm(app, { slot: `panel:${a.target ?? ""}`, agent: asAgent(a.agent, "operator"), brief: a.text ?? "", target: a.target }));
   const mine = M.list.filter(m => shownState(m) === "out");

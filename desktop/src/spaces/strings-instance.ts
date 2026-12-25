@@ -62,7 +62,7 @@ const FR: Record<keyof typeof EN, string> = {
   "waits.none": "Rien n'attend de cet agent.",
   "work.title": "Son travail",
   "work.none": "Aucun flow de cette instance sur la machine.",
-  "work.runs.none": "Jamais lancé",
+  "work.runs.none": "Pas encore lancé",
   "work.runs.one": "1 exécution",
   "work.runs.many": "{n} exécutions",
   "work.last": "Dernière exécution : {state}, {when}",

@@ -76,7 +76,7 @@ export function App({ session }: { session: Session }) {
   const queue = useWaiting(spacesSource);
   // The machine's document, read once for the window: the left bar and System's pages read the same one.
   const systemSource = useMemo(() => systemSourceOf(session), [session]);
-  const { doc: system, reload: reloadSystem } = useSystemDoc(systemSource);
+  const { doc: system, reload: reloadSystem } = useSystemDoc(systemSource, lang);
   // Where an address with no page goes, and Setup with no chart: decided once per address, as soon as the document
   // says whether the first install is finished. Finished (or the demo): Home (`#home`, what waits in the workspace
   // shown), and Setup alone opens

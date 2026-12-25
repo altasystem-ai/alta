@@ -98,12 +98,12 @@ test("System › Accounts: the default mind changed for every agent that follows
   const d = page.getByRole("dialog", { name: "Change what the agents think with" });
   await expect(d.locator(".sys-drawer-lead")).toContainText("Today: Claude");
   await d.locator('.sys-choice[data-provider="local"]').click();
-  await expect(d.locator('[data-line="follow"] b')).toHaveText("2 agents think with A model on this machine");
+  await expect(d.locator('[data-line="follow"] b')).toHaveText("2 agents think with a model on this machine");
   await expect(d.locator('[data-line="data"] b')).toHaveText("Nothing leaves this machine");
   await expect(d.locator('[data-line="stays"] b')).toHaveText("Claude is kept");
   await shot(page, "default-change-en-1-plan");
-  await d.getByRole("button", { name: "Change to A model on this machine" }).click();
-  await expect(d.locator(".sys-done > .sys-done-head")).toHaveText("2 agents now use A model on this machine.", { timeout: 20_000 });
+  await d.getByRole("button", { name: "Change to a model on this machine" }).click();
+  await expect(d.locator(".sys-done > .sys-done-head")).toHaveText("2 agents now use a model on this machine.", { timeout: 20_000 });
   // The page reads the document again; the drawer keeps saying what was done.
   await page.waitForTimeout(1500);
   await expect(d.locator(".sys-done > .sys-done-head")).toBeVisible();

@@ -611,6 +611,8 @@ export const en = {
   "flows.lead": "The chains of steps installed on this machine: each step is done by an agent, a script or a person.",
   "flows.loading": "Reading the flows…",
   "flows.error": "The server did not answer. Try again in a moment.",
+  "flows.missing": "This flow is not on this machine.",
+  "flows.run.missing": "This run is not on this machine.",
   "flows.retry": "Try again",
   "flows.empty": "No flow on this machine yet.",
   "flows.add": "To add a flow:",
