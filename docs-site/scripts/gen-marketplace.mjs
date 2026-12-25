@@ -163,7 +163,7 @@ export async function generate() {
     } finally { machine.stop(); }
 
     // 4. Publish: a chart in a git repository whose commit is pushed (to a scratch remote, then given an https
-    //    address as a real host would have), then `alta publish`, then the source in chart.json and `alta lint`.
+    //    address as a real host would have), then `alta publish`.
     const mine = join(work, "my-charts"), remote = join(work, "remote.git");
     mkdirSync(mine);
     const gitEnv = { ...process.env, GIT_AUTHOR_NAME: "You", GIT_AUTHOR_EMAIL: "you@example.org", GIT_COMMITTER_NAME: "You", GIT_COMMITTER_EMAIL: "you@example.org",
@@ -181,14 +181,7 @@ export async function generate() {
     run(published, "alta publish");
     out[".generated/marketplace/publish.txt"] = tidy(published.out, pctx);
     const report = JSON.parse((await alta(["publish", "morning-brief", "--json"], mine)).out);
-    out[".generated/marketplace/source.json"] = JSON.stringify(report.source, null, 2) + "\n";
     out[".generated/marketplace/pointer.json"] = JSON.stringify(report.pointer.content, null, 2) + "\n";
-    const file = join(mine, "morning-brief/chart.json");
-    const chart = JSON.parse(readFileSync(file, "utf8"));
-    writeFileSync(file, JSON.stringify({ ...chart, source: report.source }, null, 2) + "\n");
-    const linted = await alta(COMMANDS.publish[4].split(" ").slice(1), mine);
-    run(linted, "alta lint");
-    out[".generated/marketplace/lint-sourced.txt"] = tidy(linted.out, pctx);
     return out;
   } finally {
     for (const s of servers) s.close();

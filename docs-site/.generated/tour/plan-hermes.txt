@@ -1,5 +1,5 @@
 support-desk 0.1.1 (team) on local: installable
 runtime: Support desk will run on Hermes Agent (hermes)
   requires: agent.persistent, agent.files, schedule, channel, mcp, multi-agent, permissions.tools
-  result: degraded (installed without agents[0].permissions.tools.allow[3], agents[1].permissions.tools.allow[0], agents[1].permissions.tools.allow[1])
+  result: degraded (installed without channel.send, fs.read, fs.write)
   Agent files: done by Alta for Hermes Agent.

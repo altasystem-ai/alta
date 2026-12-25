@@ -54,6 +54,8 @@ export const kindInfo = (k: Kind) => KINDS.find(x => x.kind === k)!;
 export function detect(doc: unknown): Kind | undefined {
   if (!doc || typeof doc !== "object") return undefined;
   const d = doc as Record<string, unknown>;
+  // A chart of another version is a chart too: it is refused with what to write, never passed over.
+  if (typeof d.schema === "string" && d.schema.startsWith("alta.chart/")) return "chart";
   return KINDS.find(k => { const s = d[k.key ?? "schema"]; return typeof s === "string" && k.schemas.includes(s); })?.kind;
 }
 
@@ -165,8 +167,9 @@ export function rawProblems(kind: Kind, doc: any, env: Env = {}): Raw {
 
 /** A chart's problem with the field where its author wrote it, wherever the engine keeps it. */
 function asWritten(p: Problem, chart: unknown): Problem {
-  const field = p.rule === "chart.core" ? p.field : writtenField(chart, p.field), say = (s: string) => (s.startsWith(p.field) ? field + s.slice(p.field.length) : s);
-  return field === p.field ? p : { ...p, field, message: say(p.message), ...(p.context?.detail ? { context: { ...p.context, detail: say(p.context.detail) } } : {}) };
+  const field = p.rule === "chart.core" ? p.field : writtenField(chart, p.field), say = (s: string) => (s.startsWith(p.field) ? field + s.slice(p.field.length) : s)
+    .replace(/\bagents\[\d+\](?:\.\w+)*/g, at => writtenField(chart, at));
+  return field === p.field && !/\bagents\[\d+\]/.test(p.message) ? p : { ...p, field, message: say(p.message), ...(p.context?.detail ? { context: { ...p.context, detail: say(p.context.detail) } } : {}) };
 }
 
 /** Validates a document: its kind (detected unless given), its problems explained (field, rule, guide). */

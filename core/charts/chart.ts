@@ -583,7 +583,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   if (c.changes !== undefined && !bothLangs(c.changes)) say("chart.changes", "changes", "what changed in this version, in English and French");
 
   // ---- templates, paths, sizes
-  const raw = JSON.stringify(written);
+  // A prompt written in the chart is a text with marks, like a file of instructions: read above, with the core.
+  const raw = JSON.stringify(short ? { ...written, automations: undefined } : written);
   for (const t of ["{{", "${", "<%"]) if (raw.includes(t)) say("chart.no-template", "", `${t} in chart.json: a chart has no templating; a value is used by writing "$<id>" as a whole string`);
   for (const [field, p] of pathsOf(c)) {
     if (!safePath(p)) { say("chart.path", field, `${p}: a path is relative, with /, never .. or absolute`); continue; }

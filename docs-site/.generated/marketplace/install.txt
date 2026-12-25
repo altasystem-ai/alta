@@ -5,7 +5,6 @@ risk:
   Risk: medium. The reasons are below.
   - It installs programs on this machine.
   - It needs a sign-in (Claude).
-  - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 network:
   Needs online services to work.
@@ -14,7 +13,7 @@ sign-ins:
   need-claude          signin.cli
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
-  agent                agent.create {"agent":"helper","chart":"sky-notes"}   undo: agent.archive
+  agent-helper         agent.create {"agent":"helper","chart":"sky-notes"}   undo: agent.archive
 proofs:
   model
   agent helper

@@ -13,11 +13,11 @@
     {
       "version": "0.1.0",
       "created": "2026-12-05T00:00:00Z",
-      "digest": "8ef021a1d6461bc01f724b8629494d7d9ff59a78e880aaafb83f7015ea69b862",
+      "digest": "52138c9166ac2ecd7a3718011f5467c601d721151b63695db9c5ac2e3023c941",
       "archive": {
         "url": "https://charts.example.org/archives/sky-notes-0.1.0.alta.tar",
-        "sha256": "9e1b6779e21e9e4b770cd6e011aea5f49a5be491396b8566deb9840d5756c38d",
-        "size": 7168
+        "sha256": "1d630bec9555b86eb5edcdd24db473e75c396baace64a9015384e9f4e3fdc43d",
+        "size": 5632
       },
       "source": {
         "git": "https://git.example.org/quiet-lab/sky-notes",
@@ -71,7 +71,7 @@
         "by": "example review"
       },
       "localityRange": {
-        "best": "local-first",
+        "best": "local",
         "worst": "cloud"
       },
       "risk": "medium"

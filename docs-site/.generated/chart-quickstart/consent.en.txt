@@ -5,7 +5,6 @@ Asked by Morning Brief: 1 agent: Morning Brief; 1 sign-in. Each change shows its
 Risk: medium. The reasons are below.
 - It installs programs on this machine.
 - It needs a sign-in (Claude).
-- An agent may reach the network where it chooses (channel.send).
 - It talks to online services while it runs (Claude).
 
 Needs online services to work.

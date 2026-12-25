@@ -1,2 +1,5 @@
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 night-reading            1.0.0      content     local           community      One quest a night: read ten pages before sleep.
+sky-notes                0.1.0      agent       local possible  community      An agent that keeps short notes of what it is asked to remember.
+tea-timer                0.1.0      agent       local possible  community      An agent that says when the tea is ready.
+                         not installable: its review is not finished: nothing is installable while a review is pending

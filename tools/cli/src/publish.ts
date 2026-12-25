@@ -95,7 +95,6 @@ function finish(r: PublishReport): PublishReport {
   r.ok = r.problems.length === 0;
   r.steps = r.ok ? [
     "Nothing was sent: publishing is a dry run in this version.",
-    `Put this source in your chart.json (origin "community")${r.path && r.path !== "." ? `; the content is in the folder ${r.path} of the repository` : ""}, commit and push.`,
     "When the store imports it, it clones this commit, recomputes the tree digest and refuses any difference.",
     r.pointer
       ? `To list it in a charts repository, open a pull request there that adds ${r.pointer.file} with the pointer above; its review builds the index entry (see https://docs.altasystem.ai/reference/advanced/specs/alta-index-0.1).`
@@ -110,7 +109,7 @@ export function formatPublish(r: PublishReport): string {
   if (r.repo) lines.push(`  repository: ${r.repo}${r.path && r.path !== "." ? ` (folder ${r.path})` : ""}`);
   if (r.remote) lines.push(`  remote: ${r.remote}`);
   if (r.commit) lines.push(`  commit: ${r.commit}${r.pushed ? " (pushed)" : ""}`);
-  if (r.source) lines.push("  source:", ...JSON.stringify(r.source, null, 2).split("\n").map(l => `    ${l}`));
+  if (r.source && !r.pointer) lines.push("  source:", ...JSON.stringify(r.source, null, 2).split("\n").map(l => `    ${l}`));
   if (r.pointer) lines.push(`  pointer for a charts repository (${r.pointer.file}):`, ...JSON.stringify(r.pointer.content, null, 2).split("\n").map(l => `    ${l}`));
   lines.push(...r.steps.map((s, i) => `  ${i + 1}. ${s}`));
   return lines.join("\n");

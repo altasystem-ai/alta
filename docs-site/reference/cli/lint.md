@@ -76,7 +76,7 @@ alta lint my-agent
 
 ```text [Output]
 ok   my-agent (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0])
+     runs on: openclaw, hermes (without fs.read)
 1 checked, 0 errors, 0 warnings
 ```
 
@@ -88,7 +88,7 @@ alta lint my-agent --strict
 
 ```text [Output]
 ok   my-agent (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0])
+     runs on: openclaw, hermes (without fs.read)
 1 checked, 0 errors, 0 warnings
 ```
 
@@ -112,7 +112,7 @@ alta lint my-agent --json
       "ok": true,
       "problems": [],
       "warnings": [],
-      "runsOn": "runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0])"
+      "runsOn": "runs on: openclaw, hermes (without fs.read)"
     }
   ],
   "skipped": []

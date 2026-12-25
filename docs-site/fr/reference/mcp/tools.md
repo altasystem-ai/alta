@@ -176,7 +176,7 @@ Il reçoit:
 ```text
 created my-agent/chart.json, my-agent/README.md, my-agent/AGENTS.md (chart, kind agent, id my-agent)
 ok   my-agent (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0])
+     runs on: openclaw, hermes (without fs.read)
 1 checked, 0 errors, 0 warnings
 next: read the files, change the texts (write with overwrite: true), then check my-agent
 ```
@@ -234,7 +234,7 @@ Il reçoit:
 
 ```text
 ok   my-agent (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0])
+     runs on: openclaw, hermes (without fs.read)
 1 checked, 0 errors, 0 warnings
 ```
 

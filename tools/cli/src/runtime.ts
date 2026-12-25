@@ -27,6 +27,7 @@
 // Also: `runsOn` (the line `alta lint` prints for each chart) and `runtimeLines` (the runtime block of `alta template`
 // and `alta chart plan`). Read only, except `runtime new`, which writes the skeleton's files and nothing else.
 
+import { writtenField } from "../../../core/charts/short";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -55,6 +56,12 @@ export const CONFORMANCE = ["hello", "clock", "drill"] as const;
 
 // ---------------------------------------------------------------- what a chart runs on
 
+/** What a runtime leaves out, in the author's words: a tool by its name, anything else by the field that asks for it. */
+const leftWords = (chart: unknown, at: readonly string[]): string => at.map(p => {
+  const m = /^agents\[(\d+)\]\.permissions\.tools\.allow\[(\d+)\]$/.exec(p);
+  return (m && (chart as Json).agents?.[Number(m[1])]?.permissions?.tools?.allow?.[Number(m[2])]) || writtenField(chart, p);
+}).join(", ");
+
 /** The runtimes of the registry a chart runs on, as `alta lint` prints it: "runs on: <id>, …" or "runs on: none — <why>". */
 export function runsOn(chart: unknown, registry: readonly RuntimeManifest[] = RUNTIMES): { ids: string[]; line: string } {
   if (isObj(chart) && chart.kind === "runtime") {
@@ -64,7 +71,7 @@ export function runsOn(chart: unknown, registry: readonly RuntimeManifest[] = RU
   const ids: string[] = [], shown: string[] = [], why: string[] = [];
   for (const m of registry) {
     const b = bindRuntime(chart, { runtime: m.id }, undefined, registry);
-    if (b.ok) { ids.push(m.id); shown.push(b.degrade.state === "degraded" ? `${m.id} (without ${b.degrade.leftOut.join(", ")})` : m.id); }
+    if (b.ok) { ids.push(m.id); shown.push(b.degrade.state === "degraded" ? `${m.id} (without ${leftWords(chart, b.degrade.leftOut)})` : m.id); }
     else why.push(b.why.en);
   }
   return { ids, line: ids.length ? `runs on: ${shown.join(", ")}` : `runs on: none — ${why[0] ?? "no runtime in the registry"}` };
@@ -84,7 +91,7 @@ export function runtimeLines(chart: Json, p: ReturnType<typeof planRuntime>): st
   if (p.required.length) lines.push(`  requires: ${p.required.map(r => `${r.cap}${r.sources.every(s => s.optional) ? " (optional)" : ""}`).join(", ")}`);
   if (p.bound.ok) {
     const d = p.bound.degrade;
-    lines.push(`  result: ${d.state}${d.leftOut.length ? ` (installed without ${d.leftOut.join(", ")})` : ""}`, ...d.reasons.map(r => `  ${r.en}`));
+    lines.push(`  result: ${d.state}${d.leftOut.length ? ` (installed without ${leftWords(chart, d.leftOut)})` : ""}`, ...d.reasons.map(r => `  ${r.en}`));
   }
   return lines;
 }
