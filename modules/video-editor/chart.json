@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "video-editor",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "displayName": {
     "en": "Video editing",
     "fr": "Montage vidéo"

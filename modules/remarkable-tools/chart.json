@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "remarkable-tools",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "displayName": {
     "en": "reMarkable tools",
     "fr": "Outils reMarkable"

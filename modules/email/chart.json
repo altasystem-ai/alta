@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "email",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": {
     "en": "Email delivery",
     "fr": "Envoi par email"

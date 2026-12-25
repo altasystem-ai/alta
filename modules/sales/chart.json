@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "sales",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "displayName": {
     "en": "Sales",
     "fr": "Ventes"

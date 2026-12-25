@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "team-lead",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "displayName": {
     "en": "Lead of a workspace",
     "fr": "Direction d'un espace de travail"

@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "cto",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "displayName": {
     "en": "CTO",
     "fr": "CTO"

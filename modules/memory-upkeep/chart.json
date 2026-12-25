@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-upkeep",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "displayName": {
     "en": "Memory upkeep",
     "fr": "Entretien de la mémoire"

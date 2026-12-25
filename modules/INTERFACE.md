@@ -18,26 +18,32 @@ folder.
 
 ```json
 {
-  "schema": "alta.chart/0.2", "id": "<id>", "version": "0.1.0", "kind": "module",
-  "title": { "en": "...", "fr": "..." }, "summary": { "en": "...", "fr": "..." },
-  "support": { "platforms": [{ "os": "macos" }], "needs": ["..."], "notes": { "macos": { "en": "...", "fr": "..." } } },
-  "requires": { "charts": [{ "id": "alta-os", "version": ">=0.5.0" }, { "id": "<module id>", "version": "^0.1.0" }] },
-  "values": { "<value-id>": { "kind": "text", "default": "...", "from": "owner.timezone" } },
-  "hooks": { "<point>": { "kind": "section", "...": "..." } },
-  "package": {
-    "type": "alta-module",
-    "scripts": { "macos": { "install": "scripts/install.sh", "check": "scripts/check.sh",
-                            "checkArgs": ["--install-only"], "selftest": "tests/selftest.sh" } },
-    "module": { "packages": { "<package id>": { "version": "...", "via": "..." } }, "files": {}, "provides": {},
-                "requires": { "bins": [], "paths": [], "accounts": [] } }
-  },
-  "parts": [{ "id": "install", "do": "workflow.install", "args": { "id": "<id>" }, "undo": "command" }]
+  "schema": "alta.chart/0.2", "name": "<id>", "version": "0.1.0",
+  "displayName": { "en": "...", "fr": "..." }, "description": { "en": "...", "fr": "..." },
+  "author": { "name": "Alta" }, "license": "FSL-1.1-ALv2",
+  "questions": { "<value-id>": { "ask": { "en": "...", "fr": "..." }, "type": "text", "default": "..." } },
+  "requires": ["ai.altasystem.engine"],
+  "extensions": { "ai.altasystem.engine": {
+    "origin": "alta",
+    "support": { "platforms": [{ "os": "macos" }], "notes": { "macos": { "en": "...", "fr": "..." } } },
+    "requires": { "charts": [{ "id": "alta-os", "version": ">=0.5.0" }, { "id": "<module id>", "version": "^0.1.0" }] },
+    "hooks": { "<point>": { "kind": "section", "...": "..." } },
+    "package": {
+      "type": "alta-module",
+      "scripts": { "macos": { "install": "scripts/install.sh", "check": "scripts/check.sh",
+                              "checkArgs": ["--install-only"], "selftest": "tests/selftest.sh" } },
+      "module": { "packages": { "<package id>": { "version": "...", "via": "..." } }, "files": {}, "provides": {},
+                  "requires": { "bins": [], "paths": [], "accounts": [] } }
+    },
+    "parts": [{ "id": "install", "do": "workflow.install", "args": { "id": "<id>" }, "undo": "command" }]
+  } }
 }
 ```
 
-- `id` is the folder name. `status` (`ready` or `draft`) is optional, `ready` by default.
+- `name` is the folder name. The fields below, but for `questions` and `plugins`, are in
+  `extensions["ai.altasystem.engine"]`. `status` (`ready` or `draft`) is optional, `ready` by default.
 - `requires.charts`: `alta-os` (the Engine, `engine/chart.json`) first, then the modules installed before this one.
-- `values` are the owner's values (dashes in ids; the Engine's `alta-hook param <id> <name>` reads them, underscores
+- `questions` ask the owner's values (dashes in ids; the Engine's `alta-hook param <id> <name>` reads them, underscores
   or dashes). The owner chooses them in Alta OS, which keeps them in the chart's release record
   (`~/.local/state/alta/charts/<id>/release.json`, field `values`); the hook commands go in `overlays/<id>/hooks.json`
   of their core repo.

@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "ipad",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "displayName": {
     "en": "iPad delivery",
     "fr": "Envoi vers l'iPad"

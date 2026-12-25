@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "flows-inngest",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "displayName": {
     "en": "Flows engine",
     "fr": "Moteur des flows"
