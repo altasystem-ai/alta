@@ -1519,6 +1519,12 @@ A service of a version is malformed: id and name, host names, phase install or r
 
 **Réparer :** Build the index with `alta repo index`: the risk is computed from the chart, never written by hand.
 
+### `index.plugin` {#index-plugin}
+
+`plugin` is not `{ skills, servers, left: [{ what, name, msg }] }`, or is on a chart that is not a skill chart.
+
+**Réparer :** Build the index with `alta repo index`: it reads the plugin's files.
+
 ### `index.audit` {#index-audit}
 
 A version's `audit.status` is outside its closed list, or `audit.at` is not an ISO date.

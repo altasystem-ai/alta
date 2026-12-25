@@ -322,6 +322,7 @@ export const RULES: RuleInfo[] = [
     ["index.locality", "`locality`, `localityRange` or `localityCheck` has a value outside its closed list.", "Build the index with `alta repo index`: it recomputes them from the chart."],
     ["index.services", "A service of a version is malformed: id and name, host names, phase install or run, required true or false, account none, free or paid.", "Fix `external.services` in the chart (it must pass `alta lint`) and build the index again."],
     ["index.risk", "`risk` is not low, medium or high.", "Build the index with `alta repo index`: the risk is computed from the chart, never written by hand."],
+    ["index.plugin", "`plugin` is not `{ skills, servers, left: [{ what, name, msg }] }`, or is on a chart that is not a skill chart.", "Build the index with `alta repo index`: it reads the plugin's files."],
     ["index.audit", "A version's `audit.status` is outside its closed list, or `audit.at` is not an ISO date.", "Set the review result in `moderation.json`: pass, review, warn, malicious, pending or error."],
     ["index.attestations", "An attestation is not `{ type: publish, review or provenance, url: https }`.", "List the attestations `alta attest` wrote, by their https address."],
     ["index.withdrawn", "`withdrawn` is not `{ at: ISO date, reason: en and fr }`.", "Withdraw a version in `moderation.json` with the date and the reason in English and French."],

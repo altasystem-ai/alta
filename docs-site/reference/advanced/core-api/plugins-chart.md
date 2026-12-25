@@ -10,9 +10,17 @@ outline: [2,3]
 
 A plugin installed alone is installed as a chart (docs/standards/alta-plugin-0.1.md §8): this one, written from what the plugin says of itself, with its files in `plugins/<name>/`. Everything a chart gets (the plan, the proofs, the removal) then holds for a plugin. Pure.
 
-**Standards that cite this file**: No standard page cites this file yet.
+**Standards that cite this file**: [alta.index/0.1: the chart repository index](/reference/advanced/specs/alta-index-0.1)
 
 ## Exports
+
+### `PLUGIN_SELF` <Badge type="info" text="const" />
+
+The name of the plugin in its chart: its files are in `plugins/plugin/`.
+
+```ts
+const PLUGIN_SELF = "plugin"
+```
 
 ### `pluginChartId` <Badge type="info" text="const" />
 

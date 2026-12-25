@@ -9,7 +9,8 @@ import { mcpWay } from "../charts/mcp";
 import { GUEST_AGENT, pluginFolder, withPlugins, type PluginFrom } from "./expand";
 import type { Plugin } from "./plugin";
 
-const SELF = "plugin";
+/** The name of the plugin in its chart: its files are in `plugins/plugin/`. */
+export const PLUGIN_SELF = "plugin";
 /** The id of the chart of a plugin: its name, or `plugin-<name>` when a chart could not have it. */
 export const pluginChartId = (name: string): string => {
   const id = name.toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 34).replace(/-+$/, "");
@@ -35,10 +36,10 @@ export function chartOfPlugin(p: Plugin, o: ChartOfPluginOptions = {}): Chart {
     source: { git: o.from?.git ?? "https://localhost/plugin", commit: o.from?.commit ?? "0".repeat(40), sha256: o.from?.sha256 ?? "0".repeat(64) },
     support: { platforms: [{ os: "macos" }, { os: "linux" }], hosted: "ok" },
     capabilities: ["install"],
-    plugins: { [SELF]: { ...(o.from ? { from: o.from } : {}), ...(o.versions && Object.keys(o.versions).length ? { versions: o.versions } : {}) } },
+    plugins: { [PLUGIN_SELF]: { ...(o.from ? { from: o.from } : {}), ...(o.versions && Object.keys(o.versions).length ? { versions: o.versions } : {}) } },
     parts: [],
   } as unknown as Chart;
-  const c = withPlugins(base, at => (at === pluginFolder(SELF) ? { ok: true, plugin: p, left: [] } : undefined), { verified: o.verified });
+  const c = withPlugins(base, at => (at === pluginFolder(PLUGIN_SELF) ? { ok: true, plugin: p, left: [] } : undefined), { verified: o.verified });
   const servers = Object.entries(c.mcp ?? {});
   const ready = [
     ...(c.skills ?? []).flatMap(s => ("slug" in s ? [{ type: "skill", name: s.slug, agent: GUEST_AGENT }] : [])),

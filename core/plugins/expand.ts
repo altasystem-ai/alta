@@ -37,6 +37,13 @@ export const expandedOf = (c: unknown): Record<string, ExpandedPlugin> | undefin
 /** The chart as its author wrote it. */
 export const writtenOf = (c: unknown): unknown => expansion(c)?.written ?? c;
 
+/** The plugin of an expanded chart that is nothing but one plugin (`chartOfPlugin`, alta-plugin-0.1 §8); undefined for any other chart. */
+export function pluginAlone(c: unknown): ExpandedPlugin | undefined {
+  const plugins = Object.values(expandedOf(c) ?? {}), w = writtenOf(c) as Record<string, unknown>;
+  const has = (k: string) => (Array.isArray(w[k]) ? w[k].length > 0 : isObj(w[k]) && Object.keys(w[k]).length > 0);
+  return plugins.length === 1 && w.kind === "skill" && Object.keys(pluginsOf(w)).length === 1 && !["skills", "mcp", "agents", "parts", "automations", "flows", "hooks"].some(has) ? plugins[0] : undefined;
+}
+
 /** The agent a chart with none of its own gives its plugins to: the machine's main agent, under this id in the chart. */
 export const GUEST_AGENT = "main-agent";
 

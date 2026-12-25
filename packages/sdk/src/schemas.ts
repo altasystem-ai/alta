@@ -20,6 +20,7 @@ import { ALERT_PROVIDERS, NEED_KINDS } from "../../../core/charts/needs";
 import { describeField, FIELD_DEFAULTS, FIELD_EXAMPLES } from "./descriptions";
 import { CHART_DEFS, CHART_ROOT } from "./chart-schema";
 import { CHART_KINDS } from "../../../core/charts/chart";
+import { PLUGIN_LEFT } from "../../../core/plugins/plugin";
 import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
@@ -252,6 +253,10 @@ const INDEX: Schema = obj({
           id: str({ minLength: 1 }), name: str({ minLength: 1 }), hosts: arr(str({ pattern: "^(\\*\\.)?[a-z0-9.-]+$" })),
           phase: arr({ enum: ["install", "run"] }, { minItems: 1 }), required: { type: "boolean" }, account: { enum: ["none", "free", "paid"] },
         }, ["id", "name", "hosts", "phase", "required", "account"])),
+        plugin: obj({
+          skills: arr(str({ minLength: 1 })), servers: arr(str({ minLength: 1 })),
+          left: arr(obj({ what: { enum: [...PLUGIN_LEFT] }, name: str(), msg: TEXT2() }, ["what", "name", "msg"])),
+        }, ["skills", "servers", "left"]),
         capabilities: arr(str()), risk: { enum: ["low", "medium", "high", "critical"] },
         support: obj({ platforms: { type: "array" } }, ["platforms"]), resources: {}, requires: {},
         audit: obj({ status: { enum: ["pass", "review", "warn", "malicious", "pending", "error"] }, at: str({ pattern: DAY_ISO }), by: str() }, ["status"]),

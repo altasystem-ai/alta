@@ -1729,6 +1729,13 @@
   "anchor": "index-risk"
  },
  {
+  "id": "index.plugin",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "`plugin` is not `{ skills, servers, left: [{ what, name, msg }] }`, or is on a chart that is not a skill chart.",
+  "anchor": "index-plugin"
+ },
+ {
   "id": "index.audit",
   "standard": "chart",
   "space": "protocol",

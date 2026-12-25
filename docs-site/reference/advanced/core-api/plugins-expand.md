@@ -85,6 +85,14 @@ The chart as its author wrote it.
 const writtenOf = (c: unknown): unknown => …
 ```
 
+### `pluginAlone` <Badge type="info" text="function" />
+
+The plugin of an expanded chart that is nothing but one plugin (`chartOfPlugin`, alta-plugin-0.1 §8); undefined for any other chart.
+
+```ts
+function pluginAlone(c: unknown): ExpandedPlugin | undefined
+```
+
 ### `GUEST_AGENT` <Badge type="info" text="const" />
 
 The agent a chart with none of its own gives its plugins to: the machine's main agent, under this id in the chart.
