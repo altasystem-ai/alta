@@ -57,7 +57,7 @@ refused.
 | `agent.refused` | it said it will not do the work (alta-flow-0.1 §5.3) | the same | the same, and `ms`, `reason` |
 | `agent.messaged` | an agent gave it work with the runtime's own tools ([alta-runtime-0.1](alta-runtime-0.1) §3.7) | `agent`, `via` (`agent`), `from` (the runtime name of the one that gave it) | `chart` |
 | `agent.turn.failed` | a turn of it failed in the runtime, whoever started it | `agent`, `reason` (`limit`, `signed-out` or `error`) | `chart`, `ms` |
-| `agent.capped` | a message to it was held back: it, or its space, reached the cap of messages of the day ([alta-activity-0.1](alta-activity-0.1) §3) | `agent`, `via` (`flow`, `mission`, `thread` or `agent`), `cap`, `over` (`agent` or `space`) | `chart`, `from`, `used`, `run`, `flow`, `step`, `attempt`, `mission`, `thread` |
+| `agent.capped` | a message to it was held back: it, or its space, reached the cap of messages of the day ([alta-activity-0.1](alta-activity-0.1) §3) | `agent`, `via` (`flow`, `mission`, `thread` or `agent`), `cap`, `over` (`agent` or `space`) | `chart`, `from`, `used`, `run`, `flow`, `step`, `item`, `attempt`, `mission`, `thread` |
 | `person.asked` | a run waits for a person | `run`, `flow`, `step`, `ask` | `item`, `round`, `attempt`, `depth` |
 | `person.answered` | the person answered | the same | the same, and `ms`, `verdict`, `picked` (a pick: how many items were kept) |
 | `approval.asked` | a run of the runtime waits for an approval before a command | `approval` (its id), `agent` | `chart` |

@@ -110,7 +110,7 @@ type AskKind = (typeof ASK_KINDS)[number];
 
 ### `Ask` <Badge type="info" text="interface" />
 
-What the agent asks the owner before it acts (ACP `session/request_permission`).
+What the agent asks the owner before it acts (ACP `session/request_permission`); `title`: the whole of it, plain text of one or more lines.
 
 ```ts
 interface Ask { id: string; title: string; step?: string; options: { id: string; label: string; kind: AskKind }[] }
@@ -158,6 +158,14 @@ const MAX_ITEM_TEXT = 200_000
 
 ```ts
 const MAX_TITLE = 200
+```
+
+### `MAX_ASK_TEXT` <Badge type="info" text="const" />
+
+The most characters of what an ask says: a yes is given to all of it, so it is never cut without a sign.
+
+```ts
+const MAX_ASK_TEXT = 20_000
 ```
 
 ### `MAX_PLAN` <Badge type="info" text="const" />

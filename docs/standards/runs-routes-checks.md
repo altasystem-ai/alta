@@ -785,7 +785,9 @@ Item =
   | { kind: "step",  id, at, title, status: "pending" | "running" | "done" | "failed",
       tool?: "read" | "edit" | "execute" | "search" | "fetch" | "think" | "other", paths?: string[] }
 PlanEntry   = { title: string, status: "pending" | "running" | "done" }
-Ask         = { id: string, title: string, step?: string,
+Ask         = { id: string,               never used twice, so that a late answer never agrees to another ask
+                title: string,            all that is asked, plain text of one or more lines (below)
+                step?: string,
                 options: { id: string, label: string, kind: "allow" | "allow-always" | "reject" | "reject-always" }[] }
 Modes       = { current: string, available: { id: string, title: string }[] }
 ```
@@ -839,9 +841,18 @@ The page reads the stream with `fetch`: the token is a header, which the browser
 for a thought, `s-<tool call id>` for a step. An item replayed from the runtime's history carries the session's
 last activity as `at`: ACP's history has no time. 2000 items at most are kept in memory per held session.
 
+**What an ask says.** `title` is the whole title of ACP's tool call, then the command it runs (`rawInput.command`) on a
+line of its own when the title does not hold all of it. Past 20,000 characters it ends with `[…]`; a character that is not
+seen or that changes the reading order is written as its code (`\u202e`). A page shows it as it is, never read as
+markdown. The title of a step is one line of 200 characters, which ends with `…` when it is cut.
+
 **Git.** A row's `git` and `/changes` are read by the server (`server/sessions/git.mjs`), never asked of the
 runtime: `git -c core.fsmonitor=false -C <folder> …` with a constant argv, `GIT_OPTIONAL_LOCKS=0`, `--no-ext-diff`
-and `--no-textconv`, so nothing is written and no program of the repository's configuration runs: `rev-parse
+and `--no-textconv`, so nothing is written and no program of the repository's configuration runs. Before a command that
+reads the files (`diff`, `status`), `config --show-scope --null --name-only --get-regexp ^filter\.` lists the filters: each
+one the repository's own configuration names is turned off (`-c filter.<name>.clean=`, `.process=`, `.required=false`), the
+owner's own (git-lfs in their configuration) still run, and nothing is read when a name cannot be turned off. The files
+of a submodule are not read (`--ignore-submodules=dirty`). The reads: `rev-parse
 --abbrev-ref HEAD` (the branch), `symbolic-ref refs/remotes/origin/HEAD` then `main` and `master` (the default
 branch), `merge-base HEAD <default>`, and `diff --numstat` of the working tree against that commit (against `HEAD`
 when no default branch is known). Tracked files only, 500 at most. `patch` only with `file`: the unified diff of that
