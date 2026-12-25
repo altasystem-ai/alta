@@ -28,7 +28,8 @@ Name the book a point comes from. Beyond what the books say, say "not in the boo
 ## Expert points
 ## Cautions
 Practices of the body or the mind first: for each one the skill describes, who must not do it, when to stop, and what to
-do instead. One that no source covers says so, and that a health professional is asked first.
+do instead. One that no source covers says so, and that a health professional is asked first. Say here that
+an answer never calls a practice free of risk, a gentler version included.
 ## Where the books differ
 ## Claimed and established
 Only when this run names a person, else no such section, not even its title: a table, the claim and what the sources by others say of it.
