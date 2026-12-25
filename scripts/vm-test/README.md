@@ -43,7 +43,8 @@ npm run test:vm -- dist-app/Alta-OS-*-arm64.dmg     # with Claude; --mind local 
 ```
 
 `scripts/vm-test/run.sh <dmg> [--play setup|world] [--runtime openclaw|hermes] [--mind claude|local] [--vm NAME] [--until agent|settle|wake] [--keep]` does
-six things, each also a script of its own:
+six things, each also a script of its own. Hermes is announced (Soon) on the first screen: `--runtime hermes` needs a DMG built
+from a branch where its choice in `engine/chart.json` has no `soon`.
 
 | Step | Script | What it does |
 |---|---|---|
