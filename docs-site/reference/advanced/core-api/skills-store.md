@@ -117,7 +117,7 @@ interface SkillDoc {
 
 ### `skillFront` <Badge type="info" text="function" />
 
-The front matter of a SKILL.md: its `name` and `description`, read as plain `key: value` lines; null when there is none.
+The front matter of a SKILL.md: its `name` and `description`; null when there is none.
 
 ```ts
 function skillFront(text: string): { name?: string; description?: string } | null
