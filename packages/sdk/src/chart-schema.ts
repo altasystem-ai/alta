@@ -192,12 +192,13 @@ export const CHART_DEFS: Record<string, Schema> = {
     doc: d("What the owner may put there.", str({ minLength: 1 })),
     args: d("Its arguments.", {}), pattern: d("A pattern the filler matches.", str()), default: d("Its default.", {}), target: d("What it fills.", str()),
     field: d("The field it fills.", str()), maxLines: d("At most this many lines.", { type: "integer" }), timeoutS: d("A command's time limit, in seconds.", { type: "integer" }),
+    heading: d("The heading its text is put under.", {}), when: d("Asked for only when it holds.", ref("when")),
   }, ["kind", "contract", "doc"])),
   part: d("One unit of work with plan, apply and check.", obj({
     id: d("The part id, unique in the chart.", str({ pattern: PART })),
     title: text("Its title on the plan card"),
     do: d("The executor, from the closed list.", { enum: [...EXECUTOR_IDS] }),
-    args: d("Its arguments: literals, or \"$<value>\".", { type: "object", additionalProperties: literal }),
+    args: d("Its arguments: literals (or a list of texts), or \"$<value>\".", { type: "object", additionalProperties: { anyOf: [...literal.anyOf, { type: "array", items: { type: "string" } }] } }),
     requires: d("Parts, sign-ins (\"signin:<id>\") and needs (\"need:<id>\": its provider connected) that come first.", arr(str())),
     when: d("Only when a value is one of a list.", ref("when")),
     host: d("Where it exists: `local`, `hosted`, `hosted-free` or `hosted-paid`; elsewhere it counts as done for `requires`.", { enum: [...HOST_CONDS] }),
@@ -260,7 +261,7 @@ export const CHART_ROOT: Schema = {
     requires: d("What must be there first.", obj({
       alta: d("The Alta OS version range.", str()),
       runtime: d("The version range of each runtime it works with, when that runtime is bound, by runtime id (`alta runtime list`).", { type: "object", propertyNames: { pattern: RUNTIME_ID.source }, additionalProperties: str() }),
-      charts: d("Other charts, each with a version range.", arr(obj({ id: d("The chart id.", str({ pattern: ID })), version: d("A range: >=, >, <=, <, =, ^, ~.", str()), optional: d("True: installed only when the owner wants it.", { type: "boolean" }) }, ["id", "version"]))),
+      charts: d("Other charts, each with a version range.", arr(obj({ id: d("The chart id.", str({ pattern: ID })), version: d("A range: >=, >, <=, <, =, ^, ~.", str()), optional: d("True: installed only when the owner wants it.", { type: "boolean" }), when: d("Asked for only when it holds.", ref("when")) }, ["id", "version"]))),
     })),
     capabilities: d("What the server must be allowed to do: exactly those of the executors the chart names.", arr({ enum: ["ask", "setup", "install"] })),
     needs: d("What it needs (a mind, a channel, a browser, embeddings, a ranking, a database, a voice, a transcription), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `rerank`, `database`, `speech`, `transcription`, `<kind>-<name>`). `runtime` narrows the runtime it runs on.", { type: "object", propertyNames: { pattern: PART }, properties: { runtime: d("The runtimes it may run on (absent: any; the machine's runtime is reused).", obj({

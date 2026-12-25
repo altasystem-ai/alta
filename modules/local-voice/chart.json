@@ -180,7 +180,8 @@
             "id": "local-voice"
           }
         ]
-      }
+      },
+      "locality": "local"
     },
     "ai.altasystem.store": {
       "categories": [

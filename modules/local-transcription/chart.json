@@ -152,7 +152,8 @@
             "local": true
           }
         ]
-      }
+      },
+      "locality": "local"
     },
     "ai.altasystem.store": {
       "categories": [

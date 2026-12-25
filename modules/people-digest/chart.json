@@ -169,7 +169,8 @@
             "id": "people-digest"
           }
         ]
-      }
+      },
+      "locality": "cloud"
     },
     "ai.altasystem.store": {
       "categories": [

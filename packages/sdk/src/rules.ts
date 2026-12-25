@@ -154,7 +154,6 @@ export const RULES: RuleInfo[] = [
     ["chart.community-source", "A community chart needs a pinned source.", "Add `source` with the repository, the full commit and the digest printed by `alta package`."],
     ["chart.community-verified", "A community chart cannot say it is verified.", "Remove `verified`: Alta's review sets it."],
     ["chart.source", "The source is malformed.", "Give an https repository without credentials, a 40-character commit and a 64-character sha256."],
-    ["chart.source-placeholder", "The source still holds placeholders (zeros).", "Replace them with the commit git prints and the digest `alta package` prints."],
     ["chart.privacy", "`privacy` is not `personal` or `shareable`, or this kind of chart has no privacy.", "Write `\"privacy\": \"personal\"` (the default: kept private) or `\"shareable\"` (may be published), on an agent, team, module, package or skill chart only."],
     ["chart.privacy-secret", "A shareable chart holds something that looks like a secret (a key, a password, a token).", "Remove it: a secret goes in a sign-in, never in a chart or its files. Or keep the chart personal."],
     ["chart.privacy-token", "A shareable chart holds a long token-shaped string (letters and digits mixed, 32 characters or more).", "Remove it, or keep the chart personal (`\"privacy\": \"personal\"`)."],

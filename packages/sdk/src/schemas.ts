@@ -18,7 +18,8 @@ import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { SIGNIN_TOOL_IDS } from "../../../core/runs/signin";
 import { ALERT_PROVIDERS, NEED_KINDS } from "../../../core/charts/needs";
 import { describeField, FIELD_DEFAULTS, FIELD_EXAMPLES } from "./descriptions";
-import { CHART_DEFS, CHART_ROOT } from "./chart-schema";
+import { CHART_DEFS } from "./chart-schema";
+import { SHORT_DEFS, SHORT_ROOT } from "./short-schema";
 import { CHART_KINDS } from "../../../core/charts/chart";
 import { PLUGIN_LEFT } from "../../../core/plugins/plugin";
 import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../../../core/runtimes/runtime";
@@ -665,7 +666,7 @@ export function document(id: string, title: string, root: Schema, defs: Record<s
 /** The schemas, by file name (written to docs/standards/schemas/<name>.schema.json): the protocol's, then those an app
  *  registered (`registerSchemas`). */
 export const SCHEMAS: Record<string, Schema> = {
-  "alta.chart": document("alta.chart", "alta.chart/0.1: an Agent Chart (chart.json of a chart folder)", CHART_ROOT, CHART_DEFS),
+  "alta.chart": document("alta.chart", "alta.chart/0.2: an Agent Chart (chart.json of a chart folder)", SHORT_ROOT, { ...CHART_DEFS, ...SHORT_DEFS }),
   "alta.catalog": document("alta.catalog", "alta.catalog/0.2: the catalog of charts a reader offers", CATALOG, {}),
   "alta.license": document("alta.license", "alta.license/0.2: the right of use of a paid chart", LICENSE, {}),
   "alta.index": document("alta.index", "alta.index/0.1: the index of a charts repository (index.json)", INDEX, {}),

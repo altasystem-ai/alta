@@ -129,8 +129,8 @@ export function sharedHeld(c: Pick<Chart, "id" | "agents" | "automations" | "flo
 
 /** What to change in the chart `id` so that it owns its own object, in one line. */
 export function renameHint(x: Owned): string {
-  if (x.kind === "agent") return `rename the agent: its folder agents/${x.id}/ and its "id" in "agents" (and the parts and proofs that name ${x.id})`;
-  if (x.kind === "automation") return `change the automation's "key" in "automations" (and the parts and proofs that name ${x.id})`;
+  if (x.kind === "agent") return `rename the agent: its name in "agents" (and the automations that name ${x.id})`;
+  if (x.kind === "automation") return `rename the automation in "automations" (and the checks that name it)`;
   if (x.kind === "flow") return `rename the flow: its folder flows/${x.id}/, the "id" of its flow.json and its line in "flows" (and the parts and proofs that name ${x.id})`;
   if (x.kind === "skill") return `rename the skill ${x.id}`;
   return `rename the MCP server ${x.id} in "mcp" (and the tools that name it)`;

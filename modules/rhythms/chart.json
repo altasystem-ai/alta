@@ -129,7 +129,8 @@
             "id": "rhythms"
           }
         ]
-      }
+      },
+      "locality": "local"
     },
     "ai.altasystem.store": {
       "categories": [

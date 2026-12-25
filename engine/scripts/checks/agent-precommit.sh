@@ -41,7 +41,7 @@ if [[ "${1:-}" == "--pre-push" ]]; then
   if [[ -f "$top/chart.json" ]]; then
     towner=$(/usr/bin/env python3 -I -c 'import sys,json
 c=json.load(open(sys.argv[1])); assert isinstance(c,dict)
-print(c.get("author") or "")' "$top/chart.json" 2>/dev/null) || pp_block "chart.json does not parse"
+print((c.get("author") or {}).get("name") or "")' "$top/chart.json" 2>/dev/null) || pp_block "chart.json does not parse"
     [[ -z "$towner" || "$towner" == "$owner" ]] || pp_block "chart.json author '$towner' != repo dir owner '$owner'"
   fi
   [[ "${url:l}" == *altasystem-ai* || "${url:l}" =~ '(^|[/:])alta-system/' ]] \
@@ -137,16 +137,18 @@ cd "$(git rev-parse --show-toplevel)"
 fail=0
 block() { echo "privacy-guard: BLOCKED $*" >&2; fail=1; }
 
-# Repo-specific instance globs from chart.json (each agent's `instance` list). A chart of kind agent = the owner's own
+# Repo-specific instance globs from chart.json (each agent's `instance` list). A chart with one agent = the owner's own
 # custom agent repo: personal content (the keyword list is skipped), unless it says "privacy": "shareable" (then the
 # keyword list applies, as for any shared content). Unparsable chart.json = BLOCK.
 extra=(); personal=0
 if [[ -f chart.json ]]; then
   out=$(/usr/bin/env python3 -I -c 'import sys,json
 c=json.load(open(sys.argv[1])); assert isinstance(c,dict)
-print("PERSONAL=1" if c.get("kind") == "agent" and c.get("privacy") != "shareable" else "PERSONAL=0")
-for a in c.get("agents") or []:
-    for p in (a.get("instance") or []) if isinstance(a, dict) else []: print(p)' chart.json 2>/dev/null) || { block "chart.json does not parse"; out=""; }
+ext=c.get("extensions") or {}
+one=bool(c.get("agent")) or len(c.get("agents") or {}) == 1
+print("PERSONAL=1" if one and (ext.get("ai.altasystem.store") or {}).get("privacy") != "shareable" else "PERSONAL=0")
+for a in ((ext.get("ai.altasystem.engine") or {}).get("agents") or {}).values():
+    for p in a.get("instance") or []: print(p)' chart.json 2>/dev/null) || { block "chart.json does not parse"; out=""; }
   extra=("${(@f)out}")
   [[ "${extra[1]:-}" == PERSONAL=1 ]] && personal=1
   extra=("${(@)extra[2,-1]}")

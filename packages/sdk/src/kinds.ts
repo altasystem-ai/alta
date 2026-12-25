@@ -110,8 +110,6 @@ const CHECKERS: Record<string, Checker> = {
       const is = env.pluginDigests?.[id];
       if (is && p?.from?.sha256 && p.from.sha256 !== is) problems.push(`plugins.${id}.from.sha256: the files of plugins/${id}/ have the digest ${is}: they are not the plugin as it was taken (chart.plugin-from)`);
     }
-    const src = doc?.source;
-    if (src && (/^0{40}$/.test(String(src.commit)) || /^0{64}$/.test(String(src.sha256)))) warnings.push("source: the source is a placeholder (zeros): `alta package` prints the tree digest, git the commit (chart.source-placeholder)");
     return { problems, warnings };
   },
   catalog: doc => ({ problems: checkCatalog(doc), warnings: [] }),

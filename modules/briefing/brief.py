@@ -234,7 +234,7 @@ def put(b, pdf):
         return code == 0, (err.strip().splitlines() or ["no reason given"])[-1][:200]
     folder = HERE.parent / b.target
     try:
-        module = json.loads((folder / "chart.json").read_text(encoding="utf-8"))["package"]["module"]
+        module = json.loads((folder / "chart.json").read_text(encoding="utf-8"))["extensions"]["ai.altasystem.engine"]["package"]["module"]
         name = module["files"]["deliver"] if module["provides"]["deliver"] == 1 else ""
     except (OSError, ValueError, KeyError, TypeError):
         name = ""

@@ -9,15 +9,15 @@ code. So:
         R-019);
   FAIL  a form A core-agent folder that fails `alta-hook check agent-<id>` (fillers only: hooks.json, addenda/,
         automations/, records/ when the template declares it), or a form B pointer chart.json (kind agent) without
-        id or source.git, or holding more than its chart.json;
+        name or repository, or holding more than its chart.json;
   WARN  a code file that no owner module and no hook filler declares. Declared places: modules/<id>/ of a MANIFEST
         module with `layer: owner`, a file listed in such a module's `files`, overlays/<module>/hooks/ (filler scripts
         next to their overlay), hooks/<module>/ when overlays/<module>/ or agents/<module>/ has a hooks.json, form B
         agents/<id>/overrides/scripts/, and any script a hooks.json `command` names (its ~/.local/bin link resolves
         into core);
-  WARN  a top-level entry outside the R-059 layout, or a form B agent pinned to no template (no source.ref).
-Form B pointer: agents/<id>/chart.json {"schema": "alta.chart/0.1", "id": "<id>", "kind": "agent",
-"source": {"git": "https://<host>/<group>/<repo>", "ref": "<template tag>"}}: the agent lives in its own private repo.
+  WARN  a top-level entry outside the R-059 layout, or a form B agent pinned to no template (no `ref` in its engine extension).
+Form B pointer: agents/<id>/chart.json {"schema": "alta.chart/0.2", "name": "<id>", "repository": "https://<host>/<group>/<repo>",
+"extensions": {"ai.altasystem.engine": {"kind": "agent", "ref": "<template tag>"}}}: the agent lives in its own private repo.
 Stdlib only, Python 3.9 compatible. `python3 lib/alta_core.py selftest` runs the offline tests (temp dirs)."""
 import difflib
 import glob
@@ -172,7 +172,7 @@ def check(repo, engine, manifest=None, catalogue_roots=None):
                 txt = ""
             if re.search(r"(?m)^\s*personal_content\s*=\s*true\b", txt) or re.search(r'"personal_content"\s*:\s*true\b', txt):
                 fails.append(f"core: {rel} sets personal_content true (an agent with personal content keeps its own "
-                             "private repo; core holds only a pointer chart.json with source.git, R-059)")
+                             "private repo; core holds only a pointer chart.json with repository, R-059)")
         if not is_code(p):
             continue
         h = sha(p)
@@ -202,6 +202,13 @@ def check(repo, engine, manifest=None, catalogue_roots=None):
     return fails + f2, warns + w2
 
 
+def engine_part(c):
+    """What a chart.json says to Alta OS (its extension ai.altasystem.engine), {} when nothing."""
+    ext = c.get("extensions") if isinstance(c.get("extensions"), dict) else {}
+    own = ext.get("ai.altasystem.engine")
+    return own if isinstance(own, dict) else {}
+
+
 def check_agents(repo):
     """Form A folders through alta_hooks.check_agent (one code path with alta-hook check), form B pointer chart."""
     import alta_hooks
@@ -220,19 +227,19 @@ def check_agents(repo):
                     t = _load_json(at)
                 except Exception as e:
                     fails.append(f"{w} does not parse: {e}"); continue
-                if not isinstance(t, dict) or t.get("schema") != "alta.chart/0.1" or t.get("kind") != "agent":
-                    fails.append(f"{w}: a pointer is an alta.chart/0.1 chart of kind agent"); continue
-                if not t.get("id"):
-                    fails.append(f"{w}: no id")
-                git = (t.get("source") or {}).get("git") if isinstance(t.get("source"), dict) else None
+                if not isinstance(t, dict) or t.get("schema") != "alta.chart/0.2" or engine_part(t).get("kind") != "agent":
+                    fails.append(f"{w}: a pointer is an alta.chart/0.2 chart of kind agent"); continue
+                if not t.get("name"):
+                    fails.append(f"{w}: no name")
+                git = t.get("repository")
                 if not isinstance(git, str) or not re.match(r"^https://[a-z0-9.-]+(:[0-9]+)?/[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._/-]*$", git) \
                         or "@" in git.split("/")[2]:
-                    fails.append(f"{w}: source.git {git!r} is not https://<host>/<group>/<repo> (no credentials)")
+                    fails.append(f"{w}: repository {git!r} is not https://<host>/<group>/<repo> (no credentials)")
                 extra = sorted(set(os.listdir(d)) - {"chart.json", ".DS_Store"})
                 if extra:
                     fails.append(f"agents/{aid}/: a pointer to a private repo holds chart.json only, found {', '.join(extra)}")
-                if not (t.get("source") or {}).get("ref"):
-                    warns.append(f"{w}: no template pin (source.ref, the template's tag)")
+                if not engine_part(t).get("ref"):
+                    warns.append(f"{w}: no template pin (the engine extension's ref, the template's tag)")
                 continue
             lines, nf, nw = alta_hooks.check_agent(aid)
             fails += [f"agent-{aid}: {l[6:]}" for l in lines if l.startswith("FAIL")]
@@ -266,9 +273,9 @@ def selftest():
     import json
     wj = lambda p, d: open(p, "w").write(json.dumps(d))
     wj(os.path.join(tpl, "chart.json"), {
-        "schema": "alta.chart/0.1", "id": "core-agents", "version": "0.1.0", "kind": "team",
-        "agents": [{"id": "operator", "permissions": {"tools": {"deny": ["fs.write"]}}, "engine": {"hooks": {
-            "charter-addendum": {"when": "render", "kind": "addendum", "target": "AGENTS.md", "maxLines": 5, "contract": 1}}}}]})
+        "schema": "alta.chart/0.2", "name": "core-agents", "version": "0.1.0", "agents": {"operator": {"instructions": "operator/AGENTS.md"}},
+        "extensions": {"ai.altasystem.engine": {"kind": "team", "agents": {"operator": {"engine": {"hooks": {
+            "charter-addendum": {"when": "render", "kind": "addendum", "target": "AGENTS.md", "maxLines": 5, "contract": 1}}}}}}}})
     open(os.path.join(core, "alta.lock"), "w").write("schema = 1\n")
     wj(os.path.join(core, "agents", "operator", "hooks.json"), {
         "schema": 1, "agent": "operator", "contract_checked": {"charter-addendum": 1},
@@ -278,8 +285,8 @@ def selftest():
     open(os.path.join(core, "overlays", "briefing", "hooks", "journal-title.sh"), "w").write("#!/bin/sh\necho mine\n")
     open(os.path.join(core, "modules", "mytool", "run.py"), "w").write("print('owner module')\n")
     os.makedirs(os.path.join(core, "agents", "health"))
-    pointer = {"schema": "alta.chart/0.1", "id": "medicine", "kind": "agent",
-               "source": {"git": "https://gitlab.com/testowner-os/health", "ref": "v0.1.0"}}
+    pointer = {"schema": "alta.chart/0.2", "name": "medicine", "repository": "https://gitlab.com/testowner-os/health",
+               "extensions": {"ai.altasystem.engine": {"kind": "agent", "ref": "v0.1.0"}}}
     wj(os.path.join(core, "agents", "health", "chart.json"), pointer)
     man = {"modules": {"mytool": {"layer": "owner", "files": []}}}
     os.environ["ALTA_AGENT_TEMPLATE_DIRS"] = tpl
@@ -326,12 +333,12 @@ def selftest():
     f, w = run()
     ok("personal_content = true in a TOML of core: FAIL", any("system.toml sets personal_content" in x for x in f), f)
     os.unlink(os.path.join(core, "system.toml"))
-    wj(os.path.join(core, "agents", "health", "chart.json"), dict(pointer, source={"git": "https://gitlab.com/testowner-os/health"}))
+    wj(os.path.join(core, "agents", "health", "chart.json"), dict(pointer, extensions={"ai.altasystem.engine": {"kind": "agent"}}))
     f, w = run()
     ok("pointer without a template pin: WARN", any("no template pin" in x for x in w), w)
-    wj(os.path.join(core, "agents", "health", "chart.json"), dict(pointer, source={"git": "https://u:p@gitlab.com/x/health"}))
+    wj(os.path.join(core, "agents", "health", "chart.json"), dict(pointer, repository="https://u:p@gitlab.com/x/health"))
     f, w = run()
-    ok("pointer with credentials in source.git: FAIL", any("source.git" in x for x in f), f)
+    ok("pointer with credentials in repository: FAIL", any("repository" in x for x in f), f)
     wj(os.path.join(core, "agents", "health", "chart.json"), pointer)
     open(os.path.join(core, "agents", "health", "SOUL.md"), "w").write("x\n")
     f, w = run()

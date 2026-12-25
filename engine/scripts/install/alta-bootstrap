@@ -8380,8 +8380,8 @@ def selftest(section=None):
       rc == 69 and "add-on inngest: not built yet" in out and "== system" not in out, out[-300:])
     wf_fix = os.path.join(tmp, "wf-fixture")   # a modules checkout with one module chart, sunrise (ALTA_WORKFLOWS: unpinned)
     os.makedirs(os.path.join(wf_fix, "sunrise"))
-    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"},
-               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}},
+    json.dump({"schema": "alta.chart/0.2", "name": "sunrise", "version": "0.1.0", "description": "Sun times", "extensions": {"ai.altasystem.engine": {
+               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}}}},
               open(os.path.join(wf_fix, "sunrise", "chart.json"), "w"))
     rc, out = bs("plan", "--part", "modules", "--with", "redis", extra={"HOME": home, "BOOTSTRAP_FAKE_STATE": state, "ALTA_WORKFLOWS": wf_fix},
                  drop=nodrop)
@@ -8404,8 +8404,8 @@ def selftest(section=None):
     # INTERFACE.md section 3.5: the selection record in the owner core (in process, a temp core repo)
     sel_core, sel_wf = os.path.join(tmp, "sel-core"), os.path.join(tmp, "sel-wf")
     os.makedirs(os.path.join(sel_wf, "sunrise", "scripts"))
-    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"},
-               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}},
+    json.dump({"schema": "alta.chart/0.2", "name": "sunrise", "version": "0.1.0", "description": "Sun times", "extensions": {"ai.altasystem.engine": {
+               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}}}},
               open(os.path.join(sel_wf, "sunrise", "chart.json"), "w"))
     os.makedirs(sel_core)
     open(os.path.join(sel_core, "MANIFEST.yaml"), "w").write("version: 1\nowner: x\n\nmodules: {}\n")

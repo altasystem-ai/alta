@@ -4,6 +4,7 @@
 // Pure: the caller gives the folder's texts (`server/lib/chart-file.mjs`, `packages/sdk/src/node.ts`). The plugins stay
 // as they are: core/plugins/expand.ts turns them into skills and servers afterwards.
 
+import { TOOL_IDS } from "../runtimes/tools";
 import { EXECUTORS } from "../runs/executors";
 import { localityFloor } from "./external";
 import { RENDER_NAMES } from "./marks";
@@ -254,8 +255,8 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
     return {
       id, name: a.displayName ? both(a.displayName) : c.agent ? title : both(id), summary: a.description ? both(a.description) : about,
       files: [{ as: "AGENTS.md", from: list(a.instructions) }, ...list(files as string[] | undefined)], model: `need:${needId(model)}`, ...(via ? { channel: via } : {}), ...(uses.length ? { plugins: uses } : {}),
-      // What the list leaves out is refused by name too: a runtime that reads one of the two lists is as strict.
-      permissions: { tools: { allow: tools, deny: [...new Set([...CORE_TOOLS.filter(t => !tools.includes(t)), ...deny])] }, ...(exec ? { exec } : {}), ...(via ? { channels: [via] } : {}) },
+      // Every tool the list leaves out is refused by name too: a runtime that reads one of the two lists is as strict.
+      permissions: { tools: { allow: tools, deny: [...new Set([...TOOL_IDS.filter(t => !tools.includes(t)), ...deny])] }, ...(exec ? { exec } : {}), ...(via ? { channels: [via] } : {}) },
       ...(when ? { when } : {}), ...more,
     };
   });
@@ -296,7 +297,7 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   const { parts: _parts, proofs, repairs: moreRepairs, needs: moreNeeds, values: _values, agents: _agents, automations: _automations, plugins: _plugins, ...rest } = own;
   const proven = (proofs ?? {}) as Record<string, Json[]>;
   const chart: Json = {
-    schema: "alta.chart/0.1", id: name, version: c.version, kind: agents.length > 1 ? "team" : agents.length ? "agent" : plugins.length && !autos.length ? "skill" : "module", title, summary: about,
+    schema: "alta.chart/0.1", id: name, version: c.version, kind: agents.length > 1 ? "team" : agents.length ? "agent" : plugins.length && !autos.length && !own.package && !steps.length ? "skill" : "module", title, summary: about,
     author: (c.author as Json | undefined)?.name ?? "unknown", license: c.license ?? "LicenseRef-Unknown", price: "free", origin: "community",
     ...(c.homepage ? { homepage: c.homepage } : {}), ...(c.keywords ? { keywords: c.keywords } : {}), ...(folder?.has("assets/icon.png") ? { icon: "assets/icon.png" } : {}),
     support: { platforms: list((c.platforms as string[] | undefined) ?? ["macos", "linux"]).map(os => ({ os })), hosted: "ok" },

@@ -300,7 +300,8 @@
           },
           "suggest": true
         }
-      ]
+      ],
+      "locality": "local"
     }
   }
 }

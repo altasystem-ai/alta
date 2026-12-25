@@ -112,7 +112,8 @@
             "name": "tts-synth.sh"
           }
         ]
-      }
+      },
+      "locality": "local"
     }
   }
 }

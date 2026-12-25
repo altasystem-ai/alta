@@ -182,7 +182,8 @@
             ]
           }
         ]
-      }
+      },
+      "locality": "cloud"
     },
     "ai.altasystem.store": {
       "categories": [

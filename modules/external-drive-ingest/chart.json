@@ -97,7 +97,8 @@
             "id": "external-drive-ingest"
           }
         ]
-      }
+      },
+      "locality": "local"
     },
     "ai.altasystem.store": {
       "categories": [

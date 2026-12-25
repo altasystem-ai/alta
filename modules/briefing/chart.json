@@ -817,7 +817,8 @@
             "id": "briefing"
           }
         ]
-      }
+      },
+      "locality": "cloud"
     },
     "ai.altasystem.output": {
       "output": {

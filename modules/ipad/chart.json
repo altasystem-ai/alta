@@ -145,7 +145,8 @@
             "every": "1h"
           }
         ]
-      }
+      },
+      "locality": "cloud"
     },
     "ai.altasystem.store": {
       "categories": [

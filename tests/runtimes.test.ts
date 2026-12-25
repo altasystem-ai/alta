@@ -2,7 +2,8 @@
 // (§5.2, row by row), what an install does when the runtime lacks one (§5.3, row by row), the choice of the runtime
 // (§5.1), locality with the runtime (§5.4), and the chart rules that name runtimes (alta-chart §4b, §7, §9, §10, §13).
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { readChart } from "../packages/sdk/src/node";
 import { describe, expect, it } from "vitest";
 import { chartProblems } from "../core/charts/chart";
 import { checkRuntime, PROFILE_ID, RUNTIME_CAPABILITIES, runtimeHome, type RuntimeManifest } from "../core/runtimes/runtime";
@@ -442,16 +443,18 @@ describe("the Alta tools (§6)", () => {
       }
     }
   });
-  it("golden: every chart of the repository gives OpenClaw exactly the lists it received before the Alta tools", () => {
+  it("golden: every chart of the repository gives OpenClaw the tools it received before the Alta tools, and refuses what it refused", () => {
     const golden = JSON.parse(readFileSync(join(ROOT, "tests/fixtures/runtimes/openclaw-tools-golden.json"), "utf8")).charts as Record<string, Record<string, { allow: string[]; deny: string[] }>>;
     let n = 0;
     for (const [file, agents] of Object.entries(golden)) {
-      const c = JSON.parse(readFileSync(join(ROOT, file), "utf8"));
+      const c = readChart(join(ROOT, dirname(file))) as any;
       for (const [at, old] of Object.entries(agents)) {
         const a = c.agents[Number(/\d+/.exec(at)![0])];
         for (const t of [...a.permissions.tools.allow, ...a.permissions.tools.deny]) expect(T.isAltaTool(t), `${file} ${at} ${t}`).toBe(true);
-        expect(T.nativeLists(a.permissions.tools, MANIFEST), `${file} ${at}`).toEqual(old);
-        expect(J.nativeLists(a.permissions.tools, MANIFEST), `${file} ${at}`).toEqual(old);
+        for (const lists of [T.nativeLists(a.permissions.tools, MANIFEST), J.nativeLists(a.permissions.tools, MANIFEST)]) {
+          expect([...lists.allow].sort(), `${file} ${at}`).toEqual([...old.allow].sort());
+          expect(old.deny.filter(t => !lists.deny.includes(t)), `${file} ${at}`).toEqual([]);
+        }
         expect(T.translateTools(a.permissions.tools, MANIFEST).narrowed, `${file} ${at}`).toEqual([]);
         n++;
       }

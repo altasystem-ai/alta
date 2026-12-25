@@ -39,7 +39,6 @@ import re
 
 CHART = "chart.json"
 SCHEMA = "alta.chart/0.2"
-TOOLS = ("fs.read", "fs.write", "fs.edit", "shell.run", "web.search", "web.fetch", "web.browse", "channel.send", "agent.send")
 RUNTIMES = "runtimes"
 
 
@@ -63,6 +62,7 @@ def _when(o):
 
 
 def _agents(c, own):
+    import alta_runtime
     name, needs = c["name"], c.get("needs") or {}
     out = []
     for aid, a in ({name: c["agent"]} if c.get("agent") else c.get("agents") or {}).items():
@@ -76,7 +76,7 @@ def _agents(c, own):
                "summary": _both(a.get("description") or c.get("description") or ""),
                "files": [{"as": "AGENTS.md", "from": [said] if isinstance(said, str) else said or []}] + (more.pop("files", None) or []),
                "model": named(a.get("model") or "model"),
-               "permissions": {"tools": {"allow": allow, "deny": list(dict.fromkeys([t for t in TOOLS if t not in allow] + deny))}}}
+               "permissions": {"tools": {"allow": allow, "deny": list(dict.fromkeys([t for t in alta_runtime.TOOL_IDS if t not in allow] + deny))}}}
         if "exec" in more:
             row["permissions"]["exec"] = more.pop("exec")
         if channel:
@@ -138,9 +138,9 @@ def expand(c, folder=None):
     named = c.get("plugins") or {}
     plugins = {p: {**{k: v for k, v in (named.get(p) or {}).items() if k != "when"}, **_when(named.get(p) or {}), **((own.get("plugins") or {}).get(p) or {})}
                for p in sorted(os.path.basename(os.path.dirname(f)) for f in glob.glob(os.path.join(folder, "plugins", "*", "plugin.json")))} if folder else named
-    out = {"id": c["name"], "version": c.get("version"), "kind": "team" if len(agents) > 1 else "agent" if agents else "skill" if plugins and not c.get("automations") else "module",
+    out = {"id": c["name"], "version": c.get("version"), "kind": "team" if len(agents) > 1 else "agent" if agents else "skill" if plugins and not c.get("automations") and not own.get("package") and not own.get("parts") else "module",
            "title": _both(c.get("displayName") or c["name"]), "summary": _both(c.get("description") or ""), "author": (c.get("author") or {}).get("name") or "unknown",
-           "origin": "community", "support": {"platforms": [{"os": o} for o in c.get("platforms") or ["macos", "linux"]], "hosted": "ok"}}
+           "origin": "community", "support": {"platforms": [{"os": o} for o in c.get("platforms", ["macos", "linux"])], "hosted": "ok"}}
     out.update(ext.get("ai.altasystem.store") or {})
     out.update(ext.get("ai.altasystem.output") or {})
     out.update({k: v for k, v in own.items() if k not in ("proofs", "repairs", "parts")})

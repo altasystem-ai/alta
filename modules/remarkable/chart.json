@@ -164,7 +164,8 @@
             "id": "remarkable"
           }
         ]
-      }
+      },
+      "locality": "cloud"
     },
     "ai.altasystem.store": {
       "categories": [
