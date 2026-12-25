@@ -96,7 +96,7 @@ Chaque sorte a une classe, fixée dans le moteur. Un chart ne peut pas la change
 
 | Classe | Quoi | Tourne toute seule |
 |---|---|---|
-| `safe` | remet en place ce que le chart possède, rien à taper, rien à payer, rien d'effacé : relancer un service qu'il possède (`service.restart`), retélécharger son modèle (`model.pull`), remettre le runtime en marche (`runtime.recover`), remettre les règles du moteur dans les consignes de l'agent principal (`instructions.restore`), relier de nouveau Alta au runtime (`runtime.link`), revenir à la dernière version du runtime qui marchait (`runtime.rollback`) | oui, puis signalée |
+| `safe` | remet en place ce que le chart possède, rien à taper, rien à payer, rien d'effacé de ce qui est au propriétaire : relancer un service qu'il possède (`service.restart`), retélécharger son modèle (`model.pull`), remettre le runtime en marche (`runtime.recover`), remettre les règles du moteur dans les consignes de l'agent principal (`instructions.restore`), relier de nouveau Alta au runtime (`runtime.link`), revenir à la dernière version du runtime qui marchait (`runtime.rollback`), rendre au runtime les derniers réglages qu'il savait lire (`runtime.settings`), retirer les fichiers temporaires et les caches que les programmes refont quand le disque est presque plein (`disk.clean`) | oui, puis signalée |
 | `person` | quelqu'un doit taper, choisir ou regarder : se reconnecter, appairer un appareil, appliquer une partie de nouveau | jamais : demandée |
 | `money` | peut coûter de l'argent ou un appel à un modèle : refaire tourner une automatisation (`automation.rerun`) | jamais : demandée |
 | `data` | efface ou écrase les données du propriétaire (aucune sorte de la liste n'a encore cette classe) | jamais : demandée |

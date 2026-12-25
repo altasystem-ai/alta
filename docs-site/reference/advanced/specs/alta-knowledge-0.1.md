@@ -422,18 +422,22 @@ data: an uninstall never takes it away).
 ```
 GET  /api/spaces/<space>/profile                      { blocks: { <key>: { title, scope, state, change?, rev,
                                                          confirmed?, proposed?, declined?, declared: <chart id>[],
-                                                         max, hint?, ask?, reason? } } }
+                                                         max, hint?, ask?, reason? } }, titles }
 POST /api/spaces/<space>/profile/<key>                { do: "confirm" | "write" | "decline" | "clear", rev, text? }
 GET  /api/spaces/<space>/documents?q=&kind=&about=&since=&by=&thread=&status=&n=&from=
-                                                      { rows, total, next?, choices: { kinds, by } }: one page,
+                                                      { rows, total, next?, choices: { kinds, by }, titles }: one page,
                                                       as knowledge_search; choices: the kinds and authors of
                                                       every document of the space, for a page's filters
-GET  /api/spaces/<space>/documents/<id>               { header, status, body }; a file with ?file=1
+GET  /api/spaces/<space>/documents/<id>               { header, status, body, titles }; a file with ?file=1
 POST /api/spaces/<space>/documents                    { kind: "owner.note", title, body, about? } → 201 { id }
 PUT  /api/spaces/<space>/files/<name>?title=&note=    a file of the owner, its bytes as they are, ≤ 25 MB → 201 { id }
 POST /api/spaces/<space>/documents/<id>               { do: "confirm" | "unconfirm" | "stale" | "remove" }
 POST /api/spaces/<space>/reindex                      {} → { documents, problems }: the index rebuilt from the headers
 ```
+
+`titles` gives the words a page shows for the ids these answers carry, `{ kinds, charts, agents, blocks }`, each an
+object of id → Text: the kinds (the engine's four, and `writes[].title` of the charts of the space), the charts, their
+agents (`<chart id>/<agent id>`) and the blocks. The id of a chart that left the space has no title: a page shows the id.
 
 The route's two filters beyond the tool's: `by` (a chart id, `owner` or `engine`: the documents it wrote, which the
 page of one instance lists) and `thread` (a thread id: its `thread.result`, which a thread's page links to). A row

@@ -310,6 +310,7 @@
       "project",
       "project-kit",
       "instructions",
+      "disk",
       "entity",
       "world",
       "mission",
@@ -465,6 +466,16 @@
      "required": false,
      "description": "`true`: a restore of the backup must also have been tested.",
      "when": "when `type` is `backup`"
+    },
+    {
+     "name": "check.minFreeGb",
+     "anchor": "step-check-minfreegb",
+     "depth": 1,
+     "type": "number",
+     "required": true,
+     "description": "`disk` only: how many gigabytes must be free on the disk of the owner's home folder (more than 0, 1000 at most).",
+     "bounds": "more than 0 to 1000",
+     "when": "when `type` is `disk`"
     },
     {
      "name": "check.mode",
@@ -937,6 +948,8 @@
       "instructions.restore",
       "runtime.link",
       "runtime.rollback",
+      "runtime.settings",
+      "disk.clean",
       "runtime.install",
       "runtime.update",
       "runtime.read"

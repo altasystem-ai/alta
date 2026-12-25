@@ -59,7 +59,8 @@ Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
   `crestodian`. `openclaw agents add` rewrites any other id in silence; the adapter fails when its `agentId` differs.
 - **An agent's config** at `agent.render`, for every agent: `agents.entries.<id>.tools` (`allow`/`deny` with the units
   of the server `alta` written as the instance's `alta-<10 hex>`, `agentToAgent.send` = the other agents of its
-  instance or none, `message.crossContext` off for an agent of a space that writes on a channel) and
+  instance or none, `message.crossContext` off for an agent of a space that writes on a channel, `fs.workspaceOnly`
+  for an agent whose chart gives tools without `shell.run`) and
   `agents.entries.<id>.subagents.allowAgents`. A unit whose server part is over 30 characters or whose name is over 64
   is refused (OpenClaw would cut it).
 - **MCP servers**: 30 characters at most; `codex.agents` lists the instance's agents that allow one of its tools.
@@ -71,6 +72,8 @@ Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
 - **`agents delete`** deletes the agent's workspace, its state and its conversations (to the Trash when there is one):
   `agent.archive` copies the workspace into the archive of the removed instance first, and removes
   `~/.openclaw/agents/<id>/` only when OpenClaw left it empty.
+- **A flow's step** works in the run's folder: `send` with `dir` first makes the step's session with that root
+  (`gateway call sessions.create`, `cwd`), so an agent held to its workspace opens the run's files there, and no other.
 - **`send`**: any agent of the grammar, 16000 characters, a lower-case session (`alta-thread-<id>`), `--timeout`, exit 75
   answered `running: true`, 8000 characters kept of an answer (the adapter's rule).
 - **A step of a space**: `agent.create`, `agent.archive`, `skill.install`, `mcp.add`, `mcp.remove`, `channel.connect` and

@@ -64,6 +64,9 @@ describe("a cause that makes proofs unreadable makes one proof fail", () => {
     ollama = createServer((_q, s) => { s.end("Ollama is running"); });
     await new Promise<void>(r => ollama.listen(0, "127.0.0.1", () => r()));
     port = (ollama.address() as any).port;
+    // The memory's server answers all along: it is not what these cases are about.
+    mkdirSync(join(HOME, ".local/state/alta/services"), { recursive: true });
+    writeFileSync(join(HOME, ".local/state/alta/services/memory.json"), JSON.stringify({ id: "memory", owner: "alta-os", label: "ai.altasystem.gbrain-mcp", port, since: "2026-12-05T09:00:00Z" }));
     registerOllama(port);
     registerOpenclaw(port);
     guard = await import("../server/charts/guard.mjs" as any);

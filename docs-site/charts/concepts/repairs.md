@@ -44,9 +44,9 @@ Three limits stop automatic repairs until the owner looks:
 
 | Limit | Value |
 |---|---|
-| Daily cap | 6 runs of one repair of one chart in 24 hours; 1 for `automation.rerun`, 2 for `runtime.rollback` |
+| Daily cap | 6 runs of one repair of one chart in 24 hours; 3 for `runtime.settings` and `disk.clean`, 2 for `runtime.rollback`, 1 for `automation.rerun` |
 | Flapping | 3 incidents of the same proof in 24 hours: that proof is no longer repaired automatically (`RepairFlapping`) |
-| Circuit breaker | 10 automatic runs on the machine in 24 hours: every automatic repair is paused (`RepairsPaused`) |
+| Circuit breaker | 20 automatic runs on the machine in 24 hours: every automatic repair is paused (`RepairsPaused`) |
 
 ## Who does what
 

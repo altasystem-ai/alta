@@ -165,7 +165,7 @@
   :where([data-aui="chart-detail"]) :where(summary[data-part="group-title"]) { cursor: pointer; color: var(--aui-color-ink-soft); }
   :where([data-aui="chart-detail"]) :where(summary[data-part="group-title"]):hover { color: var(--aui-color-ink); }
   :where([data-aui="chart-detail"]) :where(summary[data-part="group-title"]):focus-visible { outline: 2px solid var(--aui-color-focus, var(--aui-color-ink)); outline-offset: 2px; }
-  :where([data-aui="chart-detail"]) :where([data-part="row"]) { display: grid; grid-template-columns: minmax(120px, 2fr) 3fr; gap: var(--aui-space-4); align-items: center; min-height: 40px; border-top: var(--aui-border) solid var(--aui-color-line); }
+  :where([data-aui="chart-detail"]) :where([data-part="row"]) { display: grid; grid-template-columns: minmax(120px, 2fr) 3fr; gap: var(--aui-space-4); align-items: center; min-height: 40px; padding-block: var(--aui-space-2); border-top: var(--aui-border) solid var(--aui-color-line); }
   :where([data-aui="chart-detail"]) :where([data-part="row-label"]) { color: var(--aui-color-muted); font-size: var(--aui-text-sm); }
   :where([data-aui="chart-detail"]) :where([data-part="row-value"]) { display: flex; align-items: center; gap: var(--aui-space-3); margin: 0; min-width: 0; }
   :where([data-aui="chart-detail"]) :where([data-part="row-words"]) { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }

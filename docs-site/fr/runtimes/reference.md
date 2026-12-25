@@ -267,7 +267,7 @@ Tout adaptateur est **idempotent** (`apply` deux fois vaut `apply` une fois), **
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove`, `alta.connect`, `alta.disconnect` | `mcp.set` (`state: "off"` pour le retrait) |
 | `runtime.config-set`, `runtime.read` | les aides propres de l'adaptateur : les `settings` de son manifeste ; lecture seule |
-| réparations `service.restart` du runtime, `runtime.recover`, `runtime.rollback`, `runtime.link`, `channel.reconnect` | `repair` |
+| réparations `service.restart` du runtime, `runtime.recover`, `runtime.rollback`, `runtime.settings`, `runtime.link`, `channel.reconnect` | `repair` |
 | vérifications `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp`, `browser` | `check` |
 | vérification `automation` | `observe` : le serveur lit sa liste d'automatisations |
 | vérification `file` sur les fichiers d'un agent (`agent:<id>/<path>`) | `locate`, puis le serveur lit le fichier |

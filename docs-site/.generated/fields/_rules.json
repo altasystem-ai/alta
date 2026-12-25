@@ -315,6 +315,13 @@
   "anchor": "check-rerank"
  },
  {
+  "id": "check.disk",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most).",
+  "anchor": "check-disk"
+ },
+ {
   "id": "check.database",
   "standard": "steps",
   "space": "protocol",

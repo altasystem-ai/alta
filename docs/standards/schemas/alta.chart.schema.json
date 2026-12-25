@@ -3327,6 +3327,8 @@
             "instructions.restore",
             "runtime.link",
             "runtime.rollback",
+            "runtime.settings",
+            "disk.clean",
             "runtime.install",
             "runtime.update",
             "runtime.read"
@@ -3491,6 +3493,8 @@
             "instructions.restore",
             "runtime.link",
             "runtime.rollback",
+            "runtime.settings",
+            "disk.clean",
             "signin.refresh",
             "channel.reconnect",
             "automation.rerun",
@@ -3498,7 +3502,7 @@
             "signin.again",
             "channel.pair"
           ],
-          "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair."
+          "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, runtime.settings, disk.clean, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair."
         },
         "args": {
           "type": "object",
