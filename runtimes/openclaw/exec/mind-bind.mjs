@@ -53,9 +53,8 @@
 // `gateway start` included) and the player follows there.
 
 import { forget as forgetModels } from "../checks/model.mjs";
-import { runInPty, runProgram } from "../../../server/exec/proc.mjs";
-import { pulled } from "../../../server/exec/model-pull.mjs";
-import { bin } from "../../../server/lib/bins.mjs";
+import { runInPty } from "../../../server/exec/proc.mjs";
+import { pullModel, pulled } from "../../../server/exec/model-pull.mjs";
 import { core } from "../../../server/lib/core.mjs";
 import { localModel } from "../../../server/lib/local-model.mjs";
 import { BUSY, oc, why } from "../lib/oc.mjs";
@@ -108,7 +107,7 @@ async function bindLocal({ log, progress, signal, primary = false } = {}) {
   if (there === null) log?.(`Ollama does not answer yet: the part mind downloads ${model}`);
   else if (!there) {
     log?.(`ollama pull ${model}`);
-    const r = await runProgram(bin("ollama"), ["pull", model], { signal, timeoutMs: 3 * 60 * 60 * 1000, lines: "both", onLine: l => log?.(l, { program: "ollama" }) });
+    const r = await pullModel(model, { signal, log, onLine: l => log?.(l, { program: "ollama" }) });
     if (r.code !== 0) return { ok: false, opened: false, command, error: r.aborted ? "cancelled" : `ollama pull ${model} failed` };
   }
   if (!primary) { forgetModels(); return { ok: true, opened: false, way: "direct", command }; }
