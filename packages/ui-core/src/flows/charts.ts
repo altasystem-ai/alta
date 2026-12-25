@@ -167,7 +167,7 @@ export function setupUses(c: ListedChart, catalog: readonly ListedChart[] = [], 
     : { key: `chart:${u.chart}`, title: (catalog.find(x => x.id === u.chart)?.title as Text | undefined) ?? u.chart, connected: u.connected, ...(u.optional ? { optional: true as const } : {}), ...(u.when ? { when: { step: `${c.id}/value-${u.when.value}`, is: u.when.is } } : {}) })];
 }
 
-type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string }; selector?: string; optional?: boolean; check?: unknown };
+type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean; kind?: string; label?: { en: string; fr: string } }[]; run?: { do?: string }; selector?: string; optional?: boolean; check?: unknown };
 type ServedGame = { game?: { branches?: { quests?: { uid: string; steps?: ServedStep[] }[] }[] } };
 
 /**
@@ -251,7 +251,7 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
     const served = installQuestOf(game, id, at(id));
     if (!served) return undefined;
     const c = catalog.find(x => x.id === id), steps = inOrder(served, c?.values as Record<string, unknown> | undefined), questions = answered.has(id) ? brought : mine;
-    const parts: string[] = [], signins: InstallRow[] = [];
+    const parts: string[] = [], keys: { en: string; fr: string }[] = [], signins: InstallRow[] = [];
     // A need asked: each provider it offers brings its own sign-ins, said only once that provider is picked (`when`):
     // the sign-in of an answer just given is not served yet, its line comes from the guide alone.
     const asked = new Map<string, string>(), said = new Set<string>();
@@ -317,7 +317,11 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         if (s.check && s.run?.do && !s.optional) accounts.set(shown, `${s.run.do} ${checkKey(s.check as Check)}`);
         if ((s.check as Check | undefined)?.type === "account" && !s.optional) proofs.set(shown, { type: "account", service: (s.check as { service?: unknown }).service, scope: (s.check as { scope?: unknown }).scope });
         signins.push(shown);
-      } else if (s.kind === "action" || s.run) parts.push(ref);
+      } else if (s.kind === "action" || s.run) {
+        parts.push(ref);
+        // A key typed at a step of the install (an MCP server's): said before, with what will be asked.
+        if (!holds(s)) for (const x of s.inputs ?? []) if (x.kind === "secret" && x.label) keys.push(x.label);
+      }
     }
     // A sign-in another answer to a question brings (a channel picked for the audio): its step is served once that
     // answer is given, its line comes from the guide alone until then, as a provider's.
@@ -326,7 +330,7 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
       if (x.title && by && !steps.some(s => s.id === `signin-${x.id}`) && questions.some(q => q.asks.some(a => a.step === by))) signins.push(signinRow(`signin-${x.id}`, x.title));
     }
     const size = c?.downloaded ? 0 : megabytes(c);
-    if (parts.length) install.push({ id, title: ct(c?.title ?? id), ...(c?.summary ? { why: ct(c.summary) } : {}), steps: parts, ...(size ? { size } : {}) });
+    if (parts.length) install.push({ id, title: ct(c?.title ?? id), ...(c?.summary ? { why: ct(c.summary) } : {}), ...(keys.length ? { asks: { en: keys.map(x => x.en).join(", "), fr: keys.map(x => x.fr).join(", ") } } : {}), steps: parts, ...(size ? { size } : {}) });
     // One an answer brings (its `when`) comes right after that question, when it is asked.
     install.push(...signins.map(r => {
       const by = r.when ? undefined : c?.signins?.find(x => r.id === `${id}-signin-${x.id}`)?.when, on = by && `${id}/value-${by.value}`;
