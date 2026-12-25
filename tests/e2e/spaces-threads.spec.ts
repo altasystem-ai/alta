@@ -89,7 +89,7 @@ test.describe("on the demo machine", () => {
     await expect(waits).toHaveCount(2);
     await expect(waits.nth(0).locator("a")).toHaveAttribute("href", `#spaces/bakery/decisions/${encodeURIComponent("step:wk51-bakery-seo:choose")}`);
     const docs = page.locator('[data-part="documents"]');
-    await expect(docs.locator('[data-kind="marketing-machine.article"] .instance-kind')).toHaveText("article");
+    await expect(docs.locator('[data-kind="marketing-machine.article"] .instance-kind')).toHaveText("Article");
     await expect(docs.locator('[data-document="d-20261214-k3p9qa"] a')).toHaveAttribute("href", "#spaces/bakery/knowledge/d-20261214-k3p9qa");
     const threads = page.locator('[data-part="threads"] [data-thread]');
     await expect(threads).toHaveCount(2);

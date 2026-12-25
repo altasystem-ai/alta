@@ -88,7 +88,9 @@ export interface ProfileBlock {
   confirmed?: { text: string; at: string; by: "owner"; rev: number }; proposed?: Proposed; declined?: Declined;
   declared: string[]; max: number; hint?: Text; ask?: Text;
 }
-export interface SpaceProfile { space: string; blocks: Record<string, ProfileBlock> }
+/** The titles of what the texts of a space name by id: kinds, charts, agents (`<chart>/<agent>`), blocks (alta-knowledge-0.1 §9). */
+export interface KnowledgeTitles { kinds: Record<string, Text>; charts: Record<string, Text>; agents: Record<string, Text>; blocks: Record<string, Text> }
+export interface SpaceProfile { space: string; blocks: Record<string, ProfileBlock>; titles: KnowledgeTitles }
 /** A row of `GET /api/spaces/<space>/documents`: never a whole text; `found: "meaning"` when found by meaning only. */
 export type DocumentRow = IndexedRow & { found?: "meaning" };
 /** The filters of `GET /api/spaces/<space>/documents`. */
@@ -97,9 +99,9 @@ export interface DocumentQuery { q?: string; kind?: string; about?: string; sinc
  * One page of `GET /api/spaces/<space>/documents`: its rows, how many the whole search has, the `from` of the next page
  * (none: the last), and the kinds and authors of every document of the space (a page's filters).
  */
-export interface DocumentPage { rows: DocumentRow[]; total: number; next?: number; choices: { kinds: string[]; by: string[] } }
+export interface DocumentPage { rows: DocumentRow[]; total: number; next?: number; choices: { kinds: string[]; by: string[] }; titles: KnowledgeTitles }
 /** One document (`GET /api/spaces/<space>/documents/<id>`): its header (never its seal), its status, its text. */
-export interface DocumentView { header: Omit<DocumentHeader, "seal">; status: DocumentStatus; body: string }
+export interface DocumentView { header: Omit<DocumentHeader, "seal">; status: DocumentStatus; body: string; titles: KnowledgeTitles }
 
 /** The threads of a space (`GET /api/threads?space=`), newest first, and the counts the engine gives. */
 export interface ThreadsList { threads: Thread[]; counts: { waiting: number; today: number; stopped: number; paused: boolean } }
@@ -190,7 +192,7 @@ export function spacesSourceOver(transport: Transport, o: { token?: () => string
     profile: space => call<SpaceProfile>("GET", `/api/spaces/${enc(space)}/profile`),
     documents: (space, q = {}) => call<{ rows: DocumentRow[] }>("GET", `/api/spaces/${enc(space)}/documents${query({ ...q })}`).then(r => r.rows ?? []),
     documentPage: (space, q = {}) => call<Partial<DocumentPage>>("GET", `/api/spaces/${enc(space)}/documents${query({ ...q })}`)
-      .then(r => ({ rows: r.rows ?? [], total: r.total ?? (r.rows ?? []).length, ...(r.next !== undefined ? { next: r.next } : {}), choices: { kinds: r.choices?.kinds ?? [], by: r.choices?.by ?? [] } })),
+      .then(r => ({ rows: r.rows ?? [], total: r.total ?? (r.rows ?? []).length, ...(r.next !== undefined ? { next: r.next } : {}), choices: { kinds: r.choices?.kinds ?? [], by: r.choices?.by ?? [] }, titles: r.titles ?? { kinds: {}, charts: {}, agents: {}, blocks: {} } })),
     document: (space, id) => call<DocumentView>("GET", `/api/spaces/${enc(space)}/documents/${enc(id)}`),
     threads: (space, t = {}) => call<ThreadsList>("GET", `/api/threads${query({ space, state: t.state, n: t.n })}`),
     thread: id => call<ThreadView>("GET", `/api/threads/${enc(id)}`),

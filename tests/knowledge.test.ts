@@ -211,6 +211,8 @@ describe("the index and the word search (§4, §5)", () => {
     expect(rows[2]).toMatchObject({ id: "d-20261214-k3p9qa", path: "documents/2026/d-20261214-k3p9qa.md", confirmed: false, by: "marketing", agent: "marketer" });
     expect(rows[2].excerpt.length).toBeLessThanOrEqual(300);
     expect(indexRow(docs[0].h.header as unknown as DocumentHeader, "x".repeat(400)).excerpt).toHaveLength(300);
+    // Its headings are words, without their marks.
+    expect(indexRow(docs[0].h.header as unknown as DocumentHeader, "# Week 50\n\nThe #1 bread.").excerpt).toBe("Week 50 The #1 bread.");
   });
   it("statuses and counts, newest first", () => {
     const all = indexRows(rows, ctx);

@@ -199,9 +199,12 @@ export async function quests({ install = [] } = {}) {
   if (charts.list.length) g = mergeFragments(g, charts.list);
   // The install of a chart of the catalog a guide plays (`core.<chart>.install`, alta-onboarding-0.3 "A chart's
   // install"), served before its release, consent first; once installed, installedCharts above serves it.
-  const asked = DEMO ? [] : install.map(k => {
+  // A demo that may write a release (--allow-install) serves none: it would not play the release once written. Any other
+  // demo writes nothing: it serves the plan of a machine that has no chart (as the `from` quests below), to be read.
+  const asked = DEMO && CAPS.install ? [] : install.map(k => {
     const [space, idAt] = k.includes("/") ? k.split("/") : [undefined, k];
     const [id, project] = idAt.split("@");
+    if (DEMO) { const x = fromChart(id, host, { demo: true }); return x && { ...x, options: { ...x.options, asking: true, ...(space && space !== "default" ? { space } : {}) } }; }
     return catalogInstall(id, host, project ? `${space}@${project}` : space);
   }).filter(Boolean).map(x => chartFragment(x, { only: true }));
   if (asked.length) g = mergeFragments(g, asked);
