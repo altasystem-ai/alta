@@ -85,7 +85,12 @@ describe("the graph of a flow, for React Flow", () => {
       const nodes = toFlowNodes(g, { withRun: true });
       expect(nodes.every(n => n.data.withRun && n.data.node.state)).toBe(true);
       const each = nodes.filter(n => n.data.node.each);
-      for (const n of each) expect(n.data.node.items!.length).toBe((d.run.inputs[n.data.node.each!] as string[]).length);
+      // An input's values, one item each; the items of a list a step writes are known once it is written.
+      for (const n of each) {
+        const given = d.run.inputs[n.data.node.each!] as string[] | undefined;
+        if (given) expect(n.data.node.items!.length).toBe(given.length);
+        else expect(d.flow.steps.some(s => (s.writes ?? []).includes(n.data.node.each!))).toBe(true);
+      }
       if (d.run.state === "running") {
         expect(nodes.some(n => n.data.node.idle)).toBe(true);
         expect(toFlowEdges(g).some(e => e.data!.idle)).toBe(true);

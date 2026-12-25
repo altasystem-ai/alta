@@ -158,6 +158,7 @@ run "test_other_runtime.py (an agent that is not OpenClaw)"    $PY -I $E/tests/t
 run "test_runtime_home_guard.py (no ~/.openclaw in engine code; backup scope)"    $PY -I $E/tests/test_runtime_home_guard.py $E
 run "export-automations selftest (private jobs redacted)" zsh $E/scripts/sync/export-automations.sh --selftest
 run "test-engine-link-dangling.sh"                 zsh $E/tests/test-engine-link-dangling.sh
+run "test-sort-data-collection.sh"                 zsh $E/tests/test-sort-data-collection.sh
 run "test-alta-backup-r2.sh"                       zsh $E/tests/test-alta-backup-r2.sh
 run "test-transient-automations.sh"                zsh $E/tests/test-transient-automations.sh
 run "improve selftest"                             zsh $E/tests/improve/selftest.sh

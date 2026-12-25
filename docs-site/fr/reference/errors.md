@@ -299,6 +299,12 @@ A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or
 
 **Réparer :** Write `"check": { "type": "rerank", "provider": "voyage-rerank" }`.
 
+### `check.memory` {#check-memory}
+
+A `memory` check takes `provider` (the provider of the memory's embeddings: `ollama`, `openai` or `voyage`) and `upkeep` (`true`), both optional.
+
+**Réparer :** Write `"check": { "type": "memory" }`, or add `"provider": "ollama"` or `"upkeep": true`.
+
 ### `check.disk` {#check-disk}
 
 A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most).

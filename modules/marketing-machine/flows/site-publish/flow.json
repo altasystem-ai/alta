@@ -2,7 +2,7 @@
   "$comment": "When kept articles or fixes were sent to the branch a Lovable project syncs with (blog-daily, seo-audit), the builder shows them but the site online does not change: this flow asks the owner (a pick of one item: publish), then publishes the project through Lovable's API (a workspace API key, Business plan) only when the owner kept it.",
   "schema": "alta.flow/0.1",
   "id": "site-publish",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": { "en": "Put the Lovable site online", "fr": "Mettre en ligne le site Lovable" },
   "summary": {
     "en": "After kept articles or fixes reach the Lovable project, asks the owner, then publishes the project so the site online shows them.",
@@ -12,8 +12,8 @@
   "requires": { "blocks": { "marketing-machine/site": "confirmed" } },
   "inputs": {},
   "on": [
-    { "event": "chart.marketing-machine.article.published", "quiet": "10m" },
-    { "event": "chart.marketing-machine.fixes.applied", "quiet": "10m" }
+    { "event": "chart.marketing-machine.article.published", "when": { "to": "synced" }, "quiet": "10m" },
+    { "event": "chart.marketing-machine.fixes.applied", "when": { "to": "synced" }, "quiet": "10m" }
   ],
   "services": [
     { "id": "lovable", "title": { "en": "Lovable workspace", "fr": "Espace de travail Lovable" }, "hosts": ["api.lovable.dev"], "data": ["messages"], "secret": "LOVABLE_API_KEY", "spends": "none", "limit": { "atOnce": 1 } }
