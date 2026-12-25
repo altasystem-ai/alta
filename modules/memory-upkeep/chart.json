@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "memory-upkeep",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "module",
   "title": {
     "en": "Memory upkeep",
@@ -95,8 +95,17 @@
       "undo": "command",
       "proof": [
         {
-          "type": "part",
-          "id": "upkeep"
+          "type": "all",
+          "of": [
+            {
+              "type": "part",
+              "id": "upkeep"
+            },
+            {
+              "type": "memory",
+              "upkeep": true
+            }
+          ]
         }
       ]
     }
@@ -106,6 +115,10 @@
       {
         "type": "part",
         "id": "upkeep"
+      },
+      {
+        "type": "memory",
+        "upkeep": true
       }
     ]
   }

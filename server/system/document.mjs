@@ -699,7 +699,7 @@ let started = 0, written = 0;
  * server/charts/grants.mjs, when not given), the repairs journal's lines, how a runtime is observed (the dispatcher's
  * `observe`, read only) and `cached` (the last observation this process holds, no call: `observeRuntimes`). Nothing
  * is written while the machine has no name (no `target` in system.toml), when the document fails `checkSystem`, or
- * when a write that started later already wrote or the machine was renamed meanwhile (`stale`). Resolves to `{ written, path, doc?, problems?, stale? }`.
+ * when a write that started later already wrote or the machine was renamed meanwhile (`stale`; `renamed` for the second). Resolves to `{ written, path, doc?, problems?, stale?, renamed? }`.
  * @param {{ guard?: any, round?: any[], now?: number, repair?: any, journal?: any[], observe?: (id?: any, ctx?: any) => Promise<any>, cached?: boolean }} [opts]
  */
 export async function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [], observe: ask = observe, cached = false } = {}) {
@@ -726,7 +726,8 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   // A newer write is there, or the machine was renamed while this one was read: it would put back what is no more.
-  if (ticket < written || readTarget(HOME).target !== target) return { written: false, path, doc, stale: true };
+  if (readTarget(HOME).target !== target) return { written: false, path, doc, stale: true, renamed: true };
+  if (ticket < written) return { written: false, path, doc, stale: true };
   written = ticket;
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const tmp = `${path}.${randomBytes(3).toString("hex")}`;

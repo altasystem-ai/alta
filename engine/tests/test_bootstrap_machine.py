@@ -135,7 +135,7 @@ class Case:
              "PYTHONDONTWRITEBYTECODE": "1", "ALTA_MACHINE_FAKE_TTY": tty_file, "ALTA_MACHINE_FAKE_TTY_OUT": self.tty_out,
              "ALTA_PLATFORM_SECURITY": os.path.join(self.bin, "security"), "ALTA_OPEN_CMD": "/usr/bin/false",
              "ALTA_PLATFORM_APPS": os.path.join(self.dir, "Apps"), "ALTA_TG_RELOAD_SLEEP": "0",
-             "ALTA_GATEWAY_POLL": "0", "ALTA_OC_RETRY_SLEEP": "0",
+             "ALTA_GATEWAY_POLL": "0", "ALTA_OC_RETRY_SLEEP": "0", "ALTA_RETRY_PAUSES": "",
              "ALTA_WHISPER_URL": "file:///nonexistent/alta-whisper-model"}   # never the real 550 MB download
         # never this Mac's launchd or Ollama: a fake launchctl, and an Ollama URL nothing answers on (bounded waits)
         e.update({"ALTA_BOOTSTRAP_LAUNCHCTL": os.path.join(self.bin, "launchctl"), "ALTA_OLLAMA_URL": "http://127.0.0.1:9",
