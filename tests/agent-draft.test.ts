@@ -81,6 +81,9 @@ describe("the chart it makes", () => {
     expect(soul).toContain("Answer in the language you are written to in.");
     expect(soul).not.toContain("{{language}}");
   });
+  it("never announces what it opens before it answers", () => {
+    expect(make(DRAFT()).files.find(f => f.path.endsWith("/AGENTS.md"))!.content).toContain("Never announce the files, the skills or the tools you open");
+  });
   it("no task, no channel; a skill still to be made is left out; nothing it was not given is allowed", () => {
     const { chart } = make({ ...DRAFT(), skills: [{ from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }] });
     expect(chart).not.toHaveProperty("automations");
