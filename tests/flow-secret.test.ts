@@ -40,6 +40,12 @@ describe("a secret a flow needs", () => {
     expect(card.already.en).toMatch(/takes its place/);
     expect(readFileSync(secretsFile(), "utf8")).toBe(`# mine\nOTHER_KEY=x y\nSMTP_PASSWORD="new-one"\n`);
   });
+  it("a run that ended well after the machine was read is followed, never played again", async () => {
+    const since = Date.now(), { run } = await give("new-one"), step = { run: { do: "flow.secret", args } };
+    expect((await engine.planStep(step, {}, {}, { since })).card.following).toBe(run.id);
+    expect((await engine.planStep(step, {}, {}, { since: Date.now() + 1000 })).card.following).toBeUndefined();
+    expect((await engine.planStep(step)).card.following).toBeUndefined();
+  });
   it("two lines are refused; a variable of the engine is never one", async () => {
     expect((await give("a\nb")).run).toMatchObject({ state: "failed" });
     expect(secretValue("SMTP_PASSWORD")).toBe("new-one");

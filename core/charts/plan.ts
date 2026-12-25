@@ -592,7 +592,9 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   // A sign-in whose executor does not run on this host's system is left out there, as a part is (alta-chart §5).
   const runsHere = (use: string) => !o.host || (EXECUTORS.find(e => e.id === use)?.os ?? []).includes(o.host.os);
   // An optional sign-in is counted apart: it is offered, never asked.
-  const held = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen) && runsHere(s.use));
+  // The same secret for two missions of the chart (one sign-in each, with its own `when`) is asked once.
+  const held = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen) && runsHere(s.use))
+    .filter(([, s], i, all) => s.use !== "flow.secret" || all.findIndex(([, x]) => x.use === s.use && x.args?.name === s.args?.name) === i);
   const signins = held.filter(([, s]) => s.optional !== true), optSignins = held.length - signins.length;
   const sites = Object.values(bindings).flatMap(siteSignins);
   if (signins.length + sites.length) asks.push(count(signins.length + sites.length, "sign-in", "sign-ins"));
