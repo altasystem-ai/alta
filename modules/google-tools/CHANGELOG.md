@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.8 (2026-12-25)
+Documentation only: where the OAuth client comes from when the machine has none, and the exit codes.
+
 ## 0.2.7 (2026-12-24)
 Sending mail, opt-in: `connect --send` adds the scope `gmail.send` to the same connection (kept on the next `connect`),
 `status` reports `gmail_send`, and `alta-google send --to ADDR --subject S [--attach FILE]` sends one mail to one address,

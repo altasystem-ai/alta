@@ -131,6 +131,8 @@ The installer of Alta OS turns automatic repair on: it writes `allow_repair = tr
 
 A guard job runs every 5 minutes and reads each `alive` proof on its own period. After two failures in a row, an incident opens. The guard runs the first allowed repair of the proof's list and reads the proof again: three tries per repair, then the next one, then it gives up and asks the owner.
 
+One thing comes back with no declared repair: a skill or an automation a part created and that is now missing is put back once in 24 hours ([Repairs and grants](/charts/concepts/repairs)).
+
 Only the proof passing again counts as fixed. Each repair, each question and each stop is one line of the journal.
 
 The owner sets the rest with `alta repairs`, on a machine where [Alta OS](/start/alta-os) runs:

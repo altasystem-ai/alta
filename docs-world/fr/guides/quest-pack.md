@@ -12,7 +12,7 @@ Tu empaquettes un pack de quêtes en Agent Chart, prêt pour la marketplace : ce
 
 <Prereqs time="20 minutes">
 
-- La commande `alta` (voir [Installer la CLI](https://docs.altasystem.ai/fr/start/install)).
+- La commande `alta`, [installée depuis le dépôt](https://docs.altasystem.ai/fr/start/install#depuis-le-depot) : elle vérifie et joue tes fichiers avec le jeu qui s'y trouve.
 - Le [démarrage rapide](/fr/quickstart) : les quêtes d'un chart s'écrivent de la même façon.
 - Lis [Badges](https://docs.altasystem.ai/fr/marketplace/badges) pour voir ce que le joueur voit avant de donner son accord.
 

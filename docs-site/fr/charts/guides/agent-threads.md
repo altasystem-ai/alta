@@ -58,7 +58,7 @@ Dans le `chart.json` du membre, `answer` nomme le responsable et `tasks` le trav
 }
 ```
 
-Une tâche a un nom unique dans le chart (`post.draft`), un titre en anglais et en français, et son résultat : `note` (une note de 500 caractères) ou `files` (des fichiers écrits dans le dossier de résultat de l'échange). `tasks` demande `answer` : sans lui, `alta lint` signale <ErrorRef id="chart.threads" />.
+Une tâche a un nom unique dans le chart (`post.draft`), un titre en anglais et en français, et son résultat : `note` (une note de 500 caractères) ou `files` (des fichiers écrits dans le dossier de résultat de l'échange). `tasks` demande `answer` : sans lui, `alta lint` signale <ErrorRef id="chart.threads" />. Cet agent déclare `open` et `answer` : son `allow` prend aussi `thread.open` et `thread.read`.
 
 </Step>
 

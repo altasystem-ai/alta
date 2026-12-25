@@ -23,12 +23,12 @@ Un agent qui répond sur un sujet a besoin de plus qu'un prompt : il lui faut ce
 <Step title="Installer le module et lancer un run" id="start">
 
 ```sh [Terminal]
-alta install library
+alta install library --yes
 alta flow start learn-topic topic="Qigong" count=n3 --title "Qigong"
 alta flow status <run>
 ```
 
-`alta flow start` affiche l'id du run, à écrire à la place de `<run>`. `count=n3` lit trois livres, assez pour voir le résultat : la section suivante dit ce que coûte un run. Le run attend ensuite avec la liste de ce qu'il a trouvé : `alta flow answer <run> choose --pick <id>,<id>` garde les sources à lire, et `unasked=yes` au lancement les lit toutes. `alta flow status` montre le run étape par étape, et la page **Flows** d'Alta OS montre le même run.
+`alta flow start` affiche l'id du run, à écrire à la place de `<run>`. `count=n3` lit trois sources, assez pour voir le résultat : [Ce que ça coûte](#ce-que-ca-coute) dit combien d'appels au modèle fait un run. Le run attend ensuite avec la liste de ce qu'il a trouvé : `alta flow answer <run> choose --pick <id>,<id>` garde les sources à lire, et `unasked=yes` au lancement les lit toutes. `alta flow status` montre le run étape par étape, et la page **Flows** d'Alta OS montre le même run.
 
 </Step>
 
@@ -36,14 +36,14 @@ alta flow status <run>
 
 Quatre autres entrées décident de ce qui est lu :
 
-- `books` : un titre et son auteur par ligne. Donnée, seuls ces livres sont lus. Absente, les livres de référence sont choisis : `count=n3`, `n5`, `n10` ou `n20` (20 par défaut).
+- `books` : un titre et son auteur par ligne. Donnée, seuls ces livres sont lus. Absente, les sources sont choisies, les livres de référence d'abord, avec des articles et des podcasts lisibles en entier : `count=n3`, `n5`, `n10` ou `n20` (20 par défaut).
 - `copies` : des fichiers déjà possédés (`.epub`, `.pdf`, `.docx`, `.txt`). Ils sont lus à la place d'une recherche.
 - `folder` : un dossier de livres sur le Mac, par son chemin complet. Les livres liés au sujet sont proposés dans la liste ; ils sont lus là où ils sont, et rien n'est déplacé ni modifié dans le dossier. Le texte d'un PDF scanné est reconnu sur le Mac. Un livre dans un autre format et une copie protégée par DRM sont nommés avec la raison, jamais lus autrement.
 - `lens` : comment les livres sont lus et pour qui, en quelques mots.
 
 ```sh [Terminal]
 alta flow start learn-topic topic="Qigong" \
-  books="The Root of Chinese Qigong, Yang Jwing-Ming" copies=~/Books/root-of-qigong.epub
+  books="The Root of Chinese Qigong, Yang Jwing-Ming" copies="$HOME/Books/root-of-qigong.epub"
 ```
 
 </Step>
@@ -57,7 +57,7 @@ alta flow start learn-topic topic="Education by Maria Montessori" person="Maria 
   sources=articles,videos count=n5
 ```
 
-`sources` dit quels types utiliser : `articles`, `books`, `podcasts`, `videos`. Le choix est gardé pour les runs suivants ; tant qu'aucun n'est fait, les vidéos sont laissées de côté. Une vidéo ou un podcast est transcrit sur le Mac avec le module **local-transcription**, puis son son est effacé. Le premier installe yt-dlp dans un dossier à part.
+`sources` dit quels types utiliser : `articles`, `books`, `podcasts`, `videos`. Le choix est gardé pour les runs suivants ; tant qu'aucun n'est fait, les vidéos sont laissées de côté. Une vidéo ou un podcast est transcrit sur le Mac avec le module **local-transcription** (`alta install local-transcription --yes`), puis son son est effacé. Le premier installe yt-dlp dans un dossier à part.
 
 ::: warning
 Les conditions de YouTube n'autorisent pas le téléchargement d'une vidéo sans permission. Choisir `videos` est une décision de la personne qui lance le flow. Seules des pages publiques sont lues, sans compte.
@@ -113,7 +113,8 @@ La carte de plan dit quelle révision va dans le dossier de quel agent, et rien 
 | Ranger les fichiers dans la bibliothèque | un script | les fichiers de `copies`, dans `inbox/` |
 | Choisir les sources | l'agent `librarian` | ce qui a été trouvé : 20 sources, ou exactement les livres nommés |
 | Vérifier la liste | un script | les sources des types choisis, à une adresse publique |
-| Garder les sources à lire | une personne | la liste |
+| Garder les sources à lire | une personne | les sources gardées |
+| Écrire la liste | un script | la liste sur laquelle tournent les étapes suivantes |
 | Trouver la source (une fois par source) | un script | le texte découpé en chapitres, une transcription, ou « aucun exemplaire lisible » |
 | Réunir ce qui est public sur la source (une fois par source) | `librarian`, avec le web | une page de sources |
 | Écrire la fiche de lecture (une fois par source) | l'agent `library-reader`, sans web ni commande | la fiche, en trois profondeurs |

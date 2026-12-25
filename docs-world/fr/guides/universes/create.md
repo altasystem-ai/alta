@@ -12,7 +12,7 @@ Tu crées un dossier qui renomme et redessine tout le jeu : le nom de chaque cho
 
 <Prereqs time="30 minutes">
 
-- La commande `alta` (voir [Installer la CLI](https://docs.altasystem.ai/fr/start/install)).
+- La commande `alta`, [installée depuis le dépôt](https://docs.altasystem.ai/fr/start/install#depuis-le-depot) : elle vérifie et joue tes fichiers avec le jeu qui s'y trouve.
 - Lis [Univers](/fr/concepts/universes) si l'idée d'un habillage sur un même monde est nouvelle.
 
 </Prereqs>

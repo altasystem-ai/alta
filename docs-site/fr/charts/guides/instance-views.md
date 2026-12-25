@@ -78,7 +78,7 @@ La ligne du chart commence par `ok` et la dernière ligne compte `0 errors`. Sin
 | <ErrorRef id="os.view" /> | un onglet a un champ inconnu, un id utilisé deux fois, ou n'a pas de 1 à 6 sections |
 | <ErrorRef id="os.extension" /> | `extensions["alta.os"]` a une autre clé que `views`, ou n'a pas de 1 à 6 onglets |
 
-Un chart dont les onglets enfreignent une règle s'installe quand même, mais sa page ne montre que son onglet commun.
+Un chart dont les onglets enfreignent une règle ne s'installe pas : `alta install` s'arrête et affiche la même erreur.
 
 </Step>
 

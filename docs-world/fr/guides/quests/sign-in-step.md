@@ -114,7 +114,7 @@ L'outil lance sa propre connexion dans une fenêtre Terminal du Mac du joueur, e
 ![La carte : une fenêtre Terminal qui lance la connexion de l'outil](/shots/signin-practice-tool-browser.png)
 
 - Rien ne passe par le jeu : le joueur tape dans la fenêtre de l'outil.
-- Sur un Mac avec un écran, les autres modèles proposent aussi **Utiliser plutôt une fenêtre Terminal sur ce Mac**. Dans un monde hébergé ou sur un serveur, seule la page est proposée.
+- Sur un Mac avec un écran, les autres modèles proposent aussi **Plutôt dans une fenêtre Terminal**. Dans un monde hébergé ou sur un serveur, seule la page est proposée.
 
 ## La preuve {#proof}
 
@@ -123,8 +123,6 @@ Chaque modèle prouve la connexion avec une vérification `signin` du même outi
 ```json [quests.json]
 "check": { "type": "signin", "tool": "gh" }
 ```
-
-`mind` (`claude` ou `codex`) est encore lu, pour les packs écrits avant `tool`.
 
 ## Ce que le jeu garantit {#guarantees}
 
@@ -175,7 +173,7 @@ Quand une étape plus tôt laisse le joueur choisir un esprit, montre chaque con
 | <ErrorRef id="check.signin" /> | La vérification ne nomme aucun outil, ou à la fois `tool` et `mind`. |
 
 <NextSteps :items="[
-  { title: 'signin.cli dans la référence', text: 'Chaque argument, et la table des outils.', link: 'https://docs.altasystem.ai/fr/reference/standards/executors#signin-tools', kind: 'reference' },
+  { title: 'signin.cli dans la référence', text: 'Chaque argument, et la table des outils.', link: 'https://docs.altasystem.ai/fr/reference/standards/executors#signin-cli', kind: 'reference' },
   { title: 'Faire agir une étape', text: 'Les autres exécuteurs, et la carte.', link: '/fr/guides/quests/run-actions', kind: 'guide' },
   { title: 'Prouver une étape', text: 'Toutes les vérifications en lecture seule.', link: '/fr/guides/quests/prove-with-checks', kind: 'guide' },
 ]" />
