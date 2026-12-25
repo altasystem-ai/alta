@@ -45,7 +45,7 @@ a run's milestones from the card alone. The executor only names, while it runs, 
 | `setup.base` | `preflight`, `clt` (Apple's command line tools), `brew` (Homebrew, git, Python and Node), `engine` (Alta OS) | the installer's `==> [01]`, `[02]`, `[03]` lines and Homebrew's own |
 | `setup.brew`, `setup.alta-os`, `setup.machine` | `preflight`, `packages`, `engine` | the same lines (Linux too: no Apple tools) |
 | `runtime.bind` | `pause`, `connect`, `restart` (the first and last say the bound runtime's name) | the adapter's own steps: its service stopped, the provider's sign-in, its service started again |
-| `setup.alta-apply` | per part: machine `settings`, `folders`, `runtime`, `commands`; mind `model`, `claude` (when `model` is `claude`), `provider`, `download` (when `model` is `local`), `agent`, `test`, `telegram` (when `channel` is `telegram`), `onepassword`; tools `packages`, `apps`, `app`; memory `gbrain`, `postgres`, `addon`, `gateway`; agents `owner`, `workspace`, `topics` (when `channel` is `telegram`), `agents`; map `map`; modules `modules`, `boards`, `automations`; upkeep `model`, `autopilot` | the engine's `== step <id>` line when a sub-step starts and its report lines (`PART_PHASES` of `server/exec/alta.mjs`: the sub-steps of each phase); the lines that say the local model is downloading move the run to `download` |
+| `setup.alta-apply` | per part: machine `settings`, `folders`, `runtime`, `commands`; mind `model`, `claude` (when `model` is `claude`), `provider`, `download` (when `model` is `local`), `agent`, `test`, `answer` and `speed` (when `model` is `local`: its first answer and the measure of its speed, minutes on a slow machine, which their titles say), `telegram` (when `channel` is `telegram`), `onepassword`; tools `packages`, `apps`, `app`; memory `gbrain`, `postgres`, `addon`, `gateway`; agents `owner`, `workspace`, `topics` (when `channel` is `telegram`), `agents`; map `map`; modules `modules`, `boards`, `automations`; upkeep `model`, `autopilot` | the engine's `== step <id>` line when a sub-step starts and its report lines (`PART_PHASES` of `server/exec/alta.mjs`: the sub-steps of each phase); the plain lines of `download`, `answer` and `speed` move the run to those (`phaseOfLine`) |
 | `workflow.install` | the modules part's | as `setup.alta-apply` |
 | `setup.fresh-start` | `prepare`, `services`, `database`, `folders`, `finish` | the engine's stages F1 to F5, and `n/m` while it moves |
 | `pkg.install` | `download`, `install` | Homebrew's `==> Fetching`, then `==> Pouring`; a maker's installer downloaded, then run |
@@ -463,7 +463,7 @@ for `openai_key` and `voyage_key`, the key of a cloud embeddings provider or of 
 `secret` field (the Telegram bot token), or `retry`. `settle` lists what a person can choose, each with its `label`: a need
 of the chart answered otherwise (`need`), or the same step run with more arguments (`args`: the plan is asked for the step
 with `settle`, and takes only what a need offers). `local_slow` has both: the model of
-this machine would take more than 3 minutes before a first answer (measured by the engine, `minutes`), so another `mind` is
+this machine would take more than 3 minutes before a first answer (estimated by the engine from its speed on 4000 tokens; no number is given to the person, since a conversation only gets longer), so another `mind` is
 chosen, or this one is kept (`slow: "keep"`). An unknown key keeps the engine's question.
 
 **Progress.** The engine's report (its standard error) reaches the run's journal line by line, cleaned (control

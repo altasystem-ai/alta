@@ -783,14 +783,15 @@ def r10(rate=200.0, model="local", mode="apply", **env):
 oc = r10()
 t("R10 local: fewer tools and a model that stays loaded are set for this provider only; a fast computer goes on",
   "config set tools.byProvider.ollama {\"deny\":[" in oc and 'config set agents.defaults.models["ollama/qwen3:8b"].params.keep_alive "1h"' in oc
+  and "config set models.providers.ollama.timeoutSeconds 1800" in oc and "config set agents.defaults.compaction.timeoutSeconds 1800" in oc
   and "200 tokens read a second: about" in c.out and "NEEDS=[]" in c.out and "WARN" not in c.out, c.show() + oc)
 t("R10 local: the speed is asked with the context of the agent, a text never asked before",
   len(Ollama.asked) == 1 and Ollama.asked[0]["options"]["num_ctx"] == 32768 and Ollama.asked[0]["model"] == "qwen3:8b", Ollama.asked)
 oc = r10()
 t("R10 local again: what is set is kept", "config set" not in oc, oc)
 r10(rate=10.0)
-t("R10 local, 10 tokens a second: the need local_slow, with the minutes of a first answer",
-  '"key": "local_slow"' in c.out and '"minutes": 21' in c.out, c.show())
+t("R10 local, 10 tokens a second: the need local_slow, and the estimate in the log only",
+  '"key": "local_slow"' in c.out and '"minutes"' not in c.out and "about 24 min" in c.out, c.show())
 r10(rate=10.0, ALTA_LOCAL_SLOW="keep")
 t("R10 local, slow and kept by choice: said, no need", "NEEDS=[]" in c.out and "kept, as chosen" in c.out, c.show())
 oc = r10(rate=10.0, model="claude", FAKE_PRIMARY="anthropic/claude-opus-5")
