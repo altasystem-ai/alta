@@ -151,11 +151,13 @@ const chartKey = (id: string) => `chart:${id}`;
 export const localId = (id: string) => id.split("/").slice(4).join("/") || id;
 /**
  * The object a todo's step names exactly, by its local id (alta.system/1 §6): `part-<id>` the part's own proof
- * `part/<id>`, `ready-<n>` the proof `ready/<n>`, `need-<id>` the connection `<id>`. Any other step names no object.
+ * `part/<id>`, `ready-<n>` the proof `ready/<n>`, `need-<id>` the connection `<id>`, `signin-<id>` the connection `signin-<id>`. Any other step names no object.
  */
 export function todoObject(step: string): { kind: ObjectKind; local: string } | undefined {
-  const m = /^(part|ready|need)-(.+)$/.exec(step);
+  const m = /^(part|ready|need|signin)-(.+)$/.exec(step);
   if (!m) return undefined;
+  // A sign-in of the provider table (`signin-need-<id>`) keeps an account several charts use: it names no object.
+  if (m[1] === "signin") return m[2].startsWith("need-") ? undefined : { kind: "connection", local: step };
   return m[1] === "need" ? { kind: "connection", local: m[2] } : { kind: "proof", local: `${m[1]}/${m[2]}` };
 }
 const stepAction = (chart: string, t: Todo): SystemAction => ({ chart, do: "step", step: t.step, ...(t.space && t.space !== "default" && t.space !== "machine" ? { space: t.space } : {}), ...(t.connection ? { connection: t.connection } : {}), label: t.title });

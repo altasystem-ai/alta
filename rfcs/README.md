@@ -108,3 +108,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0067](0067-a-model-brought-by-a-line.md) | The local AI model a line of the install downloads, by the machine's memory, and a line whose download came before (`models`, `there`) | `alta.onboarding/0.3` | accepted |
 | [0068](0068-where-a-section-is-shown.md) | A section of an output shown in some renderings only (`sections.<id>.renderings`) | `alta.chart/0.1` | accepted |
 | [0069](0069-a-dashboard-a-flow-writes.md) | A dashboard in a chart instance's own folder, written by a script step of a flow (`c~<chart>~<name>`) | `alta.dashboard/0.1` | accepted |
+| [0070](0070-the-sign-ins-of-a-chart-are-read.md) | A chart's own sign-ins read in the machine's document (`connection/signin-<id>`) | `alta.system/1` | accepted |

@@ -85,10 +85,11 @@ describe("systemView(): charts and objects, grouped", () => {
     expect(tabGroups(view(), "proof").find(g => g.group === "todo")!.items.map(i => i.key)).toEqual([K("briefing", "proof", "ready/1")]);
     expect(tabGroups(view(), "agent", { outside: true }).map(x => x.group)).toEqual(["installed", "outside"]);
   });
-  it("a todo goes to an object only when its step names it exactly (part-, ready-, need-), else stays with its chart", () => {
+  it("a todo goes to an object only when its step names it exactly (part-, ready-, need-, the chart's own signin-), else stays with its chart", () => {
     expect(todoObject("part-install")).toEqual({ kind: "proof", local: "part/install" });
     expect(todoObject("ready-2")).toEqual({ kind: "proof", local: "ready/2" });
     expect(todoObject("need-channel")).toEqual({ kind: "connection", local: "channel" });
+    expect(todoObject("signin-google")).toEqual({ kind: "connection", local: "signin-google" });
     for (const s of ["value-name", "signin-need-telegram"]) expect(todoObject(s)).toBeUndefined();
     const doc = structuredClone(DEMO_SYSTEM);
     // A degraded object with no todo of its own: shown as it is, not "to do", no action; its reason's todo is the chart's.
