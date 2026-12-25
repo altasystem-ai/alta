@@ -29,7 +29,7 @@ A chart is personal until it says `"privacy": "shareable"`: it stays in a privat
 
 - **Capabilities** are what the owner's server must allow: `install`, `setup`, `ask`. The list must equal what the actions named by the chart need, nothing missing and nothing extra (<ErrorRef id="chart.capabilities" />). A server started without one shows the chart as `Blocked`, with the reason `CapabilityOff`.
 - **Permissions** are what each agent may do: the tools it may use or never use, the channels it may write on. Tools have one name on every runtime (`fs.read`, `channel.send`, `mcp.<server>.<tool>`); a runtime's own tool name is refused (<ErrorRef id="chart.tool" />).
-- **A community chart runs no program of its own.** `exec.mode` is `deny` unless the chart is Alta's (<ErrorRef id="chart.exec-alta" />), and five tools are never in its `allow`: `shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use` and `computer.use` (<ErrorRef id="chart.tools-floor" />).
+- **A community chart runs no program of its own.** `exec.mode` is `deny` unless the chart is Alta's (<ErrorRef id="chart.exec-alta" />), and eight tools are never in its `allow`: `shell.session`, `agent.spawn`, `runtime.admin`, `devices.use`, `secrets.use`, `computer.use`, `phone.see` and `phone.act` (<ErrorRef id="chart.tools-floor" />).
 
 ## The risk level
 

@@ -12,7 +12,7 @@ You package a quest pack as an Agent Chart, ready for the marketplace: what it i
 
 <Prereqs time="20 minutes">
 
-- The `alta` command (see [Install the CLI](https://docs.altasystem.ai/start/install)).
+- The `alta` command, [installed from the repository](https://docs.altasystem.ai/start/install#from-the-repository): it checks and plays your files with the game that is there.
 - The [quickstart](/quickstart): the quests of a chart are written the same way.
 - Read [Badges](https://docs.altasystem.ai/marketplace/badges) to see what the player is shown before they agree.
 

@@ -57,7 +57,7 @@ Pour partir d'une équipe à soi, `alta chart new <nom> --kind team` écrit un s
 Un chart **contient** ses serveurs MCP dans des plugins, et les **donne** à ses agents. Un serveur s'installe comme n'importe quelle autre partie.
 
 - Un serveur vient dans un [Agent Plugin](/fr/marketplace/install-a-plugin), un dossier sous `plugins/`. Son `mcp.json` dit d'où vient le serveur (un paquet npm ou PyPI à une version exacte, ou une adresse en ligne) et quelles variables le propriétaire doit donner. Le chart liste le plugin dans `plugins`, et chaque agent qui le reçoit le nomme. Voir [Installer des serveurs MCP](/fr/charts/guides/mcp-servers).
-- Chaque serveur devient une partie `mcp-<serveur>` : une carte de plan, l'accord du propriétaire, une preuve que le runtime le connaît, une réparation, une annulation. Un secret va de la page au coffre à secrets du runtime, jamais dans une ligne de commande ni dans un fichier du chart.
+- Chaque serveur devient une partie `mcp-<serveur>` : une carte de plan, une preuve que le runtime le connaît, une réparation, une annulation. Un secret va de la page au coffre à secrets du runtime, jamais dans une ligne de commande ni dans un fichier du chart.
 - Un outil MCP s'écrit `mcp.<serveur>.<outil>` dans les `permissions.tools.allow` d'un agent, comme n'importe quel outil Alta : `mcp.linear.list_issues`. Le runtime le traduit dans son propre nom (OpenClaw : `linear__list_issues`). Un agent qui nomme des outils d'un serveur reçoit ceux-là et aucun autre ; un agent qui n'en nomme aucun les reçoit tous. `alta lint` vérifie qu'un plugin apporte le serveur.
 - L'adresse d'un serveur en ligne est déclarée d'office. Ce qu'il fait sortir de la machine se dit dans `external.services` : l'étape d'accord le montre, et `alta lint` le vérifie contre `locality`.
 - `mcp.alta.event_emit` est un outil du serveur MCP d'Alta lui-même, qu'aucun chart ne déclare. Un chart dont les agents permettent l'un de ses outils reçoit une partie générée, `alta`, placée avant toutes les autres : elle relie ce serveur aux agents du chart. L'outil laisse un agent dire un événement sans `shell.run`.
@@ -279,7 +279,7 @@ alta chart plan support-desk --runtime hermes | head -5
 (drawn from the CLI)
 ```
 
-`degraded` veut dire que le chart s'installe, sans les parties nommées. Sur Hermes Agent, l'agent de tri perd `channel.send`, que ce runtime n'a pas, et le rédacteur perd `fs.read` et `fs.write`, qu'il ne donne qu'avec `fs.edit` et `fs.patch`. Une permission est laissée de côté, jamais élargie. Sur OpenClaw, la même commande finit par `result: ok`. Voir [Dégradation](/fr/runtimes/#degradation).
+`degraded` veut dire que le chart s'installe, sans les parties nommées. Sur Hermes Agent, l'agent de tri perd `channel.send`, que ce runtime n'a pas, et le rédacteur perd `fs.read` et `fs.write`, qu'il ne donne qu'avec `fs.edit` et `fs.patch`. Une permission est laissée de côté, jamais élargie. Sur OpenClaw, la même commande affiche `result: ok`. Voir [Dégradation](/fr/runtimes/#degradation).
 
 ## 11. L'empaqueter
 

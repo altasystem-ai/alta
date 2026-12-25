@@ -28,7 +28,7 @@ Conventions for every entry:
 | 12 | UnlockTags | `alta-unlock-tags` | what the chart gives: capabilities → skills, `requires` it satisfies for others | yes |
 | 13 | NarratorLine | `alta-narrator-line` | a step's `why`, a sign-in's `why`, generated or overridden quest text | yes |
 | 14 | AchievementToast | `alta-achievement-toast` | a proof that turned `Ready` | yes |
-| 15 | RepairGrants | `alta-repair-grants` | `repairs` + `alta.grants/0.1` | after the chart work lands |
+| 15 | RepairGrants | `alta-repair-grants` | `repairs` + `alta.grants/0.1` | no, not built |
 | 24 | Setup | `alta-setup` | the `screens` of a guide (alta.onboarding/0.3) | no |
 | 16 | Provider | `alta-provider` | nothing: gives `client`, `lang`, `host`, theme to its descendants | yes |
 
@@ -53,7 +53,7 @@ under 720 CSS px, or when its container is that narrow), `data-sheet="peek" | "h
 **Events.** `alta-rail-size` `{ size, width }` (after every change; the game moves its camera with it),
 `alta-rail-toggle` `{ collapsed }`.
 
-**Props.** `size` attr; `width` attr (px, the `normal` width, default 380, kept between 320 and 560; `wide` =
+**Props.** `size` attr; `width` attr (px, the `normal` width, default 380, kept between 320 and 840; `wide` =
 `min(720px, 50vw)`, `full` = the viewport); `persist` attr (a `localStorage` key for size and width; nothing else is
 stored); `quest` prop (`QuestView`); `eyebrow`, `heading` attrs when used without a quest; `side` attr
 (`end` default, `start`).
@@ -136,7 +136,9 @@ while the release is not Ready (it rewrites revision 1), then the step folds wit
 (`alta template`): the game and the library draw the control.
 
 **Events.** `alta-step-open` `{ step }`, `alta-step-done` `{ step, proof, release? }`, `alta-step-change`
-`{ step, release, answer? }`, `alta-chain-complete` `{ quest }`; everything the inner components emit bubbles through.
+`{ step, release, answer? }`, `alta-chain-complete` `{ quest }`,
+`alta-step-need` `{ step, need, hint? }` (what the current step asks of the person), `alta-require-open` `{ quest }` (the
+link to what must be installed first); everything the inner components emit bubbles through.
 
 **Props.** `quest` prop (`QuestView`), `current` attr (step id; default: the first not proven), `open` attr (a done
 step the person reopened to read), `answers` prop, `host` prop.
@@ -156,7 +158,7 @@ when the step can be reopened; Up/Down move between heads, Enter opens. A locked
 (`condition.reason.PartFirst`, `condition.reason.SigninFirst`) as text. When a step is proven, focus goes to the next step's primary
 action only if focus was in the chain; the live region says "Step 3 of 6 done: …".
 
-**Game.** The quest step list of the rail (replaces `stepRow` in `client/quests/steps.ts`, used by the guide and
+**Game.** The quest step list of the rail (used by the guide and
 the journal alike). A part is a quest step.
 
 ## 3. PlanCard `alta-plan-card` (MVP)
@@ -335,7 +337,7 @@ screen readers (`aria-label` with spaces), with a copy button that confirms in t
 is text, updated each minute. A problem with a pasted code is `role="alert"` and focus returns to the field. The
 kind switcher is a `radiogroup`.
 
-**Game.** A sign-in step of the rail (replaces the live panel of `client/quests/run.ts`). An account connected is a
+**Game.** A sign-in step of the rail. An account connected is a
 key item of the quest.
 
 ## 8. SecretField `alta-secret-field` (MVP)
@@ -364,7 +366,7 @@ Methods: `clear()`, `focus()`. (`takeSecret` is not a method: it is private to `
 anything typed ("This is required", "Too long"). No character count is announced.
 
 **Game.** Inside `SignIn` (kinds `secret`, `link-code`) and inside the plan card of an executor with a secret
-argument (replaces the secret branch of `client/quests/inputs.ts`).
+argument.
 
 ## 9. ChoiceGroup `alta-choice-group` and ResourceGate `alta-resource-gate` (MVP)
 
@@ -393,8 +395,7 @@ attr. `ResourceGate`: `resources` prop, `machine` prop, `as` attr (`sentence` | 
 (recommended), `tick`; gate: `root`, `sentence`, `chip` (`data-key`, `data-short`).
 **Slots.** `choice:<id>` adds content inside one card.
 
-**Accessibility.** `radiogroup` labelled by the question; one tab stop, arrows move, Space or Enter picks (today's
-behaviour in `client/quests/choices.ts`, kept). A greyed card is `aria-disabled="true"`, focusable, described by
+**Accessibility.** `radiogroup` labelled by the question; one tab stop, arrows move, Space or Enter picks. A greyed card is `aria-disabled="true"`, focusable, described by
 its reason; it is never removed and never only lighter in colour: it carries a lock mark and the sentence. The
 recommended one is first in DOM order and says "Recommended" in text.
 
@@ -430,7 +431,7 @@ was left or on submit, not while typing the first character; on submit, focus go
 the status region says how many. `email` uses `type="email"`, `number` uses `inputmode="decimal"`; `path` explains
 the `~/` rule in its hint. No field is cleared on an error.
 
-**Game.** The form of a step that asks before it acts (replaces `client/quests/inputs.ts`), and the "change a
+**Game.** The form of a step that asks before it acts, and the "change a
 value" quest of an installed chart.
 
 ## 11. ConditionBadge `alta-condition` (MVP)
@@ -513,10 +514,10 @@ redraw.
 
 **States.** `hidden | entering | shown | leaving`. `data-kind="proof | quest | chart"`.
 
-**Events.** `alta-toast-shown`, `alta-toast-closed` `{ by: "timer" | "person" }`, `alta-toast-open` (activated).
+**Events.** `alta-toast-shown`, `alta-toast-closed` `{ by: "timer" | "person" }`.
 
 **Props.** `heading` attr, `text` attr, `icon` attr, `duration` attr (ms, default 5000; paused on hover and focus;
-`0` = stays), `queue` (static: `AltaToast.show({…})` shows them one at a time).
+`0` = stays), `queue` (static: `AltaAchievementToast.show({…})` shows them one at a time).
 
 **Parts.** `root`, `icon`, `heading`, `text`, `close`. **Accessibility.** `role="status"`, never `alert`, never
 takes focus; has a close button; does not cover the rail's primary action (it sits at the top of the rail, or at
@@ -526,6 +527,8 @@ the bottom on a sheet); under reduced motion it appears and disappears without m
 `alta-step-done` event.
 
 ## 15. RepairGrants `alta-repair-grants` (after the chart work lands)
+
+Designed, not built: the library has no such element.
 
 **Purpose.** "Repairs I allow": one unticked box per repair the chart declares and that may be granted, with what
 it does; the list of what is already allowed, when, and its last uses; one switch to pause everything.

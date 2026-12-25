@@ -18,6 +18,6 @@ for (const tag of ["alta-plan-card", "alta-run-progress", "alta-proof-badge"]) {
 }
 
 // What they say, as events.
-for (const name of ["alta-plan", "alta-agreed", "alta-run-done", "alta-proof"]) {
+for (const name of ["alta-plan", "alta-agree", "alta-run-done", "alta-proof"]) {
   document.addEventListener(name, e => console.log(name, (e as CustomEvent).detail));
 }

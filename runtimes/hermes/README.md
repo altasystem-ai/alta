@@ -2,11 +2,11 @@
 
 The second runtime of [alta-runtime-0.1](../../docs/standards/alta-runtime-0.1.md): Hermes Agent by Nous Research
 (`hermes-agent.nousresearch.com`, `github.com/NousResearch/hermes-agent`). Manifest `runtime.json`, code
-`adapter.mjs` and `lib/` (`install.mjs` detect and install, `agent.mjs` render, locate and remove, `ops.mjs` bind,
-automation.set and repair, `main.mjs` the main agent's name, `sessions.mjs` the conversations, `mcp.mjs` a chart's MCP
+`adapter.mjs` and `lib/` (`manifest.mjs` the manifest read, `install.mjs` detect and install, `apple-tools.mjs` Apple's tools on a Mac, `agent.mjs` render, locate and remove, `ops.mjs` bind,
+automation.set and repair, `local-model.mjs` the window of a local model, `main.mjs` the main agent's name, `sessions.mjs` the conversations, `mcp.mjs` a chart's MCP
 servers, `config.mjs` a profile's config read, `observe.mjs` the owner label and `observe`, `hm.mjs` the one way Hermes is run), chart `runtime-hermes/`, tests
 `tests/runtimes-hermes.test.ts`, `tests/runtimes-hermes-main.test.ts` and `tests/runtimes-hermes-link.test.ts` on the fake `tests/fakes/hermes/`. `plugin/` is what the
-adapter puts in Hermes, `link.mjs` what reads it.
+adapter puts in Hermes, `lib/link.mjs` what reads it.
 
 ## What was seen
 
@@ -55,6 +55,7 @@ On Hermes Agent v1.0.8, on Linux (the lines of macOS: v0.23.6, in a Tart VM of m
 | `exec.allowlist` | none | Hermes' `command_allowlist` only pre-approves dangerous commands; nothing refuses every program outside a list |
 | `mind.choice` | native | each profile has its own `model.default` and provider |
 | `mind.local` | native | any OpenAI-compatible endpoint (`model.provider: custom`, `model.base_url`), with a 64K window |
+| `transcription`, `phones`, `accounts` | none | this adapter answers none of their verbs |
 
 `tools.map` (spec §6) maps Alta tools to toolsets: `fs.*` → `file`; `shell.run`, `shell.process`, `shell.session` →
 `terminal` (its `pty` and `process_manage` stdin make it an interactive terminal, so a chart must allow
@@ -89,9 +90,9 @@ Alta proposes for a machine have a window under Hermes' 64K floor.
 
 ## Verbs
 
-All twelve of §3, `locate`, `mcp.set`, the seven of the sessions (§3.5, below), `observe` (§3.2, below), `events`,
+The twelve of §3, `mcp.set`, the seven of the sessions (§3.5, below), `observe` (§3.2, below), `events`,
 `limits.set` (§3.7) and `skill.learned` (§3.8); `config.set` and `read` answer `{ ok: false, error: "not yet" }`.
-Checks: `runtime` (installed, alive, linked), `agent`, `identity`, `skill`, `automation`, `mcp`, `channel` (`paired`, `default`;
+Checks: `runtime` (installed, alive, linked), `agent`, `identity`, `skill`, `automation`, `mcp`, `model`, `channel` (`paired`, `default`;
 unverifiable while the gateway does not run: the gateway serves the channel); every other type is unverifiable.
 
 - **The main agent** is Hermes' default profile. `agent.render { agent: "main", name }` puts its name in the sentence of

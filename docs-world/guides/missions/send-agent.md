@@ -12,7 +12,7 @@ You write a step where the player picks an agent, reads its instructions and sen
 
 <Prereqs time="15 minutes">
 
-- The `alta` command (see [Install the CLI](https://docs.altasystem.ai/start/install)).
+- The `alta` command, [installed from the repository](https://docs.altasystem.ai/start/install#from-the-repository): it checks and plays your files with the game that is there.
 - The [quickstart](/quickstart), to know what a quest and a step are.
 
 </Prereqs>
@@ -124,6 +124,6 @@ Known limits, said plainly: only the five agents of the game take missions; an a
 
 <NextSteps :items="[
   { title: 'Build a business agent', text: 'A chart whose first quest sends an agent.', link: 'https://docs.altasystem.ai/charts/guides/business-agent', kind: 'guide' },
-  { title: 'Make a step that does it', text: 'Steps the game does for the player, after a yes.', link: '/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Make a step that does it', text: 'Steps the game does for the player.', link: '/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Mission', text: 'Every field of a mission step.', link: '/reference/standards/mission', kind: 'reference' },
 ]" />

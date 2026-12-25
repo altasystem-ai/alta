@@ -69,18 +69,18 @@ Si macOS refuse quand même de l'ouvrir, ouvrir **Réglages Système > Confident
 
 Une étape qui échoue est relancée seule trois fois, puis attend avec un bouton **Réessayer maintenant**. **Voir le détail** donne ce que chaque programme a écrit. L'app peut être quittée pendant l'installation : elle reprend au même endroit la fois suivante.
 
-À la fin, le bouton **Dire bonjour à**, suivi du nom de l'agent, ouvre une conversation avec l'agent dans le navigateur. Sur la même page, **Relier Telegram** mène à Telegram, pour écrire à l'agent depuis un téléphone.
+À la fin, le bouton **Dire bonjour à**, suivi du nom de l'agent, ouvre une conversation avec l'agent dans le navigateur. Sur la même page, **Relier Telegram, WhatsApp, Slack ou Discord** ouvre la page **Canaux** de Système, pour écrire à l'agent depuis un téléphone.
 
 </Step>
 
 <Step title="Regarder Système" id="system">
 
-Tant que l'installation n'est pas finie, le menu ne contient qu'**Installation**, avec le nombre d'étapes faites. Une fois finie, Installation quitte le menu et la fenêtre s'ouvre sur **Accueil** : les sessions qui attendent une réponse, les décisions en attente, les sessions en cours, l'activité récente, et un champ pour démarrer une session. Le menu liste alors **Nouvelle session**, **Accueil**, **Tableaux de bord**, **Automatisations** (ce que les agents font seuls, l'heure où chacune tourne, en liste ou sur les jours d'une semaine, et un formulaire pour en créer une, dans l'espace de travail ou dans un projet), les projets et les sessions de l'espace de travail affiché, puis **Configurer**, replié : **Équipe**, **Savoir**, **Échanges**, **Charts**, **Flows**, **Apps** et **Système**, les réglages du Mac. La pastille de Configurer, puis celle de Système une fois Configurer ouvert, compte ce qui reste à faire. **Système** a cinq pages :
+Tant que l'installation n'est pas finie, le menu ne contient qu'**Installation**. Une fois finie, Installation quitte le menu et la fenêtre s'ouvre sur **Accueil** : les sessions qui attendent une réponse, les décisions en attente, les sessions en cours, l'activité récente, et un champ pour démarrer une session. Le menu liste alors **Nouvelle session**, **Accueil**, **Tableaux de bord**, **Automatisations** (ce que les agents font seuls, l'heure où chacune tourne, en liste ou sur les jours d'une semaine, et un formulaire pour en créer une, dans l'espace de travail ou dans un projet), les projets et les sessions de l'espace de travail affiché, puis **Configurer**, replié : **Équipe**, **Savoir**, **Compétences**, **Échanges**, **Charts**, **Flows**, **Apps** et **Système**, les réglages du Mac. La pastille de Configurer, puis celle de Système une fois Configurer ouvert, compte ce qui reste à faire. **Système** a cinq pages :
 
 | Page | Ce qu'elle montre |
 | --- | --- |
 | Vue d'ensemble | Ce qui reste à faire, chacun avec un bouton qui ouvre l'installation sur cette étape ; les quatre réglages d'un coup d'œil ; combien d'agents, de charts et d'objets tournent, avec un lien vers chaque objet. |
-| Canaux | Les messageries où sont les agents (Telegram, WhatsApp, Slack, Discord), connectées ou disponibles, avec ce à quoi chacune sert : **Discuter** (les agents y écrivent et y répondent) ou **Lire** (ils lisent les messages et n'écrivent jamais). |
+| Canaux | Les messageries où sont les agents (Telegram, WhatsApp, Slack, Discord), connectées ou disponibles. Les agents y lisent les messages qui leur sont envoyés, et y répondent. |
 | Sources | Ce que les agents lisent et où ils envoient ce qu'ils produisent (courrier et agenda, une tablette, un disque), avec **Lire** et **Envoyer**. |
 | Comptes | Les IA avec lesquelles les agents pensent, parlent et écoutent : à gauche, celles qui sont connectées et celles qui sont disponibles ; à droite, celle qui est choisie, avec ses comptes dans leur ordre d'utilisation. |
 | Machine | La version d'Alta OS, la langue, comment la garde répare et où elle envoie les alertes, ce que le serveur a le droit de faire, et la première installation avec un lien vers ses étapes. |

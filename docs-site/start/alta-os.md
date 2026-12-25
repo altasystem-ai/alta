@@ -69,18 +69,18 @@ If macOS still refuses to open it, open **System Settings > Privacy & Security**
 
 A step that fails is tried again by itself three times, then waits with a **Try now** button. **Show the details** gives what each program wrote. The app can be quit during the install: it goes on from the same place the next time.
 
-At the end, the button **Say hello to**, followed by the agent's name, opens a conversation with the agent in the browser. On the same page, **Connect Telegram** leads to Telegram, to write to the agent from a phone.
+At the end, the button **Say hello to**, followed by the agent's name, opens a conversation with the agent in the browser. On the same page, **Connect Telegram, WhatsApp, Slack or Discord** opens the page **Channels** of System, to write to the agent from a phone.
 
 </Step>
 
 <Step title="Look at System" id="system">
 
-While the Setup is not finished, the menu holds only **Setup**, with how many of its steps are done. Once it is, Setup leaves the menu and the window opens on **Home**: the sessions that wait for an answer, the decisions that wait, the sessions that run, the latest activity, and a field to start a session. The menu then lists **New session**, **Home**, **Dashboards**, **Automations** (what the agents do on their own, the time each one runs, as a list or over the days of a week, and a form to make one, in the workspace or in a project), the projects and the sessions of the workspace shown, then **Configure**, folded: **Team**, **Knowledge**, **Threads**, **Charts**, **Flows**, **Apps** and **System**, the settings of the Mac. The badge of Configure, then of System once Configure is open, counts what is left to do. **System** has five pages:
+While the Setup is not finished, the menu holds only **Setup**. Once it is, Setup leaves the menu and the window opens on **Home**: the sessions that wait for an answer, the decisions that wait, the sessions that run, the latest activity, and a field to start a session. The menu then lists **New session**, **Home**, **Dashboards**, **Automations** (what the agents do on their own, the time each one runs, as a list or over the days of a week, and a form to make one, in the workspace or in a project), the projects and the sessions of the workspace shown, then **Configure**, folded: **Team**, **Knowledge**, **Skills**, **Threads**, **Charts**, **Flows**, **Apps** and **System**, the settings of the Mac. The badge of Configure, then of System once Configure is open, counts what is left to do. **System** has five pages:
 
 | Page | What it shows |
 | --- | --- |
 | Overview | What is left to do, each with a button that opens the Setup on that step; the four settings at a glance; how many agents, charts and objects run, with a link to every object. |
-| Channels | The messaging apps the agents are in (Telegram, WhatsApp, Slack, Discord), connected or available, with what each is used for: **Talk** (the agents write there and answer) or **Read** (they read the messages and never write). |
+| Channels | The messaging apps the agents are in (Telegram, WhatsApp, Slack, Discord), connected or available. The agents read the messages sent to them there, and answer. |
 | Sources | What the agents read and where they send what they make (mail and calendar, a tablet, a drive), with **Read** and **Send**. |
 | Accounts | The AIs the agents think, speak and listen with: on the left, those connected and those available; on the right, the one picked, with its accounts in their order of use. |
 | Machine | The version of Alta OS, the language, how the guard repairs and where it sends alerts, what the server may do, and the first install with a link to its steps. |

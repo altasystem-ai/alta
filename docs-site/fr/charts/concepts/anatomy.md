@@ -20,20 +20,24 @@ Voici un chart d'agent complet : un point du matin qui écrit à son propriétai
 | Section | Ce qu'elle dit | Page |
 |---|---|---|
 | `schema`, `id`, `version`, `kind` | Quel standard, quel chart, quelle version (semver), quelle sorte | [plus bas](#kinds) |
-| `title`, `summary`, `author`, `license`, `price` | Ce que le propriétaire lit avant tout, en anglais et en français | [confiance](/fr/charts/concepts/trust) |
+| `title`, `summary`, `why`, `author`, `license`, `price` | Ce que le propriétaire lit avant tout, en anglais et en français | [confiance](/fr/charts/concepts/trust) |
 | `origin`, `source` | Qui l'a fait, et le commit et l'empreinte auxquels il est épinglé | [confiance](/fr/charts/concepts/trust) |
-| `publisher`, `homepage`, `keywords`, `categories`, `changes` | Ce qui aide une personne à trouver le chart dans un catalogue ; tout est optionnel | [référence des champs](/fr/reference/standards/chart) |
+| `publisher`, `homepage`, `keywords`, `categories`, `icon`, `previews`, `changes` | Ce qui aide une personne à trouver le chart dans un catalogue ; tout est optionnel | [référence des champs](/fr/reference/standards/chart) |
 | `locality`, `external` | À quel point il a besoin du réseau une fois installé, et les services en ligne auxquels il parle | [localité](/fr/charts/concepts/locality) |
+| `privacy` | Si le chart est personnel ou peut être partagé | [partage](/fr/charts/guides/share) |
 | `support`, `resources` | Les systèmes où il tourne, et la plus petite machine qu'il demande | [plus bas](#support-et-ressources) |
 | `requires` | Les charts sur lesquels il s'appuie, avec des plages de versions | [dépendances](/fr/charts/concepts/dependencies) |
 | `capabilities` | Ce que le serveur du propriétaire doit permettre (`install`, `setup`, `ask`) | [confiance](/fr/charts/concepts/trust) |
 | `needs` | Un esprit, un canal, un navigateur : nommés par leur sorte, liés à un fournisseur par le propriétaire | [besoins](/fr/charts/concepts/needs) |
-| `values` | Ce que le propriétaire choisit | [valeurs](/fr/charts/concepts/values) |
+| `values`, `groups` | Ce que le propriétaire choisit, et les questions posées ensemble | [valeurs](/fr/charts/concepts/values) |
 | `signins` | Les comptes qui sont ceux du chart | [connexions](/fr/charts/concepts/sign-ins) |
 | `agents`, `plugins`, `automations`, `events`, `flows`, `services`, `hooks` | Ce que le chart ajoute | [comment tout s'imbrique](/fr/charts/concepts/overview) |
+| `space`, `knowledge` | Où le chart s'installe, et ce qu'il lit de son espace | [espaces](/fr/charts/guides/spaces), [connaissance](/fr/charts/guides/space-knowledge) |
+| `connects`, `personalize`, `output` | Ce qu'un connecteur relie, ce qu'un agent demande au propriétaire pour adapter le chart, ce que le chart produit | [connecteur](/fr/charts/guides/connector), [personnaliser](/fr/charts/guides/personalise), [sortie](/fr/charts/guides/output) |
 | `parts` | Les changements, dans l'ordre, chacun avec son annulation et sa preuve | [parties](/fr/charts/concepts/parts) |
 | `proofs` | Comment la machine montre qu'il est installé, prêt et toujours en vie | [preuves](/fr/charts/concepts/proofs) |
 | `repairs` | Les corrections que le chart peut proposer quand une preuve échoue | [réparations](/fr/charts/concepts/repairs) |
+| `package`, `runtime`, `main`, `uses`, `models` | Ce que seuls certains charts contiennent : un outil, un runtime, l'agent principal, les services d'un autre chart, des modèles locaux | [référence des champs](/fr/reference/standards/chart) |
 | `extensions` | Des données pour une app, sous l'id de l'app ; vérifiées par l'app, jamais exécutées | [plus bas](#kinds) |
 
 ## Les sortes {#kinds}
@@ -48,7 +52,7 @@ Voici un chart d'agent complet : un point du matin qui écrit à son propriétai
 | `package` | un outil autonome qu'un module utilise : une commande ou un serveur MCP | `package`, `proofs.installed` | `agents`, `automations` |
 | `skill` | un skill, ou quelques-uns | `skills` | `agents`, `services` |
 | `system` | une couche d'Alta OS lui-même | origine `alta` | |
-| `runtime` | le runtime sur lequel les agents tournent, et son adaptateur | origine `alta`, `runtime`, une partie `runtime.install` | `agents`, `automations`, `skills` |
+| `runtime` | le runtime sur lequel les agents tournent, et son adaptateur | origine `alta`, `runtime`, une partie `runtime.install`, une vérification `runtime` dans `proofs.installed`, `ready` et `alive` | `agents`, `automations`, `skills` |
 | `content` | des données pour une app ou plusieurs, et rien d'autre | une extension au moins | tout ce qui agit sur la machine |
 | `bundle` | plusieurs charts publiés, chacun comme sa propre instance, après un seul accord | `requires.charts` avec 2 à 12 entrées | tout contenu propre : agents, parties, valeurs, besoins, capacités (<ErrorRef id="chart.bundle" />) |
 
