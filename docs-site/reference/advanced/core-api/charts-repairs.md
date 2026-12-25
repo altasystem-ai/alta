@@ -213,7 +213,8 @@ const REPAIR_RULES = { /** Failures in a row before an incident opens, when the 
 
 ### `Incident` <Badge type="info" text="interface" />
 
-An open incident: an alive proof failed `grace` times in a row. It closes only when the proof passes again.
+An open incident: an alive proof failed `grace` times in a row, or its check answered `outdated` (an update is due:
+`outdated`, which is no breakdown). It closes only when the proof passes again.
 
 ```ts
 interface Incident {
@@ -226,6 +227,8 @@ interface Incident {
   attempts: Record<string, { count: number; last: number }>;
   /** The last run, for the settle time. */
   lastRun?: { repair: string; kind: RepairKind; at: number };
+  /** What the proof reads works and waits for the version Alta ships: due at once, never counted as flapping. */
+  outdated?: true;
 }
 ```
 
@@ -281,10 +284,12 @@ type RepairDecision =
 
 ### `nextIncident` <Badge type="info" text="function" />
 
-The incident after one reading of the proof: null when it passes (the only success), else one more failure.
+The incident after one reading of the proof: null when it passes (the only success), else one more failure. An
+update due and a breakdown are two incidents: a reading of the other kind opens a new one, which keeps the last run
+for its settle time.
 
 ```ts
-function nextIncident(prev: Incident | null, chart: string, proof: string, passed: boolean, now: number): Incident | null
+function nextIncident(prev: Incident | null, chart: string, proof: string, passed: boolean, now: number, outdated = false): Incident | null
 ```
 
 ### `proofPolicy` <Badge type="info" text="function" />
@@ -320,6 +325,7 @@ the proof's repairs, the machine switch and the pause, flapping, the circuit bre
 of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff). A repair is
 allowed when the policy is `auto` and its class is `safe`, or when the policy is `ask` and the owner granted it.
 The policy is the machine's (`state.policy`), or `ask` for a proof whose part says so (`proofPolicy`).
+An incident `outdated` (an update due) waits for no grace and is never flapping; every other rule holds.
 
 ```ts
 function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<GrantsFile, "grants">, history: RepairHistory, state: RepairState, now: number): RepairDecision

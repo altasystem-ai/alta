@@ -173,8 +173,12 @@ Result of one check, as the server returns it. Never carries a value read from t
 ```ts
 interface CheckResult {
   status: "pass" | "fail" | "unverifiable"; detail: string;
-  /** Why it fails, as a word a renderer can say to the owner in their language ("not-installed": the program is missing). */
-  reason?: "not-installed";
+  /**
+   * Why it fails, as a word: "not-installed", the program is missing (a renderer says it to the owner in their
+   * language); "outdated", what is there works and waits for the version Alta ships: an update, not a breakdown
+   * (the guard's incident, alta-chart §13).
+   */
+  reason?: "not-installed" | "outdated";
   /** Until when a session is kept, as the check read it (the check `browser`, RFC 0038 §2): an ISO date, never a value of the session. */
   expires?: string;
   /**

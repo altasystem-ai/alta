@@ -303,6 +303,16 @@ describe("channel.connect for WhatsApp", () => {
     expect(put).toBeGreaterThan(-1);
     expect(put).toBeLessThan(argv.findIndex(a => a[2] === "web.login.start"));
     expect(await check({ type: "channel", id: "whatsapp" })).toBe("pass");
+    // After a new version of Alta the plugin is an older one, which still holds the messages: the channel works.
+    const plugin = join(home, ".openclaw", "extensions", "alta-link"), loaded = join(home, ".openclaw", "alta", "link.json");
+    const at = (file: string, version: string) => writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), version }));
+    at(join(plugin, "package.json"), "1.4.0"); at(loaded, "1.4.0");
+    channelCheck.forget();
+    expect(await check({ type: "channel", id: "whatsapp" })).toBe("pass");
+    // No running Gateway has it loaded: not known, never "not connected".
+    at(loaded, "1.3.0");
+    channelCheck.forget();
+    expect(await check({ type: "channel", id: "whatsapp" })).toBe("unverifiable");
     rmSync(join(home, ".openclaw", "extensions"), { recursive: true, force: true });
     channelCheck.forget();
     expect(await runCheck({ type: "channel", id: "whatsapp" }, { home, openclaw: process.env.ALTA_OPENCLAW })).toMatchObject({ status: "fail", detail: expect.stringContaining("keeps the agents from writing to other people") });

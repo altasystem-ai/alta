@@ -17,7 +17,7 @@
 import { ask } from "../lib/oc.mjs";
 import { groupMap, routedInMap } from "../exec/channel-group.mjs";
 import { STATUS, linkedOf, liveOf, selfOf, whyNot } from "../lib/linked.mjs";
-import { linkState } from "../lib/link.mjs";
+import { lockState } from "../lib/link.mjs";
 import { openTo } from "../lib/whatsapp.mjs";
 
 const ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -72,10 +72,11 @@ export default async function channel(k, env, via = "") {
     let open;
     try { const j = JSON.parse(c.out); open = openTo(j?.ok === false ? null : j); } catch { return { status: "unverifiable", detail: `openclaw config get channels.whatsapp did not answer${via}` }; }
     if (open) return { status: "fail", detail: `whatsapp is open to ${open === "groups" ? "the groups of the number" : "whoever writes to the number"}, not to its owner alone${via}` };
-    // What an agent starts by itself is held by Alta's plugin (plugin/outbound.mjs), in the version that does it.
-    const lock = linkState();
-    if (lock === "stopped") return { status: "unverifiable", detail: `whatsapp: Alta's plugin, which keeps the agents from writing to other people, is not running${via}` };
-    if (lock !== "linked") return { status: "fail", detail: `whatsapp: Alta's plugin, which keeps the agents from writing to other people, is ${lock === "old" ? "an older version" : "not in OpenClaw"}${via}` };
+    // What an agent starts by itself is held by Alta's plugin (plugin/outbound.mjs). Its version is not
+    // this check's matter: a plugin due for an update is the check `runtime { state: "linked" }`'s, and the channel works.
+    const lock = lockState();
+    if (lock === "unknown") return { status: "unverifiable", detail: `whatsapp: Alta's plugin, which keeps the agents from writing to other people, is not running or does not say so${via}` };
+    if (lock === "absent") return { status: "fail", detail: `whatsapp: Alta's plugin, which keeps the agents from writing to other people, is not in OpenClaw${via}` };
   } else {
     if (answers === null && id === "telegram") return { status: "unverifiable", detail: `openclaw channels status did not say whether ${id} accepts the token${via}` };
     if (answers === 0 && why === "unreachable") return { status: "unverifiable", detail: `${id} could not be reached from this machine: its token is not checked${via}` };
