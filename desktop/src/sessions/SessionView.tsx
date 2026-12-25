@@ -102,12 +102,14 @@ export function SessionView({ lang, source, id, made: within }: { lang: Lang; so
   if (!live) {
     return (
       <main className="main session" id="sessions" data-view="session">
-        <header className="session-head">{back}</header>
-        <div className="session-talk">
-          {missing ? <p className="notice" role="alert" data-part="missing">{t(lang, "one.missing")}</p>
-            : error !== undefined ? <p className="notice" role="alert">{t(lang, "one.failed", { error: refusedWords(error, lang) })}</p>
-            : <p className="lead" aria-busy="true">{t(lang, "one.loading")}</p>}
-        </div>
+        <section className="session-main">
+          <header className="session-head">{back}</header>
+          <div className="session-talk">
+            {missing ? <p className="notice" role="alert" data-part="missing">{t(lang, "one.missing")}</p>
+              : error !== undefined ? <p className="notice" role="alert">{t(lang, "one.failed", { error: refusedWords(error, lang) })}</p>
+              : <p className="lead" aria-busy="true">{t(lang, "one.loading")}</p>}
+          </div>
+        </section>
       </main>
     );
   }
