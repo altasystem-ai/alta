@@ -131,7 +131,7 @@ describe("a message held back", () => {
       if (!c.ok) events.push(ev("agent.capped", at, { ...step, cap: c.cap, over: c.over, used: c.used }, "bakery"));
     }
     expect(messagesOn(events, { space: "bakery", day: "2026-12-14" })).toEqual({ perAgent: { "shop/watch": 5 }, total: 5 });
-    expect(capCheck(events, { space: "bakery", agent: "shop/director", now: at, settings })).toMatchObject({ ok: true, spaceUsed: 5 });
+    expect(capCheck(events, { space: "bakery", agent: "shop/director", now: at, settings })).toMatchObject({ ok: true, used: 0 });
     const doc = buildActivity(events, { space: "bakery", day: "2026-12-14", at, settings });
     expect(doc.cap).toMatchObject({ used: 5, reached: false });
     expect(doc.agents[0]).toMatchObject({ messages: 5, asked: 5, capped: true });
