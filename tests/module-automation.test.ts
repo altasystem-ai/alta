@@ -1,5 +1,5 @@
 // The module `alta chart new --kind module` writes, through its whole life on the fake OpenClaw: its automation is the
-// machine's main agent's, which no part creates, so the step that turns it on makes it (alta-chart-0.1 §9), with the
+// machine's main agent's, which no part creates, so the step that turns it on makes it (alta-chart-extensions-0.2 §9), with the
 // chart's owner label; a new version writes it again, the guard puts it back, the removal takes it away. On the
 // machine (a module's own scope) and in a space. In a temporary home with ALTA_SANDBOX=1.
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";

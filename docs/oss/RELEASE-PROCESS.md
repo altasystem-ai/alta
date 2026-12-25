@@ -88,6 +88,6 @@ the worlds on `*.altaworlds.com`. DNS is the owner's.
 
 ## Versions and promises
 
-Package versions follow semver, independently of the standards' schema strings (`alta.chart/0.1`). Before 1.0, a
+Package versions follow semver, independently of the standards' schema strings (`alta.chart/0.2`). Before 1.0, a
 breaking change is a minor bump and its changeset says so in the first words. The stability promise of each package
 is in its README.

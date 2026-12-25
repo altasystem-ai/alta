@@ -1,4 +1,4 @@
-// The JSON Schema of alta.chart/0.1 (an Agent Chart's chart.json), with a description on every field. It checks the
+// The JSON Schema of alta.chart/0.2 (an Agent Chart's chart.json), with a description on every field. It checks the
 // shape of one file; what needs the folder or the closed lists' details (a value's kind against an executor, a cycle,
 // a capability) is checked by `checkChart` (core/charts/chart.ts), and `alta lint` is the reference.
 
@@ -223,7 +223,7 @@ export const CHART_DEFS: Record<string, Schema> = {
 
 export const CHART_ROOT: Schema = {
   ...obj({
-    schema: d("The standard: `alta.chart/0.1`.", { const: "alta.chart/0.1" }),
+    schema: d("The standard: `alta.chart/0.2`.", { const: "alta.chart/0.2" }),
     id: d("The chart id, also the folder's name.", str({ pattern: ID })),
     version: d("Its version, semver.", str({ pattern: SEMVER })),
     kind: d(`What it installs: ${CHART_KINDS.join(", ")}.`, { enum: [...CHART_KINDS] }),

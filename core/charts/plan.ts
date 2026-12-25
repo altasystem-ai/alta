@@ -71,7 +71,7 @@ export type Installed = Record<string, string>;
 
 /**
  * Is this chart a tool the engine installs with the modules that name it (`package.module.packages`), with no part of
- * its own? Added alone it would install nothing (alta-chart-0.1 §1), so it is refused, with these words.
+ * its own? Added alone it would install nothing (alta-chart-extensions-0.2 §1), so it is refused, with these words.
  */
 export const notAlone = (c: unknown): boolean => {
   const o = c as Partial<Chart> | null;

@@ -1,4 +1,4 @@
-// chart { id, undone }: the proof of a step of a chart's removal (alta-chart-0.1 §15, runs-routes-checks). The release
+// chart { id, undone }: the proof of a step of a chart's removal (alta-chart-extensions-0.2 §15, runs-routes-checks). The release
 // being removed notes each step whose run ended well; the check reads that note and nothing else.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

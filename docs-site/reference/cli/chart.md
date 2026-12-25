@@ -87,7 +87,7 @@ alta chart new my-agent
 ```
 
 ```text [Output]
-created my-agent/chart.json, my-agent/README.md, my-agent/agents/my-agent/SOUL.md, my-agent/agents/my-agent/AGENTS.md (chart, id my-agent)
+created my-agent/chart.json, my-agent/README.md, my-agent/AGENTS.md (chart, id my-agent)
 next: edit the texts, then `alta lint ./my-agent`, then `alta install ./my-agent`
 ```
 
@@ -98,7 +98,7 @@ alta chart new my-team --kind team
 ```
 
 ```text [Output]
-created my-team/chart.json, my-team/README.md, my-team/agents/writer/SOUL.md, my-team/agents/writer/AGENTS.md, my-team/agents/editor/SOUL.md, my-team/agents/editor/AGENTS.md (chart, id my-team)
+created my-team/chart.json, my-team/README.md, my-team/agents/writer.md, my-team/agents/editor.md (chart, id my-team)
 next: edit the texts, then `alta lint ./my-team`, then `alta install ./my-team`
 ```
 
@@ -116,16 +116,14 @@ publisher:    you
 license:      MIT
 price:        free
 privacy:      personal
-locality:     local-first
+locality:     local
 risk:         medium
   - It installs programs on this machine.
   - It needs a sign-in (Claude, ChatGPT, Gemini API, Google Antigravity).
-  - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install
-agent:        my-agent (My Agent): files SOUL.md, AGENTS.md; tools fs.read, channel.send, never fs.write, fs.edit, shell.run, web.browse
-requires:     alta-os >=0.1.0 <1.0.0
-parts:        agent (agent.create)
+agent:        my-agent (My Agent): files AGENTS.md; tools fs.read
+parts:        agent-my-agent (agent.create)
 ready when:   agent my-agent
 
 more: --files, --file <path>, --versions, --json
@@ -145,23 +143,20 @@ publisher:    you
 license:      MIT
 price:        free
 privacy:      personal
-locality:     local-first
+locality:     local
 risk:         medium
   - It installs programs on this machine.
   - It needs a sign-in (Claude, ChatGPT, Gemini API, Google Antigravity).
-  - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install
-agent:        my-agent (My Agent): files SOUL.md, AGENTS.md; tools fs.read, channel.send, never fs.write, fs.edit, shell.run, web.browse
-requires:     alta-os >=0.1.0 <1.0.0
-parts:        agent (agent.create)
+agent:        my-agent (My Agent): files AGENTS.md; tools fs.read
+parts:        agent-my-agent (agent.create)
 ready when:   agent my-agent
 
-files (4, tree digest 5af8c0443e0762e28c793ff63e3905b3b9475c7b77ba5cd89a562b21e4bec1df):
-  README.md                                    184  310cd55acbf3
-  agents/my-agent/AGENTS.md                     96  fd3bd50964a0
-  agents/my-agent/SOUL.md                      134  9dec2143f833
-  chart.json                                  2074  63cc1b684db2
+files (3, tree digest f8b96bc64d844eaf631dd6041042b0dfd59def647c76d5b31be24ccf4c9cd2c9):
+  AGENTS.md                                    134  e9fcea81e19c
+  README.md                                    184  131aa0194334
+  chart.json                                   375  2830b3806056
 ```
 
 <p class="alta-api-caption">Plan its install on a runtime</p>
@@ -181,18 +176,15 @@ risk:
   Risk: medium. The reasons are below.
   - It installs programs on this machine.
   - It needs a sign-in (Claude).
-  - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 network:
   Needs online services to work.
   - Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
-requires:
-  alta-os
 sign-ins:
   need-claude          signin.cli
 parts:
   bind-need-mind       runtime.bind {"kind":"mind","provider":"claude"}   no undo
-  agent                agent.create {"agent":"my-agent","chart":"my-agent"}   undo: agent.archive
+  agent-my-agent       agent.create {"agent":"my-agent","chart":"my-agent"}   undo: agent.archive
 proofs:
   model
   agent my-agent

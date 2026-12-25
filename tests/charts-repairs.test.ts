@@ -1,4 +1,4 @@
-// Repairs and standing grants (docs/standards/alta-chart-0.1.md §13): decideRepair, one test per row of its table,
+// Repairs and standing grants (docs/standards/alta-chart-extensions-0.2.md §13): decideRepair, one test per row of its table,
 // the classes and the policy (auto | ask, RFC 0004 section 5), the grants file, and what a grant's digest covers.
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";

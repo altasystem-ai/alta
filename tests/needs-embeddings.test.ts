@@ -1,4 +1,4 @@
-// The need kind `embeddings` (RFC 0005 §1, docs/standards/alta-chart-0.1.md §4a): its default `why` and data, its three
+// The need kind `embeddings` (RFC 0005 §1, docs/standards/alta-chart-extensions-0.2.md §4a): its default `why` and data, its three
 // providers and their sign-ins, a need's `default` and rule 4b of `bind`, the lint rule chart.need-default-provider,
 // and what a binding adds (the service of a cloud provider, the models of a local one).
 import { join } from "node:path";

@@ -1,4 +1,4 @@
-// A chart Alta OS carries, changed without a new version of the app (docs/standards/alta-chart-0.1.md §16): from a
+// A chart Alta OS carries, changed without a new version of the app (docs/standards/alta-chart-extensions-0.2.md §16): from a
 // folder (`alta install|upgrade <folder>`), and from the registry (an index signed with Alta's key). The server runs as
 // in the Mac app (--packaged): the engine runs a module from its copy in ~/alta_system/alta-os, whose files must be the
 // ones of the version installed. Another author's repository never takes an id of Alta's. Temporary home, the fakes.

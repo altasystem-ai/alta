@@ -209,7 +209,7 @@ describe("examples/mission", () => {
 
 // ---------------------------------------------------------------- charts the store shows
 
-describe("examples/chart-* the store shows (alta.chart/0.1, alta.catalog/0.2)", () => {
+describe("examples/chart-* the store shows (alta.chart/0.2, alta.catalog/0.2)", () => {
   for (const [name, dir, chart] of [["chart-data/evening-pack (Alta, data only)", "chart-data/evening-pack", evening], ["chart-community/reading-log (from git)", "chart-community/reading-log", community], ["chart-agent/teaser-editor (Alta agent)", "chart-agent/teaser-editor", videoEditor]] as const)
     it(`${name}: its quests and scene have no unknown keys`, () => {
       expect(unknownKeys(chart, "chart", chart.id)).toEqual([]);

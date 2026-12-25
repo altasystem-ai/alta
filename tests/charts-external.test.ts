@@ -1,4 +1,4 @@
-// What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): one
+// What a chart needs outside the machine (docs/standards/alta-chart-extensions-0.2.md §8, "External services and locality"): one
 // case per rule, the floor table row by row, widenings, the level of a release from its values, and how the consent
 // step says it. Each case starts from a valid chart of the repository and changes one thing.
 import { join } from "node:path";

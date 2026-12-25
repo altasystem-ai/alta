@@ -493,7 +493,7 @@
   "id": "chart.schema",
   "standard": "chart",
   "space": "protocol",
-  "summary": "An Agent Chart must say `alta.chart/0.1`.",
+  "summary": "An Agent Chart must say `alta.chart/0.2`.",
   "anchor": "chart-schema"
  },
  {
@@ -507,7 +507,7 @@
   "id": "chart.id",
   "standard": "chart",
   "space": "protocol",
-  "summary": "The chart id is malformed, reserved, or differs from the folder name.",
+  "summary": "The chart name is reserved, malformed, or differs from the folder name.",
   "anchor": "chart-id"
  },
  {
@@ -535,14 +535,14 @@
   "id": "chart.soon",
   "standard": "chart",
   "space": "protocol",
-  "summary": "A chart announced with `\"status\": \"soon\"` has no `icon`: a catalog lists it with its title, summary and icon.",
+  "summary": "A chart announced with `\"status\": \"soon\"` has no icon: a library lists it with its name, its sentence and its icon.",
   "anchor": "chart-soon"
  },
  {
   "id": "chart.texts",
   "standard": "chart",
   "space": "protocol",
-  "summary": "A text is missing its English or its French (the chart's title, summary or why; a name; a title; an agent's summary).",
+  "summary": "A text is missing its English or its French in an extension: what a service is for, the title of a part, a proof or an event.",
   "anchor": "chart-texts"
  },
  {
@@ -579,34 +579,6 @@
   "space": "protocol",
   "summary": "The origin is unknown.",
   "anchor": "chart-origin"
- },
- {
-  "id": "chart.community-source",
-  "standard": "chart",
-  "space": "protocol",
-  "summary": "A community chart needs a pinned source.",
-  "anchor": "chart-community-source"
- },
- {
-  "id": "chart.community-verified",
-  "standard": "chart",
-  "space": "protocol",
-  "summary": "A community chart cannot say it is verified.",
-  "anchor": "chart-community-verified"
- },
- {
-  "id": "chart.source",
-  "standard": "chart",
-  "space": "protocol",
-  "summary": "The source is malformed.",
-  "anchor": "chart-source"
- },
- {
-  "id": "chart.source-placeholder",
-  "standard": "chart",
-  "space": "protocol",
-  "summary": "The source still holds placeholders (zeros).",
-  "anchor": "chart-source-placeholder"
  },
  {
   "id": "chart.privacy",
@@ -656,13 +628,6 @@
   "space": "protocol",
   "summary": "`locality` is not `local`, `local-first` or `cloud`, or a content chart says it (or lists online services).",
   "anchor": "chart-locality"
- },
- {
-  "id": "chart.locality-required",
-  "standard": "chart",
-  "space": "protocol",
-  "summary": "The chart does not say what it needs of the network (an error on a community or shareable chart, a warning otherwise).",
-  "anchor": "chart-locality-required"
  },
  {
   "id": "chart.locality-floor",
@@ -738,15 +703,8 @@
   "id": "external.when",
   "standard": "chart",
   "space": "protocol",
-  "summary": "A service's `when` names an unknown value or a choice that value does not have.",
+  "summary": "A service's `when` names an unknown question or an answer that question does not have.",
   "anchor": "external-when"
- },
- {
-  "id": "chart.publisher",
-  "standard": "chart",
-  "space": "protocol",
-  "summary": "`publisher` is malformed, or holds an e-mail address.",
-  "anchor": "chart-publisher"
  },
  {
   "id": "chart.homepage",
@@ -773,7 +731,7 @@
   "id": "chart.icon",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`icon` is not a .png or .webp file of the chart, or is larger than 256 KB.",
+  "summary": "`assets/icon.png` is larger than 256 KB, or `icon` names something that is not a picture of the chart.",
   "anchor": "chart-icon"
  },
  {
@@ -829,7 +787,7 @@
   "id": "chart.no-template",
   "standard": "chart",
   "space": "protocol",
-  "summary": "chart.json holds a template mark (double braces, a dollar brace or an angle percent): a chart has no templating.",
+  "summary": "An extension holds a template mark (double braces, a dollar brace or an angle percent): marks are for instructions and prompts only.",
   "anchor": "chart-no-template"
  },
  {
@@ -857,7 +815,7 @@
   "id": "chart.value-kind",
   "standard": "chart",
   "space": "protocol",
-  "summary": "A value has an unknown kind, is a secret, or is malformed.",
+  "summary": "A question has an unknown kind, is a secret, or is malformed.",
   "anchor": "chart-value-kind"
  },
  {
@@ -871,7 +829,7 @@
   "id": "chart.value-from",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`from` names an unknown key, or a value the chart does not have.",
+  "summary": "`from` names an unknown key, or a question the chart does not have.",
   "anchor": "chart-value-from"
  },
  {
@@ -927,7 +885,7 @@
   "id": "chart.need-tier",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`tier` is on a need that is not a mind, is not one of light, mid, strong, strongest, or comes with `model`.",
+  "summary": "`strength` is on a need that is not a model, is not one of light, mid, strong, strongest, or comes with a pinned `model`.",
   "anchor": "chart-need-tier"
  },
  {
@@ -948,7 +906,7 @@
   "id": "chart.need-instead",
   "standard": "chart",
   "space": "protocol",
-  "summary": "(warning) A choice value picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand.",
+  "summary": "(warning) A choice picks a provider (claude, codex, local; telegram, none), or is prefilled from `answers.default_model` or `answers.channel`: it replays a need by hand.",
   "anchor": "chart-need-instead"
  },
  {
@@ -976,21 +934,21 @@
   "id": "chart.ref-unknown",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`$name` is not a value of the chart, or `need:<id>` is not one of its needs.",
+  "summary": "`$name` is not a question of the chart, or `need:<id>` is not one of its needs.",
   "anchor": "chart-ref-unknown"
  },
  {
   "id": "chart.ref-kind",
   "standard": "chart",
   "space": "protocol",
-  "summary": "The value's kind does not fit the argument it feeds.",
+  "summary": "The type of the question does not fit the argument it feeds.",
   "anchor": "chart-ref-kind"
  },
  {
   "id": "chart.when",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or a value asked for the answer of one that has a `when` itself, or sits on a pinned skill (its part `skill.install` carries the `when`).",
+  "summary": "`when` names an unknown question or an answer it does not have, or a need and a provider not of its kind, or a question asked for the answer of one that has a `when` itself.",
   "anchor": "chart-when"
  },
  {
@@ -1011,14 +969,14 @@
   "id": "chart.capabilities",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`capabilities` differs from what the named executors need, or holds forge or pay.",
+  "summary": "The rights a chart asks of the server hold forge, pay or projects.",
   "anchor": "chart-capabilities"
  },
  {
   "id": "chart.tool",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`, `mcp.alta.thread_open`).",
+  "summary": "`tools` or `deny` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`, `mcp.alta.thread_open`).",
   "anchor": "chart-tool"
  },
  {
@@ -1060,14 +1018,14 @@
   "id": "chart.agent",
   "standard": "chart",
   "space": "protocol",
-  "summary": "An agent lacks files, a model or permissions, or names a missing file.",
+  "summary": "An agent lacks its instructions, or names a missing file.",
   "anchor": "chart-agent"
  },
  {
   "id": "chart.skill-unlisted",
   "standard": "chart",
   "space": "protocol",
-  "summary": "A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no agent lists it in its `skills` and no part `workflow.install` installs it, so nothing puts it on the runtime and the release would never be as wanted.",
+  "summary": "A skill of the chart is given to no agent.",
   "anchor": "chart-skill-unlisted"
  },
  {
@@ -1095,7 +1053,7 @@
   "id": "chart.mcp",
   "standard": "chart",
   "space": "protocol",
-  "summary": "An MCP server of `mcp` is malformed: its id, where it comes from (`from`: an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools, or a chart kind that installs none.",
+  "summary": "An MCP server of a plugin is malformed: its id, where it comes from (an npm or PyPI package at an exact version, an https address), its arguments, variables or headers; or a chart of a kind that installs none has one.",
   "anchor": "chart-mcp"
  },
  {
@@ -1109,14 +1067,14 @@
   "id": "chart.mcp-secret",
   "standard": "chart",
   "space": "protocol",
-  "summary": "An MCP server holds a secret in the chart (a literal that looks like a key, a secret in its arguments or address), names a secret it does not declare, or declares one it never uses.",
+  "summary": "An MCP server holds a secret written as it is, in its arguments, its address or a variable.",
   "anchor": "chart-mcp-secret"
  },
  {
   "id": "chart.mcp-tool",
   "standard": "chart",
   "space": "protocol",
-  "summary": "An agent names `mcp.<server>.<tool>` with a server this chart does not declare (a warning: the owner would register it by hand), or a tool its server does not list in `tools` (an error).",
+  "summary": "An agent names `mcp.<server>.<tool>` with a server no plugin of this chart brings (a warning: the owner would register it by hand), or a tool its server does not list (an error).",
   "anchor": "chart-mcp-tool"
  },
  {
@@ -1214,7 +1172,7 @@
   "id": "chart.automation",
   "standard": "chart",
   "space": "protocol",
-  "summary": "An automation has a bad key, schedule or message, or names an agent the chart does not have.",
+  "summary": "An automation has a bad key, schedule or prompt, or names an agent the chart does not have.",
   "anchor": "chart-automation"
  },
  {
@@ -1277,7 +1235,7 @@
   "id": "chart.extension",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`extensions` is not an object of app ids, an id is not dotted lower-case words, a value is not a JSON object or is larger than 128 KB, there are more than 8, or a file under `extensions/` is not in the folder of an extension the chart carries.",
+  "summary": "`extensions` is not an object of names, a name is not dotted lower-case words, a value is not a JSON object or is larger than 128 KB, or there are more than 8.",
   "anchor": "chart-extension"
  },
  {
@@ -1403,7 +1361,7 @@
   "id": "chart.proof-ready",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`proofs.ready` is missing or empty for an agent, a team or a module.",
+  "summary": "Nothing says that an agent, a team or a module works: no agent, no automation and no `proofs.ready`.",
   "anchor": "chart-proof-ready"
  },
  {

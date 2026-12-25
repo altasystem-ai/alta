@@ -1,4 +1,4 @@
-// Marketplace metadata on a chart (docs/standards/alta-chart-0.1.md §3, "Marketplace metadata"): publisher, homepage,
+// Marketplace metadata on a chart (docs/standards/alta-chart-extensions-0.2.md §3, "Marketplace metadata"): publisher, homepage,
 // keywords, categories, icon, changes, and the SPDX warning on the license. All optional; one case per rule.
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

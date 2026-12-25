@@ -93,7 +93,7 @@ took. `depth` is how many runs started one another before this one (§4).
 (`custom.shop.order-paid`) is an event too, with the facts its program gives, under the same limits.
 
 **Events of a chart.** A chart declares the events its agents and programs say, in its `events`
-([alta-chart-0.1](alta-chart-0.1) §9): a name of one to three words, a title, the facts it always carries
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §9): a name of one to three words, a title, the facts it always carries
 (`needs`) and may carry (`may`).
 
 ```json
@@ -235,7 +235,7 @@ event_names {}                      the events the installed charts declare, eac
 - The tool's own description tells the agent what a fact is, and never to give the words of a message, the content
   of a file or a secret. The source of the events is `agent`.
 - The server is the system chart's, not a module's: no chart declares it. A chart whose agents allow one of its tools
-  gets the generated part `alta` (executor `alta.connect`, proof `alta-mcp`, alta-chart-0.1 §10a), and needs no
+  gets the generated part `alta` (executor `alta.connect`, proof `alta-mcp`, alta-chart-extensions-0.2 §10a), and needs no
   other chart for it; the tools answer while the owner's server runs.
 
 ```json

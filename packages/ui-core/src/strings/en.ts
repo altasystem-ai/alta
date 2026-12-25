@@ -123,7 +123,7 @@ export const en = {
   "proof.late": "Still looking. It can take a minute.",
   "proof.recheck": "Check again",
 
-  // conditions (alta.chart/0.1 §14): the states and reasons are the standard's, above
+  // conditions (alta-chart-extensions-0.2 §14): the states and reasons are the standard's, above
   "condition.since": "since {time}",
   "condition.action.open-repair": "See the repair",
   "condition.action.open-step": "Open the step",

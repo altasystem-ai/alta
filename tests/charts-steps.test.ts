@@ -1,4 +1,4 @@
-// The generated steps of a chart's install (RFC 0003 §2, §3, §10a; docs/standards/alta-chart-0.1.md §15): the need
+// The generated steps of a chart's install (RFC 0003 §2, §3, §10a; docs/standards/alta-chart-extensions-0.2.md §15): the need
 // and value steps, the install order (each part preceded by what it waits for), a part's `host`, and alta-os on a Mac
 // and on the hosted reference hosts. Pure: no disk but the charts of this repository.
 import { join } from "node:path";

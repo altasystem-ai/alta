@@ -1,4 +1,4 @@
-// Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, section 4a): the closed provider table, `bind` and each of
+// Needs of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md, section 4a): the closed provider table, `bind` and each of
 // its rules, the lint rules chart.need-*, the locality and risk a chart with needs gets, and one chart taken from lint
 // to the quests the game plays (bind, expand, consent line, generated sign-ins).
 import { readFileSync } from "node:fs";

@@ -22,7 +22,8 @@ How to read the table:
 
 | Page | Schema | What it is the contract of | JSON Schema | Code |
 |---|---|---|---|---|
-| [alta-chart-0.1](alta-chart-0.1.md) | `alta.chart/0.1` (Agent Charts), `alta.catalog/0.2`, `alta.license/0.2` | An Agent Chart (the `chart.json` of a chart folder); the catalog of charts a reader offers; the right of use of a paid chart | `alta.chart.schema.json`, `alta.catalog.schema.json`, `alta.license.schema.json` | `core/charts/` |
+| [alta-chart-0.2](alta-chart-0.2.md) | `alta.chart/0.2` (Agent Charts) | An Agent Chart, the `chart.json` of a chart folder: agents, needs, questions, automations, checks | `alta.chart.schema.json` | `core/charts/short.ts` |
+| [alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) | `ai.altasystem.engine`, `ai.altasystem.output`, `ai.altasystem.store` (extensions of a chart), `alta.catalog/0.2`, `alta.license/0.2` | What Alta OS adds to a chart, and how it installs, proves and repairs one; the catalog of charts a reader offers; the right of use of a paid chart | `alta.catalog.schema.json`, `alta.license.schema.json` | `core/charts/` |
 | [alta-runtime-0.1](alta-runtime-0.1.md) | `alta.runtime/0.1` | The manifest of a runtime adapter, the verbs it answers, required capabilities, degradation, the runtime chart | `alta.runtime.schema.json` | `core/runtimes/`, `core/sessions/`, `core/automations/`, `server/runtimes/`, `runtimes/<id>/` |
 | [alta-index-0.1](alta-index-0.1.md) | `alta.index/0.1`, `alta.repos/0.1` | The index of a charts repository; the repositories a machine reads | `alta.index.schema.json`, `alta.repos.schema.json` | `core/charts/index-format.ts`, `core/charts/repos.ts` |
 | [alta-attestation-0.1](alta-attestation-0.1.md) | `alta.attestation/0.1` | DSSE envelopes and in-toto statements that say who signed which files of a chart, the index signature, the computed risk level | none | `core/charts/attest.ts`, `core/charts/risk.ts`, `tools/cli/src/{attest,verify}.ts` |
@@ -48,7 +49,7 @@ How to read the table:
 | [alta-install-0.1](alta-install-0.1.md) | `alta.install/0.1` | The single Alta OS install script | none | `core/install/alta-os.ts` |
 | [alta-server-0.1](alta-server-0.1.md) | `alta.server/0.1` | The file by which the `alta` CLI finds the open app's server | none | `server/lib/handshake.mjs`, `tools/cli/src/net.ts` |
 | [test-fakes](test-fakes.md) | none | Fake programs, e2e servers | none | `tests/fakes/`, `tests/e2e/fixtures.ts`, `playwright.config.ts` |
-| UI components (`docs/ui/DESIGN.md`, internal) | none | `@altasystem/ui-core` and `@altasystem/ui` render `alta.chart/0.1` and the steps an app gives them; they add no field, no executor, no route | none | `packages/ui-core/`, `packages/ui/` |
+| UI components (`docs/ui/DESIGN.md`, internal) | none | `@altasystem/ui-core` and `@altasystem/ui` render `alta.chart/0.2` and the steps an app gives them; they add no field, no executor, no route | none | `packages/ui-core/`, `packages/ui/` |
 
 ## The formats of an app
 

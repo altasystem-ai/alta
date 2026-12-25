@@ -30,7 +30,7 @@ Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
 ### `validate` {#validate}
 
 ```ts
-function validate(doc: unknown, env: Env = {}, kind: Kind | undefined = detect(doc)): Result
+function validate(doc: unknown, env: Env = {}, kind: Kind | undefined = detect(doc) ?? (shortOf(doc) ? "chart" : undefined)): Result
 ```
 
 Validates a document: its kind (detected unless given), its problems explained (field, rule, guide).

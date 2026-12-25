@@ -1,7 +1,7 @@
 // alta.spaces/0.1: the spaces of a machine (docs/standards/alta-spaces-0.1.md, RFC 0020). A space is a named partition
 // of the machine: its chart instances, its connections, its place to talk. The file `~/.config/alta/spaces.json` is
 // written by the server only; this module is the format, pure: the types, `spacesProblems` and `checkSpaces`, the
-// scope of a chart and the problems of its `space` field (alta-chart-0.1 §3b), and the names an instance's objects
+// scope of a chart and the problems of its `space` field (alta-chart-extensions-0.2 §3b), and the names an instance's objects
 // take in the runtime (`runtimeName`, `altaServerName`). No disk, no clock, no network.
 
 import { hostProblems } from "../charts/external";
@@ -217,7 +217,7 @@ export const SCOPES = ["space", "machine", "project"] as const;
 export const PROJECT_KINDS = ["module", "content"] as const;
 export type ChartScope = (typeof SCOPES)[number];
 
-/** A chart's `space` field (alta-chart-0.1 §3b). */
+/** A chart's `space` field (alta-chart-extensions-0.2 §3b). */
 export interface ChartSpace {
   scope?: ChartScope;
   /** role → agent id: 1 to 4. */

@@ -1,4 +1,4 @@
-// One owner per object (docs/standards/alta-chart-0.1.md, "One owner per object"; core/charts/owners.ts): an agent, an
+// One owner per object (docs/standards/alta-chart-extensions-0.2.md, "One owner per object"; core/charts/owners.ts): an agent, an
 // automation or an MCP server belongs to one installed chart. A second chart that declares it is refused at plan time
 // (`alta install`, the template and install routes), naming the owner and what to rename; a removal never undoes what
 // another installed chart declares too. And the scaffold names the agent after the chart, so two charts made with

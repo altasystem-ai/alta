@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/bindings.ts"><code>core/charts/bindings.ts</code></a> · <code>npm run docs:gen</code></p>
 
-A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): what the install plan, the guard loop and the agent's files read once the owner's providers are known. The sign-ins, proofs and repairs of a provider come from its row of the closed table (core/charts/needs.ts), never from the chart; a chart that names "need:mind" never learns which provider it is. Pure: no disk, no network.
+A chart with its needs bound (docs/standards/alta-chart-extensions-0.2.md, "Needs"): what the install plan, the guard loop and the agent's files read once the owner's providers are known. The sign-ins, proofs and repairs of a provider come from its row of the closed table (core/charts/needs.ts), never from the chart; a chart that names "need:mind" never learns which provider it is. Pure: no disk, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 

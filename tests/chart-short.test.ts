@@ -11,7 +11,7 @@ import { agentTexts, withAnswers } from "../server/lib/agent-texts.mjs";
 import { readChart as serverChart } from "../server/lib/chart-file.mjs";
 import { check } from "../tools/cli/src/check";
 
-const EXAMPLES = join(import.meta.dirname, "../rfcs/0000-agent-chart-core/examples"), work = mkdtempSync(join(tmpdir(), "chart-short-"));
+const EXAMPLES = join(import.meta.dirname, "../examples/chart-agent"), work = mkdtempSync(join(tmpdir(), "chart-short-"));
 function changed(change: (c: any) => void, name = "meeting-hours"): string {
   const dir = join(mkdtempSync(join(work, "x-")), name), f = join(dir, "chart.json");
   cpSync(join(EXAMPLES, name), dir, { recursive: true });

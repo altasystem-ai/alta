@@ -27,7 +27,7 @@ describe("a chart of the short format, through the server", () => {
 
   beforeAll(async () => {
     mkdirSync(charts, { recursive: true });
-    cpSync(join(ROOT, "rfcs/0000-agent-chart-core/examples/meeting-hours"), dir, { recursive: true });
+    cpSync(join(ROOT, "examples/chart-agent/meeting-hours"), dir, { recursive: true });
     const os = join(home, ".local/state/alta/charts/alta-os");
     mkdirSync(os, { recursive: true });
     writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));

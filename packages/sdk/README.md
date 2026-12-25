@@ -1,7 +1,7 @@
 # @altasystem/sdk
 
 The [Agent Charts](https://docs.altasystem.ai/charts/) standard as a library: the types, validators and JSON Schemas
-of `alta.chart/0.1` and the formats around it, the chart skeletons of `alta chart new`, and deterministic packing. The
+of `alta.chart/0.2` and the formats around it, the chart skeletons of `alta chart new`, and deterministic packing. The
 `alta` command (`@altasystem/cli`) is built on it, so a program that uses the SDK applies the rules `alta lint` applies.
 
 An Agent Chart is one folder with a `chart.json` that says what an agent needs. The main entry is pure: no runtime

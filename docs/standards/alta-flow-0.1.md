@@ -13,7 +13,7 @@ the engines are Inngest and the local one), RFC 0013 (`rfcs/0013-events.md`: eve
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
 
-An Agent Chart ([alta-chart-0.1](alta-chart-0.1.md)) installs agents and proves they are there. A **flow** says how
+An Agent Chart ([alta-chart-0.2](alta-chart-0.2.md)) installs agents and proves they are there. A **flow** says how
 one piece of work (a course, a video, a report) goes from its inputs to its outputs through several steps: who does
 each step (an agent, a script, a person), what it reads and writes, where someone says yes or no, and where a no sends
 the work back. A flow names no runtime and no engine:
@@ -117,7 +117,7 @@ A flow, or an agent step, may wait for blocks of the profile of its space ([alta
 Requires { blocks: { <block>: "proposed" | "confirmed" } }   1 to 8; proposed means at least proposed
 ```
 
-The blocks are ones the flow's `chart` declares or reads (`knowledge`, alta-chart-0.1 §9): its id, or `<chart id>/<id>`
+The blocks are ones the flow's `chart` declares or reads (`knowledge`, alta-chart-extensions-0.2 §9): its id, or `<chart id>/<id>`
 for a chart block. A flow with `requires` names its `chart`; a step's `requires` is on an agent step only
 (`flow.requires`). A flow whose requirement does not hold does not start: a person's start is refused with one line
 per block ("Waits for the block offer to be confirmed." / « Attend que le bloc offer soit confirmé. »); a start by an
@@ -142,7 +142,7 @@ ended.
 ```
 
 - `event` is a name of the catalog, a `custom.<name>`, or an event a chart declares, `chart.<chart id>.<name>`
-  (alta-chart-0.1 §9); `when` and `from` name facts that event carries (any short key for a `custom.` or a chart's
+  (alta-chart-extensions-0.2 §9); `when` and `from` name facts that event carries (any short key for a `custom.` or a chart's
   event: the flow's file does not know which charts a machine has).
 - `inputs` gives the run its inputs: a value written in the flow, or `{ "from": "<fact>" }` to take a fact of the
   event. A `file` input takes a path from the event only (never a path written in the flow); the file is copied into
@@ -574,7 +574,7 @@ asks again (`flow.approve`). A flow from someone else is read before it is appro
 that starts on an event (`on`, §3.1) is approved the same way, even with no script.
 
 **A flow a chart ships.** A chart lists its flows in `flows` and adds each one with a part `flow.add`
-([alta-chart-0.1](alta-chart-0.1.md) §9): the part's plan card lists the flow's files with their sha256 and what
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §9): the part's plan card lists the flow's files with their sha256 and what
 starts it, and the owner's agreement there is the approval. The check `flow { id }` holds while the flow is on the
 machine, valid and approved as its files are now, and, for a flow an installed chart ships, while the machine's copy
 is the one the release's chart ships (the same files, by sha256, compared with the release's kept copy of the chart).

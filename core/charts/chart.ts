@@ -1,4 +1,4 @@
-// The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): the one format of anything a person installs and
+// The Agent Chart (alta.chart/0.2, docs/standards/alta-chart-0.2.md): the one format of anything a person installs and
 // configures on their own machine. A chart is data: it names executors, checks, sign-in tools and repair kinds from
 // closed lists that live in code. Nothing in it is run as code, there is no templating language, and nothing is
 // written before the owner agrees to a plan card.

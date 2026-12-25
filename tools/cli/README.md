@@ -4,7 +4,7 @@
 skeleton, checks it with the engine's rules, shows what installing it would do, packages it into a deterministic
 archive, and installs it on a machine that runs Alta OS.
 
-An Agent Chart is one folder with a `chart.json` (`alta.chart/0.1`) that says what an agent needs. Creating, checking
+An Agent Chart is one folder with a `chart.json` (`alta.chart/0.2`) that says what an agent needs. Creating, checking
 and packaging one needs nothing but Node: those commands read and write the folder and change nothing else.
 
 One file (`dist/alta.js`), the SDK and the standards bundled in, no runtime dependency.

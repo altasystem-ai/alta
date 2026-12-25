@@ -1,4 +1,4 @@
-// Executors agent.create and agent.archive (docs/standards/alta-chart-0.1.md §9, §19): the agents of an installed
+// Executors agent.create and agent.archive (docs/standards/alta-chart-extensions-0.2.md §9, §19): the agents of an installed
 // Agent Chart. agent.create takes the verb's RenderInput (alta-runtime §3), resolved by the server from the chart and
 // its release: its text files (rendered), its model, its tools (Alta tools, turned into OpenClaw's own names by the
 // manifest's map, runtimes/lib/tools.mjs `nativeLists`) and its automations (when, text). Nothing here reads Alta's

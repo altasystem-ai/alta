@@ -12,7 +12,7 @@ sees), [`server/skills/store.mjs`](https://github.com/altasystem-ai/alta/blob/ma
 [`server/exec/skill-give.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/skill-give.mjs) (the executor), [`server/routes/skills.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/skills.mjs) (the read routes). RFC 0025, RFC 0049.
 
 A skill reaches an agent three ways: a reference of the runtime's hub (a part `skill.install`), a folder of the
-agent's chart (`agents[].skills`, [alta-chart-0.1](alta-chart-0.1) §9), or a skill **made on the machine**: a folder
+agent's chart (`agents[].skills`, [alta-chart-extensions-0.2](alta-chart-extensions-0.2) §9), or a skill **made on the machine**: a folder
 a flow wrote (a subject learned from books, a procedure learned from past work), or one an agent wrote for itself while it
 worked. This page is the third one: where
 such a skill is kept, what it must be, how its revisions work and how an agent gets it.

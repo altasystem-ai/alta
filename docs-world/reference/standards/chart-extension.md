@@ -11,7 +11,7 @@ A chart says how something is installed on a machine, proven and repaired; it kn
 
 | | |
 |---|---|
-| **Standard** | `extensions["alta.world"]` of an `alta.chart/0.1` chart ([specification](/reference/specs/alta-world-extension-0.1)) |
+| **Standard** | `extensions["alta.world"]` of an `alta.chart/0.2` chart ([specification](/reference/specs/alta-world-extension-0.1)) |
 | **File** | `chart.json`, its files under `extensions/alta.world/` |
 | **Create it** | `alta world new content-chart my-pack` |
 | **Check it** | `alta lint my-pack` |

@@ -1,5 +1,5 @@
 // The input of the verb `mcp.set` (docs/standards/alta-runtime-0.1.md §3, `McpInput`): one MCP server of an installed
-// chart (alta-chart-0.1 §10a), resolved here from the chart and its release, so an adapter never reads Alta's files.
+// chart (alta-chart-extensions-0.2 §10a), resolved here from the chart and its release, so an adapter never reads Alta's files.
 //
 //   mcpInput({ chart, server, space? }) → McpInput | { chart, server, error }
 //

@@ -1,5 +1,5 @@
 // An alive proof whose `when` names a need is kept only while the release binds that need to a provider it lists
-// (docs/standards/alta-chart-0.1.md §12): alta-os reads `ollama-up` for local embeddings and `ollama-up-mind` for a
+// (docs/standards/alta-chart-extensions-0.2.md §12): alta-os reads `ollama-up` for local embeddings and `ollama-up-mind` for a
 // local mind, and neither on a machine that thinks with Claude and indexes with a cloud provider.
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

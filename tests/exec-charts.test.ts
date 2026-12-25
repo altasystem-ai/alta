@@ -1,4 +1,4 @@
-// The executors and checks Agent Charts add (docs/standards/alta-chart-0.1.md §19): agent.create, agent.archive,
+// The executors and checks Agent Charts add (docs/standards/alta-chart-extensions-0.2.md §19): agent.create, agent.archive,
 // service.restart, model.pull, signin.refresh, runtime.recover, and the checks agent, chart, service { id }, automation
 // { ranWithinHours } (read from the runtime's observe). Everything runs in a temporary home with the fakes of tests/fakes: `plan` only reads, `run`
 // launches the exact argv, the proof passes afterwards, and what is replaced goes to the archive.

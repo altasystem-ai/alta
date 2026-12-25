@@ -1,4 +1,4 @@
-// A need bound to another provider after the release is Ready (docs/standards/alta-chart-0.1.md §14, "A provider changed
+// A need bound to another provider after the release is Ready (docs/standards/alta-chart-extensions-0.2.md §14, "A provider changed
 // after Ready"): a new revision by plan, then the owner's agreement. Before Ready, the need step's answer rewrites the
 // current revision (unchanged); after, POST /api/charts/answer answers 409 Ready, POST /api/charts/change/plan shows
 // the new revision and writes nothing, POST /api/charts/change (capability install) writes it and keeps the record of

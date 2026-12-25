@@ -185,7 +185,7 @@ export async function quests({ install = [] } = {}) {
   const frags = await fragments();
   if (frags.list.length) g = mergeFragments(g, frags.list);
   // The installed Agent Charts: the install plan of each becomes its install (and, when asked, remove) quest
-  // (docs/standards/alta-chart-0.1.md §15).
+  // (docs/standards/alta-chart-extensions-0.2.md §15).
   // A chart a quest's `from` renders is played by those quests: its generated install quest stays out of the game
   // unless it is asked (`install`). It is still the plan of its release: an upgrade, the CLI, a todo of the system
   // view ask for it and drive it, whatever installed the chart.

@@ -10,7 +10,7 @@ outline: [2,3]
 
 What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. Pure functions shared by the client, the server and the SDK; they never run anything. Secrets (AGENTS.md §2): a `secret` input has no default, no prefill, is never saved and never becomes an argument. `resolveArgs` leaves it out of `args` and only says which parameter it feeds (`secretParams`): the page sends the value once, in the body of the agreement, and the server hands it to the program by standard input. Nothing here reads a secret's value beyond its length, and no problem message ever repeats a value.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
 ## Exports
 

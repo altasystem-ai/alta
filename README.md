@@ -28,7 +28,7 @@ they call. Alta is three things that take care of that:
 
 | | What it is | State |
 |---|---|---|
-| **Agent Charts** | An open standard (`alta.chart/0.1`, Apache-2.0). A chart is one folder with a `chart.json` that says what an agent needs: values, needs, sign-ins, parts, proofs and repairs. | Alpha: the format can still change before its 1.0. |
+| **Agent Charts** | An open standard (`alta.chart/0.2`, Apache-2.0). A chart is one folder with a `chart.json` that says what an agent needs: values, needs, sign-ins, parts, proofs and repairs. | Alpha: the format can still change before its 1.0. |
 | **Alta OS** | The engine that installs a chart on a machine, proves each part with a read-only check, and repairs what stops. Its source is available under FSL-1.1-ALv2. | A Mac app with its server inside. A Linux server is in alpha. The cloud is coming soon. |
 | **The store** | The public listing of charts at [registry.altasystem.ai](https://registry.altasystem.ai). The `alta` command knows it by default. | Live. Every chart there is free; paid charts are not open. |
 
@@ -150,7 +150,7 @@ The archive is deterministic: the same files give the same two digests on any ma
 
 ## Status
 
-Alpha. The formats are versioned (`alta.chart/0.1`, `alta.runtime/0.1`, ...) and change only through the
+Alpha. The formats are versioned (`alta.chart/0.2`, `alta.runtime/0.1`, ...) and change only through the
 [RFC process](rfcs/README.md).
 
 | Works today | Not yet |

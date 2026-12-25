@@ -1,4 +1,4 @@
-// The neutral `extensions` field of alta.chart/0.1 (core/charts/extensions.ts, docs/standards/alta-chart-0.1.md §3a),
+// The neutral `extensions` field of alta.chart/0.2 (core/charts/extensions.ts, docs/standards/alta-chart-extensions-0.2.md §3a),
 // the kind `content`, and Alta World's extension (core/world/extension.ts, docs/standards/alta-world-extension-0.1.md).
 // The protocol checks the envelope only; an app registers what is inside; an unknown extension never blocks an install
 // and never widens what a chart does.

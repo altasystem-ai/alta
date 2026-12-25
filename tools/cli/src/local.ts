@@ -1,6 +1,6 @@
 // `alta install <folder>` (and upgrade, uninstall, status): a chart folder of the author's own, installed through the
 // machine's server like any other chart. The server's catalog reads chart folders only from its known places
-// (docs/standards/alta-chart-0.1.md §16): so the folder is linted with the rules of `alta lint`, then its files (the
+// (docs/standards/alta-chart-extensions-0.2.md §16): so the folder is linted with the rules of `alta lint`, then its files (the
 // ones `alta package` takes) are copied to ~/.local/share/alta/charts/local/<id>/, atomically, the way `alta pull`
 // keeps a pulled chart. `local` is a reserved repository name: no repository added can take it.
 //

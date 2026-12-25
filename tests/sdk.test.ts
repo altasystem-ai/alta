@@ -62,7 +62,7 @@ describe("the SDK carries core/ as it is", () => {
     const cases: [unknown, protocol.Kind | undefined][] = [
       [{ schema: "alta.game/0.1" }, "game"], [{ schema: "alta.game/0.2" }, "game"], [{ schema: "alta.quests/0.2" }, "quests"],
       [{ schema: "alta.onboarding/0.1" }, "onboarding"], [{ schema: "alta.cinematics/0.1" }, "cinematics"], [{ schema: "alta.universe/0.1" }, "universe"],
-      [{ schema: "alta.chart/0.2" }, "chart"], [{ schema: "alta.chart/0.1" }, undefined], [{ schema: "alta.catalog/0.2" }, "catalog"], [{ schema: "alta.license/0.2" }, "license"],
+      [{ schema: "alta.chart/0.2" }, "chart"], [{ schema: "alta.chart/0.2" }, undefined], [{ schema: "alta.catalog/0.2" }, "catalog"], [{ schema: "alta.license/0.2" }, "license"],
       [{ schema: "alta.catalog/0.1" }, undefined],
       [{ schema: "alta.weather/9" }, undefined], [{}, undefined], [null, undefined],
     ];

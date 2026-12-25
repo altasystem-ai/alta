@@ -1,4 +1,4 @@
-// An install goes on without its page (docs/standards/alta-chart-0.1.md, "An install goes on without its page"): on a
+// An install goes on without its page (docs/standards/alta-chart-extensions-0.2.md, "An install goes on without its page"): on a
 // server of its own (a temporary home, the fakes, the sandbox, the capability install), the Doctor chart is agreed to
 // and its mind bound, as when the owner leaves the install screen while the mind is being connected; the page's
 // POST /api/charts/drive then has the server run the steps left (the agent, the morning note). A chart with no

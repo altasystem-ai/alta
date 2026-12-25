@@ -1,6 +1,6 @@
 // Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): the owner's yes,
 // given once, to one human `review` of one flow of one chart instance, within a count per window and until a date.
-// It follows the rules of the repair grant (explicit, scoped, visible, revocable, logged: alta-chart-0.1 §13) and adds
+// It follows the rules of the repair grant (explicit, scoped, visible, revocable, logged: alta-chart-extensions-0.2 §13) and adds
 // a space, a count and an end. The server writes `~/.config/alta/agreements.json` after the owner's gesture; this
 // module says what the file may hold (`checkAgreements`), what an agreement may never answer (`agreementProblems`)
 // and whether it may answer now (`agreementDue`). Pure: the flow, its approval, the uses and the time are parameters.
@@ -76,7 +76,7 @@ export interface AgreementCase {
 }
 
 /**
- * Why an agreement may not answer this item (empty: it may), at the give and at each use. The list of alta-chart-0.1
+ * Why an agreement may not answer this item (empty: it may), at the give and at each use. The list of alta-chart-extensions-0.2
  * §13 ("What can never run under a grant") holds as it is; this adds what is a flow's own (NEVER_UNDER_AGREEMENT).
  */
 export function agreementProblems(c: AgreementCase): string[] {

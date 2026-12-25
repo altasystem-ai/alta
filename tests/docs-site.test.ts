@@ -207,8 +207,8 @@ describe("for agents: the index (docs-site/scripts/llms.mjs)", () => {
     // From a page: a path, an address of the site, a relative link, a link of another space.
     expect(agentLink("/charts/concepts/proofs#alive", "start/quickstart.md", "docs")).toBe(`${ORIGIN}/charts/concepts/proofs.md#alive`);
     expect(agentLink(`${ORIGIN}/reference/cli/lint`, "quickstart.md", "world")).toBe(`${ORIGIN}/reference/cli/lint.md`);
-    expect(agentLink("alta-index-0.1#files", "reference/advanced/specs/alta-chart-0.1.md", "docs")).toBe(`${ORIGIN}/reference/advanced/specs/alta-index-0.1.md#files`);
-    expect(agentLink("./", "reference/advanced/specs/alta-chart-0.1.md", "docs")).toBe(`${ORIGIN}/reference/advanced/specs/index.md`);
+    expect(agentLink("alta-index-0.1#files", "reference/advanced/specs/alta-chart-0.2.md", "docs")).toBe(`${ORIGIN}/reference/advanced/specs/alta-index-0.1.md#files`);
+    expect(agentLink("./", "reference/advanced/specs/alta-chart-0.2.md", "docs")).toBe(`${ORIGIN}/reference/advanced/specs/index.md`);
     expect(agentLink("/guides/", "index.md", "world")).toBe(`${ORIGIN}/world/guides/index.md`);
     expect(agentLink("/logo.svg", "index.md", "docs")).toBe(`${ORIGIN}/logo.svg`);
     for (const kept of ["#usage", "https://github.com/altasystem-ai/alta", "mailto:security@altasystem.ai"]) expect(agentLink(kept, "index.md", "docs")).toBe(kept);

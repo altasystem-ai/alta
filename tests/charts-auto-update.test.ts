@@ -1,4 +1,4 @@
-// Automatic updates of the installed charts (docs/standards/alta-chart-0.1.md §14, "Automatic updates"): in a
+// Automatic updates of the installed charts (docs/standards/alta-chart-extensions-0.2.md §14, "Automatic updates"): in a
 // temporary home with the fakes, a chart installed at 1.0.0 whose catalog now has 1.1.0 is upgraded with its values,
 // its history record says `auto`; a pinned release (updates turned off) stays; nothing is done when the catalog has no
 // newer version. The chart page's "Lately" says the update was made by itself.

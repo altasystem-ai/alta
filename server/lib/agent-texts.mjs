@@ -1,4 +1,4 @@
-// The text files an agent of a chart gets in its workspace (docs/standards/alta-chart-0.1.md §9), rendered: what the
+// The text files an agent of a chart gets in its workspace (docs/standards/alta-chart-extensions-0.2.md §9), rendered: what the
 // runtime's adapter writes at `agent.render` and what server/lib/releases.mjs compares a workspace with. Read only.
 
 import { existsSync, readFileSync } from "node:fs";

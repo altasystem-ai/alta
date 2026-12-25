@@ -1,4 +1,4 @@
-// What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it
+// What an installed chart owns on a machine (docs/standards/alta-chart-extensions-0.2.md, "One owner per object"): the agents it
 // declares, its automations (by key), the flows it ships (by id), the MCP servers it connects (by their name in the
 // runtime, the shared Alta server left out) and, for a chart with no agent whose plugins go to the main agent (§10b),
 // the skills it gives it: the main agent itself is nobody's. Two installed charts never own the same object: an install that would is refused before anything

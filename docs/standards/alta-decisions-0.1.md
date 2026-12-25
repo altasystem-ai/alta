@@ -147,7 +147,7 @@ The event `person.answered` carries the number kept as the fact `picked` ([alta-
 
 A standing agreement answers **yes** to one human `review` of one flow of one chart instance, within a count per
 window, until a date. It follows the rules of the repair grant (explicit, scoped, visible, revocable, logged;
-[alta-chart-0.1](alta-chart-0.1.md) §13 "Grants") and adds a space, a count and an end. It is a file of its own, so a
+[alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §13 "Grants") and adds a space, a count and an end. It is a file of its own, so a
 repair grant and its decision function are not touched.
 
 File: `~/.config/alta/agreements.json`, mode 600, written only by the server after the owner's gesture, atomically.
@@ -200,7 +200,7 @@ times in the last `per` (`over`, `usedInWindow`). Over its limit, the item is as
 window to roll. When it may, the server answers the item `yes` as the owner's answer would, with `by: "agreement"` on
 the step (`StepRun.by`, alta-flow-0.1 §6) and on the closed item.
 
-**What can never run under an agreement.** The list of alta-chart-0.1 §13 ("What can never run under a grant") holds
+**What can never run under an agreement.** The list of alta-chart-extensions-0.2 §13 ("What can never run under a grant") holds
 as it is, and `agreementProblems` (at the give and at each use) adds `NEVER_UNDER_AGREEMENT`:
 
 - a step that is not a human `review` marked `agreeable` by the author: a `pick`, `files` or `text` asks a person to
@@ -255,7 +255,7 @@ gap = "2h"                # at least this long between two messages (1m to 24h)
   writes on a channel itself does not pass through the engine: in a chart that gives roles, an agent that does not
   hold `lead` and may write on a channel is flagged (`chart.owner-channel`, a warning).
 
-The guard's own messages about the machine (alta-chart-0.1 §13 "Telling") are not counted and keep their rules.
+The guard's own messages about the machine (alta-chart-extensions-0.2 §13 "Telling") are not counted and keep their rules.
 
 ## 5. Events
 
@@ -285,7 +285,7 @@ a second) and every minute (a run saved by another process, a digest whose time 
    `by: "agreement"`, and the queue is built again without that step, so its item opens and closes in the same build;
    a use over the limit (`over`, once per step instance), a void and an end (once each) are journaled;
 4. sends a digest when `nextMessage` says one may leave, through the owner's alert channel and the engine's sender
-   (alta-chart-0.1 §13 "Telling"; with none, nothing leaves and no reminder is counted); `notify.json` keeps when
+   (alta-chart-extensions-0.2 §13 "Telling"; with none, nothing leaves and no reminder is counted); `notify.json` keeps when
    messages left;
 5. writes the queue when `checkDecisions` finds nothing, and says its events.
 

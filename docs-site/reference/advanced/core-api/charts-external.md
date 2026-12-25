@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/external.ts"><code>core/charts/external.ts</code></a> · <code>npm run docs:gen</code></p>
 
-What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"): `locality`, one word a person can filter on, and `external.services`, the online services behind it, each with its hosts, phase, account and the data that leaves the machine. Lint cannot see everything (a skill's text may send an agent anywhere). From the closed lists it computes a floor (`localityFloor`): what the chart names that reaches the network. A chart may not say it is more local than its floor, and every network use lint can see must be covered by a declared service. Nothing here enforces anything at run time: the runtime's own sandbox and tool policy are the boundary. Pure: no disk, no network.
+What a chart needs outside the machine (docs/standards/alta-chart-extensions-0.2.md §8, "External services and locality"): `locality`, one word a person can filter on, and `external.services`, the online services behind it, each with its hosts, phase, account and the data that leaves the machine. Lint cannot see everything (a skill's text may send an agent anywhere). From the closed lists it computes a floor (`localityFloor`): what the chart names that reaches the network. A chart may not say it is more local than its floor, and every network use lint can see must be covered by a declared service. Nothing here enforces anything at run time: the runtime's own sandbox and tool policy are the boundary. Pure: no disk, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 
@@ -299,7 +299,7 @@ The problems of `locality` and `external` (rules chart.locality*, external.*). `
 (computed by the caller, which owns the list of kinds). `workedOut`: the author was not asked, the locality comes from core/charts/short.ts.
 
 ```ts
-function externalProblems(c: ChartLike, o: { dataKind: boolean; mustDeclare: boolean; workedOut?: boolean; executors?: readonly ExecutorInfo[] }): ExternalProblem[]
+function externalProblems(c: ChartLike, o: { dataKind: boolean; workedOut?: boolean; executors?: readonly ExecutorInfo[] }): ExternalProblem[]
 ```
 
 ### `externalWidenings` <Badge type="info" text="function" />

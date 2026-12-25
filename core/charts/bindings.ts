@@ -1,4 +1,4 @@
-// A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): what the install plan, the guard loop and
+// A chart with its needs bound (docs/standards/alta-chart-extensions-0.2.md, "Needs"): what the install plan, the guard loop and
 // the agent's files read once the owner's providers are known. The sign-ins, proofs and repairs of a provider come
 // from its row of the closed table (core/charts/needs.ts), never from the chart; a chart that names "need:mind" never
 // learns which provider it is. Pure: no disk, no network.

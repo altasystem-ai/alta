@@ -22,7 +22,7 @@ const APP_SCHEMA = "alta.app/0.1"
 
 ### `APP_ID` <Badge type="info" text="const" />
 
-The app id: dotted, like a chart extension's (alta-chart-0.1 §3a).
+The app id: dotted, like a chart extension's (alta-chart-extensions-0.2 §3a).
 
 ```ts
 const APP_ID = /^[a-z][a-z0-9]{0,31}(\.[a-z][a-z0-9-]{0,31}){1,3}$/

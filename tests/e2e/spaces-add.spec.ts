@@ -200,7 +200,7 @@ test.describe("on a machine of its own", () => {
     expect(errors).toEqual([]);
   });
 
-  // A connector (alta-chart-0.1 §3c, RFC 0031) is never a card of the catalog; its add drawer still opens from its address.
+  // A connector (alta-chart-extensions-0.2 §3c, RFC 0031) is never a card of the catalog; its add drawer still opens from its address.
   test("a connector, never a card, still opens its add drawer from #charts/<chart>/add", async ({ page }) => {
     const errors = errorsOf(page);
     const charts = (await (await fetch(`${BASE}/api/charts`, { headers: H })).json() as { charts: { id: string; listed: boolean; connects?: unknown }[] }).charts;

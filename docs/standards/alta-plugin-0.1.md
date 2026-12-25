@@ -5,7 +5,7 @@ Status: **alpha**. Code: `core/plugins/plugin.ts` (the pure reader), `core/plugi
 
 [Agent Plugins](https://agent-plugins.org) is an open format, kept by several companies, for a
 folder that gives an agent skills and MCP servers. A plugin has no agent, no schedule, no need, no proof and no repair:
-that is what an [Agent Chart](alta-chart-0.1.md) says. This page says what Alta reads of a plugin. It adds nothing to
+that is what an [Agent Chart](alta-chart-0.2.md) says. This page says what Alta reads of a plugin. It adds nothing to
 the format: a plugin made for another program is read as it is.
 
 ## 1. What is taken
@@ -64,7 +64,7 @@ alone. The risk of a plugin is the highest of its parts:
 | skills of text only | installs them | `low` |
 | an MCP server at an address | shows the address | `medium` |
 | an MCP server from a package of npm or PyPI (`npx`, `uvx`, `uv tool run`) | shows the package and its version, which is fixed first (§5) | `high` |
-| a program of its own: a skill with programs (§3), a file of the plugin as a command, any other command, a range of versions, a variable of `envDenied` ([alta-chart-0.1](alta-chart-0.1.md) §10a), a package that reads the plugin's files | refuses the whole plugin, unless its publisher is **verified** | `critical` |
+| a program of its own: a skill with programs (§3), a file of the plugin as a command, any other command, a range of versions, a variable of `envDenied` ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §10a), a package that reads the plugin's files | refuses the whole plugin, unless its publisher is **verified** | `critical` |
 | hooks | ignores them, and says so | |
 
 A publisher is verified when the plugin is Alta's own, or comes from a repository whose publisher is `official` or

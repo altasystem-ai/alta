@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """brief.py: what surrounds a brief: its inputs before, its delivery after. The agent writes the content, Alta lays it out
-(`alta-output`, the chart's `output`: alta-chart-0.1 section 9b), so that a brief is the same whatever model wrote it.
+(`alta-output`, the chart's `output`: alta-chart-extensions-0.2 section 9b), so that a brief is the same whatever model wrote it.
 
 Usage:
   brief.py start  morning|bedtime    gather what the brief is made of

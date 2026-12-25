@@ -1,4 +1,4 @@
-// The parts' conditions (docs/standards/alta-chart-0.1.md §14, `conditions["part-<id>"]`), written by the run engine as
+// The parts' conditions (docs/standards/alta-chart-extensions-0.2.md §14, `conditions["part-<id>"]`), written by the run engine as
 // a part's install step runs (server/charts/conditions.mjs, server/runs/engine.mjs `onStart`/`onEnd` with the plan's
 // tag): Running at the start, Ready when the step's proof passes, Failed with its reason otherwise; a run again after
 // Failed starts over; nothing for a need, a value or a sign-in step; the machine's document reads them. In a temporary

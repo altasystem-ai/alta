@@ -1,4 +1,4 @@
-// Agent Charts (docs/standards/alta-chart-0.1.md): versions and ranges, values, and one broken chart per rule family of
+// Agent Charts (docs/standards/alta-chart-0.2.md): versions and ranges, values, and one broken chart per rule family of
 // the validator. Each case starts from a valid example of examples/ and breaks one thing; the rule id it must raise
 // is the one `alta check` prints.
 import { readFileSync } from "node:fs";

@@ -47,7 +47,7 @@ type: "index"
 
 | Sorte | Actuel | Acceptés |
 |---|---|---|
-| chart | `alta.chart/0.2` | `alta.chart/0.1`, `alta.chart/0.2` |
+| chart | `alta.chart/0.2` | `alta.chart/0.2` |
 | catalog | `alta.catalog/0.2` | `alta.catalog/0.2` |
 | license | `alta.license/0.2` | `alta.license/0.2` |
 | index | `alta.index/0.1` | `alta.index/0.1` |

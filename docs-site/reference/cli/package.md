@@ -75,14 +75,14 @@ alta package my-agent
 ```
 
 ```text [Output]
-packaged 4 files into my-agent.alta.tar (7168 bytes)
-  archive sha256: d55b4ce7e299554895fcff23df1f7ef07c53962cc7496ddfea9714f66b760b4d
-  tree digest (the source.sha256 of a chart): 5af8c0443e0762e28c793ff63e3905b3b9475c7b77ba5cd89a562b21e4bec1df
+packaged 3 files into my-agent.alta.tar (4096 bytes)
+  archive sha256: c6b9ead896794125250138b61b4eb749d91c3be00424270776c01f9174f394e8
+  tree digest (the source.sha256 of a chart): f8b96bc64d844eaf631dd6041042b0dfd59def647c76d5b31be24ccf4c9cd2c9
   source block (the commit and the address come from `alta publish`):
     {
       "git": "https://<your repository>",
       "commit": "<full commit of the push>",
-      "sha256": "5af8c0443e0762e28c793ff63e3905b3b9475c7b77ba5cd89a562b21e4bec1df"
+      "sha256": "f8b96bc64d844eaf631dd6041042b0dfd59def647c76d5b31be24ccf4c9cd2c9"
     }
 ```
 
@@ -93,7 +93,7 @@ alta package my-agent --public
 ```
 
 ```text [Output · exit 1]
-not packaged: this chart is personal (privacy: "personal"); set "privacy": "shareable" in chart.json to package it for a public repository — see https://docs.altasystem.ai/charts/guides/share
+not packaged: this chart is personal (privacy: "personal", the default); write "privacy": "shareable" in extensions["ai.altasystem.store"] of chart.json to package it for a public repository — see https://docs.altasystem.ai/charts/guides/share
 ```
 
 </template>
@@ -109,35 +109,30 @@ alta package my-agent --json
 {
   "schema": "alta.pack/1",
   "archive": "my-agent.alta.tar",
-  "bytes": 7168,
-  "sha256": "d55b4ce7e299554895fcff23df1f7ef07c53962cc7496ddfea9714f66b760b4d",
-  "tree": "5af8c0443e0762e28c793ff63e3905b3b9475c7b77ba5cd89a562b21e4bec1df",
+  "bytes": 4096,
+  "sha256": "c6b9ead896794125250138b61b4eb749d91c3be00424270776c01f9174f394e8",
+  "tree": "f8b96bc64d844eaf631dd6041042b0dfd59def647c76d5b31be24ccf4c9cd2c9",
   "files": [
+    {
+      "path": "AGENTS.md",
+      "size": 134,
+      "sha256": "e9fcea81e19cdecd0433ab8d38cd8cc43782a388e3f05a35f4a9d797d9b177b4"
+    },
     {
       "path": "README.md",
       "size": 184,
-      "sha256": "310cd55acbf3cd9c8a5a150ae89288d3fdcf0932e3f11dc7aa105c154e4b4370"
-    },
-    {
-      "path": "agents/my-agent/AGENTS.md",
-      "size": 96,
-      "sha256": "fd3bd50964a08bf8bb9e3ff9cb32446c2baf2293b66c67ee0080fa48cf5bc450"
-    },
-    {
-      "path": "agents/my-agent/SOUL.md",
-      "size": 134,
-      "sha256": "9dec2143f83387f464e0a8f797cb44ec00e0de5a3661a32f92fe9c88ecf9b518"
+      "sha256": "131aa01943341e5d872ed131a6fe9a2447635fc03fc7782b3d298f2ed336a61d"
     },
     {
       "path": "chart.json",
-      "size": 2074,
-      "sha256": "63cc1b684db28aed4282c14d7fdee4b468f8d607a5dd05697bcc56cc3018a12b"
+      "size": 375,
+      "sha256": "2830b380605692528bd7287f7d2e8aa0c6f12dcdc13784d12a16fb07bb4b2e76"
     }
   ],
   "source": {
     "git": "https://<your repository>",
     "commit": "<full commit of the push>",
-    "sha256": "5af8c0443e0762e28c793ff63e3905b3b9475c7b77ba5cd89a562b21e4bec1df"
+    "sha256": "f8b96bc64d844eaf631dd6041042b0dfd59def647c76d5b31be24ccf4c9cd2c9"
   }
 }
 ```

@@ -187,7 +187,7 @@ export const EXECUTORS = [
     args: { mode: ["preset", "design", "clone"], preset: { kind: "text", pattern: KEY, required: false }, description: { kind: "text", max: 300, required: false } } },
   { id: "voice.say", file: "voice-say.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", lot: "V", needs: ["audio"], card: "none", args: { line: ["hello"] } },
   { id: "memory.import", file: "memory-import.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "memory" }, lot: "E", undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
-  // Agent Charts (docs/standards/alta-chart-0.1.md §19): agents of a chart, and the repairs a grant may run.
+  // Agent Charts (docs/standards/alta-chart-extensions-0.2.md §19): agents of a chart, and the repairs a grant may run.
   { id: "agent.create", file: "agent-chart.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "C", undo: "archive",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean", required: false } } },
   { id: "agent.archive", file: "agent-chart.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "C", undo: "none",

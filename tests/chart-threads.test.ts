@@ -1,4 +1,4 @@
-// The chart's field `agents[].threads` (alta-chart-0.1 §9, RFC 0023): the rules chart.threads, chart.threads-tool,
+// The chart's field `agents[].threads` (alta-chart-extensions-0.2 §9, RFC 0023): the rules chart.threads, chart.threads-tool,
 // chart.threads-outward and chart.tool's MCP names, the risk reason, the widening, the JSON Schema, the two Alta tools
 // and the three events. Pure: no server, no disk beyond the examples.
 import { join } from "node:path";

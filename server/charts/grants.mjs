@@ -1,4 +1,4 @@
-// The owner's standing grants (alta.grants/0.1, docs/standards/alta-chart-0.1.md §13): ~/.config/alta/grants.json,
+// The owner's standing grants (alta.grants/0.1, docs/standards/alta-chart-extensions-0.2.md §13): ~/.config/alta/grants.json,
 // mode 600, written only here, after the owner's click (the page or `alta repairs grant`), atomically (a temporary
 // file renamed). A chart never writes it; nothing is ticked by default, Alta's own charts included.
 //

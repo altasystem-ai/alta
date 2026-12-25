@@ -1,5 +1,5 @@
 #!/usr/bin/env -S /usr/bin/python3 -I
-"""alta-output : what a chart makes, as its author allows and its owner asked (alta-chart-0.1 sections 9a and 9b).
+"""alta-output : what a chart makes, as its author allows and its owner asked (alta-chart-extensions-0.2 sections 9a and 9b).
 
 For the agent that settles with the owner what they want:
   alta-output show <chart>                 what the chart makes now, what may be changed, and the file to write

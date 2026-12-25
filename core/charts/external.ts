@@ -1,4 +1,4 @@
-// What a chart needs outside the machine (docs/standards/alta-chart-0.1.md §8, "External services and locality"):
+// What a chart needs outside the machine (docs/standards/alta-chart-extensions-0.2.md §8, "External services and locality"):
 // `locality`, one word a person can filter on, and `external.services`, the online services behind it, each with its
 // hosts, phase, account and the data that leaves the machine.
 //

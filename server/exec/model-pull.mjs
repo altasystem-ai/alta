@@ -1,4 +1,4 @@
-// Executor model.pull { model } (docs/standards/alta-chart-0.1.md §9, §13): downloads a local model with Ollama, as a
+// Executor model.pull { model } (docs/standards/alta-chart-extensions-0.2.md §9, §13): downloads a local model with Ollama, as a
 // job (it can take an hour). A chart lists the local models it needs in `models`; this is also the repair `model.pull`
 // when one is gone or broken: it pulls the same model again, never another.
 //

@@ -1,4 +1,4 @@
-// What a chart says of its agents' threads (alta-chart-0.1 §9, `agents[].threads`; RFC 0023): whom each agent may open
+// What a chart says of its agents' threads (alta-chart-extensions-0.2 §9, `agents[].threads`; RFC 0023): whom each agent may open
 // a thread with, who may open one with it, the work it takes, and the limits of the threads it opens. Both sides name
 // each other or no thread opens (`mayTalk`, core/threads/thread.ts). This file holds the rules `alta lint` gives on the
 // field (`chart.threads`, `chart.threads-tool`, `chart.threads-outward`), the widening of a new version, and the

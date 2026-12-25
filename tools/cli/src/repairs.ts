@@ -1,5 +1,5 @@
 // `alta repairs`: the machine's repair policy and the repairs the owner allows in advance
-// (docs/standards/alta-chart-0.1.md §13, alta.grants/0.1).
+// (docs/standards/alta-chart-extensions-0.2.md §13, alta.grants/0.1).
 //
 //   alta repairs policy [auto|ask]         the machine's repair policy, or set it (`repair` in ~/.config/alta/system.toml)
 //   alta repairs list [<chart>]            each repair of the installed charts: its class, the policy that applies, and

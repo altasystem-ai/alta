@@ -1,4 +1,4 @@
-// Which folder of this machine each chart is read from (docs/standards/alta-chart-0.1.md §16). Read only, no network.
+// Which folder of this machine each chart is read from (docs/standards/alta-chart-extensions-0.2.md §16). Read only, no network.
 //
 //   local         ~/.local/share/alta/charts/local/<id>/   the copies `alta install <folder>` made
 //   ALTA_CHARTS   a list separated by ":", each a chart folder or a folder of chart folders (tests and authors)

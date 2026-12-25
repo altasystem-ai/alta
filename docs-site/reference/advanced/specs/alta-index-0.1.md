@@ -20,7 +20,7 @@ every version with its digest, where its archive is, where its source is, what i
 whether a review let it through. A machine keeps a list of the repositories its owner added, fetches their indexes
 only when asked (`alta repo update`), searches them offline (`alta search`) and downloads one chart only when asked
 (`alta pull`). Installing stays what it is: the machine's server, its plan cards and the owner's yes
-([alta-chart-0.1](alta-chart-0.1) §15).
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §15).
 
 It follows Helm's chart repository (`index.yaml`: every version of every chart, with its digest and its URLs) and
 Artifact Hub's repository metadata (who publishes, where to report), in JSON, with what an agent package needs to be
@@ -77,7 +77,7 @@ Index {
 ```
 
 `Text` is `{ en, fr }`, as in a chart. `locality`, `services` and `localityRange` describe what a chart needs outside
-the machine (the `locality` and `external` fields of [alta-chart-0.1](alta-chart-0.1)); the index **copies** them
+the machine (the `locality` and `external` fields of [alta-chart-extensions-0.2](alta-chart-extensions-0.2)); the index **copies** them
 from the chart and says how far they were checked in `localityCheck`:
 
 | `localityCheck` | Means |
@@ -94,7 +94,7 @@ values. A content chart (data only, alta-chart §3) is `local`, `linted`, by con
 locality filter.
 
 `services`, `needs`, `capabilities`, `locality` and `risk` are those of the chart **with its plugins**
-([alta-chart-0.1](alta-chart-0.1) §10b): the address of a plugin's MCP server is a service of the version.
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §10b): the address of a plugin's MCP server is a service of the version.
 
 ## 2a. A plugin
 
@@ -190,7 +190,7 @@ catalogue Alta runs). It is listed and removable like any other; nothing is fetc
 A repository name is `^[a-z][a-z0-9-]{1,31}$`, and not one of the names of the local folders (`modules`, `agents`,
 `engine`, `local`). `alta repo remove` moves the cache folder to `~/.local/share/archive/<date>/`: nothing is deleted.
 A pulled chart is offered by `alta install` like any other, with the same admission checks; which folder an id is read
-from when several hold it is said in [alta-chart-0.1](alta-chart-0.1) §16. `local` has no index: `alta search` lists
+from when several hold it is said in [alta-chart-extensions-0.2](alta-chart-extensions-0.2) §16. `local` has no index: `alta search` lists
 its charts like those of a folder of this machine.
 
 ## 7a. Alta's own charts
@@ -205,7 +205,7 @@ pulled chart for Alta's own only when all of this holds, checked on this machine
 - the pulled files have the digest the index lists for that version.
 
 Such a chart is read in place of the carried one when its version is higher, and an installed release is updated to it
-like any update ([alta-chart-0.1](alta-chart-0.1) §14). Another author's repository that lists an id of Alta's is
+like any update ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §14). Another author's repository that lists an id of Alta's is
 shown with the version not installable, is not pulled by the update of the page, and is never read for that id.
 
 ## 8. Network

@@ -42,7 +42,7 @@ are (`evaluate` does not change), so a guide that leaves a step out moves on whi
 ### Selectors: what a `from` quest renders of a chart
 
 A quest with `from` (alta-game-0.3) gets its action steps from a chart's install, with generated ids (`part-<id>`,
-`need-<id>`, `signin-need-<provider>`, `value-<id>`, `ready-<n>`, …; alta-chart-0.1 §15). Which of them exist depends on
+`need-<id>`, `signin-need-<provider>`, `value-<id>`, `ready-<n>`, …; alta-chart-extensions-0.2 §15). Which of them exist depends on
 the machine and on the provider each need is bound to. Each generated step, as the game serves it, carries the
 selector it comes with (`selector`, computed from the chart and its bindings: `"need:mind"` on `need-mind`,
 `signin-need-claude` and `part-bind-need-mind`, `"value:name"` on `part-main`, `"ready"` on every `ready-<n>`). An entry

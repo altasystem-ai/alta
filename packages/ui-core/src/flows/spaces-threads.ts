@@ -3,7 +3,7 @@
 // its result and its turns are the engine's (GET /api/threads, alta-thread-0.1 §8); an instance's flows are the
 // flows whose `space` and `chart` say so (GET /api/flows, alta-flow-0.1 §12); the documents it wrote are the rows
 // whose `by` is its chart (GET /api/spaces/<space>/documents?by=, alta-knowledge-0.1 §9); its values are its release's
-// (GET /api/charts?space= and /api/charts/history?id=&space=, alta-chart-0.1 §15); what waits for the owner is the
+// (GET /api/charts?space= and /api/charts/history?id=&space=, alta-chart-extensions-0.2 §15); what waits for the owner is the
 // queue's (alta-decisions-0.1 §7). The functions below only filter, sort and group those answers.
 //
 //   spacesThreadsSource({ token })   the owner's server; spacesThreadsDemo() (testing/) without one.

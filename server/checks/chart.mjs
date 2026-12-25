@@ -1,5 +1,5 @@
 // chart { id, version?, space? }: (`space`: the space whose instance is read, RFC 0020 §5; else env.space)
-// chart { id, version? }: an Agent Chart is installed here: its release record (docs/standards/alta-chart-0.1.md §14),
+// chart { id, version? }: an Agent Chart is installed here: its release record (docs/standards/alta-chart-extensions-0.2.md §14),
 // ~/.local/state/alta/charts/<id>/release.json for the machine scope, else the one of the space the check runs for
 // (`env.space`, `default` when none: ~/.local/state/alta/spaces/<space>/charts/<id>/release.json, RFC 0020 §2), at a
 // version in the range when one is given.

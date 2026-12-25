@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/owners.ts"><code>core/charts/owners.ts</code></a> · <code>npm run docs:gen</code></p>
 
-What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): the agents it declares, its automations (by key), the flows it ships (by id), the MCP servers it connects (by their name in the runtime, the shared Alta server left out) and, for a chart with no agent whose plugins go to the main agent (§10b), the skills it gives it: the main agent itself is nobody's. Two installed charts never own the same object: an install that would is refused before anything is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also declares. With spaces (RFC 0020 §5) "installed" means "in the same set of runtime names" (`nameSet`). Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
+What an installed chart owns on a machine (docs/standards/alta-chart-extensions-0.2.md, "One owner per object"): the agents it declares, its automations (by key), the flows it ships (by id), the MCP servers it connects (by their name in the runtime, the shared Alta server left out) and, for a chart with no agent whose plugins go to the main agent (§10b), the skills it gives it: the main agent itself is nobody's. Two installed charts never own the same object: an install that would is refused before anything is recorded, naming the owner and how to rename; a removal never undoes an object another installed chart also declares. With spaces (RFC 0020 §5) "installed" means "in the same set of runtime names" (`nameSet`). Services have their own registry (alta-chart §9, `services`). Pure: the caller reads the releases.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 

@@ -1,4 +1,4 @@
-// What the render marks of an agent's files become (docs/standards/alta-chart-0.1.md §9, "Render marks"): read when a
+// What the render marks of an agent's files become (docs/standards/alta-chart-extensions-0.2.md §9, "Render marks"): read when a
 // revision is recorded and kept in the release record, with the engine's fallbacks when the machine's setup wrote
 // nothing; engine marks only when the machine knows them. In a temporary home with the fakes: never the real setup.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

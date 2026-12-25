@@ -1,4 +1,4 @@
-// Executor flow.remove { chart, flow }: the inverse of flow.add in a chart's removal (alta-chart-0.1 §9 `flows`). The
+// Executor flow.remove { chart, flow }: the inverse of flow.add in a chart's removal (alta-chart-extensions-0.2 §9 `flows`). The
 // flow leaves the flows of the machine (alta-flow-0.1 §7, as `alta-flow remove`); its runs stay, each with its own copy.
 // Nothing runs: the folder is removed by this process. `space`: the instance's (a flow of a space other than default is
 // kept apart, under the key `<space>--<flow>`, RFC 0020 §7).

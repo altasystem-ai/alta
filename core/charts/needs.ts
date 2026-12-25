@@ -1,4 +1,4 @@
-// Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel",
+// Needs of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md, "Needs"): a chart says it needs "a mind", "a channel",
 // "a browser", "embeddings" (a way to index its memory), "rerank" (who ranks what its search finds), "a database", "speech" (a voice that reads text aloud) or
 // "transcription" (voice notes turned into text) instead of naming Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind once to a provider (their onboarding choices) and
 // every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the

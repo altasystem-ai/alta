@@ -1,4 +1,4 @@
-// The Agent Chart an author writes (rfcs/0000-agent-chart-core/core.md, `alta.chart/0.2`), read and turned into the chart
+// The Agent Chart an author writes (docs/standards/alta-chart-0.2.md, `alta.chart/0.2`), read and turned into the chart
 // the engine works with (core/charts/chart.ts): every step, its order, its undo, its proofs and the usual repairs are
 // worked out here, and nowhere else. A field the format does not have is refused, with its place and what to write.
 // Pure: the caller gives the folder's texts (`server/lib/chart-file.mjs`, `packages/sdk/src/node.ts`). The plugins stay

@@ -20,7 +20,7 @@ Status: **alpha**. This format can still change before its 1.0; a change follows
 and is announced in the changelog.
 
 A **runtime** is the program that keeps agents alive on the machine: it holds their workspaces, runs their schedules,
-talks on their channels and enforces their tools. An Agent Chart ([alta-chart-0.1](alta-chart-0.1)) never names
+talks on their channels and enforces their tools. An Agent Chart ([alta-chart-0.2](alta-chart-0.2)) never names
 one. It says what it needs (agents, automations, a channel, a browser), and the **adapter** of the runtime the owner
 chose turns that into the runtime's own commands. Today there is one adapter, `openclaw`. Every other adapter plugs in
 the same way, with no change to any chart.
@@ -370,7 +370,7 @@ adapter of the server's process: the server reads agent files synchronously.
 **The runtime's main agent.** `agent.render { chart?, agent: "main", name }`, with no `files`, gives the runtime's own
 main agent its name and changes nothing else: the agent already exists, the verb never creates nor removes it. The
 executor `agent.render-main { name }` routes to it: the part `main` a system chart's field `main` generates
-([alta-chart-0.1](alta-chart-0.1) §9, "The main agent"), its `name` resolved from the release's values like any
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §9, "The main agent"), its `name` resolved from the release's values like any
 part's arguments. The adapter's `plan` says what it writes, its `apply` reads the name before and its `undo` puts it back; the proof is
 `identity`. A runtime with no name for its main agent refuses it in `validate`. Hermes: the sentence of `~/.hermes/SOUL.md` that says who the agent is.
 
@@ -428,7 +428,7 @@ Owner { chart: "<chart id>", revision: number, space?: "<space id>", project?: "
   runtime's own names, one word each (`OBJECT_NAME`); dates are ISO 8601 with their zone; one entry per object (an
   automation's or a skill's `agent` and its name; an agent's name). A skill with no `agent` is one the runtime's main
   agent holds (installed for every agent); a skill an agent can use, its own folder's included (one a chart gave it,
-  [alta-chart-0.1](alta-chart-0.1) §9, RFC 0027), is listed with that `agent`, its runtime name. An adapter that
+  [alta-chart-extensions-0.2](alta-chart-extensions-0.2) §9, RFC 0027), is listed with that `agent`, its runtime name. An adapter that
   cannot read one agent's skills answers `"unknown"` for the whole list.
 - **Everything the runtime holds.** It lists every agent, automation and skill on its target, from a chart or not. The
   input is always `{}`: the answer is never filtered by chart. The adapter does not know what a chart contains and

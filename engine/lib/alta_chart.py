@@ -1,4 +1,4 @@
-"""alta_chart: the engine reads Agent Charts (docs/standards/alta-chart-0.1.md), Alta's one format for what is installed.
+"""alta_chart: the engine reads Agent Charts (docs/standards/alta-chart-0.2.md), Alta's one format for what is installed.
 
 A chart is a folder with chart.json. Alta's own charts are in the Alta OS repo: <root>/modules/<id>/ (modules and the
 packages they use), <root>/agents/ (the team chart core-agents: the four core agents, their files under agents/<id>/)
@@ -340,7 +340,7 @@ def module(folder):
     pk = c.get("package") or {}
     if pk.get("type") == "skill":   # a skill of the runtime's registry: the bound runtime installs it, never a script
         d["skill"] = {k: pk[k] for k in ("ref", "version", "sha256") if k in pk}
-    # What the chart needs of the network (docs/standards/alta-chart-0.1.md §8): passed through, never enforced here.
+    # What the chart needs of the network (docs/standards/alta-chart-extensions-0.2.md §8): passed through, never enforced here.
     for k in ("locality", "external"):
         if k in c:
             d[k] = c[k]

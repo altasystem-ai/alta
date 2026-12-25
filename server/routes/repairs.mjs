@@ -1,4 +1,4 @@
-// The owner's standing grants (docs/standards/alta-chart-0.1.md §13): what each installed chart may repair, what the
+// The owner's standing grants (docs/standards/alta-chart-extensions-0.2.md §13): what each installed chart may repair, what the
 // owner allowed, and the guard loop's ledger. Only the owner (the page or `alta repairs`, with the server's token)
 // writes a grant; a chart never does. A repair runs by itself only when the machine switch is on: `allow_repair = true`
 // in system.toml (what the guard job obeys), never the flags of the server that answers here.

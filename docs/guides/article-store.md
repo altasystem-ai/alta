@@ -1,7 +1,7 @@
 # Créer une chart pour le store
 
-Standard : `alta.chart/0.1` (la chart) et `alta.catalog/0.2` (le catalogue). Référence :
-`docs/standards/alta-chart-0.1.md`, code `core/charts/chart.ts` et `core/charts/catalog.ts`.
+Standard : `alta.chart/0.2` (la chart) et `alta.catalog/0.2` (le catalogue). Référence :
+`docs/standards/alta-chart-0.2.md`, code `core/charts/chart.ts` et `core/charts/catalog.ts`.
 Exemples complets : `examples/chart-data/evening-pack/` (un pack de quêtes, données seules),
 `examples/chart-agent/teaser-editor/` (un agent métier payant, de bout en bout), `examples/catalog.json`.
 

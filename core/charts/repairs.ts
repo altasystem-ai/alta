@@ -1,4 +1,4 @@
-// Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): the closed list of repair kinds a chart may
+// Repairs of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §13): the closed list of repair kinds a chart may
 // declare, the class of each (what may run by itself under the policy `auto`), and which of them the owner may allow
 // to run without being asked each time under `ask` (a standing grant). Pure.
 
@@ -182,7 +182,7 @@ export function grantFor(grants: Pick<GrantsFile, "grants">, chartId: string, re
 
 // ---------------------------------------------------------------- the decision (decideRepair)
 
-/** The decision table (docs/standards/alta-chart-0.1.md §13), in one place. */
+/** The decision table (docs/standards/alta-chart-extensions-0.2.md §13), in one place. */
 export const REPAIR_RULES = {
   /** Failures in a row before an incident opens, when the proof gives no `grace`. */
   grace: 2,

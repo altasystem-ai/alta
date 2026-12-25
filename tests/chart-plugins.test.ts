@@ -1,4 +1,4 @@
-// The plugins of a chart (docs/standards/alta-chart-0.1.md §10b): what they become in the chart, what is refused, two that bring the
+// The plugins of a chart (docs/standards/alta-chart-extensions-0.2.md §10b): what they become in the chart, what is refused, two that bring the
 // same names, and the main agent of a chart with no agent of its own.
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

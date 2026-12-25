@@ -1,4 +1,4 @@
-// Where an installed Agent Chart is kept on this machine (docs/standards/alta-chart-0.1.md §14, §9), read only here:
+// Where an installed Agent Chart is kept on this machine (docs/standards/alta-chart-extensions-0.2.md §14, §9), read only here:
 //
 //   ~/.local/state/alta/charts/<id>/release.json     a chart of the machine scope: { chart, space: "machine", version,
 //                                                    digest, values, installedAt, conditions, folder }
@@ -152,7 +152,7 @@ export const runtimeReadBy = read => { runtime = read; };
 export const machineManifest = () => runtime();
 
 /**
- * The owner's setup on this machine, for `bind` (docs/standards/alta-chart-0.1.md, "Needs"): their default mind and channel (the
+ * The owner's setup on this machine, for `bind` (docs/standards/alta-chart-extensions-0.2.md, "Needs"): their default mind and channel (the
  * engine's onboarding answers `default_model` and `channel`, ~/.config/alta/onboarding.json), the providers the
  * installed releases are bound to (connected), and what the request adds (`picked`: "change"; `localOnly`). `space`:
  * the scope of the instance; in a space, its `bindings` come before the owner's defaults (rule 4, RFC 0020 §9).
@@ -169,7 +169,7 @@ export function ownerSetup({ picked, localOnly, except, space } = {}) {
   return { ...(provides ? { carried: provides } : {}), owner: { ...N.ownerFromAnswers(answers), ...(typeof channel === "string" ? { channel } : {}), ...own }, connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
 }
 
-/** The engine's answers file, the owner profile (docs/standards/alta-chart-0.1.md §4a): what `bind` and `from` read. */
+/** The engine's answers file, the owner profile (docs/standards/alta-chart-extensions-0.2.md §4a): what `bind` and `from` read. */
 export const answersPath = () => join(HOME, ".config/alta/onboarding.json");
 
 /**

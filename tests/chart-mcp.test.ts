@@ -1,4 +1,4 @@
-// A chart's MCP servers (alta-chart-0.1 §10a, `mcp`): the validator, the generated part and its step (secrets typed at
+// A chart's MCP servers (alta-chart-extensions-0.2 §10a, `mcp`): the validator, the generated part and its step (secrets typed at
 // the step), the consent, the risk, the widening, the network floor, and the executors mcp.add and mcp.remove through
 // the OpenClaw adapter with the fake openclaw of tests/fakes. Everything in a temporary home.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";

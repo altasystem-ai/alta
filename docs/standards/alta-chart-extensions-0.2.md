@@ -1,13 +1,23 @@
-# alta.chart/0.1: the Agent Chart
+# The extensions of Alta to the Agent Chart
 
-Code: `core/charts/` (`chart.ts` types and `checkChart`, `values.ts`, `semver.ts`, `plan.ts` (the install plan),
-`conditions.ts`, `repairs.ts`, `owners.ts` (what an installed chart owns), `services.ts`, `external.ts` (locality and online services), `extensions.ts` (the envelope of an app's data)), `core/runtimes/` (the runtime a chart runs on: [alta-runtime-0.1](alta-runtime-0.1.md)), `engine/lib/alta_chart.py` (the engine's reader), `server/charts/`
-(admission, release records, guard loop). Tests: `tests/charts*.test.ts`, `engine/tests/test_charts.py`.
+The format of a chart is [alta.chart/0.2](alta-chart-0.2.md), one page, and most charts need nothing else. This page is
+for what that one leaves out: three extensions the engine Alta OS reads, and what the engine does with a chart once it
+is read. Their fields go in `extensions`, under these names:
 
-An **Agent Chart** is a versioned folder that packages something a person installs and configures on their own
-machine: an agent, a team of agents, a module, a tool, a skill, or data for an app. It says what it is, where
-it runs, what it needs, what the owner chooses, which accounts it connects, what it does step by step, how it is
-proven, and what may be repaired without asking again.
+| Extension | What it adds | On a host that does not know it |
+|---|---|---|
+| `ai.altasystem.engine` | what the engine does beyond the core: steps and proofs of its own, sign-ins, flows, services, spaces, other needs, required charts, modules | the chart usually names it in `requires`, and is refused |
+| `ai.altasystem.output` | a document the agent makes, laid out by the engine, and the conversation that adapts it (sections 9a and 9b) | the chart is installed without it, or refused when it is in `requires` |
+| `ai.altasystem.store` | the page of the chart in a library: categories, pictures, price (section 3) | the chart is installed, its page is plainer |
+
+An app built on the engine has an extension of its own, on a page of its own documentation (section 3a).
+
+Code: `core/charts/` (`short.ts` (the core format read into the engine's shape), `chart.ts` types and `checkChart`,
+`values.ts`, `semver.ts`, `plan.ts` (the install plan), `conditions.ts`, `repairs.ts`, `owners.ts` (what an installed chart
+owns), `services.ts`, `external.ts` (locality and online services), `extensions.ts` (the envelope of an app's data)),
+`core/runtimes/` (the runtime a chart runs on: [alta-runtime-0.1](alta-runtime-0.1.md)), `engine/lib/alta_chart.py` (the
+engine's reader), `server/charts/` (admission, release records, guard loop). Tests: `tests/chart-short.test.ts`,
+`tests/charts*.test.ts`, `engine/tests/test_charts.py`.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
 
@@ -15,15 +25,14 @@ A chart is **data**. It names executors, checks, sign-in tools and repair kinds 
 Nothing in a chart is run as code, there is no templating language, and nothing is written to the machine before the
 owner agrees to a plan card.
 
-It replaces, with no compatibility layer, the earlier store item format and the engine's own module, agent, index
-and owner overlay files. See [What a chart is not](#_17-what-a-chart-is-not) for what stays separate.
-
 ## 1. Words
 
 | Word | Meaning |
 |---|---|
-| chart | the folder and its `chart.json` |
-| value | something the owner chooses at install; never a secret |
+| owner | the person of the core page |
+| runtime | the agent program the agents run on, such as OpenClaw or Hermes |
+| value | the answer to a question of the core; never a secret |
+| mind | the kind of need the core calls `model` |
 | sign-in | an account or a device the chart connects, proven by a read-only check |
 | part | one unit of work with `plan`, `apply` and `check` |
 | proof | a read-only check, with a role: `installed`, `ready` or `alive` |
@@ -32,98 +41,113 @@ and owner overlay files. See [What a chart is not](#_17-what-a-chart-is-not) for
 | release | the record of an installed chart on a machine: version, values, conditions |
 | condition | the single state word of a part, a proof or a release |
 
-## 2. Layout on disk
+## 2. How a chart is read
 
-```
-<id>/
-  chart.json              required: the only file the validators read first
-  README.md               for people; never parsed
-  agents/<agent id>/      SOUL.md, IDENTITY.md, AGENTS.md, runbooks/ (text given to the agent, never run)
-  skills/<slug>/SKILL.md  skills shipped with the chart
-  automations/<key>.json  schedule and target of each automation, with <key>.message.md
-  extensions/<app id>/    files an app's extension names (section 3a): data, never run
-  scripts/, tests/        only when origin is "alta" (section 10)
-  values.example.json     an example of chosen values, used by `alta install --values`
-```
+The engine reads `chart.json` into one shape of its own, kept in memory and never written by an author. **The sections
+below describe that shape**: when one of them says `agents[].model` or `values`, this table says where it comes from. A
+problem is always told with the name of the field the author wrote.
 
-- The file is JSON (UTF-8, no comments). Every object may carry a `"$comment"` string; it is ignored and never shown.
-  Reason for JSON: the readers have no runtime dependency (the engine is Python standard library only), and every
-  reader reads JSON natively; none reads YAML.
-- The folder name equals `id`. Paths inside the chart are relative, with `/`, never `..`, never absolute, never a
-  symlink that leaves the folder (`chart.path`).
-- Size limits: `chart.json` 256 KB, a text file 256 KB, the whole chart 20 MB (`chart.size`).
+| In the core | In the engine's shape |
+|---|---|
+| `name`, `displayName`, `description` | `id`, `title`, `summary` |
+| `agent`, `agents.<id>` | an entry of `agents`: `displayName` is `name`, `description` is `summary` |
+| `instructions` | the file `AGENTS.md` of the agent; the engine writes its `SOUL.md` and `IDENTITY.md` when the chart gives none |
+| `tools`, `deny` | `permissions.tools`: what is allowed, and every other Alta tool denied by its name |
+| `needs.model`, `needs.model-<word>`, `strength` | the needs `mind`, `mind-<word>` and their `tier` |
+| `questions.<id>` with `ask`, `type`, `optional` | `values.<id>` with `label`, `kind`, `required` |
+| `automations.<id>` with `prompt` | an entry of `automations`, its key `<chart>-<id>` (or the id when it starts with the name of the chart), its `message` |
+| `when: { "<question>": <answer> }` | `when: { "value": "<question>", "is": [<answer>] }` |
+| `platforms` | `support.platforms`; hosted machines are supported when `linux` is one of them |
+| a text in one language | the same text in every language |
+| `checks.<id>` | a proof `alive` of that id |
 
-## 3. Top level
+**What the engine works out**, so that nobody writes it:
 
-```
-Chart {
-  schema: "alta.chart/0.1"
-  id, version, kind, status?
-  title, summary, why?, author, license, price
-  origin, verified?, source?
-  privacy?, locality?, external?
-  publisher?, homepage?, keywords?, categories?, icon?, changes?
-  support, resources?
-  requires?
-  capabilities
-  needs?
-  values?
-  signins?
-  agents?, skills?, automations?, events?, flows?, services?, hooks?
-  knowledge?
-  package?
-  parts
-  proofs
-  repairs?
-  runtime?
-  main?
-  extensions?
-  connects?
-  review?
+| For | Step | Proof | Repair |
+|---|---|---|---|
+| an agent | `agent-<agent>` | ready: the agent is there | made again |
+| an automation | `auto-<automation>`, after its agent | `ran-<automation>`: it ran when it was due, unless a check of the chart watches it | `again-<automation>` |
+| a server of a plugin | `mcp-<server>` (section 10a) | the server answers in the runtime, looked at every hour | its step is offered again |
+| a need | the connection of its provider (section 4a) | ready: the need answers | |
+
+An id is cut at 32 characters. The capabilities, the kind and, unless the chart says it, the `locality` are worked out too
+(sections 3 and 8).
+
+### The fields of `ai.altasystem.engine`
+
+| Field | What it says | Section |
+|---|---|---|
+| `parts` | steps of its own, from the closed list of executors. They come before the steps worked out, which wait for them; one with `"last": true` comes after | 11 |
+| `proofs`, `repairs` | proofs and repairs of its own, added to those worked out | 12, 13 |
+| `steps: "none"` | no step, proof or repair is worked out: the engine's own installer makes what the chart names. Alta's own charts only | 11 |
+| `needs` | the kinds the core does not have (`speech`, `transcription`, `embeddings`, `rerank`, `browser`, `database`), or what is added to a need of the core, by its id | 4a |
+| `signins` | the accounts the owner signs in to | 5 |
+| `requires` | the versions of Alta OS and of runtimes, and other charts | 7 |
+| `resources`, `support`, `locality`, `external` | what it takes on the machine, where it runs, the online services it talks to | 6, 8 |
+| `space`, `knowledge` | the place several agents share, and what they write there | 3b, 9 |
+| `flows`, `events`, `services`, `uses`, `models`, `hooks` | work in several steps, what starts it, programs that stay on, those of another chart, local models, the owner's own points | 9 |
+| `groups` | the questions that go together on a screen | 4 |
+| `package` | the scripts of a module; Alta's own charts only | 10 |
+| `kind` | `module`, `package`, `system`, `runtime`, `content` or `bundle`; without it, worked out | 3 |
+| `origin` | `alta` on the charts that come with Alta OS; `community` when absent | 3 |
+| `runtime`, `main` | a chart that installs a runtime, and the main agent | 4b, 9 |
+
+Four fields add to an entry of the core, by its id. What they add has the names of the engine's shape:
+
+| Field | What it may add |
+|---|---|
+| `agents.<id>` | `role`, `domain`, `emoji`, `threads`, `watch`, `instance`, `when`; `files` (texts of its own beside `AGENTS.md`), `tools` (Alta tools the core has no word for), `exec` |
+| `automations.<id>` | `edition`, `optional`, `key`, `x-<runtime>`; or a whole automation, for one that a program starts and not the clock |
+| `values.<question>` | `kind` (`email`, `path`), `pattern`, `min`, `max`, `from`, `suggest`, `ideas`; `choices.<id>` (`icon`, `resources`, `host`, `off`); `soon`: choices announced and not there yet, `{ <id>: text }` |
+| `plugins.<folder>` | `share` | 
+
+The files these fields name are anywhere in the chart, by their path from its folder.
+
+```json
+"requires": ["ai.altasystem.engine"],
+"extensions": {
+  "ai.altasystem.engine": {
+    "flows": ["flows/orders"],
+    "parts": [{ "id": "orders", "do": "flow.add", "args": { "flow": "orders" }, "undo": "auto", "last": true, "proof": [{ "type": "flow", "id": "orders" }] }]
+  }
 }
 ```
 
-| Field | Type | Required | Rule |
-|---|---|---|---|
-| `schema` | `"alta.chart/0.1"` | yes | `chart.schema` |
-| `id` | string `^[a-z][a-z0-9-]{1,40}$` | yes | `chart.id`; `tests`, `docs`, `index` are reserved |
-| `version` | semver `MAJOR.MINOR.PATCH[-pre][+build]` | yes | `chart.version` |
-| `kind` | closed list, below | yes | `chart.kind` |
-| `status` | `"ready"` \| `"draft"` \| `"soon"` (default `ready`) | no | a draft is listed, checked, and refused at install (`chart.status`); a chart that is `soon` is announced: listed with its title, summary and icon (`chart.soon`), never installable, refused by the server (reason `Soon`, RFC 0019); it is only its card, so `capabilities`, `parts` and `proofs` are not required until its first ready version) |
-| `title`, `summary` | Text (`en` and `fr`) | yes | `chart.texts` |
-| `why` | Text | no | |
-| `author`, `license` | string | yes | `chart.author`, `chart.license` |
-| `price` | `"free"` \| `"paid"` | yes | the amount lives in the catalog, never here (`chart.price`) |
-| `origin` | `"alta"` \| `"community"` | yes | `chart.origin` |
-| `verified` | boolean | no | set by Alta's review only; refused on a community chart that sets it itself (`chart.community-verified`) |
-| `privacy` | `"personal"` \| `"shareable"` (default `personal`) | no | agent, team, module, package and skill only (`chart.privacy`); section 8 |
-| `locality` | `"local"` \| `"local-first"` \| `"cloud"` | community or shareable: yes; else a warning | what the chart needs of the network at run time; never on a content chart (section 8, `chart.locality*`) |
-| `external` | `{ services: Service[] }` | when it reaches the network | the online services it talks to, each with its hosts, phase, account and the data that leaves the machine (section 8, `external.*`) |
-| `publisher` | `{ id, name, url? }` | no | who publishes it: `id` `^[a-z0-9][a-z0-9-]{1,38}$`, `name` 1 to 60 characters, `url` https; never an e-mail (`chart.publisher`) |
-| `homepage` | https URL | no | no credentials in the address (`chart.homepage`) |
-| `keywords` | string[] | no | 8 at most, each `^[a-z0-9][a-z0-9-]{1,23}$`, no duplicate (`chart.keywords`) |
-| `categories` | `Category[]` | no | 3 at most, from the closed list below (`chart.categories`) |
-| `icon` | path | no | a `.png` or `.webp` file of the chart, 256 KB at most; never SVG, it can carry script (`chart.icon`) |
-| `changes` | Text | no | what changed in this version, in plain words (`chart.changes`) |
-| `previews` | `Preview[]` | no | what the chart makes, shown before it is added: 1 to 6, below (`chart.previews`, RFC 0019) |
-| `source` | `{ git, ref?, commit, sha256 }` | community: yes | https, full 40-hex commit, 64-hex digest of the chart tree (`chart.source`, `chart.community-source`) |
-| `support` | `Support` of [platform](platform.md) | yes | `support.*` rules, unchanged |
-| `resources` | `Resources` of [resources](resources.md) | no | section 6 |
-| `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the owner to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
-| `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
-| `main` | `{ name?, requires?, roles? }` | kind `system` only | the runtime's own main agent: described, never created nor removed; the role it holds in the space `default` (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`, `chart.main-role`) |
-| `knowledge` | `{ blocks?, reads?, writes? }` | no | the knowledge of its space: the blocks of the profile its agents may propose, the blocks they read, the kinds of documents they write; a chart installed per space only (section 9, [alta-knowledge-0.1](alta-knowledge-0.1.md) §3, `chart.knowledge*`) |
-| `personalize` | `{ about, agent? }` | no | what an agent settles with the owner in a conversation once the chart is installed (section 9a, `chart.personalize`, RFC 0056) |
-| `output` | `{ renderings, page?, sections, editions, cut?, custom?, renamed? }` | no | what it makes, in blocks Alta lays out (section 9b, `chart.output`, RFC 0057) |
-| `mcp` | `{ <server>: McpServer }` | no | the MCP servers it gives its agents, each installed, proven and removed by a generated part (section 10a, `chart.mcp*`) |
-| `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
-| `connects` | `{ kind, directions? }` | no | the chart connects the machine to something of the owner's: a channel, a source or an account; a module only, never of scope `project`; never listed as a card (section 3c, `chart.connects`, RFC 0031) |
+**Rights.** Everything these fields add is shown before installing with the rights of the core. Scripts and programs run
+outside a sandbox stay kept for Alta's own charts.
+
+**Limits.** An icon is `assets/icon.png`, 256 KB at most. A text file 256 KB, `chart.json` 256 KB, the whole chart 20 MB
+(`chart.size`). Every object of an extension may carry a `"$comment"` string: it is ignored and never shown.
+
+## 3. The page in a library, and the kinds
+
+### The fields of `ai.altasystem.store`
+
+| Field | Type | Rule |
+|---|---|---|
+| `categories` | 1 to 3 of the closed list below | where the chart is found (`chart.categories`) |
+| `why` | text | the problem it solves, in a few sentences |
+| `previews` | `Preview[]` | what the chart makes, below (`chart.previews`) |
+| `price` | `"free"` \| `"paid"` (default `free`) | the amount is in the catalog, never in the chart (`chart.price`) |
+| `privacy` | `"personal"` \| `"shareable"` (default `personal`) | whether it may be published: agent, team, module, package and skill only (`chart.privacy`, section 8) |
+| `changes` | text | what changed in this version, in plain words (`chart.changes`) |
+| `connects` | `{ kind, directions? }` | the chart only connects the machine to something of the owner's (section 3c) |
+| `status` | `"ready"` \| `"draft"` \| `"soon"` (default `ready`) | a draft is listed, checked, and refused at install (`chart.status`). A chart that is `soon` is announced: it has an icon (`chart.soon`), it is only its card, and it is never installable |
+
+The name, the sentence, the author, the license, the keywords and the icon are those of the core. **Three things are never
+written by an author**: that the chart was reviewed, who published it and where its files come from. The library says
+them ([alta-index-0.1](alta-index-0.1.md)); the publisher of a chart is the id made from its author's name.
+
+- Categories (closed, `CHART_CATEGORIES` in `core/charts/chart.ts`): `assistant`, `writing`, `research`, `media`,
+  `home`, `work`, `developer`, `system`.
+- `license` should be an SPDX identifier or expression (`MIT`, `Apache-2.0`, `MIT OR Apache-2.0`, `LicenseRef-<name>`
+  for your own terms); anything else is a warning (`chart.license-spdx`).
+- A signature is never in `chart.json`: a file cannot sign the folder it is part of. Signatures travel next to the chart.
 
 ### Texts address nobody
 
-Every Text of a chart (its `title`, `summary`, `why` and `changes`; a value's `label` and `hint`, a choice's; a need's
-and a sign-in's `why`; a service's `purpose`; an agent's `name` and `summary`; the `title` of a skill, an automation, a
-part, a proof or a repair) speaks to nobody. In French it never says tu or vous: none of the whole words tu, te, t',
+Every text an owner reads in a chart (its name and its sentence, a question and its choices, the why of a need, the title of an
+automation, a check or a step, the purpose of a service) speaks to nobody. In French it never says tu or vous: none of the whole words tu, te, t',
 ton, ta, tes, toi, vous, votre, vos (any case; t' before a letter: `t'écrit`). This is an error (`chart.texts-address`).
 In English it says neither you nor your (you, your, yours, yourself) when an impersonal form exists: a warning.
 
@@ -139,19 +163,6 @@ In English it says neither you nor your (you, your, yours, yourself) when an imp
   `addressWords` checks them (`tests/charts-texts-address.test.ts`).
 - What a chart carries for an app (its `extensions`, section 3a) keeps that app's voice and is not checked by this
   rule: the app's own standard says how its words speak.
-
-### Marketplace metadata
-
-`publisher`, `homepage`, `keywords`, `categories`, `icon` and `changes` help a person find a chart and judge it before
-installing. All are optional; a chart without them stays valid.
-
-- Categories (closed, `CHART_CATEGORIES` in `core/charts/chart.ts`): `assistant`, `writing`, `research`, `media`,
-  `home`, `work`, `developer`, `system`.
-- `author` stays a string. `license` should be an SPDX identifier or expression (`MIT`, `Apache-2.0`,
-  `MIT OR Apache-2.0`, `LicenseRef-<name>` for your own terms); anything else is a warning (`chart.license-spdx`).
-- The price stays `free` or `paid` here; an amount never appears in a chart.
-- A signature is never in `chart.json`: a file cannot sign the folder it is part of. Signatures travel next to the
-  chart.
 
 ### Previews
 
@@ -174,6 +185,9 @@ value or need is refused (`chart.when`). A chart without previews is shown with 
 `automations`) and what it takes of the machine (`resources`).
 
 ### Kinds (closed)
+
+The kind is worked out: `team` with two agents or more, `agent` with one, `skill` for plugins alone, `module` for the rest. A
+chart of the engine writes the others.
 
 | `kind` | What it installs | Must have | Must not have |
 |---|---|---|---|
@@ -253,7 +267,7 @@ extensions: {
 | App id | dotted lower-case words, two to four: `^[a-z][a-z0-9]{0,31}(\.[a-z][a-z0-9-]{0,31}){1,3}$` (`alta.world`, `alta.company`, `acme.notes`) |
 | Value | a JSON object; `"$comment"` is ignored as everywhere |
 | Size | 128 KB of JSON at most per extension, 8 extensions at most; `chart.json` stays 256 KB at most |
-| Files | an extension's files are in `extensions/<app id>/`, for an extension the chart carries; text files 256 KB at most (section 2) |
+| Files | an extension's files are anywhere in the chart, by their path; text files 256 KB at most (section 2) |
 | Data only | nothing in an extension is run, and no executor, check or path of the chart is read from it |
 
 Every rule is `chart.extension` (an error), but one:
@@ -416,7 +430,7 @@ Example: `examples/chart-module/connector` (a source that reads: a plugin with o
 
 ## 4. Values
 
-What the owner chooses. Values are asked once, at install (the install dialog, or the value steps of the install
+What the owner chooses: the questions of the core, with what `values.<question>` of the extension adds. Values are asked once, at install (the install dialog, or the value steps of the install
 plan, section 15), kept in the release record, and can be changed later by an upgrade (a change is a new plan, never
 a silent edit). Until the release is `Ready`, a value step's "change" rewrites the current revision instead. A need's
 provider is not a value: after `Ready` it changes by a new revision of its own (§14, "A provider changed after
@@ -449,6 +463,8 @@ Choice { id, label: Text, hint?: Text, recommended?: boolean, icon?: string, soo
 
 Rules:
 
+- An author writes `ask`, `type`, `choices` and `default` in the question; `kind` here is for the two the core does not have,
+  `email` and `path`.
 - The kinds are those of `INPUT_KINDS` (`core/runs/inputs.ts`) without `secret`. A value is never a secret, and a
   default that looks like one (`looksSecret`) is refused (`chart.value-secret`).
 - `from` only names keys of the engine's answers file (`slug`, `language`, `timezone`, `display_name`, `channel`,
@@ -505,7 +521,8 @@ string, no expression, no default operator, no loop.
 - A need is named the same way with `"need:<id>"` as the whole string, in the places of section 4a.
 - The value's kind must fit the place: checked against the executor's `ParamSpec` by `paramProblems`
   (`chart.ref-kind`). An unknown id is `chart.ref-unknown`.
-- Any `{{`, `${` or `<%` in `chart.json` is refused (`chart.no-template`).
+- Any `{{`, `${` or `<%` in an extension is refused (`chart.no-template`). The marks of the core are for instructions and
+  prompts only.
 
 ### Conditions on a value
 
@@ -1259,8 +1276,7 @@ The three levels describe **run time**. Installing may still download something:
 | `local-first` | everything it must do works with the network off; some extras use the network | every `run` service has `required: false`, and there is at least one (or an agent may use a network tool) |
 | `cloud` | it does not work without the services listed | at least one `run` service with `required: true`: the list **is** the list of required services |
 
-- Absent `locality`: the chart is "not declared". It is shown that way and never matches a locality filter. It is an
-  error on a community or shareable chart, a warning otherwise (`chart.locality-required`).
+- Without `locality`, the engine takes the most local level it can prove from what the chart names (below).
 - A content chart is local by construction and says neither key (`chart.locality`).
 - Secrets stay out of the chart: `external` names an account, never a key. A credential reaches the machine through a
   sign-in (`signin` links the service to it) or through the tool's own login.
@@ -1319,12 +1335,6 @@ A new service, a new host on a service, a new kind of data on a service, a servi
 required, and a `locality` that moves towards `cloud` are widenings: the consent screen again, never applied by a
 repair or a background update. A service under another id whose hosts were all those of one service is that service.
 
-#### Versioning
-
-These keys are additive in `alta.chart/0.1`: a chart without them stays valid. A reader refuses keys it does not know
-(`chart.unknown-key`), so a reader accepts charts written for its own version or an older one, and an author who uses
-a newer field sets `requires.alta` to the first version that reads it.
-
 #### Example
 
 A fixed service the chart talks to whatever the owner binds (here a weather service), next to its needs:
@@ -1344,6 +1354,9 @@ The mind's service (Claude, ChatGPT, or none for a model on the machine) is not 
 
 ## 9. Agents, skills, automations, events, flows, services, hooks
 
+The agents, their skills and the automations of the clock are written in the core; here is what they become, and what the
+extension adds.
+
 ```
 agents: [ {
   id, name: Text, emoji?, role?: AgentRole, domain?
@@ -1352,7 +1365,6 @@ agents: [ {
   model: "need:<id>" | { from: "$<value>" } | { decision: string } | { id: "provider/model" }, fallbacks?: string[]
   channel?: "need:<id>" | { kind: "telegram" | "whatsapp" | "none", session?: string }
   permissions: Permissions
-  wake?: string[]                       keys of `automations`
   skills?: string[]                     slugs of the chart's own skills ({ slug, path }) it gets in its workspace
   plugins?: string[]                    names of the chart's plugins it gets (§10b)
   watch?: { function, controller, mother, watches: string[] }     origin alta: the five-function wiring
@@ -1378,13 +1390,13 @@ Task {
   timeout?: Duration (90s to 48h)       how long one turn of this task may take; default the opener's
 }
 
-skills: [ ( { slug, path: "skills/<slug>", when?: When } | { ref: "@scope/name", version, sha256 } ) & { title?: Text } ]
+skills: [ ( { slug, path: "plugins/<plugin>/skills/<slug>", when?: When } | { ref: "@scope/name", version, sha256 } ) & { title?: Text } ]
 
 automations: [ {
   key: ^[a-z0-9][a-z0-9._-]{0,63}$, title: Text, agent: <agent id> | "main" | "role:<role>"
                                         "role:<role>" in a project chart only (section 3b)
   schedule?: { cron: string, tz: "owner" | IANA } | { daily: "HH:MM" | "$<value>" } | { every: Duration }
-  message: "automations/<key>.message.md"
+  message: { text } | <path>            the `prompt` of the core
   edition?: <edition id>                the edition of the chart's `output` it makes (section 9b)
   spends: "none" | "model"              "model": a run may cost a model call
   optional?: true                       installed without it on a runtime that cannot schedule (alta-runtime §5.3)
@@ -1420,7 +1432,7 @@ Rules:
   (its id last). An agent's `summary` says in one sentence what it does. Both are optional; when written, they are a
   Text in English and French, like the chart's `title` and `summary` (`chart.texts`).
 - **An agent gets the skills its entry lists.** `skills` names, by slug, skills the chart ships itself (`skills[]`
-  entries `{ slug, path: "skills/<slug>" }`); `agent.create` gives each to that agent, in its own workspace (RFC 0027).
+  entries `{ slug, path: "plugins/<plugin>/skills/<slug>" }`); `agent.create` gives each to that agent, in its own workspace (RFC 0027).
   A slug that is not one of the chart's own skills, or that is listed twice, is refused (`chart.agent`). A skill of a
   hub (`{ ref, version, sha256 }`) is installed by a part `skill.install`, never through this list. The skills are
   text given to the agent, never run, like its files: a new revision that changes one writes the agent again, and a
@@ -1821,6 +1833,9 @@ package:
 
 ## 10a. MCP servers
 
+**Never written in a chart.** A server comes from a plugin (section 10b), whose `mcp.json` says how it starts; the chart says the
+version and the words of what is asked. This section is what each one becomes, and how it is installed.
+
 What a chart gives its agents as tools of an MCP server, `mcp.<server>.<tool>` in their `permissions.tools`
 ([alta-runtime-0.1](alta-runtime-0.1.md) §6). A server is installed the way every part is: a plan card, the owner's
 yes, a proof, a repair, an undo. A chart never ships the server's code and never names a program to run.
@@ -1923,15 +1938,6 @@ content, skill or runtime chart), `chart.mcp-alta` (`from: { alta }`, the id `al
 naming `mcp.alta-<…>.<tool>`),
 `chart.mcp-secret` (a secret written, in the arguments, undeclared or unused), `chart.mcp-tool`.
 
-```json
-"mcp": {
-  "linear": {
-    "from": { "url": "https://mcp.linear.app/mcp" },
-    "headers": { "Authorization": "Bearer secret:key" },
-    "secrets": { "key": { "label": { "en": "A Linear API key", "fr": "Une clé d'API Linear" } } }
-  }
-}
-```
 
 ## 10b. Plugins
 
@@ -1945,7 +1951,7 @@ plugins?: {                                     1 to 16, by name ^[a-z][a-z0-9-]
     versions?: { "npm:<package>" | "pypi:<project>": "<x.y.z>" }   the packages the plugin leaves open
     asks?:     { <VARIABLE>: { label?, hint?, secret?, optional?, server? } }   what to ask for its variables, in words
     names?:    { skills?: { <skill>: <name> }, servers?: { <server>: <name> } }   another name here
-    share?:    "space"          its servers are the space's (a chart of space scope): registered once, their secrets asked once
+    share?:    "space"          written in the extension: its servers are the space's, registered once, their secrets asked once
     when?:     When
   }
 }
@@ -2843,7 +2849,8 @@ object accepts.
 
 | Id | Says |
 |---|---|
-| `chart.schema` | `schema` must be `alta.chart/0.1` |
+| `chart.schema` | `schema` must be `alta.chart/0.2` |
+| `chart.core` | a field of the core page is missing, unknown, or does not hold what it should; the message says what to write |
 | `chart.unknown-key` | a key the object does not have |
 | `chart.id` | malformed or reserved id, or different from the folder name |
 | `chart.version` | not a semver |
@@ -2858,13 +2865,9 @@ object accepts.
 | `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
 | `chart.origin` | not `alta` or `community` |
-| `chart.community-source` | a community chart without a pinned source |
-| `chart.community-verified` | a community chart that says it is verified |
-| `chart.source` | not https, credentials in the address, short commit, bad digest |
 | `chart.privacy` | not `personal` or `shareable`, or on a kind that may not say it |
 | `chart.privacy-secret`, `chart.privacy-token`, `chart.privacy-home-path`, `chart.privacy-email`, `chart.privacy-keyword` | a shareable chart holds a secret, a token, a home path, an e-mail address or a private keyword (section 8) |
 | `chart.locality` | not `local`, `local-first` or `cloud`, or said by a content chart |
-| `chart.locality-required` | no `locality`: an error on a community or shareable chart, a warning otherwise |
 | `chart.locality-floor` | the declared level is more local than what the chart names allows; the reasons are listed |
 | `chart.locality-local` | `local` with a service in phase `run` |
 | `chart.locality-first` | `local-first` with a required `run` service, or with nothing that uses the network at run time |
@@ -2876,7 +2879,7 @@ object accepts.
 | `external.undeclared` | a part, a repair, a model, a channel or a package that reaches the network has no service covering its phase and hosts |
 | `external.data` | a `run` service without `data`, `none` next to another kind, an unknown kind |
 | `external.when` | `when` names an unknown value or choice |
-| `chart.publisher`, `chart.homepage`, `chart.keywords`, `chart.categories`, `chart.icon`, `chart.changes` | the marketplace metadata of section 3 is malformed |
+| `chart.homepage`, `chart.keywords`, `chart.categories`, `chart.icon`, `chart.changes` | the page of the chart in a library (section 3) is malformed |
 | `chart.license-spdx` | (warning) `license` is not an SPDX identifier or expression |
 | `chart.path` | a path that is absolute, has `..`, or leaves the folder |
 | `chart.size` | a file or the chart is too large |
@@ -3066,204 +3069,299 @@ comes from `ALTA_TOKEN`, and a sign-in that needs a secret or a code stops the c
 
 ## 21. Examples
 
-### A minimal agent chart
-
-`morning-brief/chart.json`
+### An agent (`examples/chart-agent/morning-brief`)
 
 ```json
 {
-  "schema": "alta.chart/0.1",
-  "id": "morning-brief",
-  "version": "0.3.0",
-  "kind": "agent",
-  "title": { "en": "Morning brief", "fr": "Point du matin" },
-  "summary": { "en": "An agent that writes every morning.", "fr": "Un agent qui écrit chaque matin." },
-  "author": "someone",
+  "schema": "alta.chart/0.2",
+  "name": "morning-brief",
+  "version": "0.4.1",
+  "displayName": { "en": "Morning brief", "fr": "Point du matin" },
+  "description": { "en": "An agent that writes every morning.", "fr": "Un agent qui écrit chaque matin." },
+  "author": { "name": "someone" },
   "license": "MIT",
-  "price": "free",
-  "origin": "community",
-  "source": {
-    "git": "https://git.example.org/someone/morning-brief",
-    "commit": "0123456789abcdef0123456789abcdef01234567",
-    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  "homepage": "https://example.com/morning-brief",
+  "keywords": ["morning", "brief", "telegram"],
+  "agents": {
+    "brief": {
+      "instructions": [
+        "agents/brief/SOUL.md",
+        "agents/brief/IDENTITY.md",
+        "agents/brief/AGENTS.md"
+      ],
+      "displayName": { "en": "Brief", "fr": "Brief" },
+      "description": {
+        "en": "A short brief every morning, on the chosen channel.",
+        "fr": "Un court point chaque matin, sur le canal choisi."
+      },
+      "tools": ["mcp.gbrain.recall", "web.browse"],
+      "deny": ["fs.read"]
+    }
   },
-  "locality": "cloud",
-  "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }], "hosted": "ok" },
-  "resources": { "cpu": 1, "memory": "2Gi", "disk": "1Gi" },
-  "requires": { "charts": [{ "id": "alta-os", "version": ">=0.1.0 <1.0.0" }] },
-  "capabilities": ["ask", "install"],
-  "needs": { "mind": {}, "channel": { "features": ["push"] } },
-  "values": {
+  "needs": { "channel": { "features": ["push"] } },
+  "questions": {
     "hour": {
-      "kind": "time",
-      "label": { "en": "At what time?", "fr": "À quelle heure ?" },
+      "ask": { "en": "At what time?", "fr": "À quelle heure ?" },
+      "type": "time",
       "default": "07:30"
     }
   },
-  "agents": [
-    {
-      "id": "brief",
-      "name": { "en": "Brief", "fr": "Brief" },
-      "summary": { "en": "A short brief every morning, on the chosen channel.", "fr": "Un court point chaque matin, sur le canal choisi." },
-      "files": ["SOUL.md", "IDENTITY.md", "AGENTS.md"],
-      "model": "need:mind",
-      "channel": "need:channel",
-      "permissions": {
-        "tools": { "allow": ["channel.send", "mcp.gbrain.recall"], "deny": ["fs.write", "fs.edit", "shell.run", "web.browse"] },
-        "channels": ["need:channel"]
-      },
-      "wake": ["morning-brief"]
-    }
-  ],
-  "automations": [
-    {
-      "key": "morning-brief",
+  "automations": {
+    "morning-brief": {
       "title": { "en": "Morning brief", "fr": "Point du matin" },
-      "agent": "brief",
       "schedule": { "daily": "$hour" },
-      "message": "automations/morning-brief.message.md",
-      "spends": "model"
+      "prompt": { "file": "automations/morning-brief.message.md" }
     }
-  ],
-  "parts": [
-    {
-      "id": "agent",
-      "do": "agent.create",
-      "args": { "agent": "brief" },
-      "requires": ["need:mind", "need:channel"],
-      "undo": "archive",
-      "proof": [{ "type": "agent", "id": "brief" }]
+  },
+  "checks": {
+    "ran": {
+      "title": { "en": "The morning brief went out", "fr": "Le point du matin est parti" },
+      "automation": "morning-brief",
+      "late": "2h"
+    }
+  },
+  "requires": ["ai.altasystem.engine"],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "resources": { "cpu": 1, "memory": "2Gi", "disk": "1Gi" },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.1.0 <1.0.0"
+          }
+        ]
+      },
+      "needs": {
+        "browser": {
+          "why": {
+            "en": "To read the inbox before it writes the brief.",
+            "fr": "Pour lire la boîte mail avant d'écrire le point."
+          },
+          "sites": ["mail.google.com"],
+          "optional": true
+        }
+      }
     },
-    {
-      "id": "schedule",
-      "do": "automation.enable",
-      "args": { "key": "morning-brief" },
-      "requires": ["agent"],
-      "undo": "auto",
-      "proof": [{ "type": "automation", "key": "morning-brief", "enabled": true }]
+    "ai.altasystem.store": {
+      "categories": ["assistant"],
+      "changes": {
+        "en": "It can read the inbox in its own browser, once signed in to mail.google.com.",
+        "fr": "Il peut lire la boîte mail dans son propre navigateur, une fois connecté à mail.google.com."
+      }
     }
-  ],
-  "proofs": {
-    "installed": [{ "type": "agent", "id": "brief" }],
-    "ready": [{ "type": "need", "id": "channel" }, { "type": "automation", "key": "morning-brief", "enabled": true }],
-    "alive": [
-      { "id": "ran", "title": { "en": "The morning brief went out", "fr": "Le point du matin est parti" },
-        "check": { "type": "automation", "key": "morning-brief", "ranWithinHours": 26 }, "every": "1h", "repair": ["rerun"], "part": "schedule" }
-    ]
-  },
-  "repairs": [
-    { "id": "rerun", "kind": "automation.rerun", "args": { "key": "morning-brief" } }
-  ]
-}
-```
-
-What the owner sees: one consent step (one agent that may only send messages and read memory, one repair that will
-always ask, and two lines: "Thinking with the Claude subscription · change", "Messages sent on
-Telegram"), then the sign-ins of the providers not connected yet, two plan cards, a green proof. On a machine
-that already thinks with a local model and has Telegram paired, there is no sign-in step at all. Its locality is
-`cloud` because a channel that can write first (`push`) is Telegram today; its mind can be local.
-
-### A module chart (Alta's own, with scripts)
-
-A small module that gives the sunrise time (an example; Alta's own modules are in `modules/`):
-
-```json
-{
-  "schema": "alta.chart/0.1",
-  "id": "sunrise",
-  "version": "0.1.0",
-  "kind": "module",
-  "title": { "en": "Sunrise", "fr": "Lever du soleil" },
-  "summary": {
-    "en": "Sunrise and sunset for the next wake-up, where the owner is.",
-    "fr": "Le lever et le coucher du soleil pour le prochain réveil, là où se trouve le propriétaire."
-  },
-  "author": "Alta",
-  "license": "MIT",
-  "price": "free",
-  "origin": "alta",
-  "support": {
-    "platforms": [{ "os": "macos" }],
-    "notes": { "linux": { "en": "Candidate (standard Python), never run there.", "fr": "Candidat (Python standard), jamais lancé là." } }
-  },
-  "requires": { "charts": [{ "id": "alta-os", "version": ">=0.1.0" }] },
-  "capabilities": ["install"],
-  "values": {
-    "node": {
-      "kind": "text",
-      "label": { "en": "The phone that shares its place", "fr": "Le téléphone qui partage sa position" },
-      "required": false,
-      "default": "",
-      "pattern": "^$|^[0-9A-Za-z_.:-]{1,128}$"
-    }
-  },
-  "package": {
-    "type": "alta-module",
-    "scripts": { "macos": { "install": "scripts/install.sh", "check": "scripts/check.sh", "checkArgs": ["--install-only"], "selftest": "tests/selftest.sh" } }
-  },
-  "parts": [
-    {
-      "id": "install",
-      "do": "workflow.install",
-      "args": { "id": "sunrise" },
-      "undo": "command",
-      "proof": [{ "type": "module", "id": "sunrise" }]
-    }
-  ],
-  "proofs": {
-    "installed": [{ "type": "bin", "name": "sunrise.py" }],
-    "ready": [{ "type": "module", "id": "sunrise" }]
   }
 }
 ```
 
-### A team chart
+The core says the agent, its hour and its check. The extension adds a browser, the machine the agent asks for and the chart
+it needs; the store's says what is new. Installing shows one consent, the sign-ins of what is not connected yet and two
+plan cards, and nothing of that is written in the chart.
 
-`studio/chart.json` (shortened to what differs):
+### A module (`modules/external-drive-ingest`, Alta's own, with scripts)
 
 ```json
 {
-  "schema": "alta.chart/0.1",
-  "id": "studio",
-  "version": "0.1.0",
-  "kind": "team",
-  "title": { "en": "Studio", "fr": "Studio" },
-  "summary": { "en": "A writer and an editor who work on the drafts.", "fr": "Un rédacteur et un relecteur pour les brouillons." },
-  "author": "Alta", "license": "LicenseRef-Proprietary", "price": "paid", "origin": "alta",
-  "support": { "platforms": [{ "os": "macos", "arch": ["arm64"] }, { "os": "linux" }], "hosted": "ok" },
-  "resources": { "cpu": 2, "memory": "4Gi", "disk": "2Gi" },
-  "requires": { "charts": [{ "id": "alta-os", "version": "^0.1.0" }, { "id": "google", "version": ">=0.2.1", "optional": true }] },
-  "capabilities": ["install"],
-  "needs": { "mind": {} },
-  "values": {
-    "folder": { "kind": "path", "label": { "en": "Where are the drafts?", "fr": "Où sont les brouillons ?" } }
+  "schema": "alta.chart/0.2",
+  "name": "external-drive-ingest",
+  "version": "0.2.5",
+  "displayName": { "en": "External drive import", "fr": "Import depuis un disque externe" },
+  "description": {
+    "en": "Import photos, video and audio from mounted external drives into the owner's library.",
+    "fr": "Importe photos, vidéos et sons des disques externes branchés dans la bibliothèque du propriétaire."
   },
-  "agents": [
-    {
-      "id": "writer", "name": { "en": "Writer", "fr": "Rédacteur" }, "role": "operator",
-      "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind",
-      "permissions": { "tools": { "allow": ["fs.read", "fs.write", "agent.send"], "deny": ["shell.run", "web.browse", "secrets.use"] } }
+  "author": { "name": "Alta" },
+  "license": "FSL-1.1-ALv2",
+  "requires": ["ai.altasystem.engine"],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [{ "os": "macos" }],
+        "needs": ["local-device"],
+        "notes": {
+          "macos": {
+            "en": "Uses diskutil, tmutil and a launchd StartOnMount job: macOS only by design.",
+            "fr": "Utilise diskutil, tmutil et une tâche launchd StartOnMount : macOS seulement, par conception."
+          }
+        }
+      },
+      "requires": {
+        "charts": [{ "id": "alta-os", "version": ">=0.5.0" }]
+      },
+      "package": {
+        "type": "alta-module",
+        "scripts": {
+          "macos": {
+            "install": "scripts/install.sh",
+            "check": "scripts/check.sh",
+            "selftest": "tests/selftest.sh"
+          }
+        },
+        "module": {
+          "packages": {},
+          "workflows": {},
+          "requires": {
+            "bins": [
+              {
+                "name": "python3",
+                "how": "Install Python 3"
+              }
+            ],
+            "paths": [],
+            "devices": [
+              {
+                "name": "External storage",
+                "how": "Mount a USB drive or SD card"
+              }
+            ],
+            "accounts": []
+          }
+        }
+      },
+      "parts": [
+        {
+          "id": "install",
+          "do": "workflow.install",
+          "args": { "id": "external-drive-ingest" },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "module",
+              "id": "external-drive-ingest"
+            }
+          ]
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "module",
+            "id": "external-drive-ingest"
+          }
+        ]
+      },
+      "locality": "local"
     },
-    {
-      "id": "editor", "name": { "en": "Editor", "fr": "Relecteur" }, "role": "reviewer",
-      "files": ["SOUL.md", "AGENTS.md"], "model": "need:mind",
-      "permissions": { "tools": { "allow": ["fs.read", "agent.send", "channel.send"], "deny": ["fs.write", "shell.run", "web.browse", "secrets.use"] } },
-      "wake": ["studio-review"]
+    "ai.altasystem.store": {
+      "categories": ["media", "home"],
+      "why": {
+        "en": "Photos, videos and sounds of a plugged drive land in one library, without copying them by hand.",
+        "fr": "Les photos, vidéos et sons d'un disque branché arrivent dans une seule bibliothèque, sans les copier à la main."
+      },
+      "connects": { "kind": "source", "directions": ["read"] }
     }
-  ],
-  "automations": [
-    { "key": "studio-review", "title": { "en": "Evening review", "fr": "Relecture du soir" }, "agent": "editor",
-      "schedule": { "cron": "0 18 * * 1-5", "tz": "owner" }, "message": "automations/studio-review.message.md", "spends": "model" }
-  ],
-  "parts": [
-    { "id": "writer", "do": "agent.create", "args": { "agent": "writer" }, "undo": "archive", "proof": [{ "type": "agent", "id": "writer" }] },
-    { "id": "editor", "do": "agent.create", "args": { "agent": "editor" }, "requires": ["writer"], "undo": "archive", "proof": [{ "type": "agent", "id": "editor" }] },
-    { "id": "review", "do": "automation.enable", "args": { "key": "studio-review" }, "requires": ["editor"], "undo": "auto",
-      "proof": [{ "type": "automation", "key": "studio-review", "enabled": true }] }
-  ],
-  "proofs": {
-    "ready": [{ "type": "agent", "id": "writer" }, { "type": "agent", "id": "editor" }],
-    "alive": [{ "id": "reviewed", "check": { "type": "automation", "key": "studio-review", "ranWithinHours": 80 }, "every": "6h" }]
+  }
+}
+```
+
+### A team (`examples/chart-team/studio`)
+
+```json
+{
+  "schema": "alta.chart/0.2",
+  "name": "studio",
+  "version": "0.1.0",
+  "displayName": { "en": "Studio", "fr": "Studio" },
+  "description": {
+    "en": "A writer and an editor who work on the drafts.",
+    "fr": "Un rédacteur et un relecteur pour les brouillons."
+  },
+  "author": { "name": "Alta" },
+  "license": "LicenseRef-Proprietary",
+  "agents": {
+    "writer": {
+      "instructions": ["agents/writer/SOUL.md", "agents/writer/AGENTS.md"],
+      "displayName": { "en": "Writer", "fr": "Rédacteur" },
+      "tools": ["fs.write", "agent.send"]
+    },
+    "editor": {
+      "instructions": ["agents/editor/SOUL.md", "agents/editor/AGENTS.md"],
+      "displayName": { "en": "Editor", "fr": "Relecteur" },
+      "tools": ["fs.write", "agent.send"]
+    }
+  },
+  "questions": {
+    "folder": {
+      "ask": { "en": "Where are the drafts?", "fr": "Où sont les brouillons ?" },
+      "type": "text"
+    }
+  },
+  "automations": {
+    "review": {
+      "title": { "en": "Evening review", "fr": "Relecture du soir" },
+      "agent": "editor",
+      "schedule": { "cron": "0 18 * * 1-5" },
+      "prompt": { "file": "automations/studio-review.message.md" }
+    }
+  },
+  "checks": {
+    "reviewed": {
+      "title": { "en": "Evening review", "fr": "Relecture du soir" },
+      "automation": "review",
+      "late": "2h"
+    }
+  },
+  "requires": ["ai.altasystem.engine"],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          { "os": "macos", "arch": ["arm64"] },
+          { "os": "linux" }
+        ],
+        "hosted": "ok"
+      },
+      "resources": { "cpu": 2, "memory": "4Gi", "disk": "2Gi" },
+      "requires": {
+        "charts": [
+          { "id": "alta-os", "version": "^0.1.0" },
+          {
+            "id": "google",
+            "version": ">=0.2.1",
+            "optional": true
+          }
+        ]
+      },
+      "events": [
+        {
+          "name": "draft.ready",
+          "title": {
+            "en": "A draft is ready to review",
+            "fr": "Un brouillon est prêt à relire"
+          },
+          "needs": ["draft"],
+          "may": ["file", "words"]
+        },
+        {
+          "name": "review.done",
+          "title": {
+            "en": "The evening review is done",
+            "fr": "La relecture du soir est faite"
+          },
+          "may": ["drafts", "file"]
+        }
+      ],
+      "flows": ["flows/review-draft"],
+      "agents": {
+        "writer": { "role": "operator" },
+        "editor": { "role": "reviewer" }
+      },
+      "values": { "folder": { "kind": "path" } },
+      "parts": [
+        {
+          "id": "review-flow",
+          "do": "flow.add",
+          "args": { "flow": "review-draft" },
+          "requires": ["agent-editor"],
+          "undo": "auto",
+          "proof": [{ "type": "flow", "id": "review-draft" }],
+          "last": true
+        }
+      ]
+    },
+    "ai.altasystem.store": { "price": "paid" }
   }
 }
 ```
@@ -3272,23 +3370,82 @@ A small module that gives the sunrise time (an example; Alta's own modules are i
 
 ```json
 {
-  "services": [
-    { "id": "ollama", "label": { "macos": "ai.altasystem.ollama", "linux": "ollama.service" }, "port": 11434 },
-    { "id": "openclaw", "label": { "macos": "ai.openclaw.gateway", "linux": "openclaw-gateway" }, "port": 18789,
-      "when": { "value": "agent", "is": ["openclaw"] } }
-  ],
-  "proofs": {
-    "ready": [{ "type": "part", "id": "memory" }],
-    "alive": [
-      { "id": "ollama-up", "check": { "type": "service", "id": "ollama" }, "every": "5m", "repair": ["restart-ollama"], "part": "memory" },
-      { "id": "openclaw-up", "when": { "value": "agent", "is": ["openclaw"] }, "check": { "type": "service", "id": "openclaw" },
-        "every": "5m", "repair": ["restart-openclaw"], "part": "machine" }
-    ]
-  },
-  "repairs": [
-    { "id": "restart-ollama", "kind": "service.restart", "args": { "id": "ollama" }, "suggest": true },
-    { "id": "restart-openclaw", "kind": "service.restart", "args": { "id": "openclaw" }, "suggest": true }
-  ]
+  "extensions": {
+    "ai.altasystem.engine": {
+      "services": [
+        {
+          "id": "ollama",
+          "label": { "macos": "ai.altasystem.ollama" },
+          "port": 11434
+        },
+        {
+          "id": "postgres",
+          "label": {
+            "macos": "ai.altasystem.postgres",
+            "linux": "ai.altasystem.postgres"
+          }
+        }
+      ],
+      "proofs": {
+        "alive": [
+          {
+            "id": "ollama-up",
+            "when": {
+              "need": "embeddings",
+              "is": ["ollama"]
+            },
+            "check": {
+              "type": "service",
+              "id": "ollama"
+            },
+            "every": "5m",
+            "repair": ["restart-ollama"],
+            "part": "memory"
+          },
+          {
+            "id": "openclaw-up",
+            "title": {
+              "en": "OpenClaw",
+              "fr": "OpenClaw"
+            },
+            "when": {
+              "value": "agent",
+              "is": ["openclaw"]
+            },
+            "check": {
+              "type": "service",
+              "id": "openclaw"
+            },
+            "every": "5m",
+            "repair": [
+              "settings-openclaw",
+              "restart-openclaw",
+              "rollback-openclaw"
+            ],
+            "part": "machine"
+          }
+        ]
+      },
+      "repairs": [
+        {
+          "id": "restart-ollama",
+          "kind": "service.restart",
+          "args": { "id": "ollama" },
+          "suggest": true
+        },
+        {
+          "id": "restart-openclaw",
+          "kind": "service.restart",
+          "args": { "id": "openclaw" },
+          "title": {
+            "en": "Restart OpenClaw",
+            "fr": "Relancer OpenClaw"
+          },
+          "suggest": true
+        }
+      ]
+    }
+  }
 }
 ```
 
@@ -3296,17 +3453,37 @@ A small module that gives the sunrise time (an example; Alta's own modules are i
 
 ```json
 {
-  "needs": {
-    "mind": {},
-    "channel": { "prefer": ["inbox"] },
-    "alert": { "kind": "channel", "features": ["push"], "optional": true,
-      "why": { "en": "A way to tell the owner when something needs attention, even when the agents are down.", "fr": "Un moyen de prévenir le propriétaire quand quelque chose demande son attention, même quand les agents sont arrêtés." } }
-  },
-  "parts": [
-    { "id": "alert", "title": { "en": "The alert channel", "fr": "Le canal d'alerte" }, "do": "alert.connect",
-      "args": { "provider": "need:alert" }, "when": { "need": "alert" },
-      "requires": ["agents", "need:alert"], "undo": "auto", "proof": [{ "type": "alert" }] }
-  ]
+  "extensions": {
+    "ai.altasystem.engine": {
+      "needs": {
+        "alert": {
+          "kind": "channel",
+          "why": {
+            "en": "A way to tell the owner when something needs attention, even when the agents are down.",
+            "fr": "Un moyen de prévenir le propriétaire quand quelque chose demande son attention, même quand les agents sont arrêtés."
+          },
+          "features": ["push"],
+          "accept": ["telegram"],
+          "optional": true
+        }
+      },
+      "parts": [
+        {
+          "id": "alert",
+          "title": {
+            "en": "The alert channel",
+            "fr": "Le canal d'alerte"
+          },
+          "do": "alert.connect",
+          "args": { "provider": "need:alert" },
+          "when": { "need": "alert" },
+          "requires": ["agents", "rules", "need:alert"],
+          "undo": "auto",
+          "proof": [{ "type": "alert" }]
+        }
+      ]
+    }
+  }
 }
 ```
 
@@ -3319,17 +3496,48 @@ does not lower the declared floor: `alta-os` stays `"locality": "local"` ("can r
 
 ```json
 {
-  "kind": "system",
-  "values": {
-    "name": { "kind": "text", "label": { "en": "Its name", "fr": "Son nom" }, "max": 40 },
-    "slug": { "kind": "text", "label": { "en": "A short name for the owner", "fr": "Un nom court pour le propriétaire" }, "pattern": "^[a-z][a-z0-9]{0,31}$", "from": ["answers.slug", "values.display-name"] },
-    "display-name": { "kind": "text", "label": { "en": "The owner's name", "fr": "Le nom du propriétaire" }, "max": 80, "from": "answers.display_name" },
-    "language": { "kind": "text", "label": { "en": "The language the agents use with the owner", "fr": "La langue que les agents utilisent avec le propriétaire" }, "max": 40, "from": ["answers.language", "owner.language"] },
-    "timezone": { "kind": "text", "label": { "en": "The owner's time zone", "fr": "Le fuseau horaire du propriétaire" }, "from": ["answers.timezone", "owner.timezone"] }
-  },
-  "main": { "name": "$name", "requires": ["mind"] }
+  "extensions": {
+    "ai.altasystem.engine": {
+      "kind": "system",
+      "values": {
+        "slug": {
+          "pattern": "^(?!(alta|altasystem)$)[a-z][a-z0-9]{0,31}$",
+          "from": [
+            "answers.slug",
+            "values.display-name"
+          ]
+        },
+        "display-name": {
+          "max": 80,
+          "from": "answers.display_name",
+          "suggest": "computer.first_name"
+        },
+        "language": {
+          "max": 40,
+          "from": [
+            "answers.language",
+            "owner.language"
+          ]
+        },
+        "timezone": {
+          "pattern": "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$",
+          "from": [
+            "answers.timezone",
+            "owner.timezone"
+          ]
+        }
+      },
+      "main": {
+        "$comment": "The runtime's own main agent: the chart describes it, never creates nor removes it. It holds the role lead of the space default (a chart there that requires a lead is satisfied by it). Its name reaches the runtime through the part main it generates (agent.render of the main agent), after the part mind, which sets the main agent up.",
+        "name": "$name",
+        "requires": ["mind"],
+        "roles": { "default": "lead" }
+      }
+    }
+  }
 }
 ```
 
-The owner types one name: their short name is made from it. The engine detects `language`, `timezone` and `display_name` from the machine when it writes its answers; the
-values are prefilled from them. A value id is written with `-` (`display-name`); the answers key keeps its own `_`.
+The questions themselves (`slug`, `language`…) are in the core part of the chart. The owner types one name: their short name
+is made from it. The engine detects `language`, `timezone` and `display_name` from the machine when it writes its answers;
+the values are prefilled from them. A value id is written with `-` (`display-name`); the answers key keeps its own `_`.

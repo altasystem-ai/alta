@@ -11,7 +11,7 @@ Un chart dit comment quelque chose s'installe sur une machine, se prouve et se r
 
 | | |
 |---|---|
-| **Standard** | `extensions["alta.world"]` d'un chart `alta.chart/0.1` ([spécification](/reference/specs/alta-world-extension-0.1)) |
+| **Standard** | `extensions["alta.world"]` d'un chart `alta.chart/0.2` ([spécification](/reference/specs/alta-world-extension-0.1)) |
 | **Fichier** | `chart.json`, ses fichiers sous `extensions/alta.world/` |
 | **Le créer** | `alta world new content-chart my-pack` |
 | **Le vérifier** | `alta lint my-pack` |

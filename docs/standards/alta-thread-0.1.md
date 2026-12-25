@@ -27,7 +27,7 @@ between spaces.
 
 ## 1. A chart says whom its agents talk to
 
-On an agent's entry of a chart ([alta-chart-0.1](alta-chart-0.1.md) §9):
+On an agent's entry of a chart ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §9):
 
 ```
 threads?: {
@@ -85,7 +85,7 @@ never a system, runtime, package or skill chart, nor an agent or team chart that
 saying its scope.
 
 **Consent and widening.** The install step of a chart lists, per agent, whom it may ask, who may ask it and the tasks
-it takes. A new peer, a new task or a higher limit is a widening (`threadsWidenings`, alta-chart-0.1 §8): the consent
+it takes. A new peer, a new task or a higher limit is a widening (`threadsWidenings`, alta-chart-extensions-0.2 §8): the consent
 again.
 
 ## 2. The tools: `thread.open` and `thread.read`

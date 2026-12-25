@@ -1,4 +1,4 @@
-// The guard loop and the owner's grants (docs/standards/alta-chart-0.1.md §13), in a temporary home with the fakes:
+// The guard loop and the owner's grants (docs/standards/alta-chart-extensions-0.2.md §13), in a temporary home with the fakes:
 // a round reads the alive proofs, asks while nothing is granted or the machine switch is off, runs only a granted
 // repair, counts success only when the proof passes again, and writes the Guardian's ledger. Then the machine's
 // policy (RFC 0004 §5, lot 2c): under `auto` (the default) a `safe` repair runs with no grant, the other classes are

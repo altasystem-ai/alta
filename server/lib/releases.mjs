@@ -1,4 +1,4 @@
-// Agent Charts on this machine (docs/standards/alta-chart-0.1.md §9, §14, §15): the charts the server can offer (the
+// Agent Charts on this machine (docs/standards/alta-chart-extensions-0.2.md §9, §14, §15): the charts the server can offer (the
 // local catalog), the admission of one (the same checks as `alta lint`, the machine, the values), its release record,
 // the services registry, and the install plan of each chart (the game renders it as quests, server/game.mjs).
 //

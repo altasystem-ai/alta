@@ -11,7 +11,7 @@ Status: **alpha**. This format can still change before its 1.0; a change follows
 An **attestation** is a signed statement about one version of a chart: "these exact files, whose tree digest is this,
 are `<id>@<version>`, and I publish them" (or "I reviewed them"). It answers one question: **who signed these exact
 files**. It does not say the files are harmless; the boundary stays the closed lists, the permissions floor and the
-consent step ([alta-chart-0.1](alta-chart-0.1.md) §8 and §15).
+consent step ([alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §8 and §15).
 
 Everything is checked offline, with Ed25519 keys and nothing but `node:crypto`. The format is the one the supply-chain
 tools already read: a DSSE envelope (Dead Simple Signing Envelope, the `secure-systems-lab/dsse` specification) around
@@ -124,7 +124,7 @@ alta repo sign <index.json> --key <private key file> [--out <file>]
 Every chart has a risk level, `low`, `medium` or `high`, **computed** from what it names (`riskOf` in
 `core/charts/risk.ts`), never declared by its author. It is written in the index (`risk`), shown on the consent step
 before any change (one line for the level, then one line per reason, in English and French) and printed by `alta
-verify`. The rules are in [alta-chart-0.1](alta-chart-0.1.md) §8, "Risk level".
+verify`. The rules are in [alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §8, "Risk level".
 
 ## 7. Errors
 

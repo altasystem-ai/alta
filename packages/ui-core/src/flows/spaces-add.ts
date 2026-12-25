@@ -4,7 +4,7 @@
 // (`POST /api/charts/answer { id, space, need, talk }`, before the release is Ready).
 //
 // The page computes nothing of the machine's state: why a chart cannot be added is the catalog's (`blocked`, `installed`,
-// `removing`, `installable`, `off`), the role it brings is the chart's (`roles`, alta-chart-0.1 §3b), the groups of a
+// `removing`, `installable`, `off`), the role it brings is the chart's (`roles`, alta-chart-extensions-0.2 §3b), the groups of a
 // space are the machine's document's (`spaces[].talk`, alta-system-1 §3a). `addRows` only arranges them.
 import type { SystemDocument } from "../../../../core/system/document";
 import type { Talk } from "../../../../core/spaces/spaces";

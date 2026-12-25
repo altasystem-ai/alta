@@ -1,4 +1,4 @@
-// The chart of a folder of this machine, with what its plugins bring (docs/standards/alta-chart-0.1.md §10b): every
+// The chart of a folder of this machine, with what its plugins bring (docs/standards/alta-chart-extensions-0.2.md §10b): every
 // reader of a chart goes through here, so that none has to know what a plugin is. Read only.
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join, sep } from "node:path";

@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/spaces/spaces.ts"><code>core/spaces/spaces.ts</code></a> · <code>npm run docs:gen</code></p>
 
-alta.spaces/0.1: the spaces of a machine (docs/standards/alta-spaces-0.1.md, RFC 0020). A space is a named partition of the machine: its chart instances, its connections, its place to talk. The file `~/.config/alta/spaces.json` is written by the server only; this module is the format, pure: the types, `spacesProblems` and `checkSpaces`, the scope of a chart and the problems of its `space` field (alta-chart-0.1 §3b), and the names an instance's objects take in the runtime (`runtimeName`, `altaServerName`). No disk, no clock, no network.
+alta.spaces/0.1: the spaces of a machine (docs/standards/alta-spaces-0.1.md, RFC 0020). A space is a named partition of the machine: its chart instances, its connections, its place to talk. The file `~/.config/alta/spaces.json` is written by the server only; this module is the format, pure: the types, `spacesProblems` and `checkSpaces`, the scope of a chart and the problems of its `space` field (alta-chart-extensions-0.2 §3b), and the names an instance's objects take in the runtime (`runtimeName`, `altaServerName`). No disk, no clock, no network.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.spaces/0.1: the spaces of a machine](/reference/advanced/specs/alta-spaces-0.1) · [alta.thread/0.1: threads between agents of one space](/reference/advanced/specs/alta-thread-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2) · [alta.spaces/0.1: the spaces of a machine](/reference/advanced/specs/alta-spaces-0.1) · [alta.thread/0.1: threads between agents of one space](/reference/advanced/specs/alta-thread-0.1)
 
 ## Exports
 
@@ -288,7 +288,7 @@ type ChartScope = (typeof SCOPES)[number];
 
 ### `ChartSpace` <Badge type="info" text="interface" />
 
-A chart's `space` field (alta-chart-0.1 §3b).
+A chart's `space` field (alta-chart-extensions-0.2 §3b).
 
 ```ts
 interface ChartSpace {

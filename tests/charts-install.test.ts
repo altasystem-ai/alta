@@ -1,4 +1,4 @@
-// Installing an Agent Chart through the server (docs/standards/alta-chart-0.1.md §15), in a temporary home with the
+// Installing an Agent Chart through the server (docs/standards/alta-chart-extensions-0.2.md §15), in a temporary home with the
 // fakes: the catalog offers examples/chart-agent, admission writes the release record only, the game then holds the
 // install quest, each of its steps is planned and run like any quest step, and the chart's proofs turn green. Then
 // the remove quest undoes it, and the release goes to the archive.

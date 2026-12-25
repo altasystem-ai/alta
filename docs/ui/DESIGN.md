@@ -1,7 +1,7 @@
 # Alta UI: the component library of the chart standard
 
 Status: design, being built. Catalogue: `COMPONENTS.md`.
-Bound to `alta.chart/0.1` (`chart-spec/alta-chart-0.1.md`). First consumer: the game's right-side quest rail.
+Bound to `alta.chart/0.2` (`chart-spec/alta-chart-0.2.md`). First consumer: the game's right-side quest rail.
 
 ## 0. In one page
 
@@ -15,7 +15,7 @@ Bound to `alta.chart/0.1` (`chart-spec/alta-chart-0.1.md`). First consumer: the 
 | Words | English and French built in ("tu" by default, addressing nobody with `register: "impersonal"`), neutral words (`words: "neutral"` outside the game), every string overridable by key. |
 | Secrets | `SecretField` enforces AGENTS.md §2 by construction: no value getter, no event carries the value, the value is handed only to `AltaClient` through a module-private channel, cleared at once. |
 | Transport | `AltaClient` over the existing routes (`/api/runs/*`, `/api/game`, `/api/save`, later `/api/charts/*`), same token header, injectable `fetch`, a `FakeAltaClient` for tests and the docs' live examples. |
-| Version | `0.1.x` of both packages = `alta.chart/0.1`. A contract test fails when a closed list of `core/` and a component's state list differ. |
+| Version | `0.1.x` of both packages = `alta.chart/0.2`. A contract test fails when a closed list of `core/` and a component's state list differ. |
 
 ## 1. What was checked in the code
 
@@ -150,7 +150,7 @@ interface Store<S, E> { get(): S; send(e: E): void; subscribe(fn: (s: S) => void
 
 ### 2.5 Versioning with the chart standard
 
-- `@altasystem/ui-core` exports `CHART_SCHEMA = "alta.chart/0.1"`. Package `0.MINOR.x` follows the standard's
+- `@altasystem/ui-core` exports `CHART_SCHEMA = "alta.chart/0.2"`. Package `0.MINOR.x` follows the standard's
   `0.MINOR`. A new chart field that needs a new state, part or component is a minor of both.
 - Closed lists are never retyped by hand in a component: they are imported (`SIGNIN_FLOWS`, `INPUT_KINDS`,
   `CONDITION_STATES`, `REPAIR_KINDS`). Where a component adds presentation states of its own, `manifest.ts`

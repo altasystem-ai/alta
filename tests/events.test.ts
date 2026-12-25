@@ -356,7 +356,7 @@ const chart = (more: Record<string, unknown> = {}) => ({
   ...more,
 });
 
-describe("events a chart declares (alta-chart-0.1 §9, events)", () => {
+describe("events a chart declares (alta-chart-extensions-0.2 §9, events)", () => {
 
   it("the chart lists names and facts: checked by the chart's rules, never code", async () => {
     const { chartProblems } = await import("../core/charts/chart");

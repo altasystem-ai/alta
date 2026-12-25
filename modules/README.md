@@ -1,7 +1,7 @@
 # Modules (Alta OS)
 
 Every optional Alta module, and the packages they use. Each folder is one chart: `<id>/chart.json`
-(`alta.chart/0.1`, [docs/standards/alta-chart-0.1.md](../docs/standards/alta-chart-0.1.md)), kind `module`,
+(`alta.chart/0.2`, [docs/standards/alta-chart-0.2.md](../docs/standards/alta-chart-0.2.md)), kind `module`,
 `package`, `agent` or `team`. The engine reads only the modules and the packages; an agent or a team is installed by
 its chart's parts (`agent.create`), never by the engine. A client turns each module on or off; the list they
 choose from is the set of module charts here.

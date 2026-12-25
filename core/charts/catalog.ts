@@ -1,5 +1,5 @@
 // The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned
-// git source of a community chart (docs/standards/alta-chart-0.1.md §16). Pure: the signatures themselves are checked
+// git source of a community chart (docs/standards/alta-chart-extensions-0.2.md §16). Pure: the signatures themselves are checked
 // by the store with the embedded public key. Also the history of a release on a machine (§14): its records, the
 // refusals of a new revision (pinned, lower version) and the revision a rollback goes back to.
 
@@ -113,7 +113,7 @@ export function pickPlace(places: readonly ChartPlace[], { altaId = false, fixed
   return shipped ?? signed ?? (altaId ? undefined : places.find(p => p.by === "other"));
 }
 
-// ---------------------------------------------------------------- release history (docs/standards/alta-chart-0.1.md §14)
+// ---------------------------------------------------------------- release history (docs/standards/alta-chart-extensions-0.2.md §14)
 
 /** Why a revision of a release was made: `change` binds a need to another provider after the release is Ready. */
 export const RELEASE_REASONS = ["install", "upgrade", "rollback", "change"] as const;

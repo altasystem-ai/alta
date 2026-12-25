@@ -1,4 +1,4 @@
-// A chart's texts address nobody (docs/standards/alta-chart-0.1.md, "Texts address nobody", rule chart.texts-address):
+// A chart's texts address nobody (docs/standards/alta-chart-extensions-0.2.md, "Texts address nobody", rule chart.texts-address):
 // no tu or vous in French (an error), no you or your in English (a warning). The tone belongs to the journey that
 // shows the chart. Every chart of this repository, and every chart of the standard's examples, passes. So do the words
 // the library writes around a chart, which every piece (World, Company, the CLI) reads as they are: the steps
@@ -96,7 +96,7 @@ describe("chart.texts-address", () => {
     const r = RULES.find(x => x.id === "chart.texts-address");
     expect(r).toMatchObject({ standard: "chart" });
     expect(r!.fix).toMatch(/Un agent qui écrit chaque matin/);
-    expect(readFileSync(join(ROOT, "docs/standards/alta-chart-0.1.md"), "utf8")).toMatch(/\| `chart.texts-address` \|/);
+    expect(readFileSync(join(ROOT, "docs/standards/alta-chart-extensions-0.2.md"), "utf8")).toMatch(/\| `chart.texts-address` \|/);
   });
 });
 
@@ -109,7 +109,7 @@ describe("every chart of this repository addresses nobody", () => {
       expect(address(c).map(p => `${p.level ?? "error"} ${p.field}`)).toEqual([]);
     });
   it("and so does every chart of the standard's examples", () => {
-    const md = readFileSync(join(ROOT, "docs/standards/alta-chart-0.1.md"), "utf8");
+    const md = readFileSync(join(ROOT, "docs/standards/alta-chart-extensions-0.2.md"), "utf8");
     const blocks = [...md.matchAll(/```json\n([\s\S]*?)```/g)].map(m => m[1]).filter(b => b.includes("\"en\""));
     expect(blocks.length).toBeGreaterThan(3);
     for (const b of blocks)

@@ -93,7 +93,7 @@ export function AddChart(p: AddChartProps) {
   );
 }
 
-/** A need's kind in words (alta-chart-0.1 §4a, NEED_KINDS); a kind this page does not know, as written. */
+/** A need's kind in words (alta-chart-extensions-0.2 §4a, NEED_KINDS); a kind this page does not know, as written. */
 const KINDS = ["mind", "channel", "browser", "embeddings", "rerank", "database", "speech", "transcription"] as const;
 const kindWord = (k: string, lang: Lang) => ((KINDS as readonly string[]).includes(k) ? t(lang, `kind.${k}` as `kind.${(typeof KINDS)[number]}`) : k);
 

@@ -1,4 +1,4 @@
-// A chart's privacy (docs/standards/alta-chart-0.1.md, "Privacy"): personal by default, shareable when it says so; what
+// A chart's privacy (docs/standards/alta-chart-extensions-0.2.md, "Privacy"): personal by default, shareable when it says so; what
 // a shareable chart must not hold; `alta lint` applies the owner's private keyword list; `alta package --public`
 // refuses a personal chart; `alta chart new` writes "privacy": "personal" for an agent and a team.
 

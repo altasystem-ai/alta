@@ -1,4 +1,4 @@
-// A chart ships its flows (alta-chart-0.1 §9 `flows`): the validator, the executor flow.add (plan, run, undo), the
+// A chart ships its flows (alta-chart-extensions-0.2 §9 `flows`): the validator, the executor flow.add (plan, run, undo), the
 // check `flow`, and the step of the install plan. Everything in a temporary home.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -1,5 +1,5 @@
 /**
- * Conditions of Agent Charts (docs/standards/alta-chart-0.1.md §14): one vocabulary for a part, a sign-in, a proof and
+ * Conditions of Agent Charts (docs/standards/alta-chart-extensions-0.2.md §14): one vocabulary for a part, a sign-in, a proof and
  * a release, whatever reported it (the engine's `alta.step/1` status, a run, a job, a check). The page reads this one
  * shape. Each reason has English and French words in content/copy/<lang>/conditions.json (`condition.reason.<Reason>`).
  * Pure functions, no I/O.

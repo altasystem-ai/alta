@@ -4795,7 +4795,7 @@ def s5_pulse(opts, ctx):
 
 
 def s5_guard(opts, ctx):
-    """The guard loop of Agent Charts (docs/standards/alta-chart-0.1.md §13): the engine LaunchAgent ai.altasystem.guard
+    """The guard loop of Agent Charts (docs/standards/alta-chart-extensions-0.2.md §13): the engine LaunchAgent ai.altasystem.guard
     runs `alta-guard` every 5 minutes, which runs one round of the game server's guard (`node <server_dir>/server/server.mjs
     --guard-once`): it reads the alive proofs of the installed charts and runs only an allowed repair (policy `auto`:
     a `safe` one; `ask`: one the owner granted), and only when system.toml says `allow_repair = true` (the machine

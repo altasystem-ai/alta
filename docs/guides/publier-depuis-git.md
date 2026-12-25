@@ -1,6 +1,6 @@
 # Publier depuis un dépôt git
 
-Standard : `alta.chart/0.1` avec `origin: "community"`. Référence : `docs/standards/alta-chart-0.1.md` (section
+Standard : `alta.chart/0.2` avec `origin: "community"`. Référence : `docs/standards/alta-chart-0.2.md` (section
 « Catalog and right of use »), code `core/charts/catalog.ts` (`checkSource`). Exemple complet :
 `examples/chart-community/reading-log/`.
 

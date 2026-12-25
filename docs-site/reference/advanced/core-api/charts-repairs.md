@@ -8,9 +8,9 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/repairs.ts"><code>core/charts/repairs.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): the closed list of repair kinds a chart may declare, the class of each (what may run by itself under the policy `auto`), and which of them the owner may allow to run without being asked each time under `ask` (a standing grant). Pure.
+Repairs of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §13): the closed list of repair kinds a chart may declare, the class of each (what may run by itself under the policy `auto`), and which of them the owner may allow to run without being asked each time under `ask` (a standing grant). Pure.
 
-**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
+**Standards that cite this file**: [The extensions of Alta to the Agent Chart](/reference/advanced/specs/alta-chart-extensions-0.2)
 
 ## Exports
 
@@ -207,7 +207,7 @@ function grantFor(grants: Pick<GrantsFile, "grants">, chartId: string, repair: R
 
 ### `REPAIR_RULES` <Badge type="info" text="const" />
 
-The decision table (docs/standards/alta-chart-0.1.md §13), in one place.
+The decision table (docs/standards/alta-chart-extensions-0.2.md §13), in one place.
 
 ```ts
 const REPAIR_RULES = { /** Failures in a row before an incident opens, when the proof gives no `grace`. */ grace: 2, /** The delay before …

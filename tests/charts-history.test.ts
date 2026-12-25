@@ -1,4 +1,4 @@
-// The life of a release after its install (docs/standards/alta-chart-0.1.md §14, §20), in a temporary home with the
+// The life of a release after its install (docs/standards/alta-chart-extensions-0.2.md §14, §20), in a temporary home with the
 // fakes: install 1.0.0, upgrade to 1.1.0 (the agent's files written again), roll back to 1.0.0 with its kept files and
 // proofs green, three history records; an agent file edited by hand stops the upgrade; a pinned release is skipped with
 // its reason; a lower version is refused outside a rollback; nothing is ever deleted (the archive holds what was

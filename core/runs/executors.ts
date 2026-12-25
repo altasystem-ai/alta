@@ -21,7 +21,7 @@ import { REPAIR_CLASSES, REPAIR_KINDS, type RepairKindInfo } from "../charts/rep
 export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair" | "projects" | "phone-files";
 /**
  * The server capabilities (`--allow-<name>`). `repair` is a machine switch, not an executor's: with it on, the guard
- * loop may run a repair the owner granted (docs/standards/alta-chart-0.1.md §13); without it, every repair is asked.
+ * loop may run a repair the owner granted (docs/standards/alta-chart-extensions-0.2.md §13); without it, every repair is asked.
  */
 export const CAPABILITIES: readonly Capability[] = ["ask", "setup", "install", "forge", "pay", "repair", "projects", "phone-files"];
 
@@ -137,7 +137,7 @@ export interface ExecutorInfo {
    */
   repair?: "auto";
   /**
-   * Whether it reaches the network beyond 127.0.0.1 (docs/standards/alta-chart-0.1.md §8, "External services and
+   * Whether it reaches the network beyond 127.0.0.1 (docs/standards/alta-chart-extensions-0.2.md §8, "External services and
    * locality"): "install" when it only downloads once, "run" when it talks to an online service each time it is used
    * or so that what it connects works. Absent: it stays on the machine.
    */
@@ -409,7 +409,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { mode: ["preset", "design", "clone"], preset: { kind: "text", pattern: KEY, required: false }, description: { kind: "text", max: 300, required: false } } },
   { id: "voice.say", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["audio"], card: "none", args: { line: ["hello"] } },
   { id: "memory.import", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "memory" }, undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
-  // Agent Charts (docs/standards/alta-chart-0.1.md §19). agent.create renders the agent's text files of an installed
+  // Agent Charts (docs/standards/alta-chart-extensions-0.2.md §19). agent.create renders the agent's text files of an installed
   // chart into its workspace and adds the agent to the bound runtime; agent.archive moves the workspace to the archive
   // and removes the agent from the runtime's list. `chart` is filled by the install plan of the chart.
   { id: "agent.create", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "archive",
@@ -422,7 +422,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // `space` on the executors of an instance's parts (agent.create, agent.archive, skill.install, flow.add, flow.remove,
   // mcp.add, mcp.remove; RFC 0020 §5): the instance's space, given by the install plan of an instance of a space other than
   // `default`; the server resolves the runtime names from it (`<space>--<id>`). Absent: the machine scope, else `default`.
-  // A chart's flow (alta-chart-0.1 §9, `flows`; alta-flow-0.1 §7): flow.add copies the folder `flows/<flow>` of an
+  // A chart's flow (alta-chart-extensions-0.2 §9, `flows`; alta-flow-0.1 §7): flow.add copies the folder `flows/<flow>` of an
   // installed chart into the flows of the machine and keeps the owner's approval of its files as they are (the plan
   // card lists them with their sha256, and the events and times the flow starts on). Its undo removes the flow; its
   // runs stay. `chart` is filled by the install plan of the chart.
@@ -433,7 +433,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "flow.secret", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, undo: "command", secret: { via: ["page"] },
     args: { name: { kind: "text", pattern: "^[A-Z][A-Z0-9_]{1,63}$", prose: true }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, label: { kind: "text", max: 60, prose: true }, key: { kind: "secret", required: false } } },
   { id: "flow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
-  // An MCP server a chart declares (alta-chart-0.1 §10a, `mcp`): mcp.add registers it in the bound runtime under its
+  // An MCP server a chart declares (alta-chart-extensions-0.2 §10a, `mcp`): mcp.add registers it in the bound runtime under its
   // name, from the installed chart and its release (server/runtimes/mcp-input.mjs); the secrets the server asks are
   // typed in the page (secret1 … secret4, in the order of its `secrets`) and go to the runtime's own secret store, never
   // its config. The undo puts back what was there before and takes the secrets it wrote away. `chart` is filled by the

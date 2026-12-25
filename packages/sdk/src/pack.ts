@@ -4,7 +4,7 @@
 // Two digests, both sha256 in hex:
 //   - tree (alta.tree/1): over the lines `<sha256 of the file> <size> <path>\n`, sorted by path (posix, bytewise).
 //     It depends only on the files' paths and bytes, never on dates, owners or the archive format. It is the
-//     `source.sha256` of a community chart (alta.chart/0.1), the one the import (lot S2) recomputes from the git commit.
+//     `source.sha256` of a community chart (alta.chart/0.2), the one the import (lot S2) recomputes from the git commit.
 //   - archive: the sha256 of the .tar bytes. Same files give the same archive, on any machine: fixed mode, owner,
 //     dates (0) and order.
 

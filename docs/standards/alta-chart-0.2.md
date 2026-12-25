@@ -1,8 +1,10 @@
-# Agent Chart 0.2: the core
+# alta.chart/0.2: the Agent Chart
 
 A **chart** is a folder that describes an agent, so that any compatible program can install it, run it on time and keep
-it working. This page is the whole core of the format. The first part, up to "Reference", is enough for a first
-chart; the reference holds every field.
+it working. This page is the whole format. The first part, up to "Reference", is enough for a first chart; the reference
+holds every field.
+
+Status: **alpha**. This format can still change before its 1.0; a change is announced in the changelog.
 
 Three words are used all along:
 
@@ -207,10 +209,10 @@ goes in `extensions`.
 | `version` | string | `MAJOR.MINOR.PATCH`; required |
 | `description` | text | what it does, in a sentence; required |
 | `displayName` | text | its name for people; without it, `name` |
-| `author` | `{ name, email?, url? }` | who made it |
+| `author` | `{ name, email?, url? }` | who made it. A library takes the name of the publisher from it: `Quiet Lab` is `quiet-lab` |
 | `license`, `homepage`, `repository`, `keywords` | as in Agent Plugins | |
 | `agent` | Agent | its agent |
-| `agents` | `{ <id>: Agent }` | its agents, when there are two or more |
+| `agents` | `{ <id>: Agent }` | its agents, when there are several, or one whose id is not the name of the chart |
 | `plugins` | `{ <folder>: Plugin }` | what there is to add about a plugin |
 | `needs` | `{ <id>: Need }` | what must be there for it to work |
 | `questions` | `{ <id>: Question }` | what to ask the person |
@@ -509,5 +511,5 @@ A host is compatible with this version when it does all of this.
 ## Not in this version
 
 The core holds only what has run on two different agent programs. These are left out on purpose, and some hosts offer them
-as extensions: agents of different charts talking to each other, workflows in several steps, install scripts, background
+as extensions (those of Alta OS are on [a page of their own](alta-chart-extensions-0.2.md)): agents of different charts talking to each other, workflows in several steps, install scripts, background
 services, needs other than a model and a channel, one chart requiring another, prices and store pages.
