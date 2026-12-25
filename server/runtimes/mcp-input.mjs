@@ -38,17 +38,18 @@ const program = name => { try { return bin(name); } catch { return name; } };
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 
 /**
- * A server of the revision the release replaced that its chart no longer declares (an upgrade takes it away: the step
+ * A server of an earlier revision the release has to take away (`retiring`), that its chart no longer declares (the step
  * `retire-mcp-<id>`, alta-chart §15): its declaration in that revision's kept copy, or null.
  */
 function retiredServer(c, server, scope) {
   if (Object.hasOwn(M.mcpOf(c.raw), server)) return null;
-  const was = c.release.replaced?.revision;
-  if (!Number.isInteger(was)) return null;
-  const h = readJson(join(chartsDir(scope), c.release.chart ?? c.raw.id, "releases", `${was}.json`));
-  const old = typeof h?.kept === "string" && existsSync(join(h.kept, "chart.json")) ? readJson(join(h.kept, "chart.json")) : null;
-  const def = old?.id === c.raw.id ? M.mcpOf(old)[server] : undefined;
-  return def && typeof def === "object" ? { chart: old, def } : null;
+  for (const was of new Set((Array.isArray(c.release.retiring) ? c.release.retiring : []).map(x => x.revision))) {
+    const h = readJson(join(chartsDir(scope), c.release.chart ?? c.raw.id, "releases", `${was}.json`));
+    const old = typeof h?.kept === "string" && existsSync(join(h.kept, "chart.json")) ? readJson(join(h.kept, "chart.json")) : null;
+    const def = old?.id === c.raw.id ? M.mcpOf(old)[server] : undefined;
+    if (def && typeof def === "object") return { chart: old, def };
+  }
+  return null;
 }
 
 /**

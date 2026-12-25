@@ -386,6 +386,9 @@ export interface PlanOptions {
    *  parts included (an MCP server's `mcp-<id>`), with that revision's arguments: each one whose executor has an inverse
    *  becomes a step `retire-<id>` that takes away what it made (alta-chart §15, "An upgrade takes away a removed part"). */
   retired?: ChartPart[];
+  /** The parts of earlier revisions whose step `retire-<id>` has not ended well: what they made is still there, so the
+   *  removal takes it away too (a step `undo-<id>`). */
+  left?: ChartPart[];
   /** The servers this chart declares with `share: "space"` that an instance of its space installed before it registered
    *  already (RFC 0020 §9, core/charts/owners.ts `sharedHeld`): each one's step proves it is there, with no secret asked. */
   sharedHeld?: readonly string[];
@@ -944,7 +947,8 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
   // notes each step that ran and ended well (`chart { id, undone }`, alta-chart §15).
   const undone = (step: string) => ({ type: "chart", id: c.id, undone: step, ...(o.project ? { space: o.space ?? "default", project: o.project } : o.space && o.space !== "default" ? { space: o.space } : {}) });
   const undo: Step[] = [];
-  for (const p of [...partOrder(c, chosen, o.host)].reverse()) {
+  const parts = partOrder(c, chosen, o.host), ids = new Set(parts.map(p => p.id));
+  for (const p of [...(o.left ?? []).filter(p => !ids.has(p.id)), ...parts].reverse()) {
     const inv = INVERSE[p.do];
     if (!inv || p.undo === "none") continue;
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);

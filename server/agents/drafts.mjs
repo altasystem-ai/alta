@@ -295,7 +295,7 @@ export async function create(id, on = {}) {
     change(id, () => ({ chart: undefined, state: "ready", error: String(e.body?.error ?? e.message).slice(0, 300) }));
     throw e;
   }
-  void install(id, chart, space ?? r.space);
+  void install(id, chart, space ?? r.space).catch(e => console.error(`agent draft ${id}: its install was not followed to its end (${e.message})`));
   return view(id);
 }
 async function install(id, chart, space) {
@@ -312,6 +312,8 @@ async function install(id, chart, space) {
   const { refreshRelease, refreshSystem } = await import("../system/refresh.mjs");
   await Promise.race([refreshRelease(chart, releaseScope(chart, space)).then(() => refreshSystem()), new Promise(ok => setTimeout(ok, 15000).unref())]);
   // An install that stopped goes on from its own page: the chart is there, and says what is left.
+  // A draft dropped meanwhile has nothing more to say: its chart is no longer its own.
+  if (!existsSync(join(STATE, `${id}.json`))) return;
   change(id, () => (error ? { state: "stopped", error } : { state: "created", createdAt: new Date().toISOString() }));
 }
 

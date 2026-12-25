@@ -733,13 +733,36 @@ function retiredParts(rec, c) {
   if (!old || old.id !== c?.id) return [];
   const now = new Set(B.withMainPart(c).map(p => p.id));
   const chosen = V.withDefaults(old.values, rec.values ?? {});
-  return B.withMainPart(old).filter(p => !now.has(p.id) && V.holds(p.when, chosen)).map(p => ({ ...p, args: V.resolveRefs(p.args ?? {}, chosen) }));
+  // What a part of the new chart makes too, under another id, stays: only the part was renamed.
+  const made = objectsOf(c, V.withDefaults(c.values, rec.values ?? {}));
+  return B.withMainPart(old).map(p => ({ ...p, args: V.resolveRefs(p.args ?? {}, chosen) }))
+    .filter(p => !now.has(p.id) && V.holds(p.when, chosen) && !made.has(objectOf(p, old)));
 }
-/** The parts the revision a release replaced had and its chart no longer has (retiredParts), or none. */
-function retiredSince(r, c, scope) {
-  const was = r?.replaced?.revision;
-  if (!Number.isInteger(was)) return [];
-  return retiredParts(history(r.chart, scope).find(x => x.revision === was), c);
+/** The object a part makes, `<kind>:<id>` (core/charts/owners.ts), or undefined; those the parts of a chart make. */
+const objectOf = (p, c) => { const o = OWN.ownedByPart(p, p.args, c); return o && OWN.ownedKey(o); };
+const objectsOf = (c, chosen) => new Set(B.withMainPart(c).map(p => objectOf({ ...p, args: V.resolveRefs(p.args ?? {}, chosen) }, c)).filter(Boolean));
+
+/**
+ * What a revision that replaces `before` has to take away (the release's `retiring`): each part of `before` the chart
+ * `c` no longer has, and each one `before` had to take away itself and whose step `retire-<id>` has not ended well:
+ * `{ id, revision }`, the last revision that had the part.
+ */
+function retiringAfter(before, c) {
+  if (!before || !c) return [];
+  const gone = retiredParts(before, c).filter(p => P.inverseOf(p.do) && p.undo !== "none").map(p => ({ id: p.id, revision: before.revision ?? 1 }));
+  const now = new Set([...gone, ...B.withMainPart(c)].map(p => p.id));
+  return [...stillRetiring(before).filter(x => !now.has(x.id)), ...gone];
+}
+/** The parts a release has to take away whose step has not ended well yet. */
+const stillRetiring = r => (Array.isArray(r?.retiring) ? r.retiring : []).filter(x => !r.undone?.[`retire-${x.id}`]);
+/** Those parts (`list`) as the revision that had them made them, for the plan of `c`; never what another installed chart declares now. */
+function retiringParts(list, c, scope) {
+  if (!list?.length) return [];
+  const records = history(c.id, scope), held = new Set(otherReleases(c.id, scope).flatMap(o => OWN.ownedBy(o)).map(OWN.ownedKey));
+  return list.flatMap(x => {
+    const rec = records.find(h => h.revision === x.revision), p = retiredParts(rec, c).find(q => q.id === x.id);
+    return p && !held.has(objectOf(p)) ? [p] : [];
+  });
 }
 
 /** Refuses a new revision before anything is written: a pinned release, a lower version, agent files edited by hand. */
@@ -763,8 +786,10 @@ function record(id, scope, before, fields) {
   const kept = existsSync(dir) ? readdirSync(dir).filter(f => /^\d+\.json$/.test(f)).map(f => Number(f.slice(0, -5))) : [];
   const last = Math.max(before?.revision ?? 0, ...kept);
   const now = new Date().toISOString();
-  const rec = { chart: id, ...scopeFields(scope), revision: last + 1, installedAt: now, conditions: {}, render: renderValues(scope), valuesDigest: valuesDigest(fields.values), ...fields,
-    ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
+  const { retiring: _r, undone: _u, ...own } = fields;
+  const retiring = retiringAfter(before, readJson(join(fields.kept ?? fields.folder ?? "", "chart.json")));
+  const rec = { chart: id, ...scopeFields(scope), revision: last + 1, installedAt: now, conditions: {}, render: renderValues(scope), valuesDigest: valuesDigest(fields.values), ...own,
+    ...(retiring.length ? { retiring } : {}), ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
   const file = join(historyDir(id, scope), `${rec.revision}.json`);
   if (existsSync(file)) archivePath(file, `${archSub(id, scope)}/releases`);   // a record is never overwritten
   writePrivate(file, { chart: id, revision: rec.revision, version: rec.version, digest: rec.digest, valuesDigest: rec.valuesDigest, values: rec.values,
@@ -814,7 +839,7 @@ export function template({ id, values = {}, bindings: picked, localOnly, space, 
     ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
     ...(c.needs ? { bindings } : {}),
     ...(BU.isBundle(c) ? { members: bundleRows(c, scope, host) } : {}),
-    plan: withRemoval(P.installPlan(c, { ...(BU.isBundle(c) ? { members: memberPlans(c, scope, host) } : {}), values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope, bindings), ...(r ? { retired: retiredParts(r, c) } : {}) }), r, scope, host),
+    plan: withRemoval(P.installPlan(c, { ...(BU.isBundle(c) ? { members: memberPlans(c, scope, host) } : {}), values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope, bindings), ...(r ? { retired: retiringParts(retiringAfter(r, c), c, scope) } : {}) }), r, scope, host),
     ...(Object.keys(keep).length ? { kept: Object.entries(keep).map(([k, owner]) => ({ kind: k.slice(0, k.indexOf(":")), id: k.slice(k.indexOf(":") + 1), owner })) } : {}),
     ...(refusal && !r ? { refused: refusal } : {}),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy, all),
@@ -929,7 +954,7 @@ async function installMembers(c, space, host, without = []) {
 function withRemoval(plan, r, scope, host) {
   const c = releaseChart(r);
   if (!c || c.id !== plan.chart) return plan;
-  const remove = P.installPlan(c, { values: r.values ?? {}, installed: installed(scope === MACHINE ? DEFAULT_SPACE : scope), bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(c.id) ?? undefined, ...(host ? { host } : {}), keep: keepOnRemove(c, scope), archive: archiveShown(c.id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)) }).remove;
+  const remove = P.installPlan(c, { values: r.values ?? {}, installed: installed(scope === MACHINE ? DEFAULT_SPACE : scope), bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(c.id) ?? undefined, ...(host ? { host } : {}), keep: keepOnRemove(c, scope), archive: archiveShown(c.id, scope), left: retiringParts(stillRetiring(r), c, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)) }).remove;
   return { ...plan, remove };
 }
 
@@ -1483,7 +1508,7 @@ export function rollbackPlan({ id, revision, space }, host) {
   const owned = ownerConflicts(c, scope);
   return { chart: c, space: scope, values: all, installable: P.installability(c, host),
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
-    plan: P.installPlan(c, { values: all, installed: installed(scope), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiredParts(r, c) }),
+    plan: P.installPlan(c, { values: all, installed: installed(scope), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiringParts(retiringAfter(r, c), c, scope) }),
     ...(owned.length ? { refused: { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } } : no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
     edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder, all) };
 }
@@ -1544,7 +1569,8 @@ export function setPartCondition(id, step, { state, reason, detail }, { revision
 
 /**
  * A step of a chart's removal ran and ended well: the release being removed notes it (`undone["undo-…"]`: when), which
- * is what proves that step (`chart { id, undone }`). Nothing when the release is gone or is not being removed.
+ * is what proves that step (`chart { id, undone }`). Nothing when the release is gone or is not being removed. A step
+ * `retire-…` of an upgrade is noted the same way, so that the next revision knows what is still to take away.
  * @param {string} id
  * @param {string} step
  * @param {{ space?: string, now?: string }} [opts]
@@ -1552,7 +1578,8 @@ export function setPartCondition(id, step, { state, reason, detail }, { revision
 export function setUndone(id, step, { space, now = new Date().toISOString() } = {}) {
   const scope = releaseScope(id, SP.isScope(space) || isProjectScope(space) ? space : undefined);
   const r = scope ? release(id, scope) : null;
-  if (!r || !r.removing || !/^undo-[a-z0-9][a-z0-9-]{0,63}$/.test(String(step))) return null;
+  const at = /^(undo|retire)-[a-z0-9][a-z0-9-]{0,63}$/.exec(String(step));
+  if (!r || !at || (at[1] === "undo") !== !!r.removing) return null;
   const all = r.undone && typeof r.undone === "object" && !Array.isArray(r.undone) ? r.undone : {};
   if (all[step]) return all[step];
   writePrivate(releasePath(id, scope), { ...r, undone: { ...all, [step]: now } });
@@ -1573,7 +1600,7 @@ export function removalDone(id, space) {
   const c = releaseChart(r);
   if (c?.id !== id) return false;
   // The removal as its quest has it (installedCharts): the release's values and bindings, its kept objects.
-  const plan = P.installPlan(c, { values: r.values ?? {}, installed: installed(scope === MACHINE ? DEFAULT_SPACE : scope), bindings: releaseBindings(c, r), carries: carriesFor(c), runtime: boundRuntime(c.id) ?? undefined, keep: keepOnRemove(c, scope), archive: archiveShown(c.id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r)) });
+  const plan = P.installPlan(c, { values: r.values ?? {}, installed: installed(scope === MACHINE ? DEFAULT_SPACE : scope), bindings: releaseBindings(c, r), carries: carriesFor(c), runtime: boundRuntime(c.id) ?? undefined, keep: keepOnRemove(c, scope), archive: archiveShown(c.id, scope), left: retiringParts(stillRetiring(r), c, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r)) });
   const steps = (plan.remove?.steps ?? []).filter(s => s?.run && /^undo-/.test(String(s.id)));
   const done = r.undone && typeof r.undone === "object" ? r.undone : {};
   return steps.length > 0 && steps.every(s => done[s.id]);
@@ -1723,7 +1750,7 @@ export function installedCharts(host) {
     // an installed system chart opened on "Install <its runtime chart> first", not proven, its setup long finished.
     const have = ownRuntime(c, installedToTheEnd(scope === MACHINE ? DEFAULT_SPACE : scope));
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), archive: archiveShown(id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiredSince(r, c, scope) } });
+    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), archive: archiveShown(id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiringParts(r.retiring, c, scope), left: retiringParts(stillRetiring(r), c, scope) } });
   }
   return out;
 }

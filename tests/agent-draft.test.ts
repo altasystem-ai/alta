@@ -253,6 +253,20 @@ describe("on the fake runtime", () => {
     expect(await wrote(DRAFT())).toBe("nothing\n");
   }, 60000);
 
+  it("a draft dropped while its agent is being installed: the install ends, and the server goes on", async () => {
+    const at = join(home, ".local/state/alta/agent-drafts/dropped1.json");
+    writeFileSync(at, JSON.stringify({ id: "dropped1", space: "default", at: "2026-12-25T00:00:00Z", session: "s", state: "ready", draft: { ...DRAFT(), name: "Short lived", skills: [] }, looked: [], read: {} }));
+    const { body } = await call("POST", "/api/agents/drafts/dropped1/create", {});
+    expect(body).toMatchObject({ state: "creating" });
+    expect((await call("POST", "/api/agents/drafts/dropped1/drop", {})).status).toBe(200);
+    const added = () => calls(home).some(c => c.bin === "openclaw" && c.argv[0] === "agents" && c.argv[1] === "add" && c.argv[2] === body.chart);
+    for (const end = Date.now() + 40000; Date.now() < end && !added();) await new Promise(x => setTimeout(x, 300));
+    expect(added()).toBe(true);
+    for (const end = Date.now() + 25000; Date.now() < end && srv.proc.exitCode === null;) await new Promise(x => setTimeout(x, 300));
+    expect(srv.proc.exitCode).toBeNull();
+    expect(existsSync(at)).toBe(false);
+  }, 90000);
+
   it("without the right to talk or to install, nothing starts", async () => {
     const e = sandboxEnv(), s = await launchServer([], { env: e });
     try {
