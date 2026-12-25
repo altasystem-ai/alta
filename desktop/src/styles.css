@@ -69,7 +69,7 @@ body {
   display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 4px; box-sizing: border-box;
   background: var(--aui-color-ink); color: var(--aui-color-canvas); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.nav-group-add { display: inline-grid; place-items: center; width: 22px; height: 22px; color: var(--aui-color-ink-soft); }
+.nav-group-add { display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--aui-color-ink-soft); }
 .nav-group-add:hover { color: var(--aui-color-ink); background: var(--aui-color-surface-2); }
 .nav-row { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 4px 8px 4px 12px; font-size: 14px; color: var(--aui-color-ink-soft); text-decoration: none; }
 .nav-row:hover { color: var(--aui-color-ink); }
@@ -248,7 +248,7 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
   font-size: 13px; line-height: 1.6; background: var(--aui-color-ink); color: var(--aui-color-canvas); border-radius: 0;
 }
 .how-tree { background: var(--aui-color-canvas); color: var(--aui-color-ink-soft); border: 1px solid var(--aui-color-line); }
-.how-cmd-prompt { margin-right: 10px; opacity: .5; user-select: none; }
+.how-cmd-prompt { margin-right: 10px; opacity: .7; user-select: none; }
 .how-links { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 20px 0 0; font-size: 14px; }
 
 /* ---------------------------------------------------------------- the Apps page */
@@ -533,7 +533,8 @@ p.ready-rest { padding: 8px 44px; border-width: 0 0 1px; }
 
 /* Changing one value of a chart added (#charts/<id>/change/<value>). */
 .charts-value { max-width: 640px; }
-.charts-value h1 { margin-block: 8px 4px; }
+.charts-value h1 { margin-block: 8px 20px; }
+.charts-value h1 + .lead { margin-top: -12px; margin-bottom: 20px; }
 .charts-value-field { inline-size: 100%; box-sizing: border-box; padding: 12px 14px; margin-block: 16px 4px; font: inherit; color: var(--aui-color-ink); background: transparent; border: 1px solid var(--aui-color-line-strong); border-radius: var(--aui-radius-md, 6px); }
 .charts-value-field:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
 .charts-value-time { display: inline-flex; margin-block: 16px 4px; font-size: 18px; }
@@ -541,11 +542,11 @@ p.ready-rest { padding: 8px 44px; border-width: 0 0 1px; }
 .charts-value-ideas button { min-height: 36px; padding: 0 14px; font: inherit; color: var(--aui-color-ink); background: none; border: 1px solid var(--aui-color-line-strong); border-radius: 999px; cursor: pointer; }
 .charts-value-ideas button:hover, .charts-value-ideas button[aria-pressed="true"] { border-color: var(--aui-color-ink); }
 .charts-update h2 { font-size: var(--aui-text-md); margin: 28px 0 8px; }
-.charts-update ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.charts-update ul { list-style: disc; margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .charts-update details { margin-top: 24px; }
 .charts-update summary { cursor: pointer; }
 .charts-update details p { white-space: pre-line; color: var(--aui-color-ink-soft); }
-.charts-value-note { color: var(--aui-color-muted); font-size: var(--aui-text-sm); }
+.charts-value-note { margin-top: 16px; color: var(--aui-color-muted); font-size: var(--aui-text-sm); }
 
 /* ---------------------------------------------------------------- Spaces (#spaces, #decisions) */
 .nav-with-count { position: relative; }
@@ -599,10 +600,14 @@ p.ready-rest { padding: 8px 44px; border-width: 0 0 1px; }
 .spaces > .page > .spaces-panel { margin-top: 24px; max-width: 640px; }
 .spaces-panel-title { margin: 0 0 6px; font-family: var(--aui-font-display); font-size: 20px; font-weight: 500; }
 .spaces-panel-lead { margin: 0 0 12px; font-size: 14px; color: var(--aui-color-ink-soft); max-width: 62ch; }
-.spaces-steps { margin: 0 0 16px; padding-left: 20px; font-size: 14px; color: var(--aui-color-ink-soft); display: flex; flex-direction: column; gap: 6px; max-width: 64ch; }
+.spaces-steps { list-style: decimal; margin: 0 0 16px; padding-left: 20px; font-size: 14px; color: var(--aui-color-ink-soft); display: flex; flex-direction: column; gap: 6px; max-width: 64ch; }
 .spaces-form { display: flex; flex-direction: column; gap: 16px; }
 .spaces-field { display: flex; flex-direction: column; gap: 6px; border: 0; margin: 0; padding: 0; }
 .spaces-label { font-size: 13px; font-weight: 500; }
+legend.spaces-label { padding: 0; margin-bottom: 6px; }
+/* A link of words is one line high: the area that takes the click goes past its words (24 px at least), its look stays. */
+.spaces-link, .spaces-back, .system-link, .system-kv-act .link, .charts-space .link, .channels-back, .session-back, .session-head-act { position: relative; }
+.spaces-link::after, .spaces-back::after, .system-link::after, .system-kv-act .link::after, .charts-space .link::after, .channels-back::after, .session-back::after, .session-head-act::after { content: ""; position: absolute; inset: -5px -4px; }
 .spaces-hint { font-size: 12px; color: var(--aui-color-muted); max-width: 62ch; }
 .spaces-field input[type="text"], .spaces-field select {
   font: inherit; font-size: 15px; min-height: 40px; padding: 0 12px; box-sizing: border-box; max-width: 440px;
@@ -612,10 +617,11 @@ p.ready-rest { padding: 8px 44px; border-width: 0 0 1px; }
 .spaces-choice { flex-direction: row; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; }
 .spaces-choice legend { margin-bottom: 6px; }
 .spaces-form-acts { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+.spaces-refused + .spaces-button, .spaces-button + .spaces-refused, .spaces-refused + .spaces-form-acts, p + .spaces-missing { margin-top: 12px; }
 .spaces-refused { margin: 0; padding: 10px 12px; font-size: 14px; border-left: 2px solid var(--aui-color-bad); background: var(--aui-color-surface); }
 .spaces-done { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .spaces-done-line { margin: 0 0 12px; }
-.spaces-groups, .spaces-plan-first { margin: 6px 0 12px; padding-left: 20px; font-size: 14px; }
+.spaces-groups, .spaces-plan-first { list-style: disc; margin: 6px 0 12px; padding-left: 20px; font-size: 14px; }
 .spaces-plan p { margin: 0 0 10px; font-size: 14px; }
 .space-head h1 { margin: 0; }
 .space-head-line { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 10px 0 0; font-size: 14px; color: var(--aui-color-ink-soft); }

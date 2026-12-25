@@ -31,9 +31,6 @@ body.guiding #help { display: none; }
 #gSay { margin: 0; font: 400 18px/1.5 var(--body); min-height: 27px; color: var(--panelInk); }
 .gOffline { margin: 8px 0 0; padding: 7px 12px; border-radius: 10px; font-size: 13px; color: var(--panelInk); background: color-mix(in srgb, var(--warn) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
 
-/* C: the quest is in the quest panel; the card keeps nothing of it */
-#gQuest:empty { display: none; }
-
 /* I: actions */
 #gBtns { justify-content: flex-end; align-items: center; gap: 14px; margin-top: 16px; }
 #gBtns .btn.primary { min-height: 40px; padding: 9px 22px; font-size: 14px; }
@@ -45,7 +42,7 @@ body.guiding #help { display: none; }
 /* Clicks never select the card's chrome (the narrator's name, the counter, buttons): only what a player may want to
    copy stays selectable: the narrator's line and replies, commands, and the fields. */
 #guide .gCard { -webkit-user-select: none; user-select: none; }
-#guide :is(#gSay, .rBubble, pre, code, .cmd, input, textarea) { -webkit-user-select: text; user-select: text; }
+#guide :is(#gSay, .rBubble, pre, code, input, textarea) { -webkit-user-select: text; user-select: text; }
 #guide :is(button, .btn) { -webkit-user-select: none; user-select: none; }
 
 /* keyboard: the focus ring is always visible */

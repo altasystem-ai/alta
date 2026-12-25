@@ -169,7 +169,8 @@ function needs(part, mode, o, ans, st) {
     else if (mode === "apply" && model === "codex" && !existsSync(join(HOME, ".fake-codex-login"))) n.push({ key: "openclaw_onboard", question: "set up OpenClaw's model provider (sign-in on the terminal)" });
   }
   // The model of this machine, too slow here (~/.fake-local-slow: the minutes), unless it is kept all the same.
-  const slow = join(HOME, ".fake-local-slow");
+  const slow = join(HOME, ".fake-local-slow"), was = read(join(STATE, "mind.json"), {})?.inputs ?? {};
+  if (part === "mind" && o.slow === undefined && o.model === "local" && was.model === "local" && was.slow === "keep") o.slow = "keep";
   if (part === "mind" && mode === "apply" && (o.model ?? st.model) === "local" && o.slow !== "keep" && existsSync(slow)) {
     n.push({ key: "local_slow", question: "this computer is slow for this model: 8 tokens read a second", minutes: Number(readFileSync(slow, "utf8")) || 12 });
   }
@@ -345,8 +346,8 @@ async function part(pid, rest) {
   saveFake(s);
   mkdirSync(STATE, { recursive: true });
   writeFileSync(join(STATE, `${pid}.json`), JSON.stringify({ part: pid, status: "ok", at: new Date().toISOString(), engine: engine.version, summary: {},
-    // The inputs it was applied with (engine/STEPS.md §4): --model, --channel, --embeddings, --rerank and --database, as given.
-    inputs: Object.fromEntries(["model", "channel", "embeddings", "rerank", "database"].filter(k => o[k] !== undefined).map(k => [k, o[k]])) }) + "\n");
+    // The inputs it was applied with (engine/STEPS.md §4): --model, --channel, --embeddings, --rerank, --database and --slow, as given.
+    inputs: Object.fromEntries(["model", "channel", "embeddings", "rerank", "database", "slow"].filter(k => o[k] !== undefined).map(k => [k, o[k]])) }) + "\n");
   // The system map (only the one a test names with ALTA_MAP): the map part makes it, the modules part adds its modules.
   const map = process.env.ALTA_MAP;
   if (map && pid === "map" && !existsSync(map)) { mkdirSync(dirname(map), { recursive: true }); writeFileSync(map, JSON.stringify({ schema: "alta.map/1", installs: [] }) + "\n"); }

@@ -19,7 +19,8 @@
 .automations-row { min-height: 52px; font-size: 13.5px; border-top: 1px solid var(--aui-color-line); }
 .automations-head + .automations-row { border-top: 0; }
 .automations-row[data-state="off"] > [role="cell"]:not(.automations-col-state):not(.automations-title) { color: var(--aui-color-muted); }
-.automations-row > [role="cell"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A time is read whole: on two lines in a small window, never cut before its hour. */
+.automations-row > [role="cell"] { min-width: 0; padding: 8px 0; overflow: hidden; overflow-wrap: break-word; line-height: 1.35; }
 .automations-title { display: flex; align-items: center; gap: 10px; }
 .automations-title a { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; font-weight: 500; color: var(--aui-color-ink); text-decoration: none; }
 .automations-title a:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -63,7 +64,7 @@
 .week-cell[data-failed] a { border-color: var(--aui-color-bad); color: var(--aui-color-ink); }
 .week-time { font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--aui-color-ink-soft); }
 .week-cell[data-past] .week-time { color: inherit; }
-.week-title { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week-title { font-size: 13px; font-weight: 500; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: break-word; }
 .week-agent { font-size: 11.5px; color: var(--aui-color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .week-failed { font-size: 11.5px; font-weight: 600; color: var(--aui-color-bad); }
 .week-now { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--aui-color-ink); }
@@ -94,6 +95,7 @@
 .automation-run-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .automation-run-when { font-size: 12.5px; color: var(--aui-color-muted); }
 .automation-run-summary { color: var(--aui-color-ink-soft); overflow-wrap: anywhere; }
+.automation-col .automation-remove { align-items: flex-start; }
 .automation-remove .notice { margin: 0; max-width: 520px; }
 
 /* The form. */

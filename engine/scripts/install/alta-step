@@ -242,7 +242,7 @@ def stop_with(p):
 
 # The inputs a part is applied with that its marker keeps (STEPS.md §4): the value of each of these options, as given.
 # A caller compares them with what it would pass now; a part applied with another value is to apply again.
-INPUT_OPTIONS = {"--model": "model", "--channel": "channel", "--embeddings": "embeddings", "--rerank": "rerank", "--database": "database"}
+INPUT_OPTIONS = {"--model": "model", "--channel": "channel", "--embeddings": "embeddings", "--rerank": "rerank", "--database": "database", "--slow": "slow"}
 
 
 def applied_inputs(passthrough):
@@ -253,6 +253,20 @@ def applied_inputs(passthrough):
         if name and not passthrough[i + 1].startswith("--"):
             out[name] = passthrough[i + 1]
     return out
+
+
+def kept_slow(pid, passthrough):
+    """A model of this computer the person kept though slow (--slow keep) stays kept: the part applied again with the
+    same model does not ask again."""
+    if pid != "mind" or "--slow" in passthrough:
+        return []
+    try:
+        with open(marker_path(pid), encoding="utf-8") as f:
+            was = json.load(f).get("inputs") or {}
+    except (OSError, ValueError, AttributeError):
+        return []
+    same = applied_inputs(passthrough).get("model") == "local" == was.get("model")
+    return ["--slow", "keep"] if same and was.get("slow") == "keep" else []
 
 
 def cmd_part(pid, argv):
@@ -314,6 +328,7 @@ def cmd_part(pid, argv):
         mark_clean_start()
     env = dict(os.environ)
     env.setdefault("ALTA_HOSTING", "later")   # repos stay on this machine; GitLab hosting is offered later
+    passthrough = passthrough + kept_slow(pid, passthrough)
     inputs = applied_inputs(passthrough)   # before --model leaves the argv for the environment
     if "--model" in passthrough:   # the machine library reads the model choice from ALTA_MODEL
         j = passthrough.index("--model")

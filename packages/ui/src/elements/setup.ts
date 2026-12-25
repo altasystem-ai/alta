@@ -710,10 +710,10 @@ export class AltaSetup extends AltaElement {
     this.reread();
   }
 
-  /** `more`: the step's own run with these arguments too, chosen by the person. */
-  private startRun(step: JourneyStep, more?: Record<string, unknown>) {
-    const ref = refOfStep(step), own = step.def.run;
-    const target = more && own?.do ? { executor: own.do, args: { ...own.args, ...more } } : { quest: step.quest, step: step.step };
+  /** `settle`: what the person chose to settle what stopped the step; the run stays the step's. */
+  private startRun(step: JourneyStep, settle?: Record<string, unknown>) {
+    const ref = refOfStep(step);
+    const target = { quest: step.quest, step: step.step, ...(settle ? { settle } : {}) };
     const store = createRunStore({ client: this.api!, target, auto: true });
     this.run = store;
     let agreed = 0;

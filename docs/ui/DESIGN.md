@@ -37,7 +37,7 @@ Bound to `alta.chart/0.1` (`chart-spec/alta-chart-0.1.md`). First consumer: the 
 - CSP of the server: `script-src 'self'; style-src 'self' 'unsafe-inline'`. No remote script, no `eval`: the library
   ships plain ES modules and CSS files, no CSS-in-JS runtime, no constructed code.
 - CSS today: variables on `:root` (`--bg`, `--panel`, `--ink`, `--accent`, `--ok`, `--warn`, `--bad`, `--q-radius`,
-  `--q-edge`, `--q-glow`…, `client/styles/base.css`), re-dressed by each universe's `skin.css` (`universes/claw`,
+  `--q-glow`…, `client/styles/base.css`), re-dressed by each universe's `skin.css` (`universes/claw`,
   `ember`, `space`). The docs site has its own tokens named `--alta-*` (`docs-site/.vitepress/theme/tokens.css`):
   the library must not use that prefix.
 - Motion today: `.bar i { transition: width .6s }`, `tickDraw .24s`, a 260 ms pause after a choice,

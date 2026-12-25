@@ -61,9 +61,9 @@ export interface RunView {
 export interface ExecutorRow { id: string; on?: boolean; [k: string]: unknown }
 
 /** What a plan is asked for: a quest step (the server resolves its arguments) or an executor with its arguments. */
-/** One way a person settles what stopped a run: a need of the chart answered otherwise, or the same run with more arguments. */
+/** One way a person settles what stopped a run: a need of the chart answered otherwise, or the same step run with more arguments. */
 export interface Settle { label: { en: string; fr: string }; need?: string; args?: Record<string, unknown> }
-export type Target = { quest: string; step: string; values?: Record<string, unknown> } | { executor: string; args?: Record<string, unknown> };
+export type Target = { quest: string; step: string; values?: Record<string, unknown>; /** What the person chose to settle what stopped the step (`Settle.args`). */ settle?: Record<string, unknown> } | { executor: string; args?: Record<string, unknown> };
 
 export class AltaError extends Error {
   readonly status: number;

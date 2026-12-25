@@ -61,8 +61,16 @@ export const nameOf = (text: string): string => {
   return line.length <= 60 ? line : `${line.slice(0, 57).replace(/\s+\S*$/, "")}…`;
 };
 
-export function AutomationForm({ lang, source, space, agents, projects, project, id }: {
-  lang: Lang; source: AutomationsSource; space: SystemSpace; agents: readonly SessionAgent[]; projects: readonly { id: string; title: string }[];
+/** Who may do the automations of a workspace, and its projects. */
+export interface AutomationPlaces { agents: readonly SessionAgent[]; projects: readonly { id: string; title: string }[] }
+
+/** The agents a form offers: those of the workspace, and first the automation's own when it is no longer among them, so
+ *  that saving another change never gives the work to someone else. */
+export const agentsFor = (agents: readonly SessionAgent[], own?: SessionAgent): SessionAgent[] =>
+  own && !agents.some(a => agentKey(a) === agentKey(own)) ? [own, ...agents] : [...agents];
+
+export function AutomationForm({ lang, source, space, placesOf, project, id }: {
+  lang: Lang; source: AutomationsSource; space: SystemSpace; placesOf(space: string): AutomationPlaces;
   /** A new automation: the project it starts in. */
   project?: string;
   /** A change: the automation changed. */
@@ -74,6 +82,7 @@ export function AutomationForm({ lang, source, space, agents, projects, project,
   const [name, setName] = useState("");
   const [f, setF] = useState<WhenFields>(FRESH);
   const [agent, setAgent] = useState("");
+  const [own, setOwn] = useState<{ space: string; agent: SessionAgent }>();
   const [place, setPlace] = useState(project ?? "");
   const [deliver, setDeliver] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -88,11 +97,15 @@ export function AutomationForm({ lang, source, space, agents, projects, project,
         if (gone) return;
         const a = one.automation;
         setZone(one.zone); setTitle(a.title); setName(a.title); setText(one.text ?? ""); setF(fieldsOf(a.when, one.zone));
-        setAgent(agentKey(a.agent)); setPlace(a.project?.id ?? ""); setDeliver(a.deliver !== false);
+        setOwn({ space: a.space, agent: a.agent }); setAgent(agentKey(a.agent)); setPlace(a.project?.id ?? ""); setDeliver(a.deliver !== false);
       }, e => { if (!gone) setError(e); });
     } else source.list(space.id).then(r => { if (!gone) setZone(r.zone); }, e => { if (!gone) setError(e); });
     return () => { gone = true; };
   }, [source, space.id, id]);
+  const { agents, projects } = useMemo(() => {
+    const p = placesOf(own?.space ?? space.id);
+    return { agents: agentsFor(p.agents, own?.agent), projects: p.projects };
+  }, [placesOf, own, space.id]);
   const who = useMemo(() => agents.map(a => ({ key: agentKey(a), a })), [agents]);
   const agentAt = who.some(x => x.key === agent) ? agent : who[0]?.key ?? "";
   const back = id ? automationsHash({ view: "one", id }) : project ? spacesHash({ view: "project", space: space.id, project, tab: "automations" }) : automationsHash();
@@ -120,7 +133,7 @@ export function AutomationForm({ lang, source, space, agents, projects, project,
         <p className="eyebrow"><a className="spaces-back" href={back}>{t(lang, "back")}</a></p>
         <h1>{id ? t(lang, "form.change", { title: title ?? "" }) : t(lang, "form.new")}</h1>
         {error !== undefined && <p className="notice" role="alert" data-part="missing">{id ? t(lang, "missing") : t(lang, "failed", { error: refusedWords(error, lang) })}</p>}
-        {who.length === 0 && <p className="notice" role="alert" data-part="no-agent">{t(lang, "form.noAgent")}</p>}
+        {who.length === 0 && (!id || own) && <p className="notice" role="alert" data-part="no-agent">{t(lang, "form.noAgent")}</p>}
         {!zone && error === undefined && <p className="lead" aria-busy="true">{t(lang, "reading")}</p>}
         {zone && who.length > 0 && (
           <form className="spaces-form automation-form" onSubmit={submit(false)} data-part="form">

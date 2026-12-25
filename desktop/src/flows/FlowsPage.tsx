@@ -99,8 +99,9 @@ function FlowView({ source, lang, flow, tab, index, notice, start }: {
   // The engines with a page of their own (Inngest): every run there, a quiet link under the list (the browser opens it).
   const dashboards = (index?.engines ?? []).filter(e => e.available && e.dashboard);
   const [detail, setDetail] = useState<FlowDetail>();
+  const [failed, setFailed] = useState(false);
   const [step, setStep] = useState<string>();
-  useEffect(() => { source.flow(flow).then(setDetail, () => {}); }, [source, flow]);
+  useEffect(() => { source.flow(flow).then(d => { setDetail(d); setFailed(false); }, () => setFailed(true)); }, [source, flow]);
   const graph = useMemo(() => (detail ? flowGraph(detail.flow) : undefined), [detail]);
   const open = useCallback((id: string) => setStep(s => (s === id ? undefined : id)), []);
   const panel = tab === "graph" && !!step && !!detail;
@@ -113,12 +114,13 @@ function FlowView({ source, lang, flow, tab, index, notice, start }: {
             "alta-flow-start": (d: { flow: string }) => start(d.flow),
           }} />
           {notice}
-          <Tabs label={tr(lang, "flows.tabs.flow")} on={tab} pick={id => go({ flow, tab: id })} tabs={[
+          {/* A flow that could not be read has nothing under its header, which says why. */}
+          {!failed && <Tabs label={tr(lang, "flows.tabs.flow")} on={tab} pick={id => go({ flow, tab: id })} tabs={[
             { id: "runs", words: tr(lang, "flows.tab.runs"), count: detail?.summary.runs.total },
             { id: "graph", words: tr(lang, "flows.tab.graph") },
-          ]} />
+          ]} />}
         </div>
-        {tab === "runs" ? (
+        {failed ? null : tab === "runs" ? (
           <div className="flow-body flow-runs" role="tabpanel" id="panel-runs" aria-labelledby="tab-runs">
             <AltaElement tag="alta-run-list" attrs={{ flow }} props={{ source }} on={{
               "alta-run-open": (d: { run: string; flow: string }) => go({ flow: d.flow, run: d.run }),
@@ -192,7 +194,7 @@ function RunView({ source, lang, run, tab, openKey, index, notice, changed }: {
             ]} />
           )}
         </div>
-        {showing === "engine" && detail?.dashboard ? (
+        {!detail ? null : showing === "engine" && detail.dashboard ? (
           <div className="flow-body flow-engine" role="tabpanel" id="panel-engine" aria-labelledby="tab-engine">
             <p className="flow-hint">{tr(lang, "flows.engine.line", { engine: engineName })}</p>
             <iframe className="flow-iframe" src={detail.dashboard} title={tr(lang, "flows.tab.engine", { engine: engineName })} sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerPolicy="no-referrer" />
@@ -200,7 +202,7 @@ function RunView({ source, lang, run, tab, openKey, index, notice, changed }: {
         ) : (
           <div className="flow-body flow-graph" role="tabpanel" id="panel-graph" aria-labelledby="tab-graph">
             <p className="flow-hint">{tr(lang, "flows.graph.hintRun")}</p>
-            {graph && detail && <FlowCanvas key={run} graph={graph} flow={detail.flow} lang={lang} withRun selected={pick?.step} open={open} label={tr(lang, "flows.graph.labelRun", { run: detail.run.title ?? detail.run.id })} />}
+            {graph && <FlowCanvas key={run} graph={graph} flow={detail.flow} lang={lang} withRun selected={pick?.step} open={open} label={tr(lang, "flows.graph.labelRun", { run: detail.run.title ?? detail.run.id })} />}
           </div>
         )}
       </div>

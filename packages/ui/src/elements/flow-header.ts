@@ -4,6 +4,7 @@
 // approval). The page puts its own tabs under it (the runs, the graph).
 //
 //   el.source = flowsDemo(); flow="course-localization"        or el.detail = FlowDetail (and el.canWrite)
+import type { AltaError } from "../../../ui-core/src/client";
 import { textIn, type FlowDetail, type FlowsSource } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { canWrite } from "./flows-common";
@@ -30,6 +31,8 @@ export class AltaFlowHeader extends AltaElement {
     if (name === "flow" && was !== is && this.connected && this._source) void this.refresh();
     else this.requestRender();
   }
+  /** Not on this machine (404), rather than a server that did not answer: nothing to try again. */
+  private gone = false;
   async refresh() {
     const id = this.getAttribute("flow");
     if (!this._source || !id) return;
@@ -38,8 +41,9 @@ export class AltaFlowHeader extends AltaElement {
       const [d, w] = await Promise.all([this._source.flow(id), canWrite(this._source)]);
       if (n !== this.loads) return;
       this._detail = d; this.canWrite = w; this.state = "ready";
-    } catch {
+    } catch (e) {
       if (n !== this.loads) return;
+      this.gone = (e as AltaError).status === 404;
       this.state = "error";
     }
     this.requestRender();
@@ -65,10 +69,10 @@ export class AltaFlowHeader extends AltaElement {
     this.kids(crumbs, [home, sep, here]);
 
     if (this.state === "error") {
-      const p = this.node("error", "p", "error", { role: "alert" }); this.text(p, this.t("flows.error"));
+      const p = this.node("error", "p", "error", { role: "alert" }); this.text(p, this.t(this.gone ? "flows.missing" : "flows.error"));
       const retry = this.button("retry", "retry", () => void this.refresh());
       this.data("variant", "quiet", retry); this.text(retry, this.t("flows.retry"));
-      this.root([crumbs, p, retry]);
+      this.root([crumbs, p, this.gone ? null : retry]);
       return;
     }
     const top = this.node("top", "div", "top");
