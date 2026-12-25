@@ -243,7 +243,9 @@ until you turn it on.) A machine talks to a repository only when its owner types
    compares it with `digest`;
 5. lints the folder (`checkChart`, the same as `alta lint`) and checks its id and version match the index, and that a
    chart of `origin` `alta` has an `official` publisher there;
-6. moves it to `~/.local/share/alta/charts/<repo>/<id>/`; a folder already there goes to the archive first.
+6. writes a file that begins with `#!` with the right to run (the archive keeps no rights: it is the same on every
+   machine), so that the scripts of a module run as they do in its folder;
+7. moves it to `~/.local/share/alta/charts/<repo>/<id>/`; a folder already there goes to the archive first.
 
 Any failure leaves nothing behind.
 

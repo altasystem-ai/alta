@@ -3,7 +3,7 @@
 // the memory does not know yet are listed for the next step, the most spoken-of first, with the names that look alike.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BRIEF_VERSION, done, entities, extractionProblems, keptClaims, turnOfQuote, turnsOf, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, step, writeJson, writeText } from "./lib.mjs";
+import { BRIEF_VERSION, done, entities, extractionProblems, keptClaims, turnOfQuote, turnsOf, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.mentions);
@@ -14,7 +14,7 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
   const records = new Map(sources(home).map(s => [s.id, s]));
   // The voice of a recording the owner said is theirs: { "<source id>": { "owner": "<voice as written>" }, "*": { "owner": ["<a name the owner gave their own voice, in every recording>"] } }.
   const voices = readJsonOr(join(home, "state/voices.json"), {});
-  let kept = 0, unquoted = 0, claimed = 0;
+  let kept = 0, unquoted = 0, claimed = 0, readChars = 0;
   const refused = [];
   // A long source is read in parts, maybe in several lots: its reading is kept once every part was read.
   const readings = new Map();
@@ -66,7 +66,10 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
     record.extracted = now();
     saveSource(home, record);
     kept++;
+    readChars += record.kind === "photo" ? 2_000 : record.chars ?? 0;
   }
+  // What today read, for the limit of the day (the import and the nightly look share it).
+  if (readChars) spend(home, readChars);
   return { kept, refused, unquoted, claimed };
 });
 

@@ -25,6 +25,8 @@ const POLICY_WORDS: Record<string, string> = {
   auto: "a safe repair (a restart, a download, a recovery) runs by itself and is reported; the others are asked",
   ask: "every repair is asked, except the ones you allowed with alta repairs grant",
 };
+/** What a line of the log says of its repair, in parentheses; nothing when it says nothing. */
+const said = (parts: unknown[]) => { const p = parts.filter(Boolean); return p.length ? `  (${p.join(", ")})` : ""; };
 /** The machine switch, `allow_repair` in system.toml: what the guard job obeys. `paused` is known only from GET. */
 const switchLine = (sw: Json, paused?: boolean) => `automatic repairs on this machine: ${sw.value === true ? (paused ? "paused (alta repairs resume)" : "on") : "off (allow_repair = true in ~/.config/alta/system.toml turns them on): every repair is asked"}`;
 
@@ -65,7 +67,7 @@ export async function repairs(sub: string | undefined, words: string[], o: { jso
   if (sub === "resume") { io.out("resumed: the repairs you allowed run again"); return 0; }
   if (sub === "log") {
     const lines = (b.ledger ?? []) as Json[];
-    io.out(lines.length ? lines.map(l => !l.chart ? `${String(l.at).slice(0, 16).replace("T", " ")}  ${String(l.result).padEnd(8)} policy ${l.policy}: ${l.problem ?? l.reason}` : `${String(l.at).slice(0, 16).replace("T", " ")}  ${String(l.result).padEnd(8)} ${l.chart} ${l.repair ?? (l.repairs ?? []).join(",")}  (proof ${l.proof}${l.attempt ? `, attempt ${l.attempt}` : ""}${l.reason ? `, ${l.reason}` : ""})`).join("\n") : "no repair yet");
+    io.out(lines.length ? lines.map(l => !l.chart ? `${String(l.at).slice(0, 16).replace("T", " ")}  ${String(l.result).padEnd(8)} policy ${l.policy}: ${l.problem ?? l.reason}` : `${String(l.at).slice(0, 16).replace("T", " ")}  ${String(l.result).padEnd(8)} ${l.chart} ${l.repair ?? (l.repairs ?? []).join(",")}${said([l.proof && `proof ${l.proof}`, l.attempt && `attempt ${l.attempt}`, l.reason])}`).join("\n") : "no repair yet");
     return 0;
   }
   const rows = ((b.charts ?? []) as Json[]).filter(c => !words[0] || c.chart === words[0]).flatMap(c => c.repairs as Json[]);

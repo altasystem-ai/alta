@@ -113,7 +113,7 @@ alta repo sign <index.json> --key <private key file> [--out <file>]
 |---|---|---|
 | with `--key` | verifies, subject `index.json` with the sha256 of the bytes fetched | cached, `signature verified with the key of <name>` |
 | with `--key` | malformed, another key, or another index | refused; the previous cache is kept |
-| with `--key` | absent | refused the same way, unless the repository was added with `--insecure-unsigned` too |
+| with `--key` | absent | refused the same way (`--key` and `--insecure-unsigned` are not given together) |
 | without `--key` | present | refused: nothing can check it ("add it again with --key") |
 | without `--key` | absent | refused, unless the repository was added with `--insecure-unsigned` (a warning at every use) |
 | with `--insecure-unsigned` and no `--key` | present | cached, "signature present, not checked" |
