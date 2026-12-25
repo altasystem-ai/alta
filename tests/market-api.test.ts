@@ -24,7 +24,7 @@ beforeAll(async () => {
   srv = await startServer([], { ALTA_USER_HOME: home });
 }, 20000);
 
-afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
 const get = async (p: string, headers: Record<string, string> = H) => { const r = await fetch(srv.base + p, { headers }); return { status: r.status, body: await r.json() }; };
 
@@ -77,7 +77,7 @@ describe("/api/market without repos.json", () => {
     writeFileSync(join(h, ".cache/alta/repos/alta/meta.json"), JSON.stringify({ updatedAt: "2026-12-06T01:00:00Z", signature: "verified" }));
     bare = await startServer([], { ALTA_USER_HOME: h });
   }, 20000);
-  afterAll(() => { bare?.stop(); rmSync(h, { recursive: true, force: true }); });
+  afterAll(async () => { await bare?.stop(); rmSync(h, { recursive: true, force: true }); });
 
   it("reads the official catalogue, as the alta command does", async () => {
     const r = await fetch(bare.base + "/api/market", { headers: H });

@@ -83,7 +83,7 @@ beforeAll(async () => {
   const d = await get("/api/flows/weekly-posts/digests");
   expect((await call("POST", "/api/flows/weekly-posts/approve", { files: d.body.files })).status).toBe(200);
 }, 30000);
-afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
+afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
 describe("the queue", () => {
   it("is built at the server's start, empty, mode 600, with the machine's name and the budget's defaults", async () => {

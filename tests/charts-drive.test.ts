@@ -22,7 +22,7 @@ beforeAll(async () => {
   expect((await post("/api/charts/install", { id: "alta-os", values: { name: "Nova", slug: "nova", "display-name": "Maya", language: "en", timezone: "Europe/Paris" } })).status).toBe(200);
 }, 30_000);
 afterAll(async () => {
-  if (s && s.proc.exitCode === null) { const gone = new Promise(ok => s.proc.once("exit", ok)); s.stop(); await gone; }
+  await s?.stop();
   rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 

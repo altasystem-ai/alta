@@ -24,7 +24,7 @@ describe("a chart whose install folder is gone", () => {
     base = srv.base;
     H = { "X-Alta-Token": "test-token", Origin: base, "Content-Type": "application/json" };
   });
-  afterAll(() => { srv?.stop(); rmSync(catalog, { recursive: true, force: true }); });
+  afterAll(async () => { await srv?.stop(); rmSync(catalog, { recursive: true, force: true }); });
 
   it("is read from its kept copy: removed, then forgotten", async () => {
     const a = await post("/api/charts/install", { id: "teaser-editor", values: { rushes: "~/Movies/Alta/inbox" } });
