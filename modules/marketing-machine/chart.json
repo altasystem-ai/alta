@@ -2,7 +2,11 @@
   "$comment": "The marketing of a space: one member who works with the lead, one recipe per mission (a skill, a flow, a source, an event, a switch), and an analyst who reads the Meta ads and answers no other agent. Every write to the site and every spend is a script step after a step the owner answers; the member who answers the lead has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.3.4",
+  "version": "0.3.5",
+  "changes": {
+    "en": "The monthly budget counts all the ads already online together, and an article or a fix is announced only once it is written.",
+    "fr": "Le budget du mois compte ensemble toutes les publicités déjà en ligne, et un article ou une correction n'est annoncé qu'une fois écrit."
+  },
   "kind": "team",
   "title": {
     "en": "Marketing",

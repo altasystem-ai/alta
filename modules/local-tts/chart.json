@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "local-tts",
-  "version": "0.2.3",
+  "version": "0.2.4",
+  "changes": {
+    "en": "The documentation is brought up to date; the program is the same.",
+    "fr": "La documentation est mise à jour ; le programme est le même."
+  },
   "kind": "package",
   "title": {
     "en": "Local speech",

@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "ipad",
-  "version": "0.2.8",
+  "version": "0.2.9",
+  "changes": {
+    "en": "When iCloud does not answer, reading the annotated pages stops at its time limit and says so.",
+    "fr": "Quand iCloud ne répond pas, la lecture des pages annotées s'arrête à son délai et le dit."
+  },
   "kind": "module",
   "connects": { "kind": "source", "directions": ["send"] },
   "title": {

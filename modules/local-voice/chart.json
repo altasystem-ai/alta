@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "local-voice",
-  "version": "0.1.13",
+  "version": "0.1.14",
+  "changes": {
+    "en": "A smaller download, about 3.3 GB instead of 4: what the voice models share is taken once. Its speed is shown, and the reason when it stops.",
+    "fr": "Un téléchargement plus petit, environ 3,3 Go au lieu de 4 : ce que les modèles de voix partagent n'est pris qu'une fois. Sa vitesse s'affiche, et la raison quand il s'arrête."
+  },
   "kind": "module",
   "connects": {
     "kind": "machine"
