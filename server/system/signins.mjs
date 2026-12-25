@@ -136,7 +136,8 @@ function keep(readings, home, { signed = storedSigned(home), changed = storedCha
 
 /**
  * Reads the proofs not read for READ_EVERY_MS, or not since the last sign-in run (every one with `force`), keeps the readings (those of sign-ins no
- * longer on the machine are dropped) and returns them. `check(k, env)`: how one check is run (the server's runCheck).
+ * longer on the machine are dropped) and returns them. Two readings may overlap (the document's, slow, and the one a
+ * sign-in just asked for): what the later one read is never written over by the one that began before it. `check(k, env)`: how one check is run (the server's runCheck).
  * Never throws: a check that throws is `unverifiable`.
  */
 /**
@@ -173,6 +174,11 @@ export async function readSignins(releases, { force = false, only, now = Date.no
     const again = status === "pass" && typeof signed[checkKey(tg.check)] === "string" && signed[checkKey(tg.check)] > (old?.since ?? "") ? signed[checkKey(tg.check)] : null;
     const since = again ?? (old?.status === status && old.since ? old.since : at);
     next[tg.key] = { status, readAt: at, since, ...(typeof res?.expires === "string" && !Number.isNaN(Date.parse(res.expires)) ? { expires: res.expires } : {}) };
+  }
+  const meanwhile = storedReadings(home);
+  for (const tg of targets) {
+    const other = meanwhile[tg.key];
+    if (other && other.readAt !== before[tg.key]?.readAt && other.readAt > (next[tg.key]?.readAt ?? "")) next[tg.key] = other;
   }
   try { keep(next, home); } catch { /* the readings are kept next time */ }
   return next;

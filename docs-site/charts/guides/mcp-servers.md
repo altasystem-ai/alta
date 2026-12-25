@@ -44,7 +44,7 @@ Add `mcp` to `chart.json`, one entry per server:
 
 | `from` | What the runtime does |
 |---|---|
-| `{ "npm": "<package>", "version": "1.2.3" }` | starts `npx -y <package>@1.2.3` on the machine |
+| `{ "npm": "<package>", "version": "1.2.3" }` | starts `npx -y --prefer-offline <package>@1.2.3` on the machine; the install downloads the package, so the server starts with no network |
 | `{ "pypi": "<project>", "version": "1.2.3" }` | starts `uvx <project>==1.2.3` on the machine |
 | `{ "url": "https://…" }` | connects to that online server (`"transport": "sse"` for an older one) |
 

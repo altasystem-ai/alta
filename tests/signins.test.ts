@@ -172,6 +172,19 @@ describe("every account is read once for the machine, used or not", () => {
 });
 
 describe("a renewal dates the sign-in from when it ended", () => {
+  it("two readings that overlap: the slow one, begun before a sign-in, never writes over what was read after it", async () => {
+    const home = mkdtempSync(join(tmpdir(), "signins-overlap-")), t0 = Date.parse(NOW);
+    let signed = false, go = () => {};
+    const held = new Promise<void>(r => { go = r; });
+    // The first reading saw Voyage AI not signed in, and still waits for another program.
+    const slow = server.readSignins([], { now: t0, home, check: async (k: any) => { const was = signed; await held; return { status: was ? "pass" : "fail" }; } });
+    signed = true;
+    const after = await server.readSignins([], { now: t0 + 1000, force: true, home, check: async () => ({ status: "pass" }) });
+    go();
+    expect(await slow).toEqual(after);
+    expect(Object.values(server.storedReadings(home)).map((r: any) => r.status)).not.toContain("fail");
+  });
+
   it("a sign-in run that ended well moves `since` of its account, even when it was already signed in", async () => {
     // Seen on a Mac: Claude renewed, its keychain item rewritten, Accounts still said "Connected since Dec 16".
     const home = dir();

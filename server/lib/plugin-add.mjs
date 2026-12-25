@@ -55,6 +55,8 @@ async function fetched(source) {
     done();
     if (/** @type {any} */ (e).status) throw e;
     const why = /** @type {any} */ (e).said || "git did not answer";
+    // Without an account, a host asks for one when the repository is private or does not exist.
+    if (/could not read Username|Authentication failed|not found/i.test(why)) throw refuse(404, "PluginFetch", `No public repository at ${at.git}.`, `Aucun dépôt public à l'adresse ${at.git}.`);
     throw refuse(502, "PluginFetch", `The repository could not be read: ${why}`, `Le dépôt n'a pas pu être lu : ${why}`);
   }
 }
@@ -98,7 +100,8 @@ export async function addPlugin({ source, write = false }, { versions = fixVersi
   try {
     if (at.repo && !existsSync(join(at.dir, "plugin.json"))) {
       const found = pluginsUnder(at.repo);
-      if (found.length) throw refuse(409, "PluginChoice", `This repository holds several plugins. Add the folder of one after #: ${found.join(", ")}`, `Ce dépôt contient plusieurs plugins. Ajouter le dossier de l'un d'eux après # : ${found.join(", ")}`, { folders: found });
+      if (found.length === 1) { at.dir = join(at.repo, found[0]); at.from = { ...at.from, path: found[0] }; }
+      else if (found.length) throw refuse(409, "PluginChoice", `This repository holds several plugins. Add the folder of one after #: ${found.join(", ")}`, `Ce dépôt contient plusieurs plugins. Ajouter le dossier de l'un d'eux après # : ${found.join(", ")}`, { folders: found });
     }
     const r = readPluginFolder(at.dir);
     if (!r.ok) throw refuse(422, "PluginInvalid", r.problems.map(p => p.en).join(" "), r.problems.map(p => p.fr).join(" "));
