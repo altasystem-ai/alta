@@ -2,7 +2,7 @@
   "$comment": "From a folder of exports, recordings, videos, photos and notes to a wiki of the owner's memory. Scripts keep each source as it came (raw/), turn the recordings into text and pack what is new into lots; an agent reads each lot and says what each source speaks of; a script keeps the readings; an agent groups the names that are one thing and writes the questions it cannot settle; a script places the names and lists the pages; an agent writes the synthesis of each page; scripts write the wiki and index it in the brain. The questions never hold the run: the flow answer-questions asks them, started by the event this flow says.",
   "schema": "alta.flow/0.1",
   "id": "import-sources",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "title": { "en": "Import into the memory", "fr": "Importer dans la mémoire" },
   "summary": {
     "en": "Keeps every conversation, recording, video, photo and note of a folder as it came, reads them, and writes one page per idea, project, person, experience and book, with its path moment by moment and its sources.",
@@ -16,6 +16,7 @@
       "hint": { "en": "The headings of the wiki. Kept for the next time; French when never chosen.", "fr": "Les titres du wiki. Gardé pour la fois suivante ; français si jamais choisi." },
       "choices": [ { "id": "fr", "label": { "en": "French", "fr": "Français" } }, { "id": "en", "label": { "en": "English", "fr": "Anglais" } } ] }
   },
+  "on": [{ "event": "chart.memory-wiki.sources.arrived", "quiet": "60s" }],
   "services": [
     { "$comment": "Plaud's own program reads the transcripts of the owner's account, when the owner connected it (plaud login). Nothing is sent to Plaud.", "id": "plaud", "title": { "en": "Plaud (the transcripts of the account)", "fr": "Plaud (les transcriptions du compte)" }, "hosts": ["api.plaud.ai"], "data": [], "spends": "none", "limit": { "atOnce": 1 } },
     { "$comment": "What the agents think with: four lots or pages are read at the same time, over every run of this flow.",
