@@ -164,7 +164,8 @@ the journal alike). A part is a quest step.
 ## 3. PlanCard `alta-plan-card` (MVP)
 
 **Purpose.** Shows what a run would do before anything is written: title, the short list of what is installed or
-changed, cost chips, and the details folded away.
+changed, cost chips, and the details folded away. How to undo it is in the details, except for a removal that has no way
+back (an executor `*.remove`, `*.archive` or `*.disconnect` with `undo: none`): it is said above the action.
 
 **Renders.** `PlanCard` of `core/runs/card.ts` as returned by `POST /api/runs/plan` (a part's `plan` mode):
 `title`, `items` (name, what, already there), `duration`, `size`, `body`, `command`, `writes`, `undo`, `blocked`,
