@@ -70,6 +70,13 @@ describe("what an agent of a space gets (agent.render)", () => {
     expect(c.tools.message).toEqual({ crossContext: { allowWithinProvider: false, allowAcrossProviders: false } });
     expect(c.subagents).toEqual({ allowAgents: [`${SPACE}--writer`] });
   });
+  it("file tools that stay in the agent's own folder, unless it runs programs, which open any file", () => {
+    const fs = (t?: object) => AC.agentConfig({ agent: "brief", ...(t ? { tools: t } : {}), instanceAgents: ["brief"] }).tools.fs;
+    expect(fs({ allow: ["fs.read"], deny: [] })).toEqual({ workspaceOnly: true });
+    expect(fs({ allow: ["fs.read", "shell.run"], deny: ["shell.run"] })).toEqual({ workspaceOnly: true });
+    expect(fs({ allow: ["fs.read", "shell.run"], deny: [] })).toBeUndefined();
+    expect(fs()).toBeUndefined();
+  });
   it("no agent to send to without a multi tool; nothing about messages outside a space", () => {
     const c = AC.agentConfig({ agent: "brief", owner: { chart: "b", revision: 1 }, tools: { allow: ["fs.read", "channel.send"], deny: [] }, instanceAgents: ["brief", "other"] });
     expect(c.tools.agentToAgent).toEqual({ send: [] });
@@ -144,6 +151,18 @@ describe("send: any runtime name, a thread's session, OpenClaw's own timeout", (
     expect(v({ agent: "main", text: "x", session: "agent:main:thread:abc" })).toHaveLength(1);
     expect(AM.MAX_REPLY).toBe(8000);
     expect(AM.timeoutArgs(180000)).toEqual(["--timeout", "180"]);
+  });
+  it("roots the session in the folder the turn is given (a flow's run) before the turn, and sends nothing when it is not there", async () => {
+    const turn = { agent: "atelier-nord--writer", text: "Hello", session: "flow:r1:read:r1:a1" };
+    expect(await call("send", { ...turn, dir: home }, "apply")).toMatchObject({ ok: true });
+    const [root, sent] = calls(home).slice(-2).map(c => c.argv);
+    expect(root.slice(0, 4)).toEqual(["gateway", "call", "sessions.create", "--admin"]);
+    expect(JSON.parse(root.at(-1)!)).toEqual({ key: "agent:atelier-nord--writer:flow:r1:read:r1:a1", agentId: "atelier-nord--writer", cwd: home });
+    expect(sent[0]).toBe("agent");
+    const n = calls(home).length;
+    expect(await call("send", { ...turn, dir: join(home, "gone") }, "apply")).toMatchObject({ ok: false, error: expect.stringContaining("no such file or directory") });
+    expect(calls(home).slice(n).some(c => c.argv[0] === "agent")).toBe(false);
+    expect(AM.default.validate({ agent: "main", text: "x", dir: home })).toHaveLength(1);
   });
   it("passes --timeout and the session key; exit 75 says the agents it waits for still run", async () => {
     const r = await call("send", { agent: "atelier-nord--writer", text: "Hello", session: "alta-thread-th-abc123def456", timeoutMs: 60000 }, "apply");
