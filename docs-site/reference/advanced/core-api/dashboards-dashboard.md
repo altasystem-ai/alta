@@ -81,7 +81,10 @@ interface DashboardManifest {
   schema: typeof DASHBOARD_SCHEMA;
   /** One line, 1 to 80 characters; in one language or in English and French. */
   title: Text;
-  /** In a project's folder: the agent of the space that made it, `<chart>/<agent>`. In an agent's own folder it is that agent, whatever is written. */
+  /**
+   * In a project's folder: the agent of the space that made it, `<chart>/<agent>`. In a chart instance's folder: the
+   * agent of that chart it belongs to. In an agent's own folder it is that agent, whatever is written.
+   */
   agent?: string;
   /** When its data was last written (ISO 8601). Left out: the page's file time. */
   updatedAt?: string;
@@ -104,15 +107,16 @@ function checkDashboard(input: unknown): string[]
 
 ### `DashboardPlace` <Badge type="info" text="type" />
 
-Where a dashboard is: the folder of an agent of the space, or of one of its projects.
+Where a dashboard is: the working folder of an agent of the space, the folder of one of its projects, or the own
+folder of one of its chart instances (`instance`: the chart's id), where the scripts of the chart's flows write.
 
 ```ts
-type DashboardPlace = { chart: string; agent: string; name: string } | { project: string; name: string };
+type DashboardPlace = { chart: string; agent: string; name: string } | { project: string; name: string } | { instance: string; name: string };
 ```
 
 ### `dashboardId` <Badge type="info" text="const" />
 
-The id a route names a dashboard by, in its space: `a~<chart>~<agent>~<name>` or `p~<project>~<name>`.
+The id a route names a dashboard by, in its space: `a~<chart>~<agent>~<name>`, `p~<project>~<name>` or `c~<chart>~<name>`.
 
 ```ts
 const dashboardId = (at: DashboardPlace): string => …

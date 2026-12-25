@@ -25,7 +25,10 @@ export interface DashboardManifest {
   schema: typeof DASHBOARD_SCHEMA;
   /** One line, 1 to 80 characters; in one language or in English and French. */
   title: Text;
-  /** In a project's folder: the agent of the space that made it, `<chart>/<agent>`. In an agent's own folder it is that agent, whatever is written. */
+  /**
+   * In a project's folder: the agent of the space that made it, `<chart>/<agent>`. In a chart instance's folder: the
+   * agent of that chart it belongs to. In an agent's own folder it is that agent, whatever is written.
+   */
   agent?: string;
   /** When its data was last written (ISO 8601). Left out: the page's file time. */
   updatedAt?: string;
@@ -54,16 +57,20 @@ export function checkDashboard(input: unknown): string[] {
 // ---------------------------------------------------------------- the id of a dashboard in a route
 
 const SEG = "[a-z0-9][a-z0-9-]{0,63}";
-const ID = new RegExp(`^(?:a~(${SEG})~(${SEG})|p~(${SEG}))~([a-z][a-z0-9-]{0,39})$`);
-/** Where a dashboard is: the folder of an agent of the space, or of one of its projects. */
-export type DashboardPlace = { chart: string; agent: string; name: string } | { project: string; name: string };
-/** The id a route names a dashboard by, in its space: `a~<chart>~<agent>~<name>` or `p~<project>~<name>`. */
-export const dashboardId = (at: DashboardPlace): string => ("project" in at ? `p~${at.project}~${at.name}` : `a~${at.chart}~${at.agent}~${at.name}`);
+const ID = new RegExp(`^(?:a~(${SEG})~(${SEG})|p~(${SEG})|c~(${SEG}))~([a-z][a-z0-9-]{0,39})$`);
+/**
+ * Where a dashboard is: the working folder of an agent of the space, the folder of one of its projects, or the own
+ * folder of one of its chart instances (`instance`: the chart's id), where the scripts of the chart's flows write.
+ */
+export type DashboardPlace = { chart: string; agent: string; name: string } | { project: string; name: string } | { instance: string; name: string };
+/** The id a route names a dashboard by, in its space: `a~<chart>~<agent>~<name>`, `p~<project>~<name>` or `c~<chart>~<name>`. */
+export const dashboardId = (at: DashboardPlace): string =>
+  ("project" in at ? `p~${at.project}~${at.name}` : "instance" in at ? `c~${at.instance}~${at.name}` : `a~${at.chart}~${at.agent}~${at.name}`);
 /** The place an id names, or null: nothing but lower-case letters, digits, `-` and `~` passes. */
 export function placeOf(id: unknown): DashboardPlace | null {
   const m = typeof id === "string" ? ID.exec(id) : null;
   if (!m) return null;
-  return m[3] !== undefined ? { project: m[3], name: m[4] } : { chart: m[1], agent: m[2], name: m[4] };
+  return m[3] !== undefined ? { project: m[3], name: m[5] } : m[4] !== undefined ? { instance: m[4], name: m[5] } : { chart: m[1], agent: m[2], name: m[5] };
 }
 
 // ---------------------------------------------------------------- how a page is served
