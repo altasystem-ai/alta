@@ -44,7 +44,8 @@ function Tile({ lang, source, id, onRemove }: { lang: Lang; source: SessionsSour
     const words = text;
     if (!words.trim() || busy === "send") return;
     setText("");
-    if (!(await send(words))) setText(words);
+    // Refused: the words come back, before what was typed meanwhile.
+    if (!(await send(words))) setText(t => (t.trim() ? `${words}\n\n${t}` : words));
   };
   const hint = running ? t(lang, "hint.running") : t(lang, "reply", { name });
   return (

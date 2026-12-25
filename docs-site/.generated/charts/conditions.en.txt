@@ -38,6 +38,7 @@
 | `Draft` | A draft: not offered yet. |
 | `Soon` | Announced: not ready yet. |
 | `NotAlone` | A tool of other charts: installed with them, never alone. |
+| `NotOffered` | Withdrawn or blocked: this version is no longer installed. |
 | `NeedUnmet` | No usable mind or channel fits what it asks. |
 | `RuntimeMissing` | No runtime that can run it is installed or available here. |
 | `RuntimeLacks` | The runtime of this machine cannot do something it needs. |

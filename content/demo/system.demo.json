@@ -41,7 +41,7 @@
     {
       "chart": "alta-os",
       "space": "machine",
-      "version": "0.11.0",
+      "version": "0.11.1",
       "revision": 3,
       "target": "maya-mac",
       "objects": [
@@ -161,7 +161,7 @@
     {
       "chart": "briefing",
       "space": "machine",
-      "version": "0.8.6",
+      "version": "0.8.7",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
@@ -250,7 +250,7 @@
     {
       "chart": "core-agents",
       "space": "default",
-      "version": "0.5.4",
+      "version": "0.5.5",
       "revision": 2,
       "target": "maya-mac",
       "objects": [
@@ -726,7 +726,7 @@
     {
       "chart": "marketing-machine",
       "space": "bakery",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "revision": 1,
       "target": "maya-mac",
       "objects": [

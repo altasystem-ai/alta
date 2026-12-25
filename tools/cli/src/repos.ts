@@ -72,6 +72,11 @@ export function cached(name: string): { index?: Index; meta?: CacheMeta } {
   return { index: read("index.json"), meta: read("meta.json") };
 }
 
+/** Why the list of repositories cannot be read, for a command that would otherwise show none; undefined when it can. */
+export function reposProblem(): string | undefined {
+  try { readRepos(); return undefined; } catch (e) { return (e as Error).message; }
+}
+
 /** Every cached index, by repository name, in the order of repos.json. */
 export function cachedIndexes(only?: string): { name: string; index: Index; meta?: CacheMeta }[] {
   let repos: Repos;

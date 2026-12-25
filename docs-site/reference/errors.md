@@ -297,6 +297,12 @@ A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or
 
 **Fix:** Write `"check": { "type": "rerank", "provider": "voyage-rerank" }`.
 
+### `check.memory` {#check-memory}
+
+A `memory` check takes `provider` (the provider of the memory's embeddings: `ollama`, `openai` or `voyage`) and `upkeep` (`true`), both optional.
+
+**Fix:** Write `"check": { "type": "memory" }`, or add `"provider": "ollama"` or `"upkeep": true`.
+
 ### `check.disk` {#check-disk}
 
 A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most).
@@ -565,7 +571,7 @@ The source still holds placeholders (zeros).
 
 ### `chart.privacy-secret` {#chart-privacy-secret}
 
-A shareable chart holds something that looks like a secret (a key, a password, a token).
+A shareable chart holds something that looks like a secret (a key, a password, a token), or a file of secrets (`.env`, `.npmrc`, a private key, a key store).
 
 **Fix:** Remove it: a secret goes in a sign-in, never in a chart or its files. Or keep the chart personal.
 

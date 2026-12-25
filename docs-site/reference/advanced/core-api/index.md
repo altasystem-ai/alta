@@ -21,7 +21,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/bindings.ts`](./charts-bindings) | 12 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/bundle.ts`](./charts-bundle) | 14 | A bundle chart (kind `bundle`, RFC 0037, alta-chart-0.1 §3 "Bundles"): |
 | [`core/charts/catalog.ts`](./charts-catalog) | 23 | The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |
-| [`core/charts/chart.ts`](./charts-chart) | 72 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
+| [`core/charts/chart.ts`](./charts-chart) | 73 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
 | [`core/charts/conditions.ts`](./charts-conditions) | 14 |  |
 | [`core/charts/connects.ts`](./charts-connects) | 8 | A chart that is a connector (alta.chart/0.1 §3c, RFC 0031 §1): |
 | [`core/charts/extensions.ts`](./charts-extensions) | 12 | Extensions (alta-chart §3a, RFC 0007): |
@@ -54,7 +54,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
 | [`core/flows/flow.ts`](./flows-flow) | 62 | alta.flow/0.1: |
 | [`core/flows/pick.ts`](./flows-pick) | 17 | A pick (alta-flow-0.1 §5.4): |
-| [`core/flows/run.ts`](./flows-run) | 47 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
+| [`core/flows/run.ts`](./flows-run) | 48 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 13 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/knowledge/document.ts`](./knowledge-document) | 27 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
@@ -89,9 +89,9 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 15 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
-| [`core/sessions/goal.ts`](./sessions-goal) | 7 | A conversation the engine opens with an agent, for a purpose: |
+| [`core/sessions/goal.ts`](./sessions-goal) | 8 | A conversation the engine opens with an agent, for a purpose: |
 | [`core/sessions/session.ts`](./sessions-session) | 50 | Sessions (RFC "Sessions": |
-| [`core/skills/store.ts`](./skills-store) | 20 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
+| [`core/skills/store.ts`](./skills-store) | 21 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
 | [`core/skills/view.ts`](./skills-view) | 4 | The skills made on this machine as one space sees them (docs/standards/alta-skill-0.1.md §5): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
 | [`core/spaces/spaces.ts`](./spaces-spaces) | 82 | alta.spaces/0.1: |

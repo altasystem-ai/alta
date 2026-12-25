@@ -123,6 +123,16 @@ The front matter of a SKILL.md: its `name` and `description`; null when there is
 function skillFront(text: string): { name?: string; description?: string } | null
 ```
 
+### `readableFront` <Badge type="info" text="function" />
+
+The text of a SKILL.md whose front matter every YAML reader takes: a plain `description` that holds a colon and a space
+("Use when …; source: …") is no YAML text, and a strict reader refuses the whole front matter. It is written again
+between double quotes, its words unchanged; anything else is left as it is.
+
+```ts
+function readableFront(text: string): string
+```
+
 ### `skillFolderProblems` <Badge type="info" text="function" />
 
 Why a folder cannot be kept as a skill (empty: it can). `entries`: every file and folder under it; `skillMd`: the

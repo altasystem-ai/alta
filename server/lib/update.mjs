@@ -193,11 +193,22 @@ export function createUpdater({
     };
   }
 
-  async function check() {
-    if (s.state === "off") return state();
-    if (busy) return state();
-    if (["downloading", "installing"].includes(s.state)) return state();
-    const before = s.state;
+  let checking = null, asked = false;
+  /**
+   * Asks the releases for a newer version. `own`: the server's own check (after its start, then every few hours), whose
+   * failure is not said; a person's is, also when it joins the check going.
+   * @param {{ own?: boolean }} [o]
+   */
+  async function check({ own = false } = {}) {
+    if (checking) { asked ||= !own; await checking; return state(); }
+    if (s.state === "off" || busy || ["downloading", "installing"].includes(s.state)) return state();
+    asked = !own;
+    checking = lookUp().finally(() => { checking = null; });
+    await checking;
+    return state();
+  }
+  async function lookUp() {
+    const { state: before, error } = s;
     set({ state: "checking", error: null });
     try {
       const r = await fetchFn(feed, { headers: { Accept: "application/vnd.github+json", "User-Agent": `Alta-OS/${version}`, "X-GitHub-Api-Version": "2022-11-28" }, signal: AbortSignal.timeout(20000) });
@@ -210,9 +221,9 @@ export function createUpdater({
     } catch (e) {
       // A check that fails keeps what was known: a ready download stays ready.
       if (before === "ready" || before === "available") set({ state: before, checkedAt: now().toISOString() });
-      else fail(e.code ?? "network", e.message);
+      else if (asked) fail(e.code ?? "network", e.message);
+      else set({ state: before, error });
     }
-    return state();
   }
 
   async function doDownload(latest) {

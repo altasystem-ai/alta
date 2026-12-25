@@ -480,6 +480,43 @@ t("existing Postgres with a password: given to psql and pg_dump in their environ
   rc == 0 and pgc and all(c.get("user") == "alta" and c.get("password") == "given" for c in pgc)
   and "k3pt-by-alta" not in text and "k3pt-by-alta" not in err + json.dumps(j) and "gbrain" not in dbs(h), (rc, j, err))
 
+# 13. folders moved whole (no kept child then: OpenClaw from npm, the app not started yet), whose kept children the
+#     newer install made since: the undo puts the old entries back beside them
+h = home("kept-since")
+make_install(h)
+shutil.rmtree(os.path.join(h, ".openclaw", "bin"))
+for n in ("secrets", "world"):
+    shutil.rmtree(os.path.join(h, ".local", "share", "alta", n))
+os.remove(os.path.join(h, ".local", "share", "alta", "server.json"))
+rc, j, err = fresh(["apply"], h)
+backup = os.path.join(h, *j.get("backup", "~/x")[2:].split("/"))
+t("kept since: the folders without a kept child moved whole", rc == 0 and not os.path.exists(os.path.join(h, ".openclaw"))
+  and not os.path.exists(os.path.join(h, ".local", "share", "alta")), (j, err))
+write(os.path.join(h, ".openclaw", "bin", "openclaw"), "new\n")
+write(os.path.join(h, ".openclaw", ".DS_Store"))
+write(os.path.join(h, ".openclaw", "openclaw.json"), '{"new": true}\n')
+write(os.path.join(h, ".local", "share", "alta", "server.json"), "new\n")
+# stopped midway (the database is held once the files are back), then run again: what is back is not taken for a newer install
+s = read(os.path.join(h, ".fake-postgres.json"))
+for d in s["databases"]:
+    if d != "keepme":
+        s["databases"][d]["busy"] = 1000
+write(os.path.join(h, ".fake-postgres.json"), json.dumps(s))
+rc, j, err = fresh(["restore", os.path.basename(backup)], h, ALTA_FRESH_DB_WAIT="1")
+t("kept since: restore stopped at the database", rc == 1 and "being accessed by other users" in err, (j, err))
+s = read(os.path.join(h, ".fake-postgres.json"))
+for d in s["databases"].values():
+    d.pop("busy", None)
+write(os.path.join(h, ".fake-postgres.json"), json.dumps(s))
+rc, j, err = fresh(["restore", os.path.basename(backup)], h)
+t("kept since: restore puts the old entries back beside the kept ones, the database and the services too",
+  rc == 0 and open(os.path.join(h, ".openclaw", "openclaw.json")).read() == "{}\n"
+  and os.path.isfile(os.path.join(h, ".openclaw", "workspace", "AGENTS.md"))
+  and open(os.path.join(h, ".openclaw", "bin", "openclaw")).read() == "new\n"
+  and open(os.path.join(h, ".local", "share", "alta", "server.json")).read() == "new\n"
+  and os.path.isfile(os.path.join(h, ".local", "share", "alta", "voice", "voice.json"))
+  and "gbrain" in dbs(h) and "ai.openclaw.gateway" in loaded(h), (j, err))
+
 shutil.rmtree(TMP, ignore_errors=True)
 print("== fresh start: %d passed, %d failed" % (len(passed), len(failed)))
 sys.exit(1 if failed else 0)

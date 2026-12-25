@@ -5,8 +5,9 @@ description: Sorting the replies to the emails sent and preparing an answer for 
 
 # Sorting the replies
 
-- The flow `replies` runs at 09:30 and 16:30 on weekdays. It reads the replies of the last 3 days from the addresses
-  written to, and the delivery failures, through the machine's Google connection, read only. It marks `stop` (asks
+- The flow `replies` runs at 07:30 and 16:30 on weekdays. It reads the replies come since the last reading (from the
+  address written to, from another one of the same company, or under the same subject) and the delivery failures,
+  through the machine's Google connection, read only. It marks `stop` (asks
   for no more email) and `bounce` (the address does not exist) itself: those addresses get nothing more.
 - Kinds: `interested`, `later`, `referral`, `no`, `stop`, `bounce`, `auto`. A doubt between `interested` and `later`
   is `interested`: the owner decides.
