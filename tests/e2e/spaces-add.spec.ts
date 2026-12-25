@@ -158,11 +158,11 @@ test.describe("on a machine of its own", () => {
 
     // A todo of the lead opens its step in the instance's own install: the address names the space, and Setup plays
     // that one step of `core.atelier.team-lead.install` (without the space, no quest of the machine holds it).
-    await page.goto(`${BASE}/?t=${TOKEN}#setup/team-lead/part-agent?space=atelier`);
+    await page.goto(`${BASE}/?t=${TOKEN}#setup/team-lead/part-agent-director?space=atelier`);
     await expect.poll(() => page.evaluate(() => {
       const v = (document.querySelector("alta-journey") as any)?.view;
       return v ? { missing: v.missing, steps: v.steps.map((x: any) => x.step) } : null;
-    }), { timeout: 20_000 }).toEqual({ missing: [], steps: ["part-agent"] });
+    }), { timeout: 20_000 }).toEqual({ missing: [], steps: ["part-agent-director"] });
 
     // The member's removal, from its address in the space: its remove quest plays, each step with its plan card.
     // Nothing is marked before the first agreement: the page left there keeps the member.

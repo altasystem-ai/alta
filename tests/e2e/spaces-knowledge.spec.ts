@@ -7,7 +7,7 @@
 // writes a block and sees it confirmed, confirms the proposal, declines a change beside the confirmed text, loses a
 // race and reads the server's words; adds a note, finds it by search, confirms it, removes it.
 import { spawn, type ChildProcess } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
