@@ -13,8 +13,8 @@ import { done, emit, folder, line, locked, memoryHome, now, readJsonOr, run, sha
 import { writeDashboard } from "./dashboard.mjs";
 import { sessionDays } from "./sessions.mjs";
 
-/** The most recordings and the most session days taken at one look; the rest comes at the next one. */
-const MOST = 200;
+/** The most recordings and the most session days taken at one look; the rest comes at the next one (FLOW_FOLLOW_MOST names another count, for a first small lot). */
+const MOST = Math.max(1, Math.min(5000, Math.floor(Number(process.env.FLOW_FOLLOW_MOST)) || 200));
 const FOLLOWED = ["plaud", "claude-code"];
 
 const input = step();
