@@ -623,7 +623,8 @@ memory (`ctx.keep`), never shown and lost when the server restarts. The one clic
 A `planId` is single-use and bound to its arguments. An undo is a run. The journal
 (`<save dir>/logs/runs.jsonl`) holds only `at`, `run`, `executor`, `event` (`start`, `end`, `undo-start`,
 `undo-end`), `state` and, for a failed run, `error` (its result's error, scrubbed, one cleaned line of 300 characters at
-most: why it stopped), and, for an executor that says where it acts (`where(args)`: `project.run`), the ids `space` and
+most: why it stopped) and, when its result lists what failed (`fails`: `{ where, text }`, a part of the engine), `fails`:
+these lines, scrubbed and cleaned the same way, 12 at most; and, for an executor that says where it acts (`where(args)`: `project.run`), the ids `space` and
 `project`: no other argument value, no log line, no other part of the result.
 
 ## Routes
