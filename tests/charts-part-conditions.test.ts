@@ -141,6 +141,29 @@ describe("the parts' conditions, written by the run engine", () => {
     expect(rel().conditions["part-agent"]).toEqual({ state: "Ready", since: expect.any(String) });
   });
 
+  it("the run opened a Terminal window: Running while its program runs, the proof is read only once it ended", async () => {
+    const tag = C.partTag(QUEST, step("part-agent"));
+    let looks = 0, read = 0;
+    // The window's program runs for three looks; the proof would fail before its end, and passes after.
+    const open = () => ++looks <= 3;
+    const check = async () => { read++; return { status: looks > 3 ? "pass" : "fail" }; };
+    const ended = C.partEnded(tag, { state: "ok", result: { window: "w1" } }, { check, open, pollMs: 5 });
+    expect(rel().conditions["part-agent"].state).toBe("Running");
+    await ended;
+    expect(read).toBe(1);
+    expect(rel().conditions["part-agent"]).toEqual({ state: "Ready", since: expect.any(String) });
+    // A window left open: not a failure, Unknown, and no proof read.
+    read = 0;
+    await C.partEnded(tag, { state: "ok", result: { window: "w2" } }, { check: async () => { read++; return { status: "fail" }; }, open: () => true, pollMs: 5, waitMs: 30 });
+    expect(read).toBe(0);
+    expect(rel().conditions["part-agent"].state).toBe("Unknown");
+    // A window already closed, or one this server does not know: the proof is read at once, as before.
+    await C.partEnded(tag, { state: "ok", result: { window: "w3" } }, { check: fail, open: () => false });
+    expect(rel().conditions["part-agent"]).toMatchObject({ state: "Failed", reason: "ProofFails" });
+    await C.partEnded(tag, { state: "ok", result: { window: "w4" } }, { check: pass, open: () => undefined });
+    expect(rel().conditions["part-agent"].state).toBe("Ready");
+  });
+
   it("the apply ends well but the proof fails: Failed / ProofFails; unverifiable: Unknown", async () => {
     const tag = C.partTag(QUEST, step("part-agent"));
     await C.partEnded(tag, { state: "ok" }, { check: fail });

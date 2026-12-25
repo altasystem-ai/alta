@@ -59,7 +59,8 @@ the exact words, and where they are in the source. The scripts decide, not the a
 
 ## A second reading
 
-The chart asks, as an option, for a second AI (the need `mind-second`: another provider than the first). With it comes
+The chart asks, as an option, for a second AI (the need `mind-second`, kept `apart` from `mind`: never the provider of
+the first, and used only once its provider is chosen). With it comes
 the agent `reviewer` and the flow `review-claims`, started by a person:
 
 - `pick` takes the sources whose claims no other model reviewed yet, the oldest first, within what the day may read,

@@ -207,6 +207,10 @@
           "read",
           "send"
         ]
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       }
     }
   }

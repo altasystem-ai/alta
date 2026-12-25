@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-upkeep",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "displayName": {
     "en": "Memory upkeep",
     "fr": "Entretien de la mémoire"
@@ -124,6 +124,10 @@
       "why": {
         "en": "The memory finds and remembers without it. With it, facts are drawn out of the pages and linked together.",
         "fr": "La mémoire cherche et retient sans lui. Avec lui, les faits sont tirés des pages et reliés entre eux."
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       }
     }
   }

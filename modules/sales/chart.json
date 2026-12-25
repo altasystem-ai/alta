@@ -438,6 +438,10 @@
       "why": {
         "en": "New customers come from conversations started with the right companies at the right moment: a list built from open data, a reason to write read on each site, addresses checked before anything goes, a pace that keeps the mailbox healthy, and every reply sorted the same day.",
         "fr": "Les nouveaux clients viennent de conversations ouvertes avec les bonnes entreprises au bon moment : une liste tirée de données ouvertes, une raison d'écrire lue sur chaque site, des adresses vérifiées avant tout envoi, un rythme qui garde la boîte en bonne santé, et chaque réponse triée le jour même."
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       }
     }
   }

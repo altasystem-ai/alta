@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "local-voice",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "displayName": {
     "en": "Local voice",
     "fr": "Voix locale"
@@ -191,6 +191,10 @@
       "why": {
         "en": "The agent answers aloud with a voice of its own, made and spoken on this Mac.",
         "fr": "L'agent répond à voix haute avec une voix à lui, créée et parlée sur ce Mac."
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       },
       "connects": {
         "kind": "machine"

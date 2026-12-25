@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "remarkable-tools",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "displayName": {
     "en": "reMarkable tools",
     "fr": "Outils reMarkable"
@@ -116,6 +116,12 @@
         ]
       },
       "locality": "cloud"
+    },
+    "ai.altasystem.store": {
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
+      }
     }
   }
 }

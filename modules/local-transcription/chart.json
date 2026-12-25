@@ -164,8 +164,8 @@
         "fr": "Les messages vocaux deviennent du texte sur cette machine : rien de ce qui est dit n'en sort."
       },
       "changes": {
-        "en": "The check says which whisper-cli it found, so that a machine that has two of them can be told apart.",
-        "fr": "Le contrôle dit quel whisper-cli il a trouvé, pour savoir lequel sert sur une machine qui en a deux."
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       },
       "connects": {
         "kind": "machine"

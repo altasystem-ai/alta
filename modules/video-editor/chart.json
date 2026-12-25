@@ -357,8 +357,8 @@
         "fr": "Des vidéos verticales courtes montées à partir des images de l'équipe, avec des sous-titres incrustés et un volume égal, rendues sur cette machine ; rien ne part vers un autre agent avant que le propriétaire la garde."
       },
       "changes": {
-        "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
-        "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       }
     },
     "alta.os": {

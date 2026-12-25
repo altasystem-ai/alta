@@ -150,6 +150,10 @@
       "why": {
         "en": "The team works where the code is, in the coding tool already signed in; the space's technical lead reads what it writes.",
         "fr": "L'équipe travaille là où est le code, dans l'outil de développement déjà connecté ; le responsable technique de l'espace lit ce qu'elle écrit."
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       }
     }
   }

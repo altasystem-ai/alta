@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -225,7 +225,7 @@
       ],
       "needs": {
         "model-second": {
-          "reuse": "ask",
+          "apart": "model",
           "optional": true
         }
       },
@@ -384,6 +384,10 @@
       "why": {
         "en": "What was said years ago is found again, with its day and its words: when an idea first came, how it changed, where it stands now. The agents of the machine find it too.",
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       }
     }
   }

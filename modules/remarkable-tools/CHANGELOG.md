@@ -2,6 +2,12 @@
 
 All notable changes to this package. Versions follow semver; releases are git tags `v<version>`.
 
+## 0.2.9 - 2026-12-26
+- The chart is written in the short format (`alta.chart/0.2`). The tools are the same.
+
+## 0.2.8 - 2026-12-26
+- The chart says what changed, in English and French. The tools are the same.
+
 ## 0.2.7 - 2026-12-25
 - `rm-pull-annotations.py`: handwriting is laid on the printed page it was made on, also when pages were added or deleted
   on the tablet; a notebook with a blank page is read.

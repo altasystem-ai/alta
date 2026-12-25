@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "library-tools",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "displayName": {
     "en": "Library tools",
     "fr": "Outils de bibliothèque"
@@ -159,6 +159,12 @@
         ]
       },
       "locality": "cloud"
+    },
+    "ai.altasystem.store": {
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
+      }
     }
   }
 }

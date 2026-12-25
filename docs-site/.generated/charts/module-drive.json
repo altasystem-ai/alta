@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "external-drive-ingest",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "displayName": {
     "en": "External drive import",
     "fr": "Import depuis un disque externe"
@@ -108,6 +108,10 @@
       "why": {
         "en": "Photos, videos and sounds of a plugged drive land in one library, without copying them by hand.",
         "fr": "Les photos, vidéos et sons d'un disque branché arrivent dans une seule bibliothèque, sans les copier à la main."
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       },
       "connects": {
         "kind": "source",

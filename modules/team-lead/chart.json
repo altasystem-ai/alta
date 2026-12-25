@@ -531,8 +531,8 @@
         "fr": "Une seule voix pour l'espace de travail : le propriétaire répond à quelques questions, confirme ce qui est proposé et lit un rapport par semaine. Rien n'est confirmé, dépensé ni publié sans le propriétaire."
       },
       "changes": {
-        "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
-        "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       }
     }
   }

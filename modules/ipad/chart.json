@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "ipad",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "displayName": {
     "en": "iPad delivery",
     "fr": "Envoi vers l'iPad"
@@ -156,6 +156,10 @@
       "why": {
         "en": "Documents reach the iPad as PDFs, and what is written on them with the Apple Pencil comes back.",
         "fr": "Les documents arrivent sur l'iPad en PDF, et ce qui y est écrit à l'Apple Pencil revient."
+      },
+      "changes": {
+        "en": "Its file is written in the new, shorter format. What it does stays the same.",
+        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
       },
       "connects": {
         "kind": "source",

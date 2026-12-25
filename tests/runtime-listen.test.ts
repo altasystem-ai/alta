@@ -237,7 +237,8 @@ describe("the link, kept by itself", () => {
       expect(await row(2018)).toMatchObject({ decision: "give-up" });
       expect(health()).toBe("degraded");
     } finally { delete process.env.FAKE_OPENCLAW_PLUGIN_FAIL; }
-  });
+  // Seventeen rounds of the guard, each with its programs: near 20 s on a busy machine.
+  }, 60_000);
 });
 
 describe("the facts as events of the machine", () => {
