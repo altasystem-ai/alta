@@ -15,7 +15,7 @@ A candidate with a `price` is a paid candidate: `get` refuses it; only `library-
 price cap, monthly cap, spend log) may call purchase(). The core forces requires_purchase=True when price is set.
 Downloaded files are untrusted data: never executed, never unpacked here.
 """
-import json, os, re, shutil, ssl, time, unicodedata, urllib.error, urllib.parse, urllib.request
+import ipaddress, json, os, re, shutil, socket, ssl, time, unicodedata, urllib.error, urllib.parse, urllib.request
 
 UA = "alta-library-fetch/1.0"  # generic client name: never personal data
 MAX_BYTES = 300 * 1024 * 1024
@@ -107,11 +107,71 @@ def same_book(c, title, author=""):
     return False
 
 
-def http_get(url, timeout=30, params=None, headers=None):
+def public_url(url):
+    """The address when it is one of the public web, else None: https, a host name, no account in it."""
+    try:
+        u = urllib.parse.urlsplit(url)
+        host, port = (u.hostname or "").lower(), u.port
+    except ValueError:
+        return None
+    if u.scheme != "https" or u.username or u.password or port not in (None, 443) or "." not in host or re.search(r"\s", url):
+        return None
+    if host.endswith((".local", ".internal", ".localhost", ".lan", ".home.arpa")):
+        return None
+    try:
+        ipaddress.ip_address(host)
+        return None
+    except ValueError:
+        return None if re.fullmatch(r"[0-9.]+", host) else url
+
+
+def offline():
+    """Whether this machine reaches nothing: neither of two sites this library takes books from answers."""
+    if urllib.request.getproxies().get("https"):
+        return False   # the proxy opens the sites: its answers say it
+    for host in ("www.gutenberg.org", "archive.org"):
+        try:
+            socket.create_connection((host, 443), timeout=5).close()
+            return False
+        except OSError:
+            pass
+    return True
+
+
+def on_the_public_web(host):
+    """No name that leads to this machine or to its network."""
+    try:
+        return all(ipaddress.ip_address(a[4][0]).is_global for a in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM))
+    except (OSError, ValueError):
+        # Behind a proxy a name may not resolve here: the proxy opens it.
+        return bool(urllib.request.getproxies().get("https"))
+
+
+class _PublicOnly(urllib.request.HTTPRedirectHandler):
+    """Follows an address only to another one of the public web."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_public(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def check_public(url):
+    if not public_url(url) or not on_the_public_web(urllib.parse.urlsplit(url).hostname):
+        raise RuntimeError("the address is not one of the public web")
+
+
+def http_get(url, timeout=30, params=None, headers=None, public=False):
+    """`public`: the address comes from a page or a person, not from a known source: neither it nor any address it sends
+    to may lead to this machine or its network."""
     if params:
         url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
-    ask = lambda: urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context())
+    context = ssl.create_default_context()
+    if public:
+        check_public(url)
+        opener = urllib.request.build_opener(_PublicOnly, urllib.request.HTTPSHandler(context=context))
+        ask = lambda: opener.open(req, timeout=timeout)
+    else:
+        ask = lambda: urllib.request.urlopen(req, timeout=timeout, context=context)
     try:
         return ask()
     except urllib.error.HTTPError as e:
@@ -127,14 +187,14 @@ def get_json(url, timeout=30, params=None):
         return json.loads(r.read(5 * 1024 * 1024).decode("utf-8", "replace"))
 
 
-def download(url, dest_dir, filename, timeout=120):
-    """Stream url to dest_dir/filename (name sanitised), size-capped. Returns path."""
+def download(url, dest_dir, filename, timeout=120, public=False):
+    """Stream url to dest_dir/filename (name sanitised), size-capped. `public`: see http_get. Returns path."""
     safe = re.sub(r"[^A-Za-z0-9._-]+", "-", filename).strip("-.")[:120] or "book.bin"
     os.makedirs(dest_dir, exist_ok=True)
     path = os.path.join(dest_dir, safe)
     tmp = path + ".partial"
     n = 0
-    with http_get(url, timeout) as r, open(tmp, "wb") as f:
+    with http_get(url, timeout, public=public) as r, open(tmp, "wb") as f:
         while True:
             chunk = r.read(1 << 16)
             if not chunk:
@@ -144,6 +204,9 @@ def download(url, dest_dir, filename, timeout=120):
                 f.close(); os.remove(tmp)
                 raise RuntimeError("file larger than 300 MB, refused")
             f.write(chunk)
+        if getattr(r, "length", None):
+            f.close(); os.remove(tmp)
+            raise RuntimeError("the file came cut")
     os.replace(tmp, path)
     return path
 
