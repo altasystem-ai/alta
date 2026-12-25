@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "doctor",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "kind": "agent",
   "title": {
     "en": "Doctor",
@@ -89,56 +89,9 @@
       "default": "07:00"
     }
   },
-  "skills": [
-    {
-      "slug": "chinese-medicine",
-      "path": "skills/chinese-medicine",
-      "title": {
-        "en": "Chinese medicine",
-        "fr": "Médecine chinoise"
-      }
-    },
-    {
-      "slug": "qigong",
-      "path": "skills/qigong",
-      "title": {
-        "en": "Qigong",
-        "fr": "Qigong"
-      }
-    },
-    {
-      "slug": "ayurveda",
-      "path": "skills/ayurveda",
-      "title": {
-        "en": "Ayurveda",
-        "fr": "Ayurveda"
-      }
-    },
-    {
-      "slug": "acupressure",
-      "path": "skills/acupressure",
-      "title": {
-        "en": "Acupuncture and acupressure",
-        "fr": "Acupuncture et acupression"
-      }
-    },
-    {
-      "slug": "herbs",
-      "path": "skills/herbs",
-      "title": {
-        "en": "Herbs",
-        "fr": "Plantes"
-      }
-    },
-    {
-      "slug": "herb-safety",
-      "path": "skills/herb-safety",
-      "title": {
-        "en": "Safety, interactions and contraindications",
-        "fr": "Sécurité, interactions et contre-indications"
-      }
-    }
-  ],
+  "plugins": {
+    "traditional-medicine": {}
+  },
   "agents": [
     {
       "id": "doctor",
@@ -156,13 +109,8 @@
         "IDENTITY.md",
         "AGENTS.md"
       ],
-      "skills": [
-        "chinese-medicine",
-        "qigong",
-        "ayurveda",
-        "acupressure",
-        "herbs",
-        "herb-safety"
+      "plugins": [
+        "traditional-medicine"
       ],
       "model": "need:mind",
       "channel": "need:channel",

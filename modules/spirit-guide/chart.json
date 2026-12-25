@@ -104,6 +104,9 @@
       "default": "21:30"
     }
   },
+  "plugins": {
+    "inner-practices": {}
+  },
   "agents": [
     {
       "id": "spirit-guide",
@@ -121,13 +124,8 @@
         "IDENTITY.md",
         "AGENTS.md"
       ],
-      "skills": [
-        "spiritual-routine",
-        "meditation",
-        "yoga",
-        "qigong",
-        "joe-dispenza",
-        "lunar-cycles"
+      "plugins": [
+        "inner-practices"
       ],
       "model": "need:mind",
       "channel": "need:channel",
@@ -154,56 +152,6 @@
         "spirit-morning",
         "spirit-evening"
       ]
-    }
-  ],
-  "skills": [
-    {
-      "slug": "spiritual-routine",
-      "path": "skills/spiritual-routine",
-      "title": {
-        "en": "The daily routine",
-        "fr": "La routine quotidienne"
-      }
-    },
-    {
-      "slug": "meditation",
-      "path": "skills/meditation",
-      "title": {
-        "en": "Meditation",
-        "fr": "Méditation"
-      }
-    },
-    {
-      "slug": "yoga",
-      "path": "skills/yoga",
-      "title": {
-        "en": "Yoga",
-        "fr": "Yoga"
-      }
-    },
-    {
-      "slug": "qigong",
-      "path": "skills/qigong",
-      "title": {
-        "en": "Qigong",
-        "fr": "Qi gong"
-      }
-    },
-    {
-      "slug": "joe-dispenza",
-      "path": "skills/joe-dispenza",
-      "title": {
-        "en": "Joe Dispenza's work",
-        "fr": "Le travail de Joe Dispenza"
-      }
-    },
-    {
-      "slug": "lunar-cycles",
-      "path": "skills/lunar-cycles",
-      "title": {
-        "en": "The cycles of the moon",
-        "fr": "Les cycles de la lune"
-      }
     }
   ],
   "automations": [
