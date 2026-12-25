@@ -1,4 +1,0 @@
-# ~/.config/alta/system.toml: machine config. No secrets. Top-level keys before any [table].
-# target: this machine's name, written by the server; you may rename it (a lower-case letter, then up to 31
-# lower-case letters, digits or dashes). server_dir: the folder of the server the guard job runs, written by the server.
-target = "m-kskn1z"
