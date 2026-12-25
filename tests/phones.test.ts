@@ -428,6 +428,22 @@ describe("the executors phone.link and phone.push (capability phone-files)", () 
     await pushEx.undo({}, { state: kept });
     expect(JSON.parse(readFileSync(join(HOME, ".fake-openclaw-phone.json"), "utf8")).gallery).toEqual([]);
   });
+  it("push through the runs engine: a file of the home, written ~/, is planned, put on the phone and undone", async () => {
+    const { createEngine } = await import("../server/runs/engine.mjs" as any);
+    writeFileSync(adb.linksFile(), JSON.stringify({ format: PH.ADB_LINKS_FORMAT, phones: { "fake-phone-1": { serial: "fake-serial-1", at: "" } } }));
+    mkdirSync(join(HOME, "Movies"), { recursive: true });
+    writeFileSync(join(HOME, "Movies", "clip.mp4"), "fake video");
+    const gallery = () => JSON.parse(readFileSync(join(HOME, ".fake-openclaw-phone.json"), "utf8")).gallery;
+    const e = createEngine({ caps: { "phone-files": true }, host: { os: "macos", arch: "arm64", mode: "local", has: ["gui"] } });
+    const p = await e.plan("phone.push", { phone: "fake-phone-1", file: "~/Movies/clip.mp4" });
+    expect(p.card.blocked).toBeUndefined();
+    const r = await e.run(p.planId, { agree: true, wait: true });
+    expect(r).toMatchObject({ state: "ok", undo: { available: true } });
+    expect(gallery()).toEqual([r.result.name]);
+    expect(await e.undo(r.id, { wait: true })).toMatchObject({ state: "ok" });
+    expect(gallery()).toEqual([]);
+    for (const file of ["~/../clip.mp4", "~/notes.txt", "relative.mp4"]) await expect(e.plan("phone.push", { phone: "fake-phone-1", file })).rejects.toMatchObject({ status: 400 });
+  });
 });
 
 describe("a flow's step puts the agreed video on the phone before the agent posts it (phone.files)", () => {
