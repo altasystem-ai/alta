@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "rhythms",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "kind": "module",
   "title": {
     "en": "Rhythms",
@@ -52,36 +52,9 @@
   "capabilities": [
     "install"
   ],
-  "skills": [
-    {
-      "slug": "rhythms",
-      "path": "skills/rhythms"
-    },
-    {
-      "slug": "rhythm-planning",
-      "path": "skills/rhythm-planning"
-    },
-    {
-      "slug": "rhythm-checkin",
-      "path": "skills/rhythm-checkin"
-    },
-    {
-      "slug": "rhythm-scorecard",
-      "path": "skills/rhythm-scorecard"
-    },
-    {
-      "slug": "rhythm-cleanup",
-      "path": "skills/rhythm-cleanup"
-    },
-    {
-      "slug": "rhythm-quarterly",
-      "path": "skills/rhythm-quarterly"
-    },
-    {
-      "slug": "rhythm-charter",
-      "path": "skills/rhythm-charter"
-    }
-  ],
+  "plugins": {
+    "rhythms": {}
+  },
   "package": {
     "type": "alta-module",
     "scripts": {

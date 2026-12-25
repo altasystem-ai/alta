@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "remarkable",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "kind": "module",
   "connects": { "kind": "source", "directions": ["read", "send"] },
   "title": {
@@ -86,16 +86,9 @@
       }
     }
   },
-  "skills": [
-    {
-      "slug": "remarkable",
-      "path": "skills/remarkable"
-    },
-    {
-      "slug": "remarkable-redraw",
-      "path": "skills/remarkable-redraw"
-    }
-  ],
+  "plugins": {
+    "remarkable": {}
+  },
   "package": {
     "type": "alta-module",
     "scripts": {
