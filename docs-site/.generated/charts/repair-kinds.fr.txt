@@ -6,6 +6,8 @@
 | `instructions.restore` | [`instructions.restore`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 6 |
 | `runtime.link` | [`runtime.link`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 6 |
 | `runtime.rollback` | [`runtime.rollback`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 2 |
+| `runtime.settings` | [`runtime.settings`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 3 |
+| `disk.clean` | [`disk.clean`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 3 |
 | `signin.refresh` | [`signin.refresh`](/fr/reference/standards/executors) | `person` | toujours demandée | pas encore : toujours demandée | 6 |
 | `channel.reconnect` | [`channel.reconnect`](/fr/reference/standards/executors) | `person` | toujours demandée | pas encore : toujours demandée | 6 |
 | `automation.rerun` | [`automation.run`](/fr/reference/standards/executors) | `money` | toujours demandée | jamais : toujours demandée | 1 |

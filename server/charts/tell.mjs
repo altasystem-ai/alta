@@ -66,6 +66,8 @@ const KIND_WORDS = {
   "runtime.recover": t("runtime started again", "moteur relancé"),
   "runtime.link": t("Alta linked to the runtime again", "Alta relié de nouveau au runtime"),
   "runtime.rollback": t("back to the last version that worked", "revenu à la dernière version qui marchait"),
+  "runtime.settings": t("last settings that worked put back", "derniers réglages qui marchaient remis"),
+  "disk.clean": t("space freed", "place libérée"),
   "instructions.restore": t("rules put back", "règles remises"),
   "signin.refresh": t("sign-in renewed", "connexion renouvelée"),
   "channel.reconnect": t("channel reconnected", "canal rebranché"),

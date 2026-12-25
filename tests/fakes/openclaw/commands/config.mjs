@@ -7,6 +7,8 @@
 //   config set <path> <json> --strict-json [--dry-run] sets the value (--dry-run: validates only)
 //   config set <path> --ref-source S --ref-provider P --ref-id I   sets a SecretRef { source, provider, id }
 //   config unset <path> [--dry-run]                    removes the value and what is under it
+//   config validate --json                             is the file of OPENCLAW_CONFIG_PATH JSON? {"valid":true|false}
+//   config get <path>, with OPENCLAW_CONFIG_PATH        the value in that file, as the real one reads it
 //   A SecretRef read with --json has its id hidden, as the real one prints it.
 // A default destination (`cron.delivery`, per agent or creator) with a key other than its route fields is refused, as
 // the real one does. A value that is not JSON is refused with --strict-json. A key of `agents.entries` outside the real program's grammar
@@ -53,6 +55,14 @@ export function resolved(v, path) {
 
 export default async ({ argv, env }) => {
   const [sub, path] = argv;
+  // Another settings file, named by the environment: read as the real one does, never written.
+  if (env.OPENCLAW_CONFIG_PATH && (sub === "validate" || sub === "get")) {
+    let c;
+    try { c = JSON.parse(readFileSync(env.OPENCLAW_CONFIG_PATH, "utf8")); } catch { return { code: 1, stdout: JSON.stringify({ valid: false, issues: [{ path: "", message: "not JSON" }] }) + "\n" }; }
+    if (sub === "validate") return { stdout: JSON.stringify({ valid: true }) + "\n" };
+    const v = String(path).split(".").reduce((o, k) => o?.[k], c);
+    return v === undefined ? { code: 1 } : { stdout: `${typeof v === "string" ? v : JSON.stringify(v)}\n` };
+  }
   if (!["get", "set", "unset"].includes(sub)) return { code: 2, stderr: "only `config get|set|unset` is faked\n" };
   // config set --batch-json '[{ path, value } | { path, ref }]': one validated write. FAKE_OPENCLAW_CONFIG_LATE=1: the
   // values are written and the command still ends badly (a Gateway that reloads and answers late).

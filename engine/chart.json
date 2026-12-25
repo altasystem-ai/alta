@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -538,6 +538,20 @@
       }
     },
     {
+      "id": "memory",
+      "label": {
+        "macos": "ai.altasystem.gbrain-mcp",
+        "linux": "ai.altasystem.gbrain-mcp"
+      },
+      "port": 3131,
+      "when": {
+        "value": "memory",
+        "is": [
+          "gbrain"
+        ]
+      }
+    },
+    {
       "id": "openclaw",
       "label": {
         "macos": "ai.openclaw.gateway",
@@ -882,6 +896,22 @@
     ],
     "alive": [
       {
+        "id": "disk-free",
+        "title": {
+          "en": "Room on the disk",
+          "fr": "La place sur le disque"
+        },
+        "check": {
+          "type": "disk",
+          "minFreeGb": 5
+        },
+        "every": "5m",
+        "repair": [
+          "clean-disk"
+        ],
+        "part": "machine"
+      },
+      {
         "id": "ollama-up",
         "when": {
           "need": "embeddings",
@@ -918,6 +948,28 @@
         "part": "mind"
       },
       {
+        "id": "memory-up",
+        "title": {
+          "en": "The memory's server",
+          "fr": "Le serveur de la mémoire"
+        },
+        "when": {
+          "value": "memory",
+          "is": [
+            "gbrain"
+          ]
+        },
+        "check": {
+          "type": "service",
+          "id": "memory"
+        },
+        "every": "5m",
+        "repair": [
+          "restart-memory"
+        ],
+        "part": "memory"
+      },
+      {
         "id": "openclaw-up",
         "title": {
           "en": "OpenClaw",
@@ -935,6 +987,7 @@
         },
         "every": "5m",
         "repair": [
+          "settings-openclaw",
           "restart-openclaw",
           "rollback-openclaw"
         ],
@@ -1055,10 +1108,40 @@
   },
   "repairs": [
     {
+      "id": "clean-disk",
+      "kind": "disk.clean",
+      "title": {
+        "en": "Free disk space",
+        "fr": "Libérer de la place sur le disque"
+      },
+      "suggest": true
+    },
+    {
       "id": "restart-ollama",
       "kind": "service.restart",
       "args": {
         "id": "ollama"
+      },
+      "suggest": true
+    },
+    {
+      "id": "restart-memory",
+      "kind": "service.restart",
+      "args": {
+        "id": "memory"
+      },
+      "title": {
+        "en": "Restart the memory's server",
+        "fr": "Relancer le serveur de la mémoire"
+      },
+      "suggest": true
+    },
+    {
+      "id": "settings-openclaw",
+      "kind": "runtime.settings",
+      "title": {
+        "en": "Put back OpenClaw's last settings that worked",
+        "fr": "Remettre les derniers réglages d'OpenClaw qui marchaient"
       },
       "suggest": true
     },

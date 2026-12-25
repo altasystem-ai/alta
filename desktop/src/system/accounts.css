@@ -73,7 +73,7 @@
 .sys-add-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; padding: 10px 0; border-bottom: 1px solid var(--aui-color-line); }
 .sys-add-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sys-add-words b { font-weight: 500; }
-.sys-add-words small { font-size: 13px; color: var(--aui-color-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sys-add-words small { font-size: 13px; color: var(--aui-color-muted); }
 
 /* Accounts: the AIs on the left, the one picked on the right with its accounts in their order (AccountsMaster.tsx). */
 .acc-md { display: grid; grid-template-columns: minmax(200px, 28%) 1fr; margin-top: 32px; border-top: 1px solid var(--aui-color-line); }
