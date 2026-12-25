@@ -16,7 +16,7 @@ export type OwnedKind = (typeof OWNED_KINDS)[number];
 /** One object a chart owns: its kind and its id (an agent id, an automation key, a flow id, an MCP server's name). */
 export interface Owned { kind: OwnedKind; id: string }
 /** An object a chart would own that another installed chart owns already. */
-export interface OwnerConflict extends Owned { owner: string }
+export interface OwnerConflict extends Owned { owner: string; /** The plugin of the chart that brings the object (§10b): its author names it, not the chart. */ plugin?: string }
 
 /**
  * The set of runtime names an instance's objects are in (RFC 0020 §5): the machine scope and `default` share one set
@@ -58,7 +58,10 @@ export function ownedByPart(p: Pick<ChartPart, "do" | "args">, args: Record<stri
  */
 export function ownerConflicts(c: Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">, others: readonly Pick<Chart, "id" | "agents" | "automations" | "flows" | "mcp">[]): OwnerConflict[] {
   const mine = spaceShared(c);
-  return heldBy(c, others).filter(x => !(x.kind === "mcp" && mine.has(x.id) && x.shared)).map(({ shared: _s, ...x }) => x);
+  return heldBy(c, others).filter(x => !(x.kind === "mcp" && mine.has(x.id) && x.shared)).map(({ shared: _s, ...x }) => {
+    const plugin = x.kind === "mcp" ? Object.entries(mcpOf(c)).find(([id, s]) => mcpName(id, s as McpServer) === x.id)?.[1]?.plugin : undefined;
+    return { ...x, ...(plugin ? { plugin } : {}) };
+  });
 }
 
 /** The servers a chart declares with `share: "space"` (RFC 0020 §9), by their runtime name. */
@@ -128,5 +131,7 @@ const WORD: Record<OwnedKind, string> = { agent: "the agent", automation: "the a
 
 /** The refusal of an install whose chart would own objects another installed chart owns: one sentence per object. */
 export function conflictDetail(id: string, conflicts: readonly OwnerConflict[]): string {
-  return conflicts.map(x => `${WORD[x.kind]} ${x.id} is owned by the chart ${x.owner}, installed here; a chart never shares it: in ${id}, ${renameHint(x)}, then install again`).join("\n");
+  return conflicts.map(x => x.plugin
+    ? `${WORD[x.kind]} ${x.id}, which the plugin ${x.plugin} of ${id} brings, is owned by the chart ${x.owner}, installed here; a chart never shares it: remove ${x.owner} first, then install ${id} again`
+    : `${WORD[x.kind]} ${x.id} is owned by the chart ${x.owner}, installed here; a chart never shares it: in ${id}, ${renameHint(x)}, then install again`).join("\n");
 }

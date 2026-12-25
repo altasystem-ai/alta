@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { agentSkills, chartProblems, type Chart } from "../core/charts/chart";
 import { mcpSpec } from "../core/charts/mcp";
+import { conflictDetail, ownerConflicts } from "../core/charts/owners";
 import { riskOf } from "../core/charts/risk";
 import { onMainAgents } from "../core/spaces/spaces";
 import { expandedOf, writtenOf } from "../core/plugins/expand";
@@ -94,5 +95,12 @@ describe("the plugins of a chart", () => {
     expect(rules).toEqual([]);
     expect(onMainAgents({ ...c, id: c.id } as never, [])).toEqual(["main-agent"]);
     expect(c.parts![0]).toMatchObject({ do: "agent.create", args: { agent: "main-agent" } });
+  });
+
+  it("a server another installed chart owns is refused with what the owner can do: a plugin's name is not the chart's to change", () => {
+    const { c } = chart(), held = { id: "diary", mcp: { memory: { from: { npm: "x", version: "1.0.0" } } } } as unknown as Chart;
+    const conflicts = ownerConflicts(c, [held]);
+    expect(conflicts).toEqual([{ kind: "mcp", id: "memory", owner: "diary", plugin: "people" }]);
+    expect(conflictDetail("people-notes", conflicts)).toBe("the MCP server memory, which the plugin people of people-notes brings, is owned by the chart diary, installed here; a chart never shares it: remove diary first, then install people-notes again");
   });
 });

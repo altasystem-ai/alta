@@ -39,7 +39,7 @@ interface Owned { kind: OwnedKind; id: string }
 An object a chart would own that another installed chart owns already.
 
 ```ts
-interface OwnerConflict extends Owned { owner: string }
+interface OwnerConflict extends Owned { owner: string; /** The plugin of the chart that brings the object (§10b): its author names it, not the chart. */ plugin?: string }
 ```
 
 ### `nameSet` <Badge type="info" text="const" />
