@@ -52,7 +52,7 @@ a run's milestones from the card alone. The executor only names, while it runs, 
 | `setup.base` | `preflight`, `clt` (Apple's command line tools), `brew` (Homebrew, git, Python and Node), `engine` (Alta OS) | the installer's `==> [01]`, `[02]`, `[03]` lines and Homebrew's own |
 | `setup.brew`, `setup.alta-os`, `setup.machine` | `preflight`, `packages`, `engine` | the same lines (Linux too: no Apple tools) |
 | `runtime.bind` | `pause`, `connect`, `restart` (the first and last say the bound runtime's name) | the adapter's own steps: its service stopped, the provider's sign-in, its service started again |
-| `setup.alta-apply` | per part: machine `settings`, `folders`, `runtime`, `commands`; mind `model`, `claude` (when `model` is `claude`), `provider`, `download` (when `model` is `local`), `agent`, `test`, `telegram` (when `channel` is `telegram`), `onepassword`; tools `packages`, `apps`, `app`; memory `gbrain`, `postgres`, `addon`, `gateway`; agents `owner`, `workspace`, `topics` (when `channel` is `telegram`), `agents`; map `map`; modules `modules`, `boards`, `automations`; upkeep `model`, `autopilot` | the engine's `== step <id>` line when a sub-step starts and its report lines (`PART_PHASES` of [`server/exec/alta.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/alta.mjs): the sub-steps of each phase); the lines that say the local model is downloading move the run to `download` |
+| `setup.alta-apply` | per part: machine `settings`, `folders`, `runtime`, `commands`; mind `model`, `claude` (when `model` is `claude`), `provider`, `download` (when `model` is `local`), `agent`, `test`, `answer` and `speed` (when `model` is `local`: its first answer and the measure of its speed, minutes on a slow machine, which their titles say), `telegram` (when `channel` is `telegram`), `onepassword`; tools `packages`, `apps`, `app`; memory `gbrain`, `postgres`, `addon`, `gateway`; agents `owner`, `workspace`, `topics` (when `channel` is `telegram`), `agents`; map `map`; modules `modules`, `boards`, `automations`; upkeep `model`, `autopilot` | the engine's `== step <id>` line when a sub-step starts and its report lines (`PART_PHASES` of [`server/exec/alta.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/alta.mjs): the sub-steps of each phase); the plain lines of `download`, `answer` and `speed` move the run to those (`phaseOfLine`) |
 | `workflow.install` | the modules part's | as `setup.alta-apply` |
 | `setup.fresh-start` | `prepare`, `services`, `database`, `folders`, `finish` | the engine's stages F1 to F5, and `n/m` while it moves |
 | `pkg.install` | `download`, `install` | Homebrew's `==> Fetching`, then `==> Pouring`; a maker's installer downloaded, then run |
@@ -470,7 +470,7 @@ for `openai_key` and `voyage_key`, the key of a cloud embeddings provider or of 
 `secret` field (the Telegram bot token), or `retry`. `settle` lists what a person can choose, each with its `label`: a need
 of the chart answered otherwise (`need`), or the same step run with more arguments (`args`: the plan is asked for the step
 with `settle`, and takes only what a need offers). `local_slow` has both: the model of
-this machine would take more than 3 minutes before a first answer (measured by the engine, `minutes`), so another `mind` is
+this machine would take more than 3 minutes before a first answer (estimated by the engine from its speed on 4000 tokens; no number is given to the person, since a conversation only gets longer), so another `mind` is
 chosen, or this one is kept (`slow: "keep"`). An unknown key keeps the engine's question.
 
 **Progress.** The engine's report (its standard error) reaches the run's journal line by line, cleaned (control
@@ -781,6 +781,14 @@ candidate of the need here, `404` for a chart not installed, `409 { reason }` wi
 `NotReady` (the need step's answer rewrites the current revision then) and `Stale` when the current revision is no
 longer `revision`. `POST /api/charts/answer` answers `409 { reason: "Ready" }` for a value or a
 need once the release is `Ready`, unless the answer is the one it already has: accepted, nothing is written.
+
+`POST /api/charts/remove/plan { id, space? }` says what removing a chart does and writes nothing: `200 { ok, chart, space,
+steps, removing }` with the uid of its removal plan (`core.<chart>.remove`), how many steps it has and whether a removal is
+already under way, or the refusal `POST /api/charts/remove` would give. The steps of that plan can be read and planned
+before anything is agreed to. **The removal begins with the agreement to its first step** (`POST /api/runs/run`): the
+release is then marked `removing`, its waiting threads stop and its standing agreements end. Until then the chart stays
+as it is, on every page. `POST /api/charts/remove` begins it at once: for a client that has asked for the whole removal
+already (`alta uninstall --yes`), and for a removal with no step (`steps: 0`).
 
 `POST /api/charts/remove { id, space? }` refuses to remove a connector chart other instances use (RFC 0031 §6): `409 {
 reason: "InUse", usedBy: [<instance>] }`, the instances that require it, before anything is written; a page says who in

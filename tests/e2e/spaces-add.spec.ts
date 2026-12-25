@@ -164,21 +164,31 @@ test.describe("on a machine of its own", () => {
       return v ? { missing: v.missing, steps: v.steps.map((x: any) => x.step) } : null;
     }), { timeout: 20_000 }).toEqual({ missing: [], steps: ["part-agent"] });
 
-    // The member's removal, from its address in the space: its release is marked, its remove quest plays, each step
-    // with its plan card.
+    // The member's removal, from its address in the space: its remove quest plays, each step with its plan card.
+    // Nothing is marked before the first agreement: the page left there keeps the member.
     await page.goto(`${BASE}/?t=${TOKEN}#charts/marketing-machine/remove?space=atelier`);
     await expect(page.locator("#charts .eyebrow a").first()).toHaveAttribute("href", "#spaces/atelier");
     await page.getByRole("button", { name: "Uninstall", exact: true }).click();
-    await expect.poll(() => release("marketing-machine")?.removing, { timeout: 15_000 }).toBeTruthy();
     const journey = page.locator("alta-journey");
     await expect(journey).toContainText("Take the flow marketing-week off this machine", { timeout: 15_000 });
-    await journey.getByRole("button", { name: "Go ahead" }).click();
+    const remove = journey.getByRole("button", { name: "Remove", exact: true });
+    await expect(remove).toBeVisible();
+    await expect(journey.getByText("This cannot be undone by Alta.").filter({ visible: true })).toBeVisible();
+    expect(release("marketing-machine").removing).toBeUndefined();
+    await page.getByRole("link", { name: "Keep it" }).click();
+    await page.goto(`${BASE}/?t=${TOKEN}#spaces/atelier`);
+    await expect(page.locator('[data-chart="marketing-machine"]')).toBeVisible({ timeout: 15_000 });
+    await page.goto(`${BASE}/?t=${TOKEN}#charts/marketing-machine/remove?space=atelier`);
+    await page.getByRole("button", { name: "Uninstall", exact: true }).click();
+    await remove.click();
+    await expect.poll(() => release("marketing-machine")?.removing, { timeout: 15_000 }).toBeTruthy();
+    await expect(page.getByRole("link", { name: "Keep it" })).toHaveCount(0);
     await expect.poll(() => existsSync(join(home, ".local/state/alta/flows/spaces/atelier/marketing-week")), { timeout: 15_000 }).toBe(false);
     // Each step of the removal is proven by its own run (the release notes it), so the quest goes on to its end: the
     // instance is forgotten and the page is back on the space, where only the lead is left.
     await expect.poll(() => release("marketing-machine")?.undone?.["undo-flow-marketing-week"], { timeout: 15_000 }).toBeTruthy();
     for (const until = Date.now() + 90_000; release("marketing-machine") && Date.now() < until;) {
-      const go = journey.getByRole("button", { name: /^(Go ahead|Install)$/ });
+      const go = journey.getByRole("button", { name: /^(Go ahead|Remove)$/ });
       if (await go.isVisible().catch(() => false)) await go.click().catch(() => undefined);
       await page.waitForTimeout(400);
     }

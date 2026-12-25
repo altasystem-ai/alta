@@ -4,7 +4,8 @@ Read `items.json` in the folder `list`, every `note.md` of the folder `notes` (o
 library already held: `known.json` and the notes of `known/notes/`. All of these notes count, the earlier ones as
 much as the new ones.
 
-Sources left out of this run, if any, are named below with why: list them under "What is thin".
+Sources left out of this run, if any, are named below with why: list them under "What is thin". A part of a work that one
+note says is missing is looked for in the other sources first: a course or a series often comes in several files.
 
 Write `synthesis.md` in the folder `synthesis`:
 

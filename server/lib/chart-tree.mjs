@@ -8,6 +8,12 @@ const sha = b => createHash("sha256").update(b).digest("hex");
 // The same as the SDK's PACK_EXCLUDE (packages/sdk/src/pack.ts): one digest for `alta package`, the catalog and here.
 const EXCLUDE = [/^\.git(\/|$)/, /(^|\/)node_modules(\/|$)/, /(^|\/)\.DS_Store$/, /\.alta\.tar$/];
 
+/**
+ * How a file of a chart is written: its own rights, and the right to run when it begins with `#!`. An archive of
+ * `alta package` keeps no rights (alta-index-0.1 §9), so a script says by its first two bytes that it is one.
+ */
+const modeOf = (st, bytes) => (st.mode & 0o755) | (bytes[0] === 0x23 && bytes[1] === 0x21 ? 0o111 : 0);
+
 /** The files of a chart folder: path → bytes (links left out), sorted. */
 export function tree(dir) {
   const out = [];
@@ -19,13 +25,13 @@ export function tree(dir) {
       if (EXCLUDE.some(re => re.test(rel))) continue;
       const st = lstatSync(p);
       if (st.isDirectory()) walk(p);
-      else if (st.isFile()) out.push({ path: rel, bytes: readFileSync(p), mode: st.mode & 0o755 });
+      else if (st.isFile()) { const bytes = readFileSync(p); out.push({ path: rel, bytes, mode: modeOf(st, bytes) }); }
       else if (st.isSymbolicLink()) {
         // A link to a file of the same chart folder is that file (as `alta lint` reads it, and the copy holds it as a
         // plain file); a link that leaves the folder is never followed.
         let to = null;
         try { to = realpathSync(p); } catch { /* a broken link: kept with no content below */ }
-        if (to && to.startsWith(top + sep) && statSync(to).isFile()) out.push({ path: rel, bytes: readFileSync(to), mode: statSync(to).mode & 0o755 });
+        if (to && to.startsWith(top + sep) && statSync(to).isFile()) { const bytes = readFileSync(to); out.push({ path: rel, bytes, mode: modeOf(statSync(to), bytes) }); }
         else out.push({ path: rel, bytes: null });
       }
     }

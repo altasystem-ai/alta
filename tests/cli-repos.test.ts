@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { main, EXIT, VERBS } from "../tools/cli/src/world/cli";
 import { buildIndex } from "../tools/cli/src/index-build";
+import { verifyIndex } from "../tools/cli/src/repos";
 import { remoteGet } from "../tools/cli/src/net";
 import { checkIndex, type Index } from "../core/charts/index-format";
 import { pack, unpack } from "../packages/sdk/src/index";
@@ -230,6 +231,18 @@ describe("a repository served on 127.0.0.1", () => {
     } finally { serveIndex(index); await alta(["repo", "update", "demo"]); }
     expect((await alta(["pull", "nothing-here"])).code).toBe(EXIT.problems);
     expect((await alta(["pull", "sky-notes@9.9.9"])).err).toMatch(/no version 9\.9\.9/);
+  });
+
+  it("a repository added with a key never takes an index without its signature, and the two options are not given together", async () => {
+    const { publicKey } = generateKeyPairSync("ed25519");
+    const f = join(home, "both.pub");
+    writeFileSync(f, publicKey.export({ type: "spki", format: "pem" }) as string);
+    const both = await alta(["repo", "add", "both", url("/index.json"), "--key", f, "--insecure-unsigned"]);
+    expect(both.code).toBe(2);
+    expect(both.err).toMatch(/give one of the two/);
+    // One recorded with both all the same: its signature is asked for.
+    const key = { alg: "ed25519" as const, public: "x" };
+    expect(verifyIndex(new Uint8Array(), undefined, { name: "both", url: url("/index.json"), added: "2026-12-05T00:00:00Z", key, unsigned: true })).toMatchObject({ ok: false });
   });
 
   it("a repository added without --insecure-unsigned needs index.json.sig and a key to check it with", async () => {

@@ -82,7 +82,7 @@ alta search brief
 
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
-briefing                 0.8.7      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
+briefing                 0.8.8      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
 people-digest            0.3.4      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
 ```
 
@@ -147,14 +147,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "memory-wiki",
-      "version": "0.5.6",
+      "version": "0.5.7",
       "kind": "agent",
       "summary": "Years of conversations, recordings, videos, photos and notes become a wiki: one page per idea, project, person, experience and book, with how it changed over time and the source of every moment.",
       "title": "Memory wiki",
       "locality": "cloud",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.5.6"
+      "installableVersion": "0.5.7"
     },
     {
       "repo": "modules",

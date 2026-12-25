@@ -36,3 +36,14 @@ export function skillsIn(docs: readonly SkillDoc[], space: string, agents: reado
   }
   return rows.sort((a, b) => (a.revisions[0].at < b.revisions[0].at ? 1 : a.revisions[0].at > b.revisions[0].at ? -1 : a.slug.localeCompare(b.slug)));
 }
+
+/**
+ * The name a page shows for an agent in a list: its title, then, when another agent of the list has the same title, its
+ * chart, or the runtime's own name when the chart is the same too.
+ */
+export function agentLabel(a: SkillAgent, all: readonly SkillAgent[], lang: "en" | "fr"): string {
+  const said = (x: SkillAgent) => (typeof x.title === "string" ? x.title : x.title[lang] || x.title.en);
+  const same = all.filter(x => x.name !== a.name && said(x) === said(a));
+  if (!same.length) return said(a);
+  return `${said(a)} (${same.some(x => x.chart === a.chart) ? a.name : a.chart})`;
+}

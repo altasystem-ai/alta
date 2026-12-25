@@ -5,7 +5,7 @@
 //   `skill.give`: its plan card, then the owner's agreement, then the run followed until it ends.
 // Words: strings-skills.ts.
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { AltaError, textOf, type AltaClient, type Plan, type RunView, type SkillAgent, type SkillRow } from "@altasystem/ui-core";
+import { AltaError, agentLabel, textOf, type AltaClient, type Plan, type RunView, type SkillAgent, type SkillRow } from "@altasystem/ui-core";
 import { textIn, type Lang } from "../i18n/strings";
 import { MarkdownText, Refused, dayOf, useSend } from "./knowledge-parts";
 import type { SpaceProps } from "./props";
@@ -69,7 +69,7 @@ function One({ lang, skill, agents, client, text, onGiven }: {
       <h2>{skill.slug}</h2>
       <p className="skills-about">{skill.description}</p>
       <p className="skills-by">
-        {last.agent ? t(lang, "by", { agent: textIn(last.agent.title, lang), day }) : last.flow ? t(lang, "byFlow", { flow: last.flow, day }) : t(lang, "byOther", { day })}
+        {last.agent ? t(lang, "by", { agent: agentLabel(last.agent, agents, lang), day }) : last.flow ? t(lang, "byFlow", { flow: last.flow, day }) : t(lang, "byOther", { day })}
         {" · "}{skill.revisions.length === 1 ? t(lang, "versionOne") : t(lang, "versions", { n: skill.revisions.length })}
       </p>
       <div className="skills-has" data-part="has">
@@ -77,7 +77,7 @@ function One({ lang, skill, agents, client, text, onGiven }: {
           <>{t(lang, "has")} <ul>
             {skill.given.map(g => (
               <li key={g.agent.name}>
-                {t(lang, "hasVersion", { agent: textIn(g.agent.title, lang), n: g.revision })}
+                {t(lang, "hasVersion", { agent: agentLabel(g.agent, agents, lang), n: g.revision })}
                 {g.newer && <span className="skills-newer"> ({t(lang, "newer", { n: skill.current })})</span>}
               </li>
             ))}
@@ -114,7 +114,7 @@ function Give({ lang, skill, agents, client, onClose, onGiven }: { lang: Lang; s
 
   useEffect(() => {
     if (!run) return;
-    if (run.state === "ok") { onGiven(t(lang, "give.done", { agent: name ? textIn(name.title, lang) : agent, skill: skill.slug, n: revision })); return; }
+    if (run.state === "ok") { onGiven(t(lang, "give.done", { agent: name ? agentLabel(name, agents, lang) : agent, skill: skill.slug, n: revision })); return; }
     if (run.state !== "running") return;
     let gone = false;
     const timer = setTimeout(() => { client.run(run.id).then(v => { if (!gone) setRun(v); }, () => {}); }, POLL_MS);
@@ -142,7 +142,7 @@ function Give({ lang, skill, agents, client, onClose, onGiven }: { lang: Lang; s
           <div className="skills-fields">
             <label className="spaces-field"><span className="spaces-label">{t(lang, "give.agent")}</span>
               <select value={agent} data-part="give-agent" onChange={e => setAgent(e.target.value)}>
-                {agents.map(a => <option key={a.name} value={a.name}>{textIn(a.title, lang)}</option>)}
+                {agents.map(a => <option key={a.name} value={a.name}>{agentLabel(a, agents, lang)}</option>)}
               </select>
             </label>
             <label className="spaces-field"><span className="spaces-label">{t(lang, "give.version")}</span>

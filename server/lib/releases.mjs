@@ -1606,6 +1606,12 @@ export function setUndone(id, step, { space, now = new Date().toISOString() } = 
   return now;
 }
 
+/** The steps of a chart's removal as its quest has them (installedCharts): the release's values and bindings, its kept objects. */
+function removalSteps(r, c, scope) {
+  const plan = P.installPlan(c, { values: r.values ?? {}, installed: installed(scope === MACHINE ? DEFAULT_SPACE : scope), bindings: releaseBindings(c, r), carries: carriesFor(c), runtime: boundRuntime(c.id) ?? undefined, keep: keepOnRemove(c, scope), archive: archiveShown(c.id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r)) });
+  return (plan.remove?.steps ?? []).filter(s => s?.run && /^undo-/.test(String(s.id)));
+}
+
 /**
  * Whether every step of a chart's removal has run (each action of its remove plan noted in `undone`), so that it can be
  * forgotten without its page: the page left while the last step was checked, the removal still ends. False when the
@@ -1619,9 +1625,7 @@ export function removalDone(id, space) {
   if (!r?.removing) return false;
   const c = releaseChart(r);
   if (c?.id !== id) return false;
-  // The removal as its quest has it (installedCharts): the release's values and bindings, its kept objects.
-  const plan = P.installPlan(c, { values: r.values ?? {}, installed: installed(scope === MACHINE ? DEFAULT_SPACE : scope), bindings: releaseBindings(c, r), carries: carriesFor(c), runtime: boundRuntime(c.id) ?? undefined, keep: keepOnRemove(c, scope), archive: archiveShown(c.id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r)) });
-  const steps = (plan.remove?.steps ?? []).filter(s => s?.run && /^undo-/.test(String(s.id)));
+  const steps = removalSteps(r, c, scope);
   const done = r.undone && typeof r.undone === "object" ? r.undone : {};
   return steps.length > 0 && steps.every(s => done[s.id]);
 }
@@ -1642,8 +1646,8 @@ export function connectorUsers(id, scope) {
   return [...new Set(out)].sort();
 }
 
-/** The owner asks to remove a chart: its remove quest appears. */
-export function markRemoving(id, space) {
+/** The release a removal would undo and its scope, or the refusal (RoleNeeded, InUse). Nothing is written. */
+function removable(id, space) {
   const scope = scopeOfInstalled(id, space);
   const r = release(id, scope);
   // A role another instance of the space requires and no other holds keeps this one (RFC 0020 §4, 409 RoleNeeded).
@@ -1658,6 +1662,21 @@ export function markRemoving(id, space) {
   // puts on the machine, in its space (anywhere for one of the machine scope).
   const usedBy = c?.id === id && c.connects ? connectorUsers(id, scope) : [];
   if (usedBy.length) throw err(409, `${id} is used by ${usedBy.join(", ")}: remove them first, or change what they use`, { reason: "InUse", usedBy });
+  return { r, c, scope };
+}
+
+/**
+ * What removing a chart does, before anything is agreed to: its remove quest and how many steps it has (none: agreeing
+ * is asking for the removal itself), `removing` when a removal is already under way. Nothing is written.
+ */
+export function removalPlan(id, space) {
+  const { r, c, scope } = removable(id, space);
+  return { ok: true, chart: id, space: scope, quest: questOf(id, scope, "remove"), steps: c?.id === id ? removalSteps(r, c, scope).length : 0, removing: !!r.removing };
+}
+
+/** The owner agreed to remove a chart: its release is being removed from here. */
+export function markRemoving(id, space) {
+  const { r, scope } = removable(id, space);
   writePrivate(releasePath(id, scope), { ...r, removing: true });
   return { ok: true, chart: id, space: scope, quest: questOf(id, scope, "remove") };
 }

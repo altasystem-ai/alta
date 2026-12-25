@@ -267,10 +267,11 @@ def pull(ob, model, log, say=None, env=None):
     return rc, err
 
 
-def speed(model, tokens=1200, timeout=240):
+def speed(model, tokens=4000, timeout=120):
     """(tokens read a second, tokens written a second) of `model` on this machine, or None when it did not say. One
     request of about `tokens` tokens nobody asked before (Ollama keeps what it has read), with the context OpenClaw asks
-    for, so the model stays loaded as the agent uses it. Not over after `timeout` seconds: the most it can be."""
+    for, so the model stays loaded as the agent uses it. A short request says too much: 23 to 35 tokens a second measured
+    with 1200 tokens, 12 in the conversations that followed (VM of 16 GB, 2026-12-25). Not over after `timeout` seconds: the most it can be."""
     words = " ".join(str(random.randrange(10000, 99999)) for _ in range(max(1, tokens // 6)))   # a digit is a token, and the space
     body = json.dumps({"model": model, "stream": False, "think": False, "options": {"num_ctx": 32768, "num_predict": 24},
                        "messages": [{"role": "user", "content": f"{words}\nCount from 1 to 10."}]}).encode()

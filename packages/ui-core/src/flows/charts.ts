@@ -43,7 +43,7 @@ export interface CatalogView {
   suggested?: ListedChart;
   /** The categories some card of the tab has, in the format's order, each with its count (before the search). */
   categories: { id: ChartCategory; n: number }[];
-  /** All cards of the tab before the filter (Discover: listed and not added; Added: every chart installed here; Updates: added with a newer version). */
+  /** All cards of the tab before the filter (Discover: listed and not added; Added: every chart installed here; Updates: added with a newer version, connectors included). */
   total: number;
   /** The cards shown: the filter and the search applied, the addable first, then the greyed, then those announced. */
   cards: ListedChart[];
@@ -72,7 +72,8 @@ export function catalogView(charts: readonly ListedChart[], doc: SystemDocument 
   // the system chart itself): what the owner can open, update or uninstall. A connector is set up with the machine's
   // connections (System), never a card (RFC 0031 §1).
   const mine = charts.filter(c => added.has(c.id) && !c.connects);
-  const due = mine.filter(c => c.update);
+  // Updates: a connector too, since nothing else lists its newer version.
+  const due = charts.filter(c => added.has(c.id) && c.update);
   const base = tab === "added" ? mine : tab === "updates" ? due : listed;
   const suggested = tab === "discover" ? listed.find(c => addable(c) && c.why) : undefined;
   const categories = CHART_CATEGORIES.map(id => ({ id, n: base.filter(c => c.categories?.includes(id)).length })).filter(x => x.n > 0);

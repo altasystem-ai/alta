@@ -368,6 +368,8 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
   const spaceTitle = useSpaceTitle(source, lang, space);
   const chartTitle = useChartTitle(source, chart, lang);
   const [asked, setAsked] = useState(false);
+  // The first step agreed to: until then nothing is marked, and leaving keeps the chart as it is.
+  const [begun, setBegun] = useState(false);
   // Refused (any reason but InUse): the server's own words, so the page never says a reason it did not give.
   const [failed, setFailed] = useState<string>();
   // Refused because other agents use this connector (409 InUse): who, as the refusal names them (the document may not list them yet).
@@ -377,19 +379,24 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
     let gone = false, j: JourneyEl | undefined;
     (async () => {
       const client = clientIn(session, space);
-      const r = await client.chartRemove?.(chart);
+      const r = await client.chartRemovePlan?.(chart);
       if (gone || !r) return;
+      const back = () => goTo(space ? backOf(chart, space) : "#charts");
+      if (!r.steps) { await client.chartRemove?.(chart); await client.chartForget?.(chart); if (!gone) back(); return; }
+      setBegun(r.removing);
       j = document.createElement("alta-journey") as JourneyEl;
       j.setAttribute("play", "");
       j.setAttribute("hide-skipped", "");
       j.setAttribute("heading", tr(lang, "charts.removeSteps", { chart: chartTitle }));
+      j.addEventListener("alta-agreed", () => setBegun(true));
+      j.addEventListener("alta-run-state", () => setBegun(true));
       j.addEventListener("alta-journey-change", async () => {
         // Its remove quest gone from the game: the server forgot it after its last step.
         const forgotten = !!j?.view?.missing?.includes(chart);
         if (!j?.view?.complete && !forgotten) return;
-        // A removal with no step is forgotten here (after the server's, forget answers that it is done).
+        // After the server's own, forget answers that it is done.
         if (!forgotten) await client.chartForget?.(chart).catch(() => undefined);
-        goTo(space ? backOf(chart, space) : "#charts");
+        back();
       });
       j.onboarding = { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: r.quest }] };
       box.current?.append(j);
@@ -419,6 +426,7 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
         )}
         {failed && <p className="notice charts-remove-refused" role="alert">{tr(lang, "charts.removeRefused", { why: failed })}</p>}
         {inUse && <p className="notice charts-in-use" role="alert">{tAccounts(lang, "remove.inUse", inUse)}</p>}
+        {asked && !begun && <p className="charts-remove-acts"><a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{tr(lang, "charts.removeNo")}</a></p>}
         <div className="journey" ref={box} />
       </div>
     </main>

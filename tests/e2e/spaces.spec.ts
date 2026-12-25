@@ -11,6 +11,9 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { SERVERS } from "./fixtures";
 
+// A request still answered through a route when a test ends is no failure of the file.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
 
