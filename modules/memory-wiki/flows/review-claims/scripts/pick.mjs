@@ -40,7 +40,7 @@ for (const { s, kept } of waiting) {
     const body = many ? `[Part ${i + 1} of ${parts.length} of this source; the other parts are read on their own.]\n\n${part}` : part;
     if (lot && (lot.sources.length >= MAX_SOURCES || lot.chars + body.length > MAX_CHARS)) close();
     lot ??= { sources: [], chars: 0, files: [] };
-    lot.sources.push({ id, kind: s.kind, title: many ? `${s.title} (${i + 1}/${parts.length})` : s.title, date: s.created, file: `${id}.md`, claims: `${id}.claims.json`, ...(many ? { of: s.id, part: i + 1, parts: parts.length } : {}) });
+    lot.sources.push({ id, kind: s.kind, title: many ? `${s.title} (${i + 1}/${parts.length})` : s.title, date: s.created, file: `${id}.md`, claims: `${id}.claims.json`, ...(s.kind === "photo" || s.author === "owner" ? { author: "owner" } : {}), ...(many ? { of: s.id, part: i + 1, parts: parts.length } : {}) });
     lot.files.push([`${id}.md`, body], [`${id}.claims.json`, `${JSON.stringify({ claims: kept.claims.filter(c => where(c) === i).map(shown) }, null, 2)}\n`]);
     lot.chars += body.length;
   });

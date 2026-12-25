@@ -8,7 +8,7 @@ import { holds, type When } from "./values";
 export type RepairKind =
   | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
   | "part.reapply" | "signin.again" | "channel.pair" | "instructions.restore" | "runtime.link" | "runtime.rollback"
-  | "runtime.settings" | "disk.clean";
+  | "runtime.settings" | "disk.clean" | "automations.follow";
 
 /**
  * What a repair touches (RFC 0004 section 5b), closed and in code; a chart cannot change one. `safe`: puts back
@@ -49,7 +49,7 @@ export interface RepairKindInfo {
  * be granted; instructions.restore joined them (RFC 0046: it puts back only the engine's own blocks, the previous text
  * copied first), then runtime.link (RFC 0048: it puts back only the engine's own plugin),
  * and runtime.rollback (RFC 0050: a version that worked, nothing of the owner's deleted), then runtime.settings and
- * disk.clean (RFC 0074: settings that worked, the broken ones kept; files that programs make again). channel.reconnect joined them (RFC 0076: a channel that gave up is started with the account it holds; one somebody
+ * disk.clean (RFC 0074: settings that worked, the broken ones kept; files that programs make again). automations.follow joined them (RFC 0078: texts of Alta nobody changed, no new command allowed); channel.reconnect joined them (RFC 0076: a channel that gave up is started with the account it holds; one somebody
  * stopped or signed out is left as it is). signin.refresh stays "not-yet" until a real command of each tool was verified;
  * automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
  * is `person` until verified on a machine, as today; part.reapply is `person` here, its class
@@ -65,6 +65,7 @@ export const REPAIR_KINDS: readonly RepairKindInfo[] = [
   { kind: "runtime.rollback", class: "safe", executor: "runtime.rollback", grant: "yes", args: [], settleS: 60, dailyCap: 2 },
   { kind: "runtime.settings", class: "safe", executor: "runtime.settings", grant: "yes", args: [], settleS: 30, dailyCap: 3 },
   { kind: "disk.clean", class: "safe", executor: "disk.clean", grant: "yes", args: [], settleS: 5, dailyCap: 3 },
+  { kind: "automations.follow", class: "safe", executor: "automations.follow", grant: "yes", args: [], settleS: 5, dailyCap: 6 },
   { kind: "signin.refresh", class: "person", executor: "signin.refresh", grant: "not-yet", args: ["tool"], settleS: 30, dailyCap: 6 },
   { kind: "channel.reconnect", class: "safe", executor: "channel.reconnect", grant: "yes", args: ["channel"], settleS: 30, dailyCap: 6 },
   { kind: "automation.rerun", class: "money", executor: "automation.run", grant: "never", args: ["key"], settleS: 30, dailyCap: 1 },
@@ -376,6 +377,7 @@ export function repairWords(r: Repair): { en: string; fr: string } {
     case "runtime.rollback": return { en: "Go back to the last version of the runtime that worked", fr: "Revenir à la dernière version du runtime qui marchait" };
     case "runtime.settings": return { en: "Put back the last settings of the runtime that worked", fr: "Remettre les derniers réglages du runtime qui marchaient" };
     case "disk.clean": return { en: "Free disk space (old temporary files, caches, old logs)", fr: "Libérer de la place sur le disque (vieux fichiers temporaires, caches, vieux journaux)" };
+    case "automations.follow": return { en: "Give Alta's automations their new text (never one changed by hand)", fr: "Donner leur nouveau texte aux automatisations d'Alta (jamais à une automatisation modifiée à la main)" };
     case "signin.refresh": return { en: `Renew the sign-in to ${name(a.tool)}`, fr: `Renouveler la connexion à ${name(a.tool)}` };
     case "channel.reconnect": return { en: `Reconnect ${name(a.channel)}`, fr: `Reconnecter ${name(a.channel)}` };
     case "automation.rerun": return { en: `Run ${word(a.key)} again`, fr: `Refaire tourner ${word(a.key)}` };

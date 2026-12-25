@@ -19,7 +19,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/automations/cron.ts`](./automations-cron) | 4 | The five fields of a cron expression (minute, hour, day of the month, month, day of the week) and the name of a time zone, read the same way for an automation of the runtime (automation.ts) and for a flow's `schedule` (core/flows/flow.ts). |
 | [`core/charts/asked.ts`](./charts-asked) | 4 | A need asked by a value of the chart (`needs.&lt;id&gt;.from: |
 | [`core/charts/attest.ts`](./charts-attest) | 19 | Attestations of a chart (alta.attestation/0.1, docs/standards/alta-attestation-0.1.md): |
-| [`core/charts/bindings.ts`](./charts-bindings) | 13 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
+| [`core/charts/bindings.ts`](./charts-bindings) | 14 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/bundle.ts`](./charts-bundle) | 14 | A bundle chart (kind `bundle`, RFC 0037, alta-chart-0.1 §3 "Bundles"): |
 | [`core/charts/catalog.ts`](./charts-catalog) | 23 | The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |
 | [`core/charts/chart.ts`](./charts-chart) | 73 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
@@ -96,7 +96,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/skills/view.ts`](./skills-view) | 5 | The skills made on this machine as one space sees them (docs/standards/alta-skill-0.1.md §5): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
 | [`core/spaces/spaces.ts`](./spaces-spaces) | 83 | alta.spaces/0.1: |
-| [`core/steps/checks.ts`](./steps-checks) | 35 | Checks, the proofs of a step or a chart, and the closed list of their types. |
+| [`core/steps/checks.ts`](./steps-checks) | 36 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
 | [`core/system/accounts.ts`](./system-accounts) | 17 | The accounts of a provider (RFC 0039 §1, alta-system-1 §3b): |

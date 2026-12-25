@@ -866,7 +866,7 @@ first rule that applies:
    (`none`) first and recommended, then its candidates. The owner who ticks it picks a provider (rule 0), whose
    connection then comes like any pick's. An optional need always offers `none`; picked, the release keeps
    `bindings.<need>: "none"` and the need is left out whatever is connected (rule 0).
-   **A need kept apart** (`apart: "<need id>"`, RFC 0078) is decided after the need it names, and the provider that
+   **A need kept apart** (`apart: "<need id>"`, RFC 0079) is decided after the need it names, and the provider that
    one goes with is not one of its candidates: a second mind is never the first one's provider, neither bound nor
    offered. An optional need kept apart is a second provider, so more data sent: it is bound only by the owner's pick
    (rule 0). With no pick it is left out, unticked, whatever is connected ("Not used until a provider other than the
@@ -1179,7 +1179,7 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.exec` | high | an agent's `permissions.exec.mode` is `allowlist` (origin `alta` only) |
 | `risk.tools-floor` | high | an agent allows a tool of the floor (the Alta tools of the column Floor; origin `alta` only) |
 | `risk.setup` | high | a part whose executor needs the capability `setup` (it changes the machine's settings); or `setup` that no sign-in and no repair explains |
-| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`, `instructions.restore`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `disk.clean`, `channel.reconnect`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
+| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`, `instructions.restore`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `disk.clean`, `automations.follow`, `channel.reconnect`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
 | `risk.cloud-model` | high | an automation that `spends: "model"`, a `cloud` locality (declared, or the worst of `localityRange`), and a run-time service whose `data` goes beyond `prompts` |
 | `risk.owner-browser` | high | a browser need that may be bound to `owner-chrome` (the extension that drives the owner's own Chrome): bound to it, or, in the catalogue, naming it in `accept` |
 | `risk.install` | medium | the capability `install` |
@@ -2182,6 +2182,7 @@ come from the provider's row (section 4a) and are carried once per machine by th
 | `runtime.rollback` | puts the runtime back to the last version that worked, when it stopped answering after a new one (RFC 0050, alta-runtime-0.1 §3.9): data that version cannot read is replaced by the copy made while it worked, and kept aside; nothing is done when no such version is known, when the present one worked for more than a day, or during an update. While there is nothing to go back to, the guard passes over it | `runtime.rollback`, through the adapter | `safe` | yes; the system chart or a runtime chart only |
 | `runtime.settings` | the runtime can no longer read its own settings (a file cut by a full disk or a power loss, an edit that broke it): the last ones it started with take their place, the broken file is kept aside, and it starts again (RFC 0074, alta-runtime-0.1 §3.9). Nothing is done while the settings are read, or when no earlier ones it accepts are known: the guard then passes over it | `runtime.settings`, through the adapter | `safe` | yes; the system chart or a runtime chart only |
 | `disk.clean` | the disk is almost full: the engine's nightly cleanup runs now (RFC 0074). It removes only what programs make again (temporary files, package caches, build products, logs older than 30 days), under the engine's own veto; what is uncertain stays a proposal. The guard passes over it when the cleanup is not installed | `disk.clean` | `safe` | yes; the system chart only |
+| `automations.follow` | after an update of Alta, its own automations take the text and the hours of the new version (RFC 0078). Only those that still have what Alta last wrote in them: one changed by hand stays as it is, one that is off stays off. One whose agent would need a command it is not allowed waits for the owner, text and command together | `automations.follow` | `safe` | yes; the system chart only |
 | `automation.rerun` | runs once an automation of this chart that missed its time | `automation.run { key }` | `money` | **never**: always asked |
 | `channel.reconnect` | starts a channel again when it gave up after an outage of the network, with the account already there; no new device, no new sender (RFC 0076, alta-runtime-0.1 §3.9). Nothing is done while the channel runs or its service cannot be reached, nor for one that somebody stopped, that is signed out or whose place another session took: the guard then passes over it | `channel.reconnect { channel }`, through the adapter | `safe` | yes |
 | `part.reapply` | applies one part again: when its check says drift, or as the guard's sync repair of an object it creates | the part's executor | `person`; `safe` only as the sync repair of a missing object (below) | **never**: always a plan card |
@@ -2357,6 +2358,10 @@ the three attempts hold as for any repair. The proof's object stays `healthy` un
 for it. Its lines of the journal (`ran`, `failed`, `fixed`) carry `reason: "outdated"`, and are told as an update. An update due that becomes a breakdown,
 or the reverse, is a new incident.
 
+An update due that no repair of its proof may bring, since it asks for more than the owner agreed to, is asked: its object
+is `degraded` with the reason `UpdateAsks`, its line of the journal carries `outdated: true`, and its todo is the step of
+the proof's part. `automations { state: "allowed" }` is one: a new version of an Alta agent needs one more command (RFC 0078).
+
 ```
 decideRepair(incident, chart, grants, history, state, now) →
   | { do: "run", repair, class, grant? }   an allowed repair, due now (grant: under ask, the grant that allows it)
@@ -2488,7 +2493,8 @@ Condition { state, reason?: Reason, since: ISO date, detail?: string }
 Reasons (closed, each with English and French words in [`content/copy`](https://github.com/altasystem-ai/alta/tree/main/content/copy), rule `condition.reason`): `OsNotListed`,
 `ArchNotListed`, `HostedNo`, `NeedsMissing`, `ResourcesShort`, `RequiresMissing`, `PartFirst`, `SigninFirst`,
 `CapabilityOff`, `ServiceOwned`, `ValueMissing`, `SigninMissing`, `AnswerMissing`, `Busy`, `JobLost`, `ProofFails`,
-`RepairGaveUp`, `RepairFlapping`, `RepairsPaused`, `ApplyFailed`, `JobFailed`, `EngineSilent`, `Draft`, `Soon`, `NotAlone`
+`RepairGaveUp`, `RepairFlapping`, `RepairsPaused`, `UpdateAsks`
+(an update due waits for the owner's agreement, section 13), `ApplyFailed`, `JobFailed`, `EngineSilent`, `Draft`, `Soon`, `NotAlone`
 (a `package` chart with no part of its own: it is installed with the modules that name it), `NotOffered` (a pulled
 chart that is listed and never installed, section 16), `NeedUnmet`
 (`Blocked`: no provider fits a need of the chart on this machine or with the owner's preset; the reason sentence of

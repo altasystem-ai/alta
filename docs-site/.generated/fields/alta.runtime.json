@@ -478,6 +478,7 @@
       "runtime.rollback",
       "runtime.settings",
       "disk.clean",
+      "automations.follow",
       "signin.refresh",
       "channel.reconnect",
       "automation.rerun",

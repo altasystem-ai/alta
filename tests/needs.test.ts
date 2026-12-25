@@ -564,7 +564,7 @@ describe("part { id, inputs }: a part applied with the needs its arguments name"
   });
 });
 
-describe("a need kept apart from another one (RFC 0078)", () => {
+describe("a need kept apart from another one (RFC 0079)", () => {
   const two = (second: object = {}) => ({ needs: { mind: {}, "mind-second": { optional: true, apart: "mind", ...second } } });
   const setup = (picked?: Record<string, string>) => ({ connected: ["claude", "codex"], owner: { mind: "claude" }, ...(picked ? { picked } : {}) });
   it("optional: left out with no pick, whatever is connected; its candidates never hold the other's provider", () => {

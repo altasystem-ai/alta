@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+// A fake of the engine's `alta-bootstrap automations check|repair --json` (RFC 0078): what the test says of the
+// engine's automations in $ALTA_USER_HOME/.fake-automations.json ({ due, waits, kept, error? }; absent: all current).
+// `repair` empties `due`, as the real one does for the jobs nobody changed. Nothing else is played.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [verb, mode, json] = process.argv.slice(2);
+if (verb !== "automations" || !["check", "repair"].includes(mode) || json !== "--json") { console.error("fake alta-bootstrap: only automations check|repair --json"); process.exit(64); }
+const file = join(process.env.ALTA_USER_HOME ?? "/nowhere", ".fake-automations.json");
+const said = { due: [], waits: [], kept: [], ...(existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {}) };
+const answer = { schema: "alta.automations/1", mode, status: "ok", ...said, done: [] };
+if (said.error) answer.status = "error";
+else if (mode === "repair") { answer.done = said.due; answer.due = []; if (said.due.length) writeFileSync(file, JSON.stringify({ ...said, due: [] })); }
+else if (said.due.length) answer.status = "due";
+console.log(JSON.stringify(answer));
+process.exit({ ok: 0, due: 1 }[answer.status] ?? 2);

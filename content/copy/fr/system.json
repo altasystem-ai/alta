@@ -76,6 +76,8 @@
  "system.check.memory.upkeep": "La mémoire est en place, avec le modèle de son entretien",
  "system.check.database": "La base de données répond",
  "system.check.database.feature": "La base de données répond, avec {feature}",
+ "system.check.automations": "Les automatisations d'Alta ont le texte de cette version",
+ "system.check.automations.allowed": "Les agents d'Alta ont droit aux commandes de cette version",
  "system.check.disk": "{minFreeGb} Go libres sur le disque",
  "system.check.alta-mcp": "Les outils d'Alta sont branchés pour ce chart",
  "system.check.project": "Le dossier du projet est un dépôt git",

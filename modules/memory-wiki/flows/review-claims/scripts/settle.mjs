@@ -27,7 +27,7 @@ const r = await locked(home, () => {
       readings.set(record.id, g);
     }
   }
-  let sourcesDone = 0, agreed = 0, disputed = 0, added = 0, same = 0, unknown = 0, chars = 0;
+  let sourcesDone = 0, agreed = 0, disputed = 0, added = 0, proposed = 0, same = 0, unknown = 0, chars = 0;
   for (const [id, g] of readings) {
     const record = records.get(id), file = join(home, "state/claims", `${id}.json`), kept = readJsonOr(file, undefined);
     if (!Array.isArray(kept?.claims)) { refused.push(`${id}: its claims are not in the memory`); continue; }
@@ -38,11 +38,11 @@ const r = await locked(home, () => {
     const missed = keptClaims(id, turnsOfSource(home, record), parts.flatMap(p => p.s.missed ?? []), reviewer);
     const res = reviewedClaims(kept.claims, verdicts, missed, reviewer);
     writeJson(file, { ...kept, claims: res.claims, reviews: [...(kept.reviews ?? []), { ...reviewer, at: now() }] });
-    sourcesDone++; agreed += res.agreed; disputed += res.disputed; added += res.added; same += res.same; chars += record.chars ?? 0;
+    sourcesDone++; agreed += res.agreed; disputed += res.disputed; added += res.added; proposed += res.proposed; same += res.same; chars += record.chars ?? 0;
   }
   if (chars) spend(home, chars);
-  return { sources: sourcesDone, agreed, disputed, added, same, unknown, refused };
+  return { sources: sourcesDone, agreed, disputed, added, proposed, same, unknown, refused };
 });
 
 writeJson(join(out, "settle.json"), { ...r, refused: r.refused.slice(0, 200) });
-done(`${r.sources} sources read again: ${r.agreed} claims agreed, ${r.disputed} disputed, ${r.added} added${r.same ? `; ${r.same} verdicts by the model that read them, not counted` : ""}${r.unknown ? `; ${r.unknown} verdicts about no claim left out` : ""}${r.refused.length ? `; ${r.refused.length} reviews refused` : ""}`);
+done(`${r.sources} sources read again: ${r.agreed} claims agreed, ${r.disputed} disputed, ${r.added} added${r.proposed ? `, ${r.proposed} said otherwise` : ""}${r.same ? `; ${r.same} verdicts by the model that read them, not counted` : ""}${r.unknown ? `; ${r.unknown} verdicts about no claim left out` : ""}${r.refused.length ? `; ${r.refused.length} reviews refused` : ""}`);

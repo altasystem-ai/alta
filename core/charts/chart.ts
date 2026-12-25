@@ -101,7 +101,7 @@ export const NOT_A_PROOF = ["answer"];
  * Check types that cost nothing (an `alive` proof may only use these): no model call, no network beyond 127.0.0.1 and
  * the tools' own status commands.
  */
-export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "mcp", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "disk", "part", "host", "agent", "chart", "need", "runtime", "alert", "embeddings", "memory", "database", "project", "instructions", "flow-secret"];
+export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "mcp", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "disk", "part", "host", "agent", "chart", "need", "runtime", "alert", "embeddings", "memory", "database", "project", "instructions", "automations", "flow-secret"];
 
 export type Duration = string;
 const DURATION = /^(\d{1,4})(s|m|h|d)$/;
@@ -792,7 +792,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (o.reuse !== undefined && o.reuse !== "owner" && o.reuse !== "ask") say("chart.need-kind", `${at}.reuse`, "owner (the default: the owner's own choice) or ask");
     if (o.optional !== undefined && typeof o.optional !== "boolean") say("chart.need-kind", `${at}.optional`, "true or false");
     if (o.reuse === "owner") warn("chart.need-default", `${at}.reuse`, "owner is the default: leave it out");
-    // A need kept apart from another one (RFC 0078): another need of this chart, of the same kind, itself kept apart from none.
+    // A need kept apart from another one (RFC 0079): another need of this chart, of the same kind, itself kept apart from none.
     if (o.apart !== undefined) {
       const far = typeof o.apart === "string" ? needs[o.apart] : undefined;
       if (typeof o.apart !== "string" || o.apart === id || !far) say("chart.need-apart", `${at}.apart`, "the id of another need of this chart");
@@ -1442,6 +1442,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       case "runtime.link": if (c.kind !== "system") target("the engine's plugin is put back in the runtime by the system chart only"); break;
       case "runtime.rollback": if (c.kind !== "system" && c.kind !== "runtime") target("a runtime goes back to an earlier version by the system chart or its own runtime chart only"); break;
       case "runtime.settings": if (c.kind !== "system" && c.kind !== "runtime") target("a runtime's settings are put back by the system chart or its own runtime chart only"); break;
+      case "automations.follow": if (c.kind !== "system") target("the engine's automations are updated by the system chart only"); break;
       case "disk.clean": if (c.kind !== "system") target("the disk is cleaned by the system chart only"); break;
       case "automation.rerun": if (a.key !== undefined && !keys.has(String(a.key))) target(`${a.key} is not an automation of this chart`); break;
       case "signin.refresh": {

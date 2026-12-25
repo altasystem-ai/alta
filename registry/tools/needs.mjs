@@ -1458,15 +1458,6 @@ function bind(chart, setup = {}, machine) {
 			status: ready(p) ? "bound" : "connect",
 			rule
 		});
-		if (!fit.length) {
-			out[n.id] = {
-				...base,
-				status: n.optional ? "skip" : "unmet",
-				rule: 2,
-				reason: here.length ? notCarriedReason(n) : unmetReason(n, machine, !!setup.localOnly)
-			};
-			continue;
-		}
 		const pick = setup.picked?.[n.id];
 		if (n.optional && pick === "none") {
 			out[n.id] = {
@@ -1474,6 +1465,15 @@ function bind(chart, setup = {}, machine) {
 				status: "skip",
 				rule: 0,
 				reason: t("Not used.", "Non utilisé.")
+			};
+			continue;
+		}
+		if (!fit.length) {
+			out[n.id] = {
+				...base,
+				status: n.optional ? "skip" : "unmet",
+				rule: 2,
+				reason: here.length ? notCarriedReason(n) : unmetReason(n, machine, !!setup.localOnly)
 			};
 			continue;
 		}

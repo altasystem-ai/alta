@@ -149,7 +149,7 @@ interface Need {
   /** A candidate bound with no question when the owner has no default of the kind (rule 4b of `bind`, RFC 0005 §1). */
   default?: string;
   reuse?: "owner" | "ask";
-  /** Another need of the chart, of the same kind: this one never goes with the provider that one goes with (RFC 0078). */
+  /** Another need of the chart, of the same kind: this one never goes with the provider that one goes with (RFC 0079). */
   apart?: string;
   optional?: boolean;
   /** A browser only: the sites where the agent must be signed in (host names, one sign-in step each). */

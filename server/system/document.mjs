@@ -133,7 +133,8 @@ export function skillMdName(file) {
  * (`ProofFails`), or with the reason of the guard's stop when automatic repair stopped for the incident
  * (`incident.stop`: `RepairGaveUp`, `RepairFlapping`, `RepairsPaused`; RFC 0004 §5e). A proof that was not due this
  * round is in its last state: unreadable (`unreadableSince`), failing (an open incident), else it last passed.
- * An update due (`incident.outdated`) is `healthy`, what is there works, until the guard stops on it or asks for it.
+ * An update due (`incident.outdated`) is `healthy`, what is there works, until the guard stops on it or asks for it
+ * (`UpdateAsks`).
  * A proof that has read `unverifiable` at every reading for 24 hours (`unreadableSince`, alta-chart §13, "The
  * decision") is `unknown` with the reason `Unreadable` and a message that says since when. `now`: the document's
  * time, in ms.
@@ -154,7 +155,7 @@ export function proofHealth(proof, entry, row, now = Date.now()) {
   const grace = proof?.grace ?? R.REPAIR_RULES.grace;
   const inc = entry.incident;
   if (inc?.outdated ? !inc.stop && !inc.asked : (inc?.failures ?? 0) < grace) return { status: "healthy", readAt };
-  return { status: "degraded", reason: entry.incident?.stop ?? "ProofFails", readAt };
+  return { status: "degraded", reason: inc?.stop ?? (inc?.outdated ? "UpdateAsks" : "ProofFails"), readAt };
 }
 
 /** Does a proof's check name this object (`agent { id }`, `automation { key }`, `skill { name }`; `identity`: the main agent)? */
