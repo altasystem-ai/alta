@@ -1877,7 +1877,8 @@ the runtime's secret store)." / « Serveur MCP github : tourne sur cette machine
 le coffre à secrets du runtime). »). The risk adds `risk.mcp-code` or `risk.mcp-online` (section 8), and the runtime
 must give the capability `mcp` (alta-runtime §2.1).
 
-**Network.** A package is downloaded at install (`registry.npmjs.org`; `pypi.org`, `files.pythonhosted.org`), an
+**Network.** A package is downloaded at install, by the server's step and before it is registered: a package that cannot
+be downloaded stops the step (`registry.npmjs.org`; `pypi.org`, `files.pythonhosted.org`). An
 online server is reached at run time (its host): both are network uses the chart covers with a service of `external`,
 like a part's (`external.undeclared`), counted only for the choices of values where the server's `when` holds (RFC
 0035); an online server makes the floor `cloud`. The account the server needs and
