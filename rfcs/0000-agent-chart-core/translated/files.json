@@ -1,0 +1,26 @@
+{
+  "clock": { "from": "runtimes/conformance/clock", "copy": {} },
+  "doctor": { "from": "modules/doctor", "copy": { "skills": "plugins/traditional-medicine/skills" } },
+  "briefing": {
+    "from": "modules/briefing",
+    "copy": {
+      "skills": "plugins/briefs/skills",
+      "icon.png": "assets/icon.png",
+      "previews": "ai.altasystem.store/previews",
+      "personalize": "ai.altasystem.output/personalize",
+      "brief.css": "ai.altasystem.output/brief.css",
+      "scripts": "ai.altasystem.engine/scripts",
+      "tests": "ai.altasystem.engine/tests",
+      "ai-news.py": "ai.altasystem.engine/ai-news.py",
+      "bedtime-collect.sh": "ai.altasystem.engine/bedtime-collect.sh",
+      "brief.py": "ai.altasystem.engine/brief.py",
+      "briefing-annot-watch.sh": "ai.altasystem.engine/briefing-annot-watch.sh",
+      "briefing-collect.sh": "ai.altasystem.engine/briefing-collect.sh",
+      "briefing-selftest.sh": "ai.altasystem.engine/briefing-selftest.sh",
+      "cloud-speech.py": "ai.altasystem.engine/cloud-speech.py",
+      "collect-parts.sh": "ai.altasystem.engine/collect-parts.sh",
+      "plaud-recent.py": "ai.altasystem.engine/plaud-recent.py",
+      "sunrise.py": "ai.altasystem.engine/sunrise.py"
+    }
+  }
+}

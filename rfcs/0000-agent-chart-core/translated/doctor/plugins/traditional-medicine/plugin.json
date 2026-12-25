@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "traditional-medicine",
+  "version": "1.0.0",
+  "description": "Chinese medicine, qigong, Ayurveda, acupressure and herbs, with their known risks."
+}

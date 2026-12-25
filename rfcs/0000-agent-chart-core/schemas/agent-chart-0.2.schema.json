@@ -1,0 +1,636 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "A draft: rfcs/0000-agent-chart-core.md. The rules a schema cannot say (a file that is there, an id that exists, a mark) are in core.md.",
+  "title": "Agent Chart 0.2",
+  "description": "chart.json of the core format.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "name",
+    "version",
+    "description"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema": {
+      "const": "alta.chart/0.2"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z](-?[a-z0-9])*$",
+      "minLength": 2,
+      "maxLength": 41,
+      "not": {
+        "const": "main"
+      }
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "description": {
+      "$ref": "#/$defs/text"
+    },
+    "displayName": {
+      "$ref": "#/$defs/text"
+    },
+    "author": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "email": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1
+    },
+    "homepage": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 1
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "agent": {
+      "$ref": "#/$defs/agent"
+    },
+    "agents": {
+      "type": "object",
+      "minProperties": 2,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/agent"
+      }
+    },
+    "plugins": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/plugin"
+      }
+    },
+    "needs": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(model|channel)(-[a-z0-9]+)*$",
+        "maxLength": 32
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/need"
+      }
+    },
+    "questions": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/question"
+      }
+    },
+    "automations": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/automation"
+      }
+    },
+    "checks": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "platforms": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "macos",
+          "linux",
+          "windows"
+        ]
+      }
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/extension"
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/extension"
+      },
+      "additionalProperties": {
+        "type": "object"
+      }
+    }
+  },
+  "not": {
+    "required": [
+      "agent",
+      "agents"
+    ]
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z](-?[a-z0-9])*$",
+      "maxLength": 32
+    },
+    "text": {
+      "description": "A string, or one per language.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z]{2}(-[A-Za-z]{2,4})?$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    "path": {
+      "type": "string",
+      "description": "A path inside the chart, with /.",
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$"
+    },
+    "extension": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*){1,4}$"
+    },
+    "when": {
+      "type": "object",
+      "description": "One question, and the answer needed or a list of them.",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      }
+    },
+    "tool": {
+      "type": "string",
+      "anyOf": [
+        {
+          "enum": [
+            "fs.read",
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.search",
+            "web.fetch",
+            "web.browse",
+            "channel.send",
+            "agent.send"
+          ]
+        },
+        {
+          "pattern": "^mcp\\.[a-z0-9][a-z0-9_-]*\\.(\\*|[A-Za-z0-9][A-Za-z0-9_-]*)$"
+        }
+      ]
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instructions"
+      ],
+      "properties": {
+        "instructions": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/path"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/path"
+              }
+            }
+          ]
+        },
+        "displayName": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "plugins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tool"
+          }
+        },
+        "deny": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tool"
+          }
+        },
+        "model": {
+          "$ref": "#/$defs/id"
+        },
+        "channel": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "const": false
+            }
+          ]
+        }
+      }
+    },
+    "plugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "git",
+            "commit",
+            "sha256"
+          ],
+          "properties": {
+            "git": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "path": {
+              "$ref": "#/$defs/path"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "versions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(npm|pypi):.+$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "asks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "label": {
+                "$ref": "#/$defs/text"
+              },
+              "hint": {
+                "$ref": "#/$defs/text"
+              },
+              "secret": {
+                "type": "boolean"
+              },
+              "optional": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        }
+      }
+    },
+    "need": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "why": {
+          "$ref": "#/$defs/text"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "tools",
+              "vision",
+              "long-context",
+              "json",
+              "push",
+              "reply",
+              "files",
+              "voice",
+              "buttons"
+            ]
+          }
+        },
+        "strength": {
+          "enum": [
+            "light",
+            "mid",
+            "strong",
+            "strongest"
+          ]
+        },
+        "optional": {
+          "type": "boolean"
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ask",
+        "type"
+      ],
+      "properties": {
+        "ask": {
+          "$ref": "#/$defs/text"
+        },
+        "type": {
+          "enum": [
+            "text",
+            "number",
+            "boolean",
+            "time",
+            "choice"
+          ]
+        },
+        "hint": {
+          "$ref": "#/$defs/text"
+        },
+        "choices": {
+          "type": "object",
+          "minProperties": 2,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/text"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "label"
+                ],
+                "properties": {
+                  "label": {
+                    "$ref": "#/$defs/text"
+                  },
+                  "hint": {
+                    "$ref": "#/$defs/text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "default": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        }
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "choice"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "choices"
+        ]
+      },
+      "else": {
+        "properties": {
+          "choices": false
+        }
+      }
+    },
+    "automation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schedule",
+        "prompt"
+      ],
+      "properties": {
+        "schedule": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "daily"
+              ],
+              "properties": {
+                "daily": {
+                  "type": "string",
+                  "pattern": "^(([01][0-9]|2[0-3]):[0-5][0-9]|\\$[a-z](-?[a-z0-9])*)$"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "every"
+              ],
+              "properties": {
+                "every": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,3}[mhd]$"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cron"
+              ],
+              "properties": {
+                "cron": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "timezone": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
+        "prompt": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "file"
+              ],
+              "properties": {
+                "file": {
+                  "$ref": "#/$defs/path"
+                }
+              }
+            }
+          ]
+        },
+        "agent": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "automation": {
+          "$ref": "#/$defs/id"
+        },
+        "late": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,3}[mhd]$"
+        },
+        "file": {
+          "type": "string",
+          "pattern": "^~/"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^http://127\\.0\\.0\\.1:[0-9]{2,5}(/|$)"
+        },
+        "run": {
+          "$ref": "#/$defs/id"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "automation",
+            "late"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        },
+        {
+          "required": [
+            "url"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "late": [
+          "automation"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "briefs",
+  "version": "1.0.0",
+  "description": "Writes a morning and an evening brief."
+}
