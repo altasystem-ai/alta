@@ -68,7 +68,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/platform/sha256.ts`](./platform-sha256) | 2 | sha256 (FIPS 180-4), synchronous and pure: |
 | [`core/plugins/chart.ts`](./plugins-chart) | 4 | A plugin installed alone is installed as a chart (docs/standards/alta-plugin-0.1.md §8): |
-| [`core/plugins/expand.ts`](./plugins-expand) | 16 | The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0073), turned into what a chart is made of: |
+| [`core/plugins/expand.ts`](./plugins-expand) | 18 | The plugins of a chart (docs/standards/alta-chart-0.1.md §10b, RFC 0073), turned into what a chart is made of: |
 | [`core/plugins/files.ts`](./plugins-files) | 2 | The plugins of a chart, read from the chart's own files (docs/standards/alta-chart-0.1.md §10b). |
 | [`core/plugins/plugin.ts`](./plugins-plugin) | 28 | An Agent Plugin (docs/standards/alta-plugin-0.1.md): |
 | [`core/plugins/policy.ts`](./plugins-policy) | 15 | What a plugin may do on the machine (docs/standards/alta-plugin-0.1.md §4 to §6, RFC 0073): |
@@ -94,7 +94,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/skills/store.ts`](./skills-store) | 20 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
 | [`core/skills/view.ts`](./skills-view) | 4 | The skills made on this machine as one space sees them (docs/standards/alta-skill-0.1.md §5): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
-| [`core/spaces/spaces.ts`](./spaces-spaces) | 82 | alta.spaces/0.1: |
+| [`core/spaces/spaces.ts`](./spaces-spaces) | 83 | alta.spaces/0.1: |
 | [`core/steps/checks.ts`](./steps-checks) | 35 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |

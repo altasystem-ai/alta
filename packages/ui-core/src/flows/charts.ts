@@ -306,8 +306,8 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         // A value with a default, or one the chart does not require (an on/off option too), is answered for the owner
         // (changed on its page).
         else if (optional) answers.push({ step: ref, is: String(given ?? "") });
-        else if (given !== undefined && given !== null && given !== "") answers.push({ step: ref, is: String(given) });
-        else questions.push({ id: `${id}-${s.id}`, ...when, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
+        else if (given !== undefined && given !== null && given !== "" && !c?.ask?.includes(s.id.slice(6))) answers.push({ step: ref, is: String(given) });
+        else questions.push({ id: `${id}-${s.id}`, ...when, title: ct(v?.label ?? s.title ?? s.id), asks: [askOf(s.id.slice(6))] });
       } else if (s.id.startsWith("signin-")) {
         if (said.has(s.id) || quiet(s as QuestStepLike)) continue;
         const row = signinRow(s.id, s.title ?? { en: s.id, fr: s.id }, s.selector?.startsWith("need:") ? s.selector.slice(5) : undefined);

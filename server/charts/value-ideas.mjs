@@ -9,6 +9,7 @@ import { ask } from "../lib/signin-live.mjs";
 import { signinProgram } from "../lib/signin-program.mjs";
 import { runCheck } from "../checks/index.mjs";
 
+const { MAIN_TITLE } = await core("spaces/spaces.ts");
 const S = await core("runs/signin.ts"), V = await core("charts/values.ts");
 /** How many names a page shows. */
 const MAX = 12;
@@ -30,10 +31,15 @@ const FOLDERS = {
   },
 };
 
+/** The agents of this machine, `main` first: their names in the runtime, and their titles. */
+export function agentIdeas() {
+  const all = [{ name: "main", title: MAIN_TITLE }, ...hostAgents()].slice(0, MAX);
+  return { ideas: all.map(a => a.name), titles: Object.fromEntries(all.flatMap(a => (a.title?.en && a.title?.fr ? [[a.name, { en: a.title.en, fr: a.title.fr }]] : []))) };
+}
+
 /** The names proposed for a value with the answers given so far: those its own rules accept, the shortest paths first. */
 export async function valueIdeas(values, id, answers = {}) {
   const v = Object.hasOwn(values ?? {}, id) ? values[id] : undefined;
-  if (v?.ideas?.agents === true) return ["main", ...hostAgents().map(a => a.name)].filter(x => !V.answerProblems(values, id, x).length).slice(0, MAX);
   const from = v?.ideas?.folders;
   if (!from) return [];
   const on = V.refOf(from), device = on ? answers[on] ?? values[on]?.default : from;

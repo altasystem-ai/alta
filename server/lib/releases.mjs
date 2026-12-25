@@ -271,7 +271,7 @@ const text = t => ({ en: t.en, fr: t.fr });
  * chosen in `values` (the release's), else a fixed word.
  */
 export function catalogAgents(c, values = {}) {
-  const out = (Array.isArray(c?.agents) ? c.agents : []).filter(a => a && typeof a.id === "string").map(a => ({
+  const out = (Array.isArray(c?.agents) ? c.agents : []).filter(a => a && typeof a.id === "string" && a.on === undefined).map(a => ({
     id: a.id, name: isText(a.name) ? text(a.name) : { en: a.id, fr: a.id }, ...(isText(a.summary) ? { summary: text(a.summary) } : {}),
   }));
   if (c?.kind === "system" && c.main) out.push({ id: "main", name: SP.mainName(c.main, values) });
@@ -328,6 +328,8 @@ export function catalog(host, space, demo) {
   const everywhere = demo ? [...new Set(demo.releases.map(x => x.chart))] : [...new Set(instances().map(x => x.id))];
   // The owner's choices and what is connected: this machine's, or the demo machine's (its defaults, its connections).
   const setup = demo ? demoSetup(demo) : ownerSetup();
+  let more;
+  const several = () => (more ??= hostAgents().length > 0);
   return folders.map(([id, folder]) => {
     const c = charts[id];
     const perProject = SP.chartScope(c) === "project";
@@ -352,6 +354,8 @@ export function catalog(host, space, demo) {
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
       ...(onMain.length ? { onMain } : {}),
+      // Asked when it is added though it has a default: which agent gets it, on a machine of several.
+      ...(!r && !demo && several() && X.pluginAlone(c) ? { ask: [X.GUEST_VALUE] } : {}),
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, setup, host) } : {}), agents: catalogAgents(c, r?.values),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
       ...L.listingOf(c, host, setup, { charts, installed: everywhere }),
@@ -810,7 +814,8 @@ function refuseScopeChange(before, c) {
 // ---------------------------------------------------------------- install, upgrade, rollback
 
 /** What installing does, read only: the chart, its values with defaults, and its install plan. */
-export function template({ id, values = {}, bindings: picked, localOnly, space, partial = false }, host) {
+export function template({ id, values: given = {}, bindings: picked, localOnly, space, partial = false }, host) {
+  const values = keptHost(id, space, given);
   let vetted;
   // A chart this machine cannot take still says where it is read from: `alta install <folder>` may replace it.
   try { vetted = vet({ id, values, bindings: picked, localOnly, space, partial }, host); } catch (e) {
@@ -829,7 +834,7 @@ export function template({ id, values = {}, bindings: picked, localOnly, space, 
   const owned = ownerConflicts(c, scope);
   const keep = r ? keepOnRemove(c, scope) : {};
   let inSpace = null;
-  if (!r) try { refuseInSpace(c, scope); } catch (e) { inSpace = { reason: e.body.reason, detail: e.message }; }
+  try { if (r) refuseMainChange(r, c, scope, all); else refuseInSpace(c, scope); refuseHost(c, scope, all); } catch (e) { inSpace = { reason: e.body.reason, detail: e.message }; }
   const blocked = spaceBlock(c, scope);
   const blocks = blockConflictOf(c, { space: spaceOf(scope) });   // a space block another chart of the space declares otherwise (alta-knowledge-0.1 §1)
   const refusal = owned.length ? { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } : inSpace ?? blocks ?? (no ? { reason: no.refusal, detail: no.detail } : null);

@@ -795,7 +795,7 @@ A value's default looks like a secret.
 
 `ideas` names something this machine cannot list, or is on a value that is not a text.
 
-**Fix:** Write `"ideas": { "folders": "remarkable" }` (or `ipad`), or `"$<id>"`, a choice value of the chart whose choices name a tablet.
+**Fix:** Write `"ideas": { "folders": "remarkable" }` (or `ipad`), or `"$<id>"`, a choice value of the chart whose choices name a tablet; or `{ "agents": true }`.
 
 ### `chart.need-kind` {#chart-need-kind}
 

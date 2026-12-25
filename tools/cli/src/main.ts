@@ -188,10 +188,11 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [{ title: "What installing it does", command: "alta template my-agent" }, { title: "What the owner agrees to", command: "alta template my-agent --consent" }, { title: "On a hosted machine", command: "alta template my-agent --host hosted-free" }, { title: "For a script", command: "alta template my-agent --json" }],
     docs: `${DOCS_URL}/reference/cli/template` },
-  { verb: "install", usage: "alta install <chart|folder|address> [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
+  { verb: "install", usage: "alta install <chart|folder|address> [--agent <name>] [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]",
     summary: "installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/<id>/ where the server reads it. An Agent Plugin (a folder with plugin.json, or the https address of its Git repository) is installed as a chart made for it",
     args: [{ name: "chart|folder", required: true, description: "The id of a chart of the machine's repos (`alta repo search`), or an Agent Plugin (its folder, or the https address of its Git repository, with #<folder> when the repository holds several), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to ~/.local/share/alta/charts/local/<id>/, replacing an earlier copy. The copy is read in place of any other chart of that id, one Alta OS carries included, until `alta chart drop <id>`. Refused for Alta OS itself, and for a module when the server runs from a checkout." }],
     options: [
+      { name: "agent", type: "string", description: "For an Agent Plugin: the agent that gets it, by its name in the runtime: the id its chart gives it, with `<space>--` before it outside the space default. Absent: the main agent." },
       { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
       { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's \"change\". Absent: the owner's own choice." },
       { name: "local-only", type: "flag", description: "100% local: only providers that keep everything on the machine." },
@@ -751,7 +752,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
     const [id] = pos;
     if (!id || pos.length > 1) return usage();
     const o = { values: str(opt.values), yes: !!opt.yes, server: str(opt.server), timeout, space: str(opt.space), project: str(opt.project) };
-    return verb === "uninstall" ? uninstall(id, o, io) : install(id, { ...o, upgrade: verb === "upgrade", replaceEdited: !!opt["replace-edited"], bind: str(opt.bind), localOnly: !!opt["local-only"] }, io);
+    return verb === "uninstall" ? uninstall(id, o, io) : install(id, { ...o, upgrade: verb === "upgrade", replaceEdited: !!opt["replace-edited"], bind: str(opt.bind), localOnly: !!opt["local-only"], ...(verb === "install" ? { agent: str(opt.agent) } : {}) }, io);
   }
 
   if (verb === "rollback") {

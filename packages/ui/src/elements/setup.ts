@@ -1027,13 +1027,13 @@ export class AltaSetup extends AltaElement {
     return !hint || hint.startsWith(title) && /^\s?:/.test(hint.slice(title.length)) ? undefined : hint;
   }
   /** The names a chart's value proposes, read on the machine each time its question comes in front. */
-  private machineIdeas?: { ref: string; names: string[] };
+  private machineIdeas?: { ref: string; names: string[]; titles?: Record<string, Text> };
   private ideasOf(step: JourneyStep): string[] {
     const ref = refOfStep(step), r = releaseOf(step.def);
     if (this.machineIdeas?.ref !== ref) {
-      const mine = this.machineIdeas = { ref, names: [] as string[] };
+      const mine: { ref: string; names: string[]; titles?: Record<string, Text> } = this.machineIdeas = { ref, names: [] };
       // The answers before it are sent first: they say which tablet it is.
-      if (r && "value" in r) void this.queue.then(() => this.api!.chartIdeas?.({ id: r.chart, value: r.value! })).then(x => { if (this.machineIdeas === mine && x?.ideas.length) { mine.names = x.ideas; this.requestRender(); } }, () => {});
+      if (r && "value" in r) void this.queue.then(() => this.api!.chartIdeas?.({ id: r.chart, value: r.value! })).then(x => { if (this.machineIdeas === mine && x?.ideas.length) { mine.names = x.ideas; mine.titles = x.titles; this.requestRender(); } }, () => {});
     }
     return this.machineIdeas!.names;
   }
@@ -1104,7 +1104,7 @@ export class AltaSetup extends AltaElement {
     this.attr(input, "aria-describedby", [hint?.id, wrong?.id].filter(Boolean).join(" ") || null); this.attr(input, "aria-invalid", bad ? "true" : null);
     const names = a.ask.ideas ?? (a.ask.machineIdeas ? this.ideasOf(a.step) : undefined);
     const ideas = names?.length ? this.node(`i:${ref}`, "div", "ideas") : null;
-    if (ideas) this.kids(ideas, names!.map(x => { const b = this.button(`i:${ref}:${x}`, "idea", () => { this.picks[ref] = x; this.problem = undefined; this.requestRender(); }); this.text(b, x); this.attr(b, "aria-pressed", String(value === x)); return b; }));
+    if (ideas) this.kids(ideas, names!.map(x => { const b = this.button(`i:${ref}:${x}`, "idea", () => { this.picks[ref] = x; this.problem = undefined; this.requestRender(); }); this.text(b, a.ask.machineIdeas && this.machineIdeas?.titles?.[x] ? textOf(this.machineIdeas.titles[x], lang) : x); this.attr(b, "aria-pressed", String(value === x)); return b; }));
     this.kids(box, [label, input, hint, wrong, ideas]);
     return [...out, box];
   }

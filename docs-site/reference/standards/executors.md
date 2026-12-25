@@ -944,6 +944,7 @@ Creates an agent of an installed Agent Chart: its text files go into its own wor
 | `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | yes |
 | `main` | boolean |  | no |
+| `host` | text | `^[a-z][a-z0-9-]{0,63}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** by a move to the archive · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 
@@ -961,6 +962,7 @@ Puts an agent of a chart away: its workspace is copied into the archive of the r
 | `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | yes |
 | `main` | boolean |  | no |
+| `host` | text | `^[a-z][a-z0-9-]{0,63}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 

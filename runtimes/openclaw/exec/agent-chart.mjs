@@ -397,7 +397,8 @@ async function jobsByKey(signal) {
  * @param {import("../../lib/home.mjs").RunCtx} [ctx]
  */
 async function giveWork(a, { signal, log, keep } = {}) {
-  const wrong = givenProblem(a) ?? (isHost(a) && (await agentListed(a.agent, signal)) !== true ? `OpenClaw has no agent ${a.agent}` : null);
+  const listed = isHost(a) ? await agentListed(a.agent, signal) : true;
+  const wrong = givenProblem(a) ?? (listed === null ? "openclaw agents list did not answer" : !listed ? `OpenClaw has no agent ${a.agent}` : null);
   if (wrong) return { ok: false, error: wrong };
   const moved = [];
   for (const k of skillsOf(a)) {

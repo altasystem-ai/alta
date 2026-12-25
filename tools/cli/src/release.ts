@@ -34,6 +34,7 @@ import { machinePaths, remoteRows, repoAdd, repoRemove, repoUpdate } from "./rep
 import { repoIndex } from "./index-build";
 import { search } from "./search";
 import { planRuntime, runtimeJson, runtimeLines } from "./runtime";
+import { GUEST_VALUE } from "../../../core/plugins/expand";
 import { RUNTIME_IDS } from "../../../core/runtimes/registry";
 import { reasonWords, statusWords } from "../../../core/system/titles";
 import type { HealthStatus, Reason, SyncStatus } from "../../../core/system/document";
@@ -529,13 +530,14 @@ function editedLines(e: Json | undefined, verb: string, id: string, replace: boo
 
 /** `alta install|upgrade <chart | folder> [--values FILE] [--yes] [--replace-edited] [--server URL] [--timeout S]`.
  *  A folder is linted and copied to ~/.local/share/alta/charts/local/<id>/ first (local.ts). */
-export async function install(arg: string, o: { values?: string; yes?: boolean; server?: string; timeout?: number; upgrade?: boolean; replaceEdited?: boolean; bind?: string[] | string; localOnly?: boolean; space?: string; project?: string }, io: ChartIO): Promise<number> {
+export async function install(arg: string, o: { values?: string; yes?: boolean; server?: string; timeout?: number; upgrade?: boolean; replaceEdited?: boolean; bind?: string[] | string; localOnly?: boolean; space?: string; project?: string; agent?: string }, io: ChartIO): Promise<number> {
   const sp = spaceField(o.space, io, o.project);
   if (!sp) return 2;
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
   const v = readValues(o.values, io);
   if (!v.values) { io.err(v.error!); return 2; }
+  if (o.agent !== undefined) v.values[GUEST_VALUE] = o.agent;
   const verb = o.upgrade ? "upgrade" : "install";
   let id = arg, copied: string | undefined;
   const plugin = pluginArg(arg, io.cwd);
@@ -553,6 +555,7 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   try { t = await s.post("/api/charts/template", { id, partial: true, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}${t.status === 404 && !copied ? folderHint(id, io.cwd, verb) : ""}`); return 1; }
   if (copied) { const w = copyProblem(id, copied, t.body); if (w) { io.err(w); return 1; } }
+  if (o.agent !== undefined && !Object.hasOwn(t.body.values ?? {}, GUEST_VALUE)) { io.err(`${id}: --agent is for a plugin installed alone; this chart brings its own agents, or gives its plugins to the main one`); return 2; }
   const rel = t.body.release as Json | undefined;
   const where = whereOf(t.body);
   if (rel?.removing) { io.err(`${id} is being uninstalled${where}: finish with \`alta uninstall ${id}${inSpace(sp)} --yes\``); return 1; }

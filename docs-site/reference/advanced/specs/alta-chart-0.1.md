@@ -444,6 +444,7 @@ Value {
          Idea = "computer.first_name" | "computer.full_name" | "answers.<key>" | "owner.<key>"
   when?: { value, is }                        asked only for these answers of another value (RFC 0058)
   ideas?: { folders: Tablet | "$<id>" }       text: names of this machine proposed under the field (RFC 0060)
+        | { agents: true }
          Tablet = "remarkable" | "ipad"
   text:    min?, max?, pattern? (anchored, 200 characters at most)
   number:  min?, max?
@@ -478,7 +479,7 @@ Rules:
   zone. The hour of an automation (`schedule.daily: "$<id>"`, §9) names a value of this kind (`chart.ref-kind`).
 - `ideas` (RFC 0060) proposes, under a text field, names read on this machine when the question comes: the folders of the
   tablet, named or the answer of a choice (`"$delivery-target"`). One pressed fills the field; any other name can be
-  typed. Nothing is written, and with no answer in time the field stays alone (`chart.value-ideas`).
+  typed. `{ "agents": true }` proposes the agents of the machine by their name in the runtime, `main` first. Nothing is written, and with no answer in time the field stays alone (`chart.value-ideas`).
 - `groups` (RFC 0055) puts values that go together under one title. With `ask`, an add screen asks them on one screen, in
   the place of the first; with `advanced`, the chart's page keeps them apart and the add asks none. A value is in one
   group at most, and one asked for the answer of another comes after it (`chart.groups`).
@@ -1985,7 +1986,7 @@ calls once it runs is in its code only: the chart declares it.
 second is `<plugin>-<name>`: two plugins with the same names work together. `names` chooses another one. The copy of a skill given under another
 name says that name in its `SKILL.md`.
 
-**A chart with no agent** gives its plugins to the main agent: its skills through a generated part `main-agent`
+**A chart with no agent** gives its plugins to the main agent (a plugin installed alone, to the agent its owner chooses: alta-plugin-0.1 §8): its skills through a generated part `main-agent`
 (`agent.create` with `main: true`, RFC 0032), its servers as above. The servers of a plugin with `"share": "space"` are given to no agent there: each agent of the space
 that uses them names them (`space.uses`, §4). A module whose part is `workflow.install` installs
 its skills itself, for the main agent, whatever agents it has: its plugins need not be named by one.

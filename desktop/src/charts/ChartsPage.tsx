@@ -15,6 +15,7 @@ import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
 import { currentOf, keptSpace, PICK_SPACE, useCurrentSpace, type SpaceItem } from "../chrome/workspace";
 import { tr, type Lang } from "../i18n/strings";
 import { chartsSource } from "./source";
+import { AddPlugin } from "./AddPlugin";
 import { CatalogUpdate } from "./CatalogUpdate";
 import { Preferences, talkAbout } from "./Preferences";
 import { listIn, nameOf } from "../system/accounts-words";
@@ -124,6 +125,7 @@ function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: Cha
         <SpaceShown lang={lang} source={source} />
         {example && <p className="notice" role="note">{tr(lang, "charts.demo")}</p>}
         {!example && <CatalogUpdate session={session} lang={lang} onDone={reread} />}
+        {!example && <AddPlugin session={session} lang={lang} />}
         <div className="charts-catalog" ref={box} />
       </div>
     </main>

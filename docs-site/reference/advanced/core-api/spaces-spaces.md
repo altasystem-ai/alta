@@ -17,6 +17,12 @@ alta.spaces/0.1: the spaces of a machine (docs/standards/alta-spaces-0.1.md, RFC
 ### export … <Badge type="info" text="re-export" />
 
 ```ts
+export { hostOf };
+```
+
+### export … <Badge type="info" text="re-export" />
+
+```ts
 export { DEFAULT_SPACE, isSpaceId, RESERVED_SPACE_IDS, SPACE_ID };
 ```
 
@@ -570,10 +576,10 @@ function runtimeCheck<K extends { type?: unknown }>(scope: string | undefined, k
 ### `onMainCheck` <Badge type="info" text="function" />
 
 A proof of an instance whose agents in `onMain` are the main agent (RFC 0032 §3): `agent { id }` and the agent of
-`skill { agent }` read `main` (each check of an `all` too). Any other check is returned as it is.
+`skill { agent }` read `main`, or the agent `values` name for a plugin installed alone (each check of an `all` too). Any other check is returned as it is.
 
 ```ts
-function onMainCheck<K extends { type?: unknown }>(onMain: readonly string[] | undefined, k: K): K
+function onMainCheck<K extends { type?: unknown }>(onMain: readonly string[] | undefined, k: K, values?: Record<string, unknown> | null): K
 ```
 
 ### `guardKey` <Badge type="info" text="function" />
