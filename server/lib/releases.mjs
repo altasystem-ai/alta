@@ -480,7 +480,14 @@ function vet({ id, values = {}, bindings, localOnly, partial = false, space }, h
   // In a space, the space's defaults per kind come first (rule 4 of `bind`, RFC 0020 §9); a chart of the machine scope
   // reads the owner's.
   const where = SP.chartScope(c) === "machine" ? MACHINE : spaceArg(space) && space !== MACHINE ? space : DEFAULT_SPACE;
-  const w = ownerSetup({ picked: bindings, localOnly: localOnly === true, space: where });
+  // What the installed release answered for its needs stays answered (alta-chart-0.1 §4: an upgrade reads the record's
+  // bindings back): a provider, or `none` for an optional need left unticked. A new pick comes over it; an answer the
+  // machine can no longer take (its provider is gone) is decided again.
+  let answered = {};
+  try { answered = release(id, scopeFor(c, spaceArg(space)))?.bindings ?? {}; } catch { /* no instance named yet: nothing answered */ }
+  const before = N.bind(c, ownerSetup({ localOnly: localOnly === true, space: where }), host);
+  const still = Object.fromEntries(Object.entries(answered).filter(([n, p]) => before[n] && !Object.hasOwn(bindings ?? {}, n) && N.canPick(before[n], p)));
+  const w = ownerSetup({ picked: { ...still, ...(bindings ?? {}) }, localOnly: localOnly === true, space: where });
   const can = P.installability(c, host, w);
   if (!can.ok) throw err(409, can.detail, { reason: can.reason });
   for (const [need, p] of Object.entries(bindings ?? {})) {
@@ -1082,7 +1089,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   if (sealOf(release(id, scope)) !== sealOf(before)) throw err(409, `${id} changed meanwhile: look at the plan again`, { reason: "Stale" });
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
-  const bound = B.bindingIds(bindings);
+  const bound = B.recordedIds(bindings);
   // The steps that run again though their proof holds: what is there has the files of the revision before.
   const rewrite = rewriteSteps(before, c, folder, V.withDefaults(c.values, values));
   const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder, V.withDefaults(c.values, values)) : undefined, before ? rewrittenAutomations(before, c, folder, values) : undefined);

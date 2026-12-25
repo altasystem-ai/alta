@@ -834,10 +834,10 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
     const base = { need: n.id, kind: n.kind, candidates: ids, ...(big.length ? { tooBig: big } : {}), ...(no.length ? { notCarried: no } : {}), ...(Object.keys(facts).length ? { facts } : {}), optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}),
       ...(n.kind === "mind" && typeof n.model === "string" ? { model: n.model } : n.kind === "mind" && (MIND_TIERS as readonly unknown[]).includes(n.tier) ? { tier: n.tier } : {}) };
     const decided = (p: Provider, rule: Binding["rule"]): Binding => ({ ...base, provider: p.id, status: ready(p) ? "bound" : "connect", rule });
-    if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: here.length ? notCarriedReason(n) : unmetReason(n, machine, !!setup.localOnly) }; continue; }
     const pick = setup.picked?.[n.id];
-    // An optional need the owner left unticked (`none`): left out, whatever is connected.
+    // An optional need the owner left unticked (`none`): left out, whatever is connected and whatever fits.
     if (n.optional && pick === NO_PROVIDER) { out[n.id] = { ...base, status: "skip", rule: 0, reason: t("Not used.", "Non utilisé.") }; continue; }
+    if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: here.length ? notCarriedReason(n) : unmetReason(n, machine, !!setup.localOnly) }; continue; }
     const picked = fit.find(p => p.id === pick);
     if (picked) { out[n.id] = decided(picked, 0); continue; }
     // An optional need asks for no connection by itself: only a candidate already connected (or that needs none), or
