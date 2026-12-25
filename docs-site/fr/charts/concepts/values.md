@@ -56,7 +56,6 @@ Trois champs évitent de la saisie au propriétaire :
 
 - `suggest` remplit le champ, et la question est toujours posée : le propriétaire garde la suggestion ou écrit autre chose. Seule une valeur `text` sans `default` peut en avoir un.
 - `from` répond sans poser la question, avec ce que la machine sait déjà. La réponse est montrée avec « changer ».
-
 - `ideas` propose des noms de la machine sous un `text` : `{ "folders": "remarkable" }` donne les dossiers de la tablette. Un autre nom peut toujours être tapé.
 
 Cette valeur du chart d'Alta OS lui-même utilise les deux :

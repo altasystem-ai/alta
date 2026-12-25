@@ -34,20 +34,21 @@ Add `connects` at the top level of `tracker-link/chart.json`. Only a chart of ki
 |---|---|---|
 | `channel` | where the owner writes to the agents: they read the messages sent to them there and answer | left out |
 | `source` | what the agents read of the owner's, where they send files | `read`, `send`: one or both |
-| `account` | what the agents work with, such as a voice or a transcription | none: leave it out |
+| `account` | an online service the owner signs in to, such as a voice or a transcription | none: leave it out |
+| `machine` | a part of the machine, what runs on it, such as a local voice or a local transcription | none: leave it out |
 
 <!-- example: examples/chart-module/connector/chart.json#/connects -->
 ```json [tracker-link/chart.json: connects]
 (drawn from the example)
 ```
 
-An account says only its kind: `"connects": { "kind": "account" }`.
+A channel, an account or a part of the machine says only its kind: `"connects": { "kind": "account" }`.
 
 ```sh [Terminal]
 alta lint tracker-link
 ```
 
-The first line starts with `ok`. A kind outside the list, a channel or a source with no direction, a direction its kind does not have, or any direction on an account is refused (<ErrorRef id="chart.connects" />).
+The first line starts with `ok`. A kind outside the list, a source with no direction, a direction written twice, or any direction on another kind is refused (<ErrorRef id="chart.connects" />).
 
 </Step>
 

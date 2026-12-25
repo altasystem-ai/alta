@@ -131,6 +131,8 @@ L'installeur d'Alta OS allume la réparation automatique : il écrit `allow_repa
 
 Une tâche de garde tourne toutes les 5 minutes et lit chaque preuve `alive` à sa propre période. Après deux échecs de suite, un incident s'ouvre. La garde lance la première réparation permise de la liste de la preuve et relit la preuve : trois essais par réparation, puis la suivante, puis elle abandonne et demande au propriétaire.
 
+Une chose revient sans réparation déclarée : une compétence ou une automatisation créée par une partie et qui manque est remise une fois par 24 heures ([Réparations et accords permanents](/fr/charts/concepts/repairs)).
+
 Seule la preuve qui passe de nouveau compte comme réparé. Chaque réparation, chaque question et chaque arrêt est une ligne du journal.
 
 Le propriétaire règle le reste avec `alta repairs`, sur une machine où [Alta OS](/fr/start/alta-os) tourne :

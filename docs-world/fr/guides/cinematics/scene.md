@@ -12,7 +12,7 @@ Tu écris une courte scène : la bande-annonce d'un monde, le début ou la fin d
 
 <Prereqs time="15 minutes">
 
-- La commande `alta` (voir [Installer la CLI](https://docs.altasystem.ai/fr/start/install)).
+- La commande `alta`, [installée depuis le dépôt](https://docs.altasystem.ai/fr/start/install#depuis-le-depot) : elle vérifie et joue tes fichiers avec le jeu qui s'y trouve.
 - Une quête à laquelle attacher une scène : une du jeu, ou une de ton [pack de quêtes](/fr/quickstart).
 
 </Prereqs>

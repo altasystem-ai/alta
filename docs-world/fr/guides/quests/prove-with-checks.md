@@ -132,7 +132,7 @@ Une vérification ne renvoie jamais une valeur lue, jamais un secret, jamais le 
 - [Faire une étape qui le fait](/fr/guides/quests/do-it-step) : une vérification après une action.
 
 <NextSteps :items="[
-  { title: 'Faire une étape qui le fait', text: 'Demander, lancer après un oui, prouver.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Faire une étape qui le fait', text: 'Demander ce qu’il faut, le lancer, le prouver.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Types de vérification', text: 'Chaque vérification, ses champs.', link: 'https://docs.altasystem.ai/fr/reference/standards/checks', kind: 'reference' },
   { title: 'Une étape par système', text: 'macOS, Linux, hébergé.', link: '/fr/guides/quests/per-os', kind: 'guide' },
 ]" />

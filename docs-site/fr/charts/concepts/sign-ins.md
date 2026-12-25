@@ -30,9 +30,9 @@ Une partie qui a besoin du compte l'attend : `"requires": ["signin:github"]`.
 
 | Champ | Sens |
 |---|---|
-| `use` | L'action qui relie le compte. Une liste fermée de six : `signin.cli`, `setup.other-signin`, `channel.connect`, `channel.pair-approve`, `connector.connect`, `tablet.pair` |
+| `use` | L'action qui relie le compte. Une liste fermée de sept : `signin.cli`, `setup.other-signin`, `channel.connect`, `channel.pair-approve`, `connector.connect`, `tablet.pair`, `flow.secret` (un mot de passe ou une clé dont un script du flow du chart a besoin) |
 | `args` | Ses arguments, jamais un secret. Pour `signin.cli` : le `tool`, le `flow` et les `hosts` vers lesquels un lien peut pointer |
-| `proof` | La vérification en lecture seule qui montre que le compte est connecté. Pour `signin.cli`, toujours `{ "type": "signin", "tool": "<le même outil>" }` |
+| `proof` | La vérification en lecture seule qui montre que le compte est connecté. Pour `signin.cli`, toujours `{ "type": "signin", "tool": "<le même outil>" }` ; pour `flow.secret`, `{ "type": "flow-secret", "name": "<le même nom>" }` |
 | `why` | Une phrase que le propriétaire lit, en anglais et en français |
 | `optional` | `true` quand le chart marche sans ce compte |
 | `when` | Demandée seulement pour certaines réponses à une valeur, ou certains fournisseurs d'un besoin |
@@ -55,7 +55,7 @@ Les outils de `signin.cli`, avec les flux et les hôtes de chacun, forment une [
 
 ## Ce qu'une connexion oblige le chart à déclarer
 
-Une connexion touche un compte en ligne : trois autres sections doivent donc le dire. Sinon, `alta lint` refuse le chart.
+Chaque connexion demande la capacité `setup`. Celle qui touche un compte en ligne doit aussi figurer dans deux autres sections ; `flow.secret` et `channel.pair-approve` n'en touchent aucun. Sinon, `alta lint` refuse le chart.
 
 | Le chart doit | Sinon |
 |---|---|

@@ -16,7 +16,7 @@ the areas are split. Their handles on the repository host are below; together th
 | Game and universes | `client/`, `universes/`, `content/` | @altasystem-ai/maintainers |
 | UI kit | `packages/ui-core/`, `packages/ui/` | @altasystem-ai/maintainers |
 | Engine and modules | `engine/`, `modules/`, `agents/` | @altasystem-ai/maintainers |
-| Desktop app | `shell/` | @altasystem-ai/maintainers |
+| Desktop app | `desktop/` | @altasystem-ai/maintainers |
 | Docs | `docs-site/` | @altasystem-ai/maintainers |
 | Security-sensitive paths (second review) | see [CONTRIBUTING.md](CONTRIBUTING.md#review) | @altasystem-ai/maintainers |
 

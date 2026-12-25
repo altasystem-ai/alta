@@ -8,7 +8,7 @@ description: "Write a bundle chart: one install that brings several published ch
 
 By the end of this page, a bundle chart lists three published charts, one of them optional, passes `alta lint` alone and with its members, and shows its plan with `alta template`.
 
-A bundle (`"kind": "bundle"`) installs a whole service in one go: the lead of a space and the agents that work with it, the agents of a shop, a sales team. Its only content is the list of its **members**, `requires.charts`. It copies nothing. Each member is installed as its own instance of the space, with its own release, role, values, needs and updates, exactly as if it were installed alone.
+A bundle (`"kind": "bundle"`) installs a whole service in one go: the lead of a space and the agents that work with it, the agents of a shop, a sales team. Its only content is the list of its **members**, `requires.charts`. It copies nothing. Each member is installed as its own instance of the space, with its own release, role, values, needs and updates, exactly as if it were installed alone. A member made to be installed once per machine is installed for the machine, not in the space: here `morning-brief`, which uses the machine's memory.
 
 A store shows a bundle as a pack ("Pack · 3 charts in one install"), and its preview lists the members, the optional ones marked.
 
