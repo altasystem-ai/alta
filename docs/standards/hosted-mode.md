@@ -52,6 +52,10 @@ A route or executor whose capability is off answers 403 `{ error: "turned off", 
 `server/lib/caps.mjs`; `flag` is the one to use), never a word of "this version cannot" (runs-routes-checks.md, "Run
 engine").
 
+A demo (`--demo`) has no capability, whatever its flags: its machine is invented, the programs an action would run are
+the owner's. It answers `{ error: "turned off", cap, demo: true }`. Only the sandbox (below) keeps the flags of a demo,
+since every program is a fake there.
+
 ## Sandbox (`server/lib/sandbox.mjs`)
 
 `ALTA_SANDBOX=1` (every test): `assertSandbox(home)` refuses a home outside the temporary directory or equal to

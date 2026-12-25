@@ -87,6 +87,7 @@
 import { readFileSync } from "node:fs";
 import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
+import { CAPS } from "../lib/caps.mjs";
 import { join } from "node:path";
 import { ROOT } from "../lib/paths.mjs";
 
@@ -208,6 +209,8 @@ export default [
   }) },
   { method: "GET", path: "/api/charts/history", handler: (req, res) => reply(res, () => {
     const id = new URL(req.url, "http://x").searchParams.get("id") ?? "", space = querySpace(req);
+    // The releases of this machine, with their values: a demo that installs nothing has none to say.
+    if (DEMO && !CAPS.install) return { chart: id, space: space ?? null, current: null, releases: [] };
     return { chart: id, space: releaseScope(id, space) ?? space ?? null, current: release(id, space)?.revision ?? null, releases: history(id, space) };
   }) },
   { method: "POST", path: "/api/charts/template", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return template({ id: idOf(b), values: b.values ?? {}, bindings: b.bindings, localOnly: b.localOnly === true, space: spaceOf(b), partial: b.partial === true }, describeHost()); }) },
