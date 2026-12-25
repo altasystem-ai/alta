@@ -95,6 +95,19 @@ class Library(unittest.TestCase):
         code, out = run(self.env, "get", "no such title anywhere", "--topic", "strategy")
         self.assertEqual(code, 2, out)
 
+    def test_get_force_replaces_the_book_and_its_chapters(self):
+        for name, word in (("old-book", "old"), ("new-title", "new")):
+            with open(os.path.join(self.lib, "inbox", f"{name}.txt"), "w") as f:
+                f.write((f"{word} words " * 9 + "\n") * 500)
+        chapter = os.path.join(self.lib, "books", "b", "chapters", "01.txt")
+        self.assertEqual(run(self.env, "get", "old book", "--topic", "t", "--slug", "b")[0], 0)
+        self.assertEqual(run(self.env, "get", "new title", "--topic", "t", "--slug", "b")[0], 2, "another source is refused")
+        self.assertIn("old words", open(chapter).read())
+        code, out = run(self.env, "get", "new title", "--topic", "t", "--slug", "b", "--force")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("old words", open(chapter).read())
+        self.assertIn("new", open(os.path.join(self.lib, "books", "b", "book.yaml")).read())
+
     def test_get_never_takes_another_text_for_the_book(self):
         from library_fetch.channels.base import cand, same_book
         c = lambda title, author="", url="https://example.org/1": cand("x", "1", title, author, url=url)
@@ -205,6 +218,17 @@ class Formats(unittest.TestCase):
         code, out = run(self.env, "extract", f, "--slug", "a")
         self.assertEqual(code, 0, out); self.assertIn("OK a 3 chapters", out); self.assertIn("Named 2", out)
 
+    def test_what_stands_before_a_late_heading_is_read(self):
+        f = os.path.join(self.t, "a.txt")
+        prose = lambda word, lines: [" ".join([word] * 20)] * lines
+        for before, titles in ((400, ["Beginning", "ABOUT THE EXERCISES", "WHAT TO EAT"]), (20, ["ABOUT THE EXERCISES", "WHAT TO EAT"])):
+            with open(f, "w") as out:
+                out.write("\n".join([*prose("start", before), "ABOUT THE EXERCISES", *prose("middle", 100), "WHAT TO EAT", *prose("end", 100)]))
+            code, out = run(self.env, "extract", f, "--slug", "a", "--dry-run")
+            self.assertEqual(code, 0, out)
+            self.assertEqual([l.split(" ", 3)[3] for l in out.splitlines() if l.startswith("NEW")], titles)
+            self.assertEqual("SKIP front/back matter: Front matter" in out, before == 20)
+
     def test_a_scan_loses_the_heads_its_pages_repeat(self):
         from alta_library.extract import without_running_heads
         pages = [f"THE METHOD\nline {w} of the text\nmore {w}\nend {w}\n{n}" for n, w in enumerate(("one", "two", "three", "four"), 1)]
@@ -289,6 +313,8 @@ class Formats(unittest.TestCase):
                 z.writestr("META-INF/encryption.xml", f'<encryption><EncryptedData><EncryptionMethod Algorithm="{method}"/></EncryptedData></encryption>')
             got, out = run(self.env, "extract", f, "--slug", "a", "--dry-run")
             self.assertEqual(got, code, out); self.assertEqual("FAIL DRM-protected" in out, code == 1)
+            from library_fetch.cli import sniff   # what is fetched is said protected by the same rule
+            self.assertEqual(sniff(f), "drm-protected" if code else "epub")
 
 
 if __name__ == "__main__":

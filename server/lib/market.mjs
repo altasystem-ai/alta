@@ -96,10 +96,12 @@ function pulledDigest(folder) {
 /**
  * Alta's own charts as its signed index lists them (an official publisher, in an index signed with Alta's key):
  * `ids`, every id; `isPulled(repo, id, folder)`, whether a pulled folder is that chart: a version the index lists as
- * installable (neither withdrawn nor blocked), with the very files it lists.
+ * installable (neither withdrawn nor blocked), with the very files it lists; `refused(repo, id, version)`, why the
+ * repository (any of them) no longer lets that version be installed, or undefined.
  */
 export function altaCharts() {
-  const byRepo = new Map(repositories().filter(r => r.index && signedByAlta(r.name)).map(r => [r.name, r.index]));
+  const every = new Map(repositories().filter(r => r.index).map(r => [r.name, r.index]));
+  const byRepo = new Map([...every].filter(([name]) => signedByAlta(name)));
   const own = (index, id) => (Object.hasOwn(index.charts, id) && IX.tierOf(index, index.charts[id]) === "official" ? index.charts[id] : null);
   return {
     ids: new Set([...byRepo.values()].flatMap(ix => Object.keys(ix.charts).filter(id => own(ix, id)))),
@@ -110,6 +112,11 @@ export function altaCharts() {
       const v = c?.versions.find(x => x.version === readChart(folder)?.version);
       if (!v || !IX.installable(c, v).ok) return false;
       try { return pulledDigest(folder) === v.digest; } catch { return false; }
+    },
+    refused(repo, id, version) {
+      const charts = every.get(repo)?.charts, c = charts && Object.hasOwn(charts, id) ? charts[id] : null;
+      const v = c?.versions.find(x => x.version === version), can = v ? IX.installable(c, v) : { ok: true };
+      return can.ok ? undefined : can.why;
     },
   };
 }

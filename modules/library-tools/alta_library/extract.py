@@ -5,6 +5,7 @@ Root: --root, else $ALTA_LIBRARY_ROOT, else ~/alta_system/library.
   - EPUB: documents in OPF spine order (not file-name order), HTML stripped with BeautifulSoup,
     one non-empty stripped line per paragraph; front/back matter (cover, contents, copyright,
     acknowledgments, index...) dropped; very short spine items (part titles) merged into the next.
+    What stands before the first heading, when it is long, is read too: it is the book, not its front matter.
   - PDF: page text via pdftotext -layout when installed, else pypdf. Split on the PDF outline
     (top-level bookmarks) when it has >= 3 entries, else on chapter headings
     ("Chapter N", "CHAPTER N", "Part N", roman numerals, numbered or ALL-CAPS title lines).
@@ -155,7 +156,7 @@ def epub_protected(z):
     if "META-INF/encryption.xml" not in names:
         return False
     methods = re.findall(r"EncryptionMethod\b[^>]*Algorithm\s*=\s*[\"']([^\"']+)", z.read("META-INF/encryption.xml").decode("utf-8", "replace"))
-    return any(m not in FONT_ONLY for m in methods)
+    return not methods or any(m not in FONT_ONLY for m in methods)   # what does not say its method is protection
 
 
 def epub_chapters(path):
@@ -340,11 +341,16 @@ def txt_chapters(path):
 # ---------- post-processing ----------
 def tidy(chs, min_merge=300):
     kept, dropped = [], []
+    total = sum(words(c["text"]) for c in chs)
     for c in chs:
         if FRONT_BACK.match(c["title"]):
             dropped.append(c["title"]); continue
         if c["title"] == "Front matter":
-            dropped.append(c["title"]); continue
+            # A heading found late leaves the book's own text before it: only a short part is a title page and the like.
+            n = words(c["text"])
+            if n < 1500 and n * 10 < total:
+                dropped.append(c["title"]); continue
+            c = {**c, "title": "Beginning"}
         kept.append(c)
     merged, carry = [], None
     for c in kept:

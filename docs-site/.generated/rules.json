@@ -225,6 +225,11 @@
   "summary": "A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or `memory-order`."
  },
  {
+  "id": "check.memory",
+  "space": "protocol",
+  "summary": "A `memory` check takes `provider` (the provider of the memory's embeddings: `ollama`, `openai` or `voyage`) and `upkeep` (`true`), both optional."
+ },
+ {
   "id": "check.disk",
   "space": "protocol",
   "summary": "A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most)."
@@ -442,7 +447,7 @@
  {
   "id": "chart.privacy-secret",
   "space": "protocol",
-  "summary": "A shareable chart holds something that looks like a secret (a key, a password, a token)."
+  "summary": "A shareable chart holds something that looks like a secret (a key, a password, a token), or a file of secrets (`.env`, `.npmrc`, a private key, a key store)."
  },
  {
   "id": "chart.privacy-token",

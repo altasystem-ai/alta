@@ -7,7 +7,7 @@ import { addressWords } from "@alta/core/charts/chart";
 import { automationGroups, dayIn, shapeOf, weekCells, weekOf, whenOfShape, zoneInstant, type When } from "@altasystem/ui-core";
 import { automationsDemo } from "@altasystem/ui-core/testing";
 import { PAGES, automationsHash, automationsRouteOf, pageOf, spacesHash, spacesRouteOf } from "../src/chrome/pages";
-import { FRESH, agentsFor, fieldsOf, nameOf, whenOfFields } from "../src/automations/AutomationForm";
+import { FRESH, agentsFor, fieldsOf, nameOf, whenOfFields, zoneOf } from "../src/automations/AutomationForm";
 import { momentWords, t, tookWords, whenWords } from "../src/automations/strings";
 
 const PARIS = "Europe/Paris";
@@ -69,6 +69,12 @@ describe("the words", () => {
     expect(whenWords({ cron: "*/15 9-17 * * 1-5" }, "en")).toBe("Schedule */15 9-17 * * 1-5");
     expect(whenWords(undefined, "en")).toBe("Time not known");
   });
+  it("a schedule of another zone than the machine's names it", () => {
+    const w: When = { cron: "0 8 * * *", tz: PARIS };
+    expect(whenWords(w, "en", "America/New_York")).toBe("Every day at 8:00 AM (Europe/Paris)");
+    expect(whenWords(w, "fr", "America/New_York")).toBe("Chaque jour à 8:00 (Europe/Paris)");
+    expect(whenWords(w, "en", PARIS)).toBe("Every day at 8:00 AM");
+  });
   it("say an instant in the machine's zone, and how long a run took", () => {
     expect(momentWords("2026-12-21T15:00:00Z", NOW, "en", PARIS)).toBe("Today, 4:00 PM");
     expect(momentWords("2026-12-22T07:00:00Z", NOW, "fr", PARIS)).toBe("Demain, 8:00");
@@ -101,6 +107,17 @@ describe("the shape of a time", () => {
     expect(whenOfFields({ ...FRESH, kind: "cron", cron: "every morning" }, PARIS, NOW)).toEqual({ problem: "form.cron.bad" });
     expect(whenOfFields({ ...FRESH, kind: "cron", cron: "a b c d e" }, PARIS, NOW)).toEqual({ problem: "form.cron.bad" });
     expect(whenOfFields({ ...FRESH, kind: "cron", cron: "99 8 * * *" }, PARIS, NOW)).toEqual({ problem: "form.cron.bad" });
+  });
+  it("an automation set in another zone keeps it when it is saved from a machine that changed zone", () => {
+    const NY = "America/New_York";
+    for (const cron of ["0 8 * * *", "0 6 * * 1", "5 * * * *", "0 6-18 * * *", "0 18 1 * *"]) {
+      const when: When = { cron, tz: PARIS };
+      expect(whenOfFields(fieldsOf(when, NY), NY, NOW)).toEqual({ when });
+    }
+    // Made a date, it is read in the machine's zone, the one the form then says.
+    const once = { ...fieldsOf({ cron: "0 8 * * *", tz: PARIS }, NY), kind: "once", date: "2026-12-24", time: "10:00" } as const;
+    expect(zoneOf(once, NY)).toBe(NY);
+    expect(whenOfFields(once, NY, NOW)).toEqual({ when: { at: "2026-12-24T15:00:00.000Z" } });
   });
   it("an automation gives its fields back to the form", () => {
     expect(fieldsOf({ cron: "30 16 * * 1-5", tz: PARIS }, PARIS)).toMatchObject({ kind: "weekdays", time: "16:30" });

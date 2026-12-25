@@ -12,7 +12,8 @@ description: Meta ads - prepare an ad, created paused; it goes online only when 
 - The spending limit is a setting of the ad account itself (Meta, Billing, Account spending limit). Ask the owner to
   set it and to say it in the block `marketing-machine/budget`; the flow refuses an account without one, both when
   it creates the ad and when it puts it online.
-- An ad never spends more than the monthly budget of the block, after what the last review says was spent.
+- An ad never spends more than the monthly budget of the block, after what the last review says was spent. The flow
+  counts it with the ads it put online and that have not ended; one paused by hand at Meta counts until its end.
 - The token of the ad account is kept with the flows' secrets (META_ADS_TOKEN): a system user token that can manage
   ads. The marketer holds no tool of Meta's ads MCP server: an agent that answers the lead never reaches the ad
   account. Creating and putting online stay script steps after the owner's pick.

@@ -185,9 +185,13 @@ def pull(folder, title, outdir, argv):
         print(f"pull: not found: {src}", file=sys.stderr)
         return "NOTSYNCED"
     if not is_local(src):
+        patience = int(os.environ.get("ALTA_IPAD_PULL_TIMEOUT", "120"))
         if os.access(BRCTL, os.X_OK):
-            subprocess.run([BRCTL, "download", src], capture_output=True, timeout=60)
-        deadline = time.time() + int(os.environ.get("ALTA_IPAD_PULL_TIMEOUT", "120"))
+            try:
+                subprocess.run([BRCTL, "download", src], capture_output=True, timeout=min(60, patience))
+            except (OSError, subprocess.TimeoutExpired):   # iCloud hangs: the wait below says what came of it
+                pass
+        deadline = time.time() + patience
         while not is_local(src) and time.time() < deadline:
             time.sleep(2)
         if not is_local(src):

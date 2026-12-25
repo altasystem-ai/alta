@@ -72,6 +72,14 @@ The context the agent is given with the opening text.
 function goalContext(g: Goal): string
 ```
 
+### `SAME_ADDRESS` <Badge type="info" text="const" />
+
+Said again with each turn: an agent forgets by then how it began.
+
+```ts
+const SAME_ADDRESS = "Address the owner exactly as in your first message, with the same form (in French, the same \"vous\" or \"tu\" to the end)."
+```
+
 ### `goalReminder` <Badge type="info" text="const" />
 
 What the agent is given with each later text of the owner: what is kept is read on the disk, not remembered.

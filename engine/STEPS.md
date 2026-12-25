@@ -69,7 +69,9 @@ alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [-
 - `apply` does it. Implies `--yes` (the caller asked the owner first: show the plan, then apply). Refused with
   `blocked` while a required part has no successful apply recorded. One apply at a time (lock): `busy` otherwise.
   Asked to stop (`SIGTERM`, `SIGINT`, `SIGHUP`), it stops the part and the programs the part runs, answers `fail` and
-  records nothing; the same command goes on from there.
+  records nothing; the same command goes on from there. An install that downloads is tried again when it fails, after
+  each pause of `ALTA_RETRY_PAUSES` (seconds, `5,20,45`), then it is a `FAIL`: a part whose program is missing is never
+  recorded as applied. Only what a part does without stays a `WARN` (a desktop app, a power setting).
 - `check` verifies; a difference is `drift`. Read-only.
 - Always non-interactive: nothing is read from the terminal. A question the run cannot answer is a `need`; answer it
   in `--answers FILE` (JSON, or TOML for a `.toml` file; keys: slug, group, company, display_name, language,
@@ -263,13 +265,14 @@ the runtime's `.env` are moved, never opened).
 - `check` (the step's proof, also the server check `fresh`): passes only with a marker: a backup's (its folder holds
   a manifest) or the clean-start note. So it passes right after apply or the base and stays passed once the new
   install recreates the runtime's home. Without it, `drift`: rule `active` with what is active (an install
-  LaunchAgent file, OpenClaw state in the runtime's home, `~/.config/alta/system.toml` unless it sets only `target`
-  (the machine's name the game server writes), a part marker in
+  LaunchAgent file, OpenClaw state in the runtime's home, `~/.config/alta/system.toml` unless it sets only the game
+  server's own keys, `target` and `server_dir`, a part marker in
   `~/.local/state/alta/steps`), or rule `unmarked` on a clean machine not noted yet (the server's check says `unverifiable` then: neither passed nor failed,
   so the game offers the fresh start first only when a previous install is found). Files only, no program.
 - `restore <backup>` (the undo; the backup's folder name or path): sets aside first, into `<backup>/replaced-<time>/`,
   whatever a newer install made (the same stop, dump and rename, `gbrain_replaced_<time>`, and moves), then moves
-  every item back, renames the database back, and `launchctl bootstrap`s the services that ran before. The newer
+  every item back (a folder moved whole whose place now holds children apply never moves, such as `~/.openclaw/bin` or
+  `server.json`: entry by entry, beside them), renames the database back, and `launchctl bootstrap`s the services that ran before. The newer
   state carries its marker away, so `check` reads the old install again.
 
 Environment (tests): `ALTA_FRESH_BACKUPS`, `ALTA_FRESH_LAUNCHCTL`, `ALTA_FRESH_OPENCLAW`, `ALTA_FRESH_OSASCRIPT`,

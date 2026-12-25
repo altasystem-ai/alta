@@ -2,11 +2,12 @@
 // address it found on the company's own site (or in OpenStreetMap), checked here: its form, its domain's mail servers
 // (DNS, MX then A), never written to before, never asked to stop, never bounced, no other address of its domain written
 // to in the last 90 days. Then the follow-ups that are due, from the emails sent before: a second email 4 days after
-// the first, a third 5 days after the second, never after any reply. Writes `todo` (todo.json): the only addresses the
+// the first, a third 5 days after the second, never after any reply, and none while the replies of the last day are not
+// read (the flow replies). Writes `todo` (todo.json): the only addresses the
 // step send will accept.
 import { promises as dns } from "node:dns";
 import { join } from "node:path";
-import { address, daysSince, domainOf, done, fail, fileIn, folder, history, readJson, siteHost, step, writeJson } from "./lib.mjs";
+import { address, daysSince, domainOf, done, fail, fileIn, folder, history, readJson, repliesUnread, siteHost, step, writeJson } from "./lib.mjs";
 
 export const FOLLOW_UP_DAYS = { 2: 4, 3: 5 };
 export const MAX_FOLLOW_UPS = 20;
@@ -58,15 +59,18 @@ for (const l of leads.slice(0, 30)) {
 // Follow-ups: the last email of each address, when no reply came and the wait is over.
 const last = new Map();
 for (const s of h.sent) last.set(s.to, s);
-const followUps = [];
+const followUps = [], unread = repliesUnread(h);
+let held = 0;
 for (const [to, s] of last) {
   const next = Number(s.step ?? 1) + 1;
   if (!FOLLOW_UP_DAYS[next] || h.stops.has(to) || answered.has(to) || daysSince(s.at) < FOLLOW_UP_DAYS[next]) continue;
+  if (unread) { held++; continue; }
   const first = h.sent.find(x => x.to === to && Number(x.step ?? 1) === 1);
   followUps.push({ lead: s.lead, company: s.company, to, step: next, subject: first?.subject ?? s.subject, inReplyTo: s.messageId, references: h.sent.filter(x => x.to === to).map(x => x.messageId).filter(Boolean), firstSent: first?.at ?? s.at });
   if (followUps.length >= MAX_FOLLOW_UPS) break;
 }
 
-writeJson(join(out, "todo.json"), { at: new Date().toISOString(), fresh, followUps, left });
-if (!fresh.length && !followUps.length) fail(`Nothing to write today: no new company with a checked address${left.length ? ` (${left.length} left aside)` : ""}, and no follow-up due.`);
-done(`${fresh.length} new address${fresh.length === 1 ? "" : "es"}, ${followUps.length} follow-up${followUps.length === 1 ? "" : "s"} due, ${left.length} left aside`);
+writeJson(join(out, "todo.json"), { at: new Date().toISOString(), fresh, followUps, left, ...(held ? { held: { followUps: held, why: unread } } : {}) });
+const wait = held ? `${held} follow-up${held === 1 ? "" : "s"} held back: ${unread}` : "";
+if (!fresh.length && !followUps.length) fail(`Nothing to write today: no new company with a checked address${left.length ? ` (${left.length} left aside)` : ""}, and ${wait || "no follow-up due"}.`);
+done(`${fresh.length} new address${fresh.length === 1 ? "" : "es"}, ${followUps.length} follow-up${followUps.length === 1 ? "" : "s"} due, ${left.length} left aside${wait ? `, ${wait}` : ""}`);

@@ -263,3 +263,31 @@ for (const theme of ["galaxy", "alta&scheme=dark"]) {
     }
   });
 }
+
+test("an answer reopened by Change keeps the focus: Enter never agrees to the plan of the next step", async ({ page }) => {
+  await open(page, "c=quest&motion=off");
+  await page.evaluate(() => {
+    type Chain = HTMLElement & { client: Record<string, unknown>; clientOf: Record<string, (...a: unknown[]) => Promise<unknown>>; show(q: object, steps: object[]): void };
+    const w = window as unknown as { sent: string[]; value?: string };
+    w.sent = [];
+    const chain = document.querySelector("alta-step-chain") as Chain, client = chain.clientOf;
+    const draw = () => chain.show({ id: "q", title: "Q" }, [
+      { id: "who", title: "Your name", kind: "value", change: true, release: { chart: "alta-os", value: "display-name" }, inputs: [{ id: "display-name", kind: "text", label: "Name" }], done: !!w.value, value: w.value, answer: w.value },
+      { id: "team", title: "The team", kind: "part", run: { do: "setup.agents", args: {} }, done: false },
+    ]);
+    chain.client = { ...client,
+      plan: async (t: unknown) => { await new Promise(r => setTimeout(r, 900)); return client.plan(t); },
+      agree: async (...a: unknown[]) => { w.sent.push("agreed"); return client.agree(...a); },
+      chartAnswer: async (a: { answer: string }) => { w.sent.push(a.answer); w.value = a.answer; draw(); return { ok: true }; } };
+    draw();
+  });
+  const who = page.locator('alta-step-chain [data-step="who"]'), field = who.locator("input");
+  await field.fill("Alta Owner");
+  await field.press("Enter");
+  await who.locator('[data-part="change"]').click();
+  await expect(field).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("Ada Owner", { delay: 150 });
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { sent: string[] }).sent)).toEqual(["Alta Owner", "Ada Owner"]);
+});
