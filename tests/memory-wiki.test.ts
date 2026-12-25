@@ -1027,6 +1027,7 @@ describe("the subjects that moved: older sources that name them are read again, 
     const lots = stepOf(home, work, "import-sources", "lots.mjs", "lots", { writes: ["lots"] });
     expect(lots.code, lots.last).toBe(0);
     expect(json(join(lots.out.lots, "lot-001/lot.json")).sources.map((x: any) => [x.id, x.focus])).toEqual([["note-old1", ["Atlas"]]]);
+    expect(json(join(lots.out.lots, "lot-001/lot.json")).sources[0].kept).toEqual(["Marc read the chapter."]);
 
     put(join(work, "agent/lot-001/extract.json"), { reader: { model: "first model-1" }, sources: [{ id: "note-old1", summary: "Another summary.", mentions: [
       { name: "Marc", kind: "person", said: "He read the chapter, said otherwise." },
@@ -1037,6 +1038,8 @@ describe("the subjects that moved: older sources that name them are read again, 
         { text: "Marc read it.", kind: "event", speaker: "unknown", basis: "stated", quote: "read the chapter", about: "Atlas" },
         // Not marked as about the subject: left out.
         { text: "Atlas needs a new name.", kind: "belief", speaker: "unknown", basis: "stated", quote: "Atlas needs a new name too" },
+        // About the subject, with no words of the source: left out.
+        { text: "Atlas is late.", kind: "belief", speaker: "assistant", basis: "interpreted", about: "Atlas" },
         { text: "The Atlas launch moves to May.", kind: "decision", speaker: "unknown", basis: "stated", quote: "We move the Atlas launch to May", about: "atlas" }] }] });
     const gather = stepOf(home, work, "import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots: lots.out.lots, extracted: { "lot-001": join(work, "agent/lot-001") } } });
     expect(gather.code, gather.last).toBe(0);
