@@ -42,6 +42,6 @@ Each row becomes a quest with one `check` step: a [bin check](https://docs.altas
 - **Builders.** `actionStep` and `humanStep` of the SDK build valid steps that do something; `stepProblems` checks steps alone.
 
 <NextSteps :items="[
-  { title: 'Make a step that does it', text: 'An executor, a check and the player’s yes.', link: '/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Make a step that does it', text: 'An executor, its inputs and a check.', link: '/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Executors', text: 'The closed list of what a step may run.', link: 'https://docs.altasystem.ai/reference/standards/executors', kind: 'reference' },
 ]" />

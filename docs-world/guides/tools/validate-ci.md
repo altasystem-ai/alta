@@ -79,7 +79,7 @@ alta lint . --json
 
 <Step title="Add the workflow" id="workflow">
 
-Save this file as `.github/workflows/alta-check.yml`. It installs the `alta` command from npm, runs the strict check (the step that fails the build), then keeps the JSON report as a build artifact, even when the check failed.
+Save this file as `.github/workflows/alta-check.yml`. It installs the `alta` command from npm and gets a copy of the Alta repository, which `ALTA_ROOT` points to: the check needs the game to know its branches, its quests and its words. Without it, `alta lint` warns `env.game`, and `--strict` fails. The copy sits in `.alta`, a hidden folder, so the check does not read it as your content. The job then runs the strict check (the step that fails the build), then keeps the JSON report as a build artifact, even when the check failed.
 
 <template #code>
 
@@ -112,10 +112,10 @@ git push
 
 | Do | Avoid |
 |---|---|
-| Write the JSON report outside the folder you check | `alta lint . --json > report.json`: the next check reads `report.json` as content |
+| Write the JSON report outside the folder you check | `alta lint . --json > report.json`: the shell creates the empty `report.json` first, and the check fails on it |
 | `--strict` in CI, so a warning blocks the merge | Letting warnings pile up until they matter |
 | One `alta lint .` at the root | A list of files to keep up to date by hand |
-| The same Node version as on your machine (20 or later) | An older Node: the command needs 20 |
+| The same Node version as on your machine (22.18 or later) | A version your machine does not have |
 
 Known limits, said plainly: files without a `"schema"` are skipped and listed under `skipped`: that is how a `package.json` stays out of the check.
 

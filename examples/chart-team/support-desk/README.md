@@ -9,6 +9,6 @@ the new tickets through an MCP server every hour and says an event for each one,
 - `flows/weekly-digest/` starts every Friday at 17:00, Paris time.
 
 The MCP server `linear` comes in the plugin `plugins/linear/` (Linear's online server, the API key asked at its
-install step and kept in the runtime's secret store); `alta`, the machine's events server, is registered by the chart
-`flows-inngest` it requires. Both are connected and removed with their chart; the agents allow only the tools they
-use.
+install step and kept in the runtime's secret store); `alta`, the machine's own server, is declared by no chart:
+Alta OS registers it for this chart because its agents allow its tools. Both are connected and removed with the chart; the
+agents allow only the tools they use.

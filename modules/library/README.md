@@ -26,12 +26,12 @@ alta flow start learn-topic topic="Education by Maria Montessori" person="Maria 
 
 ## The steps
 
-`recall` (what the library holds) → `select` (what was found) → `offer` (the kinds chosen, public
-addresses only) → `choose` (the owner keeps the sources to read; skipped with `unasked=yes`) → `list` → per source: `acquire`, `survey`, `read`,
+`recall` (what the library holds) → `stock` (the files given with `copies`, put in the library) → `select`
+(the sources worth reading) → `offer` (the list checked: the kinds chosen, public addresses only) → `choose` (the owner keeps the sources to read; skipped with `unasked=yes`) → `list` → per source: `acquire`, `survey`, `read`,
 `review` (a no sends the note back to `read`, three rounds at most) → `synthesize` → `build` → `check` (a no sends
 the skill back to `build`) → `shelve`.
 
-The steps per book run on the list `select` writes (alta-flow-0.1 §4, RFC 0024). A source
+The steps per source run on the list `list` writes (alta-flow-0.1 §4, RFC 0024). A source
 whose step fails for good is left out: the others go on, and the run says which one and why (`partial`, RFC 0061).
 
 ## Rules

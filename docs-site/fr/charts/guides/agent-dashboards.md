@@ -28,6 +28,8 @@ Un agent fait un tableau de bord avec les outils qu'il a déjà : il écrit deux
 "permissions": { "tools": { "allow": ["fs.read", "fs.write", "fs.edit"], "deny": ["shell.run", "web.browse", "channel.send"] } }
 ```
 
+Ces outils ne vont pas sur le réseau. Si rien d'autre dans le chart n'y va, comme dans le squelette de `alta chart new`, écrire `"locality": "local"` : avec `local-first`, `alta lint` répond <ErrorRef id="chart.locality-first" />.
+
 Aucun outil, aucune étape et aucun champ du chart n'est propre aux tableaux de bord.
 
 </Step>
@@ -98,10 +100,10 @@ Un manifeste avec une autre clé, ou un titre trop long, est <ErrorRef id="dashb
 <Step title="Vérifier le chart et le manifeste" id="check">
 
 ```sh [Terminal]
-alta lint reporter orders-week.json
+alta lint reporter dashboards/orders-week.json
 ```
 
-`alta lint` affiche `ok   orders-week.json (dashboard)`, `ok   reporter (chart)` et `2 checked, 0 errors`.
+`alta lint` affiche `ok   reporter (chart)`, `ok   dashboards/orders-week.json (dashboard)`, et une dernière ligne qui commence par `2 checked, 0 errors`.
 
 </Step>
 
@@ -115,7 +117,7 @@ Un tableau de bord auquel il manque un de ses deux fichiers, qui est trop gros, 
 
 ## Sur la machine
 
-- Le serveur lit `dashboards/` directement dans le dossier de travail de chaque agent de l'espace et dans le dossier de chacun de ses projets. Un lien n'est jamais suivi.
+- Le serveur lit `dashboards/` directement dans le dossier de travail de chaque agent de l'espace, dans le dossier de chacun de ses projets, et dans le dossier propre de chaque chart qui y a un agent (`~/.local/share/alta/spaces/<espace>/charts/<chart>/`), où une étape de script d'un flow peut en écrire un. Un lien n'est jamais suivi.
 - `GET /api/dashboards?space=<id>` les liste. Chaque page est servie à une adresse qui lui est propre, avec une politique qui fait du cadre une origine à part : aucune requête, aucun formulaire, aucune navigation de la fenêtre.
 - Un tableau de bord est une donnée que l'agent a écrite, montrée telle quelle. Le serveur n'en exécute rien.
 

@@ -13,7 +13,7 @@ Two ways in. **By message**: search the rule printed in brackets, `[chart.kind]`
 
 ### `alta: command not found` {#command-not-found}
 
-`alta` is not on your path. Run the last line of [Install the CLI](/start/install) again, or run every command through npm from the repository folder: `npm run alta -- lint my-agent`.
+`alta` is not on your path. Install it again, `npm install --global @altasystem/cli` ([Install the CLI](/start/install)), or run every command through npm from the repository folder: `npm run alta -- lint my-agent`.
 
 ### My file is not checked {#skipped}
 
@@ -24,7 +24,7 @@ no content file found (a content file is a .json with a `schema` field, or a fol
 0 checked, 0 errors, 0 warnings, 1 skipped (no schema)
 ```
 
-Write the schema as `alta chart new` does, for example `"schema": "alta.chart/0.1"`. The [standards](/reference/standards/) list every schema name.
+Write the schema as `alta chart new` does, for example `"schema": "alta.chart/0.1"`. The [standards](/reference/standards/) list the schema name of each file.
 
 ### `alta template` says the chart is not installable {#not-installable}
 
@@ -421,7 +421,7 @@ FAIL my-agent (chart)
 
 ### A proof of life without its period {#chart-alive-every}
 
-Rule <ErrorRef id="chart.alive-every" />. How often the machine checks it: a number and a unit, at least a minute.
+Rule <ErrorRef id="chart.alive-every" />. How often the machine checks it: a number and a unit, five minutes at least.
 
 <BeforeAfter>
 <template #before>

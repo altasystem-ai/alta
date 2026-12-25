@@ -1,4 +1,5 @@
-// Executor pkg.install { pkg }: installs one program Alta needs, with Homebrew or with the maker's own installer.
+// Executor pkg.install { pkg }: installs one program Alta needs, with Homebrew, with the maker's own installer, from the
+// maker's release file, or from the npm registry.
 // Capability `install` (--allow-install), a plan card and the player's agreement. The package is a key of the closed
 // table below, never a name from the page or a quest file; the argv is built from that table only (`brew install
 // [--cask] <token>`, spawn, no shell). Undo: the card shows the command that removes it (Alta does not run it).
@@ -41,6 +42,14 @@
 //                only), Node checks the SHA-256, /usr/bin/ditto unpacks it there, and the one program it holds is
 //                copied to ~/.local/bin/rmapi (mode 755). A file that does not match is never unpacked. No Homebrew,
 //                no Mac password; curl sets no quarantine. The binary carries the Go linker's own ad hoc signature.
+//   plaud        npm @plaud-ai/cli 0.3.21 → plaud (npm's own global folder): Plaud's own command line, published by
+//                Plaud on the npm registry only (no Homebrew package, no installer script; read from the registry,
+//                December 2026: its `bin` is `plaud`, it has no install script and its eight dependencies are plain
+//                JavaScript). `npm install -g --ignore-scripts --no-audit --no-fund @plaud-ai/cli@0.3.21`, the
+//                version pinned here: the `npm` found on the server's search path, constant argv, no shell. npm checks
+//                each file against the integrity the registry gives; `--ignore-scripts` runs no script of the package
+//                or of what it depends on. Needs Node.js with npm already there (the card is blocked without it).
+//                RFC 0075. In the test sandbox `npm` is the fake of tests/fakes/npm.
 // A cask exists on macOS only: on another system (a hosted machine runs Linux) the plan answers 409 before the card.
 // Linux for the formulas is not tried yet (Homebrew on Linux).
 //
@@ -61,7 +70,7 @@ import { run as read } from "../checks/run.mjs";
 
 const MAC = ["macos"], MAC_LINUX = ["macos", "linux"];
 
-/** pkg → how Homebrew installs it. The keys are the `pkg` values of the executor table (server/runs/registry.mjs). */
+/** pkg → how it is installed (`kind`: formula, cask, script, release, npm). The keys are the `pkg` values of the executor table (server/runs/registry.mjs). */
 export const PACKAGES = {
   claude: { what: { en: "the Claude command line", fr: "la ligne de commande de Claude" }, label: "Claude Code", kind: "script", bin: "claude", os: MAC,
     script: { url: "https://claude.ai/install.sh", maker: "Anthropic", dest: ".local/bin", files: "~/.local/share/claude", updates: true, undo: "rm -f ~/.local/bin/claude && rm -rf ~/.local/share/claude" } },
@@ -81,6 +90,8 @@ export const PACKAGES = {
     release: { repo: "ddvk/rmapi", tag: "v0.0.35", dest: ".local/bin", assets: {
       arm64: { name: "rmapi-macos-arm64.zip", sha256: "fb55b6c782b83dc0ccbb236359d738727c4c600378feae920fcab505862f624a" },
       x64: { name: "rmapi-macos-intel.zip", sha256: "1afc2c4d73ddde60e22e0ff8d2bc737450dfcaeaa723eb6a3b863ac96cb2102c" } } } },
+  plaud: { what: { en: "reads a Plaud account", fr: "lit un compte Plaud" }, label: "Plaud CLI", kind: "npm", bin: "plaud", os: MAC,
+    npm: { name: "@plaud-ai/cli", version: "0.3.21", maker: "Plaud" } },
 };
 
 const kindFlag = p => (p.kind === "cask" ? ["--cask"] : ["--formula"]);
@@ -97,10 +108,16 @@ export const argv = {
   // A maker's release file: curl writes it to `file`; ditto unpacks the zip into `dir`.
   fetch: (url, file) => ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--tlsv1.2", "--max-time", "300", "-o", file, url],
   unzip: (file, dir) => ["-x", "-k", file, dir],
+  // A package of the npm registry, at the version pinned in the table; no script of it or of what it depends on runs.
+  npmInstall: p => ["install", "-g", "--ignore-scripts", "--no-audit", "--no-fund", `${p.npm.name}@${p.npm.version}`],
+  npmUninstall: p => ["uninstall", "-g", p.npm.name],
 };
 const shown = a => ["brew", ...a].join(" ");
 /** What a person would type for the same install, as the maker's page says it. */
 const shownScript = p => `curl -fsSL ${p.script.url} | bash`;
+const shownNpm = a => ["npm", ...a].join(" ");
+/** Where npm takes its packages from. */
+export const NPM_HOST = "registry.npmjs.org";
 const viaBrew = p => p.kind === "cask" || p.kind === "formula";
 
 /** curl and bash: the system's own ones (not Homebrew's, which may not be there yet); the fakes in the test sandbox. */
@@ -182,6 +199,30 @@ function planRelease(p, probe) {
     ...(probe?.installed ? { already: { en: `${p.label} is already installed: the ${p.bin} command was found.`, fr: `${p.label} est déjà installé : la commande ${p.bin} est là.` } } : {}),
     ...(!asset ? { blocked: { en: `${p.label} has no file for this Mac's processor.`, fr: `${p.label} n'a pas de fichier pour le processeur de ce Mac.` } }
       : probe && !probe.tools ? { blocked: { en: "This machine has no curl or ditto, which the download needs.", fr: "Cette machine n'a pas curl ou ditto, dont le téléchargement a besoin." } } : {}),
+  };
+}
+
+/** The card of a package of the npm registry (Plaud's command line): a pinned version, installed by npm itself. */
+function planNpm(p, probe) {
+  const command = shownNpm(argv.npmInstall(p)), undo = shownNpm(argv.npmUninstall(p));
+  return {
+    summary: `Run ${command}`,
+    title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
+    body: {
+      en: `npm downloads ${p.label} ${p.npm.version} (the package ${p.npm.name}, published by ${p.npm.maker}) from ${NPM_HOST}, checks it, and installs it with the programs of Node.js (${command}). No script of the package runs during the install. No Homebrew, no Mac password. It adds the ${p.bin} command.`,
+      fr: `npm télécharge ${p.label} ${p.npm.version} (le paquet ${p.npm.name}, publié par ${p.npm.maker}) depuis ${NPM_HOST}, le vérifie et l'installe avec les programmes de Node.js (${command}). Aucun script du paquet n'est lancé pendant l'installation. Ni Homebrew, ni mot de passe du Mac. Ça ajoute la commande ${p.bin}.`,
+    },
+    command,
+    writes: [`${p.label} ${p.npm.version}, installed by npm in its global folder`],
+    reversible: true,
+    undo: { how: "command", command: undo, text: { en: `To remove it later: ${undo}`, fr: `Pour l'enlever plus tard : ${undo}` } },
+    items: [{ name: `${p.label} ${p.npm.version}`, what: p.what, ...(probe?.installed ? { done: true } : {}) }],
+    duration: { en: "under a minute", fr: "moins d'une minute" },
+    ...(probe?.installed ? { already: { en: `${p.label} is already installed: the ${p.bin} command was found.`, fr: `${p.label} est déjà installé : la commande ${p.bin} est là.` } } : {}),
+    ...(probe && !probe.npm ? {
+      blocked: { en: "Node.js is not installed on this machine (the npm command was not found). Needs Node.js installed first.",
+        fr: "Node.js n'est pas installé sur cette machine (la commande npm est introuvable). Demande d'abord Node.js installé." },
+    } : {}),
   };
 }
 
@@ -291,6 +332,26 @@ async function runRelease(a, p, { signal, log, progress }) {
   return { ok: found, pkg: a.pkg, installed: found, ...(found ? {} : { error: `${p.bin} was not found after the install` }) };
 }
 
+// npm's own last line ("added 61 packages in 3s", "changed 61 packages in 2s", "up to date in 1s").
+const NPM_DONE = /^(added|changed|removed) \d+ packages?|^up to date/;
+
+/** A package of the npm registry: `npm install -g` of the pinned version, by the npm of the server's search path. */
+async function runNpm(a, p, { signal, log, progress }) {
+  const npm = programPath("npm");
+  if (!npm) return { ok: false, error: "Node.js is not installed on this machine (no npm command)", pkg: a.pkg };
+  const env = childEnv({ NO_COLOR: "1", NPM_CONFIG_UPDATE_NOTIFIER: "false" });
+  delete env.ELECTRON_RUN_AS_NODE;
+  log(`running ${shownNpm(argv.npmInstall(p))}`);
+  progress("download");
+  const code = await spawnLines(npm, argv.npmInstall(p), { env, cwd: HOME, signal, timeoutMs: 10 * 60 * 1000,
+    line: l => { log(l); if (NPM_DONE.test(l)) progress("install", 90); } });
+  if (signal?.aborted) return { ok: false, error: "cancelled" };
+  if (code !== 0) return { ok: false, error: `npm could not install ${p.label}`, pkg: a.pkg };
+  const found = !!programPath(p.bin);
+  log(found ? `${p.bin} is installed` : `${p.bin} was not found after the install`);
+  return { ok: found, pkg: a.pkg, installed: found, ...(found ? {} : { error: `${p.bin} was not found after the install` }) };
+}
+
 const err = (status, error, extra) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 
 export default {
@@ -301,7 +362,7 @@ export default {
     return Object.hasOwn(PACKAGES, a.pkg) ? [] : [`pkg must be one of ${Object.keys(PACKAGES).join(", ")}`];
   },
 
-  /** Read only: is Homebrew there, is the program already there, and which version Homebrew would install. */
+  /** Read only: is Homebrew (or curl, or npm) there, is the program already there, and which version would be installed. */
   async probe(a, env) {
     const p = PACKAGES[a.pkg];
     const os = env?.host?.os;
@@ -317,6 +378,8 @@ export default {
       try { const t = releasePrograms(); tools = executable(t.curl) && executable(t.ditto); } catch { /* a program is missing: the card says so */ }
       return { brew: !!programPath("brew"), tools, installed: !!programPath(p.bin) || executable(releaseTarget(p)), version: p.release.tag };
     }
+    // Nothing asked to the registry to plan: the version is the one pinned in the table.
+    if (p.kind === "npm") return { brew: !!programPath("brew"), npm: !!programPath("npm"), installed: !!programPath(p.bin), version: p.npm.version };
     const brew = programPath("brew");
     const installed = !!programPath(p.bin);
     let version = null;
@@ -332,6 +395,7 @@ export default {
     const p = PACKAGES[a.pkg];
     if (p.kind === "script") return planScript(p, probe);
     if (p.kind === "release") return planRelease(p, probe);
+    if (p.kind === "npm") return planNpm(p, probe);
     if (!viaBrew(p)) {
       return { summary: `${p.label} cannot be installed by Alta`, title: { en: `Install ${p.label}`, fr: `Installer ${p.label}` },
         body: p.how, writes: [], reversible: false, blocked: p.how };
@@ -365,6 +429,7 @@ export default {
     const p = PACKAGES[a.pkg];
     if (p.kind === "script") return runScript(a, p, { signal, log, progress });
     if (p.kind === "release") return runRelease(a, p, { signal, log, progress });
+    if (p.kind === "npm") return runNpm(a, p, { signal, log, progress });
     if (!viaBrew(p)) return { ok: false, error: `${p.label} has no Homebrew package` };
     const brew = programPath("brew");
     if (!brew) return { ok: false, error: "Homebrew is not installed on this machine" };

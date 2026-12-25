@@ -30,7 +30,7 @@ alta runtime new my-runtime
 (drawn from the CLI)
 ```
 
-À regarder : la première ligne, avec les quatre fichiers écrits. Un id déjà dans le registre, ou un dossier qui existe déjà, est refusé : rien n'est écrasé. La dernière ligne nomme un fichier du registre : ne pas le modifier à la main, la dernière étape l'écrit.
+À regarder : la première ligne, avec les quatre fichiers écrits. Un id déjà dans le registre, ou un dossier qui existe déjà, est refusé : rien n'est écrasé. La dernière ligne nomme la commande qui ajoute l'adaptateur au registre : c'est la dernière étape de ce guide.
 
 </Step>
 
@@ -53,7 +53,7 @@ Enfin, les outils et les dossiers. Les permissions d'un chart nomment des [outil
 | `tools.always` | Les outils internes que le runtime donne à chaque agent sans pouvoir les retirer. |
 | `tools.mcp` | Comment il nomme un outil MCP, avec `{server}` et `{tool}`. |
 | `bin` | Le dossier où le runtime installe des programmes, s'il en a un à lui. |
-| `home` | Où le runtime garde son état (`~/.mon-runtime`). |
+| `home` | Où le runtime garde son état (`~/.my-runtime`). |
 | `profile` | Comment il garde une deuxième installation nommée, s'il sait le faire ([où vit le runtime](/fr/runtimes/reference#home)). |
 
 Construire chaque chemin de cet état avec `runtimeHome` (`runtimes/lib/home.mjs`), jamais avec le nom du dossier.
@@ -123,7 +123,7 @@ Le `adapter.mjs` du squelette répond à `describe` et `detect` ; tous les autre
 - `runtime.install` et `runtime.update` tournent comme des jobs. Si l'installation prend plus de quelques secondes, répondre à `apply` par `{ ok: true, job }`.
 - `automation.set` nomme l'agent et la clé de l'automatisation : l'adaptateur garde sa propre table de ces deux-là vers la tâche du runtime.
 
-Avec le bac à sable actif, `alta runtime test` charge aussi le code de l'adaptateur : il vérifie les verbes, que `describe` rend le manifeste, et appelle `detect` sur les programmes factices seulement. Le lancer avec `ALTA_SANDBOX=1`, un `ALTA_USER_HOME` temporaire et les programmes factices du dépôt dans `ALTA_BIN_PATH` ; le test propre du squelette se lance avec `node --test runtimes/my-runtime/`.
+Avec le bac à sable actif, `alta runtime test` charge aussi le code de l'adaptateur : il vérifie les verbes, que `describe` rend le manifeste, et appelle `detect` sur les programmes factices seulement. Le lancer avec `ALTA_SANDBOX=1`, un `ALTA_USER_HOME` temporaire et les programmes factices du dépôt dans `ALTA_BIN_PATH` ; le test propre du squelette se lance avec `node --test runtimes/my-runtime/adapter.test.mjs`.
 
 Quand les verbes sont écrits, `alta runtime test my-runtime --live` les pilote à travers le serveur sur le runtime lui-même : pour chaque chart de conformité qu'il sait faire tourner, il rend chaque agent, le vérifie, trouve ses fichiers, allume et éteint ses automatisations, puis le retire. Il vérifie aussi que deux instances d'un même espace restent séparées.
 

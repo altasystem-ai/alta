@@ -45,13 +45,6 @@ The morning brief runs it before it reads the digest.
 `tests/selftest.sh`: install, check, config handling, dear_names and watch-list writes in a temp HOME; never calls
 wacli.
 
-Data paths keep their earlier names on purpose (renamed tool, same owner data): the default watch list
-`~/.openclaw/workspace/memory/network-watchlist.md`, its `-rejected` file and the default output root
+Default data paths: the watch list
+`~/.openclaw/workspace/memory/network-watchlist.md`, its `-rejected` file and the output root
 `~/alta_system/data_collection/network`. Point the config at other paths to move them.
-
-For an existing owner: validate the existing config, then pass the owner's
-config file via `--config`. Update any scheduled consumer to the new command
-after the workflow check passes. Keep the old command/config during that
-transition; neither this installer nor the rename deletes data or imports a
-browser skill. The owner can retire its old links once all consumers are
-verified.

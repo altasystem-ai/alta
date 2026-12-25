@@ -8,7 +8,7 @@ description: "Une étape que le jeu fait pour le joueur, après son accord : ell
 
 # Faire une étape qui le fait
 
-Tu écris une étape avec un bouton **Fais-le** : le jeu demande au joueur ce qu'il lui faut, montre ce qui va tourner, le lance quand il accepte, et vérifie seul que ça a marché. « J'ai fait » ne reste que sur ce que le joueur seul peut faire.
+Tu écris une étape que le jeu fait lui-même : il demande au joueur ce qu'il lui faut, montre ce qui va tourner, le lance quand il accepte, et vérifie seul que ça a marché. « J'ai fait » ne reste que sur ce que le joueur seul peut faire.
 
 <Prereqs time="15 minutes">
 
@@ -21,7 +21,7 @@ Tu écris une étape avec un bouton **Fais-le** : le jeu demande au joueur ce qu
 
 <Step title="Demande ce qu'il faut à l'étape" id="inputs">
 
-`inputs` est le formulaire de la carte de plan. Chaque champ a un `id`, une sorte (`kind` : text, choice, email, path, number, boolean, secret) et un libellé dans chaque langue. `saves` garde la réponse, pour qu'une étape suivante la préremplisse avec `from`.
+`inputs` est le formulaire de la carte de plan. Chaque champ a un `id`, une sorte (`kind` : text, choice, email, path, time, number, boolean, secret) et un libellé dans chaque langue. `saves` garde la réponse, pour qu'une étape suivante la préremplisse avec `from`.
 
 Le jeu vérifie chaque valeur deux fois, dans la page et sur le serveur du joueur, avec les mêmes règles que `alta lint`.
 
@@ -143,7 +143,7 @@ alta lint my-pack
 
 <TryIt cmd="alta world dev my-pack">
 
-Ouvre l'adresse affichée, puis la quête **Parle-lui depuis ton téléphone** : chaque étape qui le fait montre **Fais-le**. En démo, la carte montre ce qui tournerait ; rien ne tourne sur ta machine.
+Ouvre l'adresse affichée, puis la quête **Parle-lui depuis ton téléphone** : appuie sur **Le faire dans le panneau de quête**, et chaque étape que le jeu fait montre sa carte de plan. Elle dit ce qui tournerait ; rien ne tourne sur ta machine.
 
 </TryIt>
 

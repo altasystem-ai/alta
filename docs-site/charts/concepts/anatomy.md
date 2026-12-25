@@ -20,20 +20,24 @@ This is a full agent chart: a morning brief that writes to its owner on the chan
 | Section | What it says | Page |
 |---|---|---|
 | `schema`, `id`, `version`, `kind` | Which standard, which chart, which version (semver), which kind | [below](#kinds) |
-| `title`, `summary`, `author`, `license`, `price` | What the owner reads before anything else, in English and French | [trust](/charts/concepts/trust) |
+| `title`, `summary`, `why`, `author`, `license`, `price` | What the owner reads before anything else, in English and French | [trust](/charts/concepts/trust) |
 | `origin`, `source` | Who made it, and the commit and digest it is pinned to | [trust](/charts/concepts/trust) |
-| `publisher`, `homepage`, `keywords`, `categories`, `changes` | What helps a person find the chart in a catalog; all optional | [field reference](/reference/standards/chart) |
+| `publisher`, `homepage`, `keywords`, `categories`, `icon`, `previews`, `changes` | What helps a person find the chart in a catalog; all optional | [field reference](/reference/standards/chart) |
 | `locality`, `external` | How much it needs the network once installed, and the online services it talks to | [locality](/charts/concepts/locality) |
+| `privacy` | Whether the chart is personal or may be shared | [share](/charts/guides/share) |
 | `support`, `resources` | The systems it runs on, and the smallest machine it needs | [below](#support-and-resources) |
 | `requires` | The charts it builds on, with version ranges | [dependencies](/charts/concepts/dependencies) |
 | `capabilities` | What the owner's server must allow (`install`, `setup`, `ask`) | [trust](/charts/concepts/trust) |
 | `needs` | A mind, a channel, a browser: named by kind, bound to a provider by the owner | [needs](/charts/concepts/needs) |
-| `values` | What the owner chooses | [values](/charts/concepts/values) |
+| `values`, `groups` | What the owner chooses, and the questions asked together | [values](/charts/concepts/values) |
 | `signins` | The accounts that are the chart's own | [sign-ins](/charts/concepts/sign-ins) |
 | `agents`, `plugins`, `automations`, `events`, `flows`, `services`, `hooks` | What the chart adds | [how it fits together](/charts/concepts/overview) |
+| `space`, `knowledge` | Where the chart is installed, and what it reads of its space | [spaces](/charts/guides/spaces), [knowledge](/charts/guides/space-knowledge) |
+| `connects`, `personalize`, `output` | What a connector connects, what an agent asks the owner to fit the chart to them, what the chart makes | [connector](/charts/guides/connector), [personalise](/charts/guides/personalise), [output](/charts/guides/output) |
 | `parts` | The changes, in order, each with its undo and its proof | [parts](/charts/concepts/parts) |
 | `proofs` | How the machine shows it is installed, ready and still alive | [proofs](/charts/concepts/proofs) |
 | `repairs` | The fixes the chart may offer when a proof fails | [repairs](/charts/concepts/repairs) |
+| `package`, `runtime`, `main`, `uses`, `models` | What only some charts hold: a tool, a runtime, the main agent, another chart's services, local models | [field reference](/reference/standards/chart) |
 | `extensions` | Data for an app, under the app's id; checked by the app, never run | [below](#kinds) |
 
 ## Kinds {#kinds}
@@ -48,7 +52,7 @@ This is a full agent chart: a morning brief that writes to its owner on the chan
 | `package` | a standalone tool a module uses: a command or an MCP server | `package`, `proofs.installed` | `agents`, `automations` |
 | `skill` | one skill or a few | `skills` | `agents`, `services` |
 | `system` | a layer of Alta OS itself | origin `alta` | |
-| `runtime` | the runtime agents run on, and its adapter | origin `alta`, `runtime`, a part `runtime.install` | `agents`, `automations`, `skills` |
+| `runtime` | the runtime agents run on, and its adapter | origin `alta`, `runtime`, a part `runtime.install`, a check `runtime` in `proofs.installed`, `ready` and `alive` | `agents`, `automations`, `skills` |
 | `content` | data for one app or several, and nothing else | one extension at least | anything that acts on the machine |
 | `bundle` | several published charts, each as its own instance, after one consent | `requires.charts` with 2 to 12 entries | anything of its own: agents, parts, values, needs, capabilities (<ErrorRef id="chart.bundle" />) |
 

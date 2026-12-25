@@ -29,7 +29,7 @@ Un chart est personnel tant qu'il ne dit pas `"privacy": "shareable"` : il reste
 
 - **Les capacités** sont ce que le serveur du propriétaire doit permettre : `install`, `setup`, `ask`. La liste doit être égale à ce que demandent les actions nommées par le chart, sans rien de moins ni rien de plus (<ErrorRef id="chart.capabilities" />). Un serveur lancé sans l'une d'elles montre le chart `Blocked`, avec la raison `CapabilityOff`.
 - **Les permissions** sont ce que chaque agent peut faire : les outils qu'il peut ou ne peut jamais utiliser, les canaux où il peut écrire. Les outils ont un seul nom sur tous les runtimes (`fs.read`, `channel.send`, `mcp.<serveur>.<outil>`) ; le nom d'outil propre à un runtime est refusé (<ErrorRef id="chart.tool" />).
-- **Un chart de la communauté ne lance aucun programme à lui.** `exec.mode` vaut `deny` sauf pour un chart d'Alta (<ErrorRef id="chart.exec-alta" />), et cinq outils ne sont jamais dans son `allow` : `shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use` et `computer.use` (<ErrorRef id="chart.tools-floor" />).
+- **Un chart de la communauté ne lance aucun programme à lui.** `exec.mode` vaut `deny` sauf pour un chart d'Alta (<ErrorRef id="chart.exec-alta" />), et huit outils ne sont jamais dans son `allow` : `shell.session`, `agent.spawn`, `runtime.admin`, `devices.use`, `secrets.use`, `computer.use`, `phone.see` et `phone.act` (<ErrorRef id="chart.tools-floor" />).
 
 ## Le niveau de risque
 

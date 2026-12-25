@@ -8,7 +8,7 @@ description: "Écrire un chart bundle : une installation qui amène plusieurs ch
 
 À la fin de cette page, un chart bundle liste trois charts publiés, dont un optionnel, passe `alta lint` seul et avec ses membres, et montre son plan avec `alta template`.
 
-Un bundle (`"kind": "bundle"`) installe un service entier en une fois : le responsable d'un espace et les agents qui travaillent avec lui, les agents d'une boutique, une équipe commerciale. Son seul contenu est la liste de ses **membres**, `requires.charts`. Il ne copie rien. Chaque membre est installé comme sa propre instance de l'espace, avec sa release, son rôle, ses valeurs, ses besoins et ses mises à jour, exactement comme s'il était installé seul.
+Un bundle (`"kind": "bundle"`) installe un service entier en une fois : le responsable d'un espace et les agents qui travaillent avec lui, les agents d'une boutique, une équipe commerciale. Son seul contenu est la liste de ses **membres**, `requires.charts`. Il ne copie rien. Chaque membre est installé comme sa propre instance de l'espace, avec sa release, son rôle, ses valeurs, ses besoins et ses mises à jour, exactement comme s'il était installé seul. Un membre fait pour être installé une fois par machine l'est pour la machine, pas dans l'espace : ici `morning-brief`, qui se sert de la mémoire de la machine.
 
 Un store montre un bundle comme un pack (« Pack · 3 charts en une installation »), et son aperçu liste les membres, les optionnels étant marqués.
 
