@@ -255,7 +255,7 @@ export async function tellRound({ now = Date.now(), guard = {}, send = channelSe
     const inc = guard?.proofs?.[SP.guardKey(l.space, l.chart, l.proof)]?.incident;
     const key = l.result === "paused" ? `pause@${l.at}` : `${SP.guardKey(l.space, l.chart, l.proof)}@${inc?.openedAt ?? ms(l.at)}:${kind}`;
     if (st.sent[key] || st.pending.some(p => p.key === key)) continue;
-    st.pending.push({ key, about: kind, line: { at: l.at, chart: l.chart, proof: l.proof, object: l.object, target: l.target, result: l.result, reason: l.reason, class: l.class, repair: l.repair, kind: l.kind } });
+    st.pending.push({ key, about: kind, line: { at: l.at, chart: l.chart, proof: l.proof, object: l.object, target: l.target, result: l.result, reason: l.reason, class: l.class, repair: l.repair, kind: l.kind, outdated: l.outdated } });
   }
   const stillPending = [];
   for (const p of st.pending) {

@@ -89,4 +89,18 @@ describe("the system chart", () => {
     expect(lineText(l).fr).toContain("attend un accord");
     expect(lineText(l).en).not.toContain("fails");
   });
+  it("through a round of the guard: the message that leaves says so too, once", async () => {
+    const d = join(home, ".local/state/alta/charts/alta-os");
+    mkdirSync(d, { recursive: true });
+    mkdirSync(join(home, ".config/alta"), { recursive: true });
+    writeFileSync(join(d, "release.json"), JSON.stringify({ chart: "alta-os", version: chart.version, revision: 1, digest: "x", values: {}, installedAt: "2026-12-05T09:00:00Z", conditions: {}, folder: join(import.meta.dirname, "..", "engine"), render: {} }));
+    writeFileSync(join(home, ".config/alta/onboarding.json"), JSON.stringify({ language: "French", timezone: "UTC" }));
+    applied(); says(WAITS);
+    const { guardOnce } = await import("../server/charts/guard.mjs" as any);
+    const sent: string[] = [], ran: string[] = [];
+    for (const m of [0, 5, 10]) await guardOnce({ caps: { repair: true }, now: NOW + m * 60_000, check: (k: any) => (k.type === "automations" ? runCheck(k, { home }) : { status: "pass" }),
+      run: async (r: any) => { ran.push(r.id); return { ok: true }; }, send: async (t: string) => { sent.push(t); return { ok: true, where: "telegram-bot" }; } });
+    expect(ran).toEqual([]);
+    expect(sent).toEqual(["Alta OS · Les commandes des agents d'Alta : une mise à jour demande une autorisation de plus et attend un accord dans Alta."]);
+  });
 });
