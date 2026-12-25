@@ -608,11 +608,26 @@ export async function transcribeElevenLabs(file, dir, name) {
 // account's recording that has its name and its length; the day cannot tell them apart (Plaud keeps the day a file was
 // sent, not the day it was recorded).
 
-const plaud = (args, timeout = 120_000) => {
+// Plaud refuses a reading when too many came in a short time, and its service is at times out of reach: both pass, so
+// the reading is tried again after a wait (the one Plaud asks for, 2 s at least; 5 tries). `FLOW_PLAUD_WAIT_MS` is the
+// shortest wait (the tests shorten it). `{ json }` or `{ why }`.
+export const plaud = (args, timeout = 120_000) => {
   const bin = tool("plaud");
   if (!bin) return { why: "Plaud's program (plaud) is not installed" };
-  const r = run(bin, [...args, "--json"], { timeout, env: { PLAUD_TELEMETRY_DISABLED: "1" } });
-  if (r.code !== 0) return { why: /login|logged|auth|token|session/i.test(r.err + r.out) ? "Plaud is not connected (plaud login)" : `plaud ${args.slice(0, 2).join(" ")} failed: ${line((r.err || r.out).trim().split("\n").pop(), 160)}` };
+  const least = Number(process.env.FLOW_PLAUD_WAIT_MS ?? 2000) || 0;
+  let r;
+  for (let turn = 0; turn < 5; turn++) {
+    r = run(bin, [...args, "--json"], { timeout, env: { PLAUD_TELEMETRY_DISABLED: "1" } });
+    const said = r.err + r.out;
+    if (r.code === 0 || !/\[(RATE_LIMITED|UNREACHABLE)\]/.test(said)) break;
+    const asked = Number(/retry after (\d+)\s*s/i.exec(said)?.[1]) || 0;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.max(asked * 1000, least) * (turn + 1));
+  }
+  if (r.code !== 0) {
+    // What Plaud says of the failure is its line with a code in brackets, not the id of the request that ends its answer.
+    const lines = (r.err || r.out).trim().split("\n"), said = lines.find(l => /^\s*\[[A-Z_]+\]/.test(l)) ?? lines.pop();
+    return { why: /\[AUTH\]/.test(r.err + r.out) || (!/\[[A-Z_]+\]/.test(r.err + r.out) && /login|logged|auth|token|session/i.test(r.err + r.out)) ? "Plaud is not connected (plaud login)" : `plaud ${args.slice(0, 2).join(" ")} failed: ${line(said, 160)}` };
+  }
   try { return { json: JSON.parse(r.out) }; } catch { return { why: `plaud ${args.slice(0, 2).join(" ")} did not answer JSON` }; }
 };
 

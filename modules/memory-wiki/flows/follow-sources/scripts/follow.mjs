@@ -9,7 +9,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, utimesSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
-import { done, emit, folder, line, locked, memoryHome, now, readJsonOr, run, sha, spaceOf, step, tool, transcribePlaud, writeJson, writeText } from "./lib.mjs";
+import { done, emit, folder, line, locked, memoryHome, now, plaud, readJsonOr, sha, spaceOf, step, transcribePlaud, writeJson, writeText } from "./lib.mjs";
 import { writeDashboard } from "./dashboard.mjs";
 import { madeOn } from "./plaud-day.mjs";
 import { sessionDays } from "./sessions.mjs";
@@ -46,17 +46,13 @@ function inboxMark(dir, depth = 6, acc = []) {
 
 /** The recordings of the Plaud account, newest first as Plaud gives them: `{ list }` or `{ why }`. */
 function plaudList() {
-  const bin = tool("plaud");
-  if (!bin) return { why: "Plaud's program (plaud) is not installed" };
   const list = [];
   let cursor;
   for (let page = 0; page < 50; page++) {
-    const r = run(bin, ["recordings", "list", "--limit", "100", ...(cursor ? ["--cursor", String(cursor)] : []), "--json"], { timeout: 120_000, env: { PLAUD_TELEMETRY_DISABLED: "1" } });
-    if (r.code !== 0) return { why: /login|logged|auth|token|session/i.test(r.err + r.out) ? "Plaud is not connected (plaud login)" : `plaud recordings list failed: ${line((r.err || r.out).trim().split("\n").pop(), 160)}` };
-    let j;
-    try { j = JSON.parse(r.out); } catch { return { why: "plaud recordings list did not answer JSON" }; }
-    for (const x of Array.isArray(j.recordings) ? j.recordings : []) if (typeof x?.file_id === "string") list.push(x);
-    cursor = j.next_cursor;
+    const r = plaud(["recordings", "list", "--limit", "100", ...(cursor ? ["--cursor", String(cursor)] : [])]);
+    if (r.why) return { why: r.why };
+    for (const x of Array.isArray(r.json.recordings) ? r.json.recordings : []) if (typeof x?.file_id === "string") list.push(x);
+    cursor = r.json.next_cursor;
     if (!cursor) break;
   }
   return { list };

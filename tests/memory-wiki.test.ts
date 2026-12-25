@@ -709,7 +709,16 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect([state().plaud.on, state()["claude-code"].on, state().inbox.on]).toEqual([false, false, true]);
     expect(inbox("plaud").concat(inbox("claude-code"))).toEqual([]);
     // A person chooses both: the ready recording and the finished day with enough typed become notes.
-    const chosen = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env, inputs: { sources: ["plaud", "claude-code"] } });
+    // Plaud refuses readings that come too fast: one refused for good is said with Plaud's own words, not the id of the request.
+    put(join(home, ".plaud-fake-refusals"), 9);
+    const refused = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env: { ...env, FLOW_PLAUD_WAIT_MS: "1" }, inputs: { sources: ["plaud"] } });
+    expect(state().plaud.problem).toBe("plaud recordings list failed: [RATE_LIMITED] Rate limit exceeded; retry after 0s.");
+    expect(refused.code).toBe(0);
+    expect(readFileSync(join(home, ".plaud-fake-refusals"), "utf8")).toBe("4");
+    // Refused twice, then answered: the reading waited and went on, nothing is lost.
+    put(join(home, ".plaud-fake-refusals"), 2);
+    const chosen = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env: { ...env, FLOW_PLAUD_WAIT_MS: "1" }, inputs: { sources: ["plaud", "claude-code"] } });
+    expect(readFileSync(join(home, ".plaud-fake-refusals"), "utf8")).toBe("0");
     expect(chosen.code, chosen.last + chosen.err).toBe(0);
     expect(chosen.note).toMatch(/^2 recordings of Plaud, 1 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: /);
     expect(json(join(memory, "state/follow.json")).owed).toBe(true);
