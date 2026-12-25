@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { calls, ROOT, sandboxEnv } from "./helpers/server";
+import { chartWithoutPlugins } from "./helpers/chart";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-chart-mcp-"));
 Object.assign(process.env, sandboxEnv(HOME));
@@ -19,26 +20,29 @@ const { mcpInput } = await import("../server/runtimes/mcp-input.mjs" as any);
 const { renderInput } = await import("../server/runtimes/render-input.mjs" as any);
 
 const SCOUT = join(ROOT, "examples/chart-agent/issue-scout");
-const scout = () => JSON.parse(readFileSync(join(SCOUT, "chart.json"), "utf8"));
+/** The example as its author wrote it: its server is in a plugin. */
+const written = () => JSON.parse(readFileSync(join(SCOUT, "chart.json"), "utf8"));
+/** The example with its server in `mcp`, what every rule and every step reads. */
+const scout = () => chartWithoutPlugins("examples/chart-agent/issue-scout");
 const lint = (c: any) => checkChart(c, { files: readChartFolder(SCOUT) });
 const rules = (c: any) => lint(c).map(p => /\(([a-z.-]+)\)$/.exec(p)?.[1]);
 const withServer = (change: (s: any) => any) => { const c = scout(); c.mcp.github = change(c.mcp.github); return c; };
 
 describe("the validator", () => {
   it("the example passes; no chart declares Alta's own server (the engine registers it per instance)", () => {
-    expect(lint(scout())).toEqual([]);
-    expect(chartWarnings(scout(), { files: readChartFolder(SCOUT) })).toEqual([]);
+    expect(lint(written())).toEqual([]);
+    expect(chartWarnings(written(), { files: readChartFolder(SCOUT) })).toEqual([]);
     const flows = JSON.parse(readFileSync(join(ROOT, "modules/flows-inngest/chart.json"), "utf8"));
     expect(flows.mcp).toBeUndefined();
   });
   it("each way a server is wrong is said", () => {
     expect(rules(withServer(s => ({ ...s, from: { npm: s.from.npm, version: "^2025.4.8" } })))).toContain("chart.mcp");
     expect(rules(withServer(s => ({ ...s, from: { npm: "Not A Package!", version: "1.0.0" } })))).toContain("chart.mcp");
-    expect(rules(withServer(s => ({ ...s, from: { url: "http://mcp.example.com/mcp" }, env: undefined, headers: { Authorization: "Bearer secret:token" } })))).toContain("chart.mcp");
-    expect(rules(withServer(s => ({ ...s, from: { url: "https://user:pw@mcp.example.com/mcp" }, env: undefined, headers: { Authorization: "Bearer secret:token" } })))).toContain("chart.mcp");
+    expect(rules(withServer(s => ({ ...s, from: { url: "http://mcp.example.com/mcp" }, env: undefined, headers: { Authorization: "Bearer secret:github-personal-access-token" } })))).toContain("chart.mcp");
+    expect(rules(withServer(s => ({ ...s, from: { url: "https://user:pw@mcp.example.com/mcp" }, env: undefined, headers: { Authorization: "Bearer secret:github-personal-access-token" } })))).toContain("chart.mcp");
     // A secret written in the chart, a secret in the arguments, an undeclared or unused secret.
     expect(rules(withServer(s => ({ ...s, env: { ...s.env, OTHER: "ghp_abcdefghijklmnopqrstuvwxyz0123456789" } })))).toContain("chart.mcp-secret");
-    expect(rules(withServer(s => ({ ...s, args: ["secret:token"] })))).toContain("chart.mcp-secret");
+    expect(rules(withServer(s => ({ ...s, args: ["secret:github-personal-access-token"] })))).toContain("chart.mcp-secret");
     expect(rules(withServer(s => ({ ...s, env: { GITHUB_PERSONAL_ACCESS_TOKEN: "secret:nope" } })))).toContain("chart.mcp-secret");
     expect(rules(withServer(s => ({ ...s, env: {} })))).toContain("chart.mcp-secret");
     expect(rules(withServer(s => ({ ...s, env: { ...s.env, PATH: "/tmp" } })))).toContain("chart.mcp");
@@ -53,7 +57,7 @@ describe("the validator", () => {
     const c = scout(); c.mcp = { alta: c.mcp.github };
     expect(rules(c)).toContain("chart.mcp-alta");
     // A tool the server does not list; a server no chart here declares is a warning only.
-    const t = scout(); t.agents[0].permissions.tools.allow.push("mcp.github.create_issue");
+    const t = withServer(s => ({ ...s, tools: ["list_issues", "get_issue", "search_issues", "get_issue_comments"] })); t.agents[0].permissions.tools.allow.push("mcp.github.create_issue");
     expect(rules(t)).toContain("chart.mcp-tool");
     const w = scout(); w.agents[0].permissions.tools.allow.push("mcp.linear.list_issues");
     expect(lint(w)).toEqual([]);
@@ -61,7 +65,7 @@ describe("the validator", () => {
     // The generated part runs mcp.add: the capability install is required; a content chart has no server.
     expect(rules({ ...scout(), capabilities: [] })).toContain("chart.capabilities");
     // Every network use is declared: the npm download at install.
-    const n = scout(); n.external.services = n.external.services.filter((s: any) => s.id !== "npm");
+    const n = scout(); n.external.services = n.external.services.filter((s: any) => s.id !== "plugin-github");
     expect(rules(n)).toContain("external.undeclared");
   });
   it("a server under a value reaches the network only for the choices where it holds (RFC 0035)", () => {
@@ -83,7 +87,7 @@ describe("the install plan, the consent, the risk", () => {
     expect(ids.indexOf("part-mcp-github")).toBeLessThan(ids.indexOf("part-agent"));
     const step: any = plan.install.steps.find(s => s.id === "part-mcp-github");
     expect(step.run).toEqual({ do: "mcp.add", args: { server: "github", chart: "issue-scout", secret1: { input: "secret1" } } });
-    expect(step.inputs).toEqual([expect.objectContaining({ id: "secret1", kind: "secret", label: scout().mcp.github.secrets.token.label })]);
+    expect(step.inputs).toEqual([expect.objectContaining({ id: "secret1", kind: "secret", label: { en: "A GitHub token that can read issues", fr: "Un jeton GitHub qui peut lire les tickets" } })]);
     expect(step.check).toEqual({ type: "mcp", server: "github" });
     expect(step.title).toEqual({ en: "Connect the MCP server github", fr: "Brancher le serveur MCP github" });
     expect(plan.remove.steps.map((s: any) => [s.id, s.run])).toContainEqual(["undo-mcp-github", { do: "mcp.remove", args: { server: "github", chart: "issue-scout" } }]);

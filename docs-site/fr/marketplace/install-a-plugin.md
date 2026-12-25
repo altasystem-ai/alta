@@ -122,6 +122,7 @@ Un chart donne des plugins à ses propres agents. Copier le plugin, sans le chan
 | `names` | un autre nom ici pour un skill ou un serveur : `{ "servers": { "memory": "people-memory" } }` |
 | `asks` | les mots pour demander une variable, quand l'auteur ne les a pas écrits |
 | `when` | ne donner le plugin que tant qu'une [valeur](/fr/charts/concepts/values) tient |
+| `share` | `"space"` : ses serveurs sont enregistrés une fois pour tout l'[espace](/fr/charts/guides/spaces#share) |
 
 Nommer ensuite le plugin dans chaque agent qui le reçoit :
 
@@ -130,7 +131,7 @@ Nommer ensuite le plugin dans chaque agent qui le reçoit :
 (drawn from the example)
 ```
 
-L'agent reçoit les skills et tous les outils des serveurs : rien à ajouter dans `skills`, `mcp` ou `permissions.tools.allow`. Un outil dans `deny` reste refusé. Un chart sans agent donne ses plugins à l'agent principal.
+L'agent reçoit les skills et tous les outils des serveurs : rien à ajouter dans `permissions.tools.allow`. Pour ne lui donner que certains outils d'un serveur, les nommer là (`mcp.<serveur>.<outil>`) : il reçoit ceux-là et aucun autre. Un outil dans `deny` reste refusé. Un chart sans agent donne ses plugins à l'agent principal.
 
 ```sh [Terminal]
 alta lint people-notes
@@ -154,6 +155,6 @@ Installé seul, un plugin fait de même : un skill ou un serveur dont le nom est
 
 <NextSteps :items="[
   { title: 'Publier un plugin', text: 'En écrire un qui s’installe ici et dans les autres logiciels qui lisent le format.', link: '/fr/marketplace/publish-a-plugin', kind: 'guide' },
-  { title: 'Installer des serveurs MCP', text: 'Déclarer un serveur dans le chart lui-même, sans plugin.', link: '/fr/charts/guides/mcp-servers', kind: 'guide' },
+  { title: 'Installer des serveurs MCP', text: 'Écrire un plugin avec un serveur, sa clé et ses outils, dans un chart.', link: '/fr/charts/guides/mcp-servers', kind: 'guide' },
   { title: 'alta-plugin 0.1', text: 'Ce qu’Alta lit d’un plugin, champ par champ.', link: '/reference/advanced/specs/alta-plugin-0.1', kind: 'reference' },
 ]" />

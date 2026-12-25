@@ -39,6 +39,7 @@ Rules that follow:
 INTERFACE.md              how alta-bootstrap resolves and installs a module from this folder
 <id>/chart.json           the chart: kind module, package, agent or team, version, requires.charts, values, hooks, support,
                           package.scripts (install / check / checkArgs / selftest per OS)
+<id>/plugins/<name>/      an Agent Plugin: plugin.json, skills/<skill>/SKILL.md (its skills and MCP servers, readable elsewhere)
 <id>/scripts/install.sh   idempotent; links commands into ~/.local/bin, copies skills; never deletes (archives)
 <id>/scripts/check.sh     read-only, offline; prints OK / WARN / FAIL lines then END; exit 0 = no FAIL
 <id>/tests/selftest.sh    temp HOME, no network

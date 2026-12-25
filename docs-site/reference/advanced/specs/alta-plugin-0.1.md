@@ -111,6 +111,16 @@ the variable is shown. A variable is a secret when its author says so, when it f
 its name says it (`KEY`, `TOKEN`, `SECRET`, `PASSWORD`, …). A secret goes to the runtime's secret store, never into a
 file of Alta.
 
+The author may also name each skill and server for people, in English and French. A program that does not know the
+namespace ignores it:
+
+```json
+"extensions": { "ai.altasystem": {
+  "skills":  { "<skill>": { "title": { "en": "…", "fr": "…" } } },
+  "servers": { "<server>": { "title": { "en": "…", "fr": "…" } } }
+} }
+```
+
 ## 7. A new version
 
 What a new version adds is shown again before it is put in place (`pluginWidenings`): a server, another command,

@@ -22,7 +22,7 @@ fail() { print "FAIL $*"; fails=$((fails+1)); }
 PY=${ALTA_PYTHON:-$(command -v python3 || true)}
 
 [[ -f $ROOT/chart.json ]] && ok "chart.json" || fail "chart.json missing at $ROOT"
-[[ -f $ROOT/skills/alta-library/SKILL.md ]] && ok "skill alta-library" || fail "skills/alta-library/SKILL.md missing"
+[[ -f $ROOT/plugins/library/skills/alta-library/SKILL.md ]] && ok "skill alta-library" || fail "plugins/library/skills/alta-library/SKILL.md missing"
 for a in librarian library-reader library-reviewer; do
   [[ -f $ROOT/agents/$a/SOUL.md && -f $ROOT/agents/$a/AGENTS.md ]] && ok "agent $a" || fail "agents/$a: SOUL.md or AGENTS.md missing"
 done

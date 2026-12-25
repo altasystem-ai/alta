@@ -1,8 +1,8 @@
 // Executor tablet.pair { device, code? }: pairs the player's tablet with Alta.
 //
 // - reMarkable: `rmapi` (ddvk fork) pairs with a one-time code from https://my.remarkable.com/device/desktop/connect.
-//   The workflow's own rule (modules/remarkable/skills/remarkable/SKILL.md, "Pairing"): run rmapi with the code on its
-//   standard input. Way `page`: the code typed in the card reaches `rmapi ls /` by standard input only (never argv,
+//   The workflow's own rule (modules/remarkable/plugins/remarkable/skills/remarkable/SKILL.md, "Pairing"): run rmapi with
+//   the code on its standard input. Way `page`: the code typed in the card reaches `rmapi ls /` by standard input only (never argv,
 //   never the environment), the Buffer is zeroed after, and any echo of it in the output becomes •••. Way `terminal`:
 //   without a code, a Terminal window runs `rmapi ls /` and rmapi asks the code itself. rmapi keeps its own token
 //   (~/Library/Application Support/rmapi/rmapi.conf, never read here: only whether it exists).

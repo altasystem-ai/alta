@@ -45,6 +45,8 @@ interface ChartPlugin {
   asks?: Record<string, AskWords>;
   /** Another name here for a skill (its folder) or a server (its id) of the plugin. */
   names?: { skills?: Record<string, string>; servers?: Record<string, string> };
+  /** `space`: its servers are registered once per space, for every chart that brings them, their secrets asked once (RFC 0020 §9). */
+  share?: "space";
   when?: When;
 }
 ```
@@ -143,5 +145,5 @@ interface ChartPluginProblem { rule: string; field: string; msg: string; level?:
 The problems of what a chart says of its plugins, and of the plugins themselves when its files are given.
 
 ```ts
-function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; values?: unknown; origin?: unknown; kind?: unknown }, files?: Record<string, FileOf>): ChartPluginProblem[]
+function chartPluginProblems(c: { plugins?: unknown; agents?: unknown; values?: unknown; origin?: unknown; kind?: unknown; parts?: unknown }, files?: Record<string, FileOf>): ChartPluginProblem[]
 ```

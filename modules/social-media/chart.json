@@ -2,10 +2,10 @@
   "$comment": "The social media member of a space: one agent, Sacha, that publishes the videos the owner keeps on the accounts the owner keeps, each from the Android phone that holds it, through the engine's guards (RFC 0036): the apps of the step, a budget of acts, the captions the owner read, and the video put on the phone by the engine. Figures are read through the networks' APIs where they exist (read only), else on the phone's statistics screens with no text typed; the watch reads public sources only.",
   "schema": "alta.chart/0.1",
   "id": "social-media",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "changes": {
-    "en": "The limit of posts a day also counts the posts planned and the ones being published. Two accounts with close names no longer share one place in the list.",
-    "fr": "La limite de publications par jour compte aussi celles prévues et celles en cours. Deux comptes aux noms proches ne partagent plus la même place dans la liste."
+    "en": "The limit of posts a day also counts the posts planned and the ones being published. Two accounts with close names no longer share one place in the list. Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+    "fr": "La limite de publications par jour compte aussi celles prévues et celles en cours. Deux comptes aux noms proches ne partagent plus la même place dans la liste. Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
   },
   "kind": "agent",
   "title": {
@@ -356,13 +356,10 @@
           ]
         }
       },
-      "skills": [
-        "publish-tiktok",
-        "publish-instagram",
-        "publish-youtube",
-        "publish-linkedin",
-        "performance",
-        "watch"
+      "plugins": [
+        "social-publishing",
+        "social-figures",
+        "niche-watch"
       ],
       "threads": {
         "open": [
@@ -479,46 +476,9 @@
       }
     ]
   },
-  "skills": [
-    {
-      "slug": "publish-tiktok",
-      "path": "skills/publish-tiktok",
-      "title": {
-        "en": "Publishing on TikTok from the phone",
-        "fr": "Publier sur TikTok depuis le téléphone"
-      }
-    },
-    {
-      "slug": "publish-instagram",
-      "path": "skills/publish-instagram",
-      "title": {
-        "en": "Publishing on Instagram and Facebook from the phone",
-        "fr": "Publier sur Instagram et Facebook depuis le téléphone"
-      }
-    },
-    {
-      "slug": "publish-youtube",
-      "path": "skills/publish-youtube",
-      "title": {
-        "en": "Publishing a YouTube Short from the phone",
-        "fr": "Publier un Short YouTube depuis le téléphone"
-      }
-    },
-    {
-      "slug": "publish-linkedin",
-      "path": "skills/publish-linkedin",
-      "title": {
-        "en": "Publishing on LinkedIn from the phone",
-        "fr": "Publier sur LinkedIn depuis le téléphone"
-      }
-    },
-    {
-      "slug": "performance",
-      "path": "skills/performance",
-      "title": {
-        "en": "The figures of the videos and their hooks",
-        "fr": "Les chiffres des vidéos et leurs accroches"
-      },
+  "plugins": {
+    "social-publishing": {},
+    "social-figures": {
       "when": {
         "value": "performance",
         "is": [
@@ -526,13 +486,7 @@
         ]
       }
     },
-    {
-      "slug": "watch",
-      "path": "skills/watch",
-      "title": {
-        "en": "The watch of the niche",
-        "fr": "La veille de la niche"
-      },
+    "niche-watch": {
       "when": {
         "value": "watch",
         "is": [
@@ -540,7 +494,7 @@
         ]
       }
     }
-  ],
+  },
   "events": [
     {
       "name": "report.ready",

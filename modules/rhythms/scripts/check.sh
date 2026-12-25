@@ -31,10 +31,10 @@ PY=/usr/bin/python3; [[ -x $PY ]] || PY=python3
 
 [[ -f $ROOT/chart.json ]] && ok "chart.json" || fail "chart.json missing at $ROOT"
 for s in $SKILLS; do
-  f=$ROOT/skills/$s/SKILL.md
-  if [[ ! -f $f ]]; then fail "skills/$s/SKILL.md missing"; continue; fi
+  f=$ROOT/plugins/rhythms/skills/$s/SKILL.md
+  if [[ ! -f $f ]]; then fail "plugins/rhythms/skills/$s/SKILL.md missing"; continue; fi
   n=$(sed -n '2,5s/^name:[[:space:]]*//p' $f | head -1)
-  [[ $n == $s ]] && ok "skill $s (source)" || fail "skills/$s/SKILL.md: name '$n' is not '$s'"
+  [[ $n == $s ]] && ok "skill $s (source)" || fail "plugins/rhythms/skills/$s/SKILL.md: name '$n' is not '$s'"
 done
 
 if [[ ! -x $RHYTHM ]]; then
@@ -55,7 +55,7 @@ else
   for s in $SKILLS; do
     dst=$SKILLDIR/$s
     if [[ ! -f $dst/SKILL.md ]]; then fail "skill $s not installed in $SKILLDIR (scripts/install.sh)"
-    elif diff -rq $ROOT/skills/$s $dst >/dev/null 2>&1; then ok "skill $s installed"
+    elif diff -rq $ROOT/plugins/rhythms/skills/$s $dst >/dev/null 2>&1; then ok "skill $s installed"
     else warn "skill $s in $SKILLDIR differs from this checkout (scripts/install.sh archives it and copies)"; fi
   done
 fi

@@ -96,7 +96,7 @@ describe("instances in spaces, through the server's modules", () => {
     expect(C.release("space-lead")).toBeNull();   // not in default, nor the machine scope
     expect(C.release("space-lead", "atelier-nord")).toMatchObject({ revision: 1 });
     expect(C.instances()).toContainEqual({ scope: "atelier-nord", id: "space-lead" });
-    expect(R.installed("atelier-nord")).toMatchObject({ "space-lead": "0.1.0" });
+    expect(R.installed("atelier-nord")).toMatchObject({ "space-lead": "0.1.1" });
     expect(R.installed()).not.toHaveProperty("space-lead");
     expect(R.history("space-lead", "atelier-nord").map((x: any) => x.revision)).toEqual([1]);
   });
@@ -113,7 +113,7 @@ describe("instances in spaces, through the server's modules", () => {
     expect(R.catalog(mac, "atelier-nord").length).toBeGreaterThan(0);
     const inNord = R.catalog(mac, "atelier-nord");
     expect(inNord.find((x: any) => x.id === "social-posts").blocked).toBeUndefined();
-    expect(inNord.find((x: any) => x.id === "space-lead")).toMatchObject({ scope: "atelier-nord", installed: "0.1.0" });
+    expect(inNord.find((x: any) => x.id === "space-lead")).toMatchObject({ scope: "atelier-nord", installed: "0.1.1" });
     expect(() => R.catalog(mac, "nowhere")).toThrow(expect.objectContaining({ status: 404 }));
   });
 

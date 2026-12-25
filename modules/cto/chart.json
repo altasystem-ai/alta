@@ -1,7 +1,11 @@
 {
   "schema": "alta.chart/0.1",
   "id": "cto",
-  "version": "0.2.0",
+  "version": "0.3.0",
+  "changes": {
+    "en": "Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+    "fr": "Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
+  },
   "kind": "agent",
   "title": {
     "en": "CTO",
@@ -85,6 +89,9 @@
       }
     }
   },
+  "plugins": {
+    "tech-lead": {}
+  },
   "agents": [
     {
       "id": "cto",
@@ -128,9 +135,8 @@
           ]
         }
       },
-      "skills": [
-        "tech-decision",
-        "team-request"
+      "plugins": [
+        "tech-lead"
       ],
       "threads": {
         "answer": [
@@ -176,24 +182,6 @@
           "perDay": 10,
           "timeout": "1h"
         }
-      }
-    }
-  ],
-  "skills": [
-    {
-      "slug": "tech-decision",
-      "path": "skills/tech-decision",
-      "title": {
-        "en": "A decision across projects",
-        "fr": "Une décision entre projets"
-      }
-    },
-    {
-      "slug": "team-request",
-      "path": "skills/team-request",
-      "title": {
-        "en": "A request for a project's team",
-        "fr": "Une demande pour l'équipe d'un projet"
       }
     }
   ],
