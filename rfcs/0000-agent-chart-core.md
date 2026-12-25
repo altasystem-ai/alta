@@ -91,6 +91,12 @@ proves that the short format says enough; it is not yet an engine that reads it.
 `briefing` does not get shorter. It is a module of the engine: scripts, sign-ins, hooks, a page layout. Its core part can be
 read by anyone, and it cannot be installed elsewhere.
 
+**What was tried on a real OpenClaw** (2026.12.19, Linux, a home of its own): the two examples were installed, with an agent,
+a skill, an MCP server, questions and an automation, and removed; no agent, automation or server was left. Their automations
+ran with models of 1.7 and 4 billion parameters. One run called the tool of the plugin's server with the answer of the question
+and wrote its file, but not the right hour. No run managed to use the skill. So the installation is proven, and the work of
+the agent is not: that takes a stronger model. The three charts written again were checked, not installed. Nothing was tried on Hermes.
+
 What the engine would have to learn, seen by the prototype:
 
 - keeping an agent to the tools named of an MCP server (today it gives them all);
