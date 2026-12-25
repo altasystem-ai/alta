@@ -23,6 +23,7 @@
 // said only of a held session. The folder of a session this server started is kept in
 // ~/.local/state/alta/sessions.json (mode 600): the runtime may not keep it. Nothing of a text is logged.
 
+import { randomUUID } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { core } from "../lib/core.mjs";
@@ -244,7 +245,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       // Nobody is asked outside a turn of this server: the answer is no answer, never a yes.
       if (!h.live) { resolve(CANCELLED); return; }
       if (isObj(req?.toolCall) && typeof req.toolCall.toolCallId === "string") apply(h, S.reduceUpdate(h.shown, { sessionUpdate: "tool_call_update", ...req.toolCall }, { at: iso(), cwd: h.cwd ?? undefined, home, live: true }));
-      const ask = S.askOf(`a${++h.asks}`, req);
+      const ask = S.askOf(`a-${randomUUID()}`, req);
       if (!ask) { resolve(CANCELLED); return; }
       settleAsk(h, CANCELLED);   // one ask at a time: an older one left unanswered is not agreed
       h.ask = { ask, resolve };
@@ -273,7 +274,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     if (!idle) throw refuse(503, "too many sessions are open", { reason: "TooManyOpen" });
     void close(idle);
   }
-  const hold = (rt, rs, cwd) => ({ rid: rs.id, runtime: rt, rs, cwd, shown: S.emptyShown(), ask: null, asks: 0, state: null, queue: [], streams: new Set(), timer: undefined, live: false, replay: null, dead: false, gone: false, opening: null });
+  const hold = (rt, rs, cwd) => ({ rid: rs.id, runtime: rt, rs, cwd, shown: S.emptyShown(), ask: null, state: null, queue: [], streams: new Set(), timer: undefined, live: false, replay: null, dead: false, gone: false, opening: null });
 
   /** The held session of an id, opened on the runtime when it is not held: its history comes as updates. */
   async function open(id) {
@@ -330,15 +331,19 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
   async function turn(h, text, context, { quiet = false, done, at = iso() } = {}) {
     let ok = false, why, again;
     h.failed = undefined;
-    const before = h.shown.items.length;
+    const before = h.shown.n;
+    // The agent's words of this turn, by their number: the list itself is cut from its start once it is long.
+    const spoken = () => h.shown.items.filter(i => i.kind === "agent" && Number(i.id.slice(1)) > before);
     h.live = true;
     setState(h, "running");
     try {
       if (h.dead) {
         // The runtime's program ended since: the session is opened again, its history already shown.
         h.replay = iso();
-        const quiet = { ...lent(h), update: () => {} };
-        try { await verb(h.runtime, "session.load", { session: h.rid, cwd: h.cwd ?? runtime.locate(h.runtime, h.rs.agent)?.work ?? home }, quiet); h.dead = false; } finally { h.replay = null; }
+        // The adapter keeps what it is lent for as long as the session is held: only what comes before its answer is the history.
+        const l = lent(h);
+        let loading = true;
+        try { await verb(h.runtime, "session.load", { session: h.rid, cwd: h.cwd ?? runtime.locate(h.runtime, h.rs.agent)?.work ?? home }, { ...l, update: u => { if (!loading) l.update(u); } }); h.dead = false; } finally { loading = false; h.replay = null; }
       }
       if (!quiet) apply(h, S.ownerItem(h.shown, text, at));
       // A conversation the engine opened for a purpose: each later text goes with what is kept now (core/sessions/goal.ts).
@@ -346,7 +351,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       const r = await verb(h.runtime, "session.prompt", { session: h.rid, text, ...(context ? { context } : {}) });
       settleAsk(h, CANCELLED);
       apply(h, S.endTurn(h.shown, r.stop !== "cancelled"));
-      ok = h.shown.items.slice(before).some(i => i.kind === "agent" && i.text.trim());
+      ok = spoken().some(i => i.text.trim());
     } catch (e) {
       if (e?.code === "SessionClosed") h.dead = true;
       settleAsk(h, CANCELLED);
@@ -364,7 +369,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     listed = null;
     if (h.cwd) git.forget?.(h.cwd);
     // What the agent wrote for the engine is checked here, and the outcome given to it before the owner's next text.
-    const said = h.shown.items.slice(before).filter(i => i.kind === "agent").map(i => i.text).join("\n");
+    const said = spoken().map(i => i.text).join("\n");
     const outcome = ok && !h.gone ? await checked(S.sessionId(h.rid), said).catch(e => { console.error(`session: a draft was not checked (${e?.message})`); }) : undefined;
     if (outcome) { void turn(h, G.CHECKED_TEXT, outcome, { quiet: true }); return; }
     const next = h.gone ? undefined : h.queue.shift();

@@ -206,17 +206,18 @@ describe("/api/flows: a run, from the start to the end", () => {
     await new Promise<void>(r => inngest.listen(0, "127.0.0.1", () => r()));
     const runs = join(flowsHome(), "runs"), id = "20261222-spacer";
     const from = readdirSync(runs)[0];
-    cpSync(join(runs, from), join(runs, id), { recursive: true });
-    const run = JSON.parse(readFileSync(join(runs, id, "run.json"), "utf8"));
+    const ledger = join(flowsHome(), "ledger");
+    for (const d of [runs, ledger]) cpSync(join(d, from), join(d, id), { recursive: true });
+    const run = JSON.parse(readFileSync(join(ledger, id, "run.json"), "utf8"));
     const key = Object.keys(run.steps)[0];
-    writeFileSync(join(runs, id, "run.json"), JSON.stringify({ ...run, id, engine: "inngest", space: "atelier", state: "failed", error: "x", steps: { ...run.steps, [key]: { ...run.steps[key], state: "failed", error: "x" } } }));
+    writeFileSync(join(ledger, id, "run.json"), JSON.stringify({ ...run, id, engine: "inngest", space: "atelier", state: "failed", error: "x", steps: { ...run.steps, [key]: { ...run.steps[key], state: "failed", error: "x" } } }));
     const other = await launchServer(["--allow-flows"], { env: { ...serverEnv, INNGEST_BASE_URL: `http://127.0.0.1:${(inngest.address() as any).port}` }, home });
     try {
       const r = await fetch(`${other.base}/api/flows/runs/${id}/retry`, { method: "POST", headers: { ...T, Origin: other.base, "Content-Type": "application/json" }, body: "{}" });
       expect(r.status).toBe(200);
       expect(sent).toEqual([{ name: "alta/flow.start", data: { run: id, flow: "atelier--translate-review" } }]);
-      expect(JSON.parse(readFileSync(join(runs, id, "engine.json"), "utf8")).event).toBe("01EVENTNEW0001");
-    } finally { await other.stop(); inngest.close(); rmSync(join(runs, id), { recursive: true, force: true }); }
+      expect(JSON.parse(readFileSync(join(ledger, id, "engine.json"), "utf8")).event).toBe("01EVENTNEW0001");
+    } finally { await other.stop(); inngest.close(); for (const d of [runs, ledger]) rmSync(join(d, id), { recursive: true, force: true }); }
   });
 });
 

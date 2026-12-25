@@ -35,7 +35,8 @@ A message is work the engine, or another agent, gives an agent, which costs it a
 | `agent.messaged` | `<chart>/<agent>`: another agent gave it work with the runtime's own tools ([alta-runtime-0.1](alta-runtime-0.1) §3.7) | `agent` |
 
 The first turn of a thread is written by its opener in its own work: it is not a message to it. A step tried again
-is asked again (a new `agent.asked`), so it counts again. A message is counted in the scope of its event: a space, or
+is asked again (a new `agent.asked`), so it counts again. The `agent.asked` of a step whose message was held back (an
+`agent.capped` with the same `run`, `step`, `item` and `attempt`) is not a message: no agent got it. A message is counted in the scope of its event: a space, or
 the machine scope for an event without `space` (a mission).
 
 ## 2. The cap
@@ -60,13 +61,13 @@ journal (a step's `agent.asked` is said when the step begins, before the agent i
 
 | Where | What happens to a message held back |
 |---|---|
-| a step of a flow ([`server/flows/doers.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/doers.mjs), both engines) | the agent is not reached; the step fails with no retry (`final`), its error says the cap; the owner tries the run again another day (`alta-flow retry`) or raises the cap |
+| a step of a flow ([`server/flows/doers.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/doers.mjs), both engines) | the agent is not reached; the step waits for the owner's next day (`until`, alta-flow-0.1 §4: no try is counted, what is done stays done, one step asks again sooner in case the cap was raised) and its `error` says the cap. A cap of 0 is lifted by no day: the step fails with no retry (`final`) |
 | a mission (`POST /api/missions`) | refused, 429 `{ reason: "Capped" }`; nothing is sent |
 | a turn of a thread ([`server/threads/relay.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/threads/relay.mjs)) | the turn is not sent; the thread closes `stopped` with the cap as its reason, and its opener is not told (that would be one more message) |
 | a message an agent gives another with the runtime's own tools | the runtime refuses the call and tells the agent that gives it why; the other one is not reached (alta-runtime-0.1 §3.7, for a runtime that is linked) |
 
 Each message held back says the event `agent.capped` (source `activity`, or `runtime` when the runtime held it; said by the engine only), with `agent`,
-`via`, `cap`, `over` and, when known, `chart`, `used`, `run`, `flow`, `step`, `mission`, `thread`, `from`. Facts, never words.
+`via`, `cap`, `over` and, when known, `chart`, `used`, `run`, `flow`, `step`, `item`, `attempt`, `mission`, `thread`, `from`. Facts, never words.
 
 The count is the journal's: with events turned off (`ALTA_EVENTS=0`) nothing is counted and nothing is held back. A
 count that cannot be made (a journal that cannot be read) holds nothing back either: the cap never stops the work by
@@ -94,7 +95,7 @@ AgentActivity {
   chart?: <chart id>
   messages: integer              §1
   capped: boolean                messages >= perAgent
-  asked, answered, failed, refused: integer   agent.asked, agent.answered, agent.failed, agent.refused
+  asked, answered, failed, refused: integer   agent.asked (those of §1), agent.answered, agent.failed, agent.refused
   threads: { opened, turns }     thread.opened by it, thread.answered by it (every turn, the first included)
   last?: ISO 8601                its latest event of the day
 }

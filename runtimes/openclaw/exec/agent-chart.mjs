@@ -7,8 +7,11 @@
 //   probe    openclaw agents list --json                                   is the agent there already
 // <home> is OpenClaw's home (alta-runtime §2.3, runtimes/lib/home.mjs): ~/.openclaw, or ~/.openclaw-<profile>.
 //
-//   create   1. its text files are written into <home>/workspace-<agent>/ (a workspace already there is moved
-//               to the archive first, never deleted)
+//   create   1. its text files are written into <home>/workspace-<agent>/. An agent OpenClaw already lists keeps its
+//               folder, with all it wrote there (its memory, its notes, the skills given to it since): only the chart's
+//               own files and skills that changed, or that the chart no longer gives (<home>/alta-files.json: what the
+//               last render gave each agent), leave it for the archive. A folder with no agent (one removed) is moved to
+//               the archive whole, never deleted
 //            2. openclaw agents add <agent> --workspace <dir> [--model <id>] --non-interactive --json
 //               then each skill of the input ({ id, dir }: a folder of the installed chart) is copied to
 //               <home>/workspace-<agent>/skills/<id>/, where OpenClaw reads an agent's own skills
@@ -60,11 +63,12 @@
 // policy on the cut name, so a longer unit is refused rather than written (it would match nothing).
 
 import { randomBytes } from "node:crypto";
-import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
-import { cp, mkdir, readFile, rename, rmdir, writeFile } from "node:fs/promises";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { cp, mkdir, readFile, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { HOME } from "../../../server/lib/paths.mjs";
 import { altaUnits, multiTools, nativeLists } from "../../lib/tools.mjs";
+import { holdsFolder } from "../../lib/folder.mjs";
 import { locateRuntime, runtimeHome } from "../../lib/home.mjs";
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 import { manifest } from "../lib/manifest.mjs";
@@ -159,6 +163,59 @@ async function archiveWorkspace(dir, agent) {
   const to = join(slot.dir, `workspace-${agent}.${slot.stamp}`);
   try { await rename(dir, to); } catch { await cp(dir, to, { recursive: true, errorOnExist: true }); await rename(dir, `${to}.moved`); }
   return to;
+}
+
+/** What the last render gave each agent, in OpenClaw's home beside the labels: { <agent>: { files: [path], skills: [id] } }. */
+const givenPath = () => join(runtimeHome(manifest).home, "alta-files.json");
+function readGiven() {
+  try { const x = JSON.parse(readFileSync(givenPath(), "utf8")); return x && typeof x === "object" && !Array.isArray(x) ? x : {}; } catch { return {}; }
+}
+/** Keeps what `agent` was given (null: the agent is gone). */
+async function writeGiven(agent, given) {
+  const { [agent]: was, ...rest } = readGiven();
+  if (!given && !was) return;
+  const tmp = `${givenPath()}.${process.pid}.tmp`;
+  await writeFile(tmp, JSON.stringify(given ? { ...rest, [agent]: given } : rest, null, 2) + "\n", { mode: 0o600 });
+  await rename(tmp, givenPath());
+}
+
+const statOf = p => { try { return lstatSync(p); } catch { return null; } };
+const holdsText = (p, text) => { try { return lstatSync(p).isFile() && readFileSync(p, "utf8") === text; } catch { return false; } };
+
+/**
+ * Makes room in the workspace of an agent already there for what the chart gives it now: the chart's files and skills
+ * that differ, and those the last render gave that this one does not, move to today's archive; all the rest, which the
+ * agent wrote, stays. A link the agent put on the way is moved too, never written through. The folder of the archive,
+ * or null when nothing moved.
+ */
+async function makeRoom(dir, a, skills) {
+  const slot = archiveSlot(), to = join(slot.dir, `workspace-${a.agent}.${slot.stamp}`);
+  let moved = false;
+  const put = async rel => {
+    const dest = join(to, rel);
+    await mkdir(dirname(dest), { recursive: true, mode: 0o700 });
+    try { await rename(join(dir, rel), dest); }
+    catch { await cp(join(dir, rel), dest, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true }); await rm(join(dir, rel), { recursive: true }); }
+    moved = true;
+  };
+  /** Moves what is at `rel`, or the first thing on its way that is not a folder, unless `same` says it stays. */
+  const clear = async (rel, same) => {
+    const parts = rel.split("/").filter(x => x && x !== ".");
+    for (let n = 1; n <= parts.length; n++) {
+      const at = parts.slice(0, n).join("/"), st = statOf(join(dir, at));
+      if (!st) return;
+      if (n < parts.length ? !st.isDirectory() : !same(join(dir, at))) return put(at);
+    }
+  };
+  const was = readGiven()[a.agent];
+  const texts = new Map(a.files.filter(f => inside(dir, f.path) && typeof f.text === "string").map(f => [f.path, f.text]));
+  const ids = new Map(skills.map(k => [k.id, k.dir]));
+  const gone = () => false;
+  for (const rel of Array.isArray(was?.files) ? was.files : []) if (typeof rel === "string" && inside(dir, rel) && !texts.has(rel)) await clear(rel, gone);
+  for (const id of Array.isArray(was?.skills) ? was.skills : []) if (typeof id === "string" && SKILL.test(id) && !ids.has(id)) await clear(`skills/${id}`, gone);
+  for (const [rel, text] of texts) await clear(rel, p => holdsText(p, text));
+  for (const [id, from] of ids) await clear(`skills/${id}`, p => !!statOf(p)?.isDirectory() && holdsFolder(from, p));
+  return moved ? to : null;
 }
 
 /** The number of files under `dir` (links counted as files, never followed). */
@@ -356,6 +413,7 @@ async function remove(a, { signal, log } = {}) {
     log?.(`agent ${a.agent} deleted by OpenClaw`);
   }
   if (existsSync(dir)) log?.("OpenClaw left the workspace where it was: it stays there, and its copy is in the archive");
+  await writeGiven(a.agent, null);
   const folder = await dropEmptyAgentFolder(a.agent);
   if (folder === "removed") log?.("the agent's empty folder of OpenClaw's state was removed");
   if (folder === "kept") log?.("the agent's folder of OpenClaw's state is not empty: it stays");
@@ -506,8 +564,8 @@ const create = {
       summary: `Create the agent ${a.agent}`,
       title: say(`Create the agent ${probe?.name?.en ?? a.agent}`, `Créer l'agent ${probe?.name?.fr ?? a.agent}`),
       body: say(
-        `Its ${probe?.files ?? 0} text files${probe?.skills ? ` and ${probe.skills} skills` : ""} go into its own folder, then OpenClaw adds the agent with the tools its chart allows.${probe?.workspace ? " The folder already there goes to the archive first." : ""}`,
-        `Ses ${probe?.files ?? 0} fichiers texte${probe?.skills ? ` et ${probe.skills} compétences` : ""} vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet.${probe?.workspace ? " Le dossier déjà là part d'abord aux archives." : ""}`),
+        `Its ${probe?.files ?? 0} text files${probe?.skills ? ` and ${probe.skills} skills` : ""} go into its own folder, then OpenClaw adds the agent with the tools its chart allows.${probe?.workspace ? (probe.listed ? " What the agent wrote there, its memory and its notes, stays; the chart's files and skills that change go to the archive first." : " The folder already there goes to the archive first.") : ""}`,
+        `Ses ${probe?.files ?? 0} fichiers texte${probe?.skills ? ` et ${probe.skills} compétences` : ""} vont dans son propre dossier, puis OpenClaw ajoute l'agent avec les outils que son chart permet.${probe?.workspace ? (probe.listed ? " Ce que l'agent y a écrit, sa mémoire et ses notes, reste ; les fichiers et compétences du chart qui changent partent d'abord aux archives." : " Le dossier déjà là part d'abord aux archives.") : ""}`),
       command: shown(addArgs(a.agent, shownWorkspace(a.agent), probe?.model)),
       writes: [`${shownWorkspace(a.agent)}/`, "OpenClaw's list of agents"],
       reversible: true,
@@ -527,16 +585,18 @@ const create = {
     const config = agentConfig(a);
     const units = unitProblems([...(config.tools.allow ?? []), ...(config.tools.deny ?? [])]);
     if (units.length) return { ok: false, error: units.join("; ") };
-    const dir = workspace(a.agent);
-    const archived = existsSync(dir) ? await archiveWorkspace(dir, a.agent) : null;
+    const listed = await agentListed(a.agent, signal);
+    if (listed === null) return { ok: false, error: "openclaw agents list did not answer" };
+    const dir = workspace(a.agent), given = skillsOf(a).filter(k => existsSync(join(k.dir, "SKILL.md")));
+    // An agent already there keeps what it wrote: its memory is not the chart's.
+    const archived = !existsSync(dir) ? null : listed ? await makeRoom(dir, a, given) : await archiveWorkspace(dir, a.agent);
     keep?.({ archived });
     await mkdir(dir, { recursive: true, mode: 0o700 });
     const left = await writeFiles(a.files, dir);
     if (left.length) log?.(`render marks left as they are: ${left.join(", ")}`);
-    const skills = await writeSkills(skillsOf(a), dir);
+    const skills = await writeSkills(given, dir);
     if (skills.length) log?.(`skills copied: ${skills.join(", ")}`);
-    const listed = await agentListed(a.agent, signal);
-    if (listed === null) return { ok: false, error: "openclaw agents list did not answer" };
+    await writeGiven(a.agent, { files: a.files.map(f => f.path), skills });
     const added = !listed;
     const wanted = await wantedModel(a, signal);
     if (wanted.error) return { ok: false, error: wanted.error };

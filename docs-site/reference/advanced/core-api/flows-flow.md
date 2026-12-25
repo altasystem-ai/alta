@@ -426,6 +426,14 @@ const MAX_STEPS = 64
 const MAX_RETRIES = 5
 ```
 
+### `MAX_STEP_MS` <Badge type="info" text="const" />
+
+The longest `timeout` and `retry.wait` of a step: 24d (a timer of the engines holds no more).
+
+```ts
+const MAX_STEP_MS = 24 * 24 * 3600_000
+```
+
 ### `SERVICE_DATA` <Badge type="info" text="const" />
 
 ```ts

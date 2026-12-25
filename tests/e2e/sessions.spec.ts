@@ -177,7 +177,7 @@ test.describe("the sessions of the example space, in the demo", () => {
     // The card of what it asks: its words, one button per answer.
     const ask = one.locator('[data-part="ask"]');
     await expect(ask.locator(".session-ask-title")).toHaveText("Run git push origin fix/cart-vat");
-    await expect(ask.locator(".session-ask-title code")).toHaveText("git push origin fix/cart-vat");
+    await expect(ask.locator(".session-ask-title code")).toHaveText("Run git push origin fix/cart-vat");
     await expect(ask.locator("button")).toHaveText(["Allow", "Always allow", "Reject"]);
     await expect(ask.locator("p")).toHaveCount(1);
     await page.locator(".lang button", { hasText: "FR" }).click();

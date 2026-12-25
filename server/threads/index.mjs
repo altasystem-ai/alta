@@ -94,7 +94,7 @@ export function threadsFor(home = HOME) {
     emit: (name, data, { space }) => { if (!DEMO) try { emit(name, data, { source: "threads", space }); } catch { /* an event never stops the thread */ } },
     writeDocument: (space, doc) => (writeDocument ? writeDocument(space, doc, { home }) : null),
     // The cap of messages of the day (alta-activity-0.1 §3): a demo moves nothing, so holds nothing.
-    hold: (space, agent, thread) => (DEMO ? null : holdBack({ space, agent, via: "thread", thread, home })),
+    hold: (space, agent, thread) => (DEMO ? null : holdBack({ space, agent, via: "thread", thread, home })?.error ?? null),
   });
   relays.set(home, relay);
   return relay;

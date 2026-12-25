@@ -123,6 +123,14 @@ The owner's day (YYYY-MM-DD) of a time, in a time zone.
 const dayOf = (iso: string, tz?: string): string => …
 ```
 
+### `nextDay` <Badge type="info" text="function" />
+
+When the owner's next day begins (ISO, to the second): the messages held back by the day's cap may go then.
+
+```ts
+function nextDay(iso: string, tz?: string): string
+```
+
 ### `messagesOn` <Badge type="info" text="function" />
 
 The messages of a scope on a day: per agent, and the whole scope.

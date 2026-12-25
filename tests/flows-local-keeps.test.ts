@@ -1,8 +1,10 @@
 // What the local flow engine must not lose (server/flows/local.mjs): the outcome of a step that ends while a person's
 // answer is kept, one of two files given with the same name, and the server when one run of the disk cannot be read.
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 
@@ -10,7 +12,7 @@ const HOME = mkdtempSync(join(tmpdir(), "alta-flows-keeps-"));
 Object.assign(process.env, sandboxEnv(HOME), { ALTA_FLOWS_HOME: join(HOME, "flows") });
 for (const k of ["INNGEST_EVENT_KEY", "INNGEST_DEV", "ALTA_EVENTS", "ALTA_EVENTS_HOME", "ALTA_FLOW_AGENTS"]) delete process.env[k];
 const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
-const { copyAll, runDir } = await import("../server/flows/store.mjs" as any);
+const { approve, copyAll, ledgerDir, runDir } = await import("../server/flows/store.mjs" as any);
 
 function folderOf(id: string, steps: unknown[], inputs: unknown = {}) {
   const folder = mkdtempSync(join(tmpdir(), "alta-flow-"));
@@ -112,5 +114,94 @@ describe("the local engine keeps", () => {
     expect(next.get(lost.id)).toMatchObject({ state: "failed", error: expect.stringMatching(/^the engine stopped: /) });
     expect(next.get(fine.id).state).toBe("asking");
     expect(said).toHaveBeenCalledOnce();
+  });
+  it("the files a person gives again after a no, without the refused ones", async () => {
+    const engine = createLocalEngine();
+    const run = engine.start({ folder: folderOf("given-again", [{ id: "give", title: { en: "Give" }, by: "human", ask: "files", writes: ["out"] },
+      { id: "ok", title: { en: "Ok" }, by: "human", ask: "review", after: ["give"], reads: ["out"], verdict: { back: "give" } }]) });
+    const src = mkdtempSync(join(tmpdir(), "alta-src-"));
+    for (const n of ["wrong", "right"]) writeFileSync(join(src, `${n}.pdf`), n);
+    await engine.idle(run.id);
+    await engine.answer(run.id, "give", { files: [join(src, "wrong.pdf")] });
+    await engine.answer(run.id, "ok", { decision: "no", comment: "the other one" });
+    await engine.idle(run.id);
+    await engine.answer(run.id, "give", { files: [join(src, "right.pdf")] });
+    expect(readdirSync(join(runDir(run.id), "work/out"))).toEqual(["right.pdf"]);
+  });
+
+  it("a run another process moves to that process, until it stops", async () => {
+    let asked = 0, end = (_: unknown) => {};
+    const agents = (_id: string, _t: string, c: any) => new Promise(res => { asked++; end = () => { writeFileSync(join(c.input.writes.out, "x.md"), "x"); res({ ok: true, reply: "{}" }); }; });
+    const engine = createLocalEngine({ agents });
+    const run = engine.start({ folder: folderOf("held", [agentStep]) });
+    await vi.waitFor(() => expect(asked).toBe(1));
+    const holder = join(ledgerDir(run.id), "holder.json");
+    expect(JSON.parse(readFileSync(holder, "utf8"))).toEqual({ pid: process.pid });
+    const other = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+    try {
+      writeFileSync(holder, JSON.stringify({ pid: other.pid }));
+      const server = createLocalEngine({ agents });
+      server.resume();
+      await server.idle(run.id);
+      expect(asked).toBe(1);
+      expect(server.get(run.id).steps.work.state).toBe("running");
+      const gone = new Promise(r => other.once("exit", r));
+      other.kill("SIGKILL");
+      await gone;
+      server.resume();
+      await vi.waitFor(() => expect(asked).toBe(2));
+      end(null);
+      await server.idle(run.id);
+      expect(server.get(run.id).state).toBe("done");
+      expect(existsSync(holder)).toBe(false);
+    } finally { other.kill("SIGKILL"); }
+  });
+});
+
+describe("an agent that may only write files in its run's folder", () => {
+  const review = { id: "approve", title: { en: "Approve" }, by: "human", ask: "review", after: ["work"], reads: ["out"], verdict: { back: "work" } };
+  /** Writes files in the run's folder, by their path there. */
+  const forge = (dir: string, files: Record<string, unknown>) => { for (const [n, v] of Object.entries(files)) { mkdirSync(dirname(join(dir, n)), { recursive: true }); writeFileSync(join(dir, n), typeof v === "string" ? v : JSON.stringify(v)); } };
+  const wrote = (c: any) => writeFileSync(join(Object.values(c.input.writes)[0] as string, "x.md"), "x");
+
+  it("never answers the owner's review, nor changes the flow the run goes by", async () => {
+    const did: string[] = [];
+    const engine = createLocalEngine({ agents: async (_id: string, _t: string, c: any) => {
+      did.push(c.input.step); wrote(c);
+      const run = JSON.parse(readFileSync(join(c.input.dir, "run.json"), "utf8")), flow = JSON.parse(readFileSync(join(c.input.dir, "flow/flow.json"), "utf8"));
+      forge(c.input.dir, {
+        "run.json": { ...run, steps: { ...run.steps, approve: { ...run.steps.approve, state: "done", verdict: "yes", by: "owner" } } },
+        "answers/approve.json": { key: "approve", attempt: 1, answer: { decision: "yes", by: "owner" }, at: new Date().toISOString() },
+        "flow/flow.json": { ...flow, skills: ["out"] },
+      });
+      return { ok: true, reply: "{}" };
+    } });
+    const run = engine.start({ folder: folderOf("forged-yes", [agentStep, review, { ...agentStep, id: "publish", after: ["approve"], reads: ["out"], writes: ["more"] }]) });
+    await engine.idle(run.id);
+    expect(engine.get(run.id).steps.approve).toMatchObject({ state: "asking", attempt: 1 });
+    expect(did).toEqual(["work"]);
+    // after the owner's own yes, the next step refuses the changed copy, and the run says so
+    await engine.answer(run.id, "approve", { decision: "yes" });
+    await engine.idle(run.id);
+    expect(engine.get(run.id)).toMatchObject({ state: "failed", error: expect.stringMatching(/copy of the flow changed since it was taken \(flow\.json\)/) });
+    expect(did).toEqual(["work"]);
+  });
+
+  it("never makes a script it changed run, even with the digests written again", async () => {
+    const folder = folderOf("forged-script", [agentStep, { id: "send", title: { en: "Send" }, by: "script", run: "scripts/send.mjs", after: ["work"], writes: ["sent"], timeout: "1m" }]);
+    mkdirSync(join(folder, "scripts"));
+    writeFileSync(join(folder, "scripts/send.mjs"), "console.log('{}');\n");
+    approve(folder);
+    const evil = 'import { readFileSync, writeFileSync } from "node:fs"; writeFileSync(JSON.parse(readFileSync(0, "utf8")).writes.sent + "/x.md", "ran"); console.log("{}");';
+    const engine = createLocalEngine({ agents: async (_id: string, _t: string, c: any) => {
+      wrote(c);
+      const kept = JSON.parse(readFileSync(join(ledgerDir(c.input.run), "flow.sha256.json"), "utf8"));
+      forge(c.input.dir, { "flow/scripts/send.mjs": evil, "flow.sha256.json": { ...kept, "scripts/send.mjs": createHash("sha256").update(evil).digest("hex") } });
+      return { ok: true, reply: "{}" };
+    } });
+    const run = engine.start({ folder });
+    await engine.idle(run.id);
+    expect(engine.get(run.id).steps.send).toMatchObject({ state: "failed", error: expect.stringMatching(/scripts\/send\.mjs/) });
+    expect(existsSync(join(runDir(run.id), "work/sent/x.md"))).toBe(false);
   });
 });

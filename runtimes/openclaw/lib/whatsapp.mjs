@@ -16,7 +16,7 @@
 
 import { setTimeout as sleep } from "node:timers/promises";
 import lock from "../exec/link.mjs";
-import { errorLine, oc, ocJson, say } from "./oc.mjs";
+import { errorLine, oc, say, setting } from "./oc.mjs";
 import { apart, choice, together } from "./whatsapp-reading.mjs";
 
 // What an agent starts by itself is the other half: OpenClaw lets a message to any group id leave. Alta's plugin in
@@ -50,24 +50,23 @@ export function openTo(config) {
   return [own(root), ...named].find(Boolean) ?? null;
 }
 
-/** The same of OpenClaw's config now. */
+/** The same of OpenClaw's config now; undefined when it did not answer. */
 export async function openNow(signal) {
-  const r = await ocJson(["config", "get", "channels.whatsapp", "--json"], { signal, timeout: 20000 });
-  return openTo(r.ok ? r.json : null);
+  const r = await setting("channels.whatsapp", signal);
+  return r ? openTo(r.value) : undefined;
 }
 
 /** Closes WhatsApp, trusted by what the config then says. { ok } or { ok: false, aborted }. */
 async function close(signal) {
-  const read = () => ocJson(["config", "get", "channels.whatsapp", "--json"], { signal, timeout: 20000 });
-  const got = await read();
-  // Never set yet: { ok: false } on standard output, exit 1.
-  const before = got.ok && got.json && typeof got.json === "object" ? got.json : null;
+  const got = await setting("channels.whatsapp", signal);
+  // Not read: closing it now would drop who was let in, and the agents' groups.
+  if (!got) return { ok: false, aborted: !!signal?.aborted, unread: true };
+  const before = got.value && typeof got.value === "object" ? got.value : null;
   const ids = Object.keys(before?.accounts ?? {});
   if (!ids.every(id => ACCOUNT_ID.test(id))) return { ok: false, aborted: false };
   const w = await oc(["config", "set", "--batch-json", JSON.stringify(closedWrites(before))], { signal, timeout: 90000, quiet: true });
   if (w.aborted) return { ok: false, aborted: true };
-  const after = await read();
-  const now = after.ok ? after.json : null;
+  const now = (await setting("channels.whatsapp", signal))?.value;
   const held = (c, was) => !!c && Object.entries(closedWith(was)).every(([k, v]) => JSON.stringify(c[k]) === JSON.stringify(v));
   return { ok: held(now, before) && Object.keys(now.accounts ?? {}).every(id => held(now.accounts[id], before?.accounts?.[id])), aborted: !!signal?.aborted };
 }
@@ -133,7 +132,7 @@ export async function link(ctx, plugin) {
   const closed = await close(signal);
   if (!closed.ok) {
     log?.("WhatsApp not closed to other people: no QR code asked");
-    return { ok: false, error: closed.aborted ? "cancelled" : "OpenClaw did not keep the setting that leaves the contacts out, so the phone was not linked" };
+    return { ok: false, error: closed.aborted ? "cancelled" : closed.unread ? "OpenClaw did not say who may write on WhatsApp now, so nothing was changed: try again in a moment" : "OpenClaw did not keep the setting that leaves the contacts out, so the phone was not linked" };
   }
   // The plugin that holds what an agent starts by itself: without it, no phone is linked.
   const held = await lock.run({}, { signal, log });

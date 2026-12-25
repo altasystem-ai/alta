@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { buildActivity, capCheck, capProblems, checkActivity, messageTo, messagesOn, type ActivityEvent } from "../core/activity/activity";
+import { buildActivity, capCheck, capProblems, checkActivity, messageTo, messagesOn, nextDay, type ActivityEvent } from "../core/activity/activity";
 import { checkEvent } from "../core/events/events";
 import * as sdk from "../packages/sdk/src/index";
 import { launchServer, ROOT, sandboxEnv, startServer, type Running } from "./helpers/server";
@@ -120,23 +120,62 @@ describe("the document", () => {
   });
 });
 
+describe("the owner's next day", () => {
+  it("begins at their midnight, on the days the clocks change too", () => {
+    expect(nextDay("2026-12-25T11:51:00Z", "Asia/Bangkok")).toBe("2026-12-25T17:00:00.000Z");
+    expect(nextDay("2026-12-25T17:00:00Z", "Asia/Bangkok")).toBe("2026-12-26T17:00:00.000Z");
+    expect(nextDay("2026-10-24T22:00:00Z", "Europe/Paris")).toBe("2026-10-25T23:00:00.000Z");
+    expect(nextDay("2026-03-28T23:00:00Z", "Europe/Paris")).toBe("2026-03-29T22:00:00.000Z");
+  });
+});
+
+describe("a message held back", () => {
+  it("is not counted: the space's cap is left to the messages an agent got", () => {
+    const at = "2026-12-14T10:00:00.000Z", settings = { perAgent: 5, perSpace: 20 };
+    const events: ActivityEvent[] = [];
+    for (let i = 0; i < 20; i++) {
+      const step = { agent: "watch", via: "flow", chart: "shop", run: "r1", flow: "f", step: "s", item: `i${i}`, attempt: 1 };
+      events.push(ev("agent.asked", at, step, "bakery"));
+      const c = capCheck(events, { space: "bakery", agent: "shop/watch", now: at, settings, counted: true });
+      if (!c.ok) events.push(ev("agent.capped", at, { ...step, cap: c.cap, over: c.over, used: c.used }, "bakery"));
+    }
+    expect(messagesOn(events, { space: "bakery", day: "2026-12-14" })).toEqual({ perAgent: { "shop/watch": 5 }, total: 5 });
+    expect(capCheck(events, { space: "bakery", agent: "shop/director", now: at, settings })).toMatchObject({ ok: true, used: 0 });
+    const doc = buildActivity(events, { space: "bakery", day: "2026-12-14", at, settings });
+    expect(doc.cap).toMatchObject({ used: 5, reached: false });
+    expect(doc.agents[0]).toMatchObject({ messages: 5, asked: 5, capped: true });
+    // The same step tried again and given counts.
+    events.push(ev("agent.asked", at, { agent: "watch", via: "flow", chart: "shop", run: "r1", flow: "f", step: "s", item: "i19", attempt: 2 }, "bakery"));
+    expect(messagesOn(events, { space: "bakery", day: "2026-12-14" }).total).toBe(6);
+  });
+});
+
 describe("the engine holds a message back", () => {
   const today = () => new Date().toISOString();
 
-  it("a step of a flow: the agent is not reached, the step fails without retry, agent.capped is said", async () => {
+  it("a step of a flow: the agent is not reached, the step waits for the owner's next day, agent.capped is said", async () => {
     writeFileSync(join(HOME, ".config/alta/system.toml"), "[activity]\nper_agent = 2\n");
     // Two messages today, and the step's own agent.asked, journaled when it began.
     journal([1, 2, 3].map(() => ({ name: "agent.asked", at: today(), space: "default", data: { agent: "writer", via: "flow", chart: "mm", run: "r1", flow: "f", step: "draft" } })));
     let reached = 0;
     const dir = mkdtempSync(join(tmpdir(), "alta-activity-run-"));
     const r = await doAgent({ via: async () => { reached++; return { ok: true, reply: "done" }; }, chart: "mm", step: { id: "draft", agent: "writer" },
-      input: { dir, space: "default", run: "r1", flow: { id: "f", version: "1.0.0" } }, text: "Write.", parse: (t: string) => ({ ok: true, reply: t }) });
+      input: { dir, space: "default", run: "r1", item: "page-1", flow: { id: "f", version: "1.0.0" } }, attempt: 2, text: "Write.", parse: (t: string) => ({ ok: true, reply: t }) });
     expect(reached).toBe(0);
-    expect(r).toMatchObject({ ok: false, final: true });
+    expect(r.ok).toBe(false);
+    expect(r.final).toBeUndefined();
+    expect(Date.parse(r.until)).toBeGreaterThan(Date.now());
+    expect(Date.parse(r.until) - Date.now()).toBeLessThanOrEqual(25 * 3_600_000);
     expect(r.error).toContain("mm/writer reached its cap of 2 messages today in the space default");
     const capped = journalNames().at(-1);
-    expect(capped).toMatchObject({ name: "agent.capped", space: "default", source: "activity", data: { agent: "writer", chart: "mm", via: "flow", cap: 2, over: "agent", used: 2, run: "r1", flow: "f", step: "draft" } });
+    expect(capped).toMatchObject({ name: "agent.capped", space: "default", source: "activity", data: { agent: "writer", chart: "mm", via: "flow", cap: 2, over: "agent", used: 2, run: "r1", flow: "f", step: "draft", item: "page-1", attempt: 2 } });
     expect(checkEvent(capped)).toEqual([]);
+    // No day lifts a cap of 0: the step fails.
+    writeFileSync(join(HOME, ".config/alta/system.toml"), "[activity]\nper_agent = 0\n");
+    const never = await doAgent({ via: async () => { reached++; return { ok: true, reply: "done" }; }, chart: "mm", step: { id: "draft", agent: "writer" },
+      input: { dir, space: "default", run: "r1", flow: { id: "f", version: "1.0.0" } }, text: "Write.", parse: (t: string) => ({ ok: true, reply: t }) });
+    expect(never).toMatchObject({ ok: false, final: true });
+    expect(never.until).toBeUndefined();
     // Under the cap, the agent is reached.
     writeFileSync(join(HOME, ".config/alta/system.toml"), "[activity]\nper_agent = 3\n");
     const ok = await doAgent({ via: async () => { reached++; return { ok: true, reply: "done" }; }, chart: "mm", step: { id: "draft", agent: "writer" },

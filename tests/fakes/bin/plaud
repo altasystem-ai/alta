@@ -33,7 +33,7 @@ let account;
   const refusals = join(process.env.ALTA_USER_HOME ?? process.env.HOME ?? "/nonexistent", ".plaud-fake-refusals");
   let left = 0;
   try { left = Number(readFileSync(refusals, "utf8")) || 0; } catch { /* none asked */ }
-  if (left > 0) { writeFileSync(refusals, String(left - 1)); process.stderr.write("[RATE_LIMITED] Rate limit exceeded; retry after 0s.\nrequest_id: fake-1\n"); process.exit(1); }
+  if (left > 0) { writeFileSync(refusals, String(left - 1)); process.stderr.write("✗ [RATE_LIMITED] Rate limit exceeded; retry after 0s.\nrequest_id: fake-1\n"); process.exit(1); }
 }
 try { account = JSON.parse(readFileSync(file, "utf8")); } catch { process.stderr.write("[AUTH] Not logged in. Run `plaud login`.\n"); process.exit(1); }
 const all = account.recordings ?? [];

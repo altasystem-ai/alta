@@ -261,6 +261,8 @@ async function readParts(st, now, read) {
       const old = st.parts?.[key];
       if (!settling && old?.lastAt && old.status !== "unknown" && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
       const checks = await readProofs(p, record, scope, read);
+      // A run may have written this part while its proofs were read: they say nothing of what it did.
+      if (JSON.stringify(installedChart(record.chart, scope)?.release?.conditions?.[step]) !== JSON.stringify(cond)) { if (old) kept[key] = old; continue; }
       const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
       // While the machine installs something, a part with no condition whose check fails may be the one being put there (a
       // chart brought by another's install): it is judged once the install is over.
@@ -424,7 +426,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       if (!inc.outdated && inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id, ...where }); inc.counted = true; }
       const idle = [];
       if (inc.failures > 1) for (const r of ic.chart.repairs ?? []) if (MAY_BE_IDLE.includes(r.kind) && (proof.repair ?? []).includes(r.id) && !(await works(r))) idle.push(r.id);
-      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, at), { runs: again ? runs.filter(r => !(mine(r) && (proof.repair ?? []).includes(r.repair) && r.at <= again)) : runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, idle, ...where }, now);
+      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, spaceOfScope(at), ic.release.project), { runs: again ? runs.filter(r => !(mine(r) && (proof.repair ?? []).includes(r.repair) && r.at <= again)) : runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, idle, ...where }, now);
       /** @type {Record<string, any>} */
       const row = { chart: id, ...where, proof: proof.id, status: res.status, decision: decision.do };
       // A stop sets the object's reason until the incident closes; a run or another request clears it, a wait keeps it.

@@ -117,7 +117,7 @@ export function createMissions(env) {
     if (busy.length >= MAX_OUT) throw err(409, `${MAX_OUT} agents are already on a mission`);
     // The cap of messages of the day (alta-activity-0.1 §3), counted before this mission's `agent.asked` is said.
     const held = env.events !== false ? holdBack({ agent: agentArg(b.agent), via: "mission" }) : null;
-    if (held) throw err(429, held, { reason: "Capped" });
+    if (held) throw err(429, held.error, { reason: "Capped" });
     const engine = engines.get(b.agent);
     const { planId } = await engine.plan("agent.message", { agent: agentArg(b.agent), text: b.text.trim() });
     const m = {

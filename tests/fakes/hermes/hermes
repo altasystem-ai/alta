@@ -18,6 +18,7 @@
 //   acp            ./acp.mjs: the conversations of the profile, over standard input and output
 //   pairing        `approve telegram <code>`: the code of $HERMES_HOME/platforms/pairing/fake-codes.json ({ <code>: <user id> })
 //                  lets that user in (telegram-approved.json); as the real one, exit 0 with a word when no request has it
+//   config         FAKE_HERMES_UNREAD=<key>: `config get` of that key ends badly, the rest answers
 //   chat           `--continue <title> --create-if-missing` names the conversation; `-p <name> chat -Q --query-file -`: reads stdin; no provider (the VM had none), unless FAKE_HERMES_REPLY
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -115,6 +116,7 @@ if (cmd === "config") {
     writeFileSync(cfgFile(profile), JSON.stringify(c));
     process.exit(0);
   }
+  if (sub === "get" && argv[2] === process.env.FAKE_HERMES_UNREAD) fail("Traceback (most recent call last):");
   if (sub === "get") { const v = getPath(c, argv[2]); if (v === undefined) { out(argv.includes("--json") ? "null" : `Config key not set: ${argv[2]}`); process.exit(0); } out(JSON.stringify(v)); process.exit(0); }
   fail(`fake hermes: config ${sub}`, 2);
 }

@@ -141,7 +141,9 @@ class RpcError extends Error {
  *            annotations?: object, _meta?: object, handler: (args: any) => any }[],
  *   resources?: { uri: string, name: string, title?: string, description?: string, mimeType: string,
  *                 _meta?: object, read: () => string | Promise<string> }[],
- *   env?: Record<string, string | undefined>, log?: (line: string) => void }} profile
+ *   env?: Record<string, string | undefined>, log?: (line: string) => void, stateless?: boolean }} profile
+ *   `stateless`: a legacy request is answered without an `initialize` before it. For HTTP without a session: the process
+ *   behind the address changes under a client that is connected, and nothing would tell it to shake hands again.
  */
 export function createServer(profile) {
   const info = { name: profile.name, version: profile.version, ...(profile.title ? { title: profile.title } : {}) };
@@ -155,8 +157,8 @@ export function createServer(profile) {
   const clean = redactor(profile.env ?? process.env);
   const log = profile.log ?? (() => {});
   const capabilities = { tools: { listChanged: false }, ...(resources.size ? { resources: { listChanged: false } } : {}) };
-  /** Legacy (initialize) state: the negotiated version, scoped to this process. */
-  let legacy;
+  /** Legacy (initialize) state, scoped to this process: whether a client may send its requests. */
+  let legacy = profile.stateless === true;
   /** Tool calls run one after the other. */
   /** @type {Promise<unknown>} */
   let queue = Promise.resolve();
@@ -232,7 +234,7 @@ export function createServer(profile) {
       if (msg.method === "initialize") {
         const asked = params?.protocolVersion;
         const version = LEGACY_VERSIONS.includes(asked) ? asked : LEGACY_VERSIONS[0];
-        legacy = { version };
+        legacy = true;
         result = { protocolVersion: version, capabilities, serverInfo: info, ...(profile.instructions ? { instructions: profile.instructions } : {}) };
       } else if (modernVersion !== undefined) {
         if (!MODERN_VERSIONS.includes(modernVersion)) {

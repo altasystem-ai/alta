@@ -37,7 +37,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runtimeHome } from "../../lib/home.mjs";
 import { manifest } from "../lib/manifest.mjs";
-import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
+import { oc, say, setting, shown, why } from "../lib/oc.mjs";
 import { tg } from "../../lib/telegram.mjs";
 import { botTokenKept, groupTodo, missing, ownerGroup } from "../lib/telegram.mjs";
 import { AGENT } from "./agent-chart.mjs";
@@ -78,14 +78,6 @@ const topicKey = (chat, topic) => `channels.telegram.groups.${chat}.topics.${top
 export const binding = (agent, chat) => ({ agentId: agent, match: { channel: "telegram", accountId: "default", peer: { kind: "group", id: chat } } });
 const isRoute = (b, chat) => b?.match?.channel === "telegram" && b?.match?.peer?.kind === "group" && String(b?.match?.peer?.id) === chat;
 
-/** A config value: { set, value }, or null when OpenClaw did not answer. */
-async function get(path, signal) {
-  const r = await ocJson(["config", "get", path, "--json"], { signal, timeout: 20000 });
-  if (r.ok && r.json !== null && !(isObj(r.json) && r.json.ok === false)) return { set: true, value: r.json };
-  if ((isObj(r.json) && r.json.ok === false) || (r.code === 1 && !r.out.trim())) return { set: false };
-  return null;
-}
-
 /** The chat id of the step: the one given, else the one in the map for this group. */
 const chatOf = a => (typeof a.chat === "string" && CHAT.test(a.chat) ? a.chat : groupMap()[a.group]?.chat ?? null);
 /** The topic of the step: a number given, the one the map keeps for this agent (topic "new"), or null. */
@@ -118,9 +110,9 @@ export default {
     if (!chat) return { chat: null, token };
     const mine = groupMap()[a.group];
     const topic = topicOf(a);
-    const group = await get(groupKey(chat));
-    const bindings = await get("bindings");
-    const t = topic ? await get(topicKey(chat, topic)) : null;
+    const group = await setting(groupKey(chat));
+    const bindings = await setting("bindings");
+    const t = topic ? await setting(topicKey(chat, topic)) : null;
     const list = Array.isArray(bindings?.value) ? bindings.value : [];
     const routed = topic ? (t?.set ? String(t.value) : null) : a.topic === "new" ? null : (list.find(b => isRoute(b, chat))?.agentId ?? null);
     const ours = routedInMap(mine, a.agent) && mine.chat === chat;
@@ -227,16 +219,16 @@ export default {
       }
       const all = groupMap();
       const mine = all[a.group];
-      const group = await get(groupKey(chat), signal);
-      const allow = await get(allowKey(chat), signal);
-      const bindings = await get("bindings", signal);
+      const group = await setting(groupKey(chat), signal);
+      const allow = await setting(allowKey(chat), signal);
+      const bindings = await setting("bindings", signal);
       if (!group || !allow || !bindings) return { ok: false, error: "openclaw config get did not answer" };
       const list = Array.isArray(bindings.value) ? bindings.value : [];
       Object.assign(before, { group: group.set, allow: allow.set ? allow.value : null, bindings: bindings.set ? bindings.value : null });
       let topic = topicOf(a);
       const topical = !!topic || a.topic === "new";
       if (topic) {
-        const t = await get(topicKey(chat, topic), signal);
+        const t = await setting(topicKey(chat, topic), signal);
         if (!t) return { ok: false, error: "openclaw config get did not answer" };
         if (t.set && t.value !== a.agent && !(mine?.chat === chat && mine?.topics?.[a.agent] === topic)) return { ok: false, error: `the topic ${topic} already goes to ${t.value}` };
         before.topic = t.set ? t.value : null;
@@ -275,9 +267,9 @@ export default {
     const chat = chatOf(a);
     if (!chat) return { ok: false };
     const topic = topicOf(a);
-    if (topic) return { ok: (await get(topicKey(chat, topic)))?.value === a.agent };
+    if (topic) return { ok: (await setting(topicKey(chat, topic)))?.value === a.agent };
     if (a.topic === "new") return { ok: false };
-    const b = await get("bindings");
+    const b = await setting("bindings");
     return { ok: Array.isArray(b?.value) && b.value.some(x => isRoute(x, chat) && x.agentId === a.agent) };
   },
   /**
@@ -291,7 +283,7 @@ export default {
     let r;
     if (result.topic) r = await oc(before.topic ? setArgs(topicKey(chat, result.topic), before.topic) : ["config", "unset", topicKey(chat, result.topic)], { signal, timeout: 30000 });
     else {
-      const now = await get("bindings", signal);
+      const now = await setting("bindings", signal);
       if (!now) return { ok: false, error: "openclaw config get did not answer" };
       const old = Array.isArray(before.bindings) ? before.bindings.filter(b => isRoute(b, chat)) : [];
       const list = [...(Array.isArray(now.value) ? now.value : []).filter(b => !isRoute(b, chat)), ...old];
