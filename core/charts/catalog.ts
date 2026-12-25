@@ -94,23 +94,28 @@ export function checkLicense(l: unknown, chart?: { id: string; version: string }
  * One folder of this machine that holds a chart. `by`: `developer` (a folder the owner named: the copy of `alta
  * install <folder>`, or ALTA_CHARTS), `shipped` (carried by Alta OS), `alta` (pulled, listed under an official
  * publisher in an index signed with Alta's key, its files the ones that index lists), `other` (any other pulled chart).
+ * `off`: why this pulled copy is not installed (its repository withdrew or blocked the version, or it says it is Alta's).
  */
-export interface ChartPlace { folder: string; from: string; version: string; by: "developer" | "shipped" | "alta" | "other"; soon?: boolean }
+export interface ChartPlace { folder: string; from: string; version: string; by: "developer" | "shipped" | "alta" | "other"; soon?: boolean; off?: string }
 
 /**
  * The folder a chart id is read from, among those that hold it (in the order they were found). The developer's folder
  * first; then Alta's own chart, the higher version of the one Alta OS carries and the one its registry signed (the
  * carried one at the same version; one only announced gives way to any). An id of Alta's (`altaId`) is never read from
  * another author's repository. `fixed`: the chart comes with Alta OS and only with it: nothing replaces it.
+ * `repos`: the repositories the chart is installed from here: another author's chart is then read from these only, so
+ * that a repository added later never takes over its updates.
  */
-export function pickPlace(places: readonly ChartPlace[], { altaId = false, fixed = false } = {}): ChartPlace | undefined {
+export function pickPlace(places: readonly ChartPlace[], { altaId = false, fixed = false, repos = [] as readonly string[] } = {}): ChartPlace | undefined {
   const shipped = places.find(p => p.by === "shipped");
   if (fixed && shipped) return shipped;
   const mine = places.find(p => p.by === "developer");
   if (mine) return mine;
   const signed = places.filter(p => p.by === "alta").reduce<ChartPlace | undefined>((a, b) => (a && compareVersions(a.version, b.version) >= 0 ? a : b), undefined);
   if (shipped && signed) return shipped.soon || compareVersions(signed.version, shipped.version) > 0 ? signed : shipped;
-  return shipped ?? signed ?? (altaId ? undefined : places.find(p => p.by === "other"));
+  if (shipped || signed || altaId) return shipped ?? signed;
+  const others = places.filter(p => p.by === "other" && (!repos.length || repos.includes(p.from)));
+  return others.find(p => !p.off) ?? others[0];
 }
 
 // ---------------------------------------------------------------- release history (docs/standards/alta-chart-0.1.md §14)

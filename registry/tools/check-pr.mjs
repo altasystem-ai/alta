@@ -44,7 +44,9 @@ export const RESERVED_PREFIXES = ["alta-", "core-", "openclaw-", "claude-", "off
 export const RESERVED_NAMES = ["alta", "alta-system", "altasystem", "openclaw", "anthropic", "claude", "official", "moderators", "tests", "docs", "index"];
 export const GENERATED = [/^index\.json$/, /^index\.json\.sig$/, /^archives(\/|$)/];
 const PRIVACY_KINDS = ["agent", "team", "module", "package", "skill"];
-const SKIP = new Set([".git", "node_modules", "checkouts", "site", ".DS_Store"]);
+const SKIP = new Set([".git", "node_modules", ".DS_Store"]);
+/** What CI writes at the root of the repository. The same name inside a chart is the chart's own, and is checked. */
+const SKIP_AT_ROOT = new Set(["checkouts", "site"]);
 
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return undefined; } };
 const reserved = (id) => RESERVED_NAMES.includes(id) || RESERVED_PREFIXES.some((p) => id.startsWith(p));
@@ -55,7 +57,7 @@ export function listFiles(root) {
   const go = (d) => {
     if (!existsSync(d)) return;
     for (const name of readdirSync(d).sort()) {
-      if (SKIP.has(name)) continue;
+      if (SKIP.has(name) || (d === root && SKIP_AT_ROOT.has(name))) continue;
       const p = join(d, name);
       const st = lstatSync(p);
       if (st.isDirectory()) go(p);

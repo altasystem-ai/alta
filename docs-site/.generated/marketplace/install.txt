@@ -21,5 +21,6 @@ proofs:
 repairs (policy auto, the default):
   Always asked:
   - Sign in to Claude again: a person must act.
+from: the repository community, author quiet-lab
 
 Nothing changed. Run it again with --yes to install: each part runs as planned above, nothing else.
