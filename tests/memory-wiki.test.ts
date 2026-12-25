@@ -52,6 +52,7 @@ describe("the chart passes alta lint --strict", () => {
   it("each flow carries the same copy of the shared scripts (a flow is copied alone onto the machine)", () => {
     for (const f of FLOWS) expect(script(f, "lib.mjs"), f).toBe(script("import-sources", "lib.mjs"));
     for (const n of ["answers.mjs", "publish.mjs", "index.mjs", "dashboard.mjs", "memory-view.html"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
+    for (const n of ["dashboard.mjs", "memory-view.html"]) expect(script("follow-sources", n), n).toBe(script("import-sources", n));
     for (const n of ["archive.mjs", "exports.mjs", "transcribe.mjs"]) expect(script("transcribe-elevenlabs", n), n).toBe(script("import-sources", n));
     // The flow that follows the sources and the flow that imports them say and hear the same event.
     expect(script("follow-sources", "follow.mjs")).toContain('emit("chart.memory-wiki.sources.arrived"');
@@ -662,7 +663,8 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // A person chooses both: the ready recording and the finished day with enough typed become notes.
     const chosen = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env, inputs: { sources: ["plaud", "claude-code"] } });
     expect(chosen.code, chosen.last + chosen.err).toBe(0);
-    expect(chosen.note).toMatch(/^1 recordings of Plaud, 1 days of Claude Code sessions, the inbox changed; the import was not asked for: /);
+    expect(chosen.note).toMatch(/^1 recordings of Plaud, 1 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: /);
+    expect(json(join(memory, "state/follow.json")).owed).toBe(true);
     expect(inbox("plaud")).toEqual([expect.stringMatching(/^2024-06-01 Walk with Claire [0-9a-f]{6}\.md$/)]);
     const walk = readFileSync(join(memory, "inbox/plaud", inbox("plaud")[0]), "utf8");
     expect(walk).toContain("# Walk: with/Claire\n\nA recording of 2024-06-01, 2 min, 2 voices, put into words by Plaud.\n\n[00:00] Speaker 1: Bonjour Claire.\n[00:01] Speaker 2: Bonjour.");
@@ -676,13 +678,15 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(state()["claude-code"]).toMatchObject({ on: true, waiting: 0 });
     // The next hour, with nothing chosen again: the choice is kept, nothing is written twice, nothing is announced.
     const again = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env });
-    expect(again.note).toBe("0 recordings of Plaud, 0 days of Claude Code sessions");
+    // The event could not be said (no server here): the arrival stays owed, and this look asks again.
+    expect(again.note).toMatch(/^0 recordings of Plaud, 0 days of Claude Code sessions; the import was not asked for, it will be at the next look: /);
+    expect(json(join(memory, "state/follow.json")).owed).toBe(true);
     expect([inbox("plaud").length, inbox("claude-code").length]).toEqual([1, 1]);
     // A file dropped in the inbox is an arrival; Plaud signed out is said, and the rest goes on.
     put(join(memory, "inbox/a note of the day.md"), "A thought.");
     spawnSync("rm", ["-f", join(home, ".plaud-fake.json")]);
     const dropped = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env });
-    expect(dropped.note).toMatch(/^0 recordings of Plaud, 0 days of Claude Code sessions, the inbox changed; the import was not asked for: .*; plaud: Plaud is not connected \(plaud login\)$/);
+    expect(dropped.note).toMatch(/^0 recordings of Plaud, 0 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: .*; plaud: Plaud is not connected \(plaud login\)$/);
     // The page of the memory shows them.
     expect(play("import-sources", "publish.mjs", "publish", { writes: ["published"], reads: {} }).code).toBe(0);
     const page = readFileSync(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/dashboards/memory.html"), "utf8");

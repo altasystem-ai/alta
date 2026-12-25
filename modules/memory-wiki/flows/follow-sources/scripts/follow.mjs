@@ -4,12 +4,13 @@
 //     (inbox/claude-code/): what the owner typed and what Claude answered, never the output of a tool;
 //   - the inbox itself: a file dropped there since the last look counts as an arrival.
 // When something arrived, the event `sources.arrived` is said: the flow import-sources starts on it and reads the
-// inbox. What was taken is remembered in state/follow.json, so nothing is written twice. Nothing is changed in the
+// inbox; when the event could not be said, the next look says it. What was taken is remembered in state/follow.json, so nothing is written twice. Nothing is changed in the
 // Plaud account or in the folders of Claude Code: they are only read.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { done, emit, folder, line, locked, memoryHome, now, readJsonOr, run, sha, spaceOf, step, tool, transcribePlaud, writeJson, writeText } from "./lib.mjs";
+import { writeDashboard } from "./dashboard.mjs";
 import { sessionDays } from "./sessions.mjs";
 
 /** The most recordings and the most session days taken at one look; the rest comes at the next one. */
@@ -143,11 +144,17 @@ const result = await locked(home, async () => {
 });
 
 const total = result.wrote.plaud + result.wrote["claude-code"];
+// An arrival is owed to the import until the event was said: a look made while the server of the machine was closed
+// keeps it, and the next look says it.
+const owed = readJsonOr(file, {}).owed === true;
 let said = "";
-if (total > 0 || result.dropped) {
+if (total > 0 || result.dropped || owed) {
   const e = await emit("chart.memory-wiki.sources.arrived", { count: total }, { space: input.space ? spaceOf(input) : undefined });
-  said = e.ok ? "; the import was asked for" : `; the import was not asked for: ${e.error}`;
+  said = e.ok ? "; the import was asked for" : `; the import was not asked for, it will be at the next look: ${e.error}`;
+  if (e.ok !== !owed) await locked(home, async () => { const state = readJsonOr(file, undefined); if (state) { if (e.ok) delete state.owed; else state.owed = true; writeJson(file, state); } });
 }
+// The page of the memory says when the sources were last looked at: it is written again, when the memory has one.
+writeDashboard(input, home);
 const problems = FOLLOWED.filter(id => result.sources[id].on && result.sources[id].problem).map(id => `${id}: ${result.sources[id].problem}`);
 writeJson(join(out, "followed.json"), { wrote: result.wrote, dropped: result.dropped, problems, at: now() });
 const on = FOLLOWED.filter(id => result.sources[id].on);
