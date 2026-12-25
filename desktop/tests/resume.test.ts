@@ -13,7 +13,7 @@ import { withDefaults } from "@alta/core/charts/values";
 import { chartToQuests } from "@alta/core/quests/from-chart";
 import { hasStep, proofStep } from "@alta/core/system/todo";
 import { todoConnection, providerConnectionId } from "@alta/core/system/connections";
-import { missingRequires, resumeGuide, stepGuide } from "../src/journey/session";
+import { leftToInstall, missingRequires, resumeGuide, stepGuide } from "../src/journey/session";
 import { resumeConnection, resumeHash } from "../src/system/resume";
 import { connectionPageOf } from "../src/system/connection-pages";
 import { pageOf, chartOf as chartOfHash, stepOf, setupSpaceOf, systemRouteOf } from "../src/chrome/pages";
@@ -93,6 +93,12 @@ describe("a part done again after an add left on the way", () => {
 
   it("Briefs for the reMarkable: the reMarkable is installed first, then the part", () => {
     expect(played(served({ "delivery-target": "remarkable" }, {}))).toEqual([["core.remarkable.install", undefined], ["core.briefing.install", ["part-install"]]]);
+  });
+  it("the reMarkable agreed to, its install never ended: still installed first", () => {
+    const g = served({ "delivery-target": "remarkable" }, { remarkable: "9.0.0" });
+    const todo = (why: string, step = "part-install") => ({ todo: [{ chart: "remarkable", space: "machine", step, why }] }) as never;
+    expect(missingRequires(g, "briefing", undefined, leftToInstall(todo("ObjectMissing")))).toEqual(["remarkable"]);
+    for (const doc of [todo("PartDrift"), todo("ObjectMissing", "signin-remarkable"), null]) expect(missingRequires(g, "briefing", undefined, leftToInstall(doc))).toEqual([]);
   });
   it("the reMarkable already there, or not asked for: the part alone", () => {
     expect(played(served({ "delivery-target": "remarkable" }, { remarkable: "9.0.0" }))).toEqual([["core.briefing.install", ["part-install"]]]);

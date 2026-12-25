@@ -121,13 +121,15 @@ test("Hermes chosen: the questions, an install that asks nothing, a conversation
   await expect(page).toHaveURL(/#sessions\/(?!new)/, { timeout: 30_000 });
   await shot("session");
   // System offers only what Hermes does: Telegram, no model of this Mac, no transcription.
+  // The setup's page stays there, hidden, while it goes on in the background: only the page shown is read.
+  const shown = page.locator("main:not([hidden])");
   await page.goto(`${base}/#system/channels`);
-  await expect(page.locator("main")).toContainText("Telegram", { timeout: 30_000 });
+  await expect(shown).toContainText("Telegram", { timeout: 30_000 });
   await shot("channels");
-  for (const x of ["WhatsApp", "Slack", "Discord"]) await expect(page.locator("main")).not.toContainText(x);
+  for (const x of ["WhatsApp", "Slack", "Discord"]) await expect(shown).not.toContainText(x);
   await page.goto(`${base}/#system/machine`);
-  await expect(page.locator("main")).toContainText("Alta OS 0.", { timeout: 30_000 });
+  await expect(shown).toContainText("Alta OS 0.", { timeout: 30_000 });
   await shot("machine");
-  for (const x of ["A model on this machine", "Local transcription"]) await expect(page.locator("main")).not.toContainText(x);
+  for (const x of ["A model on this machine", "Local transcription"]) await expect(shown).not.toContainText(x);
   expect(errors).toEqual([]);
 });
