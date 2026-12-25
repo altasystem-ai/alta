@@ -2,7 +2,7 @@
   "$comment": "The marketing of a space: one member who works with the lead, one recipe per mission (a skill, a flow, a source, an event, a switch), and an analyst who reads the Meta ads and answers no other agent. Every write to the site and every spend is a script step after a step the owner answers; the member who answers the lead has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "kind": "team",
   "title": {
     "en": "Marketing",

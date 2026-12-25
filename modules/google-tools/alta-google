@@ -37,7 +37,7 @@ Exit: 0 ok, 1 failed, 2 bad usage, 3 not connected, 4 connected without that ser
 import argparse, datetime, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
-VERSION = "0.2.8"
+VERSION = "0.2.9"
 HERE = Path(__file__).resolve().parent
 CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "alta" / "google"
 G = "https://www.googleapis.com/auth/"
