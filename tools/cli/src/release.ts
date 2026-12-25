@@ -447,27 +447,47 @@ const questOf = (g: Json, uid: string): Json | undefined => (g.game?.branches ??
 /** The words of a step's plan card the owner reads before it (its hint), on their own line; "" when it has none. */
 const notice = (step: Json) => (en(step?.hint).trim() ? `\n      ${en(step.hint).trim()}` : "");
 
-/** Plans one step, runs it with the owner's yes, waits for its end. */
-async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeoutMs: number): Promise<boolean> {
+/**
+ * Plans one step, runs it with the owner's yes, waits for its end: the run's, then the end of what it left going (a job,
+ * or the Terminal window a person finishes it in). `holds`: whether the step's proof holds, read now. `left`: nothing
+ * failed, and the step is not done.
+ */
+async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeoutMs: number, holds: () => Promise<boolean> = async () => false): Promise<"done" | "left" | "failed"> {
   const p = await s.post("/api/runs/plan", { quest, step: step.id, values: {} });
-  if (p.status !== 200) { io.err(`  ${step.id}: ${why(p.body)}`); return false; }
+  if (p.status !== 200) { io.err(`  ${step.id}: ${why(p.body)}`); return "failed"; }
   const card = p.body.card ?? {};
   io.out(`  ${step.id}: ${card.summary ?? (en(card.title) || step.run?.do)}${notice(step)}${card.command ? `\n      ${card.command}` : ""}`);
   const r = await s.post("/api/runs/run", { planId: p.body.planId, agree: true });
-  if (r.status !== 200) { io.err(`  ${step.id}: ${why(r.body)}`); return false; }
+  if (r.status !== 200) { io.err(`  ${step.id}: ${why(r.body)}`); return "failed"; }
+  const left = (what: string) => { io.err(`      not done: ${what}`); return "left" as const; };
+  let going: Json | undefined;
   for (const end = Date.now() + timeoutMs; Date.now() < end;) {
     const v = (await s.get(`/api/runs/${r.body.id}`)).body;
     if (v.state && v.state !== "running") {
-      if (v.state === "ok") { io.out("      done"); return true; }
-      // A failed run says why in its result (`error`; the executor's own words in `message` when it gives them).
-      const reason = en(v.result?.message).trim() || (typeof v.result?.error === "string" ? v.result.error : "") || (typeof v.error === "string" ? v.error : "");
-      io.err(`      ${v.state}: ${reason || "see the run journal"}`);
-      return false;
+      if (v.state !== "ok") {
+        // A failed run says why in its result (`error`; the executor's own words in `message` when it gives them).
+        const reason = en(v.result?.message).trim() || (typeof v.result?.error === "string" ? v.result.error : "") || (typeof v.error === "string" ? v.error : "");
+        io.err(`      ${v.state}: ${reason || "see the run journal"}`);
+        return "failed";
+      }
+      if (v.result?.windowOpen === true || v.result?.running === true) {
+        if (!going && v.result.windowOpen) io.out("      to finish in the Terminal window that opened: waiting for it");
+        going = v.result;
+        await pause(1000);
+        continue;
+      }
+      // No window can open here: nothing ran, the command is the owner's to type.
+      const typed = v.result?.opened === false;
+      if ((typed || v.result?.opened) && !(step.check ? await holds() : v.result.window))
+        return left(typed ? `no window can open here, ${v.result.command ? `run \`${v.result.command}\` in a terminal` : "do it in a terminal"}, or do it in the app` : v.result.window ? "the Terminal window is closed, and the check of this step does not pass" : "finish it in the Terminal window that opened");
+      io.out("      done");
+      return "done";
     }
     await pause(250);
   }
+  if (going) return left(going.windowOpen ? `the Terminal window is still open after ${Math.round(timeoutMs / 1000)} s, finish it there` : `still going after ${Math.round(timeoutMs / 1000)} s`);
   io.err(`      still running after ${Math.round(timeoutMs / 1000)} s: see \`alta status\``);
-  return false;
+  return "failed";
 }
 
 /**
@@ -477,7 +497,7 @@ async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeou
 export async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: number, rewrite: readonly string[] = []): Promise<number> {
   const last = { at: 0 };
   let g = await freshGame(s, last, uid);
-  const q = questOf(g, uid);
+  const q = questOf(g, uid), left: Json[] = [];
   if (!q) { io.err(`the server does not hold the release plan ${uid}`); return 1; }
   const passes = (c: Json | undefined) => !!c && g.checks?.[checkKey(c)]?.status === "pass";
   for (const step of q.steps as Json[]) {
@@ -495,13 +515,18 @@ export async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: numb
       io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version: give it in the app`);
       return 1;
     }
-    if (!(await runStep(s, uid, step, io, timeoutMs))) return 1;
+    const end = await runStep(s, uid, step, io, timeoutMs, async () => { g = await freshGame(s, last, uid); return passes(step.check); });
+    if (end === "failed") return 1;
+    // Not done, not failed either (a sign-in, a model to download): the steps after it go on, and the end says it.
+    if (end === "left") left.push(step);
     g = await freshGame(s, last, uid);
   }
   g = await freshGame(s, last, uid);
   const proofs = (q.steps as Json[]).filter(x => x.check && !String(x.id).startsWith("requires-"));
   const ok = proofs.every(x => x.optional || passes(x.check));
   if (proofs.length) io.out(["proofs:", ...[...new Map(proofs.map(x => [checkKey(x.check), x])).values()].map(x => `  ${passes(x.check) ? "ok     " : x.optional ? "left out" : "not yet"} ${checkText(x.check)}`)].join("\n"));
+  const waiting = left.filter(x => !passes(x.check));
+  if (waiting.length) { io.err(`not finished: ${waiting.map(x => x.id).join(", ")}`); return 1; }
   // Every change ran: the release is installed. A proof that does not hold yet is its state (`alta status`), not a failure.
   if (!ok) io.out("some proofs do not hold yet: `alta status` follows them");
   return 0;
@@ -705,7 +730,7 @@ export async function uninstall(arg: string, o: { yes?: boolean; server?: string
   const q = questOf(await freshGame(s, { at: 0 }, m.body.quest), m.body.quest);
   // Never archive a record whose undo did not run.
   if (!q && undo.length) { io.err(`the server does not hold the removal plan ${m.body.quest}: nothing undone, the release stays (\`alta status\`)`); return 1; }
-  for (const step of (q?.steps ?? []) as Json[]) if (step.run && !(await runStep(s, m.body.quest, step, io, (o.timeout ?? 600) * 1000))) return 1;
+  for (const step of (q?.steps ?? []) as Json[]) if (step.run && (await runStep(s, m.body.quest, step, io, (o.timeout ?? 600) * 1000)) !== "done") return 1;
   const f = await s.post("/api/charts/forget", { id, ...sp });
   if (f.status !== 200) { io.err(`${id}: ${why(f.body)}`); return 1; }
   io.out(`release ${id}: uninstalled, its record archived`);

@@ -61,3 +61,39 @@ describe("alta install --yes goes on without an optional sign-in", () => {
     expect(out).not.toContain("some proofs do not hold yet");
   }, 20000);
 });
+
+describe("alta install --yes never says a step is done before the owner finished it", () => {
+  const signin = { ...agent, id: "signin-need-telegram", run: { do: "channel.connect", args: { channel: "telegram" } }, inputs: [{ id: "token", kind: "secret", required: false }] };
+  /** `views`: the result of the run at each look (the last one stays); `passes`: the proof, once the last one is read. */
+  const run = async (views: object[], passes = false, timeout = 5000) => {
+    const before = server(false, signin), after = server(passes, signin).s;
+    let looks = 0, out = "", err = "";
+    const code = await drive({ ...before.s,
+      get: async (p: string) => (p.startsWith("/api/runs/") ? { status: 200, body: { state: "ok", result: views[Math.min(looks++, views.length - 1)] } } : (looks >= views.length ? after : before.s).get(p)),
+    } as never, before.uid, { out: x => { out += x + "\n"; }, err: x => { err += x + "\n"; }, cwd: ROOT }, timeout);
+    return { code, out, err, done: /^ +done$/m.test(out) };
+  };
+  const command = "openclaw channels add", open = { ok: true, opened: true, window: "w", windowOpen: true, command }, closed = { ...open, windowOpen: false };
+  it("no window can open: the command to type, and the command fails", async () => {
+    const r = await run([{ ok: true, opened: false, command }]);
+    expect(r).toMatchObject({ code: 1, done: false });
+    expect(r.err).toContain(`not done: no window can open here, run \`${command}\` in a terminal, or do it in the app`);
+    expect(r.err).toContain("not finished: signin-need-telegram");
+  }, 20000);
+  it("a window open: waited for, then done once its proof holds", async () => {
+    const r = await run([open, open, closed], true);
+    expect(r, r.err).toMatchObject({ code: 0, done: true });
+    expect(r.out).toContain("waiting for it");
+  }, 20000);
+  it("a window closed before the end, or still open when the time is over: not done", async () => {
+    const r = await run([open, closed]);
+    expect(r).toMatchObject({ code: 1, done: false });
+    expect(r.err).toContain("the Terminal window is closed, and the check of this step does not pass");
+    const still = await run([open], false, 1500);
+    expect(still).toMatchObject({ code: 1, done: false });
+    expect(still.err).toContain("still open after");
+  }, 30000);
+  it("a job it left going is waited for too", async () => {
+    expect(await run([{ ok: true, job: "j", running: true }, { ok: true, job: "j", running: false }], true)).toMatchObject({ code: 0, done: true });
+  }, 20000);
+});
