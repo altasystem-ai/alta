@@ -15,7 +15,7 @@ The package the module [`library`](../library/README.md) uses. Three commands:
 - `library-fetch`: the fetch layer itself, with its connectors. A new source of books is a connector:
   [docs/CONNECTORS.md](docs/CONNECTORS.md).
 
-Every output line starts with a marker (`CAND NEW SKIP CHOSEN NEEDS_PURCHASE BORROW INSTALL UPDATE LISTEN REASON OK WARN FAIL ALERT NEXT END`).
+Every output line starts with a marker (`CAND NEW SKIP CHOSEN NEEDS_PURCHASE BORROW INSTALL UPDATE LISTEN REASON OFFLINE OK WARN FAIL ALERT NEXT END`).
 
 ## Install and check
 

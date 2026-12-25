@@ -8,11 +8,11 @@ alta-library page <https url> --slug S [--title T] [--author A] [--min-words N] 
 2. Keeps the article: its headings, paragraphs, lists, tables and code, without the menus around it. A picture is
    only known by its description.
 3. Writes it in books/<slug>/chapters/, cut at its own headings when it is long, and _sources/<slug>/source.json.
-Exit 0 ok, 1 error, 2 the page cannot be read (REASON says why)."""
+Exit 0 ok, 1 error, 2 the page cannot be read (REASON says why), 3 this machine has no network (OFFLINE): to try again."""
 import datetime, http.client, json, os, re, ssl, sys, urllib.error, urllib.request
 from urllib.parse import urldefrag, urljoin
 
-from library_fetch.channels.base import UA, on_the_public_web, public_url
+from library_fetch.channels.base import UA, offline, on_the_public_web, public_url
 
 from alta_library.listen import Unread
 from alta_library.paths import LIBRARY
@@ -228,10 +228,14 @@ def main(argv):
                 except Unread as e:
                     print(f"WARN {to}: {e}")
                     missing.append({"url": to, "why": str(e)})
+            if missing and offline():
+                raise Unread("this machine has no network")
         total = sum(len(t.split()) for _, t in parts)
         if total < int(opts.get("min-words") or 200):
             raise Unread(f"almost no text on the page ({total} words)")
     except Unread as e:
+        if offline():
+            print("OFFLINE this machine has no network"); print("END"); return 3
         print(f"REASON {e}"); print("END"); return 2
     cell = lambda s: " ".join(str(s).split()).replace("|", "/")[:90]
     title = cell(opts.get("title") or parts[0][0] or slug)

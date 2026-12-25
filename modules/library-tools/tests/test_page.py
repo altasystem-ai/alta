@@ -19,7 +19,7 @@ class Page(unittest.TestCase):
         self.lib = os.path.join(self.t.name, "library")
         self.env = {"HOME": self.t.name, "ALTA_LIBRARY_ROOT": self.lib}
 
-    def keep(self, body, *more, kind="text/html; charset=utf-8", url="https://example.org/guide/tests"):
+    def keep(self, body, *more, kind="text/html; charset=utf-8", url="https://example.org/guide/tests", cut=False):
         # The network is the only thing replaced: the module is loaded afresh by run().
         import urllib.request
         class Answer:
@@ -32,7 +32,9 @@ class Page(unittest.TestCase):
             def __enter__(self): return self
             def __exit__(self, *a): pass
         with mock.patch.object(urllib.request.OpenerDirector, "open", lambda self, r, *a, **k: Answer(r.full_url)), \
-                mock.patch("socket.getaddrinfo", lambda *a, **k: [(0, 0, 0, "", ("93.184.216.34", 443))]):
+                mock.patch("socket.getaddrinfo", lambda *a, **k: [(0, 0, 0, "", ("93.184.216.34", 443))]), \
+                mock.patch.dict(os.environ, {"https_proxy": "", "HTTPS_PROXY": ""}), \
+                mock.patch("socket.create_connection", side_effect=OSError("unreachable") if cut else None):
             return run(self.env, "page", url, "--slug", "tests", *more)
 
     def text(self, name):
@@ -61,6 +63,11 @@ class Page(unittest.TestCase):
             code, out = self.keep(body)
             self.assertEqual(code, 2, out); self.assertIn(why, out)
             self.assertFalse(os.path.exists(os.path.join(self.lib, "books/tests")))
+
+    def test_with_no_network_nothing_is_said_of_the_page(self):
+        code, out = self.keep(OSError("unreachable"), cut=True)
+        self.assertEqual((code, "REASON" in out), (3, False), out)
+        self.assertIn("OFFLINE ", out)
 
     def test_a_contents_page_leads_to_its_parts(self):
         part = lambda n: f"<article><h1>Guide</h1><h1>Part {n}</h1><p>{WORDS}</p></article>"

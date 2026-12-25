@@ -13,6 +13,8 @@ if (!book) fail(`the list has no item ${input.item}`);
 const { slug: topic } = readJson(join(input.reads.known, "known.json"));
 const root = libraryRoot();
 const sourceOf = slug => { try { return readJson(join(root, "_sources", slug, "source.json")); } catch { return {}; } };
+// With no network nothing is known of a source: the step fails and is tried again, it never says "no text".
+const OFFLINE = "this machine has no network: the source could not be reached";
 const recording = book.form === "podcast" || book.form === "video";
 // A page or a recording is known by its address: another source kept under the same name is not read in its place.
 const kept = existsSync(join(root, "books", book.id, "chapters", "INDEX.md")) ? sourceOf(book.id) : null;
@@ -28,6 +30,7 @@ if (book.form === "article" && !have()) {
   if (book.author) args.push("--author", String(book.author));
   const r = library(...args);
   if (r.code === 127) fail(r.out);
+  if (r.code === 3) fail(OFFLINE);
   refused = r.out.split("\n").find(l => l.startsWith("REASON "))?.slice(7) ?? "the page could not be kept";
 }
 if (book.form === "article" && !have()) {
@@ -43,6 +46,7 @@ if (!have() && recording) {
   const r = library(...args);
   lines = r.out.split("\n").filter(l => /^(INSTALL|UPDATE|REASON|FAIL|OK) /.test(l)).slice(0, 40);
   if (r.code === 127) fail(r.out);
+  if (r.code === 3) fail(OFFLINE);
   if (r.code !== 0 || !have()) {
     state = "none";
     reason = lines.find(l => l.startsWith("REASON "))?.slice(7) ?? "the recording could not be transcribed";

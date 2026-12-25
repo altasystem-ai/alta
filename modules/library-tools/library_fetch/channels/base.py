@@ -125,6 +125,19 @@ def public_url(url):
         return None if re.fullmatch(r"[0-9.]+", host) else url
 
 
+def offline():
+    """Whether this machine reaches nothing: neither of two sites this library takes books from answers."""
+    if urllib.request.getproxies().get("https"):
+        return False   # the proxy opens the sites: its answers say it
+    for host in ("www.gutenberg.org", "archive.org"):
+        try:
+            socket.create_connection((host, 443), timeout=5).close()
+            return False
+        except OSError:
+            pass
+    return True
+
+
 def on_the_public_web(host):
     """No name that leads to this machine or to its network."""
     try:

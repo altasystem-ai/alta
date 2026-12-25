@@ -8,9 +8,9 @@ alta-library listen <https url> --slug S [--title T] [--author A] [--max-minutes
    the time they start at, and _sources/<slug>/source.json (address, title, who published it, when).
 yt-dlp is installed the first time in a folder of its own (~/.local/share/alta-library/yt-dlp), from PyPI, and brought
 up to date when that copy is over two weeks old: an old one stops working when a site changes.
-Exit 0 ok, 1 error, 2 the recording cannot be read (REASON says why)."""
+Exit 0 ok, 1 error, 2 the recording cannot be read (REASON says why), 3 this machine has no network (OFFLINE): to try again."""
 import datetime, fcntl, glob, json, os, re, shutil, subprocess, sys, tempfile, time
-from library_fetch.channels.base import public_url
+from library_fetch.channels.base import offline, public_url
 
 from alta_library.paths import LIBRARY
 
@@ -69,8 +69,8 @@ def sound(url, tmp, max_minutes):
             raise Unread("the page asks for an account")
         if "does not pass filter" in said:
             raise Unread(f"a live, or longer than {max_minutes} minutes")
-        last = [l for l in r.stderr.splitlines() if l.startswith("ERROR")]
-        raise Unread(f"the sound could not be taken ({last[-1][7:140] if last else 'no sound on the page'})")
+        last = [w for w in (l[6:].strip() for l in r.stderr.splitlines() if l.startswith("ERROR")) if w]
+        raise Unread(f"the sound could not be taken ({last[-1][:133] if last else 'no sound on the page'})")
     info = {}
     try:
         with open(os.path.join(tmp, "sound.info.json"), encoding="utf-8") as f:
@@ -159,6 +159,8 @@ def main(argv):
             print("LISTEN transcribing on this machine", flush=True)
             parts = parts_of(transcribe(to_wav(audio, tmp), exe, model))
     except Unread as e:
+        if offline():
+            print("OFFLINE this machine has no network"); print("END"); return 3
         print(f"REASON {e}"); print("END"); return 2
     title = " ".join(str(opts.get("title") or info.get("title") or slug).split())
     os.makedirs(chapters, exist_ok=True)
