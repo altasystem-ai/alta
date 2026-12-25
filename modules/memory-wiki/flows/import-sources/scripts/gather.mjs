@@ -3,7 +3,7 @@
 // the memory does not know yet are listed for the next step, the most spoken-of first, with the names that look alike.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BRIEF_VERSION, done, entities, extractionProblems, keptClaims, turnOfQuote, turnsOfSource, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
+import { BRIEF_VERSION, addedMentions, done, entities, extraction, extractionProblems, keptClaims, turnOfQuote, turnsOfSource, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.mentions);
@@ -50,18 +50,26 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
     const date = parts.map(p => p.s.date).find(Boolean);
     // A day the source itself states is better than the day its file changed.
     if (date && record.dated === "file") { record.said = date; }
-    writeJson(join(home, "state/extractions", `${id}.json`), { schema: "memory-wiki.extraction/1", id, summary: line(parts.map(p => p.s.summary).join(" "), parts.length > 1 ? 1500 : 600), ...(date ? { date } : {}),
-      mentions: parts.flatMap(p => p.s.mentions).map(m => {
+    // A source read again (`reread`): what was kept of it stays, and the new reading adds to it.
+    const before = record.reread ? extraction(home, id) : undefined;
+    const read = parts.flatMap(p => p.s.mentions).map(m => {
         // A quote is kept only when its words are in the source, in a turn that is not an assistant's; it carries who says it.
         const turn = m.quote?.trim() ? turnOfQuote(turns, m.quote, ["owner", "unknown"]) : undefined;
         if (m.quote?.trim() && !turn) unquoted++;
         return { name: line(m.name, 80), kind: m.kind, said: line(m.said, 400), ...(turn ? { quote: line(m.quote, 300), speaker: turn.speaker, ...(turn.voice ? { voice: line(turn.voice, 40) } : {}) } : {}), ...(m.date ? { date: m.date } : {}) };
-      }), at: now() });
+      });
+    const mentions = before ? addedMentions(before.mentions, read) : read;
+    writeJson(join(home, "state/extractions", `${id}.json`), { schema: "memory-wiki.extraction/1", id, summary: before?.summary ?? line(parts.map(p => p.s.summary).join(" "), parts.length > 1 ? 1500 : 600), ...(before?.date ?? date ? { date: before?.date ?? date } : {}),
+      mentions, at: now() });
     // The claims of the reading, each with its origin as the scripts could check it (memory-wiki.claim/1).
     const reader = { model: parts[0].model || "unknown", brief: BRIEF_VERSION };
-    const list = keptClaims(id, turns, parts.flatMap(p => p.s.claims ?? []), reader);
-    writeJson(join(home, "state/claims", `${id}.json`), { schema: "memory-wiki.claims/1", source: id, reader, claims: list, at: now() });
-    claimed += list.length;
+    const found = keptClaims(id, turns, parts.flatMap(p => p.s.claims ?? []), reader);
+    const kept0 = before ? readJsonOr(join(home, "state/claims", `${id}.json`), undefined) : undefined;
+    // Read again: every claim kept stays as it is, with what a second reading and the owner said of it; the new ones are added.
+    const old = kept0?.schema === "memory-wiki.claims/1" && Array.isArray(kept0.claims) ? kept0.claims : undefined;
+    const list = old ? [...old, ...found.filter(c => !old.some(o => o.id === c.id)).map(c => ({ ...c, found: "reread" }))] : found;
+    writeJson(join(home, "state/claims", `${id}.json`), { ...(old ? kept0 : { schema: "memory-wiki.claims/1", source: id, reader }), claims: list, at: now() });
+    claimed += old ? list.length - old.length : list.length;
     record.state = "extracted";
     record.extracted = now();
     saveSource(home, record);
