@@ -38,15 +38,20 @@ reaches the browser in hosted mode.
 ## The host agent (optional)
 
 A host may run an agent next to the server, on `127.0.0.1`, to tell the page about the machine's lease. The server
-reaches it only through two variables, and only when each is an `http://127.0.0.1:<port>/<word>` address:
+reaches it only through the two variables below, and only when each is an `http://127.0.0.1:<port>/<word>` address:
 
 | Variable | Used by | What the agent answers |
 |---|---|---|
 | `ALTA_LEASE_URL` | `GET /api/host` | `{ tier: "free" \| "paid", expiresAt?, energy?: { left } }` |
 | `ALTA_EVENTS_URL` | `POST /api/host/events`, and its siblings `/plans` and `/checkout` on the same port | accepts `{ type, value?, detail? }` events (a closed list, no content); lists plans; returns a payment page address |
 
-Without an agent the routes answer as in local mode: `{ mode: "hosted" }`, no plans, no checkout. The agent adds its
-own credentials toward the host; the server never holds them.
+Without `ALTA_LEASE_URL`, `GET /api/host` answers `{ mode: "local" }` as in local mode; with it, `{ mode: "hosted" }`
+alone when the agent does not answer. Without `ALTA_EVENTS_URL` there are no plans (`{ plans: [] }`) and no checkout
+(409). The agent adds its own credentials toward the host; the server never holds them.
+
+A host that shows the agent's own browser live sets two more variables, for `/api/host/browser` and
+`/api/host/browser/open`: `ALTA_BROWSER_UI`, the path it serves the view at (`/browser/`), and `ALTA_BROWSER_CDP`, the
+browser's debugging address (`http://127.0.0.1:<port>`). Without both, `ui` is `null` and `open` answers 409.
 
 `ALTA_TIER`, `ALTA_AXIS`, `ALTA_ARM` and `ALTA_ITEM` may be set by the host to describe the machine
 (`describeHost()`, see [hosted-mode](hosted-mode)).

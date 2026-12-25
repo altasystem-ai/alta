@@ -2,6 +2,9 @@
 
 All notable changes to this package. Versions follow semver; releases are git tags `v<version>`.
 
+## 0.2.6 - 2026-12-25
+- Documentation only: where to clone, macOS only, the path of the Python venv.
+
 ## 0.2.5 - 2026-12-22
 - A page written on the tablet between the download and the upload stops the upload, whichever page it is: the upload
   replaces the whole document (`rm-append-lines.py`, `rm-new-notebook.py --replace`).

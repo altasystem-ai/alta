@@ -12,6 +12,7 @@ import { HEALTH_STATUSES as CORE_HEALTH, REPAIR_RESULTS, SYSTEM_FORMAT, SYSTEM_R
 import { REPAIR_KIND_IDS } from "../core/charts/repairs";
 import { en } from "../packages/ui-core/src/strings/en";
 import { fr } from "../packages/ui-core/src/strings/fr";
+import rhythms from "../modules/rhythms/chart.json";
 import demoDoc from "../content/demo/system.demo.json";
 import copyEn from "../content/copy/en/system.json";
 import copyFr from "../content/copy/fr/system.json";
@@ -32,7 +33,7 @@ describe("the demo: the demo machine's document, as it is", () => {
   it("its catalog is the charts' own: every installed chart in it, at its version, and the ones only available", () => {
     for (const r of DEMO_SYSTEM.releases.filter(x => x.chart !== "rhythms")) expect(DEMO_CATALOG.find(c => c.id === r.chart)).toMatchObject({ version: r.version, installed: r.version });
     // Rhythms waits for its update, its automatic updates off.
-    expect(DEMO_CATALOG.find(c => c.id === "rhythms")).toMatchObject({ version: "0.1.2", installed: "0.1.1", update: "pinned" });
+    expect(DEMO_CATALOG.find(c => c.id === "rhythms")).toMatchObject({ version: rhythms.version, installed: "0.1.1", update: "pinned" });
     expect(DEMO_CATALOG.filter(c => !c.installed).map(c => c.id)).toEqual(["local-voice", "people-digest", "ipad", "remarkable", "local-transcription", "external-drive-ingest"]);
     expect(DEMO_CATALOG.find(c => c.id === "alta-os")!.agents!.at(-1)).toEqual({ id: "main", name: { en: "Main agent", fr: "Agent principal" } });
   });

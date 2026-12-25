@@ -18,8 +18,8 @@ properties). Their CSS sits in the layers `aui.tokens`, `aui.base`, `aui.motion`
 | Import | What it gives |
 |---|---|
 | `@altasystem/ui/styles.css` | The tokens with neutral values, the structure of every element, the motion |
-| `@altasystem/ui/themes/galaxy.css` | A dark look: warm accent, round corners, Hanken Grotesk |
-| `@altasystem/ui/themes/alta.css` | Alta's look, light and dark (`scheme="light"`, `"dark"` or `"auto"`) |
+| `@altasystem/ui/themes/galaxy.css` | A dark look: warm accent, round corners, the system's font |
+| `@altasystem/ui/themes/alta.css` | Alta's look, square corners, Hanken Grotesk when the page has it, light and dark (`scheme="light"`, `"dark"` or `"auto"`) |
 | Nothing | Unstyled: the elements still render their parts, states, focus and ARIA |
 
 A theme applies inside `<alta-provider theme="…">` (or any element with `data-aui-theme`).
@@ -43,13 +43,14 @@ each node: the [reference](/ui/components/) lists them all.
 ```
 
 **3. Classes per part**, for utility-first projects: `configure({ classes })` for the page, or the `classes`
-property of a provider. The classes are added to the part on every render.
+property of a provider. The classes are added to the part on every render. A part belongs to
+the element that draws it: the card's button is the `action` of the `agreement` inside it.
 
 ```js
-configure({ classes: { "plan-card": { root: "border border-black", action: "bg-black text-white px-4 py-2" } } });
+configure({ classes: { "plan-card": { root: "border border-black" }, agreement: { action: "bg-black text-white px-4 py-2" } } });
 ```
 
-**4. Slots.** A child with `slot="…"` replaces a place of the element (the plan card's `actions`, for instance) without
+**4. Slots.** A child with `data-slot="…"` replaces a place of the element (the plan card's `actions`, for instance) without
 copying it.
 
 ## Tailwind

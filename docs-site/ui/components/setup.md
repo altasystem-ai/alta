@@ -54,7 +54,7 @@ Every node you can style, as `[data-part="…"]`.
 
 ## Slots
 
-Children with `slot="…"` replace or add to these places.
+Children with `data-slot="…"` replace or add to these places.
 
 `made`
 

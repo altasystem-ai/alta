@@ -76,7 +76,7 @@ alta system bind <kind> <provider> [--yes] [--json] [--server <url>]
 alta system bind mind gemini
 ```
 
-<p class="alta-api-caption is-note">Reads the machine's state document from its server (GET /api/system), with the time it was computed; it changes nothing.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server: it prints the plan and changes nothing without <code>--yes</code>; with it, the changes are run and printed.</p>
 
 <p class="alta-api-caption">Change it</p>
 
@@ -84,7 +84,7 @@ alta system bind mind gemini
 alta system bind mind gemini --yes
 ```
 
-<p class="alta-api-caption is-note">Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.</p>
+<p class="alta-api-caption is-note">Talks to the machine's server: it prints the plan and changes nothing without <code>--yes</code>; with it, the changes are run and printed.</p>
 
 </template>
 </ToolTabs>

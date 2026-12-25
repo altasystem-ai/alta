@@ -12,7 +12,7 @@ Tu ajoutes ta propre quête au jeu : qui la donne, ce qu'elle demande, comment l
 
 <Prereqs time="15 minutes">
 
-- La commande `alta` : [installe la CLI](https://docs.altasystem.ai/fr/start/install).
+- La commande `alta`, [installée depuis le dépôt](https://docs.altasystem.ai/fr/start/install#depuis-le-depot) : elle vérifie et joue tes fichiers avec le jeu qui s'y trouve.
 - Le [démarrage rapide](/fr/quickstart) fait une fois, pour connaître `alta lint` et `alta world dev`.
 
 </Prereqs>
@@ -134,6 +134,6 @@ Limites connues : `alta lint` ne vérifie pas encore que `requires`, `act`, `giv
 
 <NextSteps :items="[
   { title: 'Prouver une étape par la machine', text: 'La machine dit quand une étape est faite.', link: '/fr/guides/quests/prove-with-checks', kind: 'guide' },
-  { title: 'Faire une étape qui le fait', text: 'Demander, lancer après un oui, prouver.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
+  { title: 'Faire une étape qui le fait', text: 'Demander ce qu’il faut, le lancer, le prouver.', link: '/fr/guides/quests/do-it-step', kind: 'guide' },
   { title: 'Quêtes quotidiennes et répétables', text: 'Des quêtes qui reviennent.', link: '/fr/guides/quests/daily-repeatable', kind: 'guide' },
 ]" />

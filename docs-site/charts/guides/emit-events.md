@@ -88,7 +88,8 @@ The tool takes the event's full name and its facts. It is served by Alta's own M
 **From a flow**, without code: list the event in the `emits` of a step, and the step says it when it is done.
 
 ```json [flow.json: a step]
-{ "id": "publish", "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
+{ "id": "publish", "title": { "en": "Publish the draft", "fr": "Publier le brouillon" },
+  "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
   "emits": [{ "event": "chart.studio.draft.ready", "data": { "draft": { "from": "topic" }, "words": 612 } }] }
 ```
 
@@ -133,7 +134,7 @@ A flow also starts at a time, with a schedule instead of an event:
 ]
 ```
 
-A trigger `alta lint` refuses is <ErrorRef id="flow.on" />.
+A trigger `alta lint` refuses is <ErrorRef id="flow.on" />, its pace <ErrorRef id="flow.on-pace" />, its schedule <ErrorRef id="flow.on-schedule" />.
 
 </Step>
 
@@ -141,7 +142,7 @@ A trigger `alta lint` refuses is <ErrorRef id="flow.on" />.
 
 ## Start a flow on what the engine says {#engine-events}
 
-The engine says its own events, with no code of yours: a run started, ended or failed (`flow.run.…`), a step too (`flow.step.…`), an agent was asked, answered, failed or refused (`agent.…`), a person was asked or answered (`person.…`). It also says what the agents' runtime does on its own: a turn that failed (`agent.turn.failed`), an agent that gave another one work (`agent.messaged`), a command that waits for an approval (`approval.asked`, `approval.closed`), an automation that ran or failed (`automation.done`, `automation.failed`), a skill an agent learned (`skill.learned`). `flows-inngest event names` lists them with their facts. No program or agent may say them: the machine refuses.
+The engine says its own events, with no code of yours: a run started, ended or failed (`flow.run.…`), a step too (`flow.step.…`), an agent was asked, answered, failed or refused (`agent.…`), a person was asked or answered (`person.…`). It also says what the agents' runtime does on its own: a turn that failed (`agent.turn.failed`), an agent that gave another one work (`agent.messaged`), a command that waits for an approval (`approval.asked`, `approval.closed`), an automation that ran or failed (`automation.done`, `automation.failed`), a skill an agent learned (`skill.learned`). `flows-inngest event names` lists them with their facts. `emit`, the machine's server and the agents' tool refuse to say them.
 
 A flow starts on one as on a chart's event. This one hands each refusal of an agent to another agent, which writes what to change:
 
@@ -154,7 +155,8 @@ A flow starts on one as on a chart's event. This one hands each refusal of an ag
   { "event": "agent.refused", "inputs": { "agent": { "from": "agent" }, "reason": { "from": "reason" } } }
 ],
 "steps": [
-  { "id": "analyse", "by": "agent", "agent": "editor", "brief": "briefs/analyse.md", "writes": ["analysis"] }
+  { "id": "analyse", "title": { "en": "Analyse the refusal", "fr": "Analyser le refus" },
+    "by": "agent", "agent": "editor", "brief": "briefs/analyse.md", "writes": ["analysis"] }
 ]
 ```
 
