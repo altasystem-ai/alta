@@ -12,7 +12,10 @@ import { t } from "./strings";
 export const FIRST_LONG_S = 6;
 
 export function spentWords(s: number, lang: Lang): string {
-  return s < 60 ? t(lang, "work.seconds", { s }) : t(lang, "work.minutes", { m: Math.floor(s / 60), s: String(s % 60).padStart(2, "0") });
+  const m = Math.floor(s / 60), h = Math.floor(m / 60), two = (n: number) => String(n).padStart(2, "0");
+  if (s < 60) return t(lang, "work.seconds", { s });
+  if (m < 60) return t(lang, "work.minutes", { m, s: two(s % 60) });
+  return h < 24 ? t(lang, "work.hours", { h, m: two(m % 60) }) : t(lang, "work.days", { d: Math.floor(h / 24), h: h % 24 });
 }
 
 export function Working({ lang, items, name }: { lang: Lang; items: readonly SessionItem[]; name: string }) {

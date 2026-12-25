@@ -104,9 +104,6 @@ export function fromSelectors(f: QuestFrom, consent: boolean): Set<PlanSelector>
 }
 
 /** The words a `from` quest may give a generated step, and a choice or an input of it. */
-export const FROM_WORD_KEYS = ["id", "title", "hint", "ask", "choices", "inputs"] as const;
-export const FROM_ITEM_KEYS = ["id", "label", "hint"] as const;
-
 type Words = { title?: unknown; hint?: unknown; ask?: unknown; choices?: unknown; inputs?: unknown };
 type ItemWords = { id?: unknown; label?: unknown; hint?: unknown };
 const itemWords = <T extends { id: string; label?: unknown; hint?: unknown }>(items: T[] | null | undefined, given: unknown): T[] | null | undefined => {

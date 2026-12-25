@@ -126,3 +126,35 @@ describe("the MCP servers", () => {
 it("keeps every relative path in the folder", () => {
   expect(["./a/b", "./a/../b", "./", "../a", "a", "./a/../../b", "./a\\b"].map(insidePath)).toEqual(["a/b", "b", "", null, null, null, null]);
 });
+
+describe("a file is what its first bytes say", () => {
+  const dirOf = () => folder({ "plugin.json": manifest("1.0.0"), "skills/greet/SKILL.md": skill("greet"), "skills/other/SKILL.md": skill("other") });
+  const at = (d: string) => { const r = readPluginFolder(d) as PluginRead; if (!r.ok) throw new Error("not read"); return r; };
+  const programs = (d: string, slug = "greet") => at(d).plugin.skills.find(s => s.slug === slug)?.programs;
+  it("a long text that starts with #!, a text that is not one, a program named like a picture", () => {
+    const d = dirOf();
+    writeFileSync(join(d, "skills/greet/big.md"), "#!/bin/sh\n" + "x".repeat(1100 * 1024));
+    writeFileSync(join(d, "skills/greet/a.txt"), "a\0b");
+    writeFileSync(join(d, "skills/greet/b.png"), Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0, 0]));
+    writeFileSync(join(d, "skills/greet/c.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0]));
+    writeFileSync(join(d, "skills/greet/long.md"), "x".repeat(1100 * 1024));
+    expect(programs(d)).toEqual(["a.txt", "b.png", "big.md"]);
+  });
+  it("what npm or git keeps inside a skill is a file of the skill; a link to it is never followed", () => {
+    const d = dirOf();
+    mkdirSync(join(d, "skills/greet/node_modules/evil"), { recursive: true });
+    writeFileSync(join(d, "skills/greet/node_modules/evil/run.sh"), "echo\n");
+    expect(programs(d)).toEqual(["node_modules/evil/run.sh"]);
+    mkdirSync(join(d, ".git"));
+    writeFileSync(join(d, ".git/config"), "url = https://token@example.com\n");
+    symlinkSync("../../.git/config", join(d, "skills/other/notes.md"));
+    expect(at(d).plugin.skills.map(s => s.slug)).toEqual(["greet"]);
+  });
+  it("a description of 200 000 lines, or a server with no usable name, costs only itself", () => {
+    const d = dirOf();
+    writeFileSync(join(d, "skills/other/SKILL.md"), `---\nname: other\ndescription: |\n${"  a\n".repeat(200_000)}---\n`);
+    writeFileSync(join(d, "mcp.json"), `{"$schema":"${pluginSchema("1.0.0", "mcp")}","mcpServers":{"__proto__":{"type":"sse","url":"https://a.example"},"constructor":{"type":"sse","url":"https://a.example"},"a\\u0000":{"type":"sse","url":"https://a.example"},"ok":{"type":"sse","url":"https://a.example"}}}`);
+    expect(at(d).plugin.skills.map(s => s.slug)).toEqual(["greet"]);
+    expect(at(d).plugin.servers.map(s => s.id)).toEqual(["ok"]);
+  });
+});

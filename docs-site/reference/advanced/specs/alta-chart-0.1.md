@@ -1162,7 +1162,7 @@ permissions: {
 ### Risk level
 
 A chart's risk level is **computed**, never declared: `riskOf(chart, tables, bindings?)` in [`core/charts/risk.ts`](/reference/advanced/core-api/charts-risk) (pure) returns `low`,
-`medium` or `high` and every reason, each in English and French. It is deterministic because `capabilities` equals the
+`medium`, `high` or `critical` and every reason, each in English and French. It is deterministic because `capabilities` equals the
 capabilities of the executors the chart names and the permissions are closed lists. A `when` is ignored: what a chart
 may do with some values, it may do. The consent step shows the level and its reasons before any change (§15); the
 index of a repository carries the level (`risk`, written by `alta repo index`); `alta verify` prints it. With needs,
@@ -1171,6 +1171,7 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 
 | Rule | Level | When |
 |---|---|---|
+| `risk.plugin-program` | critical | a plugin runs a program of its own: a server it starts, a script of a skill (§10b) |
 | `risk.exec` | high | an agent's `permissions.exec.mode` is `allowlist` (origin `alta` only) |
 | `risk.tools-floor` | high | an agent allows a tool of the floor (the Alta tools of the column Floor; origin `alta` only) |
 | `risk.setup` | high | a part whose executor needs the capability `setup` (it changes the machine's settings); or `setup` that no sign-in and no repair explains |
@@ -1359,6 +1360,7 @@ agents: [ {
   permissions: Permissions
   wake?: string[]                       keys of `automations`
   skills?: string[]                     slugs of the chart's own skills ({ slug, path }) it gets in its workspace
+  plugins?: string[]                    names of the chart's plugins it gets (§10b)
   watch?: { function, controller, mother, watches: string[] }     origin alta: the five-function wiring
   instance?: string[]                   paths that are the owner's data, never shipped
   when?: When
@@ -1521,7 +1523,8 @@ Rules:
   file to the archive.
 - **One owner per object.** An installed chart **owns** the agents it declares (`agents[].id`), its automations
   (`automations[].key`), the flows it ships (their id, so a flow's id says its chart: `sales-week`, never `week`) and the
-  MCP servers it connects (their name in the runtime; the shared Alta server is nobody's) ([`core/charts/owners.ts`](/reference/advanced/core-api/charts-owners)). Two installed charts never own the same one: the install, upgrade or rollback of
+  MCP servers it connects (their name in the runtime; the shared Alta server is nobody's), and the skills its plugins
+  give the main agent (§10b; the main agent itself is nobody's) ([`core/charts/owners.ts`](/reference/advanced/core-api/charts-owners)). Two installed charts never own the same one: the install, upgrade or rollback of
   a chart that declares an object another installed chart owns is refused before anything is recorded (`409`, reason
   `ObjectOwned`, `owned: [{ kind, id, owner }]`), and the refusal names the owner and what to rename (for an agent,
   its folder `agents/<id>/` and its `id` in `agents`). Between two installed charts, the one installed first owns it.
@@ -1880,7 +1883,8 @@ the runtime's secret store)." / « Serveur MCP github : tourne sur cette machine
 le coffre à secrets du runtime). »). The risk adds `risk.mcp-code` or `risk.mcp-online` (section 8), and the runtime
 must give the capability `mcp` (alta-runtime §2.1).
 
-**Network.** A package is downloaded at install (`registry.npmjs.org`; `pypi.org`, `files.pythonhosted.org`), an
+**Network.** A package is downloaded at install, by the server's step and before it is registered: a package that cannot
+be downloaded stops the step (`registry.npmjs.org`; `pypi.org`, `files.pythonhosted.org`). An
 online server is reached at run time (its host): both are network uses the chart covers with a service of `external`,
 like a part's (`external.undeclared`), counted only for the choices of values where the server's `when` holds (RFC
 0035); an online server makes the floor `cloud`. The account the server needs and
@@ -1934,6 +1938,60 @@ naming `mcp.alta-<…>.<tool>`),
   }
 }
 ```
+
+## 10b. Plugins
+
+An [Agent Plugin](https://agent-plugins.org) is a folder with skills and MCP servers, in a format several agents read
+([alta-plugin-0.1](alta-plugin-0.1)). A chart gives plugins to its agents. Code: [`core/plugins/expand.ts`](/reference/advanced/core-api/plugins-expand).
+
+```
+plugins?: {                                     1 to 16, by name ^[a-z][a-z0-9-]{0,31}$
+  <name>: {
+    from?:     { git: "https://…", commit: "<40>", path?: "<folder>", sha256: "<alta.tree/1>" }   where it was taken
+    versions?: { "npm:<package>" | "pypi:<project>": "<x.y.z>" }   the packages the plugin leaves open
+    asks?:     { <VARIABLE>: { label?, hint?, secret?, optional?, server? } }   what to ask for its variables, in words
+    when?:     When
+  }
+}
+agents[].plugins?: string[]                     the plugins this agent gets
+```
+
+**The files.** They are in the chart, in `plugins/<name>/`, as the author publishes them: an install downloads no
+plugin, and the digest of the chart covers it. `from` says where a plugin taken elsewhere comes from; `alta lint`
+refuses files that are not those of its `sha256` (`chart.plugin-from`).
+
+**What the chart adds.** The exact version of a package the plugin leaves open (`chart.plugin-version`), and the words
+for what is asked. The plugin itself is not changed, so it installs elsewhere as it is.
+
+**What it becomes.** Before a chart is checked, planned or installed, its plugins are turned into what a chart is made
+of (`withPlugins`), and everything after reads that:
+
+| In the plugin | In the chart |
+|---|---|
+| a skill | an entry of `skills`, listed in the `skills` of each agent that names the plugin |
+| an MCP server | an entry of `mcp` (its part `mcp-<server>`, its proof, its removal), and `mcp.<server>.*` in the `permissions.tools.allow` of those agents |
+| a secret it asks | a secret of that server, for the runtime's secret store |
+| anything else it asks | a value of kind `text`; left empty when optional, the variable is not set |
+| the address of a server, a package registry | a service of `external` |
+
+`mcp.<server>.*` is every tool of a server. An author may write it too, for any server but Alta's own; a tool in
+`deny` stays denied.
+
+**Names.** A skill and a server keep the name they have in the plugin. When the chart already has one of that name, the
+second is `<plugin>-<name>`: two plugins with the same names work together. The copy of a skill given under another
+name says that name in its `SKILL.md`.
+
+**A chart with no agent** gives its plugins to the main agent: its skills through a generated part `main-agent`
+(`agent.create` with `main: true`, RFC 0032), its servers as above. A module whose part is `workflow.install` installs
+its skills itself.
+
+**What a server finds.** A server the runtime starts gets `PLUGIN_ROOT` (the plugin's folder in the installed version)
+and `PLUGIN_DATA` (`~/.local/share/alta/plugins/<space>/<chart>/<name>/`, made before it starts, kept from one
+version to the next, and moved to the archive when the chart is removed) in its environment, and in its arguments, variables and folder.
+
+**What is refused.** A plugin that brings a program of its own is refused, unless the chart is Alta's own
+(`chart.plugin-refused`, alta-plugin-0.1 §4); then the risk of the chart is `critical` (`risk.plugin-program`). What Alta
+leaves out of a plugin is a warning (`chart.plugin-left`).
 
 ## 11. Parts
 
@@ -2872,6 +2930,7 @@ object accepts.
 | `chart.mcp-alta` | a server that names Alta's own (`from: { alta }`, or the id `alta`: the engine registers it per instance); a server id that starts with `alta-`; an agent that names `mcp.alta-<…>.<tool>` |
 | `chart.mcp-secret` | a secret written in the chart (a literal that looks like a key, a secret in the arguments or the address), a secret named and not declared, or declared and never used |
 | `chart.mcp-tool` | an agent names `mcp.<server>.<tool>` with a server the chart does not declare nor uses (`space.uses`, warning), or a tool its server does not list in `tools` (error) |
+| `chart.plugin`, `chart.plugin-from`, `chart.plugin-version`, `chart.plugin-refused`, `chart.plugin-left` | a plugin of the chart (§10b): malformed or missing, not the one its digest says, a package with no exact version, a program of its own; a part left out (warning) |
 | `chart.space` | `space` malformed (section 3b): an unknown key or scope, `space` scope on a system, runtime, package or skill chart or with `services` or `hooks`, a role that is not a word or is `member`, more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, a `share` that is not `space`, the scope `project` on a kind other than module or content |
 | `chart.space-cross` | a chart of space scope names a server the machine registers for every agent (`gbrain`); a chart of the machine scope says `share` |
 | `chart.name-dash` | an agent id, automation key, MCP server id, role or flow id holds `--` |

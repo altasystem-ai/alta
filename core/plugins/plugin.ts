@@ -30,7 +30,11 @@ export const isTaken = (path: string): boolean => path === PLUGIN_FILE || path =
  * One path of the plugin's folder, as the disk shows it. A link that stays in the folder is what it points at; one that
  * leaves it, or points at nothing, is `outside` and never read. `text`: the content of a taken text file of 1 MB at most.
  */
-export interface PluginEntry { path: string; kind: "file" | "dir" | "outside" | "other"; bytes: number; text?: string }
+export interface PluginEntry {
+  path: string; kind: "file" | "dir" | "outside" | "other"; bytes: number; text?: string;
+  /** Its first bytes are those of a program (`#!`, ELF, Mach-O, PE), or a file of text that is not text. Its name then says nothing. */
+  runs?: boolean;
+}
 
 export interface PluginSkill {
   /** Its folder's name, which is its `name`. */
@@ -76,16 +80,27 @@ const q = (v: unknown): string => String(v).replace(/[\u0000-\u001f\u007f-\u009f
 export const PLUGIN_NAME = /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$/;
 /** A skill's name in the Agent Skills format: 1 to 64, no dash at an end, no two dashes in a row. */
 export const PLUGIN_SKILL = /^(?!.*--)[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+/** A server's name: one Alta can show and keep as a key. */
+const SERVER_ID = /^[\p{L}\p{N}@][\p{L}\p{N} @/._:()-]{0,127}$/u;
 const TEXTS = ["version", "description", "homepage", "repository", "license"] as const;
 const TEXTS_11 = ["displayName", "privacyPolicyUrl", "termsOfServiceUrl"] as const;
 
 /** What a skill may hold and stay a skill of text: what an agent reads or looks at. Anything else counts as a program. */
 const READ_ONLY = /\.(md|markdown|mdx|txt|rst|json|jsonl|ya?ml|toml|csv|tsv|xml|html?|css|svg|tmpl|j2|pdf|png|jpe?g|gif|webp|ttf|otf|woff2?|drawio|sig|asc)$/i;
 const READ_ONLY_NAMES = /^(LICEN[CS]E|NOTICE|README|CHANGELOG|AUTHORS|COPYING|\.gitignore|\.gitkeep)$/i;
-/** Could a program run this file? By its name, and by a first line that names an interpreter. */
+const PICTURES = /\.(pdf|png|jpe?g|gif|webp|ttf|otf|woff2?)$/i;
+/** How many of a file's first bytes `runs` needs. */
+export const HEAD_BYTES = 8192;
+/** Do these first bytes make a program of a file, whatever its name says: `#!`, ELF, Mach-O, PE, or a "text" that is not one? */
+export function runs(path: string, head: Uint8Array): boolean {
+  const hex = [...head.subarray(0, 4)].map(b => b.toString(16).padStart(2, "0")).join("");
+  if (hex.startsWith("2321") || hex === "7f454c46" || /^(cafebabe|feedfac[ef]|c[ef]faedfe)$/.test(hex)) return true;
+  return PICTURES.test(path) ? hex.startsWith("4d5a") : head.includes(0);
+}
+/** Could a program run this file? By its first bytes, then by its name. */
 export const isProgram = (e: PluginEntry): boolean => {
   const name = e.path.split("/").at(-1)!;
-  return e.text?.startsWith("#!") === true || !(READ_ONLY.test(name) || READ_ONLY_NAMES.test(name));
+  return e.runs === true || e.text?.startsWith("#!") === true || !(READ_ONLY.test(name) || READ_ONLY_NAMES.test(name));
 };
 
 /** The path a plugin-relative `./…` names, or null when it is not one or leaves the folder. "" is the folder itself. */
@@ -108,6 +123,7 @@ const textMap = (v: unknown): Record<string, string> | null => (v === undefined 
 
 /** One entry of `mcpServers`: the server, or why it is left out. */
 function readServer(id: string, s: unknown, spec: PluginSpec, at: Map<string, PluginEntry>): PluginServer | Said {
+  if (!SERVER_ID.test(id) || id in {}) return t("its name is not letters, digits, dots, dashes and spaces", "son nom n'est pas fait de lettres, chiffres, points, tirets et espaces");
   if (!isObj(s)) return t("it is not an object", "ce n'est pas un objet");
   const online = s.type === "streamable-http" || s.type === "sse";
   if (!online && s.type !== "stdio") return t(`its type is ${q(s.type)}, not stdio, streamable-http or sse`, `son type est ${q(s.type)}, et non stdio, streamable-http ou sse`);

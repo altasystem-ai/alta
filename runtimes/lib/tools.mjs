@@ -31,11 +31,11 @@ export const TOOLS = Object.freeze([
   { id: "phone.see", floor: true }, { id: "phone.act", floor: true, net: true },
 ].map(t => Object.freeze(t)));
 
-export const MCP_TOOL = /^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$/;
+export const MCP_TOOL = /^mcp\.([a-z0-9][a-z0-9_-]*)\.(\*|[a-z0-9][a-z0-9_-]*)$/;
 export const UNIT = /^[a-z][a-z0-9_.-]*$/;
 const IDS = new Set(TOOLS.map(t => t.id));
 
-export const isAltaTool = id => typeof id === "string" && (IDS.has(id) || MCP_TOOL.test(id));
+export const isAltaTool = id => typeof id === "string" && (IDS.has(id) || (MCP_TOOL.test(id) && id !== "mcp.alta.*"));
 export const isInnerTool = id => typeof id === "string" && TOOLS.some(t => t.id === id && t.inner === true);
 export const toolsFloor = () => TOOLS.filter(t => t.floor).map(t => t.id);
 export const netTools = () => TOOLS.filter(t => t.net).map(t => t.id);

@@ -44,10 +44,10 @@ const TOOLS: readonly AltaTool[]
 
 ### `MCP_TOOL` <Badge type="info" text="const" />
 
-An MCP tool: `mcp.<server>.<tool>`.
+An MCP tool: `mcp.<server>.<tool>`, or `mcp.<server>.*` for every tool of a server (never of Alta's own, whose tools are given one by one).
 
 ```ts
-const MCP_TOOL = /^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$/
+const MCP_TOOL = /^mcp\.([a-z0-9][a-z0-9_-]*)\.(\*|[a-z0-9][a-z0-9_-]*)$/
 ```
 
 ### `UNIT` <Badge type="info" text="const" />

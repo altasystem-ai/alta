@@ -26,7 +26,7 @@ import { riskLines, riskOf } from "../../../core/charts/risk";
 import { repairLines, repairPlan } from "../../../core/charts/repairs";
 import { chosenProblems, withDefaults } from "../../../core/charts/values";
 import { REF_HOSTS, REF_HOST_IDS, type RefHostId } from "../../../core/platform/platform";
-import { readChartFolder } from "../../../packages/sdk/src/node";
+import { readChart, readChartFolder } from "../../../packages/sdk/src/node";
 import { repoRoot } from "./repo";
 import { server, type Server } from "./net";
 import { copyLocal, copyProblem, folderHint, isFolderArg, LOCAL_REPO, readFolderArg } from "./local";
@@ -46,7 +46,8 @@ type Json = Record<string, any>;
 function load(dir: string): { chart?: Chart; error?: string } {
   const f = join(dir, "chart.json");
   if (!existsSync(f)) return { error: `no chart.json in ${dir}` };
-  try { return { chart: JSON.parse(readFileSync(f, "utf8")) as Chart }; } catch { return { error: `${f} is not JSON` }; }
+  const chart = readChart(dir) as Chart | undefined;
+  return chart ? { chart } : { error: `${f} is not JSON` };
 }
 
 function readValues(file: string | undefined, io: ChartIO): { values?: Json; error?: string } {

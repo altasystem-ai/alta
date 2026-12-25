@@ -82,7 +82,7 @@ alta search brief
 
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
-briefing                 0.8.4      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
+briefing                 0.8.6      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
 people-digest            0.3.1      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
 ```
 
@@ -183,14 +183,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "spirit-guide",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "kind": "agent",
       "summary": "A guide to talk with about meditation, yoga, qigong and Joe Dispenza's work, which helps keep a daily practice and follows the cycles of the moon.",
       "title": "Spirit guide",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.2"
+      "installableVersion": "0.1.3"
     },
     {
       "repo": "modules",

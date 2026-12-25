@@ -260,4 +260,34 @@ describe("mcp.add and mcp.remove through OpenClaw (fake)", () => {
     expect(readFileSync(envFile, "utf8")).not.toContain("OLD_KEY");
     expect(calls(HOME).slice(n).filter(c => c.bin === "openclaw").map(c => c.argv.slice(0, 2).join(" "))).toEqual(["mcp show", "mcp set", "gateway restart"]);
   });
+  it("downloads the server's package before it registers it; one that cannot be downloaded registers nothing", async () => {
+    const { default: add, downloadOf } = await import("../server/exec/mcp-add.mjs" as any);
+    // The same package specification as the line the runtime starts, so npx and uvx find it again; nothing of it is started.
+    expect(downloadOf({ command: "/b/npx", args: ["-y", "@a/x@1.0.0", "serve"] })).toEqual({ package: "@a/x@1.0.0", args: ["-y", "--package", "@a/x@1.0.0", "--", "node", "-e", "0"] });
+    expect(downloadOf({ command: "/b/npx", args: ["-y", "--package", "@a/x@1.0.0", "run-x"] })).toMatchObject({ package: "@a/x@1.0.0" });
+    expect(downloadOf({ command: "/b/uvx", args: ["x==1.0.0"] })).toEqual({ package: "x==1.0.0", args: ["--from", "x==1.0.0", "python", "-c", "0"] });
+    expect(downloadOf({ command: "/b/uvx", args: ["--from", "x==1.0.0", "run-x"] })).toMatchObject({ package: "x==1.0.0" });
+    expect(downloadOf({ command: "/b/other", args: [] })).toBeNull();
+    expect(downloadOf({ command: "npx", args: ["-y", "x@1.0.0"] })).toBeNull();
+    expect(downloadOf(undefined)).toBeNull();
+    install();
+    const { BIN_PATH } = await import("../server/lib/bins.mjs" as any);
+    BIN_PATH.unshift(join(ROOT, "tests/fakes/npx"));
+    process.env.FAKE_NPX_FAIL = "all";
+    const run = () => add.run({ chart: "issue-scout", server: "github" }, { secrets: { secret1: Buffer.from(TOKEN) } });
+    const ran = (n: number) => calls(HOME).slice(n).map(c => (c.bin === "npx" ? `npx ${c.argv.join(" ")}` : c.argv.slice(0, 2).join(" ")));
+    const download = "npx -y --package @modelcontextprotocol/server-github@2025.4.8 -- node -e 0";
+    try {
+      const n = calls(HOME).length;
+      expect(await run()).toEqual({ ok: false, error: "@modelcontextprotocol/server-github@2025.4.8 was not downloaded: npm error 404 Not Found" });
+      expect(ran(n)).toEqual([download]);
+      delete process.env.FAKE_NPX_FAIL;
+      const n1 = calls(HOME).length;
+      expect(await run()).toMatchObject({ ok: true });
+      expect(ran(n1)).toEqual([download, "mcp show", "mcp set", "gateway restart"]);
+    } finally {
+      delete process.env.FAKE_NPX_FAIL;
+      BIN_PATH.shift();
+    }
+  });
 });

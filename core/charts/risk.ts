@@ -16,11 +16,12 @@ import { mcpHost, mcpOf, mcpSource, mcpWay } from "./mcp";
 import { chartScope } from "../spaces/spaces";
 import { outwardAnswerers } from "./threads";
 
-export type RiskLevel = "low" | "medium" | "high";
-export const RISK_LEVELS: readonly RiskLevel[] = ["low", "medium", "high"];
+export type RiskLevel = "low" | "medium" | "high" | "critical";
+export const RISK_LEVELS: readonly RiskLevel[] = ["low", "medium", "high", "critical"];
 
 /** The rules, in the order they are checked. Ids are stable: the docs and the tests name them. */
 export const RISK_RULES = [
+  { id: "risk.plugin-program", level: "critical" },
   { id: "risk.exec", level: "high" },
   { id: "risk.tools-floor", level: "high" },
   { id: "risk.setup", level: "high" },
@@ -89,6 +90,12 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   const serviceName = (s: { id?: unknown; need?: unknown; name?: unknown }) => (s.need !== undefined && typeof s.name === "string" ? s.name : String(s.id));
   const list = (xs: string[]) => [...new Set(xs)].join(", ");
 
+  // A plugin's own program (§10b) runs with nothing between it and this machine: a server it starts, a skill's script.
+  const own = [
+    ...Object.entries(mcpOf(c)).filter(([, s]) => s && typeof s === "object" && mcpWay(s) === "program").map(([, s]) => String(s.plugin)),
+    ...((Array.isArray(c.skills) ? c.skills : []) as { plugin?: unknown; programs?: unknown }[]).filter(s => s?.programs).map(s => String(s.plugin)),
+  ];
+  if (own.length) say("risk.plugin-program", `A plugin runs a program of its own on this machine (${list(own)}).`, `Un plugin lance son propre programme sur cette machine (${list(own)}).`);
   const exec = agents.filter(a => a?.permissions?.exec?.mode === "allowlist").map(a => a.id);
   if (exec.length) say("risk.exec", `An agent may run programs of its own folder (${list(exec)}).`, `Un agent peut lancer des programmes de son propre dossier (${list(exec)}).`);
   const strong = agents.flatMap(a => allowed(a).filter(t => floor.includes(t)));
@@ -158,7 +165,7 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   if (runServices.length) say("risk.run-service", `It talks to online services while it runs (${list(runServices.map(serviceName))}).`,
     `Il parle à des services en ligne quand il tourne (${list(runServices.map(serviceName))}).`);
 
-  const level: RiskLevel = reasons.some(r => r.level === "high") ? "high" : reasons.length ? "medium" : "low";
+  const level: RiskLevel = reasons.some(r => r.level === "critical") ? "critical" : reasons.some(r => r.level === "high") ? "high" : reasons.length ? "medium" : "low";
   return { level, reasons };
 }
 
@@ -167,6 +174,7 @@ export const RISK_WORDS: Readonly<Record<RiskLevel, { en: string; fr: string }>>
   low: { en: "Risk: low. It asks for nothing beyond its own files.", fr: "Risque : faible. Il ne demande rien d'autre que ses propres fichiers." },
   medium: { en: "Risk: medium. The reasons are below.", fr: "Risque : moyen. Les raisons sont ci-dessous." },
   high: { en: "Risk: high. It can change this machine or act on its own. The reasons are below.", fr: "Risque : élevé. Il peut changer cette machine ou agir seul. Les raisons sont ci-dessous." },
+  critical: { en: "Risk: very high. It runs a program of its own on this machine. The reasons are below.", fr: "Risque : très élevé. Il lance son propre programme sur cette machine. Les raisons sont ci-dessous." },
 };
 
 /** The lines of the consent step: the level, then one line per reason. */

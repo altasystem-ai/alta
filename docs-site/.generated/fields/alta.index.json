@@ -853,7 +853,8 @@
      "values": [
       "low",
       "medium",
-      "high"
+      "high",
+      "critical"
      ]
     },
     {

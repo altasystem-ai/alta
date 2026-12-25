@@ -14,6 +14,7 @@
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { readChart } from "./chart-file.mjs";
 import { ROOT } from "./paths.mjs";
 import { engineRoot, layable, MARKER } from "./alta-os.mjs";
 import { archiveSlot, CHART_ID, instances, MACHINE, release, STATE } from "./charts.mjs";
@@ -37,7 +38,7 @@ export function moduleFolder(id) {
 /** That folder's chart.json, or null. */
 export function moduleChart(id) {
   const f = moduleFolder(id);
-  return f ? readJson(join(f, "chart.json")) : null;
+  return f ? readChart(f) : null;
 }
 
 /** These modules and everything the engine installs with them: the modules and packages they require. */
@@ -47,7 +48,7 @@ function withRequired(ids) {
     const id = wait.shift();
     if (out.has(id) || !CHART_ID.test(id)) continue;
     const folder = releaseFolder(release(id)) ?? folders.get(id);
-    const c = folder ? readJson(join(folder, "chart.json")) : null;
+    const c = folder ? readChart(folder) : null;
     if (!c || !["module", "package"].includes(c.kind)) continue;
     out.set(id, folder);
     wait.push(...(c.requires?.charts ?? []).map(r => r.id), ...Object.keys(c.package?.module?.packages ?? {}));
@@ -129,7 +130,7 @@ export function unlayRemoved(id) {
 export function layInstalled() {
   if (!layable()) return [];
   return instances().filter(x => x.scope === MACHINE).map(x => x.id).filter(id => {
-    const r = release(id), ships = readJson(join(carried(id), "chart.json"));
+    const r = release(id), ships = readChart(carried(id));
     if (!r || !ships || r.version === ships.version || r.removing || installPending(id) || heldDigest(id) === r.digest) return false;
     const folder = releaseFolder(r);
     return !!folder && digest(folder) === r.digest && lay(id, folder);
