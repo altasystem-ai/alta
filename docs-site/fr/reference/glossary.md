@@ -14,7 +14,7 @@ Le code qui traduit ce que demande un chart en commandes propres à un runtime. 
 
 ### Agent {#agent}
 
-Une entrée de `agents` dans un chart, avec ses fichiers texte. Il nomme un besoin (`need:mind`), jamais un fournisseur, et liste les outils qu'il peut utiliser. Voir [Comment tout s'imbrique](/fr/charts/concepts/overview).
+Une entrée de `agents` dans un chart, avec ses fichiers texte. Il liste les outils qu'il peut utiliser, et ne nomme jamais un fournisseur. Voir [Comment tout s'imbrique](/fr/charts/concepts/overview).
 
 ### Agent Chart {#agent-chart}
 
@@ -22,7 +22,7 @@ Un dossier versionné, `chart.json` et les fichiers qu'il nomme, qui empaquette 
 
 ### Automatisation (automation) {#automation}
 
-Un horaire, un agent et un message : « tous les soirs à 18 h, faire ceci ». Elle est créée éteinte, et une partie l'allume. Voir [Comment tout s'imbrique](/fr/charts/concepts/overview).
+Un horaire, un agent et un prompt : « tous les soirs à 18 h, faire ceci ». Voir [Comment tout s'imbrique](/fr/charts/concepts/overview).
 
 ### Badge {#badge}
 
@@ -34,7 +34,7 @@ Un chart de sorte `bundle` : une liste de 2 à 12 charts publiés, installés en
 
 ### Capacité (capability) {#capability}
 
-Ce que le serveur du propriétaire doit permettre pour un chart : `install`, `setup`, `ask`. La liste doit être égale à ce dont les exécuteurs du chart ont besoin. Un runtime a aussi des capacités : ce qu'un chart peut lui demander, dans une liste fermée. Voir [Confiance](/fr/charts/concepts/trust) et [Runtimes](/fr/runtimes/).
+Ce que le serveur du propriétaire doit permettre pour un chart : `install`, `setup`, `ask`. La liste se déduit des étapes du chart, elle ne s'écrit jamais. Un runtime a aussi des capacités : ce qu'un chart peut lui demander, dans une liste fermée. Voir [Confiance](/fr/charts/concepts/trust) et [Runtimes](/fr/runtimes/).
 
 ### Canal (channel) {#channel}
 
@@ -70,7 +70,7 @@ Un chart qui doit être sur la machine avant un autre : le système de base, un 
 
 ### Empreinte (digest) {#digest}
 
-Le sha256 qui identifie les fichiers du dossier d'un chart ; `alta package` l'affiche sous le nom `tree digest`. La `source` d'un chart, l'index d'un dépôt et l'enregistrement d'une release la portent : un fichier changé, c'est un autre chart. Voir [Calculer l'empreinte d'un chart](/fr/recipes/chart-digest).
+Le sha256 qui identifie les fichiers du dossier d'un chart ; `alta package` l'affiche sous le nom `tree digest`. L'index d'un dépôt et l'enregistrement d'une release la portent : un fichier changé, c'est un autre chart. Voir [Calculer l'empreinte d'un chart](/fr/recipes/chart-digest).
 
 ### Événement (event) {#event}
 
@@ -94,15 +94,15 @@ Le fichier qu'un dépôt de charts sert, `index.json` : chaque version de chaque
 
 ### Sorte (kind) {#kind}
 
-Ce qu'un chart installe, dans une liste fermée de neuf : `agent`, `team`, `module`, `package`, `skill`, `system`, `runtime`, `content`, `bundle`. Chaque sorte a des sections qu'elle doit avoir et des sections qu'elle ne doit pas avoir. Voir [Anatomie d'un chart](/fr/charts/concepts/anatomy#kinds).
+Ce qu'un chart installe, dans une liste fermée de neuf : `agent`, `team`, `module`, `package`, `skill`, `system`, `runtime`, `content`, `bundle`. Pour la plupart des charts, elle se déduit de ce que le chart contient. Voir [Anatomie d'un chart](/fr/charts/concepts/anatomy#kinds).
 
 ### Localité (locality) {#locality}
 
-Un mot qui dit à quel point un chart a besoin du réseau une fois installé : `local`, `local-first` ou `cloud`. Il décrit le fonctionnement : une installation peut quand même télécharger quelque chose. Voir [Localité et services en ligne](/fr/charts/concepts/locality).
+Un mot qui dit à quel point un chart a besoin du réseau une fois installé : `local`, `local-first` ou `cloud`. Il se déduit de ce que le chart utilise. Il décrit le fonctionnement : une installation peut quand même télécharger quelque chose. Voir [Localité et services en ligne](/fr/charts/concepts/locality).
 
-### Esprit (mind) {#mind}
+### Modèle (model) {#mind}
 
-La sorte de besoin pour l'IA avec laquelle un agent réfléchit. Un agent écrit `need:mind`, jamais un fournisseur ; le propriétaire le lie, par exemple à un abonnement Claude ou à un modèle sur la machine. Voir [Besoins](/fr/charts/concepts/needs).
+La sorte de besoin pour l'IA avec laquelle un agent réfléchit. Un chart dit ce que le modèle doit savoir faire, jamais lequel prendre ; le propriétaire le choisit, par exemple à un abonnement Claude ou à un modèle sur la machine. Voir [Besoins](/fr/charts/concepts/needs).
 
 ### Module {#module}
 
@@ -110,19 +110,19 @@ Une sorte de chart qui ajoute une capacité autour des agents : des tâches plan
 
 ### Besoin (need) {#need}
 
-Ce dont un chart a besoin, nommé par sorte (un esprit, un canal, un navigateur) plutôt que par produit. Le propriétaire lie chaque sorte à un fournisseur une fois, et chaque chart installé reprend ce choix. Voir [Besoins](/fr/charts/concepts/needs).
+Ce dont un chart a besoin, nommé par sorte (un modèle, un canal, un navigateur) plutôt que par produit. Le propriétaire lie chaque sorte à un fournisseur une fois, et chaque chart installé reprend ce choix. Voir [Besoins](/fr/charts/concepts/needs).
 
 ### Service en ligne (online service) {#online-service}
 
-Un service auquel un chart parle par le réseau. Un chart liste chacun dans `external.services` : qui, pourquoi, s'il faut un compte, et ce qui sort de la machine. Voir [Localité et services en ligne](/fr/charts/concepts/locality).
+Un service auquel un chart parle par le réseau. Un chart liste chacun dans `external.services`, dans l'extension du moteur : qui, pourquoi, s'il faut un compte, et ce qui sort de la machine. Voir [Localité et services en ligne](/fr/charts/concepts/locality).
 
 ### Propriétaire (owner) {#owner}
 
-La personne sur la machine de qui un chart est installé. Le propriétaire choisit les valeurs, lie les besoins et accepte le plan avant que rien ne change. Voir [Comment marche Alta](/fr/start/how-it-works).
+La personne sur la machine de qui un chart est installé. Le propriétaire répond aux questions, lie les besoins et accepte le plan avant que rien ne change. Voir [Comment marche Alta](/fr/start/how-it-works).
 
 ### Partie (part) {#part}
 
-Un changement sur la machine : créer un agent, activer une automatisation, installer un programme. Une partie nomme un exécuteur ; elle est prouvée et annulée séparément. Voir [Parties](/fr/charts/concepts/parts).
+Un changement sur la machine : créer un agent, activer une automatisation, installer un programme. La plupart sont déduites par le moteur ; un chart peut ajouter les siennes. Une partie nomme un exécuteur ; elle est prouvée et annulée séparément. Voir [Parties](/fr/charts/concepts/parts).
 
 ### Permission {#permission}
 
@@ -146,11 +146,15 @@ Une vérification en lecture seule que la machine lance, avec un rôle : `instal
 
 ### Fournisseur (provider) {#provider}
 
-Ce à quoi un besoin est lié : Claude pour un esprit, Telegram pour un canal. Les fournisseurs forment une table fermée : un chart ne peut pas en ajouter. Voir [Besoins](/fr/charts/concepts/needs).
+Ce à quoi un besoin est lié : Claude pour un modèle, Telegram pour un canal. Les fournisseurs forment une table fermée : un chart ne peut pas en ajouter. Voir [Besoins](/fr/charts/concepts/needs).
 
 ### Éditeur (publisher) {#publisher}
 
-Celui qui publie un chart dans un dépôt de charts, sous l'id que le chart nomme dans `publisher`. L'index donne à chaque éditeur un niveau : `official`, `verified` ou `community`. Voir [Publier un chart](/fr/marketplace/publish).
+Celui qui publie un chart dans un dépôt de charts, sous l'id fait du nom de son auteur. L'index donne à chaque éditeur un niveau : `official`, `verified` ou `community`. Voir [Publier un chart](/fr/marketplace/publish).
+
+### Question {#value}
+
+Ce qu'un chart demande à son propriétaire : à quelle heure, quel dossier. Elle ne demande jamais un secret, et la réponse est gardée avec la release. Voir [Questions](/fr/charts/concepts/values).
 
 ### Release {#release}
 
@@ -195,10 +199,6 @@ La liste publique des charts, sur `registry.altasystem.ai`. Sur une machine, c'e
 ### Équipe (team) {#team}
 
 Une sorte de chart qui installe plusieurs agents qui travaillent ensemble. Voir [Anatomie d'un chart](/fr/charts/concepts/anatomy#kinds).
-
-### Valeur (value) {#value}
-
-Ce que le propriétaire choisit pour un chart : à quelle heure, quel dossier. Une valeur n'est jamais un secret, et la réponse est gardée avec la release. Voir [Valeurs](/fr/charts/concepts/values).
 
 ### Élargissement (widening) {#widening}
 

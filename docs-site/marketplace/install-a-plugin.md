@@ -106,7 +106,7 @@ The agent loses the skills, and the servers are disconnected. What a server wrot
 
 ## Put a plugin in a chart {#chart}
 
-A chart gives plugins to its own agents. Copy the plugin, unchanged, into `plugins/<name>/`, then declare it in `chart.json`. A complete one is in the repository, at `examples/chart-agent/people-notes`:
+A chart gives plugins to its own agents. Copy the plugin, unchanged, into `plugins/<name>/`: it is found by being there. `chart.json` names it only to add something, such as the version of a package. A complete one is in the repository, at `examples/chart-agent/people-notes`:
 
 <!-- example: examples/chart-agent/people-notes/chart.json#/plugins -->
 ```json [chart.json: plugins]
@@ -121,17 +121,11 @@ A chart gives plugins to its own agents. Copy the plugin, unchanged, into `plugi
 | `versions` | the version of each package left open: `npm:<package>` or `pypi:<project>` |
 | `names` | another name here for a skill or a server: `{ "servers": { "memory": "people-memory" } }` |
 | `asks` | the words to ask for a variable with, when the author did not write them |
-| `when` | give the plugin only while a [value](/charts/concepts/values) holds |
-| `share` | `"space"`: its servers are registered once for the whole [space](/charts/guides/spaces#share) |
+| `when` | give the plugin only when a [question](/charts/concepts/values) has this answer: `{ "notes": true }` |
 
-Then name the plugin in each agent that gets it:
+In a space, the servers of a plugin can be registered once for every chart: [Share a server](/charts/guides/spaces#share).
 
-<!-- example: examples/chart-agent/people-notes/chart.json#/agents/0 -->
-```json [chart.json: agents[0]]
-(drawn from the example)
-```
-
-The agent gets the skills and every tool of the servers: nothing to add in `permissions.tools.allow`. To give it only some tools of a server, name them there (`mcp.<server>.<tool>`): it gets those and no other. A tool in `deny` stays denied. A chart with no agent gives its plugins to the main agent.
+Each agent of the chart gets the skills and every tool of the servers. To give a plugin to some agents only, list it in their `plugins`: `"plugins": ["people"]`. To give only some tools of a server, name them in the agent's `tools` (`mcp.<server>.<tool>`): it gets those and no other. A tool in `deny` stays denied. A chart with no agent gives its plugins to the main agent.
 
 ```sh [Terminal]
 alta lint people-notes

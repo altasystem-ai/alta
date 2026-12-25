@@ -8,7 +8,7 @@ description: "Read the video editor example field by field: where it works, its 
 
 # Build a business agent
 
-By the end of this page, you have read a complete business agent chart, the video editor, and checked it with `alta lint`. A person drops rushes in a folder and gets a cut teaser back. Every part of it is a field of the standard, so your own agent can be written the same way.
+By the end of this page, you have read a complete business agent chart, the video editor, and checked it with `alta lint`. A person drops rushes in a folder and gets a cut teaser back. Everything in it is a field of the format, so your own agent can be written the same way.
 
 <Callout type="soon">
 
@@ -99,7 +99,7 @@ It is data: nothing in it is run, and it never changes what the chart does on th
 
 <Step title="Check it" id="verify">
 
-Run the check from the repository folder. It checks the folder's files, the parts against the closed list, the proofs, and each extension against the checks of the app that reads it.
+Run the check from the repository folder. It checks the files of the folder, every field, what the engine works out, and each extension against the checks of the program that reads it.
 
 The first line starts with `ok`, and the last one counts no error and no warning. A chart that fails prints `FAIL`, then one line per problem with its rule and how to fix it: [Errors](/reference/errors#standard-chart).
 
@@ -111,7 +111,7 @@ alta lint examples/chart-agent/teaser-editor
 
 ```text [Output]
 ok   examples/chart-agent/teaser-editor (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1], agents[0].permissions.tools.allow[2])
+     runs on: openclaw, hermes (without fs.read, fs.write)
 1 checked, 0 errors, 0 warnings
 ```
 
@@ -122,7 +122,7 @@ ok   examples/chart-agent/teaser-editor (chart)
 
 <TryIt cmd="alta template examples/chart-agent/teaser-editor">
 
-It prints the plan an owner reads before installing: the runtime, the need and its sign-in, the value `rushes`, three parts and how each is undone, and the proofs. Nothing is installed.
+It prints the plan an owner reads before installing: the runtime, the model and its sign-in, the question `rushes`, each step and how it is undone, and the proofs. Nothing is installed.
 
 </TryIt>
 
@@ -133,9 +133,9 @@ It prints the plan an owner reads before installing: the runtime, the need and i
 | Write a chart like this one and check it with `alta lint` | Selling a chart: no payment exists for charts |
 | Read its plan with `alta template` | A paid version in the store: every chart there is free |
 | Package it with `alta package`, and [share it](/charts/guides/share) | A paid version in a community repository: its index refuses it |
-| [Publish it](/marketplace/publish) with `"price": "free"` | |
+| [Publish it](/marketplace/publish) as a free chart | |
 
-To publish a chart today, write `"price": "free"`. The field takes `free` or `paid` and never an amount: an amount belongs to a catalog. What an owner is shown about where a chart comes from: [Badges](/marketplace/badges).
+To publish a chart today, leave `price` out of `ai.altasystem.store`: it is free. The field takes `free` or `paid` and never an amount: an amount belongs to a catalog. What an owner is shown about where a chart comes from: [Badges](/marketplace/badges).
 
 ## Pitfalls
 
@@ -143,11 +143,10 @@ To publish a chart today, write `"price": "free"`. The field takes `free` or `pa
 |---|---|
 | A proof that reads a result the machine shows | A proof that trusts what the agent says it did |
 | `support` that says `limited`, with a note, where a path differs | A chart that claims every system and fails on one |
-| A proof for every part that writes | A part without proof: refused (<ErrorRef id="chart.part-proof" />) |
 | The price as `free` or `paid` | An amount in the chart (<ErrorRef id="chart.price" />) |
 
 <NextSteps :items="[
   { title: 'Declare repairs', text: 'An alive proof, and what may be fixed without asking.', link: '/charts/guides/repairs', kind: 'guide' },
   { title: 'Publish a chart', text: 'List a free chart in a charts repository.', link: '/marketplace/publish', kind: 'guide' },
-  { title: 'Agent Chart', text: 'Every field, the parts and the proofs.', link: '/reference/standards/chart', kind: 'reference' },
+  { title: 'Agent Chart', text: 'Every field, on one page.', link: '/reference/standards/chart', kind: 'reference' },
 ]" />

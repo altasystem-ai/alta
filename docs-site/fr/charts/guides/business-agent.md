@@ -99,7 +99,7 @@ Ce sont des données : rien n'y est exécuté, et elles ne changent jamais ce qu
 
 <Step title="Le vérifier" id="verify">
 
-Lancer la vérification depuis le dossier du dépôt. Elle vérifie les fichiers du dossier, les parties contre la liste fermée, les preuves, et chaque extension contre les vérifications de l'app qui la lit.
+Lancer la vérification depuis le dossier du dépôt. Elle vérifie les fichiers du dossier, chaque champ, ce que le moteur déduit, et chaque extension contre les vérifications du programme qui la lit.
 
 La première ligne commence par `ok`, et la dernière ne compte ni erreur ni avertissement. Un chart qui échoue affiche `FAIL`, puis une ligne par problème avec sa règle et sa correction : [Erreurs](/fr/reference/errors#standard-chart).
 
@@ -111,7 +111,7 @@ alta lint examples/chart-agent/teaser-editor
 
 ```text [Sortie]
 ok   examples/chart-agent/teaser-editor (chart)
-     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1], agents[0].permissions.tools.allow[2])
+     runs on: openclaw, hermes (without fs.read, fs.write)
 1 checked, 0 errors, 0 warnings
 ```
 
@@ -122,7 +122,7 @@ ok   examples/chart-agent/teaser-editor (chart)
 
 <TryIt cmd="alta template examples/chart-agent/teaser-editor">
 
-La commande affiche le plan qu'un propriétaire lit avant d'installer : le runtime, le besoin et sa connexion, la valeur `rushes`, trois parties et la façon d'annuler chacune, et les preuves. Rien n'est installé.
+La commande affiche le plan qu'un propriétaire lit avant d'installer : le runtime, le modèle et sa connexion, la question `rushes`, chaque étape et la façon de l'annuler, et les preuves. Rien n'est installé.
 
 </TryIt>
 
@@ -133,9 +133,9 @@ La commande affiche le plan qu'un propriétaire lit avant d'installer : le runti
 | Écrire un chart comme celui-ci et le vérifier avec `alta lint` | Vendre un chart : aucun paiement n'existe pour les charts |
 | Lire son plan avec `alta template` | Une version payante dans le store : chaque chart y est gratuit |
 | L'empaqueter avec `alta package`, et [le partager](/fr/charts/guides/share) | Une version payante dans un dépôt communautaire : son index la refuse |
-| [Le publier](/fr/marketplace/publish) avec `"price": "free"` | |
+| [Le publier](/fr/marketplace/publish) comme chart gratuit | |
 
-Pour publier un chart aujourd'hui, écrire `"price": "free"`. Le champ prend `free` ou `paid`, jamais un montant : un montant relève d'un catalogue. Ce qu'un propriétaire voit de la provenance d'un chart : [Badges](/fr/marketplace/badges).
+Pour publier un chart aujourd'hui, laisser `price` de côté dans `ai.altasystem.store` : il est gratuit. Le champ prend `free` ou `paid`, jamais un montant : un montant relève d'un catalogue. Ce qu'un propriétaire voit de la provenance d'un chart : [Badges](/fr/marketplace/badges).
 
 ## Pièges
 
@@ -143,11 +143,10 @@ Pour publier un chart aujourd'hui, écrire `"price": "free"`. Le champ prend `fr
 |---|---|
 | Une preuve qui lit un résultat que la machine montre | Une preuve qui croit ce que l'agent dit avoir fait |
 | Un `support` qui dit `limited`, avec une note, là où un chemin diffère | Un chart qui annonce tous les systèmes et échoue sur l'un |
-| Une preuve pour chaque partie qui écrit | Une partie sans preuve : refusée (<ErrorRef id="chart.part-proof" />) |
 | Le prix en `free` ou `paid` | Un montant dans le chart (<ErrorRef id="chart.price" />) |
 
 <NextSteps :items="[
   { title: 'Déclarer les réparations', text: 'Une preuve alive, et ce qui peut être réparé sans demander.', link: '/fr/charts/guides/repairs', kind: 'guide' },
   { title: 'Publier un chart', text: 'Lister un chart gratuit dans un dépôt de charts.', link: '/fr/marketplace/publish', kind: 'guide' },
-  { title: 'Agent Chart', text: 'Chaque champ, les parties et les preuves.', link: '/fr/reference/standards/chart', kind: 'reference' },
+  { title: 'Agent Chart', text: 'Chaque champ, sur une page.', link: '/fr/reference/standards/chart', kind: 'reference' },
 ]" />

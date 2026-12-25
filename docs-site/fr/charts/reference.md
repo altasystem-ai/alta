@@ -24,7 +24,7 @@ Les commandes d'auteur tournent sur toute machine avec Node 20 et ne changent ri
 |---|---|
 | [`alta chart new`](/fr/reference/cli/chart) | écrit un squelette de chart : `--kind agent` (par défaut), `team`, `module`, `skill` ou `content` |
 | [`alta lint`](/fr/reference/cli/lint) | vérifie un chart avec les mêmes règles que le moteur ; sort avec 1 en cas de problème |
-| [`alta template`](/fr/reference/cli/template) | affiche ce que l'installation du chart ferait : ses valeurs, connexions, parties et preuves. Lecture seule |
+| [`alta template`](/fr/reference/cli/template) | affiche ce que l'installation du chart ferait : ses questions, connexions, étapes et preuves. Lecture seule |
 | [`alta package`](/fr/reference/cli/package) | passe lint, puis écrit une archive déterministe et affiche son sha256 et l'empreinte de l'arbre ; `--public` refuse un chart personnel ([Partager un agent](/fr/charts/guides/share)) |
 | [`alta publish`](/fr/reference/cli/publish) | un essai à blanc : vérifie que le dossier est commité et poussé, affiche le bloc source, n'envoie rien |
 | [`alta verify`](/fr/reference/cli/verify) | recalcule l'empreinte de l'arbre, vérifie une attestation hors ligne, affiche le niveau de risque du chart |
