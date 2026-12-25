@@ -404,6 +404,33 @@ export function synthesisProblems(x) {
   return p;
 }
 
+// ---- What is read in a day ----
+// Reading costs the owner's model: the import and the nightly look share one count of the characters given to the
+// agents in a day (state/budget.json), and stop at the limit the owner chose (state/settings.json, `daily`).
+
+/** The characters a day may give to the agents, by the owner's choice; `none` is no limit. */
+export const DAILY = { light: 300_000, steady: 1_000_000, large: 3_000_000, none: Infinity };
+/** The choice in force: the one of this run (kept for the next ones), else the one kept, else no limit. */
+export function dailyChoice(home, input) {
+  const settings = readJsonOr(join(home, "state/settings.json"), {});
+  const asked = input?.inputs?.daily;
+  if (Object.hasOwn(DAILY, asked ?? "") && settings.daily !== asked) writeJson(join(home, "state/settings.json"), { ...settings, daily: asked });
+  return Object.hasOwn(DAILY, asked ?? "") ? asked : Object.hasOwn(DAILY, settings.daily ?? "") ? settings.daily : "none";
+}
+/** The day of this machine, `YYYY-MM-DD`: a day's count starts again at its midnight. */
+const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+/** What today may still read: `{ choice, limit, spent, left }`, in characters. */
+export function budget(home, input) {
+  const choice = dailyChoice(home, input), limit = DAILY[choice];
+  const b = readJsonOr(join(home, "state/budget.json"), {}), spent = b.day === localDay() && Number.isFinite(b.chars) ? b.chars : 0;
+  return { choice, limit, spent, left: Math.max(0, limit - spent) };
+}
+/** Counts characters given to the agents today. */
+export function spend(home, chars) {
+  const b = readJsonOr(join(home, "state/budget.json"), {}), day = localDay();
+  writeJson(join(home, "state/budget.json"), { day, chars: (b.day === day && Number.isFinite(b.chars) ? b.chars : 0) + Math.max(0, Math.round(chars)) });
+}
+
 // ---- The pages (wiki/) ----
 
 const WORDS = {

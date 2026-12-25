@@ -56,6 +56,14 @@ the exact words, and where they are in the source. The scripts decide, not the a
 - A long source is read whole, in parts.
 - Coded and tried on the fakes; not yet played on a real machine.
 
+## What is read in a day
+
+Reading uses the model of the agents. The import takes a choice, `daily` (a little, steady, a lot, no limit: about 6,
+20 or 60 hours of recordings a day), kept for the next runs and for what arrives hour by hour. The characters given to
+the agents are counted by day of the machine (`state/budget.json`); once the limit is reached the other sources wait
+for another day, and a source already started is finished. No limit when never chosen. Coded and tried on the fakes;
+not yet played on a real machine.
+
 ## The page of the memory
 
 Each publication writes a dashboard (`alta-dashboard-0.1`, RFC 0069) in the folder of the chart's instance,
