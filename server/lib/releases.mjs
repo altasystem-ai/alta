@@ -38,7 +38,7 @@ import { DEFAULT_SPACE, isProjectScope, listSpaces, projectScope, scopeFields, s
 import { projectOf, readSpaces, setSpaceBinding } from "../spaces/store.mjs";
 import { core } from "./core.mjs";
 import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
-import { catalogFolders, catalogFrom, replaceable } from "./catalog.mjs";
+import { catalogFolders, catalogFrom, catalogPlaces, refusedBy, replaceable } from "./catalog.mjs";
 import { digest, tree } from "./chart-tree.mjs";
 import { noteRevision, unlayRemoved } from "./module-files.mjs";
 import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
@@ -261,7 +261,7 @@ export function catalogAgents(c, values = {}) {
 
 /** A file of a chart of the catalog that a page may show: its icon or one of its previews, inside its folder. */
 export function catalogFile(id, file) {
-  const folder = catalogFolders().get(id);
+  const folder = catalogPlaces().get(id)?.folder;
   if (!folder) throw err(404, "not found");
   const c = readChart(folder);
   if (!L.servedFiles(c).includes(file)) throw err(404, "not found");
@@ -304,13 +304,13 @@ export function catalog(host, space, demo) {
     return r && (demo || r.project === p) ? [{ project: p, version: r.version, ...(r.removing ? { removing: true } : {}) }] : [];
   });
   // What each chart uses (RFC 0031 §7): which charts it requires are connectors, and which are installed here.
-  const folders = [...catalogFolders()];
+  const places = catalogPlaces(), folders = [...places].map(([id, p]) => [id, p.folder]);
   const charts = Object.fromEntries(folders.map(([id, folder]) => [id, readChart(folder)]));
   const everywhere = demo ? [...new Set(demo.releases.map(x => x.chart))] : [...new Set(instances().map(x => x.id))];
   // The owner's choices and what is connected: this machine's, or the demo machine's (its defaults, its connections).
   const setup = demo ? demoSetup(demo) : ownerSetup();
   return folders.map(([id, folder]) => {
-    const c = charts[id];
+    const c = charts[id], { by, off } = places.get(id);
     const perProject = SP.chartScope(c) === "project";
     const scope = SP.chartScope(c) === "machine" ? MACHINE : sp;
     const r = perProject ? null : releaseOf(id, scope);
@@ -320,15 +320,15 @@ export function catalog(host, space, demo) {
     // Its agent that would be, or is, the machine's main agent there (RFC 0032 §3): the option of the main agent's work.
     const onMain = perProject ? [] : scope === MACHINE ? SP.guestAgents(c) : r ? (Array.isArray(r.main) ? r.main : []) : demo ? demoOnMain(c, demo, scope) : SP.onMainAgents(c, spaceCharts(scope, id));
     return {
-      id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price, scope: perProject ? "project" : scope,
+      id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: by === "other" ? "community" : c.origin ?? "community", price: c.price, scope: perProject ? "project" : scope,
       // A project chart: the projects of the space it is installed in, with the version there.
       ...(perProject ? { projects } : {}),
-      installable: P.installability(c, host, setup), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
+      installable: off ? { ok: false, reason: "NotOffered", detail: off } : P.installability(c, host, setup), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
       ...(here ? { installed: here.version, ...(here.removing ? { removing: true } : {}) } : {}),
       // A newer version in the catalog than the one installed here (RFC 0031 §7): `pinned` while its automatic updates
       // are off, `asks` when it asks for more than the owner agreed to (it waits for their update), `due` until the next
       // automatic update takes it.
-      ...(r && have[id] && SV.isVersion(c.version) && SV.isVersion(r.version) && SV.compare(r.version, c.version) < 0 ? { update: r.pinned ? "pinned" : !demo && widerThan(r, c).length ? "asks" : "due" } : {}),
+      ...(r && have[id] && !off && SV.isVersion(c.version) && SV.isVersion(r.version) && SV.compare(r.version, c.version) < 0 ? { update: r.pinned ? "pinned" : !demo && widerThan(r, c).length ? "asks" : "due" } : {}),
       ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
@@ -438,15 +438,18 @@ const refuseOwned = (c, scope) => {
  * values, as `alta lint` checks it: { c, folder } or an error with its status.
  * @param {{ id: string, values?: Record<string, any>, bindings?: any, localOnly?: boolean, partial?: boolean, space?: string }} req
  * @param {any} host
- * @param {string} [kept]
+ * @param {{ folder: string, repo?: string }} [kept] with the repository its release came from
  */
 function vet({ id, values = {}, bindings, localOnly, partial = false, space }, host, kept) {
   if (!CHART_ID.test(String(id ?? ""))) throw err(400, "id: a chart id");
   if (!values || typeof values !== "object" || Array.isArray(values)) throw err(400, "values: an object");
-  const folder = kept ?? catalogFolders().get(id);
-  if (!folder) throw err(404, `no chart ${id} here`);
-  const c = readChart(folder);
+  const place = kept ?? catalogPlaces().get(id);
+  if (!place) throw err(404, `no chart ${id} here`);
+  const { folder } = place, c = readChart(folder);
   if (c?.id !== id) throw err(409, `the folder of ${id} holds another chart`);
+  // Its repository withdrew or blocked this version since it was pulled (alta-index-0.1 §4), or it says it is Alta's.
+  const off = kept ? refusedBy(kept.repo, id, c.version) : place.off;
+  if (off) throw err(409, `${id} ${c.version} is not installable: ${off}`, { reason: "NotOffered" });
   const others = [...catalogFolders()].filter(([x]) => x !== id).map(([, f]) => readChart(f)).filter(Boolean);
   const problems = C.checkChart(c, { files: filesOf(folder), folder: kept ? id : basename(folder), others });
   if (problems.length) throw err(422, "this chart does not pass its check", { problems });
@@ -470,7 +473,7 @@ function vet({ id, values = {}, bindings, localOnly, partial = false, space }, h
   const gone = k => !Object.hasOwn(c.values ?? {}, k) && Object.hasOwn(held, k);
   const vp = V.chosenProblems(c.values, Object.fromEntries(Object.entries(values).filter(([k]) => !gone(k)))).filter(x => !partial || !/: a value is needed$/.test(x));
   if (vp.length) throw err(400, "values", { problems: vp });
-  return { c, folder, bindings: N.bind(c, w, host) };
+  return { c, folder, bindings: N.bind(c, w, host), ...(place.by === "alta" || place.by === "other" ? { repo: place.from } : {}) };
 }
 
 /**
@@ -887,7 +890,7 @@ export function bundleRows(c, scope, host) {
 
 function bundleRow(m, scope, host, given) {
   {
-    const folder = catalogFolders().get(m.id);
+    const folder = catalogPlaces().get(m.id)?.folder;
     const mc = folder ? readChart(folder) : null;
     const row = { chart: m.id, ...(m.version ? { version: m.version } : {}), ...(m.optional ? { optional: true } : {}), title: mc?.title ?? { en: m.id, fr: m.id }, ...(mc ? { kind: mc.kind, roles: Object.keys(SP.chartRoles(mc)) } : {}) };
     if (!mc) return { ...row, state: "blocked", reason: "RequiresMissing" };
@@ -1023,7 +1026,7 @@ export const NOT_SERVED = (id, scope) => `this server does not serve the plan of
  * @param {{ drivable?: (id: string, scope: string) => boolean | Promise<boolean>, auto?: boolean, driven?: boolean }} [opts]
  */
 export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space, without }, host, { drivable, auto = false, driven = auto } = {}) {
-  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
+  const { c, folder, bindings, repo } = vet({ id, values, bindings: picked, localOnly, space }, host);
   const leftOut = withoutOf(c, without);
   refuseBundle(c, scopeFor(c, spaceArg(space)), host, leftOut);
   const scope = scopeFor(c, spaceArg(space), { strict: true });
@@ -1052,7 +1055,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   // The steps that run again though their proof holds: what is there has the files of the revision before.
   const rewrite = rewriteSteps(before, c, folder, V.withDefaults(c.values, values));
   const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder, V.withDefaults(c.values, values)) : undefined, before ? rewrittenAutomations(before, c, folder, values) : undefined);
-  const rec = record(id, scope, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: (before ? V.revisedValues : V.withDefaults)(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), ...(Object.keys(talkOf(c, scope, bindings)).length ? { talk: talkOf(c, scope, bindings) } : {}), ...(main.length ? { main } : {}), folder, kept, reason: before ? "upgrade" : "install",
+  const rec = record(id, scope, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: (before ? V.revisedValues : V.withDefaults)(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), ...(Object.keys(talkOf(c, scope, bindings)).length ? { talk: talkOf(c, scope, bindings) } : {}), ...(main.length ? { main } : {}), folder, ...((repo ?? before?.repo) ? { repo: repo ?? before.repo } : {}), kept, reason: before ? "upgrade" : "install",
     ...(auto && before ? { auto: true } : {}), ...(driven && before ? { updating: { rewrite } } : {}), ...(runtime ? { runtime } : {}) });
   const now = rec.installedAt;
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: now });
@@ -1078,7 +1081,7 @@ function keptFor(r, c) {
 /** The installed chart a request names, and the newer version the catalog has of it; 409 UpToDate when there is none. */
 function newerOf(id, space) {
   const scope = scopeOfInstalled(id, space), r = release(id, scope);
-  const folder = catalogFolders().get(id), c = folder ? readChart(folder) : null;
+  const folder = catalogPlaces().get(id)?.folder, c = folder ? readChart(folder) : null;
   if (r.removing) throw err(409, `${id} is being removed`, { reason: "Removing" });
   if (!SV.isVersion(c?.version) || !SV.isVersion(r.version) || SV.compare(r.version, c.version) >= 0) throw err(409, `${id} is up to date (${r.version})`, { reason: "UpToDate" });
   return { scope, at: scope === MACHINE ? {} : { space: scope }, r, c };
@@ -1187,7 +1190,7 @@ export async function consent({ id, space, without, adding: before = false }, ho
   if (have) return { ok: true, chart: id, space: scope, version: have.version, revision: have.revision ?? 1, written: false };
   const said = addingAnswers(probe.c, scope, host);
   const values = { ...V.prefilled(probe.c.values, sources()), ...said?.values };
-  const { c, folder, bindings } = vet({ id, values, bindings: said?.bindings, partial: true, space }, host);
+  const { c, folder, bindings, repo } = vet({ id, values, bindings: said?.bindings, partial: true, space }, host);
   for (const s of c.services ?? []) {
     const held = readJson(serviceFile(s.id));
     if (held && held.owner !== id) throw err(409, `the service ${s.id} is owned by ${held.owner}`, { reason: "ServiceOwned", owner: held.owner });
@@ -1206,7 +1209,7 @@ export async function consent({ id, space, without, adding: before = false }, ho
   const kept = keepVersion(id, c.version, folder, d);
   const talk = { ...talkOf(c, scope, bindings), ...said?.talk };
   const main = onMainFor(c, scope);
-  const rec = record(id, scope, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), ...(Object.keys(talk).length ? { talk } : {}), ...(main.length ? { main } : {}), folder, kept, reason: "install", ...(runtime ? { runtime } : {}) });
+  const rec = record(id, scope, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), ...(Object.keys(talk).length ? { talk } : {}), ...(main.length ? { main } : {}), folder, ...(repo ? { repo } : {}), kept, reason: "install", ...(runtime ? { runtime } : {}) });
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: rec.installedAt });
   // A bundle (RFC 0037): this one consent records each member to install, as its own instance.
   const members = BU.isBundle(c) ? await installMembers(c, space, host, leftOut) : undefined;
@@ -1508,7 +1511,7 @@ function rollbackOf(id, revision, space) {
 /** What going back does, read only: the revision gone back to, its chart, values and plan, and the refusals. */
 export function rollbackPlan({ id, revision, space }, host) {
   const { r, scope, target, folder } = rollbackOf(id, revision, space);
-  const { c } = vet({ id, values: target.values ?? {}, space: scope }, host, folder);
+  const { c } = vet({ id, values: target.values ?? {}, space: scope }, host, { folder, repo: r.repo });
   const all = V.withDefaults(c.values, target.values ?? {});
   const no = K.revisionRefusal(r, c.version, "rollback");
   const owned = ownerConflicts(c, scope);
@@ -1522,14 +1525,14 @@ export function rollbackPlan({ id, revision, space }, host) {
 /** The owner goes back to an earlier revision: a new revision with its version, its values and its kept files. */
 export function rollback({ id, revision, replaceEdited = false, space }, host) {
   const { r, scope, target, folder } = rollbackOf(id, revision, space);
-  const { c } = vet({ id, values: target.values ?? {}, space: scope }, host, folder);
+  const { c } = vet({ id, values: target.values ?? {}, space: scope }, host, { folder, repo: r.repo });
   refuseOwned(c, scope);
   refuseBlockConflict(c, scope);
   refuseScopeChange(r, c);
   refuseMainChange(r, c, scope);
   guardRevision(r, c, "rollback", replaceEdited === true);
   const labels = carriedLabels(r, c, rewrittenAgents(r, c, folder, V.withDefaults(c.values, target.values ?? {})), rewrittenAutomations(r, c, folder, target.values ?? {}));
-  const rec = record(id, scope, r, { ...(labels ? { labels } : {}), version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), ...(r.talk && Object.keys(r.talk).length ? { talk: r.talk } : {}), ...(Array.isArray(r.main) && r.main.length ? { main: r.main } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
+  const rec = record(id, scope, r, { ...(labels ? { labels } : {}), version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), ...(r.talk && Object.keys(r.talk).length ? { talk: r.talk } : {}), ...(Array.isArray(r.main) && r.main.length ? { main: r.main } : {}), folder, ...(r.repo ? { repo: r.repo } : {}), kept: folder, reason: "rollback", from: target.revision,
     ...(r.runtime ? { runtime: r.runtime } : {}) });
   return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, from: target.revision, quest: questOf(id, scope, "rollback") };
 }

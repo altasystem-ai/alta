@@ -462,7 +462,9 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   // Its objects' states become the guard's `objects`: the next round keeps `since` while nothing changed.
   try {
     const w = await writeSystem({ guard: st, round: out, now, repair: machinePolicy, journal: ledgerLines(2000), ...(observe ? { observe } : {}) });
-    if (w.written) st.objects = objectStates(w.doc);
+    // A write overtaken by another one (the refresh after a step) still says what this round saw: without it, what is
+    // missing would wait for one more round.
+    if (w.written || (w.stale && !w.renamed)) st.objects = objectStates(w.doc);
     else if (!w.stale) console.error(`guard: the system document was not written: ${(w.problems ?? []).slice(0, 3).join("; ")}`);
   } catch (e) { console.error(`guard: the system document was not written: ${e.message}`); }
   writePrivate(statePath(), st);

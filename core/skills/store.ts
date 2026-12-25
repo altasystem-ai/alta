@@ -77,6 +77,24 @@ export function skillFront(text: string): { name?: string; description?: string 
 }
 
 /**
+ * The text of a SKILL.md whose front matter every YAML reader takes: a plain `description` that holds a colon and a space
+ * ("Use when …; source: …") is no YAML text, and a strict reader refuses the whole front matter. It is written again
+ * between double quotes, its words unchanged; anything else is left as it is.
+ */
+export function readableFront(text: string): string {
+  const m = /^(\ufeff?---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/.exec(text);
+  if (!m) return text;
+  const lines = m[2].split(/\r?\n/), i = lines.findIndex(l => /^description:(\s|$)/.test(l));
+  if (i < 0) return text;
+  let end = i + 1;
+  while (end < lines.length && (!lines[end].trim() || /^\s/.test(lines[end]))) end++;
+  const plain = lines.slice(i, end).join(" ").slice("description:".length).trim();
+  if (/^["'>|]/.test(plain) || !/:(\s|$)/.test(plain)) return text;
+  lines.splice(i, end - i, `description: ${JSON.stringify(frontField(m[2], "description") ?? "")}`);
+  return m[1] + lines.join("\n") + m[3] + text.slice(m[0].length);
+}
+
+/**
  * Why a folder cannot be kept as a skill (empty: it can). `entries`: every file and folder under it; `skillMd`: the
  * text of its SKILL.md (undefined when there is none). `learned`: an agent wrote it while it worked, and may have
  * put a script or an image beside its text; the runtime checked those when they were written.

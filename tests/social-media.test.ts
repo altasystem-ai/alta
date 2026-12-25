@@ -3,7 +3,7 @@
 // fake phone of tests/fakes with the fake adb (from the home screen to the post and its link), a run stopped by a
 // screen outside the step's apps, the scripts of `performance` and `watch` against a fake network, and the requests
 // to the video editor. Everything in a temporary home; no network, no phone, no real program.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -310,7 +310,41 @@ describe("post: the owner's decision laid out by a script, then the cadence befo
     pastRun(one, "past-1");
     expect(json(join(schedule(one, ["tiktok-altacross"], { "per-day": "one" }).writes.tiktok, "items.json")).items).toEqual([]);
     expect(json(join(schedule(join(HOME, "runs-d"), ["tiktok-altacross"], { "ai-made": "true" }).writes.tiktok, "items.json")).items[0].aiMade).toBe(true);
+  });  it("the cadence counts what is planned: a post waiting for its next try, and the runs that wake at the same minute", async () => {
+    const runs = join(HOME, "runs-planned", "runs");
+    pastRun(runs, "past-1", { state: "waiting" });
+    const list = (handle: string, id: string) => json(join(runs, id, "work", "tiktok", "items.json")).items.filter((i: any) => i.handle === handle).length;
+    // Four runs at once, each alive: with the one waiting for the phone, one place is left.
+    const targets = runStep("post", "propose.mjs", { reads: { draft: draft([tt]) }, writes: ["targets"] }).writes.targets;
+    const kept = folderWith("kept", { "picked.json": { picked: [{ id: "tiktok-altacross" }] } });
+    const ids = ["w1", "w2", "w3", "w4"];
+    const codes = await Promise.all(ids.map(id => new Promise<number | null>(ok => {
+      const dir = join(runs, id);
+      mkdirSync(join(dir, "flow"), { recursive: true });
+      writeFileSync(join(dir, "flow", "flow.json"), JSON.stringify({ id: "post", chart: "social-media" }));
+      writeFileSync(join(dir, "run.json"), JSON.stringify({ id, flow: { id: "post" }, state: "running", startedAt: new Date().toISOString(), steps: {} }));
+      const p = spawn(process.execPath, [join(MODULE, "flows/post/scripts/schedule.mjs")], { env: { PATH: process.env.PATH, HOME }, stdio: ["pipe", "ignore", "ignore"] });
+      p.on("close", ok);
+      p.stdin.end(JSON.stringify({ run: id, inputs: {}, reads: { targets, kept }, writes: Object.fromEntries(["tiktok", "instagram", "youtube", "linkedin", "plan"].map(w => [w, join(dir, "work", w)])), dir }));
+    })));
+    expect(codes).toEqual([0, 0, 0, 0]);
+    expect(ids.reduce((n, id) => n + list("@altacross", id), 0)).toBe(1);
+    expect(readdirSync(join(HOME, "runs-planned"))).toEqual(["runs"]);
+    // A run cancelled before its post began holds no place.
+    const cancelled = json(join(runs, "w1", "run.json"));
+    for (const id of ids) writeFileSync(join(runs, id, "run.json"), JSON.stringify({ ...cancelled, id, state: "cancelled" }));
+    expect(json(join(schedule(runs, ["tiktok-altacross"]).writes.tiktok, "items.json")).items).toHaveLength(1);
   });
+  it("two accounts whose names differ by a dot or by their end are two items", () => {
+    const names = ["@altacross", "@alta.cross", "@alta_cross", `@${"long".repeat(10)}a`, `@${"long".repeat(10)}b`];
+    const r = runStep("post", "propose.mjs", { reads: { draft: draft(names.map(handle => ({ ...tt, handle }))) }, writes: ["targets"] });
+    expect(r.code, r.last).toBe(0);
+    const items = json(join(r.writes.targets, "items.json"));
+    expect(itemsProblems(items)).toEqual([]);
+    expect(items.items[0].id).toBe("tiktok-altacross");
+    expect(runStep("post", "propose.mjs", { reads: { draft: draft([{ ...tt, handle: "@Alta.Cross" }, { ...tt, handle: "alta.cross" }]) }, writes: ["targets"] }).last).toMatch(/named twice/);
+  });
+
 });
 
 // ---- The flow post, end to end on the local engine: the fake phone (tests/fakes/openclaw/lib/phone.mjs) plays the

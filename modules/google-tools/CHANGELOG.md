@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.9 (2026-12-25)
+A subject, a sender, an event's title or place written by someone else is always one line: it can no longer pose as a
+heading or a line of its own in what an agent reads. `events` says a whole-day event is one, and its last day, not the day after.
+
 ## 0.2.8 (2026-12-25)
 Documentation only: where the OAuth client comes from when the machine has none, and the exit codes.
 

@@ -67,6 +67,18 @@ with tempfile.TemporaryDirectory() as tmp:
             with contextlib.redirect_stdout(output):
                 assert m['main']() == 0
             assert 'already running' in output.getvalue()
+        # A card plugged while another is copied: its own event leaves at the lock, the run that goes on takes it.
+        real_copy = g['shutil'].copyfileobj
+
+        def copy(inp, out):
+            real_copy(inp, out)
+            if not (volumes / 'Late').exists():
+                info['Late'] = dict(info['Card'], MountPoint=str(volumes / 'Late'))
+                (volumes / 'Late').mkdir()
+                (volumes / 'Late' / 'photo.jpg').write_text('Late')
+        with patch.object(g['shutil'], 'copyfileobj', copy):
+            assert m['main']() == 0
+        assert sorted(p.read_text() for p in library.iterdir()) == ['Card', 'Late']
         # Recovery after lock release, and fail-closed when backup metadata unavailable.
         assert m['main']() == 0
         with patch('subprocess.run', return_value=subprocess.CompletedProcess([], 1, b'', b'Permission denied')):

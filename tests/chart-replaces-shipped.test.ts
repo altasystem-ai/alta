@@ -42,6 +42,14 @@ describe("pickPlace", () => {
     expect(by([at("other", "9.0.0")])).toBe("other");
     expect(by([at("shipped", "1.0.0"), at("developer", "9.0.0"), at("alta", "9.0.0")], { altaId: true, fixed: true })).toBe("shipped");
   });
+  it("another author's chart: from the repository it is installed from only; else one that may be installed", () => {
+    const from = (...a: Parameters<typeof pickPlace>) => pickPlace(...a)?.from;
+    const two = [at("other", "9.0.0", { from: "aaa" }), at("other", "1.0.0", { from: "demo" })];
+    expect(from(two, { repos: ["demo"] })).toBe("demo");
+    expect(from(two, { repos: ["gone"] })).toBeUndefined();
+    expect(from([{ ...two[0], off: "withdrawn" }, two[1]])).toBe("demo");
+    expect(from([{ ...two[0], off: "withdrawn" }])).toBe("aaa");
+  });
 });
 
 describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 }, () => {

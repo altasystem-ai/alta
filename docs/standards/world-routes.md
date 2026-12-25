@@ -15,7 +15,7 @@ game adds to the engine's routes: a quest step as the target of a plan, and the 
 
 | Area | Paths | Cap |
 |---|---|---|
-| world, game, save | `/api/world`, `/api/game`, `/api/save` | |
+| world, game, save | `/api/world`, `/api/game`, `/api/save`, `/api/save/changes` (what changed only, a JSON merge patch: what another page wrote stays) | |
 | missions | `/api/missions` | ask |
 | universes, forge | `/api/universes`, `/api/forge` | –, forge |
 | media | `/api/media` | |

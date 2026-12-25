@@ -52,7 +52,7 @@ export function journeyFake(o: { proven?: [string, string][]; answers?: Record<s
       return { game: game(), checks: state.checks, proven: {}, host } satisfies GameAnswer;
     },
     async save() { return state.save; },
-    async storeSave(s) { state.save = s as SaveAnswer; return { ok: true }; },
+    async changeSave(c) { const x = c as SaveAnswer; state.save = { ...state.save, answers: { ...state.save.answers, ...x.answers }, ...(x.seen ? { seen: { ...state.save.seen, ...x.seen } } : {}) }; return { ok: true }; },
     async chartConsent(id) {
       await base.chartConsent(id);
       if (id === OS) consented(); else passCheck({ type: "chart", id } as Check);

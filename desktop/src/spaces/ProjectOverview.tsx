@@ -65,6 +65,9 @@ export function ProjectOverview({ lang, source, sessions, space, project, agents
   const busy = asked !== undefined;
   const [refused, setRefused] = useState<string>();
   const field = useRef<HTMLTextAreaElement>(null);
+  /** The person who went elsewhere meanwhile is not pulled back to the session that starts. */
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   const agent = offered.find(a => agentKey(a) === agentAt) ?? offered[0];
   const name = agent ? textIn(agent.title, lang) : "";
   const has = !!context && (!!context.instructions || context.files.length > 0);
@@ -76,7 +79,7 @@ export function ProjectOverview({ lang, source, sessions, space, project, agents
     try {
       const row = await sessions.start({ space: space.id, agent: { chart: agent.chart, agent: agent.agent }, project: project.id, text: words });
       sessionsChanged();
-      location.hash = sessionsHash({ view: "session", id: row.id, space: row.space });
+      if (here.current) location.hash = sessionsHash({ view: "session", id: row.id, space: row.space });
     } catch (e) { setRefused(refusedWords(e, lang)); setAsked(undefined); }
   };
   const now = Date.now();

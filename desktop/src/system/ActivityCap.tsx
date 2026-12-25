@@ -16,15 +16,18 @@ export function ActivityCap({ lang, session, source }: { lang: Lang; session: Se
   const src = source ?? (session.demo ? activityDemo() : liveActivity());
   const demo = src.mode() === "demo";
   const [cap, setCap] = useState<Cap>();
+  const [failed, setFailed] = useState<string>();
+  const [tries, setTries] = useState(0);
   const [problems, setProblems] = useState<string[]>([]);
   const [draft, setDraft] = useState<{ perAgent: string; perSpace: string }>({ perAgent: "", perSpace: "" });
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string }>();
   useEffect(() => {
     let gone = false;
-    src.cap().then(r => { if (gone) return; setCap(r.cap); setProblems(r.problems); setDraft({ perAgent: String(r.cap.perAgent), perSpace: String(r.cap.perSpace) }); }, () => {});
+    setFailed(undefined);
+    src.cap().then(r => { if (gone) return; setCap(r.cap); setProblems(r.problems); setDraft({ perAgent: String(r.cap.perAgent), perSpace: String(r.cap.perSpace) }); }, e => { if (!gone) setFailed(e instanceof AltaError ? e.code : String(e)); });
     return () => { gone = true; };
-  }, [session]);
+  }, [session, tries]);
   const n = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : NaN);
   const valid = [draft.perAgent, draft.perSpace].every(s => { const v = n(s); return Number.isInteger(v) && v >= 0 && v <= MAX; });
   const changed = !!cap && (n(draft.perAgent) !== cap.perAgent || n(draft.perSpace) !== cap.perSpace);
@@ -42,7 +45,12 @@ export function ActivityCap({ lang, session, source }: { lang: Lang; session: Se
   return (
     <section className="system-section" aria-labelledby="machine-activity-cap" data-part="activity-cap">
       <h2 className="system-sec" id="machine-activity-cap">{t(lang, "title")}</h2>
-      {!cap ? <p className="system-quiet">{t(lang, "loading")}</p> : (
+      {failed !== undefined ? (
+        <>
+          <p className="notice" role="alert" data-part="failed">{t(lang, "failed", { error: failed })}</p>
+          <p><button type="button" className="system-link" onClick={() => setTries(x => x + 1)}>{t(lang, "again")}</button></p>
+        </>
+      ) : !cap ? <p className="system-quiet">{t(lang, "loading")}</p> : (
         <form onSubmit={save}>
           <dl className="system-kv">
             {(["perAgent", "perSpace"] as const).map(k => (

@@ -7,7 +7,7 @@
 //   journeyChainSteps(view, beat, lang)   → the steps of one beat for <alta-step-chain>.show()
 //   proveFromGame(client, target)         → "pass" | "fail" | "unverifiable", from GET /api/game?fresh=1
 //   journeyClient(client)                 → the client with `prove` and the answers a run keeps (`saves`)
-//   saveAnswers(client, answers)          → the answers written into the save (POST /api/save)
+//   saveAnswers(client, answers)          → the answers written into the save (POST /api/save/changes)
 //   createJourneyStore({ client, onboarding }) → a store that loads, recomputes and keeps answers
 //
 // A step's state: `done` (proven, or declared), `current` (the first step still to do), `todo`, `locked` (its quest is
@@ -360,14 +360,10 @@ export async function proveFromGame(client: AltaClient, target: Target): Promise
   return sv.check?.status === "unverifiable" ? "unverifiable" : "fail";
 }
 
-/** Writes answers into the save (`answers.…` keys only, as the server keeps them): read, merged, written back. */
-export async function saveAnswers(client: AltaClient, answers: Record<string, string>, seen: string[] = []): Promise<SaveAnswer> {
-  const save = ((await client.save()) ?? {}) as SaveAnswer;
+/** Writes answers into the save (`answers.…` keys only, as the server keeps them), and nothing else of it. */
+export async function saveAnswers(client: AltaClient, answers: Record<string, string>, seen: string[] = []): Promise<void> {
   const keep = Object.fromEntries(Object.entries(answers).filter(([k]) => k.startsWith("answers.")));
-  const next: SaveAnswer = { ...save, answers: { ...(save.answers ?? {}), ...keep } };
-  if (seen.length) next.seen = { ...(save.seen ?? {}), ...Object.fromEntries(seen.map(k => [k, true as const])) };
-  await client.storeSave(next);
-  return next;
+  await client.changeSave({ answers: keep, ...(seen.length ? { seen: Object.fromEntries(seen.map(k => [k, true as const])) } : {}) });
 }
 
 const WRAPPED = Symbol.for("alta.journeyClient");
@@ -571,13 +567,21 @@ export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, Jour
   const sent = new Set<string>();
   // The reads again while the server checks behind: a few, spaced out, one at a time.
   let again = 0, waiting: ReturnType<typeof setTimeout> | undefined;
-  // One answer written after the other: each write reads the save, then writes it whole.
+  // One answer written after the other, in the order given.
   let writing: Promise<unknown> = Promise.resolve();
+  // The reads in the order they began: one that lands after a newer one, or that began before the last answer was
+  // given, does not hold that answer. It is not shown; what it was for is read again.
+  let reads = 0, landed = 0;
   const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding, ...(o.shipped ? { shipped: o.shipped } : {}), ...(o.confirm ? { confirm: true } : {}), ...(o.kept ? { kept: o.kept } : {}) }, (fx, ctx) => {
     const fail = (e: unknown) => ctx.send({ type: "failed", code: (e as { code?: string })?.code ?? "network" });
     if (fx.type === "load") {
+      const n = ++reads;
       Promise.all([o.client.game(fx.fresh, guideInstalls(o.onboarding), guideQuests(o.onboarding)) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])
-        .then(([game, save]) => ctx.send({ type: "loaded", game, save: save ?? {} }), fail);
+        .then(([game, save]) => {
+          if (n < landed) { ctx.send({ type: "refresh" }); return; }
+          landed = n;
+          ctx.send({ type: "loaded", game, save: save ?? {} });
+        }, fail);
     } else if (fx.type === "later") {
       if (waiting !== undefined || again >= 20) return;
       waiting = setTimeout(() => { waiting = undefined; again++; if (!ctx.stopped) ctx.send({ type: "refresh" }); }, Math.min(1000 + again * 500, 5000));
@@ -596,6 +600,7 @@ export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, Jour
       Promise.allSettled(todo.map(b => o.client.chartAnswer({ id: b.chart, need: b.need, provider: b.provider })))
         .then(rs => { if (rs.some(r => r.status === "fulfilled")) ctx.send({ type: "refresh", fresh: true }); });
     } else {
+      landed = ++reads;
       const wrote = writing.then(() => saveAnswers(o.client, { [fx.key]: fx.value }));
       writing = wrote.catch(() => undefined);
       wrote.then(() => ctx.send({ type: "refresh" }), fail);

@@ -131,6 +131,7 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
           when(isType("embeddings"), { required: ["provider"], properties: { provider: { enum: [...EMBEDDINGS_PROVIDERS] } } }),
           when(isType("flow-secret"), { required: ["name"], properties: { name: str({ pattern: SECRET.source }), space: str({ pattern: SPACE_ID.source }) } }),
           when(isType("rerank"), { required: ["provider"], properties: { provider: { enum: [...RERANK_PROVIDERS] } } }),
+          when(isType("memory"), { properties: { provider: { enum: [...EMBEDDINGS_PROVIDERS] }, upkeep: { const: true } } }),
           when(isType("database"), { required: ["provider"], properties: { provider: { enum: [...DATABASE_PROVIDERS] }, feature: { enum: [...DATABASE_FEATURES] }, name: str({ pattern: DATABASE_NAME.source }) } }),
           when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),
           when(isType("browser"), { required: ["site"], properties: { site: { type: "string", pattern: BROWSER_SITE.source } } }),

@@ -38,6 +38,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`embeddings`](#embeddings) | the memory can index with that provider: with `ollama`, its embeddings model is on this machine (`ollama list`); with `openai` or `voyage`, the memory is set to a model of that provider and its key is set (never read or returned). Not the runtime's mind: see `model`. | the owner's server, by reading the machine | 0.3 |
 | [`flow-secret`](#flow-secret) | that secret is in the secrets file of the flows of its space. Its value is never read out, and the service is not asked whether it accepts it. | the owner's server, by reading the machine | 0.3 |
 | [`rerank`](#rerank) | the memory's search is ranked by that provider: with `voyage-rerank`, the ranking is turned on and a Voyage AI key is set; with `memory-order`, it is turned off and nothing of a search is sent. Read only; the key is never read or returned, and the service is not called. | the owner's server, by reading the machine | 0.3 |
+| [`memory`](#memory) | the memory is there and can work: its program is installed, it holds a brain, its embeddings model is set, and each of its models that runs on this machine is there. Read only; no model is called. | the owner's server, by reading the machine | 0.3 |
 | [`database`](#database) | that Postgres answers and lets Alta in (Alta's own: on the loopback only), holds the database when one is named, and can create the extension when a feature is given. Read only; the password is never read or returned. | the owner's server, by reading the machine | 0.3 |
 | [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | the owner's server, by reading the machine | 0.3 |
 | [`model`](#model) | the runtime can think with that mind (with `primary`: its default model thinks with it). | the owner's server, by reading the machine | 0.2 |
@@ -402,6 +403,21 @@ Passes when: the memory's search is ranked by that provider: with `voyage-rerank
 
 ```json
 "check": { "type": "rerank", "provider": "voyage-rerank" }
+```
+
+## `memory` {#memory}
+
+Passes when: the memory is there and can work: its program is installed, it holds a brain, its embeddings model is set, and each of its models that runs on this machine is there. Read only; no model is called.
+
+| Field | What it is | Required |
+|---|---|---|
+| `provider` | the provider it must index with, one of the need `embeddings`: `ollama`, `openai` or `voyage`; in a chart's proof, `need:<id>`; absent: any | no |
+| `upkeep` | `true`: the model of its upkeep is there too | no |
+
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
+
+```json
+"check": { "type": "memory", "provider": "ollama" }
 ```
 
 ## `database` {#database}

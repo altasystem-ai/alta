@@ -280,8 +280,8 @@ mark_clean_start() {
     [ -e "$n" ] || continue
     case "${n##*/}" in bin|.DS_Store) ;; *) ok "clean start: a previous install is here (it can be set aside first)"; return 0 ;; esac
   done
-  # a system.toml that sets nothing but `target` (the machine's name the game server writes) is no install
-  if { [ -f "$HOME/.config/alta/system.toml" ] && grep -qvE '^[[:space:]]*(#.*)?$|^[[:space:]]*target[[:space:]]*=' "$HOME/.config/alta/system.toml"; } \
+  # a system.toml that sets nothing but the game server's own keys (`target`, `server_dir`) is no install
+  if { [ -f "$HOME/.config/alta/system.toml" ] && grep -qvE '^[[:space:]]*(#.*)?$|^[[:space:]]*(target|server_dir)[[:space:]]*=' "$HOME/.config/alta/system.toml"; } \
      || ls "$st"/steps/*.json >/dev/null 2>&1; then
     ok "clean start: a previous install is here (it can be set aside first)"; return 0
   fi

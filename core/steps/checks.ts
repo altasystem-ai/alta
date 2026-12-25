@@ -27,6 +27,7 @@ export interface Check { type: string; [k: string]: unknown }
 // Telling (alta-chart §13, RFC 0004 §5h): alert {provider} (the owner's alert channel file names that provider).
 // Memory: embeddings {provider} (the embeddings model the memory indexes with is on this machine; not the mind); rerank {provider}
 // (the memory's search is ranked by that provider: the setting says so, and its key is there).
+// memory {provider?, upkeep?} (gbrain is installed, holds a brain and has its models: what the part's marker cannot say).
 // The engine's rules: instructions {} (every block of the engine's templates is in the main agent's instructions file).
 
 /** Permissions of the runtime's app on this Mac a `permission` check reads. */
@@ -101,6 +102,8 @@ export const CHECK_TYPE_IDS = [
   "all",
   // The embeddings model the memory indexes with is on this machine (server/checks/embeddings.mjs).
   "embeddings",
+  // The memory is there and can work: its program, its brain, its models (server/checks/memory.mjs, RFC 0077).
+  "memory",
   // Who ranks what the memory's search finds (server/checks/rerank.mjs, RFC 0066).
   "rerank",
   // The database a need is bound to answers and lets Alta in (server/checks/database.mjs, RFC 0015).
@@ -173,6 +176,7 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "flow": return fx(`The flow ${name} is not on this machine, or its files changed since they were approved. Run the step that adds it again,`, `Le flow ${name} n'est pas sur cette machine, ou ses fichiers ont changé depuis leur approbation. Relancer l'étape qui l'ajoute,`);
     case "flow-secret": return fx("This password or key is not given yet. Type it in its step above,", "Ce mot de passe ou cette clé n'est pas encore donné. Le taper dans son étape au-dessus,");
     case "database": return fx("The database does not answer, or does not let Alta in. Run the step that sets it up again,", "La base de données ne répond pas, ou ne laisse pas entrer Alta. Relancer l'étape qui la met en place,");
+    case "memory": return fx("The memory is not complete: its program, its data or one of its models is missing. Run the step that sets it up again,", "La mémoire n'est pas complète : son programme, ses données ou un de ses modèles manque. Relancer l'étape qui la met en place,");
     case "agent": return fx(`The ${name} agent is not in the assistant yet. Run the step that creates it again,`, `L'agent ${name} n'est pas encore dans l'assistant. Relancer l'étape qui le crée,`);
     case "account": {
       const scope = c.scope === "gmail" ? { en: "Gmail", fr: "Gmail" } : c.scope === "calendar" ? { en: "Calendar", fr: "l'agenda" } : null;
@@ -381,6 +385,7 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "flow-secret" && !/^[A-Z][A-Z0-9_]{1,63}$/.test(String(c.name ?? ""))) p.push(`${at}: flow-secret check needs the name of the secret, as the flow's service names it (SMTP_PASSWORD)`);
   if (c.type === "rerank" && !(RERANK_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: rerank check needs provider ${RERANK_PROVIDERS.join(", ")}`);
   if (c.type === "embeddings" && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: embeddings check needs provider ${EMBEDDINGS_PROVIDERS.join(", ")}`);
+  if (c.type === "memory" && ((c.provider !== undefined && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) || (c.upkeep !== undefined && c.upkeep !== true))) p.push(`${at}: memory check takes provider (${EMBEDDINGS_PROVIDERS.join(", ")}) and upkeep: true, both optional`);
   if (c.type === "database" && (!(DATABASE_PROVIDERS as readonly unknown[]).includes(c.provider)
     || (c.feature !== undefined && !(DATABASE_FEATURES as readonly unknown[]).includes(c.feature))
     || (c.name !== undefined && !DATABASE_NAME.test(String(c.name))))) p.push(`${at}: database check needs provider ${DATABASE_PROVIDERS.join(", ")}, and when given a feature (${DATABASE_FEATURES.join(", ")}) and a database name`);

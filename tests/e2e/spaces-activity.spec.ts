@@ -57,3 +57,15 @@ test("the cap in System › Machine: read from the server, a write refused by th
   await expect(cap.locator('[data-part="refused"]')).toContainText("turned off");
   expect(errors).toEqual([]);
 });
+
+test("a cap that cannot be read says so, and is read again on a press", async ({ page }) => {
+  let down = true;
+  await page.route("**/api/activity/cap", r => (down ? r.fulfill({ status: 500, json: { error: "server error" } }) : r.fallback()));
+  await page.goto(demo("system/machine"));
+  const cap = page.locator('[data-part="activity-cap"]');
+  await expect(cap.locator('[data-part="failed"]')).toHaveText("The cap could not be read: server error.");
+  down = false;
+  await cap.getByRole("button", { name: "Try again" }).click();
+  await expect(cap.locator('[data-part="perAgent"]')).toHaveValue("200");
+  await expect(cap.locator('[data-part="failed"]')).toHaveCount(0);
+});

@@ -157,8 +157,9 @@ export function handler({ agents, services = {}, failed } = {}) {
         const mark = `${key}#${r.attempt}`;
         if ((r.tries > 0 || r.until) && !rested.has(mark)) {
           const ms = R.retryAfter(flow, run, key) ?? 0;
-          if (ms > 0) { if (!inflight.has(`wake:${key}`)) sleeps.push({ key, mark, ms, until: r.until, attempt: r.attempt }); continue; }
+          if (ms > 0) { if (!inflight.has(`wake:${key}`)) sleeps.push({ key, mark, ms, until: r.until && new Date(Date.parse(r.endedAt) + ms).toISOString(), attempt: r.attempt }); continue; }
         }
+        inflight.delete(`wake:${key}`);   // its account answers again: the longer wait is left behind
         begun.push(key);
       }
       if (begun.length) {

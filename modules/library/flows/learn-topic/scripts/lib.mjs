@@ -32,16 +32,16 @@ export function libraryRoot() {
 export const mark = content => createHash("sha256").update(content).digest("hex").slice(0, 6);
 
 /**
- * A name made of a few words: lower case, a-z 0-9 and dashes, a letter first, 32 characters at most. When letters or
+ * A name made of a few words: lower case, a-z 0-9 and dashes, a letter first, `max` characters at most. When letters or
  * digits do not fit in it (another alphabet, a number first, a long title), it ends with a mark of the whole words, so
  * that two different titles never get the same name.
  */
-export function slugOf(words) {
+export function slugOf(words, max = 32) {
   const plain = String(words ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const all = plain.replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "").replace(/-+$/, "");
   const letters = plain.replace(/[^\p{L}\p{N}]/gu, "");
-  if (all && all.length <= 32 && all.replaceAll("-", "") === letters) return all;
-  return letters ? `${all.slice(0, 25).replace(/-+$/, "") || "topic"}-${mark(String(words).normalize("NFC").toLowerCase())}` : "topic";
+  if (all && all.length <= max && all.replaceAll("-", "") === letters) return all;
+  return letters ? `${all.slice(0, max - 7).replace(/-+$/, "") || "topic"}-${mark(String(words).normalize("NFC").toLowerCase())}` : "topic";
 }
 
 /**

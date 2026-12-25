@@ -316,6 +316,19 @@ describe("an agent's words as markdown, drawn safely", () => {
     expect(markdown("[text](https://exa")).toEqual([{ t: "p", c: ["[text](https://exa"] }]);
     expect(markdown("")).toEqual([]);
   });
+  it("the signs that close a heading are not its words", () => {
+    for (const s of ["# a b", "# a b ##", "#  a b #  ", "# a b   "]) expect(markdown(s), s).toEqual([{ t: "h", level: 1, c: ["a b"] }]);
+    expect(markdown("# ##")).toEqual([{ t: "h", level: 1, c: [] }]);
+  });
+  it("a long text with marks that never close is read at once: the window does not freeze", () => {
+    const at = performance.now();
+    for (const s of ["*a ", "_a ", "**a *b ", "*a ` _b ** "]) markdown(s.repeat(40_000));
+    markdown(`# a${" ".repeat(20_000)}b`);
+    expect(performance.now() - at).toBeLessThan(5000);
+    // A mark that closes nowhere leaves the next one its own closing.
+    expect(inline("*a ` *b* c")).toEqual(["*a ` ", { t: "i", c: ["b"] }, " c"]);
+    expect(inline("*a **b *c* d")).toEqual(["*a **b ", { t: "i", c: ["c"] }, " d"]);
+  });
   it("a long or twisted text is read without failing", () => {
     expect(() => markdown("*".repeat(5000) + "_".repeat(5000) + "[".repeat(5000) + "`".repeat(4999))).not.toThrow();
     expect(() => markdown("> ".repeat(2000) + "deep")).not.toThrow();

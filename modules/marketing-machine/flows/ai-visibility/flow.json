@@ -2,7 +2,7 @@
   "$comment": "Once a week: the fixed list of questions is put to three assistants through their APIs, one script step per assistant (each with its own key), and the answers that cite the brand are counted against the weeks before.",
   "schema": "alta.flow/0.1",
   "id": "ai-visibility",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": { "en": "Follow the brand in AI answers", "fr": "Suivre la marque dans les réponses des IA" },
   "summary": {
     "en": "Asks a fixed list of questions to ChatGPT, Claude and Perplexity, counts the answers that cite the brand, and writes the trend.",

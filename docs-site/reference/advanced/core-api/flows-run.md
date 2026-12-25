@@ -76,7 +76,7 @@ interface StepRun {
   /** A short word from the step (its last line), shown to people. */
   note?: string;
   error?: string;
-  /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then. `error` holds what was said. */
+  /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then at the latest. `error` holds what was said. */
   until?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
@@ -270,6 +270,15 @@ An instance starts: `running` for an agent or a script, `asking` for a person.
 
 ```ts
 function begin(flow: Flow, run: Run, key: string, now: string): Run
+```
+
+### `sooner` <Badge type="info" text="const" />
+
+An account at its limit is asked again before the end it announced: a limit may be lifted early. After an eighth of the
+ time left, ten minutes at least and two hours at most.
+
+```ts
+const sooner = (ms: number) => …
 ```
 
 ### `retryAfter` <Badge type="info" text="function" />

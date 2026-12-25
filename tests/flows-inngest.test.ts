@@ -15,7 +15,7 @@ const tick = () => new Promise<void>(r => setImmediate(r));
  * A fake Inngest: `invoke()` replays the handler until it returns or only waits for an event (and for the steps named
  * in `leave`, which take long: they go on, and a later call finds them); `send()` delivers an event to the waiting step. `scores` gives the handler a `step.score` and keeps what it wrote.
  */
-function fakeInngest(handler: (ctx: any) => Promise<any>, event: any, opts: { scores?: boolean; onWait?: () => void } = {}) {
+function fakeInngest(handler: (ctx: any) => Promise<any>, event: any, opts: { scores?: boolean; onWait?: () => void; asleep?: (at: string) => boolean } = {}) {
   const memo = new Map<string, { v: unknown; seq: number }>();
   const ran: string[] = [];
   const scores: { id: string; name: string; value: number | boolean }[] = [];
@@ -56,7 +56,7 @@ function fakeInngest(handler: (ctx: any) => Promise<any>, event: any, opts: { sc
           return fresh(id, () => o.function({ event: { data: o.data }, step: { run: (_: string, fn: () => unknown) => fn() } }));
         },
         sleep: (id: string) => { once(id); return memo.has(id) ? replayed(id) : fresh(id, () => null); },
-        sleepUntil: (id: string, at: string) => { once(id); return memo.has(id) ? replayed(id) : fresh(id, () => { until.push({ id, at }); return null; }); },
+        sleepUntil: (id: string, at: string) => { once(id); if (opts.asleep?.(at)) return new Promise(() => {}); return memo.has(id) ? replayed(id) : fresh(id, () => { until.push({ id, at }); return null; }); },
         waitForEvent: (id: string, o: { event: string }) => {
           once(id);
           if (memo.has(id)) return replayed(id);
@@ -163,6 +163,33 @@ describe("the Inngest runner", () => {
     expect(run.steps["approve@en"].state).toBe("asking");
     expect(run.error).toBeUndefined();
     expect(inngest.until).toEqual([1, 2, 3].map(n => ({ id: `wait-translate@en#${n}`, at: until })));
+  });
+
+  it("a limit lifted before the end it announced: one step asks sooner, and the others begin as soon as it worked", async () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-flows-inngest-lifted-"));
+    process.env.ALTA_FLOWS_HOME = join(home, "flows");
+    const store = await import("../server/flows/store.mjs" as any);
+    const { R } = await import("../server/flows/execute.mjs" as any);
+    const { handler } = await import("../runners/inngest/function.mjs" as any);
+    store.approve(EXAMPLE);
+    const { flow } = store.readFlowFolder(EXAMPLE);
+    const src = join(home, "t.md");
+    writeFileSync(src, "one two three\n");
+    const id = "20261224-lifted", until = new Date(Date.now() + 4 * 3_600_000).toISOString();
+    store.saveRun({ ...R.startRun(flow, id, store.prepareRun(id, EXAMPLE, flow, { source: src, languages: ["en", "nl"] }), "2026-12-24T10:00:00.000Z"), engine: "inngest" });
+    let calls = 0;
+    const agents = async (agent: string, _text: string, ctx: any) => {
+      if (agent !== "translator") return { ok: true, reply: '{"verdict":"yes"}' };
+      if (++calls <= 2) return { ok: false, error: "You've hit your 5-hour limit", until };
+      writeFileSync(join(ctx.input.writes.draft, "text.md"), "en");
+      return { ok: true, reply: '{"note":"ok"}' };
+    };
+    // The end announced never comes: only the sooner try can move the run.
+    const inngest = fakeInngest(handler({ agents }), { data: { run: id, flow: flow.id } }, { asleep: at => at === until });
+    await inngest.invoke();
+    const run = store.loadRun(id);
+    expect([run.steps["approve@en"].state, run.steps["approve@nl"].state]).toEqual(["asking", "asking"]);
+    expect(Date.parse(inngest.until[0].at) - Date.now()).toBeLessThan(31 * 60_000);
   });
 
   it("moves on the first thing that ends: a fast branch goes on while a slow step runs, a person is heard meanwhile, a retry waits beside", async () => {

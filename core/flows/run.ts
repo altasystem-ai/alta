@@ -35,7 +35,7 @@ export interface StepRun {
   /** A short word from the step (its last line), shown to people. */
   note?: string;
   error?: string;
-  /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then. `error` holds what was said. */
+  /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then at the latest. `error` holds what was said. */
   until?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
@@ -279,12 +279,30 @@ export function begin(flow: Flow, run: Run, key: string, now: string): Run {
   return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: s.by === "human" ? "asking" : "running", attempt: r.attempt + 1, startedAt: now, endedAt: undefined, error: undefined, until: undefined, refused: undefined } } });
 }
 
+/** An account at its limit is asked again before the end it announced: a limit may be lifted early. After an eighth of the
+ *  time left, ten minutes at least and two hours at most. */
+export const sooner = (ms: number) => Math.min(ms, Math.max(10 * 60_000, Math.min(2 * 3_600_000, ms / 8)));
+
+/**
+ * When a step that waits for its account (`until`) begins again, in ms from its end. One such step of the run goes first,
+ * before the end announced (`sooner`); the others wait for it. Once an agent has worked since, the account answers: at once.
+ */
+function untilAfter(flow: Flow, run: Run, key: string): number {
+  const r = run.steps[key], end = Date.parse(r.endedAt ?? r.until!);
+  const since = (x: StepRun) => x.startedAt !== undefined && Date.parse(x.startedAt) > end && stepOf(flow, x.step).by === "agent";
+  const all = Object.keys(run.steps);
+  if (all.some(k => { const x = run.steps[k]; return x.state !== "running" && !x.until && since(x); })) return 0;
+  const full = Math.max(0, Date.parse(r.until!) - end);
+  const first = all.find(k => run.steps[k].until !== undefined && run.steps[k].state === "waiting") === key;
+  return first && !all.some(k => run.steps[k].state === "running" && since(run.steps[k])) ? sooner(full) : full;
+}
+
 /** How long to wait before the next try of a step that failed and may retry, or whose account is at its limit, in ms from
  *  its end; null when it may not. */
 export function retryAfter(flow: Flow, run: Run, key: string): number | null {
   const r = run.steps[key];
   const s = stepOf(flow, r.step);
-  if (r.until) return Math.max(0, Date.parse(r.until) - Date.parse(r.endedAt ?? r.until));
+  if (r.until) return untilAfter(flow, run, key);
   if (!s.retry || r.tries >= s.retry.times + 1) return null;
   return durationMs(s.retry.wait) ?? 0;
 }
