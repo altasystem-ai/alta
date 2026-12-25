@@ -11,7 +11,7 @@ Everything about charts that is exact rather than explained: the format, the com
 ## The format
 
 - [The chart standard](/reference/standards/chart): every field of `chart.json`, generated from its schema.
-- [The specification](/reference/advanced/specs/alta-chart-0.1): the format in full, for tool authors.
+- [The specification](/reference/advanced/specs/alta-chart-0.2): the format in full, for tool authors.
 - [The actions a part may use](/reference/standards/executors): the closed list of executors.
 - [The checks a proof may use](/reference/standards/checks): the closed list of check types.
 - [Errors](/reference/errors): every lint rule, with its fix.

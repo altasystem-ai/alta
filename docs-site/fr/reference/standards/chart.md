@@ -17,7 +17,7 @@ Un Agent Chart est ce qu'une personne ajoute à sa machine, depuis son propre do
 | **Le vérifier** | `alta lint morning-brief` |
 | **Le partager** | `alta package morning-brief` (une archive et son empreinte) · `alta publish morning-brief` (le bloc `source`, depuis git) |
 | **Schéma JSON** | [alta.chart.schema.json](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.chart.schema.json) |
-| **Spécification complète** | [alta.chart/0.1](/reference/advanced/specs/alta-chart-0.1) |
+| **Spécification complète** | [alta.chart/0.1](/reference/advanced/specs/alta-chart-0.2) |
 
 ## Exemple minimal
 
@@ -168,7 +168,7 @@ La liste des charts qu'une machine peut installer, telle que le moteur la lit. L
 
 <FieldTable schema="alta.license" object="license" />
 
-Ce qu'un chart de contenu porte dans ses `extensions` est spécifié et vérifié par l'app qui le lit ; le protocole ne vérifie que l'enveloppe. Les règles derrière chaque champ sont dans la [spécification complète](/reference/advanced/specs/alta-chart-0.1).
+Ce qu'un chart de contenu porte dans ses `extensions` est spécifié et vérifié par l'app qui le lit ; le protocole ne vérifie que l'enveloppe. Les règles derrière chaque champ sont dans la [spécification complète](/reference/advanced/specs/alta-chart-0.2).
 
 ## Règles et erreurs
 

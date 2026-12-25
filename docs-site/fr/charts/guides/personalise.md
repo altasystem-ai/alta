@@ -8,7 +8,7 @@ description: "Laisser un agent demander ce qui est attendu d'un chart, dans une 
 
 À la fin de cette page, le chart ouvre une conversation une fois installé : un agent demande au propriétaire ce qu'il en attend, garde la réponse, et chaque automatisation du chart la suit.
 
-Un chart se règle en deux temps. **Avant l'installation**, un formulaire demande le peu qui doit être fixé : quoi connecter (`needs`), à quelle heure (`values`). **Après**, un agent pose les questions sur le travail lui-même : de quoi parle un brief, ce qu'il laisse de côté, sa manière d'écrire. Il est plus facile d'y répondre dans une conversation, quand il y a quelque chose à essayer.
+Un chart se règle en deux temps. **Avant l'installation**, un formulaire demande le peu qui doit être fixé : quoi connecter (`needs`), à quelle heure (`questions`). **Après**, un agent pose les questions sur le travail lui-même : de quoi parle un brief, ce qu'il laisse de côté, sa manière d'écrire. Il est plus facile d'y répondre dans une conversation, quand il y a quelque chose à essayer.
 
 <Prereqs time="10 minutes">
 
@@ -34,8 +34,8 @@ Ce n'est pas une liste de questions à lire : l'agent en pose deux ou trois avec
 
 <Step title="Nommer le fichier dans le chart" id="declare">
 
-<!-- example: examples/chart-module/reading-digest/chart.json#/personalize -->
-```json [chart.json: personalize]
+<!-- example: examples/chart-module/reading-digest/chart.json#/extensions/ai.altasystem.output/personalize -->
+```json [chart.json : extensions → ai.altasystem.output → personalize]
 (drawn from the example)
 ```
 
@@ -47,9 +47,9 @@ alta lint reading-digest
 
 </Step>
 
-<Step title="Retirer les valeurs que la conversation remplace" id="one-source">
+<Step title="Retirer les questions que la conversation remplace" id="one-source">
 
-Ce que dit le propriétaire est gardé dans un seul fichier, les **préférences** du chart : `~/.local/share/alta/preferences/reading-digest.md`. L'agent écrit un brouillon, et Alta le vérifie après sa réponse : il est gardé, ou rendu à l'agent avec ce qui ne va pas. Chaque automatisation du chart reçoit la consigne de suivre ce fichier d'abord : son message n'a pas à changer. Retirer toute valeur qui demande la même chose : deux sources finissent par dire deux choses.
+Ce que dit le propriétaire est gardé dans un seul fichier, les **préférences** du chart : `~/.local/share/alta/preferences/reading-digest.md`. L'agent écrit un brouillon, et Alta le vérifie après sa réponse : il est gardé, ou rendu à l'agent avec ce qui ne va pas. Chaque automatisation du chart reçoit la consigne de suivre ce fichier d'abord : son prompt n'a pas à changer. Retirer toute question qui demande la même chose : deux sources finissent par dire deux choses.
 
 Un chart qui fait une page, un message ou un texte à dire déclare aussi ses rubriques, pour que le propriétaire puisse en ajouter, en retirer et les déplacer : [Ce que fait un chart](/fr/charts/guides/output).
 
@@ -63,4 +63,4 @@ Un chart qui fait une page, un message ou un texte à dire déclare aussi ses ru
 - La page du chart montre ce qu'il fait et ce qui lui est demandé, à changer à la main ou en en reparlant, et de quoi revenir aux réglages par défaut.
 - Sur un runtime sans conversations, aucune ne s'ouvre. Les réglages par défaut, le fichier et la page marchent pareil.
 
-Toutes les règles : [Personalisation](/reference/advanced/specs/alta-chart-0.1#_9a-personalisation) dans le standard.
+Toutes les règles : [Personalisation](/reference/advanced/specs/alta-chart-extensions-0.2#_9a-personalisation) dans le standard.

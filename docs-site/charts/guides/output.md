@@ -21,8 +21,15 @@ A chart that sends a plain message does not need this page.
 
 <Step title="Name the sections" id="declare">
 
-<!-- example: examples/chart-module/reading-digest/chart.json#/output -->
-```json [chart.json: output]
+The layout is an extension of the format, `ai.altasystem.output`. Name it in `requires` at the root of `chart.json`, with the engine's:
+
+<!-- example: examples/chart-module/reading-digest/chart.json#/requires -->
+```json [chart.json: requires]
+(drawn from the example)
+```
+
+<!-- example: examples/chart-module/reading-digest/chart.json#/extensions/ai.altasystem.output/output -->
+```json [chart.json: extensions → ai.altasystem.output → output]
 (drawn from the example)
 ```
 
@@ -35,12 +42,12 @@ A chart that sends a plain message does not need this page.
 
 <Step title="Say which edition the automation makes" id="edition">
 
-<!-- example: examples/chart-module/reading-digest/chart.json#/automations -->
-```json [chart.json: automations]
+<!-- example: examples/chart-module/reading-digest/chart.json#/extensions/ai.altasystem.engine/automations -->
+```json [chart.json: extensions → ai.altasystem.engine → automations]
 (drawn from the example)
 ```
 
-The message says what the work is and what to do with the result, and nothing of the layout. Alta puts the rest before it.
+The automation itself, its hour and its prompt, is in `automations` at the root, as in any chart. The prompt says what the work is and what to do with the result, and nothing of the layout. Alta puts the rest before it.
 
 <!-- example: examples/chart-module/reading-digest/automations/reading-digest.message.md -->
 ```md [automations/reading-digest.message.md]
@@ -78,4 +85,4 @@ They can also ask for something you did not foresee, the price of a coin at the 
 
 Change the sections freely in a new version. To rename one, add `"renamed": { "<old id>": "<new id>" }`, and what the owners chose follows. What no longer exists is set aside, and the digest is made as usual.
 
-Every rule: [Output](/reference/advanced/specs/alta-chart-0.1#_9b-output) in the standard.
+Every rule: [Output](/reference/advanced/specs/alta-chart-extensions-0.2#_9b-output) in the standard.

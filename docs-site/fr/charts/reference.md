@@ -11,7 +11,7 @@ Tout ce qui, sur les charts, est exact plutôt qu'expliqué : le format, les com
 ## Le format
 
 - [Le standard des charts](/fr/reference/standards/chart) : chaque champ de `chart.json`, généré depuis son schéma.
-- [La spécification, en anglais](/reference/advanced/specs/alta-chart-0.1) : le format en entier, pour les auteurs d'outils.
+- [La spécification, en anglais](/reference/advanced/specs/alta-chart-0.2) : le format en entier, pour les auteurs d'outils.
 - [Les actions qu'une partie peut utiliser](/fr/reference/standards/executors) : la liste fermée des exécuteurs.
 - [Les vérifications qu'une preuve peut utiliser](/fr/reference/standards/checks) : la liste fermée des types de vérification.
 - [Erreurs](/fr/reference/errors) : chaque règle de lint, avec sa correction.

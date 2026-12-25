@@ -22,9 +22,9 @@ An **event** says that something happened: an order was paid, a draft is ready, 
 
 <Step title="Declare the events" id="declare">
 
-In `chart.json`, list each event with a name, a title in English and French, and the facts it carries: `needs` for the facts every event has, `may` for the ones it may have.
+In `chart.json`, events go in the engine's extension: `"requires": ["ai.altasystem.engine"]` at the root, and `events` in `extensions["ai.altasystem.engine"]`. List each event with a name, a title in English and French, and the facts it carries: `needs` for the facts every event has, `may` for the ones it may have.
 
-```json [chart.json: events]
+```json [chart.json: extensions → ai.altasystem.engine → events]
 "events": [
   { "name": "draft.ready",
     "title": { "en": "A draft is ready to review", "fr": "Un brouillon est prêt à relire" },
@@ -77,13 +77,13 @@ flows-inngest event emit chart.studio.draft.ready draft=fire-safety file=/Users/
 
 A value that reads as a number, `true` or `false` is one; anything else is a text of 500 characters at most. `--id <id>` makes the same fact said twice count once.
 
-**From an agent**, with a tool, not a shell. Add the tool `mcp.alta.event_emit` to the agent's `allow` list in `chart.json`, next to the tools it already has, and tell the agent when to use it in its own instructions (a file of `agents/<id>/`):
+**From an agent**, with a tool, not a shell. Only Alta OS has the tool `mcp.alta.event_emit`, so it is given in the same extension, by the agent's id. Tell the agent when to use it in its instructions:
 
-```json [chart.json: an agent]
-"permissions": { "tools": { "allow": ["fs.read", "fs.write", "mcp.alta.event_emit"], "deny": ["shell.run"] } }
+```json [chart.json: extensions → ai.altasystem.engine → agents]
+"agents": { "editor": { "tools": ["mcp.alta.event_emit"] } }
 ```
 
-The tool takes the event's full name and its facts. It is served by Alta's own MCP server for the chart's instance: no chart declares that server. A chart whose agents allow one of its tools gets a part made for it, `alta`, which connects the agents at install, with its plan card and its proof. `alta template studio` lists that part.
+The tool takes the event's full name and its facts. It is served by Alta's own MCP server for the chart's instance: no chart declares that server. A chart whose agents have one of its tools gets a step for it, `alta`, which connects the agents at install. `alta template studio` lists it.
 
 **From a flow**, without code: list the event in the `emits` of a step, and the step says it when it is done.
 

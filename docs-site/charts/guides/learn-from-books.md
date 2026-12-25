@@ -92,10 +92,10 @@ Start the flow again on the same subject with other books: the notes already wri
 
 <Step title="Give the skill to an agent" id="give">
 
-A chart gives the skill to one of its agents with a part whose executor is `skill.give`. Here the chart's agent is `guide`, and `agent` is the part that creates it:
+A chart gives the skill to one of its agents with a part whose executor is `skill.give`. Here the chart's agent is `guide`, and `agent-guide` is the step the engine works out to create it:
 
-```json [chart.json: parts]
-{ "id": "qigong", "do": "skill.give", "args": { "skill": "qigong", "agent": "guide" }, "requires": ["agent"],
+```json [chart.json: extensions → ai.altasystem.engine → parts]
+{ "id": "qigong", "do": "skill.give", "args": { "skill": "qigong", "agent": "guide" }, "requires": ["agent-guide"], "last": true,
   "undo": "none", "proof": [{ "type": "skill", "name": "qigong", "agent": "guide" }] }
 ```
 
