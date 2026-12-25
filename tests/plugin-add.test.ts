@@ -93,4 +93,27 @@ describe("a plugin installed alone", () => {
     expect((await post("/api/charts/plugin", { source: join(top, "empty") })).body.reason).toBe("PluginInvalid");
     expect((await post("/api/charts/plugin", { source: "http://a.example/b" })).body.reason).toBe("PluginSource");
   });
+  it("a server two charts share keeps what it wrote until the second goes", async () => {
+    expect((await post("/api/spaces", { id: "studio", title: "Studio" })).status).toBe(201);
+    for (const id of ["one-notes", "two-notes"]) {
+      cpSync(join(import.meta.dirname, "../examples/chart-agent/people-notes"), kept(id), { recursive: true });
+      cpSync(join(kept(id), "agents/notes"), join(kept(id), "agents", id), { recursive: true });
+      rmSync(join(kept(id), "agents/notes"), { recursive: true });
+      const c = JSON.parse(readFileSync(join(kept(id), "chart.json"), "utf8").replaceAll('"id": "notes"', `"id": "${id}"`).replaceAll('"agent": "notes"', `"agent": "${id}"`));
+      c.plugins.people.share = "space";
+      writeFileSync(join(kept(id), "chart.json"), JSON.stringify({ ...c, id, space: { scope: "space" } }));
+      const i = await post("/api/charts/install", { id, space: "studio", values: {} });
+      expect(i.status, JSON.stringify(i.body)).toBe(200);
+    }
+    // The server is told the space's folder, whichever chart registers it.
+    const data = join(env.ALTA_USER_HOME, ".local/share/alta/plugins/studio/.shared/memory");
+    const p = await post("/api/runs/plan", { quest: "core.studio.one-notes.install", step: "part-mcp-memory", values: {} });
+    expect(JSON.stringify(p.body)).toContain("/plugins/studio/.shared/memory");
+    mkdirSync(data, { recursive: true });
+    for (const [id, there] of [["one-notes", true], ["two-notes", false]] as const) {
+      expect((await post("/api/charts/remove", { id, space: "studio" })).status).toBe(200);
+      expect((await post("/api/charts/forget", { id, space: "studio" })).status).toBe(200);
+      expect(existsSync(data), id).toBe(there);
+    }
+  });
 });
