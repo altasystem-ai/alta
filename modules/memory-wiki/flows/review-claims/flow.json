@@ -1,0 +1,27 @@
+{
+  "$comment": "A second model reads again the sources another model read, and says claim by claim whether the source says it. A script chooses the sources within what the day may read and packs them in lots; the reviewer reads each lot; a script checks each verdict and keeps it with the claim: agreed by both, or disputed. What the reviewer found that was missed is checked against the source like any claim. Nothing is decided for the owner.",
+  "schema": "alta.flow/0.1",
+  "id": "review-claims",
+  "version": "0.1.0",
+  "title": { "en": "Read the memory again with a second AI", "fr": "Relire la mémoire avec une seconde IA" },
+  "summary": {
+    "en": "Another AI than the one that read a source reads it again and says, claim by claim, whether the source says it and in whose words. What both agree on is marked agreed; the rest is marked disputed.",
+    "fr": "Une autre IA que celle qui a lu une source la relit et dit, affirmation par affirmation, si la source le dit et avec les mots de qui. Ce sur quoi les deux s'accordent est marqué accordé ; le reste est marqué contesté."
+  },
+  "chart": "memory-wiki",
+  "inputs": {
+    "daily": { "kind": "choice", "required": false, "label": { "en": "How much is read in a day", "fr": "Combien est lu par jour" },
+      "hint": { "en": "Shared with the import: both count in the same day. Kept for the next time; no limit when never chosen.", "fr": "Partagé avec l'import : les deux comptent dans le même jour. Gardé pour la fois suivante ; sans limite si jamais choisi." },
+      "choices": [ { "id": "h6", "label": { "en": "About 6 hours of recordings", "fr": "Environ 6 heures d'enregistrements" } }, { "id": "h20", "label": { "en": "About 20 hours of recordings", "fr": "Environ 20 heures d'enregistrements" } }, { "id": "h60", "label": { "en": "About 60 hours of recordings", "fr": "Environ 60 heures d'enregistrements" } }, { "id": "h100", "label": { "en": "About 100 hours of recordings", "fr": "Environ 100 heures d'enregistrements" } }, { "id": "h200", "label": { "en": "About 200 hours of recordings", "fr": "Environ 200 heures d'enregistrements" } }, { "id": "none", "label": { "en": "No limit", "fr": "Sans limite" } } ] }
+  },
+  "steps": [
+    { "id": "pick", "title": { "en": "Choose what is read again", "fr": "Choisir ce qui est relu" }, "by": "script", "run": "scripts/pick.mjs",
+      "writes": ["lots"], "spends": "none", "timeout": "30m" },
+    { "id": "review", "title": { "en": "Read the sources of the lot again", "fr": "Relire les sources du lot" }, "by": "agent", "agent": "reviewer", "brief": "briefs/review.md",
+      "after": ["pick"], "each": "lots", "reads": ["lots"], "writes": ["reviewed"], "tools": ["fs.read", "fs.write"], "spends": "model",
+      "timeout": "1h", "retry": { "times": 2, "wait": "2m" } },
+    { "id": "settle", "title": { "en": "Keep what the second reading said", "fr": "Garder ce que la seconde lecture a dit" }, "by": "script", "run": "scripts/settle.mjs",
+      "after": ["review"], "partial": true, "reads": ["lots", "reviewed"], "writes": ["settled"], "spends": "none", "timeout": "30m" }
+  ],
+  "outputs": ["settled"]
+}

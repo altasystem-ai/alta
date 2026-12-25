@@ -3,7 +3,7 @@
 // the memory does not know yet are listed for the next step, the most spoken-of first, with the names that look alike.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BRIEF_VERSION, done, entities, extractionProblems, keptClaims, turnOfQuote, turnsOf, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
+import { BRIEF_VERSION, done, entities, extractionProblems, keptClaims, turnOfQuote, turnsOfSource, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.mentions);
@@ -46,7 +46,7 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
       writeText(join(home, record.text), markdown({ title: record.title, type: "source", source: "photo", date: first.date ?? record.created, id: record.id }, `# ${record.title}\n\n${text}`));
     }
     // Whose words a text is: the voice the owner named in a recording; a photo of a page, or a note the import was told the owner wrote.
-    const turns = turnsOf(readFileSync(join(home, record.text), "utf8"), { ownerVoice: [voices[id]?.owner, ...(Array.isArray(voices["*"]?.owner) ? voices["*"].owner : [])], author: record.kind === "photo" ? "owner" : record.author });
+    const turns = turnsOfSource(home, record, voices);
     const date = parts.map(p => p.s.date).find(Boolean);
     // A day the source itself states is better than the day its file changed.
     if (date && record.dated === "file") { record.said = date; }

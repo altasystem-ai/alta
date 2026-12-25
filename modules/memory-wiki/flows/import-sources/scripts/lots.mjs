@@ -5,7 +5,7 @@
 // a run: the other sources wait for the next one.
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { budget, done, entities, extOf, folder, memoryHome, momentsOf, readJsonOr, run, sources, step, tool, writeJson, writeText } from "./lib.mjs";
+import { budget, done, entities, extOf, folder, memoryHome, momentsOf, partsOf, readJsonOr, run, sources, step, tool, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.lots);
@@ -22,26 +22,9 @@ const texts = pending.filter(s => s.text), photos = pending.filter(s => !s.text 
 const lots = [];
 let lot = null;
 const close = () => { if (lot?.sources.length) lots.push(lot); lot = null; };
-/** A long text in parts, each cut at the end of a line and every one read: nothing of a source is left out. */
-function partsOf(body) {
-  if (body.length <= MAX_SOURCE) return [body];
-  const parts = [];
-  let part = "";
-  for (const l of body.split("\n")) {
-    // A line longer than a part (a text with no line break) is cut where it must.
-    for (let rest = l; rest.length > 0 || rest === l; rest = rest.slice(MAX_SOURCE)) {
-      const piece = rest.slice(0, MAX_SOURCE);
-      if (part && part.length + piece.length + 1 > MAX_SOURCE) { parts.push(part); part = ""; }
-      part += (part ? "\n" : "") + piece;
-      if (rest.length <= MAX_SOURCE) break;
-    }
-  }
-  if (part.trim()) parts.push(part);
-  return parts;
-}
 for (const s of texts) {
   if (left <= 0) break;
-  const parts = partsOf(readFileSync(join(home, s.text), "utf8"));
+  const parts = partsOf(readFileSync(join(home, s.text), "utf8"), MAX_SOURCE);
   left -= parts.reduce((n, p) => n + p.length, 0);
   parts.forEach((text, i) => {
     const many = parts.length > 1, id = many ? `${s.id}.p${i + 1}` : s.id;
