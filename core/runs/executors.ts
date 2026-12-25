@@ -10,7 +10,7 @@
 
 import type { Need, OS } from "../platform/platform";
 import type { CardPhase } from "./card";
-import { type TablePhase, ALTA_PART_PHASES, BACKUP_PHASES, BIND_PHASES, BASE_MAC_PHASES, BASE_PHASES, FRESH_START_PHASES, MODEL_PULL_PHASES, PKG_PHASES, RUNTIME_PHASES, VOICE_PHASES, WHATSAPP_PHASES } from "./phases";
+import { type TablePhase, ALTA_PART_PHASES, BACKUP_PHASES, BIND_PHASES, BASE_MAC_PHASES, BASE_PHASES, FRESH_START_PHASES, MODEL_PULL_PHASES, MODULE_DOWNLOAD_PHASES, PKG_PHASES, RUNTIME_PHASES, VOICE_PHASES, WHATSAPP_PHASES } from "./phases";
 import type { InputKind } from "./inputs";
 import { HOSTS_PATTERN, SIGNIN_FLOWS, SIGNIN_TOOL_IDS } from "./signin";
 import type { Resources } from "../platform/resources";
@@ -82,6 +82,8 @@ export interface ExecutorInfo {
   os: OS[];
   hosted: boolean;
   needs?: Need[];
+  /** It only brings files on the machine: a line of a guide's install may start it before its turn (`ahead`, RFC 0072). */
+  ahead?: true;
   /** Writes to the runtime or Alta (false: only the engine's own folder, or nothing). */
   writes: boolean;
   /**
@@ -213,6 +215,9 @@ const TALK_ARGS = {
 export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "agent.message", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "agent" }, net: "run" },
   { id: "workflow.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "command", progress: true, phases: ALTA_PART_PHASES.modules, args: { id: WORKFLOWS } },
+  // module.download: the files a module needs, brought on the machine by its own `download` script and nothing else (RFC
+  // 0071): no program and no setting changes, so it goes on beside an install.
+  { id: "module.download", cap: "install", os: MAC_LINUX, hosted: true, writes: true, ahead: true, lock: { only: "id" }, net: "install", undo: "none", progress: true, phases: MODULE_DOWNLOAD_PHASES, args: { id: WORKFLOWS } },
   { id: "workflow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "command", args: { id: WORKFLOWS } },
   // `chart`, `space`, `project`: the instance an automation of a project (RFC 0047) or of the main agent is made for, or
   // taken away from, filled by the install plan; absent for any other automation.
@@ -425,7 +430,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // stay, each with its own copy.
   // A secret a flow's service names, typed in the card and kept in the flows' own secrets file (RFC 0071).
   { id: "flow.secret", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, undo: "command", secret: { via: ["page"] },
-    args: { name: { kind: "text", pattern: "^[A-Z][A-Z0-9_]{1,63}$", prose: true }, label: { kind: "text", max: 60, prose: true }, key: { kind: "secret", required: false } } },
+    args: { name: { kind: "text", pattern: "^[A-Z][A-Z0-9_]{1,63}$", prose: true }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, label: { kind: "text", max: 60, prose: true }, key: { kind: "secret", required: false } } },
   { id: "flow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   // An MCP server a chart declares (alta-chart-0.1 §10a, `mcp`): mcp.add registers it in the bound runtime under its
   // name, from the installed chart and its release (server/runtimes/mcp-input.mjs); the secrets the server asks are
@@ -464,7 +469,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // `alta-knowledge-meaning on <space> <provider>` | `off <space>`. A cloud provider receives the texts: its card says so.
   { id: "knowledge.meaning", cap: "install", os: MAC_LINUX, hosted: false, writes: true, lock: { only: "knowledge" }, net: "run", hosts: ["api.openai.com", "api.voyageai.com"], undo: "none",
     args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, state: { kind: "choice" as const, values: ["on", "off"] }, provider: { kind: "choice" as const, values: ["ollama", "openai", "voyage"], required: false } } },
-  { id: "model.pull", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "model" }, net: "install", hosts: ["registry.ollama.ai", "ollama.com"], undo: "none", progress: true, phases: MODEL_PULL_PHASES, job: true, repair: "auto", installs: { pkg: "ollama" },
+  { id: "model.pull", cap: "install", os: MAC_LINUX, hosted: true, writes: true, ahead: true, lock: { only: "model" }, net: "install", hosts: ["registry.ollama.ai", "ollama.com"], undo: "none", progress: true, phases: MODEL_PULL_PHASES, job: true, repair: "auto", installs: { pkg: "ollama" },
     args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
   // signin.refresh: the tool's own `refresh` command (core/runs/signin.ts), for tools that have one; no secret typed.
   { id: "signin.refresh", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, net: "run", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOL_IDS } },

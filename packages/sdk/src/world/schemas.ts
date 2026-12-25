@@ -9,6 +9,7 @@ import { ENTITY_KINDS, AGENT_ROLES } from "../../../../core/worldmodel/types";
 import { SHOT_FX } from "../../../../core/cinematics/cinematics";
 import { GLYPH_SHAPES, GROUND_STYLES, PARTICLES, LINK_STYLES, FONTS } from "../../../../core/universe/pack";
 import { HOLDS, HOST_CONDS } from "../../../../core/platform/platform";
+import { EXECUTORS } from "../../../../core/runs/executors";
 import { arr, document, FROM_ID, isType, nullable, num, obj, ref, stepDefs, str, when, type Schema } from "../schemas";
 import { SEEN_KEY, WORLD_CHECK_TYPE_IDS } from "../../../../core/world/checks";
 import { WORLD_STEP_KIND_IDS } from "../../../../core/world/steps";
@@ -113,6 +114,7 @@ const ONB_DEFS: Record<string, Schema> = {
       models: arr(obj({ has: { enum: [...HOLDS] }, size: { type: "number", exclusiveMinimum: 0 }, memory: { type: "number", exclusiveMinimum: 0 } }, ["has", "size"]), { minItems: 1 }),
       there: obj({ title: ref("textRequired"), why: ref("textRequired") }, ["title"]),
       background: { type: "boolean" },
+      ahead: obj({ after: STEP_REF(), do: { enum: EXECUTORS.filter(x => x.ahead).map(x => x.id) }, args: { type: "object", additionalProperties: str() } }, ["after", "do", "args"]),
     }, ["id", "title", "steps"]), { minItems: 1 }),
     card: obj({ icon: STEP_REF(), name: STEP_REF(), kind: STEP_REF(), facts: arr(obj({ label: ref("textRequired"), steps: arr(STEP_REF(), { minItems: 1 }) }, ["label", "steps"])) }, ["name", "facts"]),
     answers: arr(obj({ step: STEP_REF(), is: str({ minLength: 1 }), as: STEP_REF() }, ["step"])),

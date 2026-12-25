@@ -137,6 +137,36 @@ test("a done value reopened to change it stays open when the page draws the ques
   await expect(field).toBeHidden();
 });
 
+test("a done value reopened stays open when the word on its first answer comes after the page drew it done", async ({ page }) => {
+  await open(page, "c=quest&motion=off");
+  // The page reads the machine again before it hands the server's word over (a game): the step is drawn done first.
+  await page.evaluate(() => {
+    const chain = document.querySelector("alta-step-chain") as any, w = window as any;
+    const steps = (done: boolean) => [
+      { id: "who", title: "Your name", kind: "value", change: true, release: { chart: "alta-os", value: "display-name" }, inputs: [{ id: "display-name", kind: "text", label: "Name" }], done },
+      { id: "after", title: "The team", kind: "value", choices: [{ id: "a", label: "A" }], done: false },
+    ];
+    w.__sent = [];
+    chain.client = { chartAnswer: (a: any) => { w.__sent.push(a.answer); return new Promise(ok => { w.__word = () => ok({ ok: true }); }); } };
+    w.__draw = (done: boolean) => chain.show({ id: "late", title: "Late" }, steps(done));
+    w.__draw(false);
+  });
+  const who = page.locator('alta-step-chain [data-part="step"][data-step="who"]'), field = who.locator("input");
+  await field.fill("Alta Owner");
+  await field.press("Enter");
+  await expect.poll(() => page.evaluate(() => (window as any).__sent)).toEqual(["Alta Owner"]);
+  await page.evaluate(() => (window as any).__draw(true));
+  await who.locator('[data-part="change"]').click();
+  await field.fill("Ada");
+  await page.evaluate(async () => { (window as any).__word(); await new Promise(r => setTimeout(r, 50)); });
+  await expect(field).toBeVisible();
+  await expect(field).toHaveValue("Ada");
+  await field.press("Enter");
+  await expect.poll(() => page.evaluate(() => (window as any).__sent)).toEqual(["Alta Owner", "Ada"]);
+  await page.evaluate(() => (window as any).__word());
+  await expect(field).toBeHidden();
+});
+
 test("the heads: done steps are buttons that unfold to read; Up and Down move between them", async ({ page }) => {
   await open(page, "page=kitchen&only=step-chain&state=choose its mind");
   const cell = page.locator('[data-cell="choose its mind"]');

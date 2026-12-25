@@ -155,6 +155,11 @@ interface InstallRow {
   there?: { title: Text; why?: Text };
   /** RFC 0051: nothing waits for it. An interface opens the app once every other line is done, this one going on behind. */
   background?: boolean;
+  /**
+   * RFC 0072: what it downloads before its turn, beside the lines being installed: an executor that only downloads, with
+   * its arguments, once the step `after` is done.
+   */
+  ahead?: { after: StepRef; do: string; args: Record<string, string> };
 }
 ```
 

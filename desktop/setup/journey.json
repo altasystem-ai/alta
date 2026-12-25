@@ -564,6 +564,13 @@
         "optional": {
           "on": true
         },
+        "ahead": {
+          "after": "assistant/part-mind",
+          "do": "module.download",
+          "args": {
+            "id": "local-transcription"
+          }
+        },
         "size": 550,
         "minutes": 4,
         "when": {
@@ -635,6 +642,13 @@
           "is": [
             "ollama"
           ]
+        },
+        "ahead": {
+          "after": "team/part-memory",
+          "do": "model.pull",
+          "args": {
+            "model": "qwen3:8b"
+          }
         },
         "size": 5200,
         "saves": [

@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+// A fake zsh for the tests, only for the `download` script of a module (module.download): it says how far it is, as the
+// real script does, downloads nothing and writes nothing. It refuses any other script.
+//   FAKE_ZSH_LINE_MS     pause before each line of progress (default 0)
+//   FAKE_ZSH_FAIL=all    the download stops, with the line the real script prints
+import { existsSync } from "node:fs";
+import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
+
+const argv = process.argv.slice(2);
+logCall("zsh", argv);
+if (argv.length !== 1 || !/\/modules\/[a-z0-9-]+\/scripts\/[a-z-]+\.sh$/.test(argv[0]) || !existsSync(argv[0])) { process.stderr.write("fake zsh: only runs a module's download script\n"); process.exit(2); }
+const out = s => process.stdout.write(s + "\n");
+await sleep(delayOf("zsh", ""));
+for (const n of [5, 30, 60, 90]) { out(`downloading the voice model: ${n}%`); await sleep(Number(process.env.FAKE_ZSH_LINE_MS ?? 0)); }
+if (fails("zsh", "")) { out("FAIL the voice model did not download completely: run this again (it resumes)"); process.exit(1); }
+out("OK the files are here");

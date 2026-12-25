@@ -9,6 +9,9 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { homedir } from "node:os";
 import { delimiter, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
 
+// What the memory holds is the owner's alone: no other account of the machine reads a file or a folder made here.
+process.umask(0o077);
+
 /** The step's input (alta.flow-step/0.1), read from standard input. */
 export const step = () => JSON.parse(readFileSync(0, "utf8"));
 
@@ -75,15 +78,15 @@ export function spaceOf(input) {
 }
 
 /**
- * The memory's folder, which the owner can open: `~/Alta Memory/` for the default space, `~/Alta Memory/<space>/` for
- * another one (FLOW_MEMORY_HOME names another place). It holds inbox/ (what is dropped), raw/ (every source, kept as
+ * The memory's folder, which the owner can open: `~/Alta Memory/` for the default space, `~/Alta Memory (<space>)/` for
+ * another one, beside it and never inside: what covers one memory covers no other (FLOW_MEMORY_HOME names another place). It holds inbox/ (what is dropped), raw/ (every source, kept as
  * it came, with its text), wiki/ (the pages written from them) and state/ (what the scripts keep between runs).
  */
 export function memoryHome(input) {
   const given = process.env.FLOW_MEMORY_HOME;
   if (given) { if (!isAbsolute(given)) fail(`FLOW_MEMORY_HOME must be an absolute path: ${given}`); return given; }
   const space = spaceOf(input);
-  return space === "default" ? join(homedir(), "Alta Memory") : join(homedir(), "Alta Memory", space);
+  return space === "default" ? join(homedir(), "Alta Memory") : join(homedir(), `Alta Memory (${space})`);
 }
 
 /**
@@ -129,10 +132,10 @@ export async function locked(home, fn) {
 
 // ---- Words ----
 
-/** A name as it is compared: lower case, no accent, no punctuation, one space. */
-export const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-/** A file name made from a title: `faire-disparaitre-les-douleurs`. */
-export const slug = s => norm(s).replace(/ /g, "-").slice(0, 60).replace(/-+$/, "") || "page";
+/** A name as it is compared, in any script: lower case, no accent, no punctuation, one space. */
+export const norm = s => String(s ?? "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+/** A file name made from a title: `faire-disparaitre-les-douleurs`; one with no Latin letter is named by its hash. */
+export const slug = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 60).replace(/-+$/, "") || `page-${sha(norm(s)).slice(0, 8)}`;
 /** One line, cut at `max` characters. */
 export const line = (s, max) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
@@ -305,6 +308,12 @@ const SOURCE_WORDS = { en: { chatgpt: "ChatGPT conversation", claude: "Claude co
   fr: { chatgpt: "Conversation ChatGPT", claude: "Conversation Claude", audio: "Note audio", video: "Vidéo", photo: "Photo de note", note: "Note" } };
 export const languageOf = input => (input?.inputs?.language === "en" ? "en" : input?.inputs?.language === "fr" ? "fr" : readJsonOr(join(memoryHome(input), "state/settings.json"), {}).language === "en" ? "en" : "fr");
 
+/**
+ * A text of a source or of an agent, as plain words in a page: no link, no image, no HTML, no code block and no heading
+ * of its own. A page opened by the owner asks nothing of the network, whatever a source says.
+ */
+export const inert = s => String(s ?? "").replace(/[\\`~<[\]]/g, "\\$&").replace(/^(\s*)#/gm, "$1\\#");
+
 /** An entity has a page of its own when it is more than one passing mention: two moments, or not an idea. */
 export const hasPage = (e, list) => !e.held && list.length > 0 && (list.length >= 2 || e.kind !== "idea");
 export const pagePath = e => `wiki/${KIND_FOLDER[e.kind]}/${e.id}.md`;
@@ -334,22 +343,22 @@ export function writeWiki(home, lang) {
   rmSync(join(home, "wiki"), { recursive: true, force: true });
   for (const e of paged) {
     const list = moments[e.id], syn = synthesis(home, e.id), path = pagePath(e);
-    const parts = [`# ${e.title}`, ""];
-    if (e.about) parts.push(e.about, "");
+    const parts = [`# ${inert(e.title)}`, ""];
+    if (e.about) parts.push(inert(e.about), "");
     if (syn) {
-      parts.push(`## ${w.today}`, "", syn.today.trim(), "");
-      if (syn.evolution?.trim()) parts.push(`## ${w.evolution}`, "", syn.evolution.trim(), "");
+      parts.push(`## ${w.today}`, "", inert(syn.today.trim()), "");
+      if (syn.evolution?.trim()) parts.push(`## ${w.evolution}`, "", inert(syn.evolution.trim()), "");
     }
     parts.push(`## ${w.path}`, "");
     for (const m of list) {
       const s = records.get(m.source);
-      parts.push(`### ${m.date}${m.dated === "file" ? ` (${w.undated})` : ""}`, "", m.said.trim(), "");
-      if (m.quote) parts.push(`> ${m.quote.trim().replace(/\n+/g, " ")}`, "");
-      if (syn?.changes?.[m.source]) parts.push(`**${w.changed}.** ${syn.changes[m.source].trim()}`, "");
+      parts.push(`### ${m.date}${m.dated === "file" ? ` (${w.undated})` : ""}`, "", inert(m.said.trim()), "");
+      if (m.quote) parts.push(`> ${inert(m.quote.trim().replace(/\n+/g, " "))}`, "");
+      if (syn?.changes?.[m.source]) parts.push(`**${w.changed}.** ${inert(syn.changes[m.source].trim())}`, "");
       if (s) parts.push(sourceLink(path, s), "");
     }
     const linked = near(e.id).slice(0, 20);
-    if (linked.length) parts.push(`## ${w.links}`, "", ...linked.map(([id, n]) => `- [${all[id].title}](${relative(dirname(path), pagePath(all[id]))}) (${n})`), "");
+    if (linked.length) parts.push(`## ${w.links}`, "", ...linked.map(([id, n]) => `- [${inert(all[id].title)}](${relative(dirname(path), pagePath(all[id]))}) (${n})`), "");
     writeText(join(home, path), markdown({ title: e.title, type: e.kind, first: list[0].date, last: list[list.length - 1].date, moments: list.length }, parts.join("\n")));
   }
 
@@ -357,10 +366,10 @@ export function writeWiki(home, lang) {
   for (const kind of KINDS) {
     const of = paged.filter(e => e.kind === kind).sort((a, b) => (moments[b.id].length - moments[a.id].length) || a.title.localeCompare(b.title));
     if (!of.length) continue;
-    index.push(`## ${w[kind]}`, "", ...of.map(e => `- [${e.title}](${relative("wiki", pagePath(e))}): ${moments[e.id].length} ${moments[e.id].length === 1 ? w.moment : w.moments}, ${moments[e.id][0].date} → ${moments[e.id].at(-1).date}`), "");
+    index.push(`## ${w[kind]}`, "", ...of.map(e => `- [${inert(e.title)}](${relative("wiki", pagePath(e))}): ${moments[e.id].length} ${moments[e.id].length === 1 ? w.moment : w.moments}, ${moments[e.id][0].date} → ${moments[e.id].at(-1).date}`), "");
   }
   const once = Object.values(all).filter(e => !e.held && !pagedIds.has(e.id) && (moments[e.id] ?? []).length === 1).sort((a, b) => a.title.localeCompare(b.title));
-  if (once.length) index.push(`## ${w.once}`, "", once.map(e => e.title).join(" · "), "");
+  if (once.length) index.push(`## ${w.once}`, "", once.map(e => inert(e.title)).join(" · "), "");
   writeText(join(home, "wiki/index.md"), markdown({ title: w.index, type: "index" }, index.join("\n")));
 
   const months = new Map();
@@ -368,7 +377,7 @@ export function writeWiki(home, lang) {
   const timeline = [`# ${w.timeline}`, ""];
   for (const k of [...months.keys()].sort()) {
     timeline.push(`## ${k}`, "");
-    for (const [m, e] of months.get(k).sort((a, b) => a[0].date.localeCompare(b[0].date))) timeline.push(`- ${m.date} · [${e.title}](${relative("wiki", pagePath(e))}) · ${line(m.said, 160)}`);
+    for (const [m, e] of months.get(k).sort((a, b) => a[0].date.localeCompare(b[0].date))) timeline.push(`- ${m.date} · [${inert(e.title)}](${relative("wiki", pagePath(e))}) · ${inert(line(m.said, 160))}`);
     timeline.push("");
   }
   writeText(join(home, "wiki/timeline.md"), markdown({ title: w.timeline, type: "timeline" }, timeline.join("\n")));
@@ -402,6 +411,9 @@ export function logLine(home, lang, text) {
   writeText(join(home, "wiki/log.md"), markdown({ title: WORDS[lang].log, type: "log" }, `# ${WORDS[lang].log}\n\n${readFileSync(file, "utf8")}`));
 }
 
+/** What names the moments a synthesis was written from: a source that says something else since makes it due again. */
+const momentsKey = list => sha(JSON.stringify(list.map(m => [m.source, m.date, m.said])));
+
 /**
  * The pages an agent writes the synthesis of in this run: the entities with a page whose moments changed since their
  * synthesis, the ones with the most new moments first, 100 at most (the others wait for the next run). Each gets a
@@ -415,8 +427,7 @@ export function planPages(home, out, only) {
     const list = moments[e.id] ?? [];
     if (!hasPage(e, list) || (only && !only.has(e.id))) continue;
     const syn = synthesis(home, e.id);
-    const fresh = list.length - (syn?.moments ?? 0);
-    if (fresh > 0) due.push({ e, list, syn, fresh });
+    if (syn?.of !== momentsKey(list)) due.push({ e, list, syn, fresh: list.length - (syn?.moments ?? 0) });
   }
   due.sort((a, b) => b.fresh - a.fresh || a.e.id.localeCompare(b.e.id));
   const items = [];
@@ -426,7 +437,7 @@ export function planPages(home, out, only) {
     writeJson(join(out, `${e.id}.json`), { id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", moments: list.length, shown: shown.length,
       path: shown.map(m => ({ source: m.source, what: records.get(m.source)?.kind, date: m.date, said: m.said, ...(m.quote ? { quote: m.quote } : {}) })),
       ...(syn ? { before: { today: syn.today, evolution: syn.evolution ?? "" } } : {}) });
-    items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id });
+    items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id, moments: list.length, of: momentsKey(list) });
   }
   writeJson(join(out, "items.json"), { items });
   return { items: items.length, waiting: Math.max(0, due.length - 100) };
@@ -437,7 +448,6 @@ export const itemId = id => (/^[a-z][a-z0-9-]{0,31}$/.test(id) ? id : `p-${sha(i
 /** Keeps the syntheses the agents wrote in this run (`folders`: { <item>: folder }); returns { kept, refused: [why] }. */
 export function keepSyntheses(home, listDir, folders) {
   const items = readJsonOr(join(listDir ?? "", "items.json"), { items: [] }).items ?? [];
-  const { moments } = momentsOf(home);
   let kept = 0;
   const refused = [];
   for (const it of items) {
@@ -446,7 +456,7 @@ export function keepSyntheses(home, listDir, folders) {
     const x = readJsonOr(join(dir, "synthesis.json"), undefined);
     const problems = synthesisProblems(x);
     if (problems.length) { refused.push(`${it.entity}: ${problems[0]}`); continue; }
-    writeJson(join(home, "state/syntheses", `${it.entity}.json`), { today: x.today.trim(), evolution: (x.evolution ?? "").trim(), changes: x.changes ?? {}, moments: (moments[it.entity] ?? []).length, at: now() });
+    writeJson(join(home, "state/syntheses", `${it.entity}.json`), { today: x.today.trim(), evolution: (x.evolution ?? "").trim(), changes: x.changes ?? {}, moments: it.moments, of: it.of, at: now() });
     kept++;
   }
   return { kept, refused };
@@ -629,12 +639,12 @@ export function lengthOf(file) {
 }
 
 /**
- * The account's recording that is this file: the same name and, when both lengths are known, the same length within
- * 2 % (1.5 s at least). Undefined when none is, or when two are (nothing is guessed).
+ * The account's recording that is this file: the same name and the same length, within 2 s. Undefined when
+ * none is, when two are, or when a length is not known: the name alone would give another recording's words.
  */
 export function plaudMatch(recordings, name, ms) {
   const key = norm(name);
-  const same = recordings.filter(r => r.key === key && (!ms || !r.ms || Math.abs(r.ms - ms) <= Math.max(1500, ms * 0.02)));
+  const same = recordings.filter(r => r.key === key && ms > 0 && r.ms > 0 && Math.abs(r.ms - ms) <= 2000);
   return same.length === 1 ? same[0] : undefined;
 }
 

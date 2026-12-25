@@ -4,7 +4,8 @@ import { dayOf } from "./lib.mjs";
 
 /**
  * Each element of a JSON file that is one array, one at a time: an export of thousands of conversations is never
- * parsed whole. `each` gets the parsed element; an element that is not JSON is counted in `bad`.
+ * parsed whole. `each` gets the parsed element; an element that is not JSON, or not of the shape `each` reads, is
+ * counted in `bad`, and so is a file that is no array or stops before its end. An error of the disk is thrown.
  */
 export function eachOfArray(path, each) {
   const fd = openSync(path, "r"), buf = Buffer.alloc(1024 * 1024);
@@ -26,13 +27,13 @@ export function eachOfArray(path, each) {
         if (c === 34) { inString = true; continue; }
         if (c === 123 || c === 91) {
           depth++;
-          if (!started) { started = true; continue; }
+          if (!started) { if (c === 123) return { bad: 1 }; started = true; continue; }
           if (depth === 2) from = i;
         } else if (c === 125 || c === 93) {
           depth--;
           if (depth === 1) {
             parts.push(text.slice(from, i + 1));
-            try { each(JSON.parse(parts.join(""))); } catch { bad++; }
+            try { each(JSON.parse(parts.join(""))); } catch (e) { if (e.syscall) throw e; bad++; }
             parts = [];
             from = i + 1;
           }
@@ -41,7 +42,7 @@ export function eachOfArray(path, each) {
       if (depth >= 2) parts.push(text.slice(from));
     }
   } finally { closeSync(fd); }
-  return { bad };
+  return { bad: started && depth === 0 ? bad : bad + 1 };
 }
 
 /** The messages of a ChatGPT conversation, in the order they were kept: from the current node up to the root. */
@@ -54,8 +55,11 @@ export function chatgptMessages(c) {
   for (const node of chain.reverse()) {
     const m = node.message, role = m?.author?.role;
     if (!m || (role !== "user" && role !== "assistant")) continue;
+    // What the assistant sends to a tool (a search, a piece of code) is not said to anyone.
+    if (m.recipient && m.recipient !== "all") continue;
     const parts = Array.isArray(m.content?.parts) ? m.content.parts : typeof m.content?.text === "string" ? [m.content.text] : [];
-    const text = parts.filter(p => typeof p === "string").join("\n").trim();
+    // A conversation held by voice keeps its words in parts of their own, beside the sound.
+    const text = parts.map(p => (typeof p === "string" ? p : p?.content_type === "audio_transcription" && typeof p.text === "string" ? p.text : "")).filter(Boolean).join("\n").trim();
     if (text) out.push({ who: role === "user" ? "human" : "assistant", text, at: dayOf(m.create_time) });
   }
   return out;

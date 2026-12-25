@@ -16,6 +16,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 |---|---|---|---|---|
 | [`agent.message`](#agent-message) | Sends a prepared message to one of the owner's agents, through the bound runtime. | plan card | macos, linux | yes |
 | [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | plan card | macos, linux | yes |
+| [`module.download`](#module-download) | Downloads the files a module needs with its own `download` script, and nothing else: no program and no setting changes, so it goes on beside an install. | plan card | macos, linux | yes |
 | [`workflow.remove`](#workflow-remove) | Takes a module off the machine when its chart is removed: the commands it linked in `~/.local/bin` and the skills it copied go to the archive. What it requires stays. | plan card | macos, linux | yes |
 | [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. In a project instance, makes it, on; undone by removing it. | plan card | macos, linux | yes |
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. In a project instance, removes it; undone by making it again. | plan card | macos, linux | yes |
@@ -108,6 +109,20 @@ Installs a workflow of the module index (`alta-step modules apply --with <id>`).
 
 ```json
 "run":  { "do": "workflow.install", "args": { "id": "ipad" }}
+```
+
+## `module.download` {#module-download}
+
+Downloads the files a module needs with its own `download` script, and nothing else: no program and no setting changes, so it goes on beside an install.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library`, `email` | yes |
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted · **Progress** yes
+
+```json
+"run":  { "do": "module.download", "args": { "id": "ipad" }}
 ```
 
 ## `workflow.remove` {#workflow-remove}
@@ -975,6 +990,7 @@ Keeps a password or a key a flow needs: typed in the card, written in the flows'
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `name` | text | `^[A-Z][A-Z0-9_]{1,63}$` | yes |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `label` | text | at most 60 characters | yes |
 | `key` | secret |  | no |
 

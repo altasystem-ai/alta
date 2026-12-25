@@ -329,6 +329,8 @@ export const en = {
   "setup.row.done": "Installed",
   "setup.row.connected": "Connected",
   "setup.row.now": "In progress",
+  "setup.row.downloading": "Downloading",
+  "setup.row.downloaded": "Downloaded",
   "setup.row.stopped": "Stopped",
   "setup.row.after": "Afterwards, in the background",
   "setup.wait.dialog": "The system asks for the password of this computer, in its own window.",

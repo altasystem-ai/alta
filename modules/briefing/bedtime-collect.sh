@@ -6,10 +6,11 @@
 # `alta-hook param briefing <name>`; a missing or failing hook or optional tool leaves its section out, never fails.
 # ALTA_HOOK (tests only): alta-hook binary to call, default the alta-hook of the checkout that holds this workflow
 # (<checkout>/scripts/run/alta-hook).
+# ALTA_COLLECT_BIN (tests only): a directory of fake programs, found before the real ones of the machine.
 DRY=0 OFF=0; for a in "$@"; do case "$a" in --dry-run) DRY=1 ;; --offline) OFF=1 ;; *) echo "unknown option $a" >&2; exit 64 ;; esac; done
 [ $OFF = 1 ] && [ $DRY = 0 ] && { echo "--offline needs --dry-run" >&2; exit 64; }
 umask 077   # the inputs hold mails and events: the owner's only
-export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
+export PATH="${ALTA_COLLECT_BIN:+$ALTA_COLLECT_BIN:}/opt/homebrew/bin:$HOME/.local/bin:$PATH"
 HK="${ALTA_HOOK:-${ALTA_ENGINE:+$ALTA_ENGINE/scripts/run/alta-hook}}"; HK="${HK:-$HOME/.local/bin/alta-hook}"
 net() { [ $OFF = 1 ] && { echo "(skipped: --offline)"; return 0; }; "$@"; }
 hook() { "$HK" run briefing "$@" 2>/dev/null; }
@@ -23,14 +24,7 @@ tzdate() { if [ -n "$TZV" ]; then TZ="$TZV" date "$@"; else date "$@"; fi; }
 # tzday N: the date N calendar days away in that zone (date's -v of BSD and -d of GNU differ: Python, the same everywhere)
 tzday() { set -- python3 -I -c 'import datetime as d, sys; print(d.date.today() + d.timedelta(days=int(sys.argv[1])))' "$1"
           if [ -n "$TZV" ]; then TZ="$TZV" "$@"; else "$@"; fi; }
-# plaud_part <heading> <today|hours>: the recordings under their heading. None, no Plaud, or a Plaud that fails: nothing in
-# the brief, not even the heading; the reason goes to hooks.log.
-HERE=${0:A:h}
-plaud_part() {
-  [ $OFF = 1 ] && return 0
-  command -v plaud >/dev/null || { skiplog plaud-pull "plaud CLI not installed"; return 0; }
-  local l; if l=$( [ -n "$TZV" ] && export TZ="$TZV"; python3 -I "$HERE/plaud-recent.py" "$2" 2>/dev/null); then [ -n "$l" ] && { echo "$1"; print -r -- "$l"; }
-  else skiplog plaud-pull "plaud ${l:-failed}"; fi; return 0; }
+HERE=${0:A:h}; . "$HERE/collect-parts.sh"
 D=$(tzdate +%Y-%m-%d); T=$(tzday 1)
 O=~/.local/share/bedtime-briefing/$D
 [ $DRY = 1 ] && O=$(mktemp -d "${TMPDIR:-/tmp}/bedtime-briefing-dry.XXXXXX")
@@ -40,12 +34,12 @@ echo "# Bedtime inputs $D"
 AG=${commands[alta-google]:-$HOME/.local/bin/alta-google}
 if ! on recap tomorrow; then :
 elif [ -x $AG ] && $AG status >/dev/null 2>&1; then   # package google: direct to Google, any model
-echo "\n## Calendar today + tomorrow (alta-google, direct; keep tomorrow before 13:00)"; net timeout 60 $AG events --days 2 2>&1 | head -50
-echo "\n## Unread mail today (alta-google)"; net timeout 60 $AG mail --query "is:unread newer_than:1d" --max 5 2>&1 | head -10
+echo "\n## Calendar today + tomorrow (alta-google, direct; keep tomorrow before 13:00)"; answered google 50 timeout 60 $AG events --days 2
+echo "\n## Unread mail today (alta-google)"; answered google 10 timeout 60 $AG mail --query "is:unread newer_than:1d" --max 5
 else
 # A mail is someone else's text: only the connectors' reading tools are allowed, never one that sends or changes.
 echo "\n## Calendar today + tomorrow morning (via Claude Code connector)"
-cd /tmp && net timeout 180 claude -p "Using only the Google Calendar connector (read-only): across every calendar the account can read, not only the primary one, list (1) today's events in ${TZV:-local} time and (2) tomorrow's events before 13:00. Title and time only. Then, using the Gmail connector read-only, list up to 5 unread emails from today that need a reply or a decision from the user (sender name, subject, the decision needed). Do not send, archive or modify anything. Plain text, no preamble." --allowedTools "mcp__claude_ai_Gmail__get_*" "mcp__claude_ai_Gmail__list_*" "mcp__claude_ai_Gmail__search_*" "mcp__claude_ai_Google_Calendar__get_*" "mcp__claude_ai_Google_Calendar__list_*" "mcp__claude_ai_Google_Calendar__search_*" 2>&1 | head -50
+cd /tmp && answered claude 50 timeout 180 claude -p "Using only the Google Calendar connector (read-only): across every calendar the account can read, not only the primary one, list (1) today's events in ${TZV:-local} time and (2) tomorrow's events before 13:00. Title and time only. Then, using the Gmail connector read-only, list up to 5 unread emails from today that need a reply or a decision from the user (sender name, subject, the decision needed). If a connector is missing or does not answer, write in place of its list the single word NO_CALENDAR (the calendar) or NO_MAILS (the mails) and nothing about why. Do not send, archive or modify anything. Plain text, no preamble." --allowedTools "mcp__claude_ai_Gmail__get_*" "mcp__claude_ai_Gmail__list_*" "mcp__claude_ai_Gmail__search_*" "mcp__claude_ai_Google_Calendar__get_*" "mcp__claude_ai_Google_Calendar__list_*" "mcp__claude_ai_Google_Calendar__search_*"
 fi
 on recap && { echo "\n## Git activity today"
 for r in ${(z)$(param git_repos)}; do r=${~r}; [ -d $r/.git ] && { echo "### $r"; git -C $r log --since="$D 00:00" --pretty='- %h %s' 2>/dev/null | head -25; }; done; }
@@ -59,5 +53,5 @@ S=$(hook evening-trend "$D"); [ -n "$S" ] && print -rl -- "" "$S"
 S=$(hook evening-routine); [ -n "$S" ] && print -rl -- "" "$S"
 echo "\n## Daily note"; cat ~/.openclaw/workspace/memory/$D.md 2>/dev/null || echo none
 echo "\n## Open loops"; cat ~/.openclaw/workspace/memory/open-loops.md 2>/dev/null
-} > $F 2>&1
+} > $F 2>$O/errors.log   # what a program complains of stays out of the inputs
 echo $F

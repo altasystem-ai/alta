@@ -43,6 +43,9 @@ function fileSha(path) {
   return h.digest("hex");
 }
 
+/** When a conversation was last changed, in milliseconds: ChatGPT says seconds, Claude an ISO text; 0 when it does not say. */
+const changedAt = u => (/^[\d.]+$/.test(u) ? Number(u) * 1000 : Date.parse(u)) || 0;
+
 /** One conversation of an export, kept: its text and its record. */
 function keepConversation(c, origin) {
   const kind = c.mapping ? "chatgpt" : Array.isArray(c.chat_messages) ? "claude" : undefined;
@@ -55,7 +58,8 @@ function keepConversation(c, origin) {
   const updated = String(c.update_time ?? c.updated_at ?? "");
   const id = `${kind}-${sha(key).slice(0, 10)}`;
   const before = known.get(id);
-  if (before && before.updated === updated) { same++; return; }
+  // An older export left beside a newer one takes nothing back.
+  if (before && changedAt(updated) <= changedAt(before.updated)) { same++; return; }
   const title = line(c.title ?? c.name ?? "", 120) || line(messages[0].text, 60);
   const other = kind === "chatgpt" ? "ChatGPT" : "Claude";
   let day = "";
@@ -65,13 +69,18 @@ function keepConversation(c, origin) {
     body.push(`**${m.who === "human" ? "Me" : other}:** ${m.text}`, "");
   }
   const text = `raw/${kind}/${created.slice(0, 4)}/${id}.md`;
-  writeText(join(home, text), markdown({ title, type: "source", source: kind, date: created, id }, body.join("\n")));
+  const page = markdown({ title, type: "source", source: kind, date: created, id }, body.join("\n"));
+  // The day changed and not a word (a conversation moved, archived): it is not read again.
+  if (before?.text === text && existsSync(join(home, text)) && readFileSync(join(home, text), "utf8") === page) { saveSource(home, Object.assign(before, { updated })); same++; return; }
+  writeText(join(home, text), page);
   const record = { schema: "memory-wiki.source/1", id, kind, title, created, dated: "source", archived: before?.archived ?? now(), origin, key, updated, text, chars: body.join("\n").length, state: "texted" };
   saveSource(home, record);
   known.set(id, record);
   count(kind);
 }
 
+/** The files of an export that hold conversations: conversations.json, or conversations-000.json and the next ones. */
+const CONVERSATIONS = /(^|\/)conversations(-\d+)?\.json$/;
 /** The export a conversations.json is, kept conversation by conversation. */
 function keepExport(json, origin) {
   const r = eachOfArray(json, c => keepConversation(c, origin));
@@ -117,9 +126,10 @@ function keepFile(path, kind, beside) {
 }
 
 const all = files(given.path);
+const there = new Set(all);
 const media = new Set(all.filter(p => AUDIO.has(extOf(p)) || VIDEO.has(extOf(p))).map(p => p.slice(0, p.length - extname(p).length)));
 /** A text beside a recording, with the same name, is its transcript, not a note. */
-const besideOf = p => { const base = p.slice(0, p.length - extname(p).length); return [".plaud.txt", ".txt", ".srt", ".vtt", ".md"].map(e => `${base}${e}`).find(f => existsSync(f)); };
+const besideOf = p => { const base = p.slice(0, p.length - extname(p).length); return [".plaud.txt", ".txt", ".srt", ".vtt", ".md"].map(e => `${base}${e}`).find(f => there.has(f)); };
 const isBeside = p => media.has(p.slice(0, p.length - extname(p).length).replace(/\.plaud$/, ""));
 
 for (const p of all) {
@@ -129,18 +139,23 @@ for (const p of all) {
       const unzip = tool("unzip");
       if (!unzip) { problems.push(`${name}: unzip is not installed, the export was left out`); continue; }
       const list = run(unzip, ["-Z1", p], { timeout: 120_000 });
-      const inside = list.out.split("\n").map(l => l.trim()).find(l => l === "conversations.json" || l.endsWith("/conversations.json"));
-      if (!inside) { problems.push(`${name}: not an export of conversations (no conversations.json)`); continue; }
+      if (!list.out.split("\n").some(l => CONVERSATIONS.test(l.trim()))) { problems.push(`${name}: not an export of conversations (no conversations.json)`); continue; }
       const dir = folder(join(out, `unzipped-${sha(p).slice(0, 8)}`));
-      const r = run(unzip, ["-o", "-q", "-j", p, inside, "-d", dir], { timeout: 30 * 60_000 });
-      if (r.code !== 0) { problems.push(`${name}: could not be opened`); continue; }
-      keepExport(join(dir, "conversations.json"), name);
-      rmSync(dir, { recursive: true, force: true });
-    } else if (name === "conversations.json") keepExport(p, name);
+      try {
+        // Constant patterns, never a name the archive gives. 11: one of the patterns matched nothing.
+        const r = run(unzip, ["-o", "-q", p, "conversations.json", "*/conversations.json", "conversations-*.json", "*/conversations-*.json", "-d", dir], { timeout: 30 * 60_000 });
+        const got = files(dir).filter(f => CONVERSATIONS.test(f));
+        if (![0, 1, 11].includes(r.code) || !got.length) { problems.push(`${name}: could not be opened`); continue; }
+        for (const f of got) keepExport(f, name);
+      } finally { rmSync(dir, { recursive: true, force: true }); }
+    } else if (CONVERSATIONS.test(name)) keepExport(p, name);
     else if (AUDIO.has(ext)) keepFile(p, "audio", besideOf(p));
     else if (VIDEO.has(ext)) keepFile(p, "video", besideOf(p));
     else if (PHOTO.has(ext)) keepFile(p, "photo");
-    else if (NOTE.has(ext) && !isBeside(p) && lstatSync(p).size <= 2 * 1024 * 1024) keepFile(p, "note");
+    else if (NOTE.has(ext) && !isBeside(p)) {
+      if (lstatSync(p).size > 2 * 1024 * 1024) problems.push(`${name}: a note of more than 2 MB was left out`);
+      else keepFile(p, "note");
+    }
   } catch (e) {
     problems.push(`${name}: ${e.code ?? e.name}`);
   }
