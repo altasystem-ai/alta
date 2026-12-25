@@ -118,15 +118,15 @@ describe("what is read in a day", () => {
     const { budget, spend, DAILY } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
     const home = mkdtempSync(join(tmpdir(), "alta-memory-budget-"));
     expect(budget(home, {})).toMatchObject({ choice: "none", spent: 0, left: Infinity });
-    expect(budget(home, { inputs: { daily: "light" } })).toMatchObject({ choice: "light", limit: DAILY.light, spent: 0, left: DAILY.light });
-    spend(home, 250_000);
+    expect(budget(home, { inputs: { daily: "h6" } })).toMatchObject({ choice: "h6", limit: DAILY["h6"], spent: 0, left: DAILY["h6"] });
+    spend(home, 220_000);
     // The next run names nothing: the choice kept applies, and today's count goes on.
-    expect(budget(home, {})).toMatchObject({ choice: "light", spent: 250_000, left: 50_000 });
+    expect(budget(home, {})).toMatchObject({ choice: "h6", spent: 220_000, left: 50_000 });
     spend(home, 90_000);
     expect(budget(home, {}).left).toBe(0);
     // Another day starts from nothing.
     writeFileSync(join(home, "state/budget.json"), JSON.stringify({ day: "2000-01-01", chars: 999_999_999 }));
-    expect(budget(home, { inputs: { daily: "nonsense" } })).toMatchObject({ choice: "light", spent: 0 });
+    expect(budget(home, { inputs: { daily: "nonsense" } })).toMatchObject({ choice: "h6", spent: 0 });
     rmSync(home, { recursive: true, force: true });
   });
 });

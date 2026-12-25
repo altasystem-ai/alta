@@ -408,8 +408,11 @@ export function synthesisProblems(x) {
 // Reading costs the owner's model: the import and the nightly look share one count of the characters given to the
 // agents in a day (state/budget.json), and stop at the limit the owner chose (state/settings.json, `daily`).
 
-/** The characters a day may give to the agents, by the owner's choice; `none` is no limit. */
-export const DAILY = { light: 300_000, steady: 1_000_000, large: 3_000_000, none: Infinity };
+/**
+ * The characters a day may give to the agents, by the owner's choice, named by the hours of recordings they are
+ * (an hour of speech is about 45,000 characters); `none` is no limit.
+ */
+export const DAILY = { "h6": 270_000, "h20": 900_000, "h60": 2_700_000, "h100": 4_500_000, "h200": 9_000_000, none: Infinity };
 /** The choice in force: the one of this run (kept for the next ones), else the one kept, else no limit. */
 export function dailyChoice(home, input) {
   const settings = readJsonOr(join(home, "state/settings.json"), {});
@@ -425,7 +428,7 @@ export function budget(home, input) {
   const b = readJsonOr(join(home, "state/budget.json"), {}), spent = b.day === localDay() && Number.isFinite(b.chars) ? b.chars : 0;
   return { choice, limit, spent, left: Math.max(0, limit - spent) };
 }
-/** Counts characters given to the agents today. */
+/** Counts characters the agents read today: what was read to the end, not what was only handed out. */
 export function spend(home, chars) {
   const b = readJsonOr(join(home, "state/budget.json"), {}), day = localDay();
   writeJson(join(home, "state/budget.json"), { day, chars: (b.day === day && Number.isFinite(b.chars) ? b.chars : 0) + Math.max(0, Math.round(chars)) });

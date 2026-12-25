@@ -5,7 +5,7 @@
 // a run: the other sources wait for the next one.
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { budget, done, entities, extOf, folder, memoryHome, momentsOf, readJsonOr, run, sources, spend, step, tool, writeJson, writeText } from "./lib.mjs";
+import { budget, done, entities, extOf, folder, memoryHome, momentsOf, readJsonOr, run, sources, step, tool, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.lots);
@@ -85,7 +85,7 @@ writeText(join(out, "owner-notes.md"), readJsonOr(join(home, "state/notes.json")
 writeJson(join(out, "items.json"), { items });
 
 const taken = new Set(kept.flatMap(l => l.sources.map(x => x.of ?? x.id))).size;
+// The day's count is kept when a reading comes back (gather): a lot the model could not read costs nothing of the day.
 const given = kept.reduce((n, l) => n + (l.chars || l.sources.length * PHOTO_CHARS), 0);
-if (given) spend(home, given);
 const stopped = Number.isFinite(today.limit) && today.spent + given >= today.limit;
 done(`${items.length} lots, ${taken} sources${pending.length > taken ? `; ${pending.length - taken} wait for ${stopped ? "another day (what a day may read is reached)" : "the next run"}` : ""}`);
