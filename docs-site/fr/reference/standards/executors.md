@@ -81,7 +81,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`knowledge.meaning`](#knowledge-meaning) | Turns the search by meaning of one space on (`alta-knowledge-meaning on <space> <provider>`: the space's own database with `vector` in the owner's Postgres, then every document indexed by the provider) or off (`off <space>`: that database dropped). A cloud provider (openai, voyage) receives the texts of the space's documents and of each search: the card says so. | carte de plan | macos, linux | non |
 | [`model.pull`](#model-pull) | Downloads a local model with Ollama (`ollama pull`), as a job that goes on in the background. A repair a grant may run. | carte de plan | macos, linux | oui |
 | [`signin.refresh`](#signin-refresh) | Renews a tool's session with its own refresh command: same account, nothing typed. Only tools that have one. A repair a grant may run. | carte de plan | macos, linux | oui |
-| [`channel.reconnect`](#channel-reconnect) | Reconnects a chat channel with what it already holds. In the list, not in this version yet. | carte de plan | macos, linux | oui |
+| [`channel.reconnect`](#channel-reconnect) | Starts a chat channel again when it gave up after an outage, with the account it already holds: nothing to scan or to type. A channel somebody stopped or signed out is left as it is. A repair a grant may run. | carte de plan | macos, linux | oui |
 | [`runtime.recover`](#runtime-recover) | Recovers the runtime when it is stuck (its adapter's own safety checks, else it changes nothing). A repair a grant may run; a runtime chart or the system chart only. | carte de plan | macos, linux | oui |
 | [`instructions.restore`](#instructions-restore) | Puts the engine's rules back in the main agent's instructions file: a missing or differing block of the engine's templates, the file from the runtime's own template when absent; the previous text is copied first; a hand-written section or broken markers are left to a person. A repair a grant may run; the system chart only. | carte de plan | macos, linux | oui |
 | [`runtime.link`](#runtime-link) | Puts the engine's own plugin in the runtime, or its current version (its adapter does it, the runtime keeps running): the runtime then tells the engine what happens in it and holds the cap of messages between agents. A repair a grant may run; the system chart only. | carte de plan | macos, linux | oui |
@@ -1160,7 +1160,7 @@ Renews a tool's session with its own refresh command: same account, nothing type
 
 ## `channel.reconnect` {#channel-reconnect}
 
-Reconnects a chat channel with what it already holds. In the list, not in this version yet.
+Starts a chat channel again when it gave up after an outage, with the account it already holds: nothing to scan or to type. A channel somebody stopped or signed out is left as it is. A repair a grant may run.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|

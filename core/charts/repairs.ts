@@ -49,9 +49,10 @@ export interface RepairKindInfo {
  * be granted; instructions.restore joined them (RFC 0046: it puts back only the engine's own blocks, the previous text
  * copied first), then runtime.link (RFC 0048: it puts back only the engine's own plugin),
  * and runtime.rollback (RFC 0050: a version that worked, nothing of the owner's deleted), then runtime.settings and
- * disk.clean (RFC 0074: settings that worked, the broken ones kept; files that programs make again). signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
+ * disk.clean (RFC 0074: settings that worked, the broken ones kept; files that programs make again). channel.reconnect joined them (RFC 0076: a channel that gave up is started with the account it holds; one somebody
+ * stopped or signed out is left as it is). signin.refresh stays "not-yet" until a real command of each tool was verified;
  * automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
- * and channel.reconnect are `person` until verified on a machine, as today; part.reapply is `person` here, its class
+ * is `person` until verified on a machine, as today; part.reapply is `person` here, its class
  * for a proof's repair list. As a sync repair its class depends on the difference (`reapplyClass`): `safe` only for a
  * missing object (`ObjectMissing`) whose part's executor is marked `repair: "auto"` and that spends nothing.
  */
@@ -65,7 +66,7 @@ export const REPAIR_KINDS: readonly RepairKindInfo[] = [
   { kind: "runtime.settings", class: "safe", executor: "runtime.settings", grant: "yes", args: [], settleS: 30, dailyCap: 3 },
   { kind: "disk.clean", class: "safe", executor: "disk.clean", grant: "yes", args: [], settleS: 5, dailyCap: 3 },
   { kind: "signin.refresh", class: "person", executor: "signin.refresh", grant: "not-yet", args: ["tool"], settleS: 30, dailyCap: 6 },
-  { kind: "channel.reconnect", class: "person", executor: "channel.reconnect", grant: "not-yet", args: ["channel"], settleS: 30, dailyCap: 6 },
+  { kind: "channel.reconnect", class: "safe", executor: "channel.reconnect", grant: "yes", args: ["channel"], settleS: 30, dailyCap: 6 },
   { kind: "automation.rerun", class: "money", executor: "automation.run", grant: "never", args: ["key"], settleS: 30, dailyCap: 1 },
   { kind: "part.reapply", class: "person", executor: "part", grant: "never", args: ["part"], settleS: 30, dailyCap: 6 },
   { kind: "signin.again", class: "person", executor: "signin", grant: "never", args: ["signin"], settleS: 30, dailyCap: 6 },
