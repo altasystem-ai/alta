@@ -1,16 +1,16 @@
 #!/bin/zsh
-# Six breakdowns Alta OS has to repair alone (RFC 0074), in a VM where it is installed and its agent answers
+# Seven breakdowns Alta OS has to repair alone (RFC 0074, RFC 0076), in a VM where it is installed and its agent answers
 # (run.sh … --keep). Each is caused, then nothing is touched: the guard, which runs every five minutes, has to see it
 # twice, repair it, and find the proof good again. Every change is logged with its time, in
 # ~/.alta-vm-test/runs/<vm>/breakdowns.log.
 #
-#   zsh scripts/vm-test/breakdowns.sh <vm> [settings memory dropped postgres disk download]
+#   zsh scripts/vm-test/breakdowns.sh <vm> [settings memory dropped postgres disk download network]
 #
 # Exit 0: every one was played to the end. 1: at least one was not; its line says why. Only for a test VM: the script
 # breaks what Alta OS runs, and lowers nothing back by hand but the disk's limit.
 set -uo pipefail
 VM=${1:?usage: breakdowns.sh <vm> [breakdown…]}; shift
-ALL=(settings memory dropped postgres disk download); (( $# )) && ALL=("$@")
+ALL=(settings memory dropped postgres disk download network); (( $# )) && ALL=("$@")
 SSH=${VM_SSH:-$HOME/.alta-vm-test/ssh}
 OUT=$HOME/.alta-vm-test/runs/$VM; mkdir -p "$OUT"; LOG=$OUT/breakdowns.log; T0=$SECONDS
 say() { print -r -- "$(date +%H:%M:%S) +$((SECONDS - T0))s $*" | tee -a "$LOG"; }
@@ -77,6 +77,59 @@ DOWN[download]='! ollama list | grep -q "$MODEL"'
 REPAIR[download]=need-ollama-pull
 PROOF[download]='ollama list | grep -q "$MODEL"'
 
+# 20 minutes without Internet: everything that leaves the VM is dropped but its own network, which holds this SSH. The VM
+# puts it back by itself, whatever happens here. What was healthy before has to be again within four rounds of its
+# return, with nothing touched; a channel connected here (WhatsApp gives up after about 15 minutes) has to run again.
+OUTAGE=1200
+OFF='cat > /tmp/no-internet.conf <<X
+block drop out quick proto { tcp udp } to any port 53
+pass quick on lo0 all no state
+pass quick inet from any to { 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 224.0.0.0/4 } no state
+pass in quick inet all no state
+pass quick inet6 from any to { fe80::/10, ff00::/8 } no state
+block drop out quick all
+X
+sudo -n pfctl -nf /tmp/no-internet.conf || exit 1
+nohup sudo -n sh -c "sleep '$OUTAGE'; pfctl -f /etc/pf.conf; pfctl -d" >/dev/null 2>&1 </dev/null &
+sudo -n pfctl -f /tmp/no-internet.conf; sudo -n pfctl -e; sleep 2; sudo -n pfctl -s info | grep -q "Status: Enabled"'
+ONLINE='curl -s -m 10 -o /dev/null https://api.telegram.org/'
+# What the machine's document says: "<health> <object or connection>", one per line.
+HEALTH='python3.13 -I - <<X
+import json,os
+d=json.load(open(os.path.expanduser("~/.local/state/alta/system.json")))
+for r in d["releases"]:
+    for o in r["objects"]: print(o["health"], o["id"].split("/",1)[1])
+for c in d.get("connections",[]):
+    if c["status"]=="connected": print(c.get("health","unsaid"), c["id"])
+X'
+CHANNELS='openclaw channels status --json 2>/dev/null | python3.13 -I -c "
+import json,sys
+for k,v in json.load(sys.stdin)[\"channelAccounts\"].items():
+    for a in v:
+        if a.get(\"configured\") and a.get(\"enabled\"): print(k, \"up\" if a.get(\"running\") and a.get(\"connected\") is not False else \"down\")"'
+network() {
+  local at t before chans now lost down
+  vm "$ONLINE" || { say "FAIL network: no Internet before the test"; return 1; }
+  before=$(vm "$HEALTH" | grep '^healthy ' | sort); chans=$(vm "$CHANNELS")
+  [[ -n $before ]] || { say "FAIL network: the machine's document says nothing healthy"; return 1; }
+  [[ -n $chans ]] && say "network: channels before: ${chans//$'\n'/, }" || say "network: no channel is connected in $VM, so none is tried"
+  at=$(lines); vm "$OFF" >/dev/null 2>&1 || { say "FAIL network: could not be caused"; return 1; }
+  vm "! $ONLINE" || { say "FAIL network: the Internet still answers"; return 1; }
+  say "network: cut for $((OUTAGE / 60)) minutes. Nothing is touched from here."
+  sleep $((OUTAGE - 60)); down=$(vm "$CHANNELS"); [[ -n $down ]] && say "network: channels at the end of the outage: ${down//$'\n'/, }"
+  t=$SECONDS; until vm "$ONLINE"; do (( SECONDS - t > 300 )) && { say "FAIL network: the Internet did not come back"; return 1; }; sleep 10; done
+  t=$SECONDS; say "network: back"
+  while :; do
+    lost=$(comm -23 <(print -r -- "$before") <(vm "$HEALTH" | sort)); now=$(vm "$CHANNELS")
+    [[ -z $lost && $now == "$chans" ]] && break
+    (( SECONDS - t > 1500 )) && { say "FAIL network: 25 minutes after its return, not as before: ${lost//$'\n'/, } | ${now//$'\n'/, }"; return 1; }
+    sleep 20
+  done
+  since $at | cut -c1-400 | tee -a "$LOG"
+  ask || { say "FAIL network: all is healthy, but the agent does not answer"; return 1; }
+  say "PASS network: all as before $(((SECONDS - t) / 60)) min after its return, the agent answers"
+}
+
 play() {
   local id=$1 at t=$SECONDS out new
   [[ -n ${CAUSE[$id]:-} ]] || { say "FAIL $id: no such breakdown"; return 1; }
@@ -104,7 +157,7 @@ vm 'grep -Eq "^allow_repair *= *true" $HOME/.config/alta/system.toml && launchct
 ask || { say "RESULT: the agent does not answer before the test"; exit 1; }
 bad=()
 for id in $ALL; do
-  play $id || bad+=($id)
+  if [[ $id == network ]]; then network; else play $id; fi || bad+=($id)
   [[ $id == disk ]] && vm "rm -f \$HOME/Library/Caches/pip/alta-test/blob; python3.13 -I - back <<'X'
 $CHART
 X" >/dev/null

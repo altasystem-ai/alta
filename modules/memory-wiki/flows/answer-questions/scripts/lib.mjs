@@ -250,13 +250,123 @@ export function extractionProblems(x) {
     if (m?.quote !== undefined && typeof m.quote !== "string") p.push(`mentions[${i}].quote is not a text`);
     if (m?.date !== undefined && !isDay(m.date)) p.push(`mentions[${i}].date is not YYYY-MM-DD`);
   });
+  if (x.claims !== undefined) {
+    if (!Array.isArray(x.claims)) p.push("claims is not a list");
+    else { if (x.claims.length > 40) p.push("more than 40 claims"); x.claims.forEach((c, i) => p.push(...claimProblems(c, i))); }
+  }
   return p;
+}
+
+// ---- The origin of a fact (memory-wiki.claim/1) ----
+// A reading says claims: one sentence each, with who says it and whether it is said (quoted) or interpreted. The
+// scripts, not the agent, decide what may be kept as said: the quote must be found word for word in a turn of that
+// same speaker. Who the owner is in a recording is never guessed: a voice is the owner's only when state/voices.json
+// says so (the owner's own answer).
+
+export const CLAIM_KINDS = ["decision", "commitment", "preference", "belief", "fact", "event", "idea"];
+export const SPEAKERS = ["owner", "person", "assistant", "unknown"];
+export const BRIEF_VERSION = "extract/2";
+
+/**
+ * The turns of a source's text: `[{ speaker: "owner" | "assistant" | "unknown", voice?, at, words }]`. A conversation
+ * (lines that start with **Me:** or **<assistant>:**) has the owner's turns and the assistant's; a transcript (lines
+ * that start with [mm:ss]) has voices, each unknown unless `ownerVoice` (one voice or a list) names it (a transcript with one unnamed voice:
+ * the voice ""); any other text is one turn, the owner's only when `author` is "owner" (a note the memory was told the
+ * owner wrote, a photo of a handwritten page): a text nobody vouched for may have been written by an AI.
+ */
+export function turnsOf(text, { ownerVoice, author } = {}) {
+  const owners = (Array.isArray(ownerVoice) ? ownerVoice : [ownerVoice]).filter(v => typeof v === "string");
+  const body = String(text).replace(/^---\n[\s\S]*?\n---\n/, "");
+  const lines = body.split("\n");
+  if (lines.some(l => /^\*\*Me:\*\* /.test(l))) {
+    const turns = [];
+    for (const l of lines) {
+      const who = /^\*\*([^*:]{1,40}):\*\* (.*)$/.exec(l);
+      if (who) turns.push({ speaker: who[1] === "Me" ? "owner" : "assistant", at: String(turns.length + 1), raw: [who[2]] });
+      else if (turns.length && !/^## \d{4}-\d{2}-\d{2}$/.test(l) && !/^# /.test(l)) turns.at(-1).raw.push(l);
+    }
+    return turns.map(({ raw, ...t }) => ({ ...t, words: norm(raw.join(" ")) }));
+  }
+  const timed = lines.filter(l => /^\[\d{2,}:\d{2}(?::\d{2})?\] /.test(l));
+  if (timed.length >= 1 && timed.length >= lines.filter(l => l.trim()).length / 2) {
+    const turns = [];
+    for (const l of lines) {
+      const m = /^\[(\d{2,}:\d{2}(?::\d{2})?)\] (?:([^:\n]{1,40}): )?(.*)$/.exec(l);
+      if (m) { const voice = (m[2] ?? "").trim(); turns.push({ speaker: owners.includes(voice) ? "owner" : "unknown", voice, at: m[1], raw: [m[3]] }); }
+      else if (turns.length) turns.at(-1).raw.push(l);
+    }
+    // Words said across two lines of the same voice are one passage: a quote may run over them.
+    const joined = [];
+    for (const t of turns) { const last = joined.at(-1); if (last && last.voice === t.voice) last.raw.push(...t.raw); else joined.push({ ...t, raw: [...t.raw] }); }
+    return joined.map(({ raw, ...t }) => ({ ...t, words: norm(raw.join(" ")) }));
+  }
+  return [{ speaker: author === "owner" ? "owner" : "unknown", at: "1", words: norm(body) }];
+}
+
+/** The turn that holds a quote, word for word (an ellipsis may join two passages of the same turn), among the turns of these speakers. */
+export function turnOfQuote(turns, quote, speakers) {
+  const parts = String(quote ?? "").split(/…|\.{3}/).map(norm).filter(Boolean);
+  if (!parts.length) return undefined;
+  return turns.find(t => speakers.includes(t.speaker) && parts.every(p => ` ${t.words} `.includes(` ${p} `)));
+}
+
+/** What one claim of a reading must look like; the reasons it does not. */
+export function claimProblems(c, i) {
+  const p = [];
+  if (!c || typeof c !== "object") return [`claims[${i}] is not an object`];
+  if (typeof c.text !== "string" || !c.text.trim()) p.push(`claims[${i}].text is missing`);
+  if (!CLAIM_KINDS.includes(c.kind)) p.push(`claims[${i}].kind is not one of ${CLAIM_KINDS.join(", ")}`);
+  if (!SPEAKERS.includes(c.speaker)) p.push(`claims[${i}].speaker is not one of ${SPEAKERS.join(", ")}`);
+  if (c.basis !== "stated" && c.basis !== "interpreted") p.push(`claims[${i}].basis is not stated or interpreted`);
+  if (c.quote !== undefined && typeof c.quote !== "string") p.push(`claims[${i}].quote is not a text`);
+  if (c.date !== undefined && !isDay(c.date)) p.push(`claims[${i}].date is not YYYY-MM-DD`);
+  return p;
+}
+
+/**
+ * The claims of a reading, as they may be kept (rules 1 to 4 of the origin of a fact): a claim is `stated` only when
+ * its quote is in a turn of its speaker; a quote found nowhere, or only in another speaker's turn, makes it an
+ * interpretation of the reader; in a recording the owner is a voice only when the memory was told which; what is
+ * interpreted is always the reader's (`speaker: assistant`), whoever it is about, so a decision, a commitment or a
+ * preference is the owner's only as owner + stated; an agreement (`accepts`) is kept only with the owner's own words.
+ * `reader` is who read: `{ model, brief }`.
+ */
+export function keptClaims(source, turns, claims, reader) {
+  const out = [], seen = new Set();
+  for (const c of claims) {
+    let speaker = c.speaker, basis = c.basis, quote = line(c.quote, 400), at = line(c.at, 20);
+    // Whose turn holds the quote decides who says it, not the reader: in a recording nobody told the owner's voice
+    // of, what was read as the owner's is a voice not known; a voice the memory knows as the owner's is the owner.
+    const turn = quote ? turnOfQuote(turns, quote, speaker === "assistant" ? ["assistant"] : ["owner", "unknown"]) : undefined;
+    if (turn?.speaker === "owner") speaker = "owner";
+    else if (turn && speaker === "owner") speaker = "unknown";
+    if (basis === "stated" && !turn) basis = "interpreted";
+    if (turn) at = turn.at;
+    // What a reader understood is the reader's: nobody said it in these words.
+    if (basis === "interpreted") speaker = "assistant";
+    const agreed = c.accepts?.quote ? turnOfQuote(turns, c.accepts.quote, ["owner"]) : undefined;
+    const id = sha(`${source}\n${speaker}\n${norm(quote || c.text)}`).slice(0, 16);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, source, ...(at ? { at } : {}), ...(c.date ? { date: c.date } : {}), text: line(c.text, 400), kind: c.kind, speaker,
+      ...(speaker === "person" && c.person ? { person: line(c.person, 80) } : {}), ...(turn?.voice ? { voice: turn.voice } : {}), basis,
+      ...(quote && (basis === "stated" || turn) ? { quote } : {}), ...(agreed ? { accepts: { quote: line(c.accepts.quote, 300), at: agreed.at } } : {}),
+      reader, review: "none" });
+  }
+  return out;
+}
+
+/** The claims kept of one source (state/claims/<id>.json), or none. */
+export function claims(home, id) {
+  const j = readJsonOr(join(home, "state/claims", `${id}.json`), undefined);
+  return j?.schema === "memory-wiki.claims/1" && Array.isArray(j.claims) ? j.claims : [];
 }
 
 /**
  * Every moment of the memory, by entity: each mention of each source that was read, given to the entity its name
  * leads to (a split name: the sense its source was given). `{ moments: { <entity id>: Moment[] }, unknown: Map<name,
- * Mention[]> }`, the moments sorted by date. A moment: `{ source, kind, title, date, dated, said, quote?, name }`.
+ * Mention[]> }`, the moments sorted by date. A moment: `{ source, kind, title, date, dated, said, quote?, speaker?, name }`
+ * (`speaker`: who says the quote, `owner` or `unknown`: a voice of a recording nobody named).
  */
 export function momentsOf(home, all = entities(home)) {
   const index = nameIndex(all), given = assigned(home);
@@ -266,7 +376,7 @@ export function momentsOf(home, all = entities(home)) {
     if (!x) continue;
     for (const m of x.mentions) {
       const n = norm(m.name);
-      const moment = { source: s.id, kind: s.kind, title: s.title, date: m.date ?? x.date ?? s.created, dated: m.date || x.date ? "source" : s.dated, said: m.said, ...(m.quote ? { quote: m.quote } : {}), name: m.name, as: m.kind };
+      const moment = { source: s.id, kind: s.kind, title: s.title, date: m.date ?? x.date ?? s.created, dated: m.date || x.date ? "source" : s.dated, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown", ...(m.voice ? { voice: m.voice } : {}) } : {}), name: m.name, as: m.kind };
       const id = given[`${s.id}\n${n}`] ?? index.get(n);
       if (id && all[id]) (moments[id] ??= []).push(moment);
       else { if (!unknown.has(n)) unknown.set(n, []); unknown.get(n).push(moment); }
@@ -299,10 +409,12 @@ export function synthesisProblems(x) {
 const WORDS = {
   en: { today: "Today", evolution: "How it changed", path: "The path", links: "Linked", sources: "Sources", changed: "What changes", undated: "date of the file, not of what is said", index: "Memory", once: "Mentioned once", timeline: "Timeline", log: "Log",
     idea: "Ideas", project: "Projects", person: "People", experience: "Experiences", book: "Books", waits: "A question about this name waits for an answer; its page is not written yet.",
-    first: "First mention", last: "Last mention", moment: "moment", moments: "moments", added: "sources read", pages: "pages" },
+    first: "First mention", last: "Last mention", moment: "moment", moments: "moments", added: "sources read", pages: "pages",
+    byAgent: "Written by an AI from the path below. Only the quotes of the path are words that were said.", owner: "the owner's words", voice: "the voice", unknown: "a voice or a text whose author is not known" },
   fr: { today: "Aujourd'hui", evolution: "Comment cela a évolué", path: "Cheminement", links: "Liens", sources: "Sources", changed: "Ce qui change", undated: "date du fichier, pas de ce qui est dit", index: "Mémoire", once: "Mentionné une fois", timeline: "Chronologie", log: "Journal",
     idea: "Idées", project: "Projets", person: "Personnes", experience: "Expériences", book: "Livres", waits: "Une question sur ce nom attend une réponse ; sa page n'est pas encore écrite.",
-    first: "Première mention", last: "Dernière mention", moment: "moment", moments: "moments", added: "sources lues", pages: "pages" },
+    first: "Première mention", last: "Dernière mention", moment: "moment", moments: "moments", added: "sources lues", pages: "pages",
+    byAgent: "Écrit par une IA à partir du cheminement ci-dessous. Seules les citations du cheminement sont des paroles dites.", owner: "paroles du propriétaire", voice: "la voix", unknown: "une voix ou un texte dont l'auteur n'est pas connu" },
 };
 const SOURCE_WORDS = { en: { chatgpt: "ChatGPT conversation", claude: "Claude conversation", audio: "Audio note", video: "Video", photo: "Photo of a note", note: "Note" },
   fr: { chatgpt: "Conversation ChatGPT", claude: "Conversation Claude", audio: "Note audio", video: "Vidéo", photo: "Photo de note", note: "Note" } };
@@ -346,14 +458,14 @@ export function writeWiki(home, lang) {
     const parts = [`# ${inert(e.title)}`, ""];
     if (e.about) parts.push(inert(e.about), "");
     if (syn) {
-      parts.push(`## ${w.today}`, "", inert(syn.today.trim()), "");
+      parts.push(`## ${w.today}`, "", `*${w.byAgent}*`, "", inert(syn.today.trim()), "");
       if (syn.evolution?.trim()) parts.push(`## ${w.evolution}`, "", inert(syn.evolution.trim()), "");
     }
     parts.push(`## ${w.path}`, "");
     for (const m of list) {
       const s = records.get(m.source);
       parts.push(`### ${m.date}${m.dated === "file" ? ` (${w.undated})` : ""}`, "", inert(m.said.trim()), "");
-      if (m.quote) parts.push(`> ${inert(m.quote.trim().replace(/\n+/g, " "))}`, "");
+      if (m.quote) parts.push(`> ${inert(m.quote.trim().replace(/\n+/g, " "))}`, ">", `> *(${m.speaker === "owner" ? w.owner : m.voice ? `${w.voice} ${inert(m.voice)}` : w.unknown})*`, "");
       if (syn?.changes?.[m.source]) parts.push(`**${w.changed}.** ${inert(syn.changes[m.source].trim())}`, "");
       if (s) parts.push(sourceLink(path, s), "");
     }
@@ -387,7 +499,7 @@ export function writeWiki(home, lang) {
   for (const e of paged) {
     const list = moments[e.id], syn = synthesis(home, e.id);
     nodes.push({ id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", first: list[0].date, last: list.at(-1).date, moments: list.length, page: pagePath(e), ...(syn ? { today: line(syn.today, 400) } : {}),
-      path: list.slice(0, 200).map(m => ({ date: m.date, source: m.source, said: line(m.said, 240), ...(m.quote ? { quote: line(m.quote, 200) } : {}) })) });
+      path: list.slice(0, 200).map(m => ({ date: m.date, source: m.source, said: line(m.said, 240), ...(m.quote ? { quote: line(m.quote, 200), who: m.speaker === "owner" ? "owner" : line(m.voice ?? "", 40) } : {}) })) });
   }
   for (const [k, n] of links) { const [a, b] = k.split("\n"); edges.push({ from: a, to: b, weight: n }); }
   const fed = new Set();
@@ -435,7 +547,7 @@ export function planPages(home, out, only) {
     // A path longer than 150 moments is given by its first 50 and its last 100: the start, and what is new.
     const shown = list.length > 150 ? [...list.slice(0, 50), ...list.slice(-100)] : list;
     writeJson(join(out, `${e.id}.json`), { id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", moments: list.length, shown: shown.length,
-      path: shown.map(m => ({ source: m.source, what: records.get(m.source)?.kind, date: m.date, said: m.said, ...(m.quote ? { quote: m.quote } : {}) })),
+      path: shown.map(m => ({ source: m.source, what: records.get(m.source)?.kind, date: m.date, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown" } : {}) })),
       ...(syn ? { before: { today: syn.today, evolution: syn.evolution ?? "" } } : {}) });
     items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id, moments: list.length, of: momentsKey(list) });
   }
@@ -608,11 +720,26 @@ export async function transcribeElevenLabs(file, dir, name) {
 // account's recording that has its name and its length; the day cannot tell them apart (Plaud keeps the day a file was
 // sent, not the day it was recorded).
 
-const plaud = (args, timeout = 120_000) => {
+// Plaud refuses a reading when too many came in a short time, and its service is at times out of reach: both pass, so
+// the reading is tried again after a wait (the one Plaud asks for, 2 s at least; 5 tries). `FLOW_PLAUD_WAIT_MS` is the
+// shortest wait (the tests shorten it). `{ json }` or `{ why }`.
+export const plaud = (args, timeout = 120_000) => {
   const bin = tool("plaud");
   if (!bin) return { why: "Plaud's program (plaud) is not installed" };
-  const r = run(bin, [...args, "--json"], { timeout, env: { PLAUD_TELEMETRY_DISABLED: "1" } });
-  if (r.code !== 0) return { why: /login|logged|auth|token|session/i.test(r.err + r.out) ? "Plaud is not connected (plaud login)" : `plaud ${args.slice(0, 2).join(" ")} failed: ${line((r.err || r.out).trim().split("\n").pop(), 160)}` };
+  const least = Number(process.env.FLOW_PLAUD_WAIT_MS ?? 2000) || 0;
+  let r;
+  for (let turn = 0; turn < 5; turn++) {
+    r = run(bin, [...args, "--json"], { timeout, env: { PLAUD_TELEMETRY_DISABLED: "1" } });
+    const said = r.err + r.out;
+    if (r.code === 0 || !/\[(RATE_LIMITED|UNREACHABLE)\]/.test(said)) break;
+    const asked = Number(/retry after (\d+)\s*s/i.exec(said)?.[1]) || 0;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.max(asked * 1000, least) * (turn + 1));
+  }
+  if (r.code !== 0) {
+    // What Plaud says of the failure is its line with a code in brackets, not the id of the request that ends its answer.
+    const lines = (r.err || r.out).trim().split("\n"), said = lines.find(l => /^\s*\[[A-Z_]+\]/.test(l)) ?? lines.pop();
+    return { why: /\[AUTH\]/.test(r.err + r.out) || (!/\[[A-Z_]+\]/.test(r.err + r.out) && /login|logged|auth|token|session/i.test(r.err + r.out)) ? "Plaud is not connected (plaud login)" : `plaud ${args.slice(0, 2).join(" ")} failed: ${line(said, 160)}` };
+  }
   try { return { json: JSON.parse(r.out) }; } catch { return { why: `plaud ${args.slice(0, 2).join(" ")} did not answer JSON` }; }
 };
 
@@ -648,18 +775,24 @@ export function plaudMatch(recordings, name, ms) {
   return same.length === 1 ? same[0] : undefined;
 }
 
-/** What Plaud's segments say, one paragraph a turn: `{ text, speakers }`. */
+/**
+ * What Plaud's segments say, one paragraph a turn: `{ text, speakers, renamed }`. A voice keeps the label Plaud gives
+ * it, as written, alone or not. `renamed`: the voices somebody named by hand in Plaud, `{ "<label>": "<the label Plaud
+ * first gave>" }`: a name that was typed, never one that was guessed.
+ */
 export function plaudText(items) {
-  const turns = [];
+  const turns = [], renamed = {};
   for (const it of Array.isArray(items) ? items : []) {
     const said = String(it?.content ?? "").trim();
     if (!said) continue;
-    const who = String(it.speaker ?? it.original_speaker ?? "").trim() || "1", last = turns.at(-1);
+    const label = String(it.speaker ?? "").trim(), first = String(it.original_speaker ?? "").trim();
+    const who = label || first, last = turns.at(-1);
+    if (label && first && label !== first) renamed[label] = first;
     if (last && last.who === who && (Number(it.start_time) || 0) - last.end < 20_000) { last.text += ` ${said}`; last.end = Number(it.end_time) || last.end; }
     else turns.push({ who, start: Number(it.start_time) || 0, end: Number(it.end_time) || 0, text: said });
   }
   const speakers = new Set(turns.map(t => t.who));
-  return { text: turns.map(t => `[${clock(t.start / 1000)}] ${speakers.size > 1 ? `${t.who}: ` : ""}${t.text}`).join("\n"), speakers: Math.max(1, speakers.size) };
+  return { text: turns.map(t => `[${clock(t.start / 1000)}] ${t.who ? `${t.who.replace(/[:\n]/g, " ")}: ` : ""}${t.text}`).join("\n"), speakers: Math.max(1, speakers.size), renamed };
 }
 
 /** The transcript Plaud made of one recording of the account: `{ text, speakers, engine: "plaud" }` or `{ why }`. */

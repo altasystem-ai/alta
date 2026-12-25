@@ -160,9 +160,12 @@ async function build(folder: string, o: BuildOptions, cwd: string, work: string)
     if (!r.ok) { p.push(`${c.where} does not pass alta lint:\n${formatCheck(r)}`); continue; }
     const pub = publisherOf(chart);
     if (!publishers[pub]) { p.push(`${c.where}: its publisher ${pub || "(none)"} has no file publishers/${pub}.json`); continue; }
+    // `origin: "alta"` lifts the rules of a community chart (alta-chart-0.1 §16): the author does not decide it.
+    if (chart.origin === "alta" && !(repo.tier === "official" && publishers[pub].tier === "official")) { p.push(`${c.where}: origin "alta" is only for an official publisher of an official repository: say "origin": "community"`); continue; }
     const digest = treeDigest(c.files);
     let archive: IndexVersion["archive"];
-    if (o.archives) {
+    // A withdrawn version is no longer served.
+    if (o.archives && !moderation[`${c.id}@${chart.version}`]?.withdrawn) {
       const packed = pack(c.files);
       const name = `${c.id}-${chart.version}.alta.tar`;
       mkdirSync(join(outDir, "archives"), { recursive: true });
@@ -178,7 +181,8 @@ async function build(folder: string, o: BuildOptions, cwd: string, work: string)
     for (const v of versions) {
       const m = moderation[`${c.id}@${v.version}`];
       if (m?.audit) v.audit = m.audit;
-      if (m?.withdrawn) v.withdrawn = m.withdrawn;
+      // moderation.json decides alone: a withdrawal lifted there is lifted for an older version too.
+      if (m?.withdrawn) v.withdrawn = m.withdrawn; else delete v.withdrawn;
       // risk is computed from the chart (core/charts/risk.ts), never taken from moderation.json
     }
     const cm = moderation[c.id] ?? {};

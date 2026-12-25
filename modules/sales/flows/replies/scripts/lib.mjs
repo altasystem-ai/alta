@@ -52,16 +52,22 @@ export function localDay(d) {
 }
 export const daysSince = (iso, now = Date.now()) => (now - new Date(iso).getTime()) / 864e5;
 
+/** Why no follow-up may leave now, or null: without the replies of the last day, one could reach a person who answered. */
+export const repliesUnread = h => (h.read && daysSince(h.read) <= 1 ? null
+  : h.read ? "the replies were not read in the last 24 hours" : "the replies were never read");
+
 /**
  * The history of this chart's work in the space, read from the runs beside this one (same folder of runs, same space,
  * a flow of the chart sales):
- *   sent:    every email sent { to, domain, company, lead, step, subject, messageId, at, run }, oldest first
+ *   sent:    every email sent { from, to, domain, company, lead, step, subject, messageId, at, run }, oldest first
  *   seen:    the sites already found by a search, host → the day first seen
- *   replies: every reply read { id, from, at, stop, bounce }
+ *   replies: every reply read { id, from, at, stop, bounce }, once per address it speaks for: the one that wrote it, and
+ *            the ones written to that it answers (the flow replies names them in `to`)
  *   stops:   the addresses that asked to stop or bounced, for ever
+ *   read:    the last time the replies were really read (ISO), or null
  */
 export function history(runDir, { space, chart = "sales" } = {}) {
-  const out = { sent: [], seen: new Map(), replies: [], stops: new Set() };
+  const out = { sent: [], seen: new Map(), replies: [], stops: new Set(), read: null };
   const root = dirname(runDir);
   let ids = [];
   try { ids = readdirSync(root); } catch { return out; }
@@ -72,19 +78,23 @@ export function history(runDir, { space, chart = "sales" } = {}) {
     if (!run || (run.space ?? null) !== (space ?? null)) continue;
     if (tryJson(join(dir, "flow", "flow.json"))?.chart !== chart) continue;
     const at = run.startedAt ?? new Date(0).toISOString();
-    for (const s of tryJson(join(dir, "work", "sent", "sent.json"))?.sent ?? []) {
+    const mails = tryJson(join(dir, "work", "sent", "sent.json"));
+    for (const s of mails?.sent ?? []) {
       const to = address(s?.to);
-      if (to) out.sent.push({ ...s, to, domain: domainOf(to), run: run.id ?? id });
+      if (to) out.sent.push({ ...s, from: address(mails.from), to, domain: domainOf(to), run: run.id ?? id });
     }
     for (const c of tryJson(join(dir, "work", "companies", "companies.json"))?.companies ?? []) {
       const h = siteHost(c?.website);
       if (h && (!out.seen.has(h) || out.seen.get(h) > at)) out.seen.set(h, at);
     }
-    for (const r of tryJson(join(dir, "work", "inbox", "replies.json"))?.replies ?? []) {
-      const from = address(r?.from);
-      if (!from) continue;
-      out.replies.push({ id: r.id, from, at: r.at ?? at, stop: !!r.stop, bounce: !!r.bounce });
-      if (r.stop || r.bounce) out.stops.add(from);
+    const inbox = tryJson(join(dir, "work", "inbox", "replies.json"));
+    if (inbox && !inbox.why && String(inbox.at ?? at) > String(out.read ?? "")) out.read = inbox.at ?? at;
+    for (const r of inbox?.replies ?? []) {
+      for (const from of new Set([r?.from, ...(r?.to ?? [])].map(address))) {
+        if (!from) continue;
+        out.replies.push({ id: r.id, from, at: r.at ?? at, stop: !!r.stop, bounce: !!r.bounce });
+        if (r.stop || r.bounce) out.stops.add(from);
+      }
     }
   }
   out.sent.sort((a, b) => String(a.at).localeCompare(String(b.at)));

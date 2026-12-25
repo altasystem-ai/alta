@@ -72,9 +72,15 @@ describe("what the page reads of the document", () => {
     expect(defaultChannelIn(doc({ defaults: [{ kind: "mind", provider: "claude", follow: [], own: [] }, { kind: "channel", provider: "whatsapp", follow: [], own: [] }] }))).toBe("whatsapp");
     expect(defaultChannelIn(doc({}))).toBeUndefined();
   });
-  it("a connection holds when connected and healthy", () => {
-    expect(holdsIn(doc({ connections: [{ id: "provider/slack", status: "connected", health: "healthy" }] }), "provider/slack")).toBe(true);
-    expect(holdsIn(doc({ connections: [{ id: "provider/slack", status: "connected", health: "broken" }] }), "provider/slack")).toBe(false);
+  it("a connection holds while nothing is left to sign in to: a channel that stopped is not connected again by hand", () => {
+    const holds = (c: object) => holdsIn(doc({ connections: [{ id: "provider/slack", status: "connected", ...c }] }), "provider/slack");
+    expect(holds({ health: "healthy" })).toBe(true);
+    expect(holds({ health: "unknown" }), "not read, the network is down").toBe(true);
+    expect(holds({ health: "degraded", signins: [{ state: "ok" }] }), "it stopped, still signed in").toBe(true);
+    expect(holds({ health: "degraded", signins: [{ state: "expired" }] }), "its token is refused").toBe(false);
+    expect(holds({ health: "missing" })).toBe(false);
+    expect(holds({ health: "progressing" })).toBe(false);
+    expect(holds({ waits: "pairing" })).toBe(false);
   });
   it("a channel connected that nothing uses yet holds too: it carries no health, its sign-ins all pass", () => {
     expect(holdsIn(doc({ connections: [{ id: "provider/slack", status: "connected", usedBy: [] }] }), "provider/slack")).toBe(true);

@@ -789,7 +789,8 @@ def main():
                 social_counts["items"] += 1
             for b in sc["birthdays"]:
                 nm = b.get("name") or ""
-                p = next((p for p in people if name_match(p["name"], nm) or name_match(nm, p["name"])), None)
+                # the birthday of a "Jean-Marie Le Goff" is not Marie's: only the same name, else it is said under its own
+                p = next((p for p in people if fold(p["name"]) == fold(nm) or name_certainty(p["name"], nm) == "sure"), None)
                 if not p:
                     p = {"name": nm, "relation": "", "channels": b.get("network", ""), "why": "", "phones": [],
                          "auto": False, "jids": [], "social": {n: [] for n in NETWORKS}, "signals": [],

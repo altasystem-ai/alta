@@ -96,7 +96,7 @@ Each kind has a class, fixed in the engine. A chart cannot change it:
 
 | Class | What | Runs by itself |
 |---|---|---|
-| `safe` | puts back something the chart owns, nothing typed, nothing paid, nothing of the owner's removed: restart a service it owns (`service.restart`), download its model again (`model.pull`), recover the runtime (`runtime.recover`), put the engine's rules back in the main agent's instructions (`instructions.restore`), link Alta to the runtime again (`runtime.link`), put the runtime back to the last version that worked (`runtime.rollback`), give the runtime back the last settings it could read (`runtime.settings`), remove the temporary files and caches programs make again when the disk is almost full (`disk.clean`) | yes, then reported |
+| `safe` | puts back something the chart owns, nothing typed, nothing paid, nothing of the owner's removed: restart a service it owns (`service.restart`), download its model again (`model.pull`), recover the runtime (`runtime.recover`), put the engine's rules back in the main agent's instructions (`instructions.restore`), link Alta to the runtime again (`runtime.link`), put the runtime back to the last version that worked (`runtime.rollback`), give the runtime back the last settings it could read (`runtime.settings`), remove the temporary files and caches programs make again when the disk is almost full (`disk.clean`), start a channel again when it gave up after an Internet outage (`channel.reconnect`) | yes, then reported |
 | `person` | a person must type, choose or look: sign in again, pair a device, apply a part again | never: asked |
 | `money` | may cost money or a model call: run an automation again (`automation.rerun`) | never: asked |
 | `data` | removes or writes over the owner's data (no kind of the list has this class yet) | never: asked |
@@ -130,6 +130,8 @@ A `safe` repair of that proof then moves under `Always asked:`, with the words `
 The installer of Alta OS turns automatic repair on: it writes `allow_repair = true` in `~/.config/alta/system.toml`, on a Mac and on a hosted machine alike, and never writes over a value already there.
 
 A guard job runs every 5 minutes and reads each `alive` proof on its own period. After two failures in a row, an incident opens. The guard runs the first allowed repair of the proof's list and reads the proof again: three tries per repair, then the next one, then it gives up and asks the owner.
+
+One thing comes back with no declared repair: a skill or an automation a part created and that is now missing is put back once in 24 hours ([Repairs and grants](/charts/concepts/repairs)).
 
 Only the proof passing again counts as fixed. Each repair, each question and each stop is one line of the journal.
 

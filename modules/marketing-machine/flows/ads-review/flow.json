@@ -2,7 +2,7 @@
   "$comment": "Once a week, on Monday before the lead's report: the campaigns of the Meta ad account are read (read only) and the ads analyst writes an opinion on each. Nothing in the account changes.",
   "schema": "alta.flow/0.1",
   "id": "ads-review",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": { "en": "Review the Meta ads of the week", "fr": "Revoir les pubs Meta de la semaine" },
   "summary": {
     "en": "Reads the spend and the results of each campaign of the Meta ad account over seven days, and writes an opinion on each.",

@@ -12,7 +12,7 @@ Tu écris le guide qui mène un nouveau joueur de « bonjour » à sa première 
 
 <Prereqs time="20 minutes">
 
-- La commande `alta` (voir [Installer la CLI](https://docs.altasystem.ai/fr/start/install)).
+- La commande `alta`, [installée depuis le dépôt](https://docs.altasystem.ai/fr/start/install#depuis-le-depot) : elle vérifie et joue tes fichiers avec le jeu qui s'y trouve.
 - Le [démarrage rapide](/fr/quickstart), pour savoir ce que sont une quête et une étape.
 
 </Prereqs>
@@ -136,7 +136,7 @@ Ouvre l'adresse affichée : ton guide se joue dans chaque monde, dès la premiè
 | Les deux entrées : les quêtes locales et `core.arrive` | La seule entrée locale : un joueur d'un monde hébergé n'a pas de guide |
 | Une réplique par étape, avec le vrai `id` de l'étape | Une clé qui n'est pas une étape de la quête : refusée |
 | Un `track` jouable partout où le temps se joue | Suivre une quête qui demande une machine depuis un temps hébergé |
-| `"schema": "alta.onboarding/0.2"` | L'ancienne version : elle n'a pas `auto` |
+| `"schema": "alta.onboarding/0.2"` ou plus récent | `alta.onboarding/0.1` : elle n'a pas `auto` |
 
 Limites connues, dites simplement : le jeu ne choisit pas encore un guide selon le public. `alta world dev` joue ton fichier comme le guide de chaque monde : c'est ainsi qu'on essaie une variante aujourd'hui. La vérification ne voit pas une réplique vide ni un `walk` vers rien : relis ton guide. Les titres des quêtes qu'un guide joue gardent leurs propres mots.
 

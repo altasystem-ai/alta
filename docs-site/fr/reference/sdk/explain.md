@@ -18,7 +18,7 @@ Transformer un message du validateur en problème qu'un auteur peut réparer, et
 (drawn from the example)
 ```
 
-Lance-le depuis un dossier où le paquet est installé : `node example.mjs`.
+À lancer depuis un dossier où le paquet est installé : `node example.mjs`.
 
 <!-- example: docs-site/.generated/sdk/explain.txt -->
 ```text [Sortie]

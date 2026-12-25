@@ -8,8 +8,8 @@ type: "reference"
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-chart-0.1.md"><code>docs/standards/alta-chart-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
 Code: [`core/charts/`](https://github.com/altasystem-ai/alta/tree/main/core/charts) (`chart.ts` types and `checkChart`, `values.ts`, `semver.ts`, `plan.ts` (the install plan),
-`conditions.ts`, `repairs.ts`, `owners.ts` (what an installed chart owns), `services.ts`, `external.ts` (locality and online services), `extensions.ts` (the envelope of an app's data)), [`core/runtimes/`](https://github.com/altasystem-ai/alta/tree/main/core/runtimes) (the runtime a chart runs on: [alta-runtime-0.1](alta-runtime-0.1)), `engine/lib/alta_chart.py` (the engine's reader), [`server/charts/`](https://github.com/altasystem-ai/alta/tree/main/server/charts)
-(admission, release records, guard loop). Tests: `tests/charts*.test.ts`, `engine/tests/test_charts.py`.
+`conditions.ts`, `repairs.ts`, `owners.ts` (what an installed chart owns), `external.ts` (locality and online services), `extensions.ts` (the envelope of an app's data)), [`core/runtimes/`](https://github.com/altasystem-ai/alta/tree/main/core/runtimes) (the runtime a chart runs on: [alta-runtime-0.1](alta-runtime-0.1)), `engine/lib/alta_chart.py` (the engine's reader), [`server/charts/`](https://github.com/altasystem-ai/alta/tree/main/server/charts)
+(admission, release records, guard loop). Tests: `tests/charts*.test.ts`, `engine/tests/test_core_agents_chart.py`.
 
 An **Agent Chart** is a versioned folder that packages something a person installs and configures on their own
 machine: an agent, a team of agents, a module, a tool, a skill, or data for an app. It says what it is, where
@@ -69,15 +69,17 @@ Chart {
   title, summary, why?, author, license, price
   origin, verified?, source?
   privacy?, locality?, external?
-  publisher?, homepage?, keywords?, categories?, icon?, changes?
+  publisher?, homepage?, keywords?, categories?, icon?, changes?, previews?
   support, resources?
   requires?
   capabilities
   needs?
-  values?
+  values?, groups?
   signins?
-  agents?, skills?, automations?, events?, flows?, services?, hooks?
-  knowledge?
+  agents?, skills?, automations?, events?, flows?, services?, uses?, hooks?, mcp?
+  models?                                 local models it uses (what a repair `model.pull` may name)
+  space?, knowledge?
+  personalize?, output?
   package?
   parts
   proofs
@@ -93,7 +95,7 @@ Chart {
 | Field | Type | Required | Rule |
 |---|---|---|---|
 | `schema` | `"alta.chart/0.1"` | yes | `chart.schema` |
-| `id` | string `^[a-z][a-z0-9-]{1,40}$` | yes | `chart.id`; `tests`, `docs`, `index` are reserved |
+| `id` | string `^[a-z][a-z0-9-]{1,40}$` | yes | `chart.id`; `tests`, `docs`, `index` are reserved, and so are the prefixes `alta-`, `core-`, `openclaw-`, `claude-` and `official-` outside origin `alta` |
 | `version` | semver `MAJOR.MINOR.PATCH[-pre][+build]` | yes | `chart.version` |
 | `kind` | closed list, below | yes | `chart.kind` |
 | `status` | `"ready"` \| `"draft"` \| `"soon"` (default `ready`) | no | a draft is listed, checked, and refused at install (`chart.status`); a chart that is `soon` is announced: listed with its title, summary and icon (`chart.soon`), never installable, refused by the server (reason `Soon`, RFC 0019); it is only its card, so `capabilities`, `parts` and `proofs` are not required until its first ready version) |
@@ -399,8 +401,8 @@ connects?: {
   risk are computed from its other fields. Adding or changing `connects` in a new version asks for no consent.
 - An announced connector (`status: "soon"`) may say `connects`: the machine's connections list it as one to come.
 
-Every problem is `chart.connects` (an error): an unknown key, a kind outside the list, no `directions` for a channel or
-a source, a direction twice or one its kind does not have, any `directions` on an account or a part of the machine, `connects` on a chart that
+Every problem is `chart.connects` (an error): an unknown key, a kind outside the list, no `directions` for a source,
+a direction twice or one its kind does not have, any `directions` on a channel, an account or a part of the machine, `connects` on a chart that
 is not a module or that is of scope `project`.
 
 ```json
@@ -459,8 +461,8 @@ Rules:
 - The kinds are those of `INPUT_KINDS` ([`core/runs/inputs.ts`](/reference/advanced/core-api/runs-inputs)) without `secret`. A value is never a secret, and a
   default that looks like one (`looksSecret`) is refused (`chart.value-secret`).
 - `from` only names keys of the engine's answers file (`slug`, `language`, `timezone`, `display_name`, `channel`,
-  `embeddings`, `default_model`) or of the owner profile, which also holds `owner.mind`, `owner.channel` and
-  `owner.embeddings` (the owner's default provider of each kind, section 4a) (`chart.value-from`). In a list, the first
+  `embeddings`, `default_model`) or of the owner profile (`slug`, `display_name`, `language`, `timezone`, and
+  `mind` and `channel`, the owner's default provider of each kind, section 4a) (`chart.value-from`). In a list, the first
   source whose answer fits the value's rules wins (RFC 0018).
 - `from: "values.<id>"` makes a text value from another one: as it is when it fits, else its first word in plain
   lowercase letters and digits ("Zoé Martin" gives `zoe`). It follows its source until the owner answers it directly.
@@ -768,13 +770,13 @@ from a chart.
 | `local` | mind | yes | tools, json | none; needs 16 GB of memory and 10 GB of disk | none; bound into the runtime | `model { mind: local }` | none |
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `whatsapp` | channel | no | push, reply, files, voice | WhatsApp (`web.whatsapp.com`, `*.whatsapp.net`), free, messages | `channel.connect` (a QR code shown in the page and scanned with the phone: a linked device of the owner's number) | `channel { id: whatsapp }` | `channel.reconnect` |
-| `slack` | channel | no | push, reply, files, buttons | Slack (`slack.com`, `*.slack.com`, Socket Mode), free, messages | `channel.connect` (the app's bot token and app-level token typed in the card), then `channel.pair-approve` | `channel { id: slack, state: paired }` | `channel.pair` |
-| `discord` | channel | no | push, reply, files, buttons | Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`), free, messages | `channel.connect` (the bot's token typed in the card; the owner of the application is the person paired), then `channel.pair-approve` when a team owns it | `channel { id: discord, state: paired }` | `channel.pair` |
+| `slack` | channel | no | push, reply, files, buttons | Slack (`slack.com`, `*.slack.com`, Socket Mode), free, messages | `channel.connect` (the app's bot token and app-level token typed in the card, and who talks with the agents: no code to approve) | `channel { id: slack }` | `channel.reconnect` |
+| `discord` | channel | no | push, reply, files, buttons | Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`), free, messages | `channel.connect` (the bot's token typed in the card; the owner of the application is the person paired), then `channel.pair-approve` when a team owns it | `channel { id: discord, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `inbox` | channel | yes | reply, files, buttons | none: the local inbox, the messages a renderer on the machine shows; none of it leaves the machine | none | none (always met) | none |
 | `agent-chrome` | browser | yes (macOS, a screen; not hosted) | downloads, uploads, headful | none: its sites are (above) | one step per site | the owner's word (above) | none |
 | `vm-chromium` | browser | yes (hosted only: the server's own Chromium) | downloads, uploads | none: its sites are | one step per site, in a live view of that browser | the owner's word | none |
 | `owner-chrome` | browser | yes (macOS, a screen; not hosted); **opt-in** | downloads, uploads, headful | none: its sites are | one step per site, in the owner's own Chrome | the owner's word | none |
-| `ollama` | embeddings | yes; about 1 GB of disk for `qwen3-embedding:0.6b` (its `models`) | none | none | none | `embeddings { provider: ollama }` | `model.pull { model: qwen3-embedding:0.6b }`, `service.restart { id: ollama }` |
+| `ollama` | embeddings | yes; needs 16 GB of memory and 6 GB of disk (`qwen3-embedding:0.6b`, its `models`, and the memory's local chat model) | none | none | none | `embeddings { provider: ollama }` | `model.pull { model: qwen3-embedding:0.6b }`, `service.restart { id: ollama }` |
 | `openai` | embeddings | no | none | OpenAI API (`api.openai.com`), paid, files | `signin.cli` openai, flow `secret` (a key) | `embeddings { provider: openai }` | `signin.again` |
 | `memory-order` | rerank | yes; beside `ollama`, `openai` | none | none: nothing is sent | none | none (always met) | none |
 | `voyage-rerank` | rerank | no; beside `openai`, `voyage` | none | Voyage AI (`api.voyageai.com`), paid, files | `signin.cli` voyage, flow `secret` (the key of `voyage`: one sign-in for both) | `rerank { provider: voyage-rerank }` | `signin.again` |
@@ -923,7 +925,8 @@ before the install plan is drawn. The chart on disk never holds it.
 - **Agents**: `"need:<id>"` becomes the engine's model or channel of the bound provider.
 - **Alive proofs and repairs** of providers are carried **once per machine** by the chart `alta-os` (it needs a mind and
   a channel): `need-<provider>`, every hour, with the provider's repairs; every 5 minutes for a provider that
-  runs as a service here (its repairs hold a `service.restart`: Ollama, Alta's own Postgres), read on the machine. Another chart does not repeat them.
+  runs as a service here (its repairs hold a `service.restart`: Ollama, Alta's own Postgres), read on the machine; every 15
+  minutes for a channel. Another chart does not repeat them.
 
 The release record keeps the bindings (`bindings: { <need id>: <provider id> }`, §14); an upgrade, a rollback and the
 guard read them back.
@@ -964,13 +967,6 @@ The cloud's live sign-in window of `vm-chromium` is designed ([`docs/oss/BROWSER
 kinds of interface are planned after launch and have no field yet: an agent that drives a live interface
 (AG-UI) and an agent that sends interface parts to draw (A2UI). The names stay free for them; a chart that uses them
 today is refused (`chart.need-kind`, `chart.unknown-key`).
-
-`transcription` is reserved as a future need kind: who turns voice notes into text (today only the runtime's own
-program of the machine, `provider: "local"`). The kinds of the runtime verb `bind` stay the need kinds, so
-`bind { kind: "transcription" }` already exists (alta-runtime §3) and a chart reaches it through the part executor
-`transcription.connect` (the module chart `local-transcription`). Written as a need today, it is refused
-(`chart.need-kind`).
-
 
 ## 4b. The runtime
 
@@ -1029,7 +1025,7 @@ With `signin.cli`, the arguments are those of the sign-in standard ([`core/runs/
 
 | Argument | Values |
 |---|---|
-| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `wacli`, `rmapi`, `plaud`, `practice`) |
+| `tool` | a tool of the closed table `SIGNIN_TOOLS` (today: `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `plaud`, `practice`) |
 | `flow` | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser`; default: the tool's first link flow |
 | `hosts` | required for the four link flows: a comma list of hosts, each one a host of the tool's own row |
 
@@ -1176,7 +1172,7 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.exec` | high | an agent's `permissions.exec.mode` is `allowlist` (origin `alta` only) |
 | `risk.tools-floor` | high | an agent allows a tool of the floor (the Alta tools of the column Floor; origin `alta` only) |
 | `risk.setup` | high | a part whose executor needs the capability `setup` (it changes the machine's settings); or `setup` that no sign-in and no repair explains |
-| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`, `instructions.restore`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `disk.clean`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
+| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`, `instructions.restore`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `disk.clean`, `channel.reconnect`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
 | `risk.cloud-model` | high | an automation that `spends: "model"`, a `cloud` locality (declared, or the worst of `localityRange`), and a run-time service whose `data` goes beyond `prompts` |
 | `risk.owner-browser` | high | a browser need that may be bound to `owner-chrome` (the extension that drives the owner's own Chrome): bound to it, or, in the catalogue, naming it in `accept` |
 | `risk.install` | medium | the capability `install` |
@@ -1414,11 +1410,12 @@ services: [ {
   port?: number                         on 127.0.0.1
   protocol?: "http" | "tcp"             how it answers on its port; default "http"; only with a port
   health?: Check                        default: service { id }
+  when?: When
 } ]
 uses?: [ "service:<id>" ]               a service another chart owns
 
 hooks: { <id>: { kind: "value" | "section" | "record" | "addendum" | "extend", contract: 1, doc: string,
-                 args?, pattern?, default?, target?, field?, maxLines?, timeoutS? } }
+                 args?, pattern?, default?, target?, field?, maxLines?, timeoutS?, heading?, when?: "render" } }
 ```
 
 Rules:
@@ -1531,6 +1528,8 @@ Rules:
   its folder `agents/<id>/` and its `id` in `agents`). Between two installed charts, the one installed first owns it.
   The removal plan never undoes an object another installed chart declares too: its undo step is left out
   (`keep` of the plan options) and `alta uninstall` says which object stays and which chart declares it.
+  A part whose executor has no inverse has no undo step either (a setting of the runtime, a kit written in a project):
+  the words of the removal name each one as staying on the machine.
 - `hooks` are the points where the owner plugs their own commands or text (the former `[hooks.*]` and `[params]`
   hook points). A chart declares them; only the owner fills them, in `overlays/<chart id>/hooks.json` of their own
   core repository (`{ schema: 1, tool, contract_checked: { point: n }, hooks: { point: { command } } }`; a core
@@ -2016,6 +2015,7 @@ parts: [ {
   when?: When
   host?: HostCond                       "local" | "hosted" | "hosted-free" | "hosted-paid": where it exists
   resources?: Resources
+  downloads?: string[]                  1 to 16 files under ~/ it downloads, there once the download is whole
   undo?: "auto" | "command" | "archive" | "none"
   repair?: "ask"                        what this part installed is asked, unless the owner gave a standing grant; absent: the machine's policy
   proof: Check[]                        what `check` reads; role installed
@@ -2167,7 +2167,7 @@ come from the provider's row (section 4a) and are carried once per machine by th
 | `runtime.settings` | the runtime can no longer read its own settings (a file cut by a full disk or a power loss, an edit that broke it): the last ones it started with take their place, the broken file is kept aside, and it starts again (RFC 0074, alta-runtime-0.1 §3.9). Nothing is done while the settings are read, or when no earlier ones it accepts are known: the guard then passes over it | `runtime.settings`, through the adapter | `safe` | yes; the system chart or a runtime chart only |
 | `disk.clean` | the disk is almost full: the engine's nightly cleanup runs now (RFC 0074). It removes only what programs make again (temporary files, package caches, build products, logs older than 30 days), under the engine's own veto; what is uncertain stays a proposal. The guard passes over it when the cleanup is not installed | `disk.clean` | `safe` | yes; the system chart only |
 | `automation.rerun` | runs once an automation of this chart that missed its time | `automation.run { key }` | `money` | **never**: always asked |
-| `channel.reconnect` | reconnects a channel with the account already there; no new device, no new sender | `channel.reconnect { channel }` | `person` (until verified on a machine) | not yet: always asked |
+| `channel.reconnect` | starts a channel again when it gave up after an outage of the network, with the account already there; no new device, no new sender (RFC 0076, alta-runtime-0.1 §3.9). Nothing is done while the channel runs or its service cannot be reached, nor for one that somebody stopped, that is signed out or whose place another session took: the guard then passes over it | `channel.reconnect { channel }`, through the adapter | `safe` | yes |
 | `part.reapply` | applies one part again: when its check says drift, or as the guard's sync repair of an object it creates | the part's executor | `person`; `safe` only as the sync repair of a missing object (below) | **never**: always a plan card |
 | `signin.again` | signs in again (a code or a key must be typed) | the sign-in's executor | `person` | **never** |
 | `channel.pair` | pairs a new device or approves a new sender | `channel.pair-approve` | `person` | **never** |
@@ -2324,6 +2324,15 @@ its `runtime { state: "alive" }` proof fails and runs `runtime.recover`. Alta's 
 when the series began, `unreadableSince` in its state; a `pass` or a `fail` ends it), the proof's object stays `unknown`
 with the reason `Unreadable` and since when, and still nothing is journaled, sent or repaired.
 
+**What could not be read is read again soon.** A proof read `unverifiable` is due at every round, whatever its `every`, for
+24 hours; then at its own period again. An outage of the network leaves the proofs of the channels and the accounts unread:
+they are read within a round of its end (RFC 0076).
+
+**The channels no chart is bound to** (RFC 0076). A channel the machine holds, by its sign-in as last read, and that no
+installed chart is bound to (a WhatsApp linked for the main agent alone) has its proof in the system chart as installed:
+`need-<id>`, the check of its first sign-in, every 15 minutes, with its repair `channel.reconnect`. Signed out, it is held
+no more and its proof goes.
+
 **An update due is no breakdown.** A check that fails with `reason: "outdated"` says that what is there works and waits for
 the version Alta ships (`runtime { state: "linked" }` after a new version of Alta). Its incident opens at the first
 reading, with no grace, is marked `outdated`, and is not counted as an incident of the proof: it neither feeds the
@@ -2348,10 +2357,10 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 | Rule | Value |
 |---|---|
 | Order | the proof's `repair` list, in order; each allowed repair is tried before the next |
-| Settle | after a run, wait the kind's settle time (30 s; `model.pull`: until its job ends), then read the proof again |
+| Settle | after a run, wait the kind's settle time (30 s; `instructions.restore` and `runtime.link`: 5 s; `runtime.rollback`: 60 s; `model.pull`: until its job ends), then read the proof again |
 | Backoff | the three attempts of a repair: at once, 1 minute later, 5 minutes after that |
 | Attempts | 3 per repair and per incident, then the next repair, then `give-up` |
-| Daily cap | 6 runs per repair id and per instance (its space and chart, RFC 0020) per 24 h; `runtime.settings` and `disk.clean`: 3; `automation.rerun`: 1 |
+| Daily cap | 6 runs per repair id and per instance (its space and chart, RFC 0020) per 24 h; `runtime.settings` and `disk.clean`: 3; `runtime.rollback`: 2; `automation.rerun`: 1 |
 | Flapping | 3 incidents of the same proof of one instance in 24 h: automatic repair of that proof stops until the owner looks; an update due (above) is not counted |
 | Circuit breaker | 20 automatic runs on the machine in 24 h: `paused` is set, the owner is told |
 | Grace | an incident opens after 2 failures in a row; an update due (above), at the first |
@@ -2462,8 +2471,9 @@ Condition { state, reason?: Reason, since: ISO date, detail?: string }
 Reasons (closed, each with English and French words in [`content/copy`](https://github.com/altasystem-ai/alta/tree/main/content/copy), rule `condition.reason`): `OsNotListed`,
 `ArchNotListed`, `HostedNo`, `NeedsMissing`, `ResourcesShort`, `RequiresMissing`, `PartFirst`, `SigninFirst`,
 `CapabilityOff`, `ServiceOwned`, `ValueMissing`, `SigninMissing`, `AnswerMissing`, `Busy`, `JobLost`, `ProofFails`,
-`RepairGaveUp`, `RepairFlapping`, `RepairsPaused`, `ApplyFailed`, `JobFailed`, `EngineSilent`, `Draft`, `NotAlone`
-(a `package` chart with no part of its own: it is installed with the modules that name it), `NeedUnmet`
+`RepairGaveUp`, `RepairFlapping`, `RepairsPaused`, `ApplyFailed`, `JobFailed`, `EngineSilent`, `Draft`, `Soon`, `NotAlone`
+(a `package` chart with no part of its own: it is installed with the modules that name it), `NotOffered` (a pulled
+chart that is listed and never installed, section 16), `NeedUnmet`
 (`Blocked`: no provider fits a need of the chart on this machine or with the owner's preset; the reason sentence of
 `bind` says which), `RuntimeMissing` (`Blocked`: no runtime of the registry fits, or the bound one is not installed),
 `RuntimeLacks` (`Blocked`: the runtime lacks a capability a required part needs, or cannot refuse a tool),
@@ -2496,7 +2506,9 @@ The release's condition is the worst of its parts and proofs, in the order `Fail
 `~/.local/state/alta/charts/<id>/release.json` for a chart of the machine scope, and
 `~/.local/state/alta/spaces/<space>/charts/<id>/release.json` for an instance of a chart of space scope (section 3b,
 [alta-spaces-0.1](alta-spaces-0.1) §7): `{ chart, space, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating? }`, mode 600, never a secret.
+conditions, reason, replaced?, from?, repo?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating? }`, mode 600, never a secret.
+`repo` is the repository its files were pulled from (absent for a carried chart and a folder of the owner's): its
+updates are read from that one only (section 16).
 `space` is the instance's scope: a space id, or `machine`. `talk` maps each channel need that goes to a channel group
 of the space to that group's id (`{ "messages": "main" }`, alta-spaces-0.1 §3): written at the consent, kept by an
 upgrade; the need's connection steps then run for that group (§15).
@@ -2672,7 +2684,7 @@ an app's page, a dashboard, a phone):
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
 | each mind need bound to a provider signed in to (`claude`, `codex`, `gemini`, `antigravity`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to the Claude subscription", after the sign-ins, proven by `model { mind }` (with `primary: true` on a system chart) |
-| the channel need of a system chart, bound to a channel whose owner is known (paired: `telegram`, `slack`, `discord`; the linked number itself: `whatsapp`) | one generated part `bind-need-<id>`: `runtime.bind { kind: "channel", primary: true }` "Send automatic messages on Telegram", after the last sign-in, proven by `channel { id, state: "default" }` (RFC 0041). A part that requires the need still waits for the last sign-in only |
+| the channel need of a system chart, bound to a channel whose owner is known (paired: `telegram`, `discord`; named when it is connected: `slack`; the linked number itself: `whatsapp`) | one generated part `bind-need-<id>`: `runtime.bind { kind: "channel", primary: true }` "Send automatic messages on Telegram", after the last sign-in, proven by `channel { id, state: "default" }` (RFC 0041). A part that requires the need still waits for the last sign-in only |
 | `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name the main agent", requiring what `main.requires` names, proven by `identity` (section 9, "The main agent") |
 | each MCP server of `mcp` whose `when` holds | one generated part `mcp-<server>` (step `part-mcp-<server>`), before the chart's own parts: `mcp.add` "Connect the MCP server github", one secret input per secret it asks, proven by `mcp { server }` (section 10a) |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
@@ -2788,7 +2800,14 @@ The machine's server reads each chart id from one folder (`pickPlace`, [`core/ch
    `announced/`) and the one pulled from a repository whose index is signed with Alta's key
    ([alta-index-0.1](alta-index-0.1) §7a). At the same version, the carried one; a chart only announced gives way;
 3. else the chart another repository listed (`~/.local/share/alta/charts/<repo>/<id>/`, what `alta pull` kept). An id
-   that is Alta's (carried, or listed as Alta's own in its signed index) is never read from there.
+   that is Alta's (carried, or listed as Alta's own in its signed index) is never read from there. A chart installed
+   from a repository (`repo` of its release, section 14) is read from that repository only: one added later that lists
+   the same id never takes over its updates.
+
+A pulled chart of point 3 is listed and never installed, updated nor gone back to (409, reason `NotOffered`, with why)
+when the cached index of its repository says its version is not installable ([alta-index-0.1](alta-index-0.1) §4:
+withdrawn or blocked since it was pulled), or when its `origin` is `alta`: that word lifts the rules of a community
+chart, and only a chart of points 1 and 2 may say it. Such a repository's charts are shown with the origin `community`.
 
 Two kinds of chart come with Alta OS and nothing replaces them: Alta OS itself (`engine/`, `agents/`); and, where the
 server runs a checkout, the modules the engine installs (a package, a part `workflow.install`), which are changed in that
@@ -2852,14 +2871,16 @@ object accepts.
 | `chart.soon` | a chart that is `soon` has no `icon` |
 | `chart.previews` | `previews` is empty or holds more than 6, or a file is not a picture or a sound of the chart folder, or too large |
 | `chart.personalize` | `personalize` names no `.md` file of the chart, an empty or too long one, an agent that is not the chart's or cannot read and write files; or it is on a bundle or a chart of scope `project` (section 9a) |
+| `chart.output` | `output` malformed: an unknown key, block type, section or rendering, a limit out of bounds, a theme that loads something; or an automation's `edition` that is not one of its editions, or whose agent cannot write a file and run a command (section 9b) |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
-| `chart.connects` | `connects` malformed: an unknown key, a kind outside `channel`, `source`, `account`, no `directions` for a channel or a source, a direction twice or one its kind does not have, any `directions` on an account or a part of the machine, or `connects` on a chart that is not a module or that is of scope `project` (section 3c) |
+| `chart.connects` | `connects` malformed: an unknown key, a kind outside `channel`, `source`, `account`, `machine`, no `directions` for a source, a direction twice or one its kind does not have, any `directions` on a channel, an account or a part of the machine, or `connects` on a chart that is not a module or that is of scope `project` (section 3c) |
 | `chart.skill-unlisted` | in a chart with `agents`, a skill of its own (`{ slug, path }`) that no agent lists in its `skills` and no part `workflow.install` installs (section 9) |
 | `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
 | `chart.origin` | not `alta` or `community` |
 | `chart.community-source` | a community chart without a pinned source |
 | `chart.community-verified` | a community chart that says it is verified |
+| `chart.source-placeholder` | (warning) the source still holds placeholders (zeros) |
 | `chart.source` | not https, credentials in the address, short commit, bad digest |
 | `chart.privacy` | not `personal` or `shareable`, or on a kind that may not say it |
 | `chart.privacy-secret`, `chart.privacy-token`, `chart.privacy-home-path`, `chart.privacy-email`, `chart.privacy-keyword` | a shareable chart holds a secret, a token, a home path, an e-mail address or a private keyword (section 8) |
@@ -2891,6 +2912,7 @@ object accepts.
 | `chart.need-pin` | `model` on a channel, a model of a provider the engine does not know, or `model` with `accept` |
 | `chart.need-tier` | `tier` on a need that is not a mind, a tier outside `light`, `mid`, `strong`, `strongest`, or `tier` with `model` |
 | `chart.need-unreachable` | no provider has all the need asks for; (warning) no reference machine the chart supports can carry one |
+| `chart.need-from` | a need asked by a value (`from`) that names no choice value, an answer that is neither `none` nor a provider of the kind with its `features`, a kind other than channel, speech, transcription and embeddings, or a key that `from` excludes (section 4a) |
 | `chart.need-instead` | (warning) a value that picks a provider: declare a need |
 | `chart.need-default` | (warning) `reuse: "owner"` or `optional: false`, the defaults |
 | `chart.need-default-provider` | a need's `default` that is not one of its candidates (its kind, inside `accept`), or `default` with `model` |
@@ -2899,7 +2921,7 @@ object accepts.
 | `chart.value-secret` | a default that looks like a secret |
 | `chart.value-ideas` | `ideas` on a value that is not a text, or that names no tablet and no choice of one |
 | `chart.groups` | a group without values, a value in two groups or unknown, one asked before the value that asks for it, `ask` with `advanced` |
-| `chart.part-downloads` | `downloads` of a part is not a list of files under `~/` |
+| `chart.part-downloads` | `downloads` of a part is not a list of 1 to 16 files under `~/` |
 | `chart.value-from` | `from` names an unknown key or value |
 | `chart.value-suggest` | `suggest` names an unknown source, or is on a value that is not a text or has a `default` |
 | `chart.value-default` | a default that does not fit its own kind, pattern or bounds |
@@ -2983,7 +3005,6 @@ object accepts.
 | `repair.class` | in the tables in code: a repair kind without a class, a `safe` kind that is not `repair: "auto"` or needs a secret, pays, widens or removes, a granted kind that is not `safe` (§13) |
 | `chart.resources-unreachable` | (warning) the chart fits no reference machine |
 | `condition.reason` | a reason without English and French words |
-| `grants.schema`, `grants.grant`, `grants.digest` | the grants file: schema, a grant for an unknown chart or repair, a digest that no longer matches |
 | `catalog.*`, `license.*` | as before, on the 0.2 shapes |
 
 The rules `support.*`, `resources.*`, `signin.*`, `choice.*`, `check.*` apply inside a chart unchanged.
@@ -3002,7 +3023,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | capabilities | `repair` |
 | sign-in table | `refresh?: { argv }` on a tool's row |
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |
-| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`, `rerank`, `database`, `speech`, `transcription`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `whatsapp`, `slack`, `discord`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`, `memory-order`, `voyage-rerank`, `postgres-own`, `postgres-existing`, `qwen3-tts`, `openai-speech`, `whisper`, `openai-transcription`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
+| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`, `rerank`, `database`, `speech`, `transcription`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `gemini`, `antigravity`, `local`, `telegram`, `whatsapp`, `slack`, `discord`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`, `memory-order`, `voyage-rerank`, `postgres-own`, `postgres-existing`, `qwen3-tts`, `openai-speech`, `elevenlabs-speech`, `whisper`, `openai-transcription`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
 | machine facts | `FOUND` (`postgres`): what was found on the machine, in `Host.found`, and what is known of it in `Host.facts`; a provider may ask for one (`found`) |
 | executors | `database.create { name, database, feature? }`: the chart's own database in the Postgres the need is bound to |
 | checks | `database { provider, feature?, name? }`: the database a need is bound to answers and lets Alta in |
@@ -3032,7 +3053,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | executors | `alta.connect { chart, space? }`, `alta.disconnect { chart, space? }`: an instance's own Alta server (section 10a, RFC 0020 §6) |
 | checks | `alta-mcp { chart? }`: the runtime holds the instance's Alta server, and the owner's server a token for it (section 10a) |
 | fields | `connects { kind, directions? }` (section 3c), and a catalog row's `connects` and `uses`, RFC 0031 |
-| needs | `CONNECTION_KINDS` (`channel`, `source`, `account`), `DIRECTIONS` (`read`, `send`), `KIND_DIRECTIONS`, `NEED_CONNECTION` (section 4a) |
+| needs | `CONNECTION_KINDS` (`channel`, `source`, `account`, `machine`), `DIRECTIONS` (`read`, `send`), `KIND_DIRECTIONS`, `NEED_CONNECTION` (section 4a) |
 
 ## 20. Command line
 
@@ -3057,7 +3078,7 @@ alta status --history <chart>            the revisions of one release
 alta repo list | search [<words>]
 alta verify <dir|archive> [--key FILE | --repo NAME]   who signed these exact files, and the risk level (offline)
 alta attest <dir> --key FILE [--type publish|review]   for publishers: sign what you publish
-alta repairs policy [auto|ask] | list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | pause | resume | log
+alta repairs policy [auto|ask] | list [<chart>] | grant <chart> <repair> | revoke <chart> <repair> | again <chart> <repair> | pause | resume | log
 ```
 
 `install`, `upgrade`, `rollback`, `uninstall`, `chart pin` and `chart unpin` go through the machine's server (its
@@ -3165,7 +3186,8 @@ that already thinks with a local model and has Telegram paired, there is no sign
 
 ### A module chart (Alta's own, with scripts)
 
-A small module that gives the sunrise time (an example; Alta's own modules are in `modules/`):
+A small module that gives the sunrise time (an example; Alta's own modules are in `modules/`, and `workflow.install`
+takes only their ids, so `alta lint` refuses this one):
 
 ```json
 {
@@ -3183,8 +3205,7 @@ A small module that gives the sunrise time (an example; Alta's own modules are i
   "price": "free",
   "origin": "alta",
   "support": {
-    "platforms": [{ "os": "macos" }],
-    "notes": { "linux": { "en": "Candidate (standard Python), never run there.", "fr": "Candidat (Python standard), jamais lancé là." } }
+    "platforms": [{ "os": "macos" }]
   },
   "requires": { "charts": [{ "id": "alta-os", "version": ">=0.1.0" }] },
   "capabilities": ["install"],

@@ -13,7 +13,7 @@ Deux entrées. **Par message** : chercher la règle affichée entre crochets, `[
 
 ### `alta: command not found` {#command-not-found}
 
-`alta` n'est pas dans le chemin du terminal. Relancer la dernière ligne de [Installer la CLI](/fr/start/install), ou lancer chaque commande par npm depuis le dossier du dépôt : `npm run alta -- lint my-agent`.
+`alta` n'est pas dans le chemin du terminal. L'installer à nouveau, `npm install --global @altasystem/cli` ([Installer la CLI](/fr/start/install)), ou lancer chaque commande par npm depuis le dossier du dépôt : `npm run alta -- lint my-agent`.
 
 ### Mon fichier n'est pas vérifié {#skipped}
 
@@ -24,7 +24,7 @@ no content file found (a content file is a .json with a `schema` field, or a fol
 0 checked, 0 errors, 0 warnings, 1 skipped (no schema)
 ```
 
-Écrire le schéma comme `alta chart new`, par exemple `"schema": "alta.chart/0.1"`. Les [standards](/fr/reference/standards/) donnent chaque nom de schéma.
+Écrire le schéma comme `alta chart new`, par exemple `"schema": "alta.chart/0.1"`. Les [standards](/fr/reference/standards/) donnent le nom de schéma de chaque fichier.
 
 ### `alta template` dit que le chart n'est pas installable {#not-installable}
 
@@ -421,7 +421,7 @@ FAIL my-agent (chart)
 
 ### Une preuve de vie sans sa période {#chart-alive-every}
 
-Règle <ErrorRef id="chart.alive-every" />. La fréquence à laquelle la machine le vérifie : un nombre et une unité, au moins une minute.
+Règle <ErrorRef id="chart.alive-every" />. La fréquence à laquelle la machine le vérifie : un nombre et une unité, cinq minutes au moins.
 
 <BeforeAfter>
 <template #before>

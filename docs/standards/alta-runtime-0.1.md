@@ -15,8 +15,8 @@ and is announced in the changelog.
 A **runtime** is the program that keeps agents alive on the machine: it holds their workspaces, runs their schedules,
 talks on their channels and enforces their tools. An Agent Chart ([alta-chart-0.1](alta-chart-0.1.md)) never names
 one. It says what it needs (agents, automations, a channel, a browser), and the **adapter** of the runtime the owner
-chose turns that into the runtime's own commands. Today there is one adapter, `openclaw`. Every other adapter plugs in
-the same way, with no change to any chart.
+chose turns that into the runtime's own commands. There are two adapters, `openclaw` and `hermes`. Every other adapter
+plugs in the same way, with no change to any chart.
 
 ## 1. Words
 
@@ -182,7 +182,7 @@ and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.
 `phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
 `account.set` (section 3.4), which go with the capability `accounts`; the seven session verbs (section 3.5), all of
 them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; `skill.learned` (section 3.8); `skill.find` with `skill.read` (section 3.10), both or none; and `runtime.keep` (section 3.9), which goes with the repair `runtime.rollback`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
-unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
+unchanged): today an adapter is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
 `apply` (after the owner's yes) and `check` (reads, returns proofs).
@@ -972,6 +972,25 @@ then, with `OPENCLAW_CONFIG_PATH`, on `openclaw.json.last-good` (kept by its Gat
 Played on a real OpenClaw 2026.12.20 on Linux: the file cut in the middle, the Gateway out, the copy put back, the Gateway
 answering again after about 25 seconds, started by a script in place of the system's service. Not played: a Mac.
 
+**A channel that gave up** (RFC 0076). A channel is set up, signed in, and may still not run. The check `channel` says so
+with `fail` and the reason `stopped`; it is `unverifiable` while the channel's service cannot be reached from the machine,
+or while the channel tries again by itself. The repair `channel.reconnect { channel }`, called with the verb `repair`:
+
+1. refuses, changing nothing, while the channel runs or its service cannot be reached, and when somebody stopped the
+   channel, signed it out, or another session took its place;
+2. starts each account that gave up, with what it holds: nothing is signed in, paired or changed in the settings;
+3. waits until it is connected. One that is not is a failed repair.
+
+OpenClaw: `openclaw channels status --channel <id> --probe --json` gives, per account, `running`, `restartPending`,
+`terminalDisconnect`, `healthState`, `reconnectAttempts` and `lastDisconnect.loggedOut`; then `openclaw gateway call
+channels.start --params {"channel","accountId"} --json`. Its WhatsApp gives up after 12 tries, about 15 minutes, and is not
+started again by its own health monitor. Any other stop is left alone: that monitor starts it again, or somebody
+stopped it.
+
+Played on a real OpenClaw 2026.12.20 on Linux, with a WhatsApp account made up and no network: 12 tries in four minutes,
+given up, read as stopped, nothing tried while the service is out of reach, then started again and trying. Not played:
+the connection that comes back, a Mac.
+
 ### 3.10 The public skills: `skill.find` and `skill.read`
 
 Proposal: RFC "An agent is made by talking" (`rfcs/0062-an-agent-made-by-talking.md`). Read only, one mode, no
@@ -1018,7 +1037,7 @@ written in the dispatcher).
 | `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `config.set { path, value }`, a path of `settings` of its manifest; read only |
 | repairs `service.restart` of the runtime, `runtime.recover`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `channel.reconnect` | `repair` |
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
-| checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
+| check `file` on an agent's file (`agent:<id>/<path>`) | `locate`, then the server looks whether the file exists |
 
 The checks `runtime { id, state?: "installed" \| "alive" \| "linked" }` and the others answer through the adapter; they keep
 their fields. `agent { id, server? }`: with `server` (an MCP server's runtime name, 30 characters at most), the
@@ -1092,7 +1111,7 @@ consent step.
 | `native` | installed as written |
 | `assisted` | installed; the consent step says "done by Alta for OpenClaw" |
 | `none`, and every source is optional | installed **without** that part, automation or need: the release's reason is `RuntimeDegraded`, the consent step lists what is left out |
-| `none`, and a source is required | `Blocked`, reason `RuntimeLacks`, the chart greyed with the sentence ("Needs schedules; Hermes cannot run them.") |
+| `none`, and a source is required | `Blocked`, reason `RuntimeLacks`, the chart greyed with the sentence ("Needs a phone driven by an agent; Hermes cannot reach a phone.") |
 
 The answer is `{ state: "ok" | "degraded" | "blocked", caps: [{ cap, level, result, sources }], leftOut, reasons }`:
 `assisted` keeps the state `ok`, `leftOut` lists the fields of the chart installed without (`automations[0]`), and

@@ -24,8 +24,8 @@ judged before install: locality, services, capabilities, an audit status.
 The index does **not** replace the catalog. The catalog stays the single-version view a machine installs from
 (one entry per chart). `catalogOf(index, pins?)` (pure) derives a catalog from an index: for each chart, the pinned
 version if one is given, else the newest **installable** version (section 4); charts with no installable version are
-left out. Paid versions keep their amount and currency (from `pricing`); an official repository's charts get
-`origin: "alta"`, the others `origin: "community"` with their source.
+left out, and so is a chart whose pinned version is not installable. Paid versions keep their amount and currency (from
+`pricing`); the charts of an official publisher in an official repository get `origin: "alta"`, the others `origin: "community"` with their source.
 
 ## 2. Format
 
@@ -52,6 +52,8 @@ Index {
       localityRange?: { best, worst }              over every value choice
       localityCheck: "declared" | "linted" | "tested"
       services: [ { id, name, hosts, phase, required, account } ]
+      needs?: [ { id, kind, providers, local, optional?, sites? } ]   kind: a need kind of the chart; providers: those it
+                                                   may take; local: one of them runs on the machine
       plugin?: {                                    only on a chart that is one Agent Plugin (section 2a)
         skills: string[], servers: string[]
         left: [ { what: "manifest" | "skill" | "mcp" | "server" | "hooks" | "extension" | "other", name, msg: Text } ]
@@ -60,7 +62,7 @@ Index {
       risk?: "low" | "medium" | "high" | "critical"  computed from the chart by `alta repo index` (riskOf), never declared
       support: Support                             copied from the chart (platform.md)
       resources?, requires?                        copied from the chart
-      audit: { status: "pass" | "review" | "warn" | "malicious" | "pending" | "error", at: ISO date, by: string }
+      audit: { status: "pass" | "review" | "warn" | "malicious" | "pending" | "error", at?: ISO date, by?: string }
       attestations?: [ { type: "publish" | "review" | "provenance", url: https URL, keyid?: string } ]
       changes?: Text
       withdrawn?: { at: ISO date, reason: Text }
@@ -116,7 +118,9 @@ fix on the errors page. The JSON schemas are `alta.index.schema.json` and `alta.
 - Every URL is https and carries no user name or password. (A test machine accepts `http://127.0.0.1` when
   `ALTA_TEST_HTTP=1` is set; nothing else.)
 - `price: "paid"` or any `pricing` is refused in an index whose `repo.tier` is `community`: paid charts are not open
-  yet. A paid version has a `pricing`; a free one has none.
+  yet. A paid version has a `pricing`; a free one has none. A `subscription` says its `interval`.
+- A chart id that starts with `alta-`, `core-`, `openclaw-`, `claude-` or `official-` is refused, unless its publisher
+  and the repository are `official`.
 - A version after the first of a chart needs `changes`.
 - `plugin` only on a chart of kind `skill`, with its three lists; each thing left out has its sentence in `en` and `fr`.
 - The tier of a chart is the tier of its publisher; a publisher of tier `official` only in a repository of tier
@@ -140,6 +144,10 @@ says why:
 
 `pass`, `review` and `warn` are installable; `review` and `warn` are shown next to the version. A pending review blocks
 install: the hole of installing while a scan is still running is closed by construction.
+
+The machine's server asks it again of a chart already pulled, from the cached index of its repository: a version
+withdrawn or blocked since is listed as not installable, with the sentence above, and is refused at an install, an
+update and a rollback ([alta-chart-0.1](alta-chart-0.1.md) §16).
 
 ## 5. Search (`searchIndex`)
 
@@ -203,8 +211,8 @@ shown with the version not installable, is not pulled by the update of the page,
 
 ## 8. Network
 
-The only network code of `alta` is `tools/cli/src/net.ts`, used by `alta repo update` and `alta pull` and by the
-commands that talk to the machine's own server. A remote GET:
+`alta repo update` and `alta pull` reach a repository through `tools/cli/src/net.ts`, which the commands that talk to
+the machine's own server use too. A remote GET:
 
 - https only (http only for `127.0.0.1` with `ALTA_TEST_HTTP=1`), no user name or password in an address;
 - no redirect to another host (at most 3 redirects, same host and scheme);
@@ -212,7 +220,8 @@ commands that talk to the machine's own server. A remote GET:
 - `If-None-Match` with the stored ETag;
 - the only identifying header is `User-Agent: alta-cli/<version>`; nothing about the person or the machine.
 
-No telemetry: no install counts, no update check. A machine talks to a repository only when its owner types
+These requests carry no telemetry: no install counts, no update check. (The usage telemetry of Alta is separate, and off
+until you turn it on.) A machine talks to a repository only when its owner types
 `alta repo update` or `alta pull`, or presses "Update the catalog" in the page of the machine (section 9a).
 
 ## 9. Pull
@@ -225,7 +234,8 @@ No telemetry: no install counts, no update check. A machine talks to a repositor
 3. downloads the archive (no git clone in this version), checks its sha256 against `archive.sha256`;
 4. unpacks it into a temporary folder (every path must be plain and relative), recomputes the tree digest and
    compares it with `digest`;
-5. lints the folder (`checkChart`, the same as `alta lint`) and checks its id and version match the index;
+5. lints the folder (`checkChart`, the same as `alta lint`) and checks its id and version match the index, and that a
+   chart of `origin` `alta` has an `official` publisher there;
 6. moves it to `~/.local/share/alta/charts/<repo>/<id>/`; a folder already there goes to the archive first.
 
 Any failure leaves nothing behind.
@@ -256,7 +266,8 @@ charts/<chart id>/                 a chart kept in the repository itself (small 
 sources/<chart id>.json            or a pointer: { git, commit, ref?, path?, sha256 } to the author's repository
                                    (for a plugin alone, also versions?, changes?)
 publishers/<publisher id>.json     { id, name, url?, tier, github: "<login>", keys: [...] }
-moderation.json                    review results and withdrawals: { "<id>@<version>": { audit?, withdrawn? } }
+moderation.json                    review results and withdrawals: { "<id>@<version>": { audit?, withdrawn? } },
+                                   and per chart: { "<id>": { deprecated?, replacedBy?, aliases? } }
 index.json, index.json.sig         generated on the main branch by CI only; a change that touches them is refused
 ```
 
@@ -277,6 +288,7 @@ builds `index.json` from such a folder:
 - `--archives <base url>` writes the deterministic archive of each chart next to the index and records its URL,
   sha256 and size;
 - the chart's publisher is its `publisher.id` if it has one, else its `author`;
+- a chart of `origin` `alta` is refused, unless its publisher and the repository are `official`;
 - `locality` and `localityRange` are recomputed from the chart (`localityCheck: linted`, section 2), the services of
   `external` are copied, `risk` is computed (never read from `moderation.json`);
 - `audit` is `{ "status": "pending" }` unless `moderation.json` says otherwise, so nothing is installable until a

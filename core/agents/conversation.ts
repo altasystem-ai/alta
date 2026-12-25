@@ -1,7 +1,7 @@
 // The words of the conversation that makes an agent (docs/standards/alta-agent-draft-0.1.md §3): what the agent that
 // holds it is told, and what it reads once Alta has checked its draft. Pure.
 
-import { goalContext } from "../sessions/goal";
+import { goalContext, SAME_ADDRESS } from "../sessions/goal";
 import { CAN, CUT, DAYS, isWritten, LIMITS, type AgentDraft } from "./draft";
 import { closest, type Entry } from "./match";
 
@@ -90,7 +90,7 @@ export function draftReminder(a: { file: string; whole: string; draft: AgentDraf
   const agents = a.draft ? [] : closest(a.agents, about, AGENTS), others = a.draft ? "" : othersOf(a.agents, agents), skills = closest(a.skills, about, SKILLS);
   return [
     keptText(a.draft, a.whole),
-    `Before you write to the owner: when these words say anything about the agent they want, write the whole draft with your file tool (\`write\` or its like) to ${a.file}, with what is known so far. Never show the draft in your answer: the owner sees it beside the conversation. Only once the file is written, end with two or three words in their language: Alta checks it at once.`,
+    `Before you write to the owner: when these words say anything about the agent they want, write the whole draft with your file tool (\`write\` or its like) to ${a.file}, with what is known so far. Never show the draft in your answer: the owner sees it beside the conversation. Only once the file is written, end with two or three words in their language: Alta checks it at once. ${SAME_ADDRESS}`,
     ...(agents.length || others ? [["First compare what they want with the agents ready to use. When the main job of one of them is that, put its id in `from`; else leave `from` out.",
       ...agents.map(agentLine), ...(others ? [`${agents.length ? "The others" : "They are"}, by their names: ${others}.`] : [])].join("\n")] : []),
     ...(skills.length ? [`The skills Alta has that share a word with this. Name one only when it teaches what this agent must know:\n${skills.map(skillLine).join("\n")}`] : []),

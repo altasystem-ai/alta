@@ -81,6 +81,12 @@ The step's `kind` is missing or misspelled, or is a kind of an app that is not r
 
 **Fix:** Write `"kind"` with one of: manual, choice, check, action, command, link, or a kind the app that reads the file registers (the hint lists them).
 
+### `step.host` {#step-host}
+
+The step's `host` is not a host condition.
+
+**Fix:** Use local, hosted, hosted-free or hosted-paid, or leave `host` out: the step then exists everywhere.
+
 ### `step.per-os` {#step-per-os}
 
 A per-system table (`cmd`, `open`, `run`) misses a system the steps support.
@@ -119,7 +125,7 @@ The check names a type neither the protocol nor a registered app knows, so the s
 
 ### `check.signin` {#check-signin}
 
-A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, practice), or `mind` (claude or codex), not both.
+A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, plaud, practice), or `mind` (claude or codex), not both.
 
 **Fix:** Write `"check": { "type": "signin", "tool": "gh" }`.
 
@@ -127,7 +133,7 @@ A `signin` check must name the sign-in tool it proves: `tool` (claude, codex, gh
 
 `signin.cli` names a tool that is not in the closed table of sign-in tools of this version.
 
-**Fix:** Use `"tool"`: claude, codex, gh, openai, voyage or practice. A new tool is added in the engine's code, never by a pack.
+**Fix:** Use `"tool"`: claude, codex, gh, openai, voyage, gemini, elevenlabs, antigravity, postgres, wacli, rmapi, plaud or practice. A new tool is added in the engine's code, never by a pack.
 
 ### `signin.flow` {#signin-flow}
 
@@ -157,7 +163,7 @@ A sign-in step is proven by a `signin` check of the same tool, never by the run 
 
 A `model` check must name the mind the runtime should think with.
 
-**Fix:** Write `"check": { "type": "model", "mind": "claude" }` (`claude`, `codex` or `local`).
+**Fix:** Write `"check": { "type": "model", "mind": "claude" }` (`claude`, `codex`, `gemini`, `antigravity` or `local`).
 
 ### `step.manual-reason` {#step-manual-reason}
 
@@ -199,7 +205,7 @@ A manual step may carry a helper `run` only if it changes nothing (an executor w
 
 An input has an unknown kind, a field its kind does not take, a default of another kind, or does not fit the executor argument it feeds.
 
-**Fix:** Use text, choice, email, path, number, boolean or secret, with the fields of that kind, and an input of the argument's kind.
+**Fix:** Use text, choice, email, path, time, number, boolean or secret, with the fields of that kind, and an input of the argument's kind.
 
 ### `step.input-ref` {#step-input-ref}
 
@@ -247,7 +253,7 @@ A `channel` check must name a channel, and its `state` is configured, paired or 
 
 An `account` check must name a service it knows, and a scope of that service.
 
-**Fix:** Write `"check": { "type": "account", "service": "google", "scope": "gmail" }` (scope gmail or calendar, or none).
+**Fix:** Write `"check": { "type": "account", "service": "google", "scope": "gmail" }` (scope gmail, calendar, search_console, analytics or gmail_send, or none).
 
 ### `check.backup` {#check-backup}
 
@@ -275,7 +281,7 @@ A `transcription` check says where voice notes are transcribed: `local: true` (o
 
 ### `check.embeddings` {#check-embeddings}
 
-An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine) is the only one today.
+An `embeddings` check must name the provider of the memory's embeddings: `ollama` (on the machine), `openai` or `voyage`.
 
 **Fix:** Write `"check": { "type": "embeddings", "provider": "ollama" }`.
 
@@ -291,6 +297,12 @@ A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or
 
 **Fix:** Write `"check": { "type": "rerank", "provider": "voyage-rerank" }`.
 
+### `check.memory` {#check-memory}
+
+A `memory` check takes `provider` (the provider of the memory's embeddings: `ollama`, `openai` or `voyage`) and `upkeep` (`true`), both optional.
+
+**Fix:** Write `"check": { "type": "memory" }`, or add `"provider": "ollama"` or `"upkeep": true`.
+
 ### `check.disk` {#check-disk}
 
 A `disk` check must say how much room is left at least: `minFreeGb`, in gigabytes (1000 at most).
@@ -305,9 +317,9 @@ A `database` check must name the provider of the need `database` (`postgres-own`
 
 ### `check.part` {#check-part}
 
-A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model` or `channel`, each a word or `need:<id>`.
+A `part` check must name a part of the Alta install, and its `inputs` (when given) are `model`, `channel`, `embeddings`, `rerank` or `database`, each a word or `need:<id>`.
 
-**Fix:** Write `"check": { "type": "part", "id": "memory" }` (machine, mind, memory, agents, map or modules), or `{ "type": "part", "id": "agents", "inputs": { "channel": "need:channel" } }`.
+**Fix:** Write `"check": { "type": "part", "id": "memory" }` (machine, mind, tools, memory, agents, map, modules or upkeep), or `{ "type": "part", "id": "agents", "inputs": { "channel": "need:channel" } }`.
 
 ### `check.all` {#check-all}
 
@@ -465,7 +477,7 @@ A key the object does not have (a typo is never ignored).
 
 The chart id is malformed, reserved, or differs from the folder name.
 
-**Fix:** Use 2 to 41 lower-case letters, digits and dashes, and name the folder after the id. Ids starting with a reserved prefix (alta-, core-, claude-, official-, or a runtime's name and a dash) are kept for official charts.
+**Fix:** Use 2 to 41 lower-case letters, digits and dashes, and name the folder after the id. The ids tests, docs and index are reserved; ids starting with a reserved prefix (alta-, core-, claude-, official-, or a runtime's name and a dash) are kept for official charts.
 
 ### `chart.version` {#chart-version}
 
@@ -559,7 +571,7 @@ The source still holds placeholders (zeros).
 
 ### `chart.privacy-secret` {#chart-privacy-secret}
 
-A shareable chart holds something that looks like a secret (a key, a password, a token).
+A shareable chart holds something that looks like a secret (a key, a password, a token), or a file of secrets (`.env`, `.npmrc`, a private key, a key store).
 
 **Fix:** Remove it: a secret goes in a sign-in, never in a chart or its files. Or keep the chart personal.
 
@@ -657,7 +669,7 @@ Something the chart names reaches the network (a part, a repair, a model, a chan
 
 A run-time service does not say what leaves the machine, or `data` is malformed.
 
-**Fix:** Write `data` with prompts, files, messages, contacts, calendar, audio, images, location, identifiers or usage; `["none"]` alone when nothing of the owner's leaves.
+**Fix:** Write `data` with prompts, files, messages, contacts, calendar, audio, images, location, identifiers, usage or browsing; `["none"]` alone when nothing of the owner's leaves.
 
 ### `external.when` {#external-when}
 
@@ -747,13 +759,13 @@ chart.json holds a template mark (double braces, a dollar brace or an angle perc
 
 An agent file holds a render mark (a name between double braces) that is not a render name.
 
-**Fix:** Use owner_slug, owner_display, language, timezone, home, space, space_title, agents, engine, os_repo, model_primary, template_ref, telegram_group or telegram_topic.
+**Fix:** Use owner_slug, owner_display, language, timezone, home, space, space_title, agents, engine, os_repo, model_primary, template_ref, telegram_group, telegram_topic, project, project_title or project_path.
 
 ### `chart.render-engine` {#chart-render-engine}
 
 An agent file of a community chart holds an engine render mark (agents, engine, os_repo, model_primary, template_ref, telegram_group, telegram_topic): only a machine the engine set up gives it a value, elsewhere the mark stays as written (a warning).
 
-**Fix:** Use the owner marks, which every machine fills (owner_slug, owner_display, language, timezone, home), or write the text without the mark.
+**Fix:** Use the owner marks, which every machine fills (owner_slug, owner_display, language, timezone, home, space, space_title), or write the text without the mark.
 
 ### `chart.render-skill` {#chart-render-skill}
 
@@ -765,7 +777,7 @@ A skill file of the chart holds a render mark (owner_display, language…): a sk
 
 A value has an unknown kind, is a secret, or is malformed.
 
-**Fix:** Use text, choice, email, path, number or boolean; a secret is asked by the step that needs it.
+**Fix:** Use text, choice, email, path, time, number or boolean; a secret is asked by the step that needs it.
 
 ### `chart.value-secret` {#chart-value-secret}
 
@@ -795,19 +807,19 @@ A value's default looks like a secret.
 
 A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
 
-**Fix:** Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, `rerank`, `database`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
+**Fix:** Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, `rerank`, `database`, `speech`, `transcription`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
 
 ### `chart.need-accept` {#chart-need-accept}
 
 `accept` or `prefer` names a provider that is not of the need's kind.
 
-**Fix:** Use providers of the closed list: a mind claude, codex, gemini, antigravity, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage; a ranking memory-order, voyage-rerank; a database postgres-own, postgres-existing.
+**Fix:** Use providers of the closed list: a mind claude, codex, gemini, antigravity, local; a channel telegram, whatsapp, slack, discord, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage; a ranking memory-order, voyage-rerank; a database postgres-own, postgres-existing; speech qwen3-tts, openai-speech, elevenlabs-speech; transcription whisper, openai-transcription.
 
 ### `chart.need-feature` {#chart-need-feature}
 
 `features` names something no provider of that kind can offer.
 
-**Fix:** Use a mind's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons; a browser's downloads, uploads, headful. Embeddings and a ranking have no feature in this version.
+**Fix:** Use a mind's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons; a browser's downloads, uploads, headful; a database's vector. Embeddings, a ranking, speech and transcription have no feature in this version.
 
 ### `chart.need-sites` {#chart-need-sites}
 
@@ -909,7 +921,7 @@ Charts require each other, or a chart requires itself.
 
 A community agent is allowed a tool of the floor list.
 
-**Fix:** Remove the tools of the floor (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`, `computer.use`) from `allow`.
+**Fix:** Remove the tools of the floor (`shell.session`, `agent.spawn`, `runtime.admin`, `devices.use`, `secrets.use`, `computer.use`, `phone.see`, `phone.act`) from `allow`.
 
 ### `chart.exec-alta` {#chart-exec-alta}
 
@@ -1741,9 +1753,9 @@ A part `project.kit` names a kit that is not in the engine's list, or its `minds
 
 ### `chart.connects` {#chart-connects}
 
-`connects` is malformed: an unknown key, a kind that is not `channel`, `source` or `account`, no direction for a channel or a source, a direction twice, `talk` on a source, `send` on a channel, any direction on an account, `connects` on a chart that is not a module, or on a chart of scope project.
+`connects` is malformed: an unknown key, a kind that is not `channel`, `source`, `account` or `machine`, no direction for a source, a direction twice, a direction that is not `read` or `send`, any direction on another kind, `connects` on a chart that is not a module, or on a chart of scope project.
 
-**Fix:** Write `"connects": { "kind": "source", "directions": ["read"] }` on a module chart; an account says only `{ "kind": "account" }`.
+**Fix:** Write `"connects": { "kind": "source", "directions": ["read"] }` on a module chart; a channel, an account or a part of the machine says only its kind: `{ "kind": "account" }`.
 
 ### `chart.threads` {#chart-threads}
 
@@ -1759,7 +1771,7 @@ An agent allows `thread.open` without `threads.open`, declares `threads.open` wi
 
 ### `chart.threads-outward` {#chart-threads-outward}
 
-(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside.
+(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`, `phone.act`) or an MCP tool: another chart's words reach a tool that acts outside.
 
 **Fix:** Give the outward tools to an agent of the chart that answers no thread.
 
@@ -2139,7 +2151,7 @@ A name of `skills` is written by no step, by a step that runs once per item, or 
 
 The flow runs scripts and its folder changed since the owner approved it.
 
-**Fix:** Read the changes, then run `alta-flow approve <folder>`.
+**Fix:** Read the changes, then run `alta flow approve <flow>`.
 
 ## The owner's queue of decisions {#standard-decisions}
 
