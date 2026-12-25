@@ -45,6 +45,14 @@ describe("the comparison, pure (core/system/sync.ts)", () => {
     expect(compareObject({ kind: "automation", local: "clock-daily", on: true }, seen({ automations: [] }), owner)).toEqual(missing);
   });
 
+  it("a skill given to the main agent is found among the runtime's entries that name no agent, a missing one still is", () => {
+    // `openclaw skills list --agent main` gives the main agent's skills with no agent; the release of a lead on the main agent wants them there (RFC 0032).
+    expect(compareObject({ kind: "skill", local: "weather", agents: ["main"] }, seen(), owner)).toEqual({ sync: { status: "synced" }, read: true });
+    expect(compareObject({ kind: "skill", local: "gone", agents: ["main"] }, seen(), owner)).toMatchObject({ sync: { status: "out-of-sync", reason: "ObjectMissing" }, missing: true });
+    // Another agent's skill never stands for the main agent's, nor the reverse.
+    expect(compareObject({ kind: "skill", local: "weather", agents: ["mine"] }, seen(), owner)).toMatchObject({ missing: true });
+  });
+
   it("modified: an automation off by hand, another version of a skill, an agent labelled for another chart or revision", () => {
     expect(compareObject({ kind: "automation", local: "clock-daily", on: false }, seen(), owner)).toMatchObject({ sync: { status: "out-of-sync", reason: "ObjectModified" }, wanted: "off", seen: "on" });
     expect(compareObject({ kind: "skill", local: "news", version: "2.0.0" }, seen(), owner)).toMatchObject({ sync: { status: "out-of-sync", reason: "ObjectModified" }, wanted: "2.0.0", seen: "1.2.0" });

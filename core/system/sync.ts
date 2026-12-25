@@ -36,6 +36,7 @@
 import type { Observe, ObservedAgent, ObservedAutomation, ObservedSkill, Owner } from "../runtimes/observe";
 import type { Compared, LastRun, OutsideKind, OutsideObject, Reason, SyncStatus } from "./document";
 import { DEFAULT_SPACE } from "../spaces/space-id";
+import { MAIN_AGENT } from "../spaces/spaces";
 
 /** The machine scope's word (RFC 0020 §1). */
 const MACHINE = "machine";
@@ -136,8 +137,8 @@ const agentOf = (e: Entry) => ("agent" in e && typeof e.agent === "string" ? e.a
 function find(kind: ObservedKind, entries: Entry[], local: string, who: Who, agent?: string): Entry | undefined {
   const name = nameIn(kind, local, who);
   const named = entries.filter(e => sameName(kind, e, name));
-  // A skill: an agent's own (`agent` given), else the main agent's (entries with no agent) first.
-  const hits = kind !== "skill" ? named : agent !== undefined ? named.filter(e => agentOf(e) === agent)
+  // A skill: an agent's own (`agent` given; the main agent's entries name no agent), else the main agent's first.
+  const hits = kind !== "skill" ? named : agent !== undefined ? named.filter(e => (agentOf(e) || MAIN_AGENT) === agent)
     : named.some(e => !agentOf(e)) ? named.filter(e => !agentOf(e)) : named;
   return hits.find(e => sameOwner(e.owner, who) && presentOf(kind, e)) ?? hits.find(e => presentOf(kind, e)) ?? hits.find(e => sameOwner(e.owner, who)) ?? hits[0];
 }
