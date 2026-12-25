@@ -25,6 +25,9 @@ import { join } from "node:path";
 import { PROFILE_ENV, bin, childEnv } from "../lib/bins.mjs";
 import { PLATFORM } from "../lib/sandbox.mjs";
 
+/** Can a Terminal window open here? A local machine with a terminal and a screen. */
+export const terminalHere = env => env?.host?.mode !== "hosted" && ["terminal", "gui"].every(n => (env?.host?.has ?? []).includes(n));
+
 /** The windows this server opened: id → its pid file and when it opened. In memory only. */
 const WINDOWS = new Map();
 const MAX_WINDOWS = 20;

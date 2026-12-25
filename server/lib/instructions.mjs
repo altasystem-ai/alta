@@ -37,7 +37,7 @@ export function instructionsCommand() {
 /** @param {"check" | "repair"} mode @param {{ signal?: AbortSignal, patience?: number }} [opts] */
 export async function instructions(mode, { signal, patience = 1 } = {}) {
   const c = instructionsCommand();
-  if (!c?.cmd) return { status: "error", error: c?.missing ? `${c.missing} is missing` : "the engine's alta-instructions was not found", notFound: true };
+  if (!c?.cmd) return { status: "error", error: c?.missing ? `${c.missing} is missing` : "the engine's alta-instructions was not found" };
   const r = await runProgram(c.cmd, [...c.pre, mode, "--json"], { signal, noStdin: true, timeoutMs: TIMEOUT_MS[mode] * patience, env: await engineEnv(), maxOut: 256 * 1024 });
   const j = lastJson(r.stdout);
   if (!j || j.schema !== SCHEMA || j.mode !== mode) {

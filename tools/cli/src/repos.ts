@@ -15,7 +15,7 @@ import { checkRepoUrl, checkRepos, defaultRepos, emptyRepos, repoNameProblem, wi
 import { INDEX_LIMIT, remoteGet, remoteRules } from "./net";
 import { verifyEnvelope } from "../../../core/charts/attest";
 import { sha256 } from "../../../packages/sdk/src/index";
-import { edVerify } from "./ed25519";
+import { edVerify, SPKI_ED25519 } from "./ed25519";
 
 export interface RepoIO { out: (s: string) => void; err: (s: string) => void; cwd: string }
 
@@ -86,9 +86,8 @@ export function readPublicKey(file: string): string | undefined {
   const body = text.replace(/-----(BEGIN|END) PUBLIC KEY-----/g, "").replace(/\s+/g, "");
   let raw: Uint8Array;
   try { raw = Uint8Array.from(atob(body), ch => ch.charCodeAt(0)); } catch { return undefined; }
-  // SPKI of Ed25519: 12 bytes of header (30 2a 30 05 06 03 2b 65 70 03 21 00), then the key.
-  const spki = [0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00];
-  if (raw.length === 44 && spki.every((b, i) => raw[i] === b)) raw = raw.slice(12);
+  // SPKI of Ed25519: 12 bytes of header, then the key.
+  if (raw.length === 44 && SPKI_ED25519.every((b, i) => raw[i] === b)) raw = raw.slice(12);
   if (raw.length !== 32) return undefined;
   return btoa(String.fromCharCode(...raw));
 }

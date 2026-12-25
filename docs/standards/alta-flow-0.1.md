@@ -365,7 +365,9 @@ An agent's tools read files, not folders: it reads what is listed.
 **One session per instance.** Each instance is sent in an agent session of its own, never the agent's main session:
 the session key `flow:<run id>:<step>[@<item>]:r<round>:a<attempt>` (the `session` of `send`, alta-runtime §3). An
 agent then never reads what another step, another run or an earlier attempt said to it, and two instances sent to
-the same agent at once never share a session. The key is the same when an engine replays the same attempt.
+the same agent at once never share a session. The key is the same when an engine replays the same attempt. The session
+works in the run's folder (`dir`, alta-runtime §3 and §6): an agent held to its own folder opens the run's files, and none
+of the owner's others.
 
 The last line of the answer is its outcome (§5.3). The agent is allowed the step's `tools`; a runtime that cannot give
 them, or lacks a capability of `needs`, cannot run the step.

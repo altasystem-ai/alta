@@ -204,12 +204,6 @@ At least: `proposed` holds for a proposed or confirmed block, `confirmed` for a 
 type BlockNeed = "proposed" | "confirmed";
 ```
 
-### `BLOCK_NEEDS` <Badge type="info" text="const" />
-
-```ts
-const BLOCK_NEEDS: readonly BlockNeed[]
-```
-
 ### `blocksHold` <Badge type="info" text="function" />
 
 Whether a flow's or a step's `requires.blocks` holds (§7): every block named is at least in the state it needs. `keyOf`

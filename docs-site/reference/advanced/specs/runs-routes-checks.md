@@ -460,7 +460,8 @@ argument `arg`), `then` (another executor: `llm.signin` for `claude_signin`, `ru
 for `openclaw_onboard`, the provider of the run's `model`, `pkg.install` for `ollama`, `signin.cli { tool, flow: "secret" }`
 for `openai_key` and `voyage_key`, the key of a cloud embeddings provider or of the ranking), `human` with words (GitLab, Docker, `claude_refused`: Claude signed in, its account refused), a
 `secret` field (the Telegram bot token), or `retry`. `settle` lists what a person can choose, each with its `label`: a need
-of the chart answered otherwise (`need`), or the same run with more arguments (`args`). `local_slow` has both: the model of
+of the chart answered otherwise (`need`), or the same step run with more arguments (`args`: the plan is asked for the step
+with `settle`, and takes only what a need offers). `local_slow` has both: the model of
 this machine would take more than 3 minutes before a first answer (measured by the engine, `minutes`), so another `mind` is
 chosen, or this one is kept (`slow: "keep"`). An unknown key keeps the engine's question.
 

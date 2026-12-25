@@ -226,6 +226,12 @@ t("mind apply after machine: not blocked; --model local reaches the engine as AL
   rc == 0 and calls()[-1]["model"] == "local" and "--model" not in calls()[-1]["argv"], so + se)
 t("apply ok: the marker keeps the inputs it was applied with (--model), and only those",
   json.load(open(mk("mind"))).get("inputs") == {"model": "local"} and mark.get("inputs") == {}, open(mk("mind")).read())
+step(["mind", "apply", "--model", "local", "--slow", "keep"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
+step(["mind", "apply", "--model", "local"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
+t("a slow model of this computer kept by choice stays kept when mind is applied again with it",
+  json.load(open(mk("mind"))).get("inputs") == {"model": "local", "slow": "keep"} and "--slow" not in calls()[-1]["argv"], open(mk("mind")).read())
+step(["mind", "apply", "--model", "claude"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
+t("another model: the choice goes with the model it was made for", json.load(open(mk("mind"))).get("inputs") == {"model": "claude"}, open(mk("mind")).read())
 rc, j, so, se = step(["agents", "apply"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
 t("agents apply without memory: blocked, missing [memory]", rc == 4 and j["missing"] == ["memory"], so)
 rc, j, so, se = step(["modules", "plan", "--with", "rhythms", "--steps", "W"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")

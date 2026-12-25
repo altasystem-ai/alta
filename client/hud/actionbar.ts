@@ -6,7 +6,7 @@ import { T } from "../app/i18n";
 import { persist } from "../app/save";
 import { closeWindow, openWindow } from "../ui/window";
 import { applyUniverse } from "./switch";
-import { registry, shownTabs } from "../app/registry";
+import { shownTabs } from "../app/registry";
 import { bus } from "../app/bus";
 
 const SLOTS = [

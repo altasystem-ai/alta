@@ -1,6 +1,7 @@
 """alta-library listen, offline: fake yt-dlp, whisper-cli and ffmpeg. The sound is taken with no account, transcribed,
 then deleted; the text is split by ten minutes; what cannot be read says why and leaves nothing."""
 import json, os, stat, sys, tempfile, unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_library import run  # noqa: E402
@@ -11,6 +12,7 @@ pwd > "$HOME/ytdlp-dir"
 case "$*" in
   *private*) echo "ERROR: [youtube] x: Private video. Sign in if you've been granted access" >&2; exit 1 ;;
   *broken*) echo "ERROR: [generic] Unable to download webpage: HTTP Error 404" >&2; exit 1 ;;
+  *mute*) echo "ERROR:" >&2; exit 1 ;;
   *org/live*) echo "[download] talk does not pass filter (!is_live), skipping .." ; exit 0 ;;
 esac
 echo sound > sound.m4a
@@ -50,8 +52,10 @@ class Listen(unittest.TestCase):
         self.put(".local/bin/whisper-cli", WHISPER)
         self.put(".local/share/alta/models/whisper/ggml-test.bin", "model")
 
-    def listen(self, url="https://www.youtube.com/watch?v=abc", *more):
-        return run(self.env, "listen", url, "--slug", "a-talk", *more)
+    def listen(self, url="https://www.youtube.com/watch?v=abc", *more, cut=False):
+        with mock.patch.dict(os.environ, {"https_proxy": "", "HTTPS_PROXY": ""}), \
+                mock.patch("socket.create_connection", side_effect=OSError("unreachable") if cut else None):
+            return run(self.env, "listen", url, "--slug", "a-talk", *more)
 
     def test_transcript(self):
         self.hears()
@@ -80,13 +84,19 @@ class Listen(unittest.TestCase):
     def test_refusals(self):
         self.hears()
         for url, why in (("https://example.org/private", "asks for an account"), ("https://example.org/live", "a live, or longer"),
-                         ("https://example.org/broken", "HTTP Error 404")):
+                         ("https://example.org/broken", "HTTP Error 404"), ("https://example.org/mute", "(no sound on the page)")):
             code, out = self.listen(url)
             self.assertEqual(code, 2, out)
             self.assertIn("REASON ", out)
             self.assertIn(why, out)
         self.assertFalse(os.path.exists(os.path.join(self.lib, "books/a-talk")))
         self.assertEqual(os.listdir(self.tmp), [])
+
+    def test_with_no_network_nothing_is_said_of_the_recording(self):
+        self.hears()
+        code, out = self.listen("https://example.org/broken", cut=True)
+        self.assertEqual((code, "REASON" in out), (3, False), out)
+        self.assertIn("OFFLINE ", out)
 
     def test_no_transcription_no_download(self):
         code, out = self.listen()

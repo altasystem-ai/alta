@@ -8,14 +8,20 @@
 // session key in lower case (OpenClaw lowers every key, so two keys that differ only by case would be one session) with
 // no `:thread:` in it (OpenClaw's own mark of a thread of another session): a thread is `alta-thread-<id>`. The turn's
 // limit goes to OpenClaw too (`--timeout <seconds>`, per model attempt), so it ends the run cleanly; the adapter's own
-// SIGTERM stays as the backstop. Exit 75: the turn ended while subagents it waits for still run. The answer is cut to
+// SIGTERM stays as the backstop. `dir`: the folder this turn works in (a flow's run), given to OpenClaw as the root of
+// that session (`gateway call sessions.create`, `cwd`) before the turn: an agent held to its own folder opens the files
+// of that one instead, and no other. Exit 75: the turn ended while subagents it waits for still run. The answer is cut to
 // 8000 characters: the adapter's rule, not OpenClaw's (which sets no limit).
 
 import { spawn } from "node:child_process";
-import { childEnv, openclaw } from "../lib/oc.mjs";
+import { isAbsolute } from "node:path";
+import { childEnv, oc, openclaw } from "../lib/oc.mjs";
 import { AGENT } from "./agent-chart.mjs";
 
 export const MAX_TEXT = 16000;
+/** The session `a.session` of the agent, rooted in `a.dir` (made, or found again as it is). */
+export const rootArgs = a => ["gateway", "call", "sessions.create", "--admin", "--json", "--timeout", "15000", "--params",
+  JSON.stringify({ key: `agent:${a.agent}:${a.session}`, agentId: a.agent, cwd: a.dir })];
 /** What the adapter keeps of an answer: 8000 characters (its own cut; OpenClaw sets none). */
 export const MAX_REPLY = 8000;
 export const TIMEOUT_MS = 180000;
@@ -63,6 +69,7 @@ export default {
     const p = [];
     if (typeof a?.agent !== "string" || !AGENT.test(a.agent)) p.push("agent: an agent's runtime name, 64 characters at most");
     if (a?.session !== undefined && (typeof a.session !== "string" || !SESSION.test(a.session))) p.push("session: a session key in lower case, without :thread:");
+    if (a?.dir !== undefined && (typeof a.dir !== "string" || !isAbsolute(a.dir) || a.session === undefined)) p.push("dir: an absolute path, with a session");
     if (typeof a?.text !== "string" || !a.text.trim()) p.push("text needed");
     else if (a.text.length > MAX_TEXT) p.push(`text longer than ${MAX_TEXT}`);
     return p;
@@ -71,7 +78,11 @@ export default {
   plan(a) {
     return { summary: `Send a message to the agent ${a.agent}`, writes: ["a session of this agent in OpenClaw"], chars: a.text.length, reversible: false };
   },
-  run(a, { signal, log }) {
+  async run(a, { signal, log }) {
+    if (a.dir !== undefined) {
+      const r = await oc(rootArgs(a), { signal, timeout: 25000 });
+      if (!r.ok) return { ok: false, error: whyNot(r.out, r.err) };
+    }
     return new Promise(resolve => {
       let out = "", err = "", size = 0, settled = false;
       const end = r => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
