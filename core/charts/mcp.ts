@@ -55,8 +55,10 @@ export const envDenied = (name: string): boolean =>
   !ENV_ALLOWED.includes(name) && (ENV_DENIED.includes(name) || ENV_DENIED_PREFIXES.some(p => name.startsWith(p)));
 
 export type McpFrom =
-  | { npm: string; version: string }
-  | { pypi: string; version: string }
+  | { npm: string; version: string; bin?: string }
+  | { pypi: string; version: string; bin?: string }
+  /** A program of a verified plugin, never written by a chart (alta-plugin-0.1 §4). */
+  | { program: string; cwd?: string }
   | { url: string; transport?: (typeof MCP_TRANSPORTS)[number] };
 export interface McpSecret { label: Text; hint?: Text }
 export interface McpServer {
@@ -74,6 +76,8 @@ export interface McpServer {
   /** The tools it gives: when written, an agent's `mcp.<server>.<tool>` must be one of them. */
   tools?: string[];
   when?: When;
+  /** The plugin of the chart it comes from (core/plugins/expand.ts); never written by a chart. */
+  plugin?: string;
 }
 export type McpServers = Record<string, McpServer>;
 
@@ -82,10 +86,10 @@ const bothLangs = (t: unknown) => isObj(t) && typeof t.en === "string" && !!t.en
 
 /** The servers a chart declares (an empty object when none, or when the field is not an object). */
 export const mcpOf = (c: { mcp?: unknown }): McpServers => (isObj(c?.mcp) ? (c.mcp as McpServers) : {});
-/** How a server is run: from a registry (`npm`, `pypi`) or at an address (`url`). */
-export const mcpWay = (s: McpServer): "npm" | "pypi" | "url" | undefined => {
+/** How a server is run: from a registry (`npm`, `pypi`), at an address (`url`), or by a plugin's own program. */
+export const mcpWay = (s: McpServer): "npm" | "pypi" | "url" | "program" | undefined => {
   const f = s?.from as Record<string, unknown> | undefined;
-  return !isObj(f) ? undefined : "npm" in f ? "npm" : "pypi" in f ? "pypi" : "url" in f ? "url" : undefined;
+  return !isObj(f) ? undefined : "npm" in f ? "npm" : "pypi" in f ? "pypi" : "url" in f ? "url" : "program" in f ? "program" : undefined;
 };
 /** The name a runtime registers the server under: its id (a shared server's and an instance's runtime names are the server's). */
 export const mcpName = (id: string, _s?: McpServer): string => id;
@@ -108,6 +112,7 @@ export function mcpSource(s: McpServer): string {
     case "npm": return `npm ${f.npm} ${f.version}`;
     case "pypi": return `PyPI ${f.pypi} ${f.version}`;
     case "url": return String(f.url);
+    case "program": return [f.program, ...(s.args ?? [])].join(" ");
     default: return "?";
   }
 }
@@ -149,8 +154,11 @@ export function mcpSecrets(s: McpServer): { id: string; arg: string; label: Text
  */
 export interface McpSpec {
   name: string;
-  way: "npm" | "pypi" | "url";
-  package?: string; version?: string;
+  way: "npm" | "pypi" | "url" | "program";
+  /** `bin`: the package's program, when it is not named like it. */
+  package?: string; version?: string; bin?: string;
+  /** The plugin it comes from; a program of its own, with the folder it starts in. */
+  plugin?: string; program?: string; cwd?: string;
   url?: string; transport?: string;
   args: string[];
   env: Record<string, string | { secret: string }>;
@@ -166,12 +174,15 @@ export function mcpSpec(c: { mcp?: unknown }, id: string, values: Record<string,
   const val = (v: unknown): string => { const r = refOf(v); return r !== undefined ? String(values[r] ?? "") : String(v); };
   const map = (o: unknown, bearer = false) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).map(([k, v]) => {
     const sr = secretRefOf(v), br = bearer ? bearerRefOf(v) : undefined;
-    return [k, sr !== undefined ? { secret: argOf.get(sr) ?? "" } : br !== undefined ? { secret: argOf.get(br) ?? "", prefix: "Bearer " as const } : val(v)];
-  }));
+    return [k, sr !== undefined ? { secret: argOf.get(sr) ?? "" } : br !== undefined ? { secret: argOf.get(br) ?? "", prefix: "Bearer " as const } : val(v)] as const;
+    // What a plugin asks and the owner left empty is not set at all: its program then goes with its own default.
+  }).filter(([k, v]) => !(s.plugin && v === "" && refOf((o as Record<string, unknown>)[k]) !== undefined)));
   const f = s.from as Record<string, string>;
   return {
     name: mcpName(id, s), way,
     ...(way === "npm" ? { package: f.npm, version: f.version } : way === "pypi" ? { package: f.pypi, version: f.version } : {}),
+    ...(f.bin ? { bin: f.bin } : {}), ...(s.plugin ? { plugin: s.plugin } : {}),
+    ...(way === "program" ? { program: f.program, ...(f.cwd ? { cwd: f.cwd } : {}) } : {}),
     ...(way === "url" ? { url: f.url, transport: f.transport ?? "streamable-http" } : {}),
     args: (Array.isArray(s.args) ? s.args : []).map(val),
     env: map(s.env), headers: map(s.headers, true),
@@ -181,7 +192,7 @@ export function mcpSpec(c: { mcp?: unknown }, id: string, values: Record<string,
 
 /** The servers an agent's tools name: `mcp.<server>.<tool>` → [server, tool]. */
 export function mcpToolsNamed(tools: unknown): [string, string][] {
-  return (Array.isArray(tools) ? tools : []).flatMap(t => { const m = /^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$/.exec(String(t)); return m ? [[m[1], m[2]] as [string, string]] : []; });
+  return (Array.isArray(tools) ? tools : []).flatMap(t => { const m = /^mcp\.([a-z0-9][a-z0-9_-]*)\.(\*|[a-z0-9][a-z0-9_-]*)$/.exec(String(t)); return m ? [[m[1], m[2]] as [string, string]] : []; });
 }
 
 export interface McpProblem { rule: string; field: string; msg: string; level?: "warning" }
@@ -191,7 +202,7 @@ export interface McpProblem { rule: string; field: string; msg: string; level?: 
  * chart's; `kind`: its kind (a content, skill or runtime chart has none); `values`, `needs`: for the `when`s and the
  * "$<value>" references.
  */
-export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown; space?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never> }): McpProblem[] {
+export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown; space?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never>; /** The servers that come from its plugins, already judged. */ plugged?: readonly string[] }): McpProblem[] {
   const out: McpProblem[] = [];
   const say = (rule: string, field: string, msg: string) => out.push({ rule, field, msg });
   const warn = (rule: string, field: string, msg: string) => out.push({ rule, field, msg, level: "warning" });
@@ -199,13 +210,15 @@ export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown
   const agents = Array.isArray(c.agents) ? (c.agents as { id?: string; permissions?: { tools?: { allow?: unknown; deny?: unknown } } }[]) : [];
   if (servers !== undefined) {
     if (!isObj(servers)) { say("chart.mcp", "mcp", "{ <server>: { from, … } }: the MCP servers the chart gives its agents"); return out; }
-    if (["content", "skill", "runtime"].includes(String(c.kind))) say("chart.mcp", "mcp", `a ${String(c.kind)} chart installs no MCP server`);
-    const ids = Object.keys(servers);
-    if (!ids.length) say("chart.mcp", "mcp", "one server at least, or no mcp");
+    const plugged = new Set(o.plugged ?? []);
+    const ids = Object.keys(servers).filter(id => !plugged.has(id));
+    if (ids.length && ["content", "skill", "runtime"].includes(String(c.kind))) say("chart.mcp", "mcp", `a ${String(c.kind)} chart installs no MCP server`);
+    if (!plugged.size && !ids.length) say("chart.mcp", "mcp", "one server at least, or no mcp");
     if (ids.length > MAX_MCP) say("chart.mcp", "mcp", `${MAX_MCP} servers at most`);
     const names = new Set<string>();
     for (const [id, s] of Object.entries(servers)) {
       const at = `mcp.${id}`;
+      if (plugged.has(id)) { names.add(id); continue; }
       if (!MCP_SERVER.test(id)) { say("chart.mcp", at, `a server id is ${MCP_SERVER.source}: lower-case letters, digits, -`); continue; }
       if (id === ALTA_SERVER) { say("chart.mcp-alta", at, `"${ALTA_SERVER}" is the name of Alta's own server, which the engine registers for each instance whose agents allow its tools: choose another id`); continue; }
       if (id.startsWith(`${ALTA_SERVER}-`)) { say("chart.mcp-alta", at, `${id}: a server id that starts with ${ALTA_SERVER}- is the runtime name of an instance's Alta server: choose another id`); continue; }
@@ -215,7 +228,7 @@ export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown
       const way = mcpWay(s as unknown as McpServer);
       const f = s.from as Record<string, unknown>;
       if (isObj(f) && !way && "alta" in f) { say("chart.mcp-alta", `${at}.from`, "Alta's own server is never declared: the engine registers it for each instance whose agents allow mcp.alta.<tool> or an Alta tool it serves"); continue; }
-      if (!way) { say("chart.mcp", `${at}.from`, `{ "npm": "<package>", "version": "<x.y.z>" }, { "pypi": …, "version": … } or { "url": "https://…" }`); continue; }
+      if (!way || way === "program") { say("chart.mcp", `${at}.from`, `{ "npm": "<package>", "version": "<x.y.z>" }, { "pypi": …, "version": … } or { "url": "https://…" }`); continue; }
       const only = (keys: string[]) => { for (const k of Object.keys(f)) if (!keys.includes(k)) say("chart.mcp", `${at}.from.${k}`, `unknown key ${k} (${way}: ${keys.join(", ")})`); };
       if (way === "npm" || way === "pypi") {
         only([way, "version"]);
@@ -302,7 +315,7 @@ export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown
           if (k === "allow" && !said.has(server) && !(KNOWN_MCP as readonly string[]).includes(server)) { said.add(server); warn("chart.mcp-tool", field, `mcp.${server}.${tool}: no server ${server} in this chart's mcp, so the owner registers it by hand; declare it in mcp (or require the chart that does)`); }
           continue;
         }
-        if (Array.isArray(s.tools) && !s.tools.includes(tool)) say("chart.mcp-tool", field, `mcp.${server}.${tool}: the server ${server} gives ${s.tools.join(", ")}`);
+        if (Array.isArray(s.tools) && tool !== "*" && !s.tools.includes(tool)) say("chart.mcp-tool", field, `mcp.${server}.${tool}: the server ${server} gives ${s.tools.join(", ")}`);
       }
     }
   });
@@ -350,6 +363,7 @@ export function mcpLines(c: { mcp?: unknown }, chosen: Record<string, unknown> =
     const name = mcpName(id, s), src = mcpSource(s), way = mcpWay(s);
     const asks = mcpSecrets(s).map(x => x.label);
     const runs = way === "url" ? { en: `connects to ${src}`, fr: `se branche sur ${src}` }
+      : way === "program" ? { en: `runs a program of the plugin ${s.plugin} on this machine: ${src}`, fr: `lance un programme du plugin ${s.plugin} sur cette machine : ${src}` }
       : { en: `runs on this machine, from ${src}`, fr: `tourne sur cette machine, depuis ${src}` };
     en.push(`- MCP server ${name}: ${runs.en}.${asks.length ? ` Asks for: ${asks.map(l => (l as { en: string }).en).join(", ")} (kept in the runtime's secret store).` : ""}`);
     fr.push(`- Serveur MCP ${name} : ${runs.fr}.${asks.length ? ` Demande : ${asks.map(l => (l as { fr: string }).fr).join(", ")} (gardé dans le coffre à secrets du runtime).` : ""}`);

@@ -11,6 +11,7 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { readChart } from "./chart-file.mjs";
 import { HOME } from "./paths.mjs";
 import { core } from "./core.mjs";
 import { release } from "./charts.mjs";
@@ -106,14 +107,14 @@ export function altaCharts() {
     lists: (repo, id) => byRepo.has(repo) && !!own(byRepo.get(repo), id),
     isPulled(repo, id, folder) {
       const c = byRepo.has(repo) ? own(byRepo.get(repo), id) : null;
-      const v = c?.versions.find(x => x.version === readJson(join(folder, "chart.json"))?.version);
+      const v = c?.versions.find(x => x.version === readChart(folder)?.version);
       if (!v || !IX.installable(c, v).ok) return false;
       try { return pulledDigest(folder) === v.digest; } catch { return false; }
     },
   };
 }
 
-const pulledVersion = (repo, id) => readJson(join(pulledRoot(), repo, id, "chart.json"))?.version ?? null;
+const pulledVersion = (repo, id) => readChart(join(pulledRoot(), repo, id))?.version ?? null;
 
 const TAKEN = "this id is a chart of Alta: another author's chart cannot take it";
 /** Does another author's repository list an id that is Alta's (`ids`: server/lib/catalog.mjs altaIds)? */

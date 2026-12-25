@@ -122,6 +122,19 @@ describe("the server installs a chart", () => {
     expect((await game()).charts).toEqual({});
   }, 40000);
 
+  it("what the plugins of a removed chart wrote goes to the archive: installed again, they start empty", async () => {
+    expect((await post("/api/charts/install", { id: "people-notes" })).status).toBe(200);
+    const data = join(env.ALTA_USER_HOME, ".local/share/alta/plugins/default/people-notes");
+    mkdirSync(join(data, "people"), { recursive: true });
+    writeFileSync(join(data, "people/people.jsonl"), "{}\n");
+    expect((await post("/api/charts/remove", { id: "people-notes" })).status).toBe(200);
+    expect(existsSync(join(data, "people/people.jsonl"))).toBe(true);
+    expect((await post("/api/charts/forget", { id: "people-notes" })).status).toBe(200);
+    expect(existsSync(data)).toBe(false);
+    const archive = join(env.ALTA_USER_HOME, ".local/share/archive");
+    expect(readdirSync(archive, { recursive: true }).filter(f => /alta-charts\/people-notes\/plugins\/.*people\/people\.jsonl$/.test(String(f)))).toHaveLength(1);
+  });
+
   it("alta install, status, upgrade, uninstall: the same, from a terminal", async () => {
     const was = { token: process.env.ALTA_TOKEN, home: process.env.ALTA_USER_HOME };
     process.env.ALTA_TOKEN = "test-token";

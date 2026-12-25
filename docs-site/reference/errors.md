@@ -989,6 +989,36 @@ An agent names `mcp.<server>.<tool>` with a server this chart does not declare (
 
 **Fix:** Declare the server in `mcp` (or require the chart that does), and name only the tools it lists.
 
+### `chart.plugin` {#chart-plugin}
+
+A plugin of `plugins` is malformed: its name, its files (`plugins/<name>/`, missing or not an Agent Plugin), what it asks, or an agent that names a plugin the chart does not have, or a plugin no agent gets.
+
+**Fix:** Put the plugin's files, unchanged, in `plugins/<name>/`, write `"plugins": { "<name>": {} }`, and list the name in `agents[].plugins`.
+
+### `chart.plugin-from` {#chart-plugin-from}
+
+Where a plugin comes from (`plugins.<name>.from`) is not an https address, a whole commit and the digest of its files, or its files are not those of the digest.
+
+**Fix:** Write `"from": { "git": "https://…", "commit": "<40 characters>", "sha256": "<alta.tree/1 digest>" }`, and copy the plugin again without changing it.
+
+### `chart.plugin-version` {#chart-plugin-version}
+
+A plugin runs a package without saying its version, or `versions` names a package it does not run or a version that is not exact.
+
+**Fix:** Write the version in the chart: `"versions": { "npm:@scope/server": "1.2.0" }`.
+
+### `chart.plugin-refused` {#chart-plugin-refused}
+
+A plugin brings a program of its own (a script in a skill, a file or a command as a server) and its publisher is not verified, or gives nothing Alta can take.
+
+**Fix:** Use a plugin whose skills are text and whose servers are online or published packages (npm, PyPI), or have its publisher verified.
+
+### `chart.plugin-left` {#chart-plugin-left}
+
+A part of a plugin is left out: Alta does not take it, or it is malformed (a warning).
+
+**Fix:** Nothing to do when the rest is enough; else tell the plugin's author.
+
 ### `chart.flows` {#chart-flows}
 
 A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `flow.json` is missing or not valid, it names another chart, no part `flow.add` adds it, it names an event of the chart that `events` does not declare, or an agent step needs a tool its agent's `permissions.tools` refuses.

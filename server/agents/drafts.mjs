@@ -16,6 +16,7 @@
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { readChart } from "../lib/chart-file.mjs";
 import { archiveSlot, CHART_ID, installedChart, instances, releaseScope } from "../lib/charts.mjs";
 import { catalogFolders, LOCAL_COPIES } from "../lib/catalog.mjs";
 import { core } from "../lib/core.mjs";
@@ -63,7 +64,7 @@ const change = (id, f) => keep({ ...record(id), ...f(record(id)) });
 
 // ---------------------------------------------------------------- what may be named
 
-const chartOf = folder => readJson(join(folder, "chart.json"));
+const chartOf = folder => readChart(folder);
 const inLanguage = (t, language) => (typeof t === "string" ? t : (/^fr/i.test(language ?? "") ? t?.fr : t?.en) ?? "");
 const language = space => renderValues(space).language;
 

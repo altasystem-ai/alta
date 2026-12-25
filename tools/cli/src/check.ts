@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { validate, explain, detect, formatProblem, ruleInfo, ruleUrl, type Env, type Kind, type Problem } from "../../../packages/sdk/src/index";
-import { readChartFolder } from "../../../packages/sdk/src/node";
+import { pluginDigests, readChartFolder } from "../../../packages/sdk/src/node";
 import { jsonFiles, readJson, real, repoCharts, repoRoot } from "./repo";
 import { runsOn } from "./runtime";
 import { parseDocument, DOCUMENT_SCHEMA } from "../../../core/knowledge/document";
@@ -158,6 +158,7 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
       // A chart is its folder: the files it names, the folder's name, the other charts checked with it.
       env.chartFiles = readChartFolder(dirname(d.path));
       env.chartFolder = basename(dirname(d.path));
+      env.pluginDigests = pluginDigests(dirname(d.path));
       env.charts = docs.filter(x => x.kind === "chart" && x !== d && x.doc && typeof x.doc === "object").map(x => x.doc);
       if (d.doc?.privacy === "shareable") env.privacyKeywords = opts.privacyKeywords ?? privacyKeywords();
     }
