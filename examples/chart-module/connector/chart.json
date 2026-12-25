@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "connector",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "module",
   "connects": {
     "kind": "source",
@@ -29,7 +29,7 @@
   "external": {
     "services": [
       {
-        "id": "linear",
+        "id": "plugin-tracker",
         "name": "Linear",
         "purpose": {
           "en": "The MCP server reads the issues the agents are asked about.",
@@ -75,35 +75,8 @@
   "space": {
     "scope": "space"
   },
-  "mcp": {
-    "tracker": {
-      "title": {
-        "en": "The issues of the owner's tracker",
-        "fr": "Les tickets du suivi du propriétaire"
-      },
-      "from": {
-        "url": "https://mcp.linear.app/mcp"
-      },
-      "headers": {
-        "Authorization": "Bearer secret:key"
-      },
-      "secrets": {
-        "key": {
-          "label": {
-            "en": "An API key that can read issues",
-            "fr": "Une clé d'API qui peut lire les tickets"
-          },
-          "hint": {
-            "en": "In the tracker's settings, a personal key with read access.",
-            "fr": "Dans les réglages du suivi, une clé personnelle avec l'accès en lecture."
-          }
-        }
-      },
-      "tools": [
-        "list_issues",
-        "get_issue",
-        "search_issues"
-      ],
+  "plugins": {
+    "issue-tracker": {
       "share": "space"
     }
   },

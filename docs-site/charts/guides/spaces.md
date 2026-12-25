@@ -64,28 +64,29 @@ Two things to know before choosing `lead`:
 
 <Step title="Share a connection with the space" id="share">
 
-An MCP server your chart declares with `"share": "space"` is registered once for the whole space, with its secrets asked once:
+The MCP servers of a plugin your chart declares with `"share": "space"` are registered once for the whole space, with their secrets asked once:
 
-```json [chart.json: mcp]
-"posts": {
-  "title": { "en": "The posts calendar of the space", "fr": "Le calendrier des publications de l'espace" },
-  "from": { "url": "https://mcp.example.com/posts" },
-  "headers": { "Authorization": "Bearer secret:key" },
-  "secrets": { "key": { "label": { "en": "Key of the posts calendar", "fr": "Clé du calendrier des publications" } } },
-  "tools": ["list_posts", "plan_post"],
-  "share": "space"
-}
+<!-- example: examples/chart-agent/space-lead/chart.json#/plugins -->
+```json [chart.json: plugins]
+(drawn from the example)
 ```
 
-A server reached at an address is an online service. Declare it in `external.services` and set `"locality": "cloud"`, as [Declare online services](/charts/guides/declare-services) shows: without them, `alta lint` reports <ErrorRef id="external.undeclared" /> and <ErrorRef id="chart.locality-floor" />.
+<!-- example: examples/chart-agent/space-lead/plugins/posts-calendar/mcp.json -->
+```json [plugins/posts-calendar/mcp.json]
+(drawn from the example)
+```
 
-Another chart of the space uses the server with `uses`, and its agents name its tools (`mcp.posts.list_posts`) as if it declared the server:
+`plugin.json`, beside it, holds the words to ask for the key with: see [Install MCP servers](/charts/guides/mcp-servers#secrets).
+
+A server reached at an address is an online service: set `"locality": "cloud"`, or `alta lint` reports <ErrorRef id="chart.locality-floor" />. Its address is declared by itself; to say more about it, see [Declare online services](/charts/guides/declare-services).
+
+Another chart of the space uses the server with `uses`, and its agents name its tools (`mcp.posts.list_posts`) as if it had the plugin:
 
 ```json [chart.json: space]
 "space": { "uses": ["mcp:posts"] }
 ```
 
-With no chart of the space that declares it, the chart that uses it waits (`ConnectionMissing`). Only a chart installed in a space shares a server: `share` in a chart of the machine scope is refused with <ErrorRef id="chart.space-cross" />.
+With no chart of the space that brings it, the chart that uses it waits (`ConnectionMissing`). Only a chart installed in a space shares a server: `share` in a chart of the machine scope is refused with <ErrorRef id="chart.space-cross" />.
 
 </Step>
 

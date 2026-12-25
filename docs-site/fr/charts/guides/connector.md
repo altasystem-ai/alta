@@ -55,17 +55,31 @@ La première ligne commence par `ok`. Un type hors de la liste, un canal ou une 
 
 La connexion elle-même, ce sont les parties, les connexions de compte et les preuves du chart. Le squelette livre une automatisation quotidienne, qui est une capacité à elle : enlever `values` et `automations` (le fichier de message sous `automations/` ne sert alors plus).
 
-Puis ajouter `space` et `mcp`, et remplacer `parts` et `proofs`. Ici, la connexion est un serveur MCP en ligne partagé par l'espace, sa clé demandée une fois et gardée dans le coffre à secrets du runtime.
+Puis ajouter `space` et `plugins`, et remplacer `parts` et `proofs`. Ici, la connexion est un [Agent Plugin](/fr/marketplace/install-a-plugin) avec un serveur MCP en ligne, partagé par l'espace, sa clé demandée une fois et gardée dans le coffre à secrets du runtime.
 
 <!-- example: examples/chart-module/connector/chart.json#/space -->
 ```json [tracker-link/chart.json : space]
 (drawn from the example)
 ```
 
-<!-- example: examples/chart-module/connector/chart.json#/mcp -->
-```json [tracker-link/chart.json : mcp]
+<!-- example: examples/chart-module/connector/chart.json#/plugins -->
+```json [tracker-link/chart.json : plugins]
 (drawn from the example)
 ```
+
+Le plugin est un dossier du chart, `plugins/issue-tracker/`, avec deux fichiers :
+
+<!-- example: examples/chart-module/connector/plugins/issue-tracker/mcp.json -->
+```json [tracker-link/plugins/issue-tracker/mcp.json]
+(drawn from the example)
+```
+
+<!-- example: examples/chart-module/connector/plugins/issue-tracker/plugin.json -->
+```json [tracker-link/plugins/issue-tracker/plugin.json]
+(drawn from the example)
+```
+
+Un module a toujours une partie à lui : ici, celle qui branche le serveur.
 
 <!-- example: examples/chart-module/connector/chart.json#/parts -->
 ```json [tracker-link/chart.json : parts]
@@ -77,13 +91,13 @@ Puis ajouter `space` et `mcp`, et remplacer `parts` et `proofs`. Ici, la connexi
 (drawn from the example)
 ```
 
-`"share": "space"` enregistre le serveur une fois par espace, et seul un chart de portée espace peut le dire (<ErrorRef id="chart.space-cross" />). `connects` n'élargit rien : le plan, l'accord et le risque viennent de ces seuls champs.
+`"share": "space"` sur le plugin enregistre ses serveurs une fois par espace, et seul un chart de portée espace peut le dire (<ErrorRef id="chart.space-cross" />). `connects` n'élargit rien : le plan, l'accord et le risque viennent de ces seuls champs.
 
 </Step>
 
 <Step title="Déclarer ce qui va sur le réseau" id="network">
 
-Un serveur en ligne est un usage du réseau au fonctionnement. Ajouter son service dans `external`, et changer `"locality"` de `"local"` à `"cloud"` :
+Un serveur en ligne est un usage du réseau au fonctionnement : changer `"locality"` de `"local"` à `"cloud"`. Alta déclare d'office l'adresse du serveur, en mots généraux. Pour dire quel compte il demande et ce qui sort de la machine, ajouter son service dans `external` avec l'id `plugin-<serveur>`, qui prend la place de celui qui est généré :
 
 <!-- example: examples/chart-module/connector/chart.json#/external -->
 ```json [tracker-link/chart.json : external]
@@ -94,7 +108,7 @@ Un serveur en ligne est un usage du réseau au fonctionnement. Ajouter son servi
 alta lint tracker-link
 ```
 
-La première ligne commence par `ok` et la dernière compte `0 errors`. Sans le service, lint répond <ErrorRef id="external.undeclared" /> ; si `local` reste en place, <ErrorRef id="chart.locality-floor" />.
+La première ligne commence par `ok` et la dernière compte `0 errors`. Si `local` reste en place, lint répond <ErrorRef id="chart.locality-floor" />.
 
 </Step>
 

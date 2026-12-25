@@ -362,7 +362,7 @@ space?: {
             "undo": "none", "proof": [{ "type": "project-kit", "kit": "alta-architecture" }] }]
 ```
 
-Examples: [`examples/chart-agent/space-lead`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/space-lead) (the lead, which declares a shared server), [`examples/chart-agent/social-posts`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/social-posts)
+Examples: [`examples/chart-agent/space-lead`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/space-lead) (the lead, with a plugin whose server the space shares, section 10b), [`examples/chart-agent/social-posts`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/social-posts)
 (a member that requires a lead and uses the shared server), [`examples/chart-module/alta-architecture`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-module/alta-architecture) (a project chart).
 
 ## 3c. Connector
@@ -419,7 +419,7 @@ installed); then each chart of `requires.charts` that is a connector,
 `{ chart, connects, connected, optional? }`, `connected` when it has a release on this machine. A store shows it as
 the card's "Uses" line.
 
-Example: [`examples/chart-module/connector`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-module/connector) (a source that reads, with its sign-in and its read-only proof).
+Example: [`examples/chart-module/connector`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-module/connector) (a source that reads: a plugin with one online server, section 10b, its key asked once, and its read-only proof).
 
 ## 4. Values
 
@@ -1979,6 +1979,10 @@ of (`withPlugins`), and everything after reads that:
 `mcp.<server>.*` is every tool of a server. An agent whose `allow` already names tools of that server
 (`mcp.<server>.<tool>`) gets those and no other. An author may write `mcp.<server>.*` too, for any server but Alta's own; a tool in
 `deny` stays denied.
+
+**The service of a server.** The generated service has the id `plugin-<server>` (32 characters at most) and general words. A chart that
+writes a service of that id in `external` keeps its own: it says there the account, what leaves the machine and why. What a package
+calls once it runs is in its code only: the chart declares it.
 
 **Names.** A skill and a server keep the name they have in the plugin. When the chart already has one of that name, the
 second is `<plugin>-<name>`: two plugins with the same names work together. `names` chooses another one. The copy of a skill given under another

@@ -3,7 +3,7 @@
 // temporary home: POST /api/system/binding/plan (read only) and POST /api/system/binding (capability install), the
 // default written in the answers file, each instance that follows changed (a new revision after Ready, the current one
 // rewritten before), a stale plan refused; and a connector that other instances use refused at removal (409 InUse).
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -104,6 +104,7 @@ function connectorCharts(): string {
   for (const [id, chart] of [["connector", c], ["reader", { ...c, id: "reader", connects: undefined, requires: { charts: [...c.requires.charts, { id: "connector", version: ">=0.1.0" }] }, title: { en: "Reader", fr: "Lecteur" } }]] as const) {
     mkdirSync(join(dir, id), { recursive: true });
     writeFileSync(join(dir, id, "chart.json"), JSON.stringify(chart));
+    cpSync(join(ROOT, "examples/chart-module/connector/plugins"), join(dir, id, "plugins"), { recursive: true });
   }
   return dir;
 }
@@ -190,7 +191,7 @@ describe("POST /api/system/binding/plan and /api/system/binding: the default cha
     const r = await post(srv!, "/api/charts/remove", { id: "connector" });
     expect(r).toMatchObject({ status: 409, body: { reason: "InUse", usedBy: ["default/reader"] } });
     const doc = await get(srv!, "/api/charts?space=default");
-    expect(doc.body.charts.find((c: any) => c.id === "connector")).toMatchObject({ installed: "0.1.0" });
+    expect(doc.body.charts.find((c: any) => c.id === "connector")).toMatchObject({ installed: "0.1.1" });
     expect(doc.body.charts.find((c: any) => c.id === "connector").removing).toBeUndefined();
     expect((await post(srv!, "/api/charts/remove", { id: "reader" })).status).toBe(200);
     expect((await post(srv!, "/api/charts/remove", { id: "connector" })).status).toBe(200);
