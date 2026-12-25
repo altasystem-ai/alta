@@ -451,3 +451,23 @@ test("System's sources: Connect on Google asks the account's address, then conne
   await drawer.locator('alta-plan-card [data-part="action"]').click();
   await expect.poll(() => { try { return readFileSync(join(home, ".fake-google.json"), "utf8"); } catch { return ""; } }, { timeout: 30_000 }).toContain("new@example.com");
 });
+
+test("a password a flow needs: offered on the screen that sums up, typed there, kept for the flows only", async ({ page }) => {
+  test.setTimeout(120_000);
+  parts();
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  await page.goto(`${base}/?t=${token}#charts/sales/add`);
+  await part(page, "next").click({ timeout: 30_000 });
+  await expect(title(page)).toHaveText(READY, { timeout: 30_000 });
+  await setup(page).getByRole("switch", { name: /Email \(SMTP\)/ }).click();
+  await part(page, "install").click();
+  const field = setup(page).locator("alta-secret-field");
+  await expect(field).toBeVisible({ timeout: 60_000 });
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await field.evaluate(e => (e as HTMLElement).focus());
+  await page.keyboard.type("typed by the test");
+  await setup(page).getByRole("button", { name: "Go ahead" }).click();
+  const kept = join(home, ".local/state/alta/flows/secrets.env");
+  await expect.poll(() => existsSync(kept) && readFileSync(kept, "utf8"), { timeout: 30_000 }).toBe('SMTP_PASSWORD="typed by the test"\n');
+});
