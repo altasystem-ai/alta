@@ -4,6 +4,7 @@ What is given, one folder per engine that ran (a folder that is not listed did n
 
 - `local`: transcribed on this machine (whisper). It does not tell voices apart.
 - `elevenlabs`: transcribed by ElevenLabs. `Voice 1:`, `Voice 2:` mark the voices.
+- `plaud`: the transcripts Plaud made of the same recordings, read from the owner's Plaud account. A name before the colon marks a voice.
 - `given`: transcripts the owner made in another app (Plaud, or any other) and gave with the samples.
 
 In each folder, `<sample>.md` is the transcript of one sample, and `results.json` says which samples the engine read,
