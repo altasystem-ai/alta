@@ -43,6 +43,9 @@ folder.
   of their core repo.
 - `needs` a module's programs read are bound by the owner to a provider (a voice on this machine, or online): the
   Engine's `alta-hook need <id> <need>` prints the provider of the release record (field `bindings`), or an empty line.
+- `plugins`: the module's skills, as Agent Plugins in `plugins/<name>/`
+  ([alta-chart-0.1 §10b](../docs/standards/alta-chart-0.1.md)). `install` copies them; the Engine reads their names in
+  the plugins' folders.
 - `package.scripts.<os>`: the scripts run on that system. `install` is idempotent and never deletes (archives);
   `check` is read-only and offline, prints OK / WARN / FAIL lines then END, exit 0 = no FAIL; `checkArgs` are passed
   to the check bootstrap runs (a structural check on a fresh machine); `selftest` runs with a temp HOME, no network.

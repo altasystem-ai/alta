@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "posts-calendar",
+  "version": "1.0.0",
+  "description": "The posts of a calendar: the ones planned, and new ones.",
+  "author": { "name": "Example" },
+  "license": "MIT",
+  "extensions": {
+    "ai.altasystem": {
+      "servers": {
+        "posts": { "title": { "en": "The posts calendar of the space", "fr": "Le calendrier des publications de l'espace" } }
+      },
+      "asks": {
+        "POSTS_CALENDAR_KEY": {
+          "label": { "en": "Key of the posts calendar", "fr": "Clé du calendrier des publications" }
+        }
+      }
+    }
+  }
+}

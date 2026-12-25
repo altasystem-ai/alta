@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""lunar-table.py <engine lib folder> [--check]: the dates of the skill lunar-cycles (skills/lunar-cycles/phases.md).
+"""lunar-table.py <engine lib folder> [--check]: the dates of the skill lunar-cycles (phases.md, in the plugin inner-practices).
 
 The phases of the moon and the solstices and equinoxes come from the engine's own astronomy (engine/lib/alta_rhythm.py:
 J. Meeus, Astronomical Algorithms, chapters 27 and 49), so the guide and the rhythms say the same dates. Without
@@ -34,9 +34,9 @@ for e in R.solar_events(start, end):
     out.append(f"| {NAMES[e['kind']]} | {fmt(e['at'])} |")
 text = "\n".join(out) + "\n"
 
-path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "skills", "lunar-cycles", "phases.md")
+path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "plugins", "inner-practices", "skills", "lunar-cycles", "phases.md")
 if "--check" in sys.argv:
     same = os.path.exists(path) and open(path, encoding="utf-8").read() == text
-    print("OK lunar table" if same else "FAIL lunar table: run tests/lunar-table.py <engine>/lib > skills/lunar-cycles/phases.md")
+    print("OK lunar table" if same else "FAIL lunar table: run tests/lunar-table.py <engine>/lib > plugins/inner-practices/skills/lunar-cycles/phases.md")
     sys.exit(0 if same else 1)
 sys.stdout.write(text)

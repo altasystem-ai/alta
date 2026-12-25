@@ -19,6 +19,9 @@ a project chart (RFC 0029, `rfcs/0029-projects.md`).
 |---|---|---|---|
 | `cto` | answers the space's lead through threads (tasks `tech-question`, `team-request`), keeps `projects.md`, records decisions across projects (skill `tech-decision`), writes requests for a project's team (skill `team-request`) | the need `mind`, tier `strong` (RFC 0028): Claude, ChatGPT or Gemini, chosen at install | read, write and edit in its workspace, read the space's knowledge, read the space's projects (`project.list`, `project.read`), threads with the lead; no channel, no shell, no browser, no secrets |
 
+Its two skills are the plugin `plugins/tech-lead/`, an [Agent Plugin](https://agent-plugins.org) that can be installed
+alone.
+
 ## Spaces and projects
 
 - **One CTO per space** (RFC 0020): the chart is installed once per space, holds the role `cto` and needs the

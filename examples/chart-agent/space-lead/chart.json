@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "space-lead",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "agent",
   "title": { "en": "Space lead", "fr": "Responsable de l'espace" },
   "summary": {
@@ -22,20 +22,11 @@
   "capabilities": ["install"],
   "space": { "roles": { "lead": "director" } },
   "needs": { "mind": {}, "channel": {} },
-  "mcp": {
-    "posts": {
-      "title": { "en": "The posts calendar of the space", "fr": "Le calendrier des publications de l'espace" },
-      "from": { "url": "https://mcp.example.com/posts" },
-      "headers": { "Authorization": "Bearer secret:key" },
-      "secrets": { "key": { "label": { "en": "Key of the posts calendar", "fr": "Clé du calendrier des publications" } } },
-      "tools": ["list_posts", "plan_post"],
-      "share": "space"
-    }
-  },
+  "plugins": { "posts-calendar": { "share": "space" } },
   "external": {
     "services": [
       {
-        "id": "posts",
+        "id": "plugin-posts",
         "name": "Posts calendar",
         "purpose": { "en": "Keeps the posts the space plans.", "fr": "Garde les publications que l'espace prévoit." },
         "hosts": ["mcp.example.com"],
@@ -53,6 +44,7 @@
       "files": ["SOUL.md"],
       "model": "need:mind",
       "channel": "need:channel",
+      "plugins": ["posts-calendar"],
       "permissions": {
         "tools": {
           "allow": ["channel.send", "fs.read", "mcp.posts.list_posts", "mcp.posts.plan_post"],

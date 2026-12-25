@@ -1,10 +1,10 @@
 {
   "schema": "alta.chart/0.1",
   "id": "spirit-guide",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "changes": {
-    "en": "The hours of the morning and evening messages are picked with a clock. The guide says something is remembered only once it is kept. A skill given on the same subject comes first for the method, with the cautions of both. An answer starts with the answer, not with the files the guide opens.",
-    "fr": "L'heure des messages du matin et du soir se choisit sur une horloge. Le guide dit qu'une chose est retenue seulement une fois qu'elle est gardée. Un skill donné sur le même sujet passe d'abord pour la méthode, avec les précautions des deux. Une réponse commence par la réponse, sans annoncer les fichiers ouverts."
+    "en": "The hours of the morning and evening messages are picked with a clock. The guide says something is remembered only once it is kept. A skill given on the same subject comes first for the method, with the cautions of both. An answer starts with the answer, not with the files the guide opens. Its skills are now Agent Plugins: other programs that read this open format can install them too.",
+    "fr": "L'heure des messages du matin et du soir se choisit sur une horloge. Le guide dit qu'une chose est retenue seulement une fois qu'elle est gardée. Un skill donné sur le même sujet passe d'abord pour la méthode, avec les précautions des deux. Une réponse commence par la réponse, sans annoncer les fichiers ouverts. Ses skills sont maintenant des Agent Plugins : les autres logiciels qui lisent ce format ouvert peuvent aussi les installer."
   },
   "kind": "agent",
   "title": {
@@ -108,6 +108,9 @@
       "default": "21:30"
     }
   },
+  "plugins": {
+    "inner-practices": {}
+  },
   "agents": [
     {
       "id": "spirit-guide",
@@ -125,13 +128,8 @@
         "IDENTITY.md",
         "AGENTS.md"
       ],
-      "skills": [
-        "spiritual-routine",
-        "meditation",
-        "yoga",
-        "qigong",
-        "joe-dispenza",
-        "lunar-cycles"
+      "plugins": [
+        "inner-practices"
       ],
       "model": "need:mind",
       "channel": "need:channel",
@@ -158,56 +156,6 @@
         "spirit-morning",
         "spirit-evening"
       ]
-    }
-  ],
-  "skills": [
-    {
-      "slug": "spiritual-routine",
-      "path": "skills/spiritual-routine",
-      "title": {
-        "en": "The daily routine",
-        "fr": "La routine quotidienne"
-      }
-    },
-    {
-      "slug": "meditation",
-      "path": "skills/meditation",
-      "title": {
-        "en": "Meditation",
-        "fr": "Méditation"
-      }
-    },
-    {
-      "slug": "yoga",
-      "path": "skills/yoga",
-      "title": {
-        "en": "Yoga",
-        "fr": "Yoga"
-      }
-    },
-    {
-      "slug": "qigong",
-      "path": "skills/qigong",
-      "title": {
-        "en": "Qigong",
-        "fr": "Qi gong"
-      }
-    },
-    {
-      "slug": "joe-dispenza",
-      "path": "skills/joe-dispenza",
-      "title": {
-        "en": "Joe Dispenza's work",
-        "fr": "Le travail de Joe Dispenza"
-      }
-    },
-    {
-      "slug": "lunar-cycles",
-      "path": "skills/lunar-cycles",
-      "title": {
-        "en": "The cycles of the moon",
-        "fr": "Les cycles de la lune"
-      }
     }
   ],
   "automations": [

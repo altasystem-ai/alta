@@ -3,7 +3,7 @@
 #
 # Idempotent installer, run from the module folder. The commands (alta-library, library-fetch) are linked by the
 # package library-tools' own scripts/install.sh, which bootstrap runs first.
-#   skills  skills/alta-library/ copied into the workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
+#   skills  plugins/library/skills/alta-library/ copied into the workshop skills dir ($ALTA_WORKSHOP_SKILLS, default
 #           ~/.openclaw/agents/main/agent/workshop-skills; a differing live copy is archived first). --no-skills skips.
 #   package NOTE when ~/.local/bin/alta-library is not linked into the package library-tools.
 # The agents and the flow of the module are installed by the chart's parts (agent.create, flow.add), not here.
@@ -35,7 +35,7 @@ elif [[ ! -d $SKILLDIR ]]; then
   print "NOTE skills dir $SKILLDIR missing (no agent here yet): skills not installed"
 else
   for s in $SKILLS; do
-    src=$ROOT/skills/$s dst=$SKILLDIR/$s
+    src=$ROOT/plugins/library/skills/$s dst=$SKILLDIR/$s
     if [[ -f $dst/SKILL.md ]] && diff -q $src/SKILL.md $dst/SKILL.md >/dev/null; then print "KEEP skill $s"; continue; fi
     if [[ -e $dst ]]; then print "ARCHIVE skill $s to $ARCH/skills/, then COPY"; run mkdir -p $ARCH/skills; run mv $dst $ARCH/skills/$s.$(date +%H%M%S)
     else print "COPY skill $s"; fi

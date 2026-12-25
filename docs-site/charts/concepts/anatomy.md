@@ -31,7 +31,7 @@ This is a full agent chart: a morning brief that writes to its owner on the chan
 | `needs` | A mind, a channel, a browser: named by kind, bound to a provider by the owner | [needs](/charts/concepts/needs) |
 | `values`, `groups` | What the owner chooses, and the questions asked together | [values](/charts/concepts/values) |
 | `signins` | The accounts that are the chart's own | [sign-ins](/charts/concepts/sign-ins) |
-| `agents`, `skills`, `automations`, `events`, `flows`, `mcp`, `services`, `hooks` | What the chart adds | [how it fits together](/charts/concepts/overview) |
+| `agents`, `plugins`, `automations`, `events`, `flows`, `services`, `hooks` | What the chart adds | [how it fits together](/charts/concepts/overview) |
 | `space`, `knowledge` | Where the chart is installed, and what it reads of its space | [spaces](/charts/guides/spaces), [knowledge](/charts/guides/space-knowledge) |
 | `connects`, `personalize`, `output` | What a connector connects, what an agent asks the owner to fit the chart to them, what the chart makes | [connector](/charts/guides/connector), [personalise](/charts/guides/personalise), [output](/charts/guides/output) |
 | `parts` | The changes, in order, each with its undo and its proof | [parts](/charts/concepts/parts) |

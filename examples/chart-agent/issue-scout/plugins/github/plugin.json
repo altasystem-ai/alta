@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "github",
+  "version": "1.0.0",
+  "description": "The issues and pull requests of GitHub, through the GitHub MCP server.",
+  "author": { "name": "someone" },
+  "license": "MIT",
+  "extensions": {
+    "ai.altasystem": {
+      "servers": {
+        "github": { "title": { "en": "GitHub issues and pull requests", "fr": "Les tickets et pull requests de GitHub" } }
+      },
+      "asks": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": {
+          "label": { "en": "A GitHub token that can read issues", "fr": "Un jeton GitHub qui peut lire les tickets" },
+          "hint": { "en": "github.com, Settings, Developer settings, fine-grained token with read access to issues.", "fr": "github.com, Settings, Developer settings, jeton à portée fine avec la lecture des tickets." }
+        }
+      }
+    }
+  }
+}

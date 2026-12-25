@@ -1,9 +1,9 @@
-packaged 12 files into ./support-desk.alta.tar (24064 bytes)
-  archive sha256: 941f4451b767e6986a6a0616437940b810c570d7b419f4da16d9e10c55225422
-  tree digest (the source.sha256 of a chart): a3547204a7b572614f86cee6dc349d7c43582010e1f5440f08f5e0dc9ba8c720
+packaged 14 files into ./support-desk.alta.tar (26112 bytes)
+  archive sha256: 7fd15e1fe48934fcaa03984705df65d3d3e7e9aa2b8f1c3d909bda572521fa01
+  tree digest (the source.sha256 of a chart): 86a05ba845f366d45558ab9d247d62d9750fcf359776d741560768233cce0894
   source block (the commit and the address come from `alta publish`):
     {
       "git": "https://<your repository>",
       "commit": "<full commit of the push>",
-      "sha256": "a3547204a7b572614f86cee6dc349d7c43582010e1f5440f08f5e0dc9ba8c720"
+      "sha256": "86a05ba845f366d45558ab9d247d62d9750fcf359776d741560768233cce0894"
     }

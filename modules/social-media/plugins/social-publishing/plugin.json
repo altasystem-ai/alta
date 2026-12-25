@@ -1,0 +1,40 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "social-publishing",
+  "version": "1.0.0",
+  "description": "Publishes a video on TikTok, Instagram and Facebook, YouTube Shorts and LinkedIn from an Android phone, screen by screen, and says what stops a step.",
+  "author": {
+    "name": "Alta System"
+  },
+  "license": "FSL-1.1-ALv2",
+  "extensions": {
+    "ai.altasystem": {
+      "skills": {
+        "publish-tiktok": {
+          "title": {
+            "en": "Publishing on TikTok from the phone",
+            "fr": "Publier sur TikTok depuis le téléphone"
+          }
+        },
+        "publish-instagram": {
+          "title": {
+            "en": "Publishing on Instagram and Facebook from the phone",
+            "fr": "Publier sur Instagram et Facebook depuis le téléphone"
+          }
+        },
+        "publish-youtube": {
+          "title": {
+            "en": "Publishing a YouTube Short from the phone",
+            "fr": "Publier un Short YouTube depuis le téléphone"
+          }
+        },
+        "publish-linkedin": {
+          "title": {
+            "en": "Publishing on LinkedIn from the phone",
+            "fr": "Publier sur LinkedIn depuis le téléphone"
+          }
+        }
+      }
+    }
+  }
+}

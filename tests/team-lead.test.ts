@@ -81,7 +81,7 @@ describe("the contract with the members of a space", () => {
     const f = flow("weekly-report");
     expect(f.on).toEqual([{ event: "chart.team-lead.report.requested", inputs: { week: { from: "week" } }, quiet: "2h" }]);
     expect(f.steps[0].emits).toEqual([{ event: "chart.team-lead.report.sent", data: { week: { from: "week" } } }]);
-    expect(readFileSync(join(DIR, "skills/lead-weekly-report/SKILL.md"), "utf8")).toContain("`.week`");
+    expect(readFileSync(join(DIR, "plugins/workspace-lead/skills/lead-weekly-report/SKILL.md"), "utf8")).toContain("`.week`");
   });
 });
 
