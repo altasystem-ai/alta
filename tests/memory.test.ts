@@ -102,7 +102,7 @@ describe("a page of GBrain", () => {
   it("its title, its summary, its moments from the oldest, with their quote, who says it and what changes", () => {
     const r = brainPage("people/nadia-ferrand", NADIA) as any;
     expect(r.page).toEqual({
-      id: "people/nadia-ferrand", kind: "person", title: "Nadia Ferrand: baker's friend", about: "An architect.", today: "Runs the night oven with the owner.", evolution: "From supplier to partner.", written: "2026-12-26",
+      id: "people/nadia-ferrand", kind: "person", title: "Nadia Ferrand: baker's friend", about: "An architect.", today: "Runs the night oven with the owner.", evolution: "From supplier to partner.", written: "2026-12-26", names: ["Nad"], facts: [{ said: "Likes rye", by: "brain" }],
       path: [
         { date: "2026-10-01", source: "people/nadia-ferrand#manual", said: "Met at the market." },
         { date: "2026-10-02", source: "sources/audio/2026/rec-0041", said: "A bare source." },
@@ -118,6 +118,22 @@ describe("a page of GBrain", () => {
     const kind = (front: string) => { const r = page("a/b", front) as any; return r?.page?.kind ?? (r?.source ? "source" : undefined); };
     expect(["type: note\nalta_kind: experience", "type: concept", "type: media\nsubtype: book", "type: media", "type: company", "type: person\nalta_kind: place", "type: source"].map(kind)).toEqual(["experience", "idea", "book", undefined, undefined, undefined, "source"]);
     expect(brainPage("a/b", "No frontmatter.")).toBeUndefined();
+  });
+  it("its other names, as GBrain writes a list, and the facts GBrain keeps of it: the owner's words first, what was replaced left out", () => {
+    const body = ["## Facts", "", "<!--- gbrain:facts:begin -->", "",
+      "| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |",
+      "|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|",
+      "| 1 | Nadia draws the plans \\| of the house | fact | 0.6 | world | medium | 2026-11-08 |  | sources/audio/2026/rec-0040 |  |",
+      "| 2 | Nadia Ferrand is the owner's sister | fact | 1.0 | world | medium |  |  | user_said |  |",
+      "| 3 | Nadia works in a firm | fact | 1.0 | world | medium |  | 2023-03-14 | user_said |  |",
+      "| 4 | ~~(removed)~~ | fact | 0.0 | world | low |  |  |  |  |",
+      "<!--- gbrain:facts:end -->", "", "<!-- timeline -->", "", "## Timeline", ""].join("\n");
+    const block = (brainPage("people/nadia-ferrand", `---\ntype: person\ntitle: Nadia Ferrand\naliases:\n  - nad\n  - 'Nadia F.'\n  - nadia ferrand\nalta_kind: person\n---\n\n${body}`) as any).page;
+    expect(block.names).toEqual(["nad", "Nadia F."]);
+    expect(block.facts).toEqual([{ said: "Nadia Ferrand is the owner's sister", by: "owner" }, { said: "Nadia draws the plans | of the house", by: "brain", since: "2026-11-08" }]);
+    expect((page("people/ada", 'type: person\ntitle: Ada\naliases: ["Countess", "ada"]') as any).page).toMatchObject({ names: ["Countess"] });
+    const bare = (page("people/ada", "type: person\ntitle: Ada") as any).page;
+    expect("names" in bare || "facts" in bare).toBe(false);
   });
   it("whose it is, and whether that is sure", () => {
     const whose = (front: string) => (page("projects/x", `alta_kind: project\n${front}`) as any).page.whose;

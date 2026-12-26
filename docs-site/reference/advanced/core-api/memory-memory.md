@@ -140,6 +140,26 @@ interface MemoryMoment {
 }
 ```
 
+### `MemoryFact` <Badge type="info" text="interface" />
+
+A fact GBrain keeps of a page: what is said, and who said it. `owner`: the owner's own words; `brain`: understood by a reader.
+
+```ts
+interface MemoryFact { said: string; by: "owner" | "brain"; /** YYYY-MM-DD: true since that day. */ since?: string }
+```
+
+### `MAX_MEMORY_FACTS` <Badge type="info" text="const" />
+
+```ts
+const MAX_MEMORY_FACTS = 200
+```
+
+### `MAX_MEMORY_NAMES` <Badge type="info" text="const" />
+
+```ts
+const MAX_MEMORY_NAMES = 20
+```
+
 ### `MemoryWhose` <Badge type="info" text="interface" />
 
 Whose a project or a book is; `sure` is false when it was understood by a reader and not confirmed.
@@ -157,6 +177,8 @@ interface MemoryPage {
   /** Where it is now, and how it changed: texts an AI wrote from the path. */
   today?: string; evolution?: string;
   whose?: MemoryWhose;
+  /** The other names it goes by, and the facts GBrain keeps of it. */
+  names?: string[]; facts?: MemoryFact[];
   /** Its moments, oldest first. */
   path: MemoryMoment[];
   /** The day it was written, for a page that has no moment. */

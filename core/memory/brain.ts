@@ -1,7 +1,7 @@
 // The pages of the memory as GBrain keeps them (docs/standards/alta-memory-0.2.md §2): one Markdown file a page, in the
 // folder of the memory's source. GBrain writes the files and indexes them; this module reads one, and puts the pages of
 // a source together (the sources they come from, what links them). Pure: the server lends the files.
-import { MAX_MEMORY_LINKS, MAX_MEMORY_MOMENTS, MAX_MEMORY_PAGES, MEMORY_KINDS, MEMORY_TEXT_MAX, MEMORY_TITLE_MAX, MEMORY_WHOSE, type MemoryKind, type MemoryMoment, type MemoryPage, type MemoryPages, type MemorySource, type MemoryWhose } from "./memory";
+import { MAX_MEMORY_FACTS, MAX_MEMORY_LINKS, MAX_MEMORY_MOMENTS, MAX_MEMORY_NAMES, MAX_MEMORY_PAGES, MEMORY_KINDS, MEMORY_TEXT_MAX, MEMORY_TITLE_MAX, MEMORY_WHOSE, type MemoryFact, type MemoryKind, type MemoryMoment, type MemoryPage, type MemoryPages, type MemorySource, type MemoryWhose } from "./memory";
 
 /** The sections of a page that are read, by their title. */
 export const BRAIN_SUMMARY = "Executive Summary";
@@ -46,6 +46,42 @@ export function frontmatter(text: string): { fields: Record<string, string>; bod
     fields[kv[1]] = /^[>|][+-]?\d?$/.test(own) ? under.join(" ").trim() : scalar([own, ...under].filter(Boolean).join(" "));
   }
   return { fields, body: text.slice(m[0].length) };
+}
+
+/** A list of words of a frontmatter, on its line (`aliases: ["a", "b"]`) or under its key (`  - a`), as GBrain writes one. */
+export function listOf(text: string, key: string): string[] {
+  const m = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
+  if (!m) return [];
+  const lines = m[1].split(/\r?\n/), at = lines.findIndex(l => l.startsWith(`${key}:`));
+  if (at < 0) return [];
+  const own = lines[at].slice(key.length + 1).trim(), out: string[] = [];
+  if (own.startsWith("[")) { try { const v: unknown = JSON.parse(own); if (Array.isArray(v)) out.push(...v.filter((x): x is string => typeof x === "string")); } catch { out.push(...own.replace(/^\[|\]$/g, "").split(",").map(scalar)); } }
+  else if (!own) for (let i = at + 1; i < lines.length && /^\s*- /.test(lines[i]); i++) out.push(scalar(lines[i].replace(/^\s*- /, "")));
+  return [...new Set(out.map(x => oneLine(x, 80)).filter(Boolean))];
+}
+
+/** The marks GBrain puts around the table of facts of a page, and what it writes as the source of words the owner said. */
+const FACTS = /<!--+\s*gbrain:facts:begin\s*--+>([\s\S]*?)<!--+\s*gbrain:facts:end\s*--+>/;
+export const BRAIN_OWNER_SAID = "user_said";
+/** The cells of a line of a table: `\|` is a bar of the text. */
+const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
+/**
+ * The facts of a page: the lines of GBrain's table that still hold. A line struck out (`~~…~~`) or with an end
+ * (`valid_until`) is one that was replaced or forgotten: it is left out.
+ */
+function facts(body: string): MemoryFact[] {
+  const table = FACTS.exec(body)?.[1].split(/\r?\n/).filter(l => l.trim().startsWith("|")) ?? [];
+  if (table.length < 3) return [];
+  const head = cells(table[0]), col = (n: string) => head.indexOf(n), out: MemoryFact[] = [];
+  if (col("claim") < 0) return [];
+  for (const l of table.slice(2)) {
+    const c = cells(l), said = cut(plain(c[col("claim")] ?? "").trim(), MEMORY_TEXT_MAX);
+    if (!said || /^~~.*~~$/.test(said) || (c[col("valid_until")] ?? "")) continue;
+    const since = (c[col("valid_from")] ?? "").slice(0, 10);
+    out.push({ said, by: (c[col("source")] ?? "").split(/[\s,;]/)[0] === BRAIN_OWNER_SAID ? "owner" : "brain", ...(isDay(since) ? { since } : {}) });
+  }
+  // The owner's own words first.
+  return out.sort((a, b) => Number(b.by === "owner") - Number(a.by === "owner")).slice(0, MAX_MEMORY_FACTS);
 }
 
 /** The text of a section, up to the next title of its level. */
@@ -104,10 +140,11 @@ export function brainPage(slug: string, text: string): (BrainPage & { loose?: Me
   const whose: MemoryWhose | undefined = (MEMORY_WHOSE as readonly string[]).includes(f.whose)
     ? { is: f.whose as MemoryWhose["is"], ...(f.whose_person ? { person: oneLine(f.whose_person, MEMORY_TITLE_MAX) } : {}), sure: f.whose_by === "owner" || f.whose_by === "words" } : undefined;
   const written = (f.created ?? f.date ?? f.ingested_at ?? "").slice(0, 10);
+  const also = listOf(text, "aliases").filter(n => n.toLowerCase() !== title.toLowerCase()).slice(0, MAX_MEMORY_NAMES), known = facts(body);
   return {
     page: {
       id: slug, kind, title, ...(about ? { about: cut(plain(about), MEMORY_TEXT_MAX) } : {}), ...(said ? { today: cut(plain(said), MEMORY_TEXT_MAX) } : {}),
-      ...(evolution ? { evolution: cut(plain(evolution), MEMORY_TEXT_MAX) } : {}), ...(whose ? { whose } : {}), path, ...(isDay(written) ? { written } : {}),
+      ...(evolution ? { evolution: cut(plain(evolution), MEMORY_TEXT_MAX) } : {}), ...(whose ? { whose } : {}), ...(also.length ? { names: also } : {}), ...(known.length ? { facts: known } : {}), path, ...(isDay(written) ? { written } : {}),
     },
     names: names(body), loose,
   };
