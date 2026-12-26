@@ -2,7 +2,7 @@
   "$comment": "From a folder of exports, recordings, videos, photos and notes to a wiki of the owner's memory. Scripts keep each source as it came (raw/), turn the recordings into text and pack what is new into lots; an agent reads each lot and says what each source speaks of; a script keeps the readings; an agent groups the names that are one thing and writes the questions it cannot settle; a script places the names and lists the pages; an agent writes the synthesis of each page; scripts write the wiki and index it in the brain. The questions never hold the run: the flow answer-questions asks them, started by the event this flow says.",
   "schema": "alta.flow/0.1",
   "id": "import-sources",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "title": { "en": "Import into the memory", "fr": "Importer dans la mémoire" },
   "summary": {
     "en": "Keeps every conversation, recording, video, photo and note of a folder as it came, reads them, and writes one page per idea, project, person, experience and book, with its path moment by moment and its sources.",
@@ -42,7 +42,7 @@
     { "id": "gather", "title": { "en": "Keep what was read", "fr": "Garder ce qui a été lu" }, "by": "script", "run": "scripts/gather.mjs",
       "after": ["extract"], "partial": true, "reads": ["lots", "extracted"], "writes": ["mentions"], "spends": "none", "timeout": "30m" },
     { "id": "resolve", "title": { "en": "Group the names, write the questions", "fr": "Regrouper les noms, écrire les questions" }, "by": "agent", "agent": "archivist", "brief": "briefs/resolve.md", "service": "agents-model",
-      "after": ["gather"], "reads": ["mentions"], "writes": ["resolved"], "tools": ["fs.read", "fs.write"], "spends": "model",
+      "after": ["gather"], "each": "mentions", "reads": ["mentions"], "writes": ["resolved"], "tools": ["fs.read", "fs.write"], "spends": "model",
       "timeout": "1h", "retry": { "times": 1, "wait": "2m" } },
     { "id": "check", "title": { "en": "Place the names, list the pages", "fr": "Placer les noms, lister les pages" }, "by": "script", "run": "scripts/check.mjs",
       "after": ["resolve"], "reads": ["mentions", "resolved"], "writes": ["pages"], "spends": "none", "timeout": "30m" },

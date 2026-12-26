@@ -3,7 +3,7 @@
 // the memory does not know yet are listed for the next step, the most spoken-of first, with the names that look alike.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BRIEF_VERSION, OWNED_KINDS, addedClaims, addedMentions, focusOf, done, entities, extraction, extractionProblems, keptClaims, turnOfQuote, turnsOfSource, folder, line, locked, markdown, memoryHome, ownerVoices, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
+import { BRIEF_VERSION, budget, OWNED_KINDS, addedClaims, addedMentions, focusOf, done, entities, extraction, extractionProblems, keptClaims, turnOfQuote, turnsOfSource, folder, line, locked, markdown, memoryHome, ownerVoices, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.mentions);
@@ -142,6 +142,8 @@ writeJson(join(out, "known.json"), { known: Object.values(all).map(e => ({ id: e
 writeJson(join(out, "rules.json"), { rules: rules(home).map(r => ({ kind: r.kind, statement: r.statement, decision: r.decision, ...(r.comment ? { comment: r.comment } : {}) })) });
 writeJson(join(out, "gather.json"), { kept, refused: refused.slice(0, 200), unquoted, claims: claimed, names: names.length, left: Object.keys(input.left ?? {}) });
 // Every unknown name by its key, for the next script: the agent places the first 300, the script the others.
+// The agent that groups the names is asked only when there are names to place and reading is not stopped.
+writeJson(join(out, "items.json"), { items: names.length && budget(home).choice !== "stop" ? [{ id: "names", title: `${names.length} new names`, file: "names.json" }] : [] });
 writeJson(join(out, "all-names.json"), { names: names.map(({ key, name, kind, count }) => ({ key, name, kind, count })) });
 done(`${kept} sources read${refused.length ? `, ${refused.length} readings refused` : ""}${unquoted ? `, ${unquoted} quotes not in their source left out` : ""}, ${claimed} claims kept with their origin, ${names.length} new names`);
 // `norm` is how a name is compared everywhere in this chart.

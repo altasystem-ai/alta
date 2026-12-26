@@ -332,7 +332,7 @@ describe("whose a project is: never the owner's by guess", () => {
     expect(of("note-chat")).toEqual([["Atlas", "owner", ""], ["Orion", "person", "Nadia"], ["Vega", "unknown", ""]]);
 
     put(join(work, "agent/resolved/resolution.json"), { entities: [], questions: [] });
-    const c = run("import-sources", "check.mjs", "check", { writes: ["pages"], reads: { mentions: g.out.mentions, resolved: join(work, "agent/resolved") } });
+    const c = run("import-sources", "check.mjs", "check", { writes: ["pages"], reads: { mentions: g.out.mentions, resolved: { names: join(work, "agent/resolved") } } });
     expect(c.code, c.last).toBe(0);
     // Atlas is the owner's by the owner's words: not asked. The two others are.
     const asked = json(join(memory, "state/questions.json")).questions;
@@ -743,6 +743,9 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     put(join(kept, "state/entities.json"), { schema: "memory-wiki.entities/1", entities: { marc: { id: "marc", kind: "person", title: "Marc", about: "", names: ["marc"] } } });
     say("Lives in Lyon.");
     mkdirSync(out, { recursive: true });
+    // Reading stopped (never chosen): no page is given to an agent, and the page stays due for the day the owner chooses.
+    expect(planPages(kept, out)).toEqual({ items: 0, waiting: 0, stopped: true });
+    put(join(kept, "state/settings.json"), { daily: "none" });
     expect(planPages(kept, out).items).toBe(1);
     put(join(home, "due-syn/synthesis.json"), { today: "Lives in Lyon." });
     expect(keepSyntheses(kept, out, { marc: join(home, "due-syn") }).kept).toBe(1);
@@ -829,7 +832,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
           senses: [{ title: "Elan OS (method)", kind: "idea", about: "A method.", sources: of("idea") }, { title: "Elan OS (book)", kind: "book", about: "A book.", sources: of("book") }, { title: "Elan OS (system)", kind: "project", about: "A system.", sources: of("project") }] },
         { kind: "merge", names: ["Marc", "Marc D."], title: "Marc", as: "person", statement: "« Marc » and « Marc D. » are the same person", why: "Same first name." },
         { kind: "merge", names: ["Nobody"], statement: "x" }] });
-    const r = play("import-sources", "check.mjs", "check", { writes: ["pages"], reads: { mentions, resolved: join(work, "agent/resolved") } });
+    const r = play("import-sources", "check.mjs", "check", { writes: ["pages"], reads: { mentions, resolved: { names: join(work, "agent/resolved") } } });
     expect(r.code, r.last + r.err).toBe(0);
     expect(r.note).toMatch(/^2 new entities, 3 new questions \(1 about whose a page is\), 2 pages to write \(the questions were not announced: /);
     pages = r.out.pages;
@@ -985,7 +988,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(json(join(g.out.mentions, "rules.json")).rules.length).toBe(3);
     put(join(work, "agent2/resolved/resolution.json"), { entities: [], questions: [{ kind: "merge", names: ["Marcus", "Marco"], statement: "« Marcus » and « Marco » are the same person", why: "Close." }] });
     put(join(memory, "state/rules.json"), { schema: "memory-wiki.rules/1", rules: [...json(join(memory, "state/rules.json")).rules, { key: "merge\nmarco\nmarcus", kind: "merge", statement: "s", decision: "yes", at: "2026-01-01T00:00:00Z" }] });
-    const c = play("import-sources", "check.mjs", "check", { writes: ["pages"], reads: { mentions: g.out.mentions, resolved: join(work, "agent2/resolved") } });
+    const c = play("import-sources", "check.mjs", "check", { writes: ["pages"], reads: { mentions: g.out.mentions, resolved: { names: join(work, "agent2/resolved") } } });
     // The book and the system the split made are someone's: whose they are is asked; the book the owner answered about is not asked again.
     expect(c.note).toMatch(/^0 new entities, 2 new questions \(2 about whose a page is\), 1 answered before, /);
     expect(json(join(memory, "state/entities.json")).entities.marcus.names).toEqual(["marcus", "marco"]);
@@ -1324,6 +1327,17 @@ describe("the subjects that moved: older sources that name them are read again, 
       expect(none.note).toMatch(/^0 lots, 0 sources; \d+ wait for the owner to choose how much is read in a day \(reading is stopped\)$/);
       expect(still.note).toMatch(/^nothing is read: reading is stopped/);
       expect(json(join(memory, "raw/note/2026/note-wait.json")).state).toBe("texted");
+      // The rest of the import asks no agent either: no names to group (a name already read, not yet a page, stays
+      // unplaced), no page to write, though one is due.
+      const before = json(join(memory, "state/entities.json"));
+      const g = stepOf(home, work, "import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots: join(work, "lots-lots"), extracted: {} }, inputs });
+      expect(g.code, g.last).toBe(0);
+      expect(json(join(work, "gather-mentions/all-names.json")).names.length).toBeGreaterThan(0);
+      expect(json(join(work, "gather-mentions/items.json")).items).toEqual([]);
+      const c = stepOf(home, work, "import-sources", "check.mjs", "check", { writes: ["pages"], reads: { mentions: join(work, "gather-mentions"), resolved: {} }, inputs });
+      expect(c.code, c.last).toBe(0);
+      expect(json(join(work, "check-pages/items.json")).items).toEqual([]);
+      expect(json(join(memory, "state/entities.json"))).toEqual(before);
     }
     expect(json(join(memory, "state/settings.json")).daily).toBe("stop");
     rmSync(join(memory, "raw/note/2026/note-wait.md")); rmSync(join(memory, "raw/note/2026/note-wait.json"));
