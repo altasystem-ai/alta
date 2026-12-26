@@ -1487,7 +1487,7 @@
      "depth": 2,
      "type": "enum[]",
      "required": true,
-     "description": "What it is used for on this machine, among `can`: empty unless it is connected.",
+     "description": "What it is used for on this machine, among `can`: empty unless it is connected; for an account, what it allowed.",
      "values": [
       "read",
       "send"
@@ -1905,6 +1905,63 @@
      "type": "true",
      "required": false,
      "description": "True while an install line nothing waits for (a large download) still goes on."
+    },
+    {
+     "name": "ownerVoice",
+     "anchor": "system-ownervoice",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "What the machine knows of the owner's voice (RFC 0082). Counts only: the voiceprint is never here."
+    },
+    {
+     "name": "ownerVoice.state",
+     "anchor": "system-ownervoice-state",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`absent` (the module that recognises a voice is not installed), `none` (nothing learnt), `learning` (too little speech yet) or `ready`.",
+     "values": [
+      "absent",
+      "none",
+      "learning",
+      "ready"
+     ]
+    },
+    {
+     "name": "ownerVoice.takes",
+     "anchor": "system-ownervoice-takes",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "The takes of the microphone that were kept.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "ownerVoice.seconds",
+     "anchor": "system-ownervoice-seconds",
+     "depth": 1,
+     "type": "number",
+     "required": true,
+     "description": "The seconds of speech the voiceprint is made from.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "ownerVoice.recordings",
+     "anchor": "system-ownervoice-recordings",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "The recordings of a connected account it was learnt from.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "ownerVoice.at",
+     "anchor": "system-ownervoice-at",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "When something was last learnt (ISO 8601). Absent while nothing is."
     },
     {
      "name": "phones",

@@ -1855,6 +1855,11 @@
   "summary": "The document's `phones` is malformed: not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not true or false, `lastSeen` not a date."
  },
  {
+  "id": "system.owner-voice",
+  "space": "protocol",
+  "summary": "The document's `ownerVoice` is malformed: a `state` outside absent, none, learning and ready, a count that is not a number from 0, `at` missing once something was learnt or given before."
+ },
+ {
   "id": "system.setup",
   "space": "protocol",
   "summary": "The document's `setup` is malformed: `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing on a done setup or given on one that is not."

@@ -106,6 +106,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/system/connections.ts`](./system-connections) | 23 | The connections of a machine and its first setup, in alta.system/1 (docs/standards/alta-system-1.md §3b and §3c, RFC 0031 §4 and §5). |
 | [`core/system/defaults.ts`](./system-defaults) | 16 | The machine's default provider of each kind of account, in alta.system/1 (docs/standards/alta-system-1.md §3d, RFC 0031 §6): |
 | [`core/system/document.ts`](./system-document) | 80 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
+| [`core/system/owner-voice.ts`](./system-owner-voice) | 4 | What a machine knows of its owner's voice (RFC 0082, alta-system-1 §3f): |
 | [`core/system/signins.ts`](./system-signins) | 23 | The sign-ins of a machine's connections (RFC 0038 §3, docs/standards/alta-system-1.md §3b): |
 | [`core/system/sync.ts`](./system-sync) | 10 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |
 | [`core/system/titles.ts`](./system-titles) | 13 | Words, not ids (RFC 0004 §7): |

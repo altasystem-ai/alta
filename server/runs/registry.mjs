@@ -24,7 +24,7 @@ const RUNTIME_IDS = MANIFESTS.map(m => m.id);
 const setup = (id, hosted = false, os = ["macos"]) => ({ id, file: `${id.replace(".", "-")}.mjs`, cap: "setup", os, hosted, writes: true, lot: "D2" });
 
 const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli", "plaud"];
-const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library", "email"];
+const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "owner-voice", "flows-inngest", "library", "email"];
 /** The name of the runtime's main agent (core/runs/executors.ts MAIN_NAME_PATTERN). */
 const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
 const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"];
@@ -185,6 +185,8 @@ export const EXECUTORS = [
   { id: "voice.make", file: "voice-make.mjs", cap: "install", os: ["macos"], hosted: false, writes: true, lock: { only: "voice" }, lot: "V", needs: ["audio"], capture: "audio", undo: "auto", progress: true,
     installs: { workflow: "local-voice" },
     args: { mode: ["preset", "design", "clone"], preset: { kind: "text", pattern: KEY, required: false }, description: { kind: "text", max: 300, required: false } } },
+  { id: "owner-voice.learn", file: "owner-voice.mjs", cap: "ask", os: ["macos"], hosted: false, writes: true, lock: { only: "owner-voice" }, lot: "V", needs: ["audio"], capture: "audio", undo: "command", installs: { workflow: "owner-voice" }, args: {} },
+  { id: "owner-voice.forget", file: "owner-voice.mjs", cap: "ask", os: ["macos"], hosted: false, writes: true, lock: { only: "owner-voice" }, lot: "V", undo: "none", args: {} },
   { id: "voice.say", file: "voice-say.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", lot: "V", needs: ["audio"], card: "none", args: { line: ["hello"] } },
   { id: "memory.import", file: "memory-import.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "memory" }, lot: "E", undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
   // Agent Charts (docs/standards/alta-chart-extensions-0.2.md §19): agents of a chart, and the repairs a grant may run.

@@ -153,7 +153,7 @@ not yet played on a real machine.
 
 ## The page of the memory
 
-Each publication and each look at the sources writes one document (`alta-memory-0.1`, RFC 0082) in the folder of the
+Each publication and each look at the sources writes one document (`alta-memory-0.1`, RFC 0083) in the folder of the
 chart's instance, `~/.local/share/alta/spaces/<space>/charts/memory-wiki/memory/memory.json`, which the page Memory of
 Alta OS shows: the graph of the pages, each page with its path and its sources, every moment over time, the questions
 that wait, the sources followed and how far the reading is. The chart names the flows that page starts in

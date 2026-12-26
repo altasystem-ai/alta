@@ -45,7 +45,7 @@ export interface ConnectionRowView {
   status: SystemConnection["status"];
   title: Text;
   detail?: Text;
-  /** The directions its kind has that it can take: `used` when this machine uses it so. */
+  /** Connected: what it is used for here, never what it could do besides. Not connected: what it can be used for. */
   directions: { dir: Direction; used: boolean }[];
   /** A channel whose bot answers and that still waits for a person. */
   waits?: SystemConnection["waits"];
@@ -122,7 +122,7 @@ export function connectionRow(c: SystemConnection, doc: SystemDocument | null, c
     }));
   return {
     id: c.id, kind: c.kind, group, status: c.status, title: c.title, ...(c.detail ? { detail: c.detail } : {}),
-    directions: SHOWN_DIRECTIONS[c.kind].filter(d => c.directions.can.includes(d)).map(d => ({ dir: d, used: c.directions.uses.includes(d) })),
+    directions: SHOWN_DIRECTIONS[c.kind].filter(d => (c.status === "connected" ? c.directions.uses : c.directions.can).includes(d)).map(d => ({ dir: d, used: c.directions.uses.includes(d) })),
     ...(c.waits ? { waits: c.waits } : {}), ...(c.health ? { health: c.health } : {}), ...(c.reason ? { reason: c.reason } : {}), ...(from ? { from } : {}),
     usedBy: c.usedBy.map(r => userOf(r, doc, titles)), ...(todo ? { todo } : {}), ...(action ? { action } : {}),
     ...(signins.length ? { signins } : {}),

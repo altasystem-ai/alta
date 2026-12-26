@@ -171,7 +171,7 @@ const setup = (id: string, hosted = false, os: OS[] = ["macos"]): ExecutorInfo =
 /** Packages `pkg.install` knows (the formula of each lives in its file, server/exec/pkg-install.mjs). */
 export const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli", "plaud"] as const;
 /** The modules a step may install: the module charts of modules/ (modules/<id>/chart.json, kind module; tests/charts.test.ts keeps the two equal). */
-export const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library", "email"] as const;
+export const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "owner-voice", "flows-inngest", "library", "email"] as const;
 /** The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
  *  with "-" (an argument of the runtime's command, never read as an option). */
 export const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
@@ -407,6 +407,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "voice.make", cap: "install", os: ["macos"], hosted: false, writes: true, lock: { only: "voice" }, net: "install", hosts: ["huggingface.co", "*.huggingface.co"], needs: ["audio"], capture: "audio", undo: "auto", progress: true, phases: VOICE_PHASES,
     installs: { workflow: "local-voice" },
     args: { mode: ["preset", "design", "clone"], preset: { kind: "text", pattern: KEY, required: false }, description: { kind: "text", max: 300, required: false } } },
+  // The owner's own voice (module owner-voice): one take of the card's recorder is learnt, or the voiceprint is erased.
+  { id: "owner-voice.learn", cap: "ask", os: ["macos"], hosted: false, writes: true, lock: { only: "owner-voice" }, needs: ["audio"], capture: "audio", undo: "command", installs: { workflow: "owner-voice" }, args: {} },
+  { id: "owner-voice.forget", cap: "ask", os: ["macos"], hosted: false, writes: true, lock: { only: "owner-voice" }, undo: "none", args: {} },
   { id: "voice.say", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["audio"], card: "none", args: { line: ["hello"] } },
   { id: "memory.import", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "memory" }, undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
   // Agent Charts (docs/standards/alta-chart-extensions-0.2.md §19). agent.create renders the agent's text files of an installed

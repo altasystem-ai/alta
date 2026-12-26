@@ -1,4 +1,4 @@
-// The page Memory of Alta OS (alta-memory-0.1, RFC 0082), on the demo server: the graph of the example space, a page
+// The page Memory of Alta OS (alta-memory-0.1, RFC 0083), on the demo server: the graph of the example space, a page
 // opened from the search and its path, the timeline, the list and a kind put aside, the questions, the sources; a
 // space without a memory; then the owner's voice, recorded from a fake microphone, the machine's answers given by the
 // test (the demo server runs nothing). In English and in French.

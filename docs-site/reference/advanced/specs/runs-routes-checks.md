@@ -106,6 +106,8 @@ executors. The others:
 | `flow.secret` | setup | macOS, Linux | yes | yes | plan | command | `name` (the secret a flow's service names), `label` (what it opens, shown to the owner), `space` (the space whose flows use it, set by the plan outside `default`), `key` (secret, typed in the page only) |
 | `voice.hear` | ask | macOS | no | no | plan, records | – | none |
 | `voice.make` | install | macOS | no | yes | plan, records | auto | `mode`: preset, design, clone; `preset`, `description` |
+| `owner-voice.learn` | ask | macOS | no | yes | plan, records | command | none |
+| `owner-voice.forget` | ask | macOS | no | yes | plan | none | none |
 | `voice.say` | – | macOS | no | no | none | – | `line`: hello |
 | `memory.import` | setup | macOS | no | yes | plan | none | `source`: obsidian; `path` |
 | `runtime.read` | – | macOS, Linux | yes | no | none | – | `what`: update, memory |
@@ -206,6 +208,14 @@ sound (409) before it reads the body.
 6. `voice.say` says a line of its closed list (`hello`) with that voice (`local-voice say <words> <file.wav>`), one
    click. The page fetches the file once (`GET /api/capture/said/<id>` → `{ type, audio }`, then deleted; 5 minutes at
    most) and plays it with Web Audio, then marks `seen { key: "played:<step>" }` and the step's own `seen` key.
+
+7. `owner-voice.learn` adds one take to the voiceprint of the owner (`owner-voice learn <recording>`, the module
+   `owner-voice`), computed on this machine. The card gives a text to read (`card.read`), another one at each take. The
+   result has `pass` (the take was kept) and `once: { seconds, why? }`: `why` is `short` (too little speech), `noise`
+   (nothing clear was heard) or `voices` (several voices, or not the voice of the takes before). The recording is
+   deleted like every other; only the voiceprint stays, `~/.local/share/alta/owner-voice/print.json` (`0600`), from
+   which no sound can be made again. `owner-voice.forget` erases it: the one file Alta deletes rather than archives.
+   What is known so far is `ownerVoice` of the machine's document ([alta-system-1](alta-system-1) §3f).
 
 A plan card with `capture` holds the recorder; its agreement stays off until a recording is sent (when
 `capture.required`), and the microphone is released when the card closes or the run starts.
@@ -998,7 +1008,7 @@ table: the first two are below, and `script { name }` is a name a served app bri
 
 | Check | Passes when (read only) | Reads |
 |---|---|---|
-| `account { service: "google", scope?, live? }` | `connected` is true, and with a scope `services.<scope>` is true. `live: true` adds `--live`: Google checks the token and each allowed service answers one read-only call (Gmail labels, the calendar list), else it is false; Google out of reach (`offline`) is unverifiable | `alta-google status --json` (exit 3 when not connected; its JSON is read all the same): `{ connected, email, state: missing\|ok\|revoked\|offline\|no_gog, services: { gmail, gmail_drafts, calendar, calendar_write, search_console, analytics, gmail_send } }`; the address is never returned |
+| `account { service: "google", scope?, live? }` | `connected` is true, and with a scope `services.<scope>` is true. `live: true` adds `--live`: Google checks the token and each allowed service answers one read-only call (Gmail labels, the calendar list), else it is false; Google out of reach (`offline`) is unverifiable. A pass carries `grants`, what the account allowed: `read` (Gmail, Calendar, Search Console or Analytics) and `send` (`gmail_send`; drafts alone are not sending) | `alta-google status --json` (exit 3 when not connected; its JSON is read all the same): `{ connected, email, state: missing\|ok\|revoked\|offline\|no_gog, services: { gmail, gmail_drafts, calendar, calendar_write, search_console, analytics, gmail_send } }`; the address is never returned |
 | `backup { maxAgeHours?, restoreTested? }` | a target's last snapshot is at most that old (default 26 h); a target's last restore test passed | `alta-backup status --all --max-age-hours <h>`: one row, or `{ connector: "--all", details: { results: [row] } }`; a row is `{ ok, connector, details: { last_snapshot_age_h, last_restore_test: [ended, ok], last_verify: [ended, ok], warn? } }`; no ready target: exit 3 without a row |
 | `part { id, inputs? }` | the engine's marker `~/.local/state/alta/steps/<id>.json` says `status: "ok"` (a successful apply); with `inputs` (`model`, `channel`, `embeddings`, `rerank`, `database`: a chart's `"need:<id>"` bound to its provider, or a word), the marker's `inputs` hold each one in the engine's words (`providerWord`, the words the run passes to `alta-step`: `inbox` and `memory-order` are `none`, `postgres-own` is `own`). Fails with "applied with channel none, now telegram", or when the marker keeps no such input | that file only; no program runs |
 | `instructions {}` | the agents part of the install is applied (its marker, as `part { id: "agents" }`; before it: `unverifiable`, nothing is owed yet), then `alta-instructions check --json` (`engine/scripts/run/alta-instructions`): each block of `engine/templates/main-workspace/*.md` (memory, system base, task board) is in the main workspace `AGENTS.md` between its markers, as its template says (a placeholder such as <code v-pre>{{owner_name}}</code> matches any text on its line), its `ref` the hash of its body. `fail` names each module and its state: `missing`, `drift` (differs: a hand edit inside the markers or an older engine), `unmarked` (an older hand-written section with the same heading), `malformed` (broken markers), or the file absent. `unverifiable` when the command is not there or does not answer. Its repair is `instructions.restore` | that marker, the templates and that one file; the answer names modules and states, never a path or the file's text |

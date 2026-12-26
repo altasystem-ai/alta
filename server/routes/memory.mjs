@@ -1,4 +1,4 @@
-// The memory a chart of a space keeps for its owner (alta-memory-0.1, RFC 0082): read only, no capability, behind the
+// The memory a chart of a space keeps for its owner (alta-memory-0.1, RFC 0083): read only, no capability, behind the
 // server's token and exact Host check like every route.
 //
 //   GET /api/memory?space=<id>             200 { state, chart?, title?, flows?, offers?, … the index }: every page without its path

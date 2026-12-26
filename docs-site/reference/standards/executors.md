@@ -64,6 +64,8 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`tablet.pair`](#tablet-pair) | Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal window; iPad: a workflow). | plan card | macos | no |
 | [`voice.hear`](#voice-hear) | Records a few seconds in the card and says what it heard; keeps nothing. | plan card | macos | no |
 | [`voice.make`](#voice-make) | Makes the agent's local voice (a preset, a description, or a recording of the owner), with progress. | plan card | macos | no |
+| [`owner-voice.learn`](#owner-voice-learn) | Records the owner for up to 30 seconds in the card and adds that take to the voiceprint kept on this machine; the recording is deleted. | plan card | macos | no |
+| [`owner-voice.forget`](#owner-voice-forget) | Erases the voiceprint of the owner from this machine. | plan card | macos | no |
 | [`voice.say`](#voice-say) | Plays a line of a closed list in the agent's voice. Changes nothing: no card. | none (one click) | macos | no |
 | [`memory.import`](#memory-import) | Imports notes into the agent's memory (an Obsidian vault, read only). | plan card | macos | no |
 | [`agent.create`](#agent-create) | Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive. | plan card | macos, linux | yes |
@@ -104,7 +106,7 @@ Installs a workflow of the module index (`alta-step modules apply --with <id>`).
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library`, `email` | yes |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted · **Progress** yes
 
@@ -118,7 +120,7 @@ Downloads the files a module needs with its own `download` script, and nothing e
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library`, `email` | yes |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted · **Progress** yes
 
@@ -132,7 +134,7 @@ Takes a module off the machine when its chart is removed: the commands it linked
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library`, `email` | yes |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 
@@ -905,6 +907,30 @@ Makes the agent's local voice (a preset, a description, or a recording of the ow
 
 ```json
 "run":  { "do": "voice.make", "args": { "mode": "preset" }}
+```
+
+## `owner-voice.learn` {#owner-voice-learn}
+
+Records the owner for up to 30 seconds in the card and adds that take to the voiceprint kept on this machine; the recording is deleted.
+
+No argument: write `"args": {}`.
+
+**Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `ask` (`--allow-ask`) · **Runs on** macos · **Needs** audio · **Installs what is missing** owner-voice
+
+```json
+"run":  { "do": "owner-voice.learn", "args": { }}
+```
+
+## `owner-voice.forget` {#owner-voice-forget}
+
+Erases the voiceprint of the owner from this machine.
+
+No argument: write `"args": {}`.
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `ask` (`--allow-ask`) · **Runs on** macos
+
+```json
+"run":  { "do": "owner-voice.forget", "args": { }}
 ```
 
 ## `voice.say` {#voice-say}

@@ -941,6 +941,8 @@
       "tablet.pair",
       "voice.hear",
       "voice.make",
+      "owner-voice.learn",
+      "owner-voice.forget",
       "voice.say",
       "memory.import",
       "agent.create",

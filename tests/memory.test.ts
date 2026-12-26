@@ -1,4 +1,4 @@
-// The memory a chart keeps for its owner (alta.memory/0.1, RFC 0082): the document's rules, what the routes give of it
+// The memory a chart keeps for its owner (alta.memory/0.1, RFC 0083): the document's rules, what the routes give of it
 // (the index, one page, some months), the chart that declares one (`extensions["alta.os"].memory`), the store over
 // temporary folders (a link, a broken document, a document written again), and the demo server. Invented data only.
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";

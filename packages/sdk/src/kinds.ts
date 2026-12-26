@@ -134,7 +134,7 @@ const CHECKERS: Record<string, Checker> = {
   thread: doc => ({ problems: checkThread(doc), warnings: [] }),
   // The manifest of a dashboard an agent writes beside its page (RFC 0043): an author checks it with `alta lint`.
   dashboard: doc => ({ problems: checkDashboard(doc), warnings: [] }),
-  // The memory a chart keeps for its owner (RFC 0082).
+  // The memory a chart keeps for its owner (RFC 0083).
   memory: doc => ({ problems: checkMemory(doc), warnings: [] }),
   flow: (doc, env) => {
     const fenv = { files: env.flowFiles, agents: env.flowAgents, blocks: env.flowBlocks };

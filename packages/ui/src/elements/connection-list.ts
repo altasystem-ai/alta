@@ -173,7 +173,7 @@ export class AltaConnectionList extends AltaElement {
     this.attr(detail, "title", r.detail ? textOf(r.detail, lang) : null);
     this.kids(words, [name, r.detail ? detail : null]);
 
-    // Its directions: the ones its kind shows that it can take, solid when used here.
+    // Its directions: what it is used for (solid); not connected yet, what it can be used for.
     let dirs: HTMLElement | null = null;
     if (SHOWN_DIRECTIONS[r.kind].length) {
       dirs = this.node(k("dirs"), "span", "dirs");

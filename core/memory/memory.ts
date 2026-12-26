@@ -1,5 +1,5 @@
 // The memory a chart keeps for its owner, as a page can show it (alta.memory/0.1, docs/standards/alta-memory-0.1.md,
-// RFC 0082). A chart whose flows read the owner's sources (conversations, recordings, notes) writes one document,
+// RFC 0083). A chart whose flows read the owner's sources (conversations, recordings, notes) writes one document,
 // `memory/memory.json` in the folder of its instance: the pages of the memory (an idea, a project, a person, an
 // experience, a book) with their path moment by moment, what links them, the sources they come from, the sources
 // followed and the questions that wait. The server reads it for the page Memory of the app and gives it in two parts:

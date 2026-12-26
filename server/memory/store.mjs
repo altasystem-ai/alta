@@ -1,4 +1,4 @@
-// The memory a chart of a space keeps for its owner (alta-memory-0.1, RFC 0082): `memory/memory.json` in the folder of
+// The memory a chart of a space keeps for its owner (alta-memory-0.1, RFC 0083): `memory/memory.json` in the folder of
 // the chart's instance, written by the scripts of its flows. This file finds the chart (one installed in the space
 // whose chart.json declares `extensions["alta.os"].memory`), reads its document and gives it in two parts. It writes
 // nothing and runs nothing. The document is read only when it is a regular file reached through no link, within the

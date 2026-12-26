@@ -1821,6 +1821,12 @@ The document's `phones` is malformed: not a list, an id missing or listed twice,
 
 **Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
 
+### `system.owner-voice` {#system-owner-voice}
+
+The document's `ownerVoice` is malformed: a `state` outside absent, none, learning and ready, a count that is not a number from 0, `at` missing once something was learnt or given before.
+
+**Fix:** The engine writes this block from what the module `owner-voice` keeps: run `npm run guard:once` again.
+
 ### `system.setup` {#system-setup}
 
 The document's `setup` is malformed: `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing on a done setup or given on one that is not.

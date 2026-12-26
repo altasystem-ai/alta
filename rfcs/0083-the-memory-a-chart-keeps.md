@@ -1,4 +1,4 @@
-# RFC 0082: The memory a chart keeps for its owner
+# RFC 0083: The memory a chart keeps for its owner
 
 | | |
 |---|---|

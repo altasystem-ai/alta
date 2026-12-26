@@ -1,0 +1,177 @@
+{
+  "schema": "alta.chart/0.2",
+  "name": "owner-voice",
+  "version": "0.1.0",
+  "displayName": {
+    "en": "Voice recognition",
+    "fr": "Reconnaissance de la voix"
+  },
+  "description": {
+    "en": "Knows the owner's voice on this machine and says, in a recording, which passages are theirs. Nothing said leaves it.",
+    "fr": "Connaît la voix du propriétaire sur cette machine et dit, dans un enregistrement, quels passages sont les siens. Rien de ce qui est dit n'en sort."
+  },
+  "author": {
+    "name": "Alta"
+  },
+  "license": "FSL-1.1-ALv2",
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          }
+        ],
+        "notes": {
+          "macos": {
+            "en": "ffmpeg and uv come with the machine part of Alta OS; this module downloads its engine and its model, about 100 MB, once.",
+            "fr": "ffmpeg et uv viennent avec la partie « machine » d'Alta OS ; ce module télécharge son moteur et son modèle, environ 100 Mo, une fois."
+          }
+        }
+      },
+      "external": {
+        "services": [
+          {
+            "id": "huggingface",
+            "name": "Hugging Face",
+            "purpose": {
+              "en": "Downloads the model that tells voices apart, once (28 MB); then everything runs on this machine.",
+              "fr": "Télécharge le modèle qui distingue les voix, une fois (28 Mo) ; ensuite tout tourne sur cette machine."
+            },
+            "hosts": [
+              "huggingface.co",
+              "*.huggingface.co"
+            ],
+            "phase": [
+              "install"
+            ]
+          },
+          {
+            "id": "pypi",
+            "name": "PyPI",
+            "purpose": {
+              "en": "Downloads the program that runs the model, once (about 70 MB).",
+              "fr": "Télécharge le programme qui fait tourner le modèle, une fois (environ 70 Mo)."
+            },
+            "hosts": [
+              "pypi.org",
+              "files.pythonhosted.org"
+            ],
+            "phase": [
+              "install"
+            ]
+          }
+        ]
+      },
+      "resources": {
+        "disk": "250Mi"
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          }
+        ]
+      },
+      "package": {
+        "type": "alta-module",
+        "scripts": {
+          "macos": {
+            "install": "scripts/install.sh",
+            "download": "scripts/install.sh",
+            "check": "scripts/check.sh",
+            "checkArgs": [
+              "--install-only"
+            ],
+            "selftest": "tests/selftest.sh"
+          }
+        },
+        "module": {
+          "workflows": {},
+          "packages": {},
+          "requires": {
+            "bins": [
+              {
+                "name": "uv",
+                "how": "brew install uv (the Alta installer installs it)"
+              },
+              {
+                "name": "ffmpeg",
+                "how": "brew install ffmpeg (the Alta installer installs it)"
+              },
+              {
+                "name": "curl",
+                "how": "macOS built-in (downloads the model)"
+              },
+              {
+                "name": "shasum",
+                "how": "macOS built-in (checks the model's sha256)"
+              }
+            ],
+            "paths": [
+              {
+                "name": "~/.local/share/alta/models/speaker/",
+                "how": "the pinned voice model and its SOURCE.md"
+              },
+              {
+                "name": "~/.local/share/alta/tools/owner-voice/",
+                "how": "the engine, in a Python of its own"
+              },
+              {
+                "name": "~/.local/share/alta/owner-voice/",
+                "how": "the voiceprint of the owner and its counts, readable by the owner alone"
+              }
+            ],
+            "accounts": []
+          }
+        }
+      },
+      "parts": [
+        {
+          "id": "install",
+          "do": "workflow.install",
+          "args": {
+            "id": "owner-voice"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "module",
+              "id": "owner-voice"
+            }
+          ]
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "module",
+            "id": "owner-voice"
+          }
+        ]
+      },
+      "locality": "local"
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "assistant"
+      ],
+      "why": {
+        "en": "The memory knows who is speaking in a recording, passage by passage.",
+        "fr": "La mémoire sait qui parle dans un enregistrement, passage par passage."
+      },
+      "changes": {
+        "en": "The first version.",
+        "fr": "La première version."
+      },
+      "connects": {
+        "kind": "machine"
+      }
+    }
+  }
+}

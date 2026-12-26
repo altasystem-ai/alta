@@ -177,7 +177,8 @@ export async function readSignins(releases, { force = false, only, now = Date.no
     // Signed in again since the last reading (a renewal that ended well): it holds since then, not since before.
     const again = status === "pass" && typeof signed[checkKey(tg.check)] === "string" && signed[checkKey(tg.check)] > (old?.since ?? "") ? signed[checkKey(tg.check)] : null;
     const since = again ?? (old?.status === status && old.since ? old.since : at);
-    next[tg.key] = { status, readAt: at, since, ...(typeof res?.expires === "string" && !Number.isNaN(Date.parse(res.expires)) ? { expires: res.expires } : {}) };
+    const grants = status === "pass" && Array.isArray(res?.grants) ? res.grants.filter(g => N.DIRECTIONS.includes(g)) : null;
+    next[tg.key] = { status, readAt: at, since, ...(grants ? { grants } : {}), ...(typeof res?.expires === "string" && !Number.isNaN(Date.parse(res.expires)) ? { expires: res.expires } : {}) };
   }
   const meanwhile = storedReadings(home);
   for (const tg of targets) {

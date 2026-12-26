@@ -300,7 +300,7 @@ describe("arguments the server refuses", () => {
     expect(await bad("setup.alta-apply", { part: "agents", telegram: "12345" })).toEqual(["telegram does not have the expected form"]);
     expect(await bad("setup.alta-apply", { part: "agents", display_name: "sk-abc123456789" })).toEqual([expect.stringMatching(/^display_name.*secret/)]);
     expect(await bad("setup.alta-apply", { part: "agents", token: "x" })).toEqual(["unknown argument token"]);
-    expect(await bad("workflow.install", { id: "x" })).toEqual(["id must be one of ipad, remarkable, briefing, external-drive-ingest, people-digest, google, rhythms, local-voice, local-transcription, flows-inngest, library, email"]);
+    expect(await bad("workflow.install", { id: "x" })).toEqual(["id must be one of ipad, remarkable, briefing, external-drive-ingest, people-digest, google, rhythms, local-voice, local-transcription, owner-voice, flows-inngest, library, email"]);
     expect(await bad("memory.import", { source: "obsidian", path: "/etc" })).toEqual(["path must start with ~/ or /Volumes/"]);
     expect(await bad("tablet.pair", { device: "remarkable", code: "abcdefgh" })).toEqual([expect.stringMatching(/^code.*secret/)]);
   });
@@ -380,7 +380,10 @@ describe("Google: connector.connect and the account check", () => {
     expect(account.verdict({ service: "google", scope: "calendar" }, { connected: true, services: { gmail: true, calendar: false } }).status).toBe("fail");
     expect(account.verdict({ service: "google" }, { connected: true, email: "a@b.c", services: {} }).detail).not.toContain("a@b.c");
     // live: a service that did not answer is not allowed (the package says false); Google out of reach proves nothing.
-    expect(account.verdict({ service: "google", scope: "gmail", live: true }, { connected: true, state: "ok", services: { gmail: true } })).toEqual({ status: "pass", detail: "Google is connected, gmail answers" });
+    expect(account.verdict({ service: "google", scope: "gmail", live: true }, { connected: true, state: "ok", services: { gmail: true } })).toEqual({ status: "pass", detail: "Google is connected, gmail answers", grants: ["read"] });
+    // What the account allowed: drafts alone are not sending.
+    expect(account.verdict({ service: "google" }, { connected: true, services: { gmail: true, gmail_drafts: true, gmail_send: true } }).grants).toEqual(["read", "send"]);
+    expect(account.verdict({ service: "google" }, { connected: true, services: { calendar: true, gmail_drafts: true, gmail_send: false } }).grants).toEqual(["read"]);
     expect(account.verdict({ service: "google", scope: "gmail", live: true }, { connected: true, state: "ok", services: { gmail: false } }).status).toBe("fail");
     expect(account.verdict({ service: "google", scope: "gmail", live: true }, { connected: true, state: "offline", services: { gmail: true } }).status).toBe("unverifiable");
   });
