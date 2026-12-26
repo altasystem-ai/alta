@@ -1,5 +1,28 @@
 # @altasystem/ui
 
+## 0.8.0
+
+### Minor Changes
+
+- b7c1156: `<alta-flow-header>` and `<alta-run-header>` say that a flow or a run is not on this machine (a 404) instead of a server that did not answer, with nothing to try again. The rows of `<alta-flow-list>` waiting for an answer are read whole, on several lines when they need them. `titledSpaces()`: the spaces of the machine's document, the machine's own titled in the page's language until the owner renames it.
+
+### Patch Changes
+
+- ffe2504: An answer, a plan or a choice never goes back to an older one. The client's `changeSave(changes)` replaces `storeSave`: it sends only what changed (`POST /api/save/changes`), so two windows no longer erase each other's answers. A plan made for an older answer is stale, and an undo whose end is not known says so. In the setup, Back gives the earlier answers back, and an answer reopened by Change keeps the focus.
+- b0a00b9: The setup opened again starts from what it showed last: a step stopped on a choice asks it at once instead of running the step again to ask the same, and the percentage never goes back.
+- eb40105: A done step reopened with its Change button stays open when the server's word on its first answer arrives after the page drew the step done. The field folded before, and what was typed was lost.
+- eea3f61: A choice that settles what stopped an install step runs that step again (`Target` takes `settle`), so the part it installs is known to be in place.
+- 1bc3e0f: `KnowledgeTitles`: the profile, a page of documents and a document of a space carry the titles of what they name by id (kinds, charts, agents, blocks), and `kindTitle()` replaces `kindWord()`. The rows of `<alta-chart-detail>` keep a space around a long label; a sign-in of `<alta-connection-list>` shows its whole name, and its legend has more room.
+- Updated dependencies [ffe2504]
+- Updated dependencies [a6578c3]
+- Updated dependencies [d3038c3]
+- Updated dependencies [b7c1156]
+- Updated dependencies [6df9963]
+- Updated dependencies [eea3f61]
+- Updated dependencies [eede61d]
+- Updated dependencies [1bc3e0f]
+  - @altasystem/ui-core@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
