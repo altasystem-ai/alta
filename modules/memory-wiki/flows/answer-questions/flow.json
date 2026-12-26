@@ -2,7 +2,7 @@
   "$comment": "The questions an import could not settle (one name for several things, several names for one thing, whose a project or a book is) are asked once, as statements the owner keeps or leaves. A script lists them, the owner answers, a script applies the answers and keeps them as rules, an agent writes the synthesis of the pages they made, and the wiki is written again. Started by the event the import says when it has new questions, or by hand.",
   "schema": "alta.flow/0.1",
   "id": "answer-questions",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "title": { "en": "Settle the names of the memory", "fr": "Trancher les noms de la mémoire" },
   "summary": {
     "en": "Asks the questions the import kept: whether two names are one thing, whether one name is several, whether a project or a book is the owner's own. The answers are applied to the pages and kept, so each question is asked once.",
@@ -26,7 +26,9 @@
       "after": ["settle"], "each": "held", "reads": ["held"], "writes": ["synthesis"], "tools": ["fs.read", "fs.write"], "spends": "model",
       "timeout": "30m", "retry": { "times": 1, "wait": "2m" } },
     { "id": "publish", "title": { "en": "Write the wiki", "fr": "Écrire le wiki" }, "by": "script", "run": "scripts/publish.mjs",
-      "after": ["synthesize"], "partial": true, "reads": ["held", "synthesis"], "writes": ["published"], "spends": "none", "timeout": "1h" }
+      "after": ["synthesize"], "partial": true, "reads": ["held", "synthesis"], "writes": ["published"], "spends": "none", "timeout": "1h" },
+    { "id": "brain", "title": { "en": "Write it in the brain of the machine", "fr": "Écrire dans le cerveau de la machine" }, "by": "script", "run": "scripts/brain.mjs",
+      "after": ["publish"], "writes": ["inbrain"], "spends": "none", "timeout": "5h", "retry": { "times": 1, "wait": "5m" } }
   ],
-  "outputs": ["published"]
+  "outputs": ["published", "inbrain"]
 }
