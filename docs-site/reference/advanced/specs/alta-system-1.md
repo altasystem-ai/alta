@@ -362,7 +362,7 @@ Account {
 | `kind` | yes | `channel`, `source`, `account` or `machine`: a provider's from its row (`providerConnection`: a channel provider is a `channel`, one that runs on the machine (`local`) a `machine`, any other an `account`), a chart's from its `connects` (or from the provider of the table it puts on the machine), a space's sites `source` |
 | `provider`, `chart` | one of them, as the id says | the provider or the chart the id names; neither for a space's sites |
 | `title` | yes | the provider's name, the chart's title, or the fixed words "Sites of the agents' browser" / « Sites du navigateur des agents » |
-| `directions` | yes | `can`: what it can be used for (`read`, `send` for a source; none for a channel, an account or a part of the machine); `uses`: what it is used for, within `can`, empty unless connected |
+| `directions` | yes | `can`: what it can be used for (`read`, `send` for a source; none for a channel, an account or a part of the machine); `uses`: what it is used for, within `can`, empty unless connected; a page shows `uses` on a connected row, `can` on one that is not |
 | `status` | yes | `connected`, `available` (it can be set up on this machine) or `soon` (an announced connector chart only) |
 | `health`, `reason` | no | connected only: the worst of the objects bound to it, or the release's for a chart; a reason only with a health that is not `healthy` |
 | `waits` | no | a channel only, never with the health `healthy`: its bot answers, and a person still has something to do. `pairing`: nobody is paired on it yet. A page says that, never that the channel is not connected |
@@ -394,7 +394,8 @@ How the server builds them:
   transcription of `local-transcription`) is that chart's row, never one of its own; the instances bound to it are in
   the chart's `usedBy`.
 - **A connector chart installed**: `connected`, one row per instance, its health the release's, `uses` all its
-  `directions`, `usedBy` the instances that require it (in its space, or anywhere for one of the machine scope),
+  `directions` (for a chart whose own sign-in is proven by an `account` check, only those the account allowed, as its
+  last reading says: a Google account connected to read is never shown as one that sends), `usedBy` the instances that require it (in its space, or anywhere for one of the machine scope),
   `from` the first of them (`setup` for the system chart), else `owner`.
 - **A connector chart of the catalog with no release**: `available`, or `soon` when it is announced.
 - **A space's sites**: `connected`, `uses: ["read"]`, `from: "owner"`, used by the instances of the space bound to a

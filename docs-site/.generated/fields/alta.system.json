@@ -1487,7 +1487,7 @@
      "depth": 2,
      "type": "enum[]",
      "required": true,
-     "description": "What it is used for on this machine, among `can`: empty unless it is connected.",
+     "description": "What it is used for on this machine, among `can`: empty unless it is connected; for an account, what it allowed.",
      "values": [
       "read",
       "send"

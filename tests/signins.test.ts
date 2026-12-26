@@ -79,6 +79,22 @@ describe("the connections that list them", () => {
     ]);
     expect(by["chart/google"]![1].title.fr).toBe("Google : Search Console et Analytics");
   });
+  it("a connector is used for what its account allowed, never for all its chart could do", async () => {
+    const directions = { can: ["read" as const, "send" as const], uses: ["read" as const, "send" as const] };
+    const at = (reading?: object) => withSignins([row("chart/google", { chart: "google", directions })], { releases: [google], readings: reading ? { [signinKey(google, "signin-google")]: { readAt: NOW, ...reading } as never } : {}, now: NOW, spaces: [] })[0];
+    expect(at({ status: "pass", grants: ["read"] }).directions).toEqual({ can: ["read", "send"], uses: ["read"] });
+    expect(at({ status: "pass", grants: ["read", "send"] }).directions.uses).toEqual(["read", "send"]);
+    expect(at({ status: "fail" }).directions.uses).toEqual([]);
+    expect(at().directions.uses).toEqual([]);
+    // The page shows what it is used for, not what it could be.
+    expect(connectionRow({ ...at({ status: "pass", grants: ["read"] }), status: "connected" } as never, { todo: [], releases: [], spaces: [] } as never, [] as never).directions).toEqual([{ dir: "read", used: true }]);
+    // A chart whose sign-in is no account's (the tablet's) keeps what it declares.
+    const tablet: SigninRelease = { ...google, chart: "remarkable", signins: [{ id: "remarkable", use: "signin.cli", args: { tool: "remarkable" }, proof: { type: "signin", tool: "remarkable" } }] };
+    expect(withSignins([row("chart/remarkable", { chart: "remarkable", directions })], { releases: [tablet], readings: {}, now: NOW, spaces: [] })[0].directions.uses).toEqual(["read", "send"]);
+    // The reading keeps what the check says, in the closed words only.
+    const kept = await server.readSignins([], { now: Date.parse(NOW), home: dir(), carries: () => true, check: async () => ({ status: "pass", grants: ["read", "unknown"] }) });
+    expect(Object.values(kept).every((x: any) => JSON.stringify(x.grants) === '["read"]')).toBe(true);
+  });
   it("a space's sites list one sign-in per site, from the proof or the space's record, each with its browser.signin", () => {
     expect(by["sites/bakery"]!.map(s => [s.title.en, s.state, s.expires, s.renew])).toEqual([
       ["www.instagram.com", "expiring", days(3), { use: "browser.signin", args: { site: "www.instagram.com", space: "bakery" } }],
