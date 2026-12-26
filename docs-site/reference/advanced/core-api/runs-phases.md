@@ -52,6 +52,15 @@ engine prints `== step <id>` when a sub-step starts and its report lines name it
 const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>>
 ```
 
+### `MODULE_INSTALL_PHASES` <Badge type="info" text="const" />
+
+One module installed (`workflow.install`): the same part of the engine, whose boards and automations are checked again
+after it. The page says the module, then its end: never the names of what that part does for the others.
+
+```ts
+const MODULE_INSTALL_PHASES: readonly TablePhase[]
+```
+
 ### `FRESH_START_PHASES` <Badge type="info" text="const" />
 
 A fresh start (engine/scripts/install/alta-fresh-start apply), by its stages F1 to F5.

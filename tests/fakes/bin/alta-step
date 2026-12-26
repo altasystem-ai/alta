@@ -24,7 +24,7 @@
 //   FAKE_ALTA_STEP_FAIL=<part>   apply of that part fails (FAIL line, exit 1)
 //   FAKE_ALTA_STEP_BUSY=<file>   another apply holds the lock while that file is there (busy, 75)
 // The same switches from a file a running test server can be given: $ALTA_USER_HOME/.fake-alta-step.json
-// { "fail": "<part>", "lineMs": <n>, "slow": "<the only part lineMs slows>", "map": "<the system map the modules part adds to>" }.
+// { "fail": "<part>", "lineMs": <n>, "slow": "<the only part lineMs slows>", "mode": "<the only verb it slows>", "map": "<the system map the modules part adds to>" }.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -57,7 +57,7 @@ const workflows = () => {   // the module charts of the repository (modules/<id>
   return readdirSync(dir).sort().filter(d => isModule(read(join(dir, d, "chart.json"), null)));
 };
 const SWITCH = (() => { try { return JSON.parse(readFileSync(join(HOME, ".fake-alta-step.json"), "utf8")); } catch { return {}; } })();
-const lineMs = SWITCH.slow && SWITCH.slow !== argv[0] ? 0 : Number(SWITCH.lineMs ?? process.env.FAKE_ALTA_STEP_LINE_MS ?? 0);
+const lineMs = (SWITCH.slow && SWITCH.slow !== argv[0]) || (SWITCH.mode && SWITCH.mode !== argv[1]) ? 0 : Number(SWITCH.lineMs ?? process.env.FAKE_ALTA_STEP_LINE_MS ?? 0);
 const failPart = SWITCH.fail ?? process.env.FAKE_ALTA_STEP_FAIL;
 const host = { os: "macos", arch: "arm64" };
 const engine = { root: "/fake/alta-os", version: "v0.0.0-fake" };

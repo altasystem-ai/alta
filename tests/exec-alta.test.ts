@@ -285,6 +285,12 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(card.body.en).toMatch(/Gmail/);
     expect(run.state).toBe("ok");
     expect(altaCalls().at(-1).argv).toEqual(["modules", "apply", "--json", "--with", "google"]);
+    // What the page says while it goes: this module, never the boards or the automations of the others.
+    expect(card.phases.map((p: any) => p.id)).toEqual(["module", "finish"]);
+    expect(run.progress).toMatchObject({ phase: "finish", percent: 100 });
+    const { default: install } = await import("../server/exec/workflow-install.mjs" as any), told: [string, number][] = [];
+    await install.run({ id: "google" }, { progress: (p: string, w: number) => told.push([p, w]) });
+    expect(new Set(told.map(x => x[0]))).toEqual(new Set(["module", "finish"]));
   });
 });
 

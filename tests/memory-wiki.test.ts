@@ -959,6 +959,77 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect([none.code, none.last]).toEqual([1, expect.stringMatching(/gbrain is not installed.*nothing was written in its brain/)]);
   });
 
+  it("brain: the pages and the sources they come from are written in gbrain, in a source of the memory's own; a page that did not change is left", () => {
+    const brain = (more: Record<string, unknown> = {}) => play("import-sources", "brain.mjs", "brain", { writes: ["inbrain"], ...more });
+    const r = brain();
+    expect(r.code, r.last + r.err).toBe(0);
+    // Nothing was chosen as the brain's default: the source it uses today is set, before the memory's is added, so a search that names no source stays where it was.
+    expect(r.note).toBe("in the source alta-memory of the brain: 7 pages written, 0 unchanged; the brain's default source was set to default, the one it used");
+    expect(readFileSync(join(home, ".gbrain-fake-default"), "utf8")).toBe("default");
+    // The folder of the source holds the pages only: the archive (raw/) is never given to the brain.
+    expect(json(join(home, ".gbrain-fake-sources.json"))).toEqual({ "alta-memory": { path: join(memory, "brain"), federated: true } });
+    const held = json(join(home, ".gbrain-fake-pages.json"))["alta-memory"];
+    expect(Object.keys(held).filter(k => !k.startsWith("sources/")).sort()).toEqual(["ideas/back-pain", "media/books/the-book"]);
+    expect(Object.entries(held).filter(([k]) => k.startsWith("sources/")).every(([, p]: [string, any]) => p.origin === "tool_output")).toBe(true);
+    // A page as gbrain reads one: its type, what it is now, then its moments, the newest first, each with a link to its source.
+    const page = held["ideas/back-pain"].content as string;
+    expect(page).toMatch(/^---\ntype: "concept"\ntitle: "Back pain"\n(aliases: \[.*\]\n)?alta_kind: "idea"\n---\n/);
+    expect(page).toContain("## Executive Summary\n\n*Written by an AI from the path below. Only the quotes of the path are words that were said.*\n\nThe pain stopped.");
+    const lines = page.slice(page.indexOf("<!-- timeline -->")).split("\n").filter(l => l.startsWith("- **"));
+    expect(lines.map(l => l.slice(0, 16))).toEqual(["- **2023-08-16**", "- **2023-08-14**", "- **2022-11-09**"]);
+    expect(lines.every(l => /^- \*\*\d{4}-\d\d-\d\d\*\* \| \[\[sources\/[a-z]+\/\d{4}\/[a-z0-9-]+\]\] — \S/.test(l))).toBe(true);
+    expect(page).toContain("\n  Change: The pain is gone for the first time.");
+    expect(readFileSync(join(memory, "brain/ideas/back-pain.md"), "utf8")).toBe(page);
+    // A second time: nothing changed, nothing is written; the source is there and the default is chosen, both are left.
+    expect(brain().note).toBe("in the source alta-memory of the brain: 0 pages written, 7 unchanged");
+    // What the brain and the owner added to a page (its tables of facts and of takes) stays when the page is written again.
+    const pagesFile = join(home, ".gbrain-fake-pages.json"), all = json(pagesFile);
+    const facts = "## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim |\n| 1 | said by the owner |\n<!--- gbrain:facts:end -->";
+    // So does what an agent of the machine added to the page in the brain: a section of its own, a moment that is not a source of the memory.
+    const threads = "## Open Threads\n\n- See the physiotherapist again.", added = "- **2023-08-15** | Agent — The owner asked about a mattress.\n  A detail of it.";
+    const withAll = page.replace("<!-- timeline -->", `${threads}\n\n${facts}\n\n<!-- timeline -->`).replace("\n- **2023-08-14**", `\n${added}\n- **2023-08-14**`);
+    all["alta-memory"]["ideas/back-pain"].content = withAll;
+    writeFileSync(pagesFile, JSON.stringify(all));
+    const state = join(memory, "state/brain.json"), was = json(state);
+    writeFileSync(state, JSON.stringify({ ...was, pages: { ...was.pages, "ideas/back-pain": "changed", "ideas/gone": "x" } }));
+    expect(brain().note).toBe("in the source alta-memory of the brain: 1 pages written, 6 unchanged");
+    expect(json(pagesFile)["alta-memory"]["ideas/back-pain"].content).toBe(withAll);
+    // A page the memory no longer has leaves the brain.
+    const more = json(pagesFile);
+    more["alta-memory"]["ideas/old"] = { content: "old", revision: "r" };
+    writeFileSync(pagesFile, JSON.stringify(more));
+    writeFileSync(state, JSON.stringify({ ...json(state), pages: { ...json(state).pages, "ideas/old": "x" } }));
+    expect(brain().note).toBe("in the source alta-memory of the brain: 0 pages written, 7 unchanged, 1 removed");
+    expect(json(pagesFile)["alta-memory"]["ideas/old"]).toBeUndefined();
+    // Another space has another source, searched only by name; a long name keeps its first letters and a mark of the whole.
+    const inSpace = (space: string) => spawnSync(process.execPath, [join(MODULE, "flows/import-sources/scripts/brain.mjs")], { encoding: "utf8", env: { PATH, HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory },
+      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "r", flow: { id: "import-sources" }, space, step: "brain", round: 1, inputs: {}, reads: {}, writes: { inbrain: join(work, `${space}-inbrain`) }, comments: [], dir: work }) });
+    const said = (x: { stdout: string; stderr: string }) => `${x.stdout}\n${x.stderr}`;
+    expect(inSpace("trial").stdout.trim().split("\n").pop()).toMatch(/in the source alta-memory-trial of the brain: /);
+    expect(json(join(home, ".gbrain-fake-sources.json"))["alta-memory-trial"]).toEqual({ path: join(memory, "brain"), federated: false });
+    const long = [inSpace("a-space-with-a-very-long-name-one"), inSpace("a-space-with-a-very-long-name-two")].map(x => /in the source (\S+) of the brain:/.exec(x.stdout)?.[1] ?? x.stderr);
+    expect(long[0]).toMatch(/^alta-memory-a-space-wit-[0-9a-f]{8}$/);
+    expect(long[0]).toHaveLength(32);
+    expect(long[1]).not.toBe(long[0]);
+    // A default the owner chose is kept; an archived source is not written into, and the step says how to take it back.
+    writeFileSync(join(home, ".gbrain-fake-default"), "notes");
+    expect(brain().code).toBe(0);
+    expect(readFileSync(join(home, ".gbrain-fake-default"), "utf8")).toBe("notes");
+    const kept = json(join(home, ".gbrain-fake-sources.json"));
+    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, "alta-memory": { ...kept["alta-memory"], archived: true } }));
+    const archived = brain();
+    expect([archived.code, archived.last]).toEqual([1, expect.stringMatching(/is archived: nothing was written.*gbrain sources restore alta-memory$/)]);
+    // A source of the same name that is another folder (the whole memory, with its archive) is never written into.
+    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, "alta-memory": { path: memory, federated: true } }));
+    expect(brain().last).toMatch(/is the folder .*Alta Memory, not .*Alta Memory\/brain: nothing was written\.$/);
+    const trialId = Object.keys(kept).find(k => k.startsWith("alta-memory-trial"))!;
+    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, [trialId]: { ...kept[trialId], federated: true } }));
+    expect(said(inSpace("trial"))).toMatch(/is searched with the rest of the brain.*nothing was written\./);
+    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify(kept));
+    const none = brain({ env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } });
+    expect([none.code, none.last]).toEqual([1, expect.stringMatching(/gbrain is not installed.*nothing was written in its brain/)]);
+  });
+
   it("the questions: asked once, as statements; the answers make the pages and are kept as rules", () => {
     const c = play("answer-questions", "collect.mjs", "collect", { writes: ["questions"] });
     expect(c.code, c.last + c.err).toBe(0);
