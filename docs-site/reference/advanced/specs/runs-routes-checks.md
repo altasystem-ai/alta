@@ -106,6 +106,8 @@ executors. The others:
 | `flow.secret` | setup | macOS, Linux | yes | yes | plan | command | `name` (the secret a flow's service names), `label` (what it opens, shown to the owner), `space` (the space whose flows use it, set by the plan outside `default`), `key` (secret, typed in the page only) |
 | `voice.hear` | ask | macOS | no | no | plan, records | – | none |
 | `voice.make` | install | macOS | no | yes | plan, records | auto | `mode`: preset, design, clone; `preset`, `description` |
+| `owner-voice.learn` | ask | macOS | no | yes | plan, records | command | none |
+| `owner-voice.forget` | ask | macOS | no | yes | plan | none | none |
 | `voice.say` | – | macOS | no | no | none | – | `line`: hello |
 | `memory.import` | setup | macOS | no | yes | plan | none | `source`: obsidian; `path` |
 | `runtime.read` | – | macOS, Linux | yes | no | none | – | `what`: update, memory |
@@ -206,6 +208,14 @@ sound (409) before it reads the body.
 6. `voice.say` says a line of its closed list (`hello`) with that voice (`local-voice say <words> <file.wav>`), one
    click. The page fetches the file once (`GET /api/capture/said/<id>` → `{ type, audio }`, then deleted; 5 minutes at
    most) and plays it with Web Audio, then marks `seen { key: "played:<step>" }` and the step's own `seen` key.
+
+7. `owner-voice.learn` adds one take to the voiceprint of the owner (`owner-voice learn <recording>`, the module
+   `owner-voice`), computed on this machine. The card gives a text to read (`card.read`), another one at each take. The
+   result has `pass` (the take was kept) and `once: { seconds, why? }`: `why` is `short` (too little speech), `noise`
+   (nothing clear was heard) or `voices` (several voices, or not the voice of the takes before). The recording is
+   deleted like every other; only the voiceprint stays, `~/.local/share/alta/owner-voice/print.json` (`0600`), from
+   which no sound can be made again. `owner-voice.forget` erases it: the one file Alta deletes rather than archives.
+   What is known so far is `ownerVoice` of the machine's document ([alta-system-1](alta-system-1) §3f).
 
 A plan card with `capture` holds the recorder; its agreement stays off until a recording is sent (when
 `capture.required`), and the microphone is released when the card closes or the run starts.

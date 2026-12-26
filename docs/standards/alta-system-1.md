@@ -95,6 +95,7 @@ With `--demo`, the route serves the demo document `content/demo/system.demo.json
 | `defaults` | yes | which provider each kind of account goes to by default, who follows it and who keeps their own (section 3d), possibly empty |
 | `outside` | no | what the runtime holds with no owner label (section 7) |
 | `todo` | yes | what is left to do (section 6), possibly empty |
+| `ownerVoice` | no | what the machine knows of the owner's voice (section 3f) |
 | `phones` | no | the phones paired to the machine's runtime (section 3e); absent when it reaches none or cannot tell |
 
 `alert` is read from the owner's alert file (`~/.config/alta/alert.json`, [alta-chart-extensions-0.2](alta-chart-extensions-0.2.md) §13
@@ -544,6 +545,29 @@ phones: [ { id, name, model?, connected: boolean, accessibility: boolean, files?
 Absent when the runtime has no verb `phones`, fails, or cannot tell; `[]` when it answers none. Never an address, an
 account or what the screen shows. Every problem is `system.phone`, an unknown key `system.key`.
 
+## 3f. The owner's voice
+
+Proposal: RFC 0082 (`rfcs/0082-the-voice-of-the-owner.md`). Code: `core/system/owner-voice.ts` (`ownerVoiceRow`,
+`ownerVoiceProblems`), `server/exec/owner-voice.mjs` (`ownerVoiceState`).
+
+How far the machine knows the owner's voice, for the page where the owner records it (the executors
+`owner-voice.learn` and `owner-voice.forget`, [runs-routes-checks](runs-routes-checks.md), "Recordings and voices").
+
+```
+ownerVoice: { state: "absent" | "none" | "learning" | "ready", takes, seconds, recordings, at?: ISO date }
+```
+
+| Field | Rule |
+|---|---|
+| `state` | `absent`: the module `owner-voice` is not installed; `none`: nothing learnt; `learning`: too little speech to recognise the voice; `ready` |
+| `takes` | the takes of the microphone that were kept |
+| `seconds` | the seconds of speech the voiceprint is made from |
+| `recordings` | the recordings of a connected account it was learnt from |
+| `at` | when something was last learnt; given with `learning` and `ready` only |
+
+Counts only: never the voiceprint, a recording or its name. Every problem is `system.owner-voice`, an unknown key
+`system.key`.
+
 ## 4. Objects
 
 | Field | Required | Rule |
@@ -689,6 +713,7 @@ document by its `format` and checks it with the same function.
 | `system.diff` | a `synced` object whose `wanted` and `seen` differ |
 | `system.connection` | the document's `connections` (section 3b): an id that does not follow the grammar or is listed twice, a `provider`, `chart` or `space` the id does not name, a provider's kind or `can` that is not its row's, a direction its kind does not have or listed twice, `uses` outside `can`, `health`, `reason`, `from`, `uses` or `usedBy` on a row that is not connected, `from` missing on one that is, an instance that is no release of the document, a `detail` too long or that looks like an address or a token; a todo's `connection` that is no id of `connections` |
 | `system.phone` | the document's `phones` (section 3e): not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not a boolean, `files` other than true, `lastSeen` not a date |
+| `system.owner-voice` | the document's `ownerVoice` (section 3f): a `state` outside its list, a count that is not a number from 0, `at` missing once something was learnt, or given before |
 | `system.setup` | the document's `setup` (section 3c): `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing when done or given when not |
 | `system.defaults` | the document's `defaults` (section 3d): not a list, a row that is not an object, a kind listed twice, a `provider` that is not of the row's kind, a `tier` on a kind other than a mind, `follow` or `own` not a list, an `instance` that does not follow the grammar or is no release of the document, a `need` that is not a need id, an instance and a need listed twice in a row, a need bound to a provider of another kind, a need of `follow` bound to another provider than the row's |
 

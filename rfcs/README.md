@@ -120,3 +120,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0079](0079-a-need-kept-apart.md) | A need kept apart from another one of the same kind (`apart`): never its provider, and bound only by a pick when it is optional | `alta.chart/0.1` | accepted |
 | [0080](0080-a-short-agent-chart.md) | A short core for Agent Chart: one page, everything else in extensions; the steps, proofs and repairs of an agent and of an automation are worked out | `alta.chart/0.2` | accepted |
 | [0081](0081-sixteen-flows-in-a-chart.md) | A chart ships up to sixteen flows (`flows`, 1 to 16) | `alta.chart/0.2` | accepted |
+| [0082](0082-the-voice-of-the-owner.md) | The voice of the owner is learnt and recognised on the machine (`owner-voice.learn`, `owner-voice.forget`, `ownerVoice`) | `alta.system/1` | accepted |

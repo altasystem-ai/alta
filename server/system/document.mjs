@@ -38,6 +38,7 @@ import { dirname, join } from "node:path";
 import { readChart } from "../lib/chart-file.mjs";
 import { HOME, ROOT } from "../lib/paths.mjs";
 import { readLinks } from "../phones/adb.mjs";
+import { ownerVoiceState } from "../exec/owner-voice.mjs";
 import { readAlert } from "../lib/alert.mjs";
 import { readAccountsFile } from "../lib/accounts-file.mjs";
 import { core } from "../lib/core.mjs";
@@ -70,6 +71,7 @@ const K = await core("charts/connects.ts");
 const RQ = await core("charts/requires.ts");
 const CAP = await core("runtimes/capabilities.ts");
 const PH = await core("phones/phone.ts");
+const OV = await core("system/owner-voice.ts");
 const DF = await core("system/defaults.ts");
 const AC = await core("system/accounts.ts");
 const CH = await core("charts/chart.ts");
@@ -211,7 +213,7 @@ const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
  *   host      this machine (describeHost): a part that does not run on its system is not this install's (absent: all)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, setupIsGoing = false, setupBehind = false, systemChart, owner = {}, phones, phoneLinks = [], signinReadings = {}, logins, accountsFile, host }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, setupIsGoing = false, setupBehind = false, systemChart, owner = {}, phones, phoneLinks = [], signinReadings = {}, logins, accountsFile, host, ownerVoice }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -534,7 +536,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
   // The phones of the machine's runtime (RFC 0036, alta-system-1 §3e): its answer to `phones`, when it gives a list.
   const phoneList = PH.phoneRows(phones, phoneLinks);
-  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo: withConnection, connections, setup, defaults, ...(phoneList ? { phones: phoneList } : {}) };
+  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo: withConnection, connections, setup, defaults, ...(phoneList ? { phones: phoneList } : {}), ...(ownerVoice ? { ownerVoice } : {}) };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
@@ -725,7 +727,7 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   // Each space's knowledge (alta-knowledge-0.1 §9): the states of its blocks and counts of its documents.
   const setupDoneAt = readSetupDone(), save = saveNow(), setupIsGoing = setupGoing(save), setupBehind = behindOf(save);
   const owner = N.ownerFromAnswers(readJson(answersPath()));
-  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, setupIsGoing, setupBehind, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings, logins, accountsFile: readAccountsFile(), host: describeHost() }), { now: iso(now) });
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, setupIsGoing, setupBehind, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings, logins, accountsFile: readAccountsFile(), host: describeHost(), ownerVoice: OV.ownerVoiceRow(ownerVoiceState()) }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   // A newer write is there, or the machine was renamed while this one was read: it would put back what is no more.

@@ -460,6 +460,8 @@ interface SystemDocument {
   setup: SystemSetup;
   /** The phones paired to the machine's runtime (RFC 0036); absent when it reaches none or cannot tell. */
   phones?: SystemPhone[];
+  /** What this machine knows of the owner's voice (RFC 0082); absent on a machine that does not say. */
+  ownerVoice?: SystemOwnerVoice;
   /** The machine's default provider of each kind of account, who follows it and who keeps their own (RFC 0031 §6). */
   defaults: SystemDefault[];
 }
