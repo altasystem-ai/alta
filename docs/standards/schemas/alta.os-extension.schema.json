@@ -186,13 +186,53 @@
             "$ref": "#/$defs/osView"
           },
           "description": "The tabs, in order, after the common tab."
+        },
+        "memory": {
+          "type": "object",
+          "properties": {
+            "import": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The flow that reads a folder of sources (the id of `flows/<id>`)."
+            },
+            "follow": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The flow that looks at the sources on its own."
+            },
+            "ask": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "maxItems": 12,
+              "uniqueItems": true,
+              "description": "The flows that put what waits to the owner."
+            }
+          },
+          "required": [
+            "import"
+          ],
+          "additionalProperties": false,
+          "description": "The chart keeps the owner's memory (docs/standards/alta-memory-0.1.md): the flows the page Memory starts."
         }
       },
-      "required": [
-        "views"
+      "anyOf": [
+        {
+          "required": [
+            "views"
+          ]
+        },
+        {
+          "required": [
+            "memory"
+          ]
+        }
       ],
       "additionalProperties": false,
-      "description": "Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): the tabs of the page of an instance, data never run."
+      "description": "Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): the tabs of the page of an instance, the memory it keeps; data never run."
     },
     "osView": {
       "type": "object",

@@ -29,7 +29,11 @@
 // Automations: `#automations` what the agents of the workspace shown do on their own, as a list; `#automations/week`
 // the same over the days of a week; `#automations/new` a new one (`?project=<project>`: in that project);
 // `#automations/id/<id>` one automation, `…/change` its form.
-export const PAGES = ["setup", "home", "system", "charts", "flows", "spaces", "sessions", "dashboards", "automations", "decisions", "apps", "app"] as const;
+//
+// Memory: `#memory` the graph of the memory of the workspace shown; `#memory/timeline`, `…/pages`, `…/questions`,
+// `…/sources`, `…/voice` its other views. `#memory/<graph, timeline or pages>/<page>` that view with one page open,
+// `#memory/questions/<decision>` a question open (ids URI-encoded).
+export const PAGES = ["setup", "home", "system", "charts", "flows", "spaces", "sessions", "dashboards", "automations", "memory", "decisions", "apps", "app"] as const;
 export type Page = (typeof PAGES)[number];
 export const pageOf = (hash: string): Page => {
   const p = hash.slice(1).split(/[/?]/)[0];
@@ -278,3 +282,20 @@ export function automationsHash(r: AutomationsRoute = { view: "list" }): string 
   if (r.view === "one") return `#automations/id/${r.id}${r.change ? "/change" : ""}`;
   return "#automations";
 }
+
+/** The views of the page Memory. */
+export const MEMORY_TABS = ["graph", "timeline", "pages", "questions", "sources", "voice"] as const;
+export type MemoryTab = (typeof MEMORY_TABS)[number];
+/** What `#memory…` opens: a view, maybe with one page (or one question) open, its id decoded. */
+export interface MemoryRoute { tab: MemoryTab; id?: string }
+const MEMORY = new RegExp(`^#memory(?:/(?:(graph|timeline|pages|questions)(?:/${SEG})?|(sources|voice)))?/?$`);
+/** The memory route of a hash; undefined when the hash is not a memory one. A memory hash this page does not know: the graph. */
+export function memoryRouteOf(hash: string): MemoryRoute | undefined {
+  const m = MEMORY.exec(hash);
+  if (!m) return pageOf(hash) === "memory" ? { tab: "graph" } : undefined;
+  const id = dec(m[2]);
+  return { tab: (m[1] ?? m[3] ?? "graph") as MemoryTab, ...(id !== undefined ? { id } : {}) };
+}
+/** The hash of a memory route (the inverse of memoryRouteOf). */
+export const memoryHash = (r: MemoryRoute = { tab: "graph" }): string =>
+  (r.id !== undefined ? `#memory/${r.tab}/${encodeURIComponent(r.id)}` : r.tab === "graph" ? "#memory" : `#memory/${r.tab}`);

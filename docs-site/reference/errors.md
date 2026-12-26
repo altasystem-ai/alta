@@ -2267,7 +2267,7 @@ Standard: [The tabs of the page of an instance](/reference/advanced/specs/alta-o
 
 ### `os.extension` {#os-extension}
 
-`extensions["alta.os"]` has a key other than `views`, or `views` is not a list of 1 to 6 views.
+`extensions["alta.os"]` has a key other than `views` and `memory`, has neither, or `views` is not a list of 1 to 6 views.
 
 **Fix:** Write `"alta.os": { "views": [{ "id": "content", "title": { … }, "sections": [ … ] }] }`.
 
@@ -2295,9 +2295,15 @@ A section of documents names a kind the chart does not write.
 
 **Fix:** Name a kind of `knowledge.writes`, or declare it there first.
 
+### `os.memory` {#os-memory}
+
+`memory` is not `{ import, follow?, ask? }`, `import` is missing, or `ask` is not a list of 1 to 12 flows, each once.
+
+**Fix:** Name the flows of the memory: `"memory": { "import": "<flow id>", "follow": "<flow id>", "ask": ["<flow id>"] }`.
+
 ### `os.flow` {#os-flow}
 
-A section of flows or decisions names a flow the chart does not ship.
+A section of flows or decisions, or `memory`, names a flow the chart does not ship.
 
 **Fix:** Name a flow of `flows` (the id of `flows/<id>`).
 
@@ -2338,6 +2344,28 @@ The file is not the manifest of a dashboard of this version, or not an object.
 A field of the manifest is malformed: a key it does not have, a `title` that is not one line of 1 to 80 characters (or `{ en, fr }`), an `agent` not written `<chart>/<agent>`, an `updatedAt` that is not an ISO date.
 
 **Fix:** Keep `schema`, `title`, and when they apply `agent` and `updatedAt`; write the date as `2026-12-21T08:00:00Z`.
+
+## The memory a chart keeps {#standard-memory}
+
+Standard: [The memory a chart keeps](/reference/advanced/specs/alta-memory-0.1)
+
+### `memory.schema` {#memory-schema}
+
+The file is not a memory of this version, or not an object.
+
+**Fix:** Write `"schema": "alta.memory/0.1"` in `memory/memory.json`, in the folder of the chart's instance.
+
+### `memory.field` {#memory-field}
+
+A field of the memory is missing, malformed, too long or unknown, or a path is not sorted by date.
+
+**Fix:** Follow the fields of the standard: days as `2026-12-21`, dates as `2026-12-21T08:00:00Z`, each path from its oldest moment to its newest.
+
+### `memory.ref` {#memory-ref}
+
+A moment names a source that is not in `sources`, a link names a page that is not in `pages`, or an id is used twice.
+
+**Fix:** List every source a path names in `sources`, and link only pages the document holds.
 
 ## Threads between agents {#standard-thread}
 

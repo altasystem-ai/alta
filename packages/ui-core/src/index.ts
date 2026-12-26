@@ -95,6 +95,11 @@ export type { SkillAgent, SkillRevisionRow, SkillRow, SkillsSource } from "./flo
 // The dashboards the agents of a space made (alta-dashboard-0.1): the list, the frame that shows one.
 export { DASHBOARD_SANDBOX, dashboardFrameSrc, dashboardPlaces, dashboardsIn, dashboardsSource, dashboardsSourceOver } from "./flows/dashboards";
 export type { DashboardRow, DashboardsSource } from "./flows/dashboards";
+// The memory a chart of a space keeps for its owner (alta-memory-0.1): its index, one page, the moments of some months.
+export { memorySource, memorySourceOver } from "./flows/memory";
+export type { MemoryFlows, MemoryFollowed, MemoryIndex, MemoryIndexPage, MemoryKind, MemoryLine, MemoryPageWhole, MemoryQuestion, MemorySource, MemorySourceOf, MemoryView, MemoryWhose } from "./flows/memory";
+// The microphone of the page: a recording for a plan card, as the server takes it.
+export { MAX_RECORDING_BYTES, MAX_RECORDING_SECONDS, recordVoice, toWav, type Recording, type RecordingStop } from "./microphone";
 // The automations of a space: what its agents do on their own and when, their runs, the times of a week.
 export {
   MAX_AUTOMATION_TEXT, MAX_AUTOMATION_TITLE, WEEKDAYS, WEEK_FOLD, automationAgents, automationFailed, automationGroups, automationsSource, automationsSourceOver, cronOk,

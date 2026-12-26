@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/os/extension.ts"><code>core/os/extension.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): the tabs the page of an instance of the chart shows beside its common tab, under `extensions["alta.os"]`. The protocol checks only the envelope (core/charts/extensions.ts); this file says what is inside and checks it against the chart: each tab (a view) is an id, a title, an optional lead and sections of a closed list of kinds, each naming only ids the chart declares (the kinds of documents it writes, its flows, its values). No free text beyond the titles, no address, no script, no query: the page draws each section from what the routes already serve. Data only: nothing here is run, and nothing here changes what the chart does on the machine. Importing this file registers the validator (the composition points import it: the server through server/lib/releases.mjs, the SDK and the CLI through @altasystem/sdk).
+Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): the tabs the page of an instance of the chart shows beside its common tab, and the memory it keeps for its owner, under `extensions["alta.os"]`. The protocol checks only the envelope (core/charts/extensions.ts); this file says what is inside and checks it against the chart: each tab (a view) is an id, a title, an optional lead and sections of a closed list of kinds, each naming only ids the chart declares (the kinds of documents it writes, its flows, its values). No free text beyond the titles, no address, no script, no query: the page draws each section from what the routes already serve. Data only: nothing here is run, and nothing here changes what the chart does on the machine. Importing this file registers the validator (the composition points import it: the server through server/lib/releases.mjs, the SDK and the CLI through @altasystem/sdk).
 
 **Standards that cite this file**: [The extension `alta.os` of a chart, 0.1: `extensions["alta.os"]`](/reference/advanced/specs/alta-os-extension-0.1)
 
@@ -88,12 +88,22 @@ One tab of the page of an instance.
 interface OsView { id: string; title: OsText; lead?: OsText; sections: OsSection[] }
 ```
 
-### `OsExtension` <Badge type="info" text="interface" />
+### `OsMemory` <Badge type="info" text="interface" />
 
-`extensions["alta.os"]` of a chart.
+The chart keeps the owner's memory (alta-memory-0.1): it writes the document the page Memory of the app shows, and
+these are the flows (its `flows`) the page starts: `import` reads a folder of sources, `follow` looks at the sources
+on its own, `ask` puts what waits to the owner.
 
 ```ts
-interface OsExtension { views: OsView[] }
+interface OsMemory { import: string; follow?: string; ask?: string[] }
+```
+
+### `OsExtension` <Badge type="info" text="interface" />
+
+`extensions["alta.os"]` of a chart: tabs of its page, or the memory it keeps, or both.
+
+```ts
+interface OsExtension { views?: OsView[]; memory?: OsMemory }
 ```
 
 ### `OS_EXTENSION_KEYS` <Badge type="info" text="const" />
@@ -101,7 +111,13 @@ interface OsExtension { views: OsView[] }
 The fields of the extension, of a view, and of each kind of section: closed.
 
 ```ts
-const OS_EXTENSION_KEYS = ["$comment", "views"] as const
+const OS_EXTENSION_KEYS = ["$comment", "views", "memory"] as const
+```
+
+### `OS_MEMORY_KEYS` <Badge type="info" text="const" />
+
+```ts
+const OS_MEMORY_KEYS = ["import", "follow", "ask"] as const
 ```
 
 ### `OS_VIEW_KEYS` <Badge type="info" text="const" />
@@ -180,12 +196,18 @@ function osProblems(x: Record<string, unknown>, chart: Record<string, unknown>):
 const OS_EXTENSION: ExtensionValidator
 ```
 
-### `osViewsOf` <Badge type="info" text="function" />
+### `osViewsOf` <Badge type="info" text="const" />
 
-The views a chart declares for the page of its instances, once checked: undefined when it declares none, or when
-its extension breaks a rule (a reader never draws a view that `alta lint` refuses). What the server serves
-(GET /api/charts, `views`).
+The views a chart declares for the page of its instances (GET /api/charts, `views`), or undefined.
 
 ```ts
-function osViewsOf(c: unknown): OsView[] | undefined
+const osViewsOf = (c: unknown): OsView[] | undefined => …
+```
+
+### `osMemoryOf` <Badge type="info" text="const" />
+
+The memory a chart keeps (GET /api/memory), or undefined.
+
+```ts
+const osMemoryOf = (c: unknown): OsMemory | undefined => …
 ```

@@ -44,6 +44,7 @@ import {
 } from "../../../core/system/document";
 import { CONTEXT_AGENT, CONTEXT_FILE_MAX, CONTEXT_INSTRUCTIONS_MAX, MAX_CONTEXT_AGENTS, MAX_CONTEXT_FILES, MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
 import { DASHBOARD_SCHEMA, DASHBOARD_TITLE_MAX } from "../../../core/dashboards/dashboard";
+import { MAX_MEMORY_FOLLOWED, MAX_MEMORY_LINKS, MAX_MEMORY_MOMENTS, MAX_MEMORY_PAGES, MAX_MEMORY_QUESTIONS, MAX_MEMORY_SOURCES, MEMORY_KINDS, MEMORY_SCHEMA, MEMORY_TEXT_MAX, MEMORY_TITLE_MAX, MEMORY_WHOSE } from "../../../core/memory/memory";
 import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, CONNECTION_WAITS, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
 import { MAX_SIGNINS, SIGNIN_STATES, SIGNIN_STEP, SIGNIN_USES } from "../../../core/system/signins";
 import { ACCOUNT_ID, ACCOUNT_STATES, MAX_ACCOUNTS, USAGE_WINDOWS, WHO_MAX } from "../../../core/system/accounts";
@@ -595,6 +596,31 @@ const DOCUMENT_HEADER: Schema = obj({
 }, ["schema", "id", "title", "kind", "source", "by", "at", "confirmed"], { additionalProperties: false, allOf: [
   when({ properties: { confirmed: { const: true } }, required: ["confirmed"] }, { required: ["seal"] }),
 ] });
+// The memory a chart keeps for its owner (alta.memory/0.1, docs/standards/alta-memory-0.1.md); `checkMemory` is the
+// reference (the ids named by a path and by a link, the order of a path).
+const MEMORY_LINE = (maxLength: number) => str({ pattern: "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$", maxLength });
+const MEMORY_TEXT = () => str({ maxLength: MEMORY_TEXT_MAX });
+const MEMORY_COUNT = (): Schema => ({ type: "integer", minimum: 0 });
+const CLOSED = { additionalProperties: false };
+const MEMORY: Schema = obj({
+  schema: { const: MEMORY_SCHEMA },
+  at: str({ format: "date-time" }),
+  counts: obj({ sources: MEMORY_COUNT(), read: MEMORY_COUNT() }, ["sources", "read"], CLOSED),
+  stopped: { const: true },
+  sources: arr(obj({ id: MEMORY_LINE(200), kind: MEMORY_LINE(40), title: MEMORY_LINE(MEMORY_TITLE_MAX) }, ["id", "kind", "title"], CLOSED), { maxItems: MAX_MEMORY_SOURCES }),
+  pages: arr(obj({
+    id: MEMORY_LINE(200), kind: { enum: [...MEMORY_KINDS] }, title: MEMORY_LINE(MEMORY_TITLE_MAX), about: MEMORY_TEXT(), today: MEMORY_TEXT(), evolution: MEMORY_TEXT(),
+    whose: obj({ is: { enum: [...MEMORY_WHOSE] }, person: MEMORY_LINE(MEMORY_TITLE_MAX), sure: { type: "boolean" } }, ["is", "sure"], CLOSED),
+    path: arr(obj({ date: str({ format: "date" }), source: MEMORY_LINE(200), said: MEMORY_TEXT(), quote: MEMORY_TEXT(), who: MEMORY_LINE(80), change: MEMORY_TEXT() }, ["date", "source", "said"], CLOSED), { minItems: 1, maxItems: MAX_MEMORY_MOMENTS }),
+  }, ["id", "kind", "title", "path"], CLOSED), { maxItems: MAX_MEMORY_PAGES }),
+  links: arr({ type: "array", prefixItems: [MEMORY_LINE(200), MEMORY_LINE(200), { type: "number", exclusiveMinimum: 0 }], minItems: 3, maxItems: 3 }, { maxItems: MAX_MEMORY_LINKS }),
+  followed: arr(obj({
+    id: MEMORY_LINE(200), title: MEMORY_LINE(MEMORY_TITLE_MAX), on: { type: "boolean" }, looked: str({ format: "date-time" }), arrived: str({ format: "date-time" }),
+    taken: MEMORY_COUNT(), waiting: MEMORY_COUNT(), problem: MEMORY_TEXT(),
+  }, ["id", "title", "on", "taken", "waiting"], CLOSED), { maxItems: MAX_MEMORY_FOLLOWED }),
+  questions: arr(obj({ statement: MEMORY_TEXT(), why: MEMORY_TEXT() }, ["statement"], CLOSED), { maxItems: MAX_MEMORY_QUESTIONS }),
+}, ["schema", "at", "counts", "sources", "pages", "links"], CLOSED);
+
 // The manifest of a dashboard an agent made (alta.dashboard/0.1, docs/standards/alta-dashboard-0.1.md);
 // `checkDashboard` is the reference.
 const DASHBOARD_LINE = () => str({ pattern: "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$", maxLength: DASHBOARD_TITLE_MAX });
@@ -684,6 +710,7 @@ export const SCHEMAS: Record<string, Schema> = {
   "alta.profile": document("alta.profile", "alta.profile/0.1: the profile of a space (knowledge/profile.json), written by the owner's server", PROFILE, {}),
   "alta.document": document("alta.document", "alta.document/0.1: the header of a document of a space (the lines between two --- at the top of the file)", DOCUMENT_HEADER, {}),
   "alta.dashboard": document("alta.dashboard", "alta.dashboard/0.1: the manifest of a dashboard an agent made (dashboards/<name>.json, beside its page <name>.html)", DASHBOARD, {}),
+  "alta.memory": document("alta.memory", "alta.memory/0.1: the memory a chart keeps for its owner (memory/memory.json, in the folder of its instance)", MEMORY, {}),
   "alta.thread": document("alta.thread", "alta.thread/0.1: a thread between two agents of one space (thread.json, written by the engine)", THREAD, {}),
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
   "alta.decisions": document("alta.decisions", "alta.decisions/0.1: the owner's queue of decisions, every space together (decisions.json)", DECISIONS, {}),

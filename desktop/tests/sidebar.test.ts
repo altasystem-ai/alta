@@ -20,7 +20,7 @@ const bar = (system: SystemDoc, o: { page?: Page; systemRoute?: SystemRoute; spa
 }));
 const hrefs = (html: string) => [...html.matchAll(/class="nav-item[^"]*"[^>]*href="([^"]+)"/g)].map(m => m[1]);
 /** Home, the dashboards and the automations: what the menu lists while Configure is folded. */
-const TOP = ["#home", "#dashboards", "#automations"];
+const TOP = ["#home", "#dashboards", "#automations", "#memory"];
 /** What Configure holds: the views of the workspace `default`, then Charts, Flows, Apps, System. */
 const CONFIGURE = ["#spaces/default", "#spaces/default/knowledge", "#spaces/default/skills", "#spaces/default/threads", "#charts", "#flows", "#apps", "#system"];
 const SET_UP = [...TOP, ...CONFIGURE];

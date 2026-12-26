@@ -1,0 +1,528 @@
+{
+ "schema": "alta.memory",
+ "title": "alta.memory/0.1: the memory a chart keeps for its owner (memory/memory.json, in the folder of its instance)",
+ "description": "The memory a chart keeps for its owner: the file `memory/memory.json` in the folder of the chart's instance, written by the scripts of its flows and shown by the page Memory of the app.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "memory",
+   "anchor": "memory",
+   "description": "The memory a chart keeps for its owner: the file `memory/memory.json` in the folder of the chart's instance, written by the scripts of its flows and shown by the page Memory of the app.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "memory-schema",
+     "depth": 0,
+     "type": "\"alta.memory/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.memory/0.1`."
+    },
+    {
+     "name": "at",
+     "anchor": "memory-at",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "When it was written (ISO 8601)."
+    },
+    {
+     "name": "counts",
+     "anchor": "memory-counts",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "How far the reading is."
+    },
+    {
+     "name": "counts.sources",
+     "anchor": "memory-counts-sources",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "The sources kept.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "counts.read",
+     "anchor": "memory-counts-read",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "The sources already read.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "stopped",
+     "anchor": "memory-stopped",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: nothing is read until the owner chooses how much. The sources that arrive are kept and wait."
+    },
+    {
+     "name": "sources",
+     "anchor": "memory-sources",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "Every source a path names, and the others kept.",
+     "bounds": "at most 50000 items"
+    },
+    {
+     "name": "sources.id",
+     "anchor": "memory-sources-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its id, unique in the document.",
+     "bounds": "at most 200 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "sources.kind",
+     "anchor": "memory-sources-kind",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "What it is, one word, such as `note`, `audio` or `chatgpt`.",
+     "bounds": "at most 40 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "sources.title",
+     "anchor": "memory-sources-title",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its title, one line.",
+     "bounds": "at most 200 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "pages",
+     "anchor": "memory-pages",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The pages: one per idea, project, person, experience and book.",
+     "bounds": "at most 5000 items"
+    },
+    {
+     "name": "pages.id",
+     "anchor": "memory-pages-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its id, unique in the document.",
+     "bounds": "at most 200 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "pages.kind",
+     "anchor": "memory-pages-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "`idea`, `project`, `person`, `experience` or `book`.",
+     "values": [
+      "idea",
+      "project",
+      "person",
+      "experience",
+      "book"
+     ]
+    },
+    {
+     "name": "pages.title",
+     "anchor": "memory-pages-title",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its title, one line.",
+     "bounds": "at most 200 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "pages.about",
+     "anchor": "memory-pages-about",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "What it is, in a sentence.",
+     "bounds": "at most 4000 characters"
+    },
+    {
+     "name": "pages.today",
+     "anchor": "memory-pages-today",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Where it is now, written by an AI from the path.",
+     "bounds": "at most 4000 characters"
+    },
+    {
+     "name": "pages.evolution",
+     "anchor": "memory-pages-evolution",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "How it changed, written by an AI from the path.",
+     "bounds": "at most 4000 characters"
+    },
+    {
+     "name": "pages.whose",
+     "anchor": "memory-pages-whose",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "Whose a project or a book is."
+    },
+    {
+     "name": "pages.whose.is",
+     "anchor": "memory-pages-whose-is",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "`owner`, `person` (then `person` names them), `other` (not the owner's, nobody named) or `unknown`.",
+     "values": [
+      "owner",
+      "person",
+      "other",
+      "unknown"
+     ]
+    },
+    {
+     "name": "pages.whose.person",
+     "anchor": "memory-pages-whose-person",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "The person it belongs to.",
+     "bounds": "at most 200 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "pages.whose.sure",
+     "anchor": "memory-pages-whose-sure",
+     "depth": 2,
+     "type": "boolean",
+     "required": true,
+     "description": "`false`: understood by a reader, not confirmed."
+    },
+    {
+     "name": "pages.path",
+     "anchor": "memory-pages-path",
+     "depth": 1,
+     "type": "object[]",
+     "required": true,
+     "description": "Its moments, from the oldest to the newest, at least one.",
+     "bounds": "1 to 2000 items"
+    },
+    {
+     "name": "pages.path.date",
+     "anchor": "memory-pages-path-date",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The day, YYYY-MM-DD."
+    },
+    {
+     "name": "pages.path.source",
+     "anchor": "memory-pages-path-source",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The id of the source, one of `sources`.",
+     "bounds": "at most 200 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "pages.path.said",
+     "anchor": "memory-pages-path-said",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "What the source says of the page that day.",
+     "bounds": "at most 4000 characters"
+    },
+    {
+     "name": "pages.path.quote",
+     "anchor": "memory-pages-path-quote",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "Words found in the source, as they were said.",
+     "bounds": "at most 4000 characters"
+    },
+    {
+     "name": "pages.path.who",
+     "anchor": "memory-pages-path-who",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "Who says the quote: `owner`, or the label of the voice. Left out: not known.",
+     "bounds": "at most 80 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "pages.path.change",
+     "anchor": "memory-pages-path-change",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "What this moment changes.",
+     "bounds": "at most 4000 characters"
+    },
+    {
+     "name": "links",
+     "anchor": "memory-links",
+     "depth": 0,
+     "type": "any[][]",
+     "required": true,
+     "description": "What links the pages: `[page id, page id, weight]`, the weight being how many sources speak of both.",
+     "bounds": "at most 40000 items"
+    },
+    {
+     "name": "followed",
+     "anchor": "memory-followed",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "The sources looked at on their own.",
+     "bounds": "at most 16 items"
+    },
+    {
+     "name": "followed.id",
+     "anchor": "memory-followed-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its id.",
+     "bounds": "at most 200 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "followed.title",
+     "anchor": "memory-followed-title",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its name, one line.",
+     "bounds": "at most 200 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "followed.on",
+     "anchor": "memory-followed-on",
+     "depth": 1,
+     "type": "boolean",
+     "required": true,
+     "description": "Whether it is followed."
+    },
+    {
+     "name": "followed.looked",
+     "anchor": "memory-followed-looked",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The last look (ISO 8601)."
+    },
+    {
+     "name": "followed.arrived",
+     "anchor": "memory-followed-arrived",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The last time something new arrived."
+    },
+    {
+     "name": "followed.taken",
+     "anchor": "memory-followed-taken",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "How many were taken so far.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "followed.waiting",
+     "anchor": "memory-followed-waiting",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "How many are seen and not taken yet.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "followed.problem",
+     "anchor": "memory-followed-problem",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Why the last look failed.",
+     "bounds": "at most 4000 characters"
+    },
+    {
+     "name": "questions",
+     "anchor": "memory-questions",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "What waits for the owner's answer.",
+     "bounds": "at most 200 items"
+    },
+    {
+     "name": "questions.statement",
+     "anchor": "memory-questions-statement",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "What to say yes or no to.",
+     "bounds": "at most 4000 characters"
+    },
+    {
+     "name": "questions.why",
+     "anchor": "memory-questions-why",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "What makes the question.",
+     "bounds": "at most 4000 characters"
+    }
+   ]
+  }
+ ]
+}

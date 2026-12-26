@@ -182,13 +182,11 @@ not yet played on a real machine.
 
 ## The page of the memory
 
-Each publication writes a dashboard (`alta-dashboard-0.1`, RFC 0069) in the folder of the chart's instance,
-`~/.local/share/alta/spaces/<space>/charts/memory-wiki/dashboards/memory.html`, shown in the Dashboards of the space:
-the graph of the pages in three dimensions (turned, zoomed, filtered by kind, searched, replayed over the years), the
-card of a page with what it is today, how it changed and its path moment by moment with the source of each, every
-moment month by month, the questions that wait, and the state of the import. The page is one file that asks nothing of
-the network. A memory too large for one page (512 KB) is shown by its pages with the most moments and the start and
-the end of each path; the wiki holds everything.
+Each publication and each look at the sources writes one document (`alta-memory-0.1`, RFC 0083) in the folder of the
+chart's instance, `~/.local/share/alta/spaces/<space>/charts/memory-wiki/memory/memory.json`, which the page Memory of
+Alta OS shows: the graph of the pages, each page with its path and its sources, every moment over time, the questions
+that wait, the sources followed and how far the reading is. The chart names the flows that page starts in
+`extensions["alta.os"].memory` (`alta-os-extension-0.1` §1a). Tried on the fakes.
 
 ## Sources followed hour by hour
 
@@ -202,7 +200,7 @@ the end of each path; the wiki holds everything.
   from time to time, and only what is new in it is read.
 - The page of the memory lists them under Sources: followed or not, the last look, the last arrival, what waits.
 - When the event could not be said (the server of the machine closed at that hour), the arrival stays owed and the
-  next look says it. Each look writes the page of the memory again, so its Sources tab shows the last look.
+  next look says it. Each look writes the document of the memory again, so its Sources tab shows the last look.
 - Played to the end on a real machine in a sandbox (its own home, engine, worker and brain, invented data): the
   sessions of Claude Code and a dropped note were seen, the event started the import by itself, the hourly look ran.
   Not played: the Plaud account by this flow, the installed app, the owner's real brain.

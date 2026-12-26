@@ -218,7 +218,7 @@ function RunView({ source, lang, run, tab, openKey, index, notice, changed }: {
 }
 
 /** Starting a run: <alta-flow-start> in a modal dialog; a run started opens. Escape or "Cancel" closes it. */
-function StartDialog({ source, lang, flow, close, started }: {
+export function StartDialog({ source, lang, flow, close, started }: {
   source: FlowsSource; lang: Lang; flow?: string; close(): void; started(flow: string, run: string): void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);

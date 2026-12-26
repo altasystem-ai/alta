@@ -267,4 +267,5 @@ export { skillsDemo } from "./skills-demo";
 export { spaceCatalogDemo, spaceCatalogOf } from "./spaces-add-demo";
 export type { FlowsDemoOptions } from "./flows-demo";
 export { DEMO_DASHBOARDS, dashboardsDemo } from "./dashboards-demo";
+export { memoryDemo } from "./memory-demo";
 export { DEMO_AUTOMATIONS, automationsDemo } from "./automations-demo";
