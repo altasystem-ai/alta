@@ -289,7 +289,9 @@ on stdin.
   link, no heading and no table of the page.
 - The tables of facts and of takes of a page (`<!--- gbrain:facts:begin -->`, `<!--- gbrain:takes:begin -->`) are
   the brain's and the owner's: what the owner had an agent remember, what was confirmed. The step never writes them,
-  and keeps them when it writes a page again.
+  and keeps them when it writes a page again. It keeps the same way what an agent of the machine or the owner added
+  to the page in the brain: a section under another heading than its own, a moment whose source is not a page of a
+  source of the memory.
 - `state/brain.json` (`memory-wiki.brain/1`: the source, and a mark of the text of each page written) says what
   was written: a page whose text did not change is not written again, and a page the memory no longer has is
   deleted from the brain.

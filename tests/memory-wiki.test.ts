@@ -914,12 +914,15 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     // What the brain and the owner added to a page (its tables of facts and of takes) stays when the page is written again.
     const pagesFile = join(home, ".gbrain-fake-pages.json"), all = json(pagesFile);
     const facts = "## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim |\n| 1 | said by the owner |\n<!--- gbrain:facts:end -->";
-    all["alta-memory"]["ideas/back-pain"].content = page.replace("<!-- timeline -->", `${facts}\n\n<!-- timeline -->`);
+    // So does what an agent of the machine added to the page in the brain: a section of its own, a moment that is not a source of the memory.
+    const threads = "## Open Threads\n\n- See the physiotherapist again.", added = "- **2023-08-15** | Agent — The owner asked about a mattress.\n  A detail of it.";
+    const withAll = page.replace("<!-- timeline -->", `${threads}\n\n${facts}\n\n<!-- timeline -->`).replace("\n- **2023-08-14**", `\n${added}\n- **2023-08-14**`);
+    all["alta-memory"]["ideas/back-pain"].content = withAll;
     writeFileSync(pagesFile, JSON.stringify(all));
     const state = join(memory, "state/brain.json"), was = json(state);
     writeFileSync(state, JSON.stringify({ ...was, pages: { ...was.pages, "ideas/back-pain": "changed", "ideas/gone": "x" } }));
     expect(brain().note).toBe("in the source alta-memory of the brain: 1 pages written, 6 unchanged");
-    expect(json(pagesFile)["alta-memory"]["ideas/back-pain"].content).toBe(page.replace("<!-- timeline -->", `${facts}\n\n<!-- timeline -->`));
+    expect(json(pagesFile)["alta-memory"]["ideas/back-pain"].content).toBe(withAll);
     // A page the memory no longer has leaves the brain.
     const more = json(pagesFile);
     more["alta-memory"]["ideas/old"] = { content: "old", revision: "r" };

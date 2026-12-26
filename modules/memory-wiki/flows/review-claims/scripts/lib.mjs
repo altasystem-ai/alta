@@ -900,20 +900,49 @@ export function brainPages(home, lang) {
 }
 
 const FENCES = ["facts", "takes"];
-/** The tables of facts and of takes of a page of the brain, with their heading: `{ facts?: text, takes?: text }`. */
-export function fencesOf(content) {
-  const out = {};
-  for (const k of FENCES) {
-    const m = new RegExp(`(?:^|\\n)(## [^\\n]*\\n\\s*)?<!--- gbrain:${k}:begin -->[\\s\\S]*?<!--- gbrain:${k}:end -->`).exec(String(content ?? ""));
-    if (m) out[k] = m[0].trim();
+/** The headings this script writes above the timeline, and the one of the table of facts. */
+const OURS = new Set(["executive summary", "how it changed", "facts"]);
+const MOMENT = /^- \*\*(\d{4}-\d{2}-\d{2})\*\*/;
+/** The moments of a text of timeline: `[{ date, text, ours }]`, each a line and the indented lines under it. `ours`: its source is a page of a source of the memory. */
+function momentsIn(text) {
+  const out = [];
+  for (const l of String(text ?? "").split("\n")) {
+    const m = MOMENT.exec(l);
+    if (m) out.push({ date: m[1], text: l, ours: /^- \*\*[\d-]+\*\* \| \[\[sources\//.test(l) });
+    else if (out.length && /^\s+\S/.test(l)) out.at(-1).text += `\n${l}`;
   }
   return out;
 }
-/** A page written again, with the tables the brain held: the facts above the timeline, the takes at the end. */
-export function withFences(content, fences) {
+/**
+ * What a page of the brain holds that this script did not write, to keep when the page is written again:
+ * `{ facts?, takes?, sections: [text], moments: [{ date, text }] }`. The tables of facts and of takes with their
+ * heading; the sections above the timeline under another heading than ours (what an agent or the owner added: a
+ * state, open threads); the moments of the timeline whose source is not a page of a source of the memory.
+ */
+export function fencesOf(content) {
+  let text = String(content ?? "").replace(/^---\n[\s\S]*?\n---\n/, "");
+  const out = { sections: [], moments: [] };
+  for (const k of FENCES) {
+    const m = new RegExp(`(?:^|\\n)(## [^\\n]*\\n\\s*)?<!--- gbrain:${k}:begin -->[\\s\\S]*?<!--- gbrain:${k}:end -->`).exec(text);
+    if (m) { out[k] = m[0].trim(); text = text.replace(m[0], "\n"); }
+  }
+  const [above, below = ""] = text.split("<!-- timeline -->");
+  for (const part of above.split(/\n(?=## )/).slice(1)) if (!OURS.has(norm(part.split("\n")[0].slice(3))) && part.trim().includes("\n")) out.sections.push(part.trim());
+  out.moments = momentsIn(below).filter(m => !m.ours).map(({ date, text: t }) => ({ date, text: t }));
+  return out;
+}
+/** A page written again, with what the brain held beside it: the other sections and the facts above the timeline, the other moments in their place by date, the takes at the end. */
+export function withFences(content, kept) {
   let text = content;
-  if (fences.facts) text = text.replace("<!-- timeline -->", `${fences.facts}\n\n<!-- timeline -->`);
-  if (fences.takes) text = `${text.trim()}\n\n${fences.takes}\n`;
+  const above = [...(kept.sections ?? []), ...(kept.facts ? [kept.facts] : [])];
+  if (above.length) text = text.replace("<!-- timeline -->", `${above.join("\n\n")}\n\n<!-- timeline -->`);
+  if (kept.moments?.length) {
+    const at = text.indexOf("## Timeline"), ours = momentsIn(text.slice(at));
+    // The newest first; on the same day, the memory's own moment before the one added.
+    const all = [...ours, ...kept.moments].map((m, i) => ({ ...m, i })).sort((a, b) => b.date.localeCompare(a.date) || a.i - b.i);
+    text = `${text.slice(0, at)}## Timeline\n\n${all.map(m => m.text).join("\n")}\n`;
+  }
+  if (kept.takes) text = `${text.trim()}\n\n${kept.takes}\n`;
   return text;
 }
 
