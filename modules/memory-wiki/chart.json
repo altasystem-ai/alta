@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -492,8 +492,8 @@
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
       },
       "changes": {
-        "en": "The third AI judges what a claim affirms, not its words, and is no longer shown what was objected to it.",
-        "fr": "La troisième IA juge ce qu'une affirmation dit, pas ses mots, et ne voit plus ce qui lui était reproché."
+        "en": "The hourly search for the owner's voice no longer fails while no voice is recorded: it says so and waits.",
+        "fr": "La recherche de la voix du propriétaire, chaque heure, n'échoue plus tant qu'aucune voix n'est enregistrée : elle le dit et attend."
       }
     }
   }
