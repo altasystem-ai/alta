@@ -654,6 +654,13 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const data = JSON.parse(/<script id="data" type="application\/json">(.*?)<\/script>/s.exec(view)![1]);
     expect(data.nodes.map((n: any) => [n[0], n[1], n[6], n[7]])).toEqual([["ideas/back-pain", "idea", 3, "The pain stopped."], ["books/the-book", "book", 2, ""]]);
     expect(data.nodes[0][9].map((m: any) => [m[0], data.sources[m[1]][0], m[4]])).toEqual([["2022-11-09", "photo", ""], ["2023-08-14", "note", "The pain is gone for the first time."], ["2023-08-16", "chatgpt", ""]]);
+    // Whose words each page holds: [quotes of the owner's voice, quotes of other voices, their labels], counted from the path.
+    for (const [n, node] of data.nodes.entries()) {
+      const path = graph.nodes.find((g: any) => node[0].endsWith(`/${g.id}`)).path.filter((m: any) => m.quote);
+      expect(node[10], `node ${n}`).toEqual([path.filter((m: any) => m.who === "owner").length, path.filter((m: any) => m.who !== "owner").length, [...new Set(path.filter((m: any) => m.who && m.who !== "owner").map((m: any) => m.who))].slice(0, 4)]);
+    }
+    expect(view).toContain("No word of the owner on this page.");
+    expect(view).toContain("Aucune parole du propriétaire sur cette page.");
     expect(data.questions.map((q: any) => q[0])).toEqual(["« Elan OS » is three different things", "« Marc » and « Marc D. » are the same person"]);
     expect(data.counts).toMatchObject({ sources: 7, pages: 2, kinds: { chatgpt: 3, claude: 1, note: 1, photo: 1, audio: 1 } });
     expect(JSON.stringify(data)).not.toMatch(/elan os \(|key-of-the-test/i);
