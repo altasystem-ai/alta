@@ -3,9 +3,10 @@
 // (server/runs/index.mjs), from the guard's last state (read only). It never throws: a document that cannot be built
 // or checked is not written, and what asked for it stands.
 //
-// One write at a time (single flight): a request that comes while a write runs waits for it, then makes one more
-// write, shared by every request that came meanwhile. So a slow `observe` started earlier never writes over a newer
-// document.
+// One write of each kind at a time (single flight): a request that comes while one runs waits for it, then makes one
+// more, shared by every request that came meanwhile. A cached write never waits for a fresh one, which reads every
+// runtime and every proof for a minute or more: what was just connected shows within seconds. A fresh write that ends
+// after a newer cached one does not write over it: what it read is kept, and one more cached write says it.
 //
 //   refreshSystem(now?, { cached? })   writes the document; `cached`: with the last observation the server holds, no
 //                                      call to a runtime (what a request handler uses, then refreshSoon)
@@ -33,37 +34,46 @@ async function writeOnce(now, cached) {
   } catch { return null; }
 }
 
-let running = null;
-let queued = null;
+/** One lane per kind of write: `fast` (cached) takes moments, `slow` (a fresh observation, every proof due) minutes. */
+const lanes = { fast: { running: null, queued: null }, slow: { running: null, queued: null } };
+/** The latest time a write was asked for: the write made again after a slow one that came too late is not older. */
+let latest = 0;
 
-function start(now, cached) {
-  running = writeOnce(now ?? Date.now(), cached).finally(() => {
-    running = null;
-    if (queued) {
-      const q = queued;
-      queued = null;
-      start(q.now, q.cached).then(q.resolve);
+async function write(now, cached) {
+  latest = Math.max(latest, now);
+  const w = await writeOnce(now, cached);
+  // A fast write landed while this one was reading: what this one read is kept, and written at once from there.
+  return !cached && w?.stale && !w.renamed ? refreshSystem(latest, { cached: true }) : w;
+}
+
+function start(lane, now, cached) {
+  lane.running = write(now ?? Date.now(), cached).finally(() => {
+    lane.running = null;
+    if (lane.queued) {
+      const q = lane.queued;
+      lane.queued = null;
+      start(lane, q.now, cached).then(q.resolve);
     }
   });
-  return running;
+  return lane.running;
 }
 
 /**
  * Writes the document, with what the runtimes hold now (`observe`, read only: the refresh after a run shows the runtime
  * as the run left it) or, with `cached`, the last observation the server holds. Resolves to writeSystem's answer, or
- * null when it failed; never rejects. While a write runs, the request joins the one write queued after it (a fresh
- * observation when any request that joined asked for one).
+ * null when it failed; never rejects. While a write of the same kind runs, the request joins the one write queued after
+ * it. A cached write never waits for a fresh one.
  */
 export function refreshSystem(now, { cached = false } = {}) {
-  if (!running) return start(now, cached);
-  if (queued) {
-    queued.now = now ?? queued.now;
-    queued.cached = queued.cached && cached;
-    return queued.promise;
+  const lane = cached ? lanes.fast : lanes.slow;
+  if (!lane.running) return start(lane, now, cached);
+  if (lane.queued) {
+    lane.queued.now = now ?? lane.queued.now;
+    return lane.queued.promise;
   }
   let resolve;
   const promise = new Promise(r => { resolve = r; });
-  queued = { now, cached, promise, resolve };
+  lane.queued = { now, promise, resolve };
   return promise;
 }
 

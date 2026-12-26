@@ -1,5 +1,21 @@
 # @altasystem/ui-core
 
+## 0.8.0
+
+### Minor Changes
+
+- ffe2504: An answer, a plan or a choice never goes back to an older one. The client's `changeSave(changes)` replaces `storeSave`: it sends only what changed (`POST /api/save/changes`), so two windows no longer erase each other's answers. A plan made for an older answer is stale, and an undo whose end is not known says so. In the setup, Back gives the earlier answers back, and an answer reopened by Change keeps the focus.
+- d3038c3: The check `automations { state }` and the repair `automations.follow`: Alta's own automations that nobody changed take the text of a new version by themselves; an agent that needs one more command waits for the owner's agreement (reason `UpdateAsks`).
+- b7c1156: `<alta-flow-header>` and `<alta-run-header>` say that a flow or a run is not on this machine (a 404) instead of a server that did not answer, with nothing to try again. The rows of `<alta-flow-list>` waiting for an answer are read whole, on several lines when they need them. `titledSpaces()`: the spaces of the machine's document, the machine's own titled in the page's language until the owner renames it.
+- 6df9963: Two repairs a system chart may declare: `runtime.settings` puts back the last settings the runtime could read, `disk.clean` frees disk space; and the check `disk { minFreeGb }`.
+- eea3f61: A choice that settles what stopped an install step runs that step again (`Target` takes `settle`), so the part it installs is known to be in place.
+- eede61d: An Agent Chart is shorter: `alta.chart/0.2` says who the agent is, when it works, what it needs and what to ask; the steps, their order, their undo and the usual proofs and repairs are worked out. What only Alta OS does goes in `extensions`. `alta.chart/0.1` is no longer read.
+- 1bc3e0f: `KnowledgeTitles`: the profile, a page of documents and a document of a space carry the titles of what they name by id (kinds, charts, agents, blocks), and `kindTitle()` replaces `kindWord()`. The rows of `<alta-chart-detail>` keep a space around a long label; a sign-in of `<alta-connection-list>` shows its whole name, and its legend has more room.
+
+### Patch Changes
+
+- a6578c3: The event `agent.capped` may name the item of the step it held back (`item`), and the demo's ask is plain text, as every ask is shown.
+
 ## 0.7.0
 
 ### Minor Changes

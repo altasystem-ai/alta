@@ -367,7 +367,7 @@ export const STATUS_WORDS = {
   blocked: t("Another part must be done first.", "Une autre partie doit être faite avant."),
   unsupported: t("This part does not run on this system yet.", "Cette partie ne tourne pas encore sur ce système."),
   fail: t("A step failed.", "Une étape a échoué."),
-  busy: t("Another install is running: it has to end first.", "Une autre installation tourne : elle doit d'abord finir."),
+  busy: t("Another install is still running: try again once it ends.", "Une autre installation tourne encore : réessayer une fois qu'elle a fini."),
   usage: t("The install did not understand the request.", "L'installation n'a pas compris la demande."),
   engine: t("The install engine did not answer.", "Le moteur d'installation n'a pas répondu."),
 };

@@ -102,8 +102,8 @@ export function noteSignedIn(executor, args, { now = Date.now(), home = HOME } =
 }
 /**
  * The machine's own sign-ins a run that signs in or connects stands for, as a filter of `signinTargets`: a channel's
- * (`channel.*` with its `channel`), every channel's (`runtime.*`), the secret of a flow (`flow.secret`), or the account
- * `signedProofOf` names. Null for any other run. What the System
+ * (`channel.*` with its `channel`), every channel's (`runtime.*`), the secret of a flow (`flow.secret`), a site
+ * of a browser (`browser.signin`), or the account `signedProofOf` names, whoever asks for it (the machine or a chart). Null for any other run. What the System
  * pages show as connected is read from these alone, so they are read at once after the run (refresh.mjs
  * refreshSignedIn), before the slower reading of every other one.
  */
@@ -112,11 +112,14 @@ export function signinsOfRun(executor, args) {
   if (String(executor).startsWith("runtime.")) return tg => tg.space === "machine" && !tg.chart && tg.check?.type === "channel";
   // A secret of a flow: every chart of its space that asks it.
   if (executor === "flow.secret") return tg => tg.check?.type === "flow-secret" && tg.check.name === args?.name && (tg.space === "machine" ? "default" : tg.space) === (args?.space ?? "default");
+  // A site of an agent's browser: each chart of its space that asks it.
+  if (executor === "browser.signin") return tg => tg.check?.type === "browser" && tg.check.site === args?.site && (tg.space === "machine" ? "default" : tg.space) === (args?.space ?? "default");
   const channel = String(executor).startsWith("channel.") && typeof args?.channel === "string" ? args.channel : null;
   const p = channel ? null : signedProofOf(executor, args);
   if (!channel && !p) return null;
   const key = p ? signedKey(p) : null;
-  return tg => tg.space === "machine" && !tg.chart && (channel ? tg.check?.type === "channel" && tg.check.id === channel : checkKey(tg.check) === key);
+  // An account is one for the machine: a chart that asks for it itself (the Google chart) shows it signed in too.
+  return tg => (channel ? tg.space === "machine" && !tg.chart && tg.check?.type === "channel" && tg.check.id === channel : checkKey(tg.check) === key);
 }
 const storedSigned = home => { const d = readJson(signinsPath(home)); return d?.signed && typeof d.signed === "object" ? d.signed : {}; };
 const storedChanged = home => { const d = readJson(signinsPath(home)); return typeof d?.changed === "string" ? d.changed : undefined; };

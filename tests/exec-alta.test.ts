@@ -18,7 +18,7 @@ import { calls, sandboxEnv } from "./helpers/server";
 
 // In-process modules read their environment when loaded: the sandbox comes first.
 const home = mkdtempSync(join(tmpdir(), "world-alta-"));
-Object.assign(process.env, sandboxEnv(home));
+Object.assign(process.env, sandboxEnv(home), { ALTA_BUSY_POLL_MS: "50", ALTA_BUSY_WAIT_MS: "8000" });
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { runCheck } = await import("../server/checks/index.mjs" as any);
 const account = await import("../server/checks/account.mjs" as any);
@@ -564,6 +564,25 @@ describe("memory.import and the base", () => {
       expect(calls(home).filter(c => c.bin === "sudo").at(-1)).toMatchObject({ askpass: "wrong" });
     } finally { delete process.env.FAKE_SUDO_PASSWORD; }
   });
+});
+
+describe("another install is going", () => {
+  const lock = join(home, "other-install");
+  const apply = (log: (l: string) => void, signal?: AbortSignal) => setupAlta.byId["setup.alta-apply"].run({ part: "machine" }, { log, signal });
+  it("the part waits for its end, then goes on by itself; stopped, it starts nothing", async () => {
+    process.env.FAKE_ALTA_STEP_BUSY = lock;
+    try {
+      writeFileSync(lock, "");
+      const lines: string[] = [];
+      const going = apply(l => { lines.push(l); if (/another install is running/.test(l)) setTimeout(() => rmSync(lock), 300); });
+      expect(await going).toMatchObject({ ok: true, status: "ok" });
+      expect(lines.filter(l => /another install is running/.test(l))).toHaveLength(1);
+
+      writeFileSync(lock, "");
+      const stop = new AbortController();
+      expect(await apply(l => { if (/another install is running/.test(l)) stop.abort(); }, stop.signal)).toMatchObject({ ok: false, status: "busy" });
+    } finally { delete process.env.FAKE_ALTA_STEP_BUSY; rmSync(lock, { force: true }); }
+  }, 30_000);
 });
 
 describe("the standard: the part check", () => {

@@ -73,7 +73,7 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
   type Kind = Parameters<typeof ChangeDrawer>[0]["kind"];
   const [changing, setChanging] = useState<{ kind: Kind; to?: string } | null>(null);
   const [signin, setSignin] = useState<SigninOpen | null>(null);
-  const closeSignin = () => { setSignin(null); if (source.checkSignins) source.checkSignins().then(reload, reload); else reload(); };
+  const closeSignin = () => { setSignin(null); reload(); source.checkSignins?.().then(reload, reload); };
   const [caps, setCaps] = useState<Record<string, boolean> | undefined>();
   const [telemetry, setTelemetry] = useState<Telemetry | undefined>();
   useEffect(() => {
