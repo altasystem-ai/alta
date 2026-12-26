@@ -288,6 +288,7 @@ export function extractionProblems(x) {
     if (typeof m?.name !== "string" || !norm(m.name)) p.push(`mentions[${i}].name is missing`);
     if (!KINDS.includes(m?.kind)) p.push(`mentions[${i}].kind is not one of ${KINDS.join(", ")}`);
     if (typeof m?.said !== "string" || !m.said.trim()) p.push(`mentions[${i}].said is missing`);
+    if (m?.whose !== undefined && !WHOSE.includes(m.whose)) p.push(`mentions[${i}].whose is not one of ${WHOSE.join(", ")}`);
     if (m?.quote !== undefined && typeof m.quote !== "string") p.push(`mentions[${i}].quote is not a text`);
     if (m?.date !== undefined && !isDay(m.date)) p.push(`mentions[${i}].date is not YYYY-MM-DD`);
   });
@@ -306,7 +307,7 @@ export function extractionProblems(x) {
 
 export const CLAIM_KINDS = ["decision", "commitment", "preference", "belief", "fact", "event", "idea"];
 export const SPEAKERS = ["owner", "person", "assistant", "unknown"];
-export const BRIEF_VERSION = "extract/3";
+export const BRIEF_VERSION = "extract/4";
 
 /**
  * The turns of a source's text: `[{ speaker: "owner" | "assistant" | "unknown", voice?, at, words }]`. A conversation
@@ -540,11 +541,38 @@ export function claims(home, id) {
   return j?.schema === "memory-wiki.claims/1" && Array.isArray(j.claims) ? j.claims : [];
 }
 
+// ---- Whose a project or a book is ----
+// A recording holds several voices: a project spoken of in it is not the owner's for that. Each mention of a project or
+// a book says whose the source says it is (`whose`: `owner`, `person` with the name, `unknown`), and `owner` is kept
+// only when the mention quotes the owner's own turn. A page is the owner's only by such words or by the owner's answer.
+
+export const WHOSE = ["owner", "person", "unknown"];
+/** The kinds that are someone's: what is built, written or run by a person. */
+export const OWNED_KINDS = ["project", "book"];
+
+/**
+ * Whose an entity is, from the owner's answer or else from its moments: `{ is, person?, by, sure }`. `is`: `owner`,
+ * `person` (with `person`, the name the sources give), `other` (not the owner's, nobody named) or `unknown`. `by`:
+ * `owner` (the owner's answer), `words` (the owner's own quoted words), `reading` (what a reader understood of the
+ * sources), `none`. `sure` only for the first two: a reading never settles it, and sources that disagree settle nothing.
+ */
+export function whoseOf(e, list = []) {
+  if (!OWNED_KINDS.includes(e?.kind)) return undefined;
+  if (e.whose?.by === "owner" && ["owner", "person", "other"].includes(e.whose.is)) return { is: e.whose.is, ...(e.whose.person ? { person: e.whose.person } : {}), by: "owner", sure: true };
+  const mine = list.filter(m => m.whose === "owner").length;
+  const people = new Map();
+  for (const m of list) if (m.whose === "person" && m.person) { const k = norm(m.person); if (k) people.set(k, { name: m.person, count: (people.get(k)?.count ?? 0) + 1 }); }
+  if (mine && !people.size) return { is: "owner", by: "words", sure: true };
+  if (!mine && people.size === 1) return { is: "person", person: [...people.values()][0].name, by: "reading", sure: false };
+  return { is: "unknown", by: mine || people.size ? "reading" : "none", sure: false };
+}
+
 /**
  * Every moment of the memory, by entity: each mention of each source that was read, given to the entity its name
  * leads to (a split name: the sense its source was given). `{ moments: { <entity id>: Moment[] }, unknown: Map<name,
- * Mention[]> }`, the moments sorted by date. A moment: `{ source, kind, title, date, dated, said, quote?, speaker?, name }`
- * (`speaker`: who says the quote, `owner` or `unknown`: a voice of a recording nobody named).
+ * Mention[]> }`, the moments sorted by date. A moment: `{ source, kind, title, date, dated, said, quote?, speaker?, name, whose?, person? }`
+ * (`speaker`: who says the quote, `owner` or `unknown`: a voice of a recording nobody named; `whose`: whose thing the
+ * source says it is, see `whoseOf`).
  */
 export function momentsOf(home, all = entities(home)) {
   const index = nameIndex(all), given = assigned(home);
@@ -554,7 +582,7 @@ export function momentsOf(home, all = entities(home)) {
     if (!x) continue;
     for (const m of x.mentions) {
       const n = norm(m.name);
-      const moment = { source: s.id, kind: s.kind, title: s.title, date: m.date ?? x.date ?? s.created, dated: m.date || x.date ? "source" : s.dated, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown", ...(m.voice ? { voice: m.voice } : {}) } : {}), name: m.name, as: m.kind };
+      const moment = { source: s.id, kind: s.kind, title: s.title, date: m.date ?? x.date ?? s.created, dated: m.date || x.date ? "source" : s.dated, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown", ...(m.voice ? { voice: m.voice } : {}) } : {}), name: m.name, as: m.kind, ...(m.whose ? { whose: m.whose, ...(m.whose === "person" && m.person ? { person: m.person } : {}) } : {}) };
       const id = given[`${s.id}\n${n}`] ?? index.get(n);
       if (id && all[id]) (moments[id] ??= []).push(moment);
       else { if (!unknown.has(n)) unknown.set(n, []); unknown.get(n).push(moment); }
@@ -618,11 +646,13 @@ const WORDS = {
   en: { today: "Today", evolution: "How it changed", path: "The path", links: "Linked", sources: "Sources", changed: "What changes", undated: "date of the file, not of what is said", index: "Memory", once: "Mentioned once", timeline: "Timeline", log: "Log",
     idea: "Ideas", project: "Projects", person: "People", experience: "Experiences", book: "Books", waits: "A question about this name waits for an answer; its page is not written yet.",
     first: "First mention", last: "Last mention", moment: "moment", moments: "moments", added: "sources read", pages: "pages",
-    byAgent: "Written by an AI from the path below. Only the quotes of the path are words that were said.", owner: "the owner's words", voice: "the voice", unknown: "a voice or a text whose author is not known" },
+    byAgent: "Written by an AI from the path below. Only the quotes of the path are words that were said.", owner: "the owner's words", voice: "the voice", unknown: "a voice or a text whose author is not known",
+    whose: { owner: "The owner's own.", person: n => `Of ${n}, not the owner's.`, other: "Not the owner's.", unknown: "Whose it is is not known: nothing here is said to be the owner's.", reading: "Understood by an AI from the sources, not confirmed." } },
   fr: { today: "Aujourd'hui", evolution: "Comment cela a évolué", path: "Cheminement", links: "Liens", sources: "Sources", changed: "Ce qui change", undated: "date du fichier, pas de ce qui est dit", index: "Mémoire", once: "Mentionné une fois", timeline: "Chronologie", log: "Journal",
     idea: "Idées", project: "Projets", person: "Personnes", experience: "Expériences", book: "Livres", waits: "Une question sur ce nom attend une réponse ; sa page n'est pas encore écrite.",
     first: "Première mention", last: "Dernière mention", moment: "moment", moments: "moments", added: "sources lues", pages: "pages",
-    byAgent: "Écrit par une IA à partir du cheminement ci-dessous. Seules les citations du cheminement sont des paroles dites.", owner: "paroles du propriétaire", voice: "la voix", unknown: "une voix ou un texte dont l'auteur n'est pas connu" },
+    byAgent: "Écrit par une IA à partir du cheminement ci-dessous. Seules les citations du cheminement sont des paroles dites.", owner: "paroles du propriétaire", voice: "la voix", unknown: "une voix ou un texte dont l'auteur n'est pas connu",
+    whose: { owner: "Au propriétaire.", person: n => `De ${n}, pas du propriétaire.`, other: "Pas au propriétaire.", unknown: "À qui c'est n'est pas connu : rien ici n'est dit comme étant au propriétaire.", reading: "Compris par une IA à partir des sources, non confirmé." } },
 };
 const SOURCE_WORDS = { en: { chatgpt: "ChatGPT conversation", claude: "Claude conversation", audio: "Audio note", video: "Video", photo: "Photo of a note", note: "Note" },
   fr: { chatgpt: "Conversation ChatGPT", claude: "Conversation Claude", audio: "Note audio", video: "Vidéo", photo: "Photo de note", note: "Note" } };
@@ -665,6 +695,8 @@ export function writeWiki(home, lang) {
     const list = moments[e.id], syn = synthesis(home, e.id), path = pagePath(e);
     const parts = [`# ${inert(e.title)}`, ""];
     if (e.about) parts.push(inert(e.about), "");
+    const mine = whoseOf(e, list);
+    if (mine) parts.push(`*${mine.is === "person" ? w.whose.person(inert(mine.person)) : w.whose[mine.is]}${mine.by === "reading" && mine.is !== "unknown" ? ` ${w.whose.reading}` : ""}*`, "");
     if (syn) {
       parts.push(`## ${w.today}`, "", `*${w.byAgent}*`, "", inert(syn.today.trim()), "");
       if (syn.evolution?.trim()) parts.push(`## ${w.evolution}`, "", inert(syn.evolution.trim()), "");
@@ -705,8 +737,8 @@ export function writeWiki(home, lang) {
   // The graph: the pages, the sources that feed them, and what links them. Read by the pages of an app, never written by them.
   const nodes = [], edges = [];
   for (const e of paged) {
-    const list = moments[e.id], syn = synthesis(home, e.id);
-    nodes.push({ id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", first: list[0].date, last: list.at(-1).date, moments: list.length, page: pagePath(e), ...(syn ? { today: line(syn.today, 400) } : {}),
+    const list = moments[e.id], syn = synthesis(home, e.id), mine = whoseOf(e, list);
+    nodes.push({ id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", ...(mine ? { whose: mine } : {}), first: list[0].date, last: list.at(-1).date, moments: list.length, page: pagePath(e), ...(syn ? { today: line(syn.today, 400) } : {}),
       path: list.slice(0, 200).map(m => ({ date: m.date, source: m.source, said: line(m.said, 240), ...(m.quote ? { quote: line(m.quote, 200), who: m.speaker === "owner" ? "owner" : line(m.voice ?? "", 40) } : {}) })) });
   }
   for (const [k, n] of links) { const [a, b] = k.split("\n"); edges.push({ from: a, to: b, weight: n }); }
@@ -732,7 +764,7 @@ export function logLine(home, lang, text) {
 }
 
 /** What names the moments a synthesis was written from: a source that says something else since makes it due again. */
-const momentsKey = list => sha(JSON.stringify(list.map(m => [m.source, m.date, m.said])));
+const momentsKey = (list, e) => sha(JSON.stringify([list.map(m => [m.source, m.date, m.said, m.speaker ?? "", m.whose ?? "", m.person ?? ""]), whoseOf(e, list) ?? ""]));
 
 /**
  * The pages an agent writes the synthesis of in this run: the entities with a page whose moments changed since their
@@ -747,17 +779,19 @@ export function planPages(home, out, only) {
     const list = moments[e.id] ?? [];
     if (!hasPage(e, list) || (only && !only.has(e.id))) continue;
     const syn = synthesis(home, e.id);
-    if (syn?.of !== momentsKey(list)) due.push({ e, list, syn, fresh: list.length - (syn?.moments ?? 0) });
+    if (syn?.of !== momentsKey(list, e)) due.push({ e, list, syn, fresh: list.length - (syn?.moments ?? 0) });
   }
   due.sort((a, b) => b.fresh - a.fresh || a.e.id.localeCompare(b.e.id));
   const items = [];
   for (const { e, list, syn } of due.slice(0, 100)) {
     // A path longer than 150 moments is given by its first 50 and its last 100: the start, and what is new.
     const shown = list.length > 150 ? [...list.slice(0, 50), ...list.slice(-100)] : list;
-    writeJson(join(out, `${e.id}.json`), { id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", moments: list.length, shown: shown.length,
-      path: shown.map(m => ({ source: m.source, what: records.get(m.source)?.kind, date: m.date, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown" } : {}) })),
+    const mine = whoseOf(e, list);
+    writeJson(join(out, `${e.id}.json`), { id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", ...(mine ? { whose: mine } : {}), moments: list.length, shown: shown.length,
+      path: shown.map(m => ({ source: m.source, what: records.get(m.source)?.kind, date: m.date, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown", ...(m.voice ? { voice: m.voice } : {}) } : {}),
+        ...(m.whose ? { whose: m.whose, ...(m.person ? { person: m.person } : {}) } : {}) })),
       ...(syn ? { before: { today: syn.today, evolution: syn.evolution ?? "" } } : {}) });
-    items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id, moments: list.length, of: momentsKey(list) });
+    items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id, moments: list.length, of: momentsKey(list, e) });
   }
   writeJson(join(out, "items.json"), { items });
   return { items: items.length, waiting: Math.max(0, due.length - 100) };

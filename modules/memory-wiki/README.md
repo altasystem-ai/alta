@@ -57,6 +57,26 @@ the exact words, and where they are in the source. The scripts decide, not the a
 - A long source is read whole, in parts.
 - Coded and tried on the fakes; not yet played on a real machine.
 
+## Whose a project or a book is
+
+A recording holds several voices, and the memory is one person's: a project someone speaks of in it is not the
+owner's for that. Seen on a trial memory played with real programs: a page said a project was the owner's own, from
+one moment said by a voice nobody named; the claims and the mentions were right, the synthesis was told that the
+whole path was "the owner's own words".
+
+- Each mention of a project or a book says whose the source says it is (`whose`: `owner`, `person` with the name,
+  `unknown`). The script keeps `owner` only when the mention quotes the owner's own turn (the same rule as a claim);
+  what a reader says of a voice nobody named is `unknown`.
+- A page is the owner's only by such words (`by: "words"`) or by the owner's answer (`by: "owner"`). What a reader
+  understood ("it is Nadia's") is shown as understood, not confirmed; sources that disagree settle nothing
+  (`whoseOf`: `{ is, person?, by, sure }`, on the page, in `state/graph.json` and in what the agent of the synthesis reads).
+- The agent that writes a synthesis is given who says each quote (speaker and voice) and whose the page is, and is
+  told to say that the owner does, decides or owns something only from the owner's own quoted words or answer.
+- The pages that are not settled are asked, the ones with the most moments first, 10 waiting at most at a time, by
+  the flow `answer-questions`: "« X » is a project of the owner of this memory", kept or left. Left, the page is the
+  person's the sources name, or simply not the owner's. An answer is kept and never asked again.
+- Coded and tried on the fakes; not yet played with a real model nor on a real machine.
+
 ## A second reading
 
 The chart asks, as an option, for a second AI (the need `mind-second`, kept `apart` from `mind`: never the provider of

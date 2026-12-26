@@ -137,6 +137,81 @@ describe("what is read in a day", () => {
   });
 });
 
+describe("whose a project is: never the owner's by guess", () => {
+  it("a project a voice speaks of is not the owner's; the owner's own words or answer make it so, and the rest is asked", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const lib = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { applyAnswer } = await import("../modules/memory-wiki/flows/import-sources/scripts/answers.mjs");
+    const project = { id: "lumen", kind: "project", title: "Lumen", names: ["lumen"] };
+    const said = (whose?: string, person?: string, speaker?: string) => ({ source: "s", date: "2026-01-01", said: "x", ...(speaker ? { quote: "q", speaker } : {}), ...(whose ? { whose } : {}), ...(person ? { person } : {}) });
+    // Nothing says whose it is: not known, and not sure.
+    expect(lib.whoseOf(project, [said(), said("unknown")])).toEqual({ is: "unknown", by: "none", sure: false });
+    // A reader understood it is someone's: said so, never sure.
+    expect(lib.whoseOf(project, [said("person", "Nadia"), said("unknown")])).toEqual({ is: "person", person: "Nadia", by: "reading", sure: false });
+    // The owner's own quoted words: the owner's.
+    expect(lib.whoseOf(project, [said("owner", undefined, "owner")])).toEqual({ is: "owner", by: "words", sure: true });
+    // Sources that disagree settle nothing.
+    expect(lib.whoseOf(project, [said("owner", undefined, "owner"), said("person", "Nadia")])).toEqual({ is: "unknown", by: "reading", sure: false });
+    // An idea or a person is nobody's.
+    expect(lib.whoseOf({ ...project, kind: "idea" }, [said("owner")])).toBeUndefined();
+    // The owner's answer is above everything read.
+    const all: any = { lumen: { ...project } };
+    expect(applyAnswer("/nowhere", all, { kind: "whose", entity: "lumen", person: "Nadia" }, "no")).toEqual(["lumen"]);
+    expect(all.lumen.whose).toEqual({ is: "person", person: "Nadia", by: "owner" });
+    expect(lib.whoseOf(all.lumen, [said("owner", undefined, "owner")])).toEqual({ is: "person", person: "Nadia", by: "owner", sure: true });
+    applyAnswer("/nowhere", all, { kind: "whose", entity: "lumen" }, "yes");
+    expect(lib.whoseOf(all.lumen, [said("person", "Nadia")])).toEqual({ is: "owner", by: "owner", sure: true });
+  });
+  it("gather keeps `owner` only for a mention that quotes the owner's own turn", () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-whose-")), memory = join(home, "Alta Memory"), work = join(home, "work");
+    const put = (p: string, v: unknown) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof v === "string" ? v : JSON.stringify(v)); };
+    const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+    mkdirSync(work, { recursive: true });
+    const run = (flow: string, file: string, id: string, io: { reads?: Record<string, unknown>; writes: string[] }) => {
+      const writes = Object.fromEntries(io.writes.map(n => [n, join(work, id, n)]));
+      const r = spawnSync(process.execPath, [join(MODULE, "flows", flow, "scripts", file)], { encoding: "utf8", cwd: work, timeout: 30_000,
+        input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0006", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: { language: "en" }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
+        env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory } });
+      return { code: r.status, last: (r.stdout.trim().split("\n").pop() ?? "") + r.stderr, out: writes };
+    };
+    const source = (id: string, text: string) => {
+      put(join(memory, `raw/note/2026/${id}.md`), text);
+      put(join(memory, `raw/note/2026/${id}.json`), { schema: "memory-wiki.source/1", id, kind: "note", title: id, created: "2026-01-02", dated: "source", text: `raw/note/2026/${id}.md`, chars: text.length, state: "texted" });
+    };
+    // A recording of two voices nobody named, and a conversation where the owner speaks.
+    source("note-call", "# A call\n\n[00:00] Speaker 1: I am building Lumen, my project.\n[00:05] Speaker 2: Good.\n");
+    source("note-chat", "# A chat\n\n**Me:** Atlas is my project, I started it in May.\n\n**ChatGPT:** Noted.\n");
+    const lots = run("import-sources", "lots.mjs", "lots", { writes: ["lots"] });
+    expect(lots.code, lots.last).toBe(0);
+    put(join(work, "agent/lot-001/extract.json"), { reader: { model: "m" }, sources: [
+      { id: "note-call", summary: "A call.", mentions: [{ name: "Lumen", kind: "project", said: "Being built.", quote: "I am building Lumen, my project", whose: "owner" }, { name: "Speaker 2", kind: "person", said: "Agrees.", whose: "owner" }] },
+      { id: "note-chat", summary: "A chat.", mentions: [{ name: "Atlas", kind: "project", said: "Started in May.", quote: "Atlas is my project, I started it in May", whose: "owner" }, { name: "Orion", kind: "project", said: "Nadia runs it.", whose: "person", person: "Nadia" }] }] });
+    const g = run("import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots: lots.out.lots, extracted: { "lot-001": join(work, "agent/lot-001") } } });
+    expect(g.code, g.last).toBe(0);
+    const of = (id: string) => json(join(memory, "state/extractions", `${id}.json`)).mentions.map((m: any) => [m.name, m.whose ?? "", m.person ?? ""]);
+    // The voice of the call is nobody's by guess, whatever the reader said; a person is nobody's thing.
+    expect(of("note-call")).toEqual([["Lumen", "unknown", ""], ["Speaker 2", "", ""]]);
+    expect(of("note-chat")).toEqual([["Atlas", "owner", ""], ["Orion", "person", "Nadia"]]);
+
+    put(join(work, "agent/resolved/resolution.json"), { entities: [], questions: [] });
+    const c = run("import-sources", "check.mjs", "check", { writes: ["pages"], reads: { mentions: g.out.mentions, resolved: join(work, "agent/resolved") } });
+    expect(c.code, c.last).toBe(0);
+    // Atlas is the owner's by the owner's words: not asked. The two others are.
+    const asked = json(join(memory, "state/questions.json")).questions;
+    expect(asked.map((q: any) => [q.kind, q.entity, q.person ?? "", q.statement])).toEqual([["whose", "lumen", "", "« Lumen » is a project of the owner of this memory"], ["whose", "orion", "Nadia", "« Orion » is a project of the owner of this memory"]]);
+    expect(asked[1].why).toContain("Read in the sources: it is Nadia's.");
+    // What the agent that writes the page is given, and what the page says.
+    expect(json(join(c.out.pages, "lumen.json"))).toMatchObject({ whose: { is: "unknown", sure: false }, path: [{ speaker: "unknown", voice: "Speaker 1", whose: "unknown" }] });
+    const p = run("import-sources", "publish.mjs", "publish", { writes: ["published"], reads: { pages: c.out.pages, synthesis: {} } });
+    expect(p.code, p.last).toBe(0);
+    expect(readFileSync(join(memory, "wiki/projects/lumen.md"), "utf8")).toContain("*Whose it is is not known: nothing here is said to be the owner's.*");
+    expect(readFileSync(join(memory, "wiki/projects/atlas.md"), "utf8")).toContain("*The owner's own.*");
+    expect(readFileSync(join(memory, "wiki/projects/orion.md"), "utf8")).toContain("*Of Nadia, not the owner's. Understood by an AI from the sources, not confirmed.*");
+    rmSync(home, { recursive: true, force: true });
+  });
+});
+
 describe("a second reading: another model says of each claim whether the source says it", () => {
   const stepOf = (home: string, work: string, file: string, id: string, io: { reads?: Record<string, unknown>; writes: string[]; inputs?: Record<string, string> }) => {
     const writes = Object.fromEntries(io.writes.map(n => [n, join(work, n)]));
@@ -619,11 +694,13 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
         { kind: "merge", names: ["Nobody"], statement: "x" }] });
     const r = play("import-sources", "check.mjs", "check", { writes: ["pages"], reads: { mentions, resolved: join(work, "agent/resolved") } });
     expect(r.code, r.last + r.err).toBe(0);
-    expect(r.note).toMatch(/^2 new entities, 2 new questions, 2 pages to write \(the questions were not announced: /);
+    expect(r.note).toMatch(/^2 new entities, 3 new questions \(1 about whose a page is\), 2 pages to write \(the questions were not announced: /);
     pages = r.out.pages;
     const entities = json(join(memory, "state/entities.json")).entities;
     expect(Object.values(entities).map((e: any) => [e.id, e.kind, e.names])).toEqual([["back-pain", "idea", ["back pain"]], ["the-book", "book", ["the book"]]]);
-    expect(json(join(memory, "state/questions.json")).questions.map((q: any) => [q.kind, q.names])).toEqual([["split", ["elan os"]], ["merge", ["marc", "marc d"]]]);
+    expect(json(join(memory, "state/questions.json")).questions.map((q: any) => [q.kind, q.names])).toEqual([["split", ["elan os"]], ["merge", ["marc", "marc d"]], ["whose", []]]);
+    // A book nobody said is the owner's: whose it is waits for the owner's word.
+    expect(json(join(memory, "state/questions.json")).questions[2]).toMatchObject({ entity: "the-book", statement: "« The book » est un livre du propriétaire de cette mémoire" });
     const due = (id: string, title: string, moments: number) => ({ id, title, file: `${id}.json`, entity: id, moments, of: expect.stringMatching(/^[0-9a-f]{64}$/) });
     expect(json(join(pages, "items.json")).items).toEqual([due("back-pain", "Back pain", 3), due("the-book", "The book", 2)]);
     expect(json(join(pages, "back-pain.json")).path.map((m: any) => m.date)).toEqual(["2022-11-09", "2023-08-14", "2023-08-16"]);
@@ -645,7 +722,9 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(readFileSync(join(memory, "wiki/log.md"), "utf8")).toMatch(/import-sources run-test-0001: 2 pages, 5 moments, 1 syntheses/);
     const graph = json(join(memory, "state/graph.json"));
     expect(graph.nodes.filter((n: any) => n.kind !== "source").map((n: any) => [n.id, n.moments, n.today])).toEqual([["back-pain", 3, "The pain stopped."], ["the-book", 2, undefined]]);
-    expect(graph.counts).toMatchObject({ sources: 7, read: 7, pages: 2, questions: 2 });
+    expect(graph.counts).toMatchObject({ sources: 7, read: 7, pages: 2, questions: 3 });
+    expect(graph.nodes.find((n: any) => n.id === "the-book").whose).toEqual({ is: "unknown", by: "none", sure: false });
+    expect(readFileSync(join(memory, "wiki/books/the-book.md"), "utf8")).toContain("*Whose it is is not known: nothing here is said to be the owner's.*");
     expect(JSON.stringify(graph)).not.toMatch(/elan os/i);
 
     // The page of the memory: a dashboard in the folder of the chart's instance, one file that asks nothing of the network.
@@ -657,7 +736,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const data = JSON.parse(/<script id="data" type="application\/json">(.*?)<\/script>/s.exec(view)![1]);
     expect(data.nodes.map((n: any) => [n[0], n[1], n[6], n[7]])).toEqual([["ideas/back-pain", "idea", 3, "The pain stopped."], ["books/the-book", "book", 2, ""]]);
     expect(data.nodes[0][9].map((m: any) => [m[0], data.sources[m[1]][0], m[4]])).toEqual([["2022-11-09", "photo", ""], ["2023-08-14", "note", "The pain is gone for the first time."], ["2023-08-16", "chatgpt", ""]]);
-    expect(data.questions.map((q: any) => q[0])).toEqual(["« Elan OS » is three different things", "« Marc » and « Marc D. » are the same person"]);
+    expect(data.questions.map((q: any) => q[0])).toEqual(["« Elan OS » is three different things", "« Marc » and « Marc D. » are the same person", "« The book » est un livre du propriétaire de cette mémoire"]);
     expect(data.counts).toMatchObject({ sources: 7, pages: 2, kinds: { chatgpt: 3, claude: 1, note: 1, photo: 1, audio: 1 } });
     expect(JSON.stringify(data)).not.toMatch(/elan os \(|key-of-the-test/i);
 
@@ -737,21 +816,23 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const c = play("answer-questions", "collect.mjs", "collect", { writes: ["questions"] });
     expect(c.code, c.last + c.err).toBe(0);
     const items = json(join(c.out.questions, "items.json")).items;
-    expect(items.map((i: any) => i.title)).toEqual(["« Elan OS » is three different things", "« Marc » and « Marc D. » are the same person"]);
+    expect(items.map((i: any) => i.title)).toEqual(["« Elan OS » is three different things", "« Marc » and « Marc D. » are the same person", "« The book » est un livre du propriétaire de cette mémoire"]);
     expect(readFileSync(join(c.out.questions, items[0].file), "utf8")).toMatch(/## Elan OS \(method\)\n\nA method\.\n\n2 sources, 2023-03-12 → 2023-08-16/);
     // The owner keeps the first statement (three things) and leaves the second (two people).
-    put(join(work, "answers/picked.json"), { picked: [{ id: items[0].id }], left: [{ id: items[1].id }], comment: "Marc D. is my cousin." });
+    put(join(work, "answers/picked.json"), { picked: [{ id: items[0].id }], left: [{ id: items[1].id }, { id: items[2].id }], comment: "Marc D. is my cousin." });
     const s = play("answer-questions", "settle.mjs", "settle", { writes: ["held"], reads: { questions: c.out.questions, answers: join(work, "answers") } });
     expect(s.code, s.last + s.err).toBe(0);
-    expect(s.note).toBe("2 answers kept (1 yes), 5 pages to write");
+    expect(s.note).toBe("3 answers kept (1 yes), 6 pages to write");
     const entities = json(join(memory, "state/entities.json")).entities;
     expect(Object.keys(entities).sort()).toEqual(["back-pain", "elan-os-book", "elan-os-method", "elan-os-system", "marc", "marc-d", "the-book"]);
     expect(entities["elan-os-system"].names).toEqual(["elan os", "elan os system"]);
     expect(json(join(memory, "state/questions.json")).questions).toEqual([]);
-    expect(json(join(memory, "state/rules.json")).rules.map((r: any) => [r.kind, r.decision])).toEqual([["split", "yes"], ["merge", "no"]]);
+    expect(json(join(memory, "state/rules.json")).rules.map((r: any) => [r.kind, r.decision])).toEqual([["split", "yes"], ["merge", "no"], ["whose", "no"]]);
+    // Left: the book is not the owner's, by the owner's word.
+    expect(entities["the-book"].whose).toEqual({ is: "other", by: "owner" });
     expect(json(join(memory, "state/notes.json")).notes[0].text).toBe("Marc D. is my cousin.");
     const held = json(join(s.out.held, "items.json")).items.map((i: any) => i.entity).sort();
-    expect(held).toEqual(["elan-os-book", "elan-os-method", "elan-os-system", "marc", "marc-d"]);
+    expect(held).toEqual(["elan-os-book", "elan-os-method", "elan-os-system", "marc", "marc-d", "the-book"]);
     expect([entities.marc.kind, entities["marc-d"].title]).toEqual(["person", "Marc D."]);
     expect(json(join(s.out.held, "elan-os-method.json")).path.map((m: any) => m.date)).toEqual(["2023-03-12", "2023-08-16"]);
 
@@ -774,13 +855,14 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     put(join(work, "agent2/lot-001/extract.json"), { sources: [{ id, summary: "Again.", mentions: [{ name: "Elan OS", kind: "project", said: "Still running." }, { name: "Marcus", kind: "person", said: "New." }, { name: "Marco", kind: "person", said: "New." }] }] });
     const g = play("import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots: l.out.lots, extracted: { "lot-001": join(work, "agent2/lot-001") } } });
     expect(g.note).toBe("1 sources read, 0 claims kept with their origin, 2 new names");
-    expect(json(join(g.out.mentions, "rules.json")).rules.length).toBe(2);
+    expect(json(join(g.out.mentions, "rules.json")).rules.length).toBe(3);
     put(join(work, "agent2/resolved/resolution.json"), { entities: [], questions: [{ kind: "merge", names: ["Marcus", "Marco"], statement: "« Marcus » and « Marco » are the same person", why: "Close." }] });
     put(join(memory, "state/rules.json"), { schema: "memory-wiki.rules/1", rules: [...json(join(memory, "state/rules.json")).rules, { key: "merge\nmarco\nmarcus", kind: "merge", statement: "s", decision: "yes", at: "2026-01-01T00:00:00Z" }] });
     const c = play("import-sources", "check.mjs", "check", { writes: ["pages"], reads: { mentions: g.out.mentions, resolved: join(work, "agent2/resolved") } });
-    expect(c.note).toMatch(/^0 new entities, 0 new questions, 1 answered before, /);
+    // The book and the system the split made are someone's: whose they are is asked; the book the owner answered about is not asked again.
+    expect(c.note).toMatch(/^0 new entities, 2 new questions \(2 about whose a page is\), 1 answered before, /);
     expect(json(join(memory, "state/entities.json")).entities.marcus.names).toEqual(["marcus", "marco"]);
-    expect(json(join(memory, "state/questions.json")).questions).toEqual([]);
+    expect(json(join(memory, "state/questions.json")).questions.map((q: any) => [q.kind, q.entity])).toEqual([["whose", "elan-os-system"], ["whose", "elan-os-book"]]);
   });
 
   it.skipIf(!FFMPEG)("ElevenLabs, when chosen: the sound alone is sent, the key in a header, and the voices are told apart", async () => {

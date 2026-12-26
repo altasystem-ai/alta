@@ -3,12 +3,23 @@
 // the memory does not know yet are listed for the next step, the most spoken-of first, with the names that look alike.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BRIEF_VERSION, addedClaims, addedMentions, focusOf, done, entities, extraction, extractionProblems, keptClaims, turnOfQuote, turnsOfSource, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
+import { BRIEF_VERSION, OWNED_KINDS, addedClaims, addedMentions, focusOf, done, entities, extraction, extractionProblems, keptClaims, turnOfQuote, turnsOfSource, folder, line, locked, markdown, memoryHome, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.mentions);
 const home = memoryHome(input);
 const lotsDir = input.reads.lots, read = input.reads.extracted ?? {};
+
+/**
+ * Whose a project or a book is, as the reader says the source says it (`whose`), kept as the scripts can check it: the
+ * owner's only when the mention quotes the owner's own turn; a person's with the name given; else not known.
+ */
+const whose = (m, turn) => {
+  if (!OWNED_KINDS.includes(m.kind)) return {};
+  if (m.whose === "owner") return { whose: turn?.speaker === "owner" ? "owner" : "unknown" };
+  if (m.whose === "person" && line(m.person, 80)) return { whose: "person", person: line(m.person, 80) };
+  return { whose: "unknown" };
+};
 
 const { kept, refused, unquoted, claimed } = await locked(home, () => {
   const records = new Map(sources(home).map(s => [s.id, s]));
@@ -59,7 +70,7 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
         // A quote is kept only when its words are in the source, in a turn that is not an assistant's; it carries who says it.
         const turn = m.quote?.trim() ? turnOfQuote(turns, m.quote, ["owner", "unknown"]) : undefined;
         if (m.quote?.trim() && !turn) unquoted++;
-        return { name: line(m.name, 80), kind: m.kind, said: line(m.said, 400), ...(turn ? { quote: line(m.quote, 300), speaker: turn.speaker, ...(turn.voice ? { voice: line(turn.voice, 40) } : {}) } : {}), ...(m.date ? { date: m.date } : {}) };
+        return { name: line(m.name, 80), kind: m.kind, said: line(m.said, 400), ...(turn ? { quote: line(m.quote, 300), speaker: turn.speaker, ...(turn.voice ? { voice: line(turn.voice, 40) } : {}) } : {}), ...(m.date ? { date: m.date } : {}), ...whose(m, turn) };
       });
     const mentions = before ? addedMentions(before.mentions, read) : read;
     writeJson(join(home, "state/extractions", `${id}.json`), { schema: "memory-wiki.extraction/1", id, summary: before?.summary ?? line(parts.map(p => p.s.summary).join(" "), parts.length > 1 ? 1500 : 600), ...(before?.date ?? date ? { date: before?.date ?? date } : {}),
