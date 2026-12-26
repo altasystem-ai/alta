@@ -17,6 +17,8 @@ What the brief holds, its order, its length, its title, its language and its ton
 
 ## 2. Write
 - One JSON object, in the file named, with the sections asked and nothing else. Facts from the inputs only: a section with nothing true to say is left out.
+- In a list, the lines that carry an hour follow each other in time: tomorrow at 01:00 comes before tomorrow at 06:39.
+- A source with nothing in the inputs and none of the words above (Plaud, the watch) is not named: neither empty nor "not checked".
 - A routine, an intention, principles or scores the owner gave are written in their own words.
 - `CHANNELS` in the output of `start`: the only channels the owner can answer on. Never write "answer on ..." or name a topic, a group or a chat of another one: with `none`, say what to do on this Mac.
 - When an audio brief is wanted (`alta-hook param briefing audio_channel` is not `none`), each section holds `say`: the same thing as one would say it, two to three minutes for the whole, no list, no link.
