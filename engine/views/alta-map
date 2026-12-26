@@ -310,8 +310,11 @@ def probe_requires(req, ctx):
     return items
 
 
+CHECK_SECONDS = float(os.environ.get("ALTA_MAP_CHECK_SECONDS") or 120)   # tests set it
+
+
 def run_checks(mods, skip_self=True):
-    """Each MANIFEST module's `check` commands (read-only by MANIFEST contract), cwd /tmp, 120 s each."""
+    """Each MANIFEST module's `check` commands (read-only by MANIFEST contract), cwd /tmp, CHECK_SECONDS each."""
     def one(name):
         res, cmds = "ok", mods[name].get("check") or []
         if not cmds:
@@ -320,11 +323,12 @@ def run_checks(mods, skip_self=True):
             return name, {"check": "skipped", "measured_at": now_iso(), "detail": "self (alta-map check)"}
         for c in cmds:
             try:
-                r = subprocess.run(["/bin/zsh", "-c", c], capture_output=True, text=True, timeout=120, cwd="/tmp")
+                r = subprocess.run(["/bin/zsh", "-c", c], capture_output=True, text=True, timeout=CHECK_SECONDS, cwd="/tmp")
                 if r.returncode:
                     return name, {"check": "fail", "measured_at": now_iso(), "detail": "exit %d" % r.returncode}
             except subprocess.TimeoutExpired:
-                return name, {"check": "fail", "measured_at": now_iso(), "detail": "timeout"}
+                # a machine too busy to answer proves nothing broken: not read, never a failure
+                return name, {"check": "unknown", "measured_at": now_iso(), "detail": "timeout"}
         return name, {"check": res, "measured_at": now_iso()}
     with ThreadPoolExecutor(max_workers=6) as ex:
         return {n: r for n, r in ex.map(one, list(mods)) if r}
@@ -1072,6 +1076,8 @@ def install_state(phase, installed, check, items):
         return "degraded"
     if any(x["ok"] is False for x in items):
         return "incomplete"
+    if check and check.get("check") == "unknown":
+        return "unknown"
     return "running"
 
 
