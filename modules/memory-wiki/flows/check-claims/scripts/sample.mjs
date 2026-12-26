@@ -15,12 +15,12 @@ const W = {
     assistant: "Understood by an AI from the source: nobody said it in these words", accepted: "Proposed by an AI, accepted by the owner in these words", quote: "The words", source: "Source", kind: "Kept as",
     kinds: { decision: "a decision", commitment: "a commitment", preference: "a preference", belief: "an opinion", fact: "a fact", event: "an event", idea: "an idea" },
     second: { agreed: "A second AI read the source again and agrees.", disputed: "A second AI read the source again and disputes it" },
-    third: { agreed: "Two AIs did not agree on it; a third read the source again and keeps it as written.", disputed: "Two AIs did not agree on it; a third read the source again and rejects it as written" }, other: "Another wording was proposed" },
+    third: { agreed: "Two AIs did not agree on it; a third read the source again and keeps it: the source says it.", disputed: "Two AIs did not agree on it; a third read the source again and rejects it: the source does not say it" }, other: "Another wording was proposed" },
   fr: { owner: "Attribué au propriétaire, avec ses mots", person: n => `Attribué à ${n}`, voice: v => `Dit par la voix ${v}, dont le nom n'est pas connu`, unknown: "Dit par une voix ou un texte dont l'auteur n'est pas connu",
     assistant: "Compris par une IA à partir de la source : personne ne l'a dit avec ces mots", accepted: "Proposé par une IA, accepté par le propriétaire avec ces mots", quote: "Les mots", source: "Source", kind: "Gardé comme",
     kinds: { decision: "une décision", commitment: "un engagement", preference: "une préférence", belief: "un avis", fact: "un fait", event: "un événement", idea: "une idée" },
     second: { agreed: "Une seconde IA a relu la source et est d'accord.", disputed: "Une seconde IA a relu la source et le conteste" },
-    third: { agreed: "Deux IA n'étaient pas d'accord ; une troisième a relu la source et le garde tel quel.", disputed: "Deux IA n'étaient pas d'accord ; une troisième a relu la source et le rejette tel quel" }, other: "Une autre formulation a été proposée" },
+    third: { agreed: "Deux IA n'étaient pas d'accord ; une troisième a relu la source et le garde : la source le dit.", disputed: "Deux IA n'étaient pas d'accord ; une troisième a relu la source et le rejette : la source ne le dit pas" }, other: "Une autre formulation a été proposée" },
 }[lang];
 
 const open = [];

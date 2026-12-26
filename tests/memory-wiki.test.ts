@@ -207,7 +207,7 @@ describe("a third reading: another model settles what the first two do not agree
     try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
     return { code: r.status, note, last: last + r.stderr, out: writes };
   };
-  it("pick gives the disputed claims with their objection, settle keeps what two of three say, and a model does not arbitrate its own reading", async () => {
+  it("pick gives the claims alone among claims agreed on, settle keeps what two of three say and the better words, and a model does not arbitrate its own reading", async () => {
     // @ts-expect-error a script of the chart, plain JavaScript
     const { keptClaims, turnsOf, reviewedClaims } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
     const home = mkdtempSync(join(tmpdir(), "alta-memory-third-")), memory = join(home, "Alta Memory"), work = join(home, "work");
@@ -232,12 +232,14 @@ describe("a third reading: another model settles what the first two do not agree
     expect(picked.code, picked.last).toBe(0);
     expect(picked.note).toBe("1 lots, 2 disputed claims of 1 sources to read a third time");
     const given = json(join(picked.out.lots, "lot-001/note-aaaa.claims.json")).claims;
-    // The agreed claim is not given; the arbiter sees the objection and the other version, not who read or reviewed.
-    expect(given.map((c: any) => [c.text, c.objection.why, c.other?.text ?? ""])).toEqual([["A call to the bank on Monday.", "wrong-kind", ""], ["The car is sold in March.", "not-said", "Selling the car in March is considered."]]);
-    expect(JSON.stringify(given)).not.toMatch(/Model/);
+    // The arbiter is given the claims alone, with a claim both agreed on among them: no objection, no other version,
+    // nothing that tells which ones are in question, nor who read or reviewed.
+    expect(given.map((c: any) => c.text).sort()).toEqual(["A call to the bank on Monday.", "The car is sold in March.", "The garden is done."]);
+    expect(given.map((c: any) => c.id)).toEqual(given.map((c: any) => c.id).sort());
+    expect(JSON.stringify(given)).not.toMatch(/Model|objection|other|review|considered|wrong-kind|not-said|Only a plan/);
 
     const answer = (model: string) => ({ reader: { model }, sources: [{ id: "note-aaaa", verdicts: [
-      { claim: first[0].id, verdict: "agreed", note: "The speaker commits in these words." },
+      { claim: first[0].id, verdict: "agreed", note: "The speaker commits; the words can be closer.", right: { text: "The bank will be called on Monday.", kind: "commitment" } },
       { claim: first[1].id, verdict: "disputed", why: "not-said", note: "A possibility.", right: { text: "Selling the car in March is considered.", kind: "idea" } },
       { claim: first[2].id, verdict: "disputed", why: "other", note: "Not asked." }, { claim: "0000000000000000", verdict: "agreed" }] }] });
     const settle = (id: string, model: string) => {
@@ -247,15 +249,15 @@ describe("a third reading: another model settles what the first two do not agree
     // The model that reviewed the claims counts for nothing as a third reader.
     const own = settle("own", "second model-2");
     expect(own.code, own.last).toBe(0);
-    expect(own.note).toBe("1 sources read a third time: 0 claims agreed, 0 rejected; 2 verdicts by a model that read or reviewed them, not counted; 1 verdicts about a claim no longer disputed left out; 1 verdicts about no claim left out");
+    expect(own.note).toBe("1 sources read a third time: 0 claims agreed, 0 rejected; 3 verdicts by a model that read or reviewed them, not counted; 1 verdicts about no claim left out");
     expect(json(join(memory, "state/claims/note-aaaa.json")).claims.map((c: any) => c.review)).toEqual(["disputed", "disputed", "agreed"]);
 
     const settled = settle("third", "Third Model 3");
     expect(settled.code, settled.last).toBe(0);
-    expect(settled.note).toBe("1 sources read a third time: 1 claims agreed, 1 rejected; 1 verdicts about a claim no longer disputed left out; 1 verdicts about no claim left out");
+    expect(settled.note).toBe("1 sources read a third time: 1 claims agreed (1 with better words), 1 rejected; of 1 claims both readings agreed on, 1 disputed by the third; 1 verdicts about no claim left out");
     const kept = json(join(memory, "state/claims/note-aaaa.json")).claims;
     expect(kept.map((c: any) => [c.review, c.reviews.at(-1).by, c.reviews.at(-1).as ?? "", c.proposed?.text ?? "", c.proposed?.by ?? ""])).toEqual([
-      ["agreed", "Third Model 3", "third", "", ""], ["rejected", "Third Model 3", "third", "Selling the car in March is considered.", "Third Model 3"], ["agreed", "Second Model 2", "", "", ""]]);
+      ["agreed", "Third Model 3", "third", "The bank will be called on Monday.", "Third Model 3"], ["rejected", "Third Model 3", "third", "Selling the car in March is considered.", "Third Model 3"], ["agreed", "Second Model 2", "", "", ""]]);
     // The text and the origin of a claim never change.
     expect(kept.map((c: any) => [c.id, c.text, c.quote])).toEqual(first.map((c: any) => [c.id, c.text, c.quote]));
     // Nothing waits for a third reading any more.

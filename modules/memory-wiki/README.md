@@ -128,16 +128,22 @@ agent `memory-arbiter` and the flow `arbitrate-claims`, started by a person:
 
 - `pick` takes the sources that hold a `disputed` claim no third reading looked at, the oldest first, within what the
   day may read. Each one is given whole (of a long source, only the parts that hold such a claim), with each disputed
-  claim, the objection made to it and the other version when one was given, never who said which.
-- `arbitrate`: the arbiter reads each source and gives one verdict per claim: `agreed` (the claim stands as written),
-  or `disputed` with why, and `right`, the claim as it would stand, when there is one.
+  claim alone: neither the objection, nor the other version, nor who said what. As many claims both readings agreed
+  on go with them, so that nothing tells which ones are in question.
+- `arbitrate`: the arbiter reads each source and gives one verdict per claim, on what the claim affirms and not on
+  its words: `agreed` (the source says it; `right` holds better words when there are), or `disputed` with why (the
+  claim affirms what the source does not; `right` holds what the source does say).
 - `settle` keeps each verdict with its claim (`reviews`, `as: "third"`): what two readings of three say is kept. The
-  claim becomes `agreed`, or `rejected` with the arbiter's version as `proposed`. A verdict by a model that read the
+  claim becomes `agreed`, or `rejected`, with the arbiter's version as `proposed`. The verdicts about the claims both
+  readings agreed on change nothing: the note of the step counts how many of them the arbiter disputes, which tells
+  how severe it is. A verdict by a model that read the
   source or reviewed the claim counts for nothing, so the third AI must be another model than the first two.
   `confirmed` and `refuted` stay the owner's words, and a claim the owner settled is not touched.
 - Played with real programs on a trial memory, the second reading disputed 28 claims of 162; read by hand, 10 of 20
-  were disputed rightly, 5 wrongly, 5 could be argued: a disputed claim needs this third word. The third reading
-  itself is coded and tried on the fakes; not yet played with a real model.
+  were disputed rightly, 5 wrongly, 5 could be argued: a disputed claim needs this third word. A first third
+  reading, shown the objection, followed it: it rejected 24 of the 28, the 5 wrongly disputed among them, often for
+  the wording alone. That is why the arbiter no longer sees the objection and judges the meaning. This second form
+  is coded and tried on the fakes; not yet played with a real model.
 
 ## The owner's word, and the measure
 

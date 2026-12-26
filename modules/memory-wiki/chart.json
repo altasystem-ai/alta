@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.10.0",
+  "version": "0.10.2",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -492,8 +492,8 @@
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
       },
       "changes": {
-        "en": "A third AI can settle what the first two do not agree on: what two of three say is kept.",
-        "fr": "Une troisième IA peut trancher ce sur quoi les deux premières ne s'accordent pas : ce que deux sur trois disent est gardé."
+        "en": "The third AI judges what a claim affirms, not its words, and is no longer shown what was objected to it.",
+        "fr": "La troisième IA juge ce qu'une affirmation dit, pas ses mots, et ne voit plus ce qui lui était reproché."
       }
     }
   }
