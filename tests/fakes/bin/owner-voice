@@ -20,7 +20,7 @@ const NONE = { state: "none", takes: 0, seconds: 0, recordings: 0 };
 const kept = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : NONE;
 const add = (key, seconds) => {
   const s = { ...kept, [key]: kept[key] + 1, seconds: kept.seconds + seconds, at: "2026-12-26T10:00:00Z" };
-  s.state = s.seconds >= 30 ? "ready" : "learning";
+  s.state = s.seconds >= 60 && s.takes + s.recordings >= 3 ? "ready" : "learning";
   mkdirSync(dir, { recursive: true });
   writeFileSync(file, JSON.stringify(s));
   out({ ok: true, kept: true, seconds, print: s });
@@ -29,7 +29,7 @@ const why = process.env.FAKE_OWNER_VOICE_WHY;
 const lines = f => JSON.parse(readFileSync(f, "utf8"));
 switch (cmd) {
   case "status": out({ ok: true, ...kept }); break;
-  case "learn": if (!existsSync(rest[0])) out({ ok: false, error: "the recording could not be read" }, 1); if (why) out({ ok: true, kept: false, why, seconds: 2 }); add("takes", 12); break;
+  case "learn": if (!existsSync(rest[0])) out({ ok: false, error: "the recording could not be read" }, 1); if (why) out({ ok: true, kept: false, why, seconds: 2 }); add("takes", 20); break;
   case "learn-from": if (!existsSync(rest[0])) out({ ok: false, error: "the recording could not be read" }, 1); if (why) out({ ok: true, kept: false, why, seconds: 2 }); add("recordings", 60); break;
   case "hear": {
     if (!existsSync(rest[0])) out({ ok: false, error: "the recording could not be read" }, 1);

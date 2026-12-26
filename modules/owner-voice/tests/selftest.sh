@@ -42,5 +42,13 @@ t "a file in the way of the command is archived" sh -c "$(print -r -- env $ENVS 
 print changed >> $M
 t "check: a model that changed is a FAIL" not chk
 t "a missing uv is said" has "uv is missing" env $ENVS ALTA_UV=$T/none zsh $ROOT/scripts/install.sh
+# The sound itself, with a Python that has numpy (ALTA_TEST_PYTHON, else python3); without one, said and not run.
+PY=${ALTA_TEST_PYTHON:-python3}
+if $PY -c 'import numpy' 2>/dev/null; then
+  t "a passage of any length is read, from nothing to half a second" $PY -c "
+import sys; sys.path.insert(0, '$ROOT')
+import numpy as np, owner_voice as o
+for n in range(0, 8001, 40): o.speech(np.random.default_rng(n).normal(0, .1, n).astype('float32'))"
+else print "skip the sound: no numpy here"; fi
 print "selftest owner-voice: $pass passed, $failn failed"
 (( failn == 0 ))

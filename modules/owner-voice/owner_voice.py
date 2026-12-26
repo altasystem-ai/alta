@@ -36,12 +36,17 @@ EDGE = 0.25         # cut at each end of a line: the times of a transcript are n
 SURE = 0.62         # against the voiceprint: surely the owner's
 LIKELY = 0.50       # against the voiceprint: may be the owner's
 NOT = 0.40          # against the voiceprint: surely somebody else's
-APART = 0.10        # how much nearer to one voice of the recording than to the others
+APART = 0.15        # how much nearer to one voice of the recording than to the others
 SEEDS = 15.0        # seconds of surely-the-owner speech a recording must hold before any line is the owner's
-MOST = 0.85         # the share of a long line's windows that must be the owner's
-TAKE = 6.0          # seconds of speech a take must hold
-READY = 30.0        # seconds of speech the voiceprint needs
+OWNER = 0.70        # the share of a line's speech that must be the owner's, with none that is somebody else's
+OTHER = 0.85        # the share of a line's speech that must be somebody else's, with none that is the owner's
+BRIEF = 5.0         # under this much speech, an owner line also needs a score of at least CLEAR
+CLEAR = 0.60
+TAKE = 12.0         # seconds of speech a take must hold: two windows at least, to hear a change of voice
+READY = 60.0        # seconds of speech the voiceprint needs
+APIECE = 3          # and how many takes or recordings it needs: one alone knows one room and one mood
 SAME = 0.55         # two takes of one voice are at least this near
+ONE = 0.50          # two windows of one take are at least this near, or it holds several voices
 TAKES = 40          # the takes kept, the newest
 
 
@@ -84,7 +89,7 @@ def speech(x):
     import numpy as np
     step = RATE // 50
     n = len(x) // step
-    if n < 10:
+    if n < 11:   # the 11 steps the smoothing below reads
         return x[:0], 0.0
     db = 20 * np.log10(np.sqrt((x[: n * step].reshape(n, step) ** 2).mean(axis=1)) + 1e-6)
     low, high = np.percentile(db, 10), np.percentile(db, 95)
@@ -152,7 +157,7 @@ def voice_of(p):
 def state(p):
     takes = p["takes"] if p else []
     seconds = round(sum(t["seconds"] for t in takes), 1)
-    return {"state": "none" if not takes else "ready" if seconds >= READY else "learning",
+    return {"state": "none" if not takes else "ready" if seconds >= READY and len(takes) >= APIECE else "learning",
             "takes": sum(t["kind"] == "microphone" for t in takes), "seconds": seconds,
             "recordings": sum(t["kind"] == "recording" for t in takes), **({"at": p["at"]} if takes else {})}
 
@@ -196,7 +201,9 @@ def learn(path):
     parts = [ear(w) for w in windows(x)]
     v = mean(parts)
     p = load()
-    if min(float(w @ v) for w in parts) < SAME or (p and p["takes"] and float(voice_of(p) @ v) < SAME - 0.1):
+    # Two by two: a mean of the take would already hold both voices.
+    apart = any(float(a @ b) < ONE for i, a in enumerate(parts) for b in parts[:i])
+    if apart or (p and p["takes"] and float(voice_of(p) @ v) < SAME - 0.1):
         return say(ok=True, kept=False, why="voices", seconds=seconds)
     p = add("microphone", v, seconds)
     say(ok=True, kept=True, seconds=seconds, **{"print": state(p)})
@@ -282,9 +289,9 @@ def judge(lines, heard, voice):
         by = {"owner": 0.0, "other": 0.0, "unsure": 0.0}
         for s, v in ws:
             by[window(s, v, float(v @ voice))] += s
-        if by["owner"] >= MOST * total and (by["other"] == 0):
+        if by["owner"] >= OWNER * total and by["other"] == 0 and (total >= BRIEF or score >= CLEAR):
             who = "owner"
-        elif by["other"] >= MOST * total and by["owner"] == 0:
+        elif by["other"] >= OTHER * total and by["owner"] == 0:
             who = "other"
         else:
             who = "unsure"

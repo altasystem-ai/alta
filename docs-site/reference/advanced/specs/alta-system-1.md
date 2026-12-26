@@ -566,7 +566,7 @@ ownerVoice: { state: "absent" | "none" | "learning" | "ready", takes, seconds, r
 
 | Field | Rule |
 |---|---|
-| `state` | `absent`: the module `owner-voice` is not installed; `none`: nothing learnt; `learning`: too little speech to recognise the voice; `ready` |
+| `state` | `absent`: the module `owner-voice` is not installed; `none`: nothing learnt; `learning`: too little speech, or too few takes, to recognise the voice; `ready` |
 | `takes` | the takes of the microphone that were kept |
 | `seconds` | the seconds of speech the voiceprint is made from |
 | `recordings` | the recordings of a connected account it was learnt from |

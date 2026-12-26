@@ -26,8 +26,12 @@ owner's give their voice as it sounds in that room, with that microphone; those 
 Every passage is then compared with both. What falls between is `unsure`, and nothing is ever given to the owner on
 `unsure`. A recording with too little speech that is surely the owner's has no `owner` line at all.
 
-The voiceprint is ready with 30 seconds of speech. It gets better with recordings of different days: about six are
-enough, more bring little.
+The voiceprint is ready with 60 seconds of speech from three takes or recordings at least. Takes of different days and
+places, then two or three recordings, make it much better: about six are enough, more bring little. The first take is
+believed whoever speaks: nothing is known yet to compare it with.
+
+`hear` does best with the transcript's own short segments: a long line made of several often holds several persons, and
+is then `unsure`.
 
 ## What is kept
 
