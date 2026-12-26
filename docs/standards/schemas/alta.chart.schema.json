@@ -1044,6 +1044,11 @@
                     },
                     "description": "Models tried when the first one fails, provider/model."
                   },
+                  "voice": {
+                    "type": "string",
+                    "pattern": "^need:[a-z][a-z0-9-]{0,31}$",
+                    "description": "The voice it answers with on its channel, aloud: \"need:<id>\" (a speech need)."
+                  },
                   "watch": {
                     "type": "object",
                     "description": "Alta's five-function wiring (Alta's charts only)."
@@ -3117,6 +3122,11 @@
             }
           ],
           "description": "Where it talks to the owner: \"need:<id>\" (a channel need), or pinned."
+        },
+        "voice": {
+          "type": "string",
+          "pattern": "^need:[a-z][a-z0-9-]{0,31}$",
+          "description": "The voice it answers with on its channel, aloud: \"need:<id>\" (a speech need)."
         },
         "permissions": {
           "type": "object",

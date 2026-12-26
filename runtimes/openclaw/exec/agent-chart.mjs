@@ -23,6 +23,10 @@
 //               to another conversation (`message.crossContext`)
 //            4b. openclaw config set agents.entries.<agent>.subagents {"allowAgents":[…]} --strict-json: itself and the
 //               agents of its own instance (itself only without a multi tool), so a `defaults` value never widens it
+//            4c. openclaw config set agents.entries.<agent>.tts {"auto":"always",…} --strict-json with RenderInput.voice:
+//               its final answers are said aloud by that program (OpenClaw's speech provider of type command,
+//               docs/tools/tts/configuration.md), and arrive as a voice note where the channel has one. Without a voice,
+//               the setting an earlier revision wrote is unset
 //            5. each automation of the input, created OFF (only a part's automation.enable turns it on): openclaw
 //               cron add --name <title> --declaration-key <key> --agent <agent> (--cron <expr> [--tz <zone>] | --every
 //               <duration>) --message <its text> --session isolated --no-deliver --disabled --json (a second add with
@@ -70,7 +74,7 @@ import { HOME } from "../../../server/lib/paths.mjs";
 import { altaUnits, multiTools, nativeLists } from "../../lib/tools.mjs";
 import { holdsFolder } from "../../lib/folder.mjs";
 import { locateRuntime, runtimeHome } from "../../lib/home.mjs";
-import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
+import { oc, ocJson, say, setting, shown, why } from "../lib/oc.mjs";
 import { manifest } from "../lib/manifest.mjs";
 import { core } from "../../../server/lib/core.mjs";
 
@@ -359,6 +363,15 @@ export function agentConfig(a) {
     subagents: { allowAgents: [self, ...(may("agent.spawn") || may("agent.start") ? others : [])] },
   };
 }
+/**
+ * The `agents.entries.<agent>.tts` of an agent that answers aloud, from RenderInput.voice. OpenClaw hands the text on
+ * standard input when no argument holds it, and splits `command` on spaces outside quotes. A voice of this machine takes
+ * minutes for a long answer.
+ */
+export const voiceConfig = v => ({ auto: "always", mode: "final", provider: "tts-local-cli",
+  providers: { "tts-local-cli": { command: JSON.stringify(v.program), args: [...v.args, "-", "{{OutputPath}}"], outputFormat: "wav", timeoutMs: 600000 } } });
+const voicePath = agent => `agents.entries.${agent}.tts`;
+const voiceArgs = (agent, v) => ["config", "set", voicePath(agent), JSON.stringify(voiceConfig(v)), "--strict-json"];
 const subagentsArgs = (agent, sub) => ["config", "set", `agents.entries.${agent}.subagents`, JSON.stringify(sub), "--strict-json"];
 
 /**
@@ -622,6 +635,11 @@ const create = {
       // run is cancelled, so without its signal).
       if (added) { const d = await oc(deleteArgs(a.agent), { timeout: 60000 }); log?.(d.ok ? "the agent was taken out of OpenClaw again" : `the agent stays in OpenClaw without its limits: ${shown(deleteArgs(a.agent))} removes it`); }
       return { ok: false, error: why(r, said) };
+    }
+    const spoke = a.voice || added ? null : await setting(voicePath(a.agent), signal);
+    if (a.voice || spoke?.set) {
+      const r = await oc(a.voice ? voiceArgs(a.agent, a.voice) : ["config", "unset", voicePath(a.agent)], { signal, timeout: 30000 });
+      if (!r.ok) return { ok: false, error: why(r, "the agent's voice was not set") };
     }
     for (const au of a.automations ?? []) {
       const argv = cronArgs(a.agent, au);

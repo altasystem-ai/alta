@@ -39,6 +39,8 @@ beforeEach(() => {
 });
 const withModel = () => { mkdirSync(dirname(model), { recursive: true }); writeFileSync(model, "fake whisper model\n"); };
 
+const video = { type: "cli", command: "/x/alta-hear", capabilities: ["video"] };
+
 describe("the check transcription { local: true }", () => {
   it("is in the closed list, with local: true only", () => {
     expect(checkProblems("c", { type: "transcription", local: true })).toEqual([]);
@@ -47,8 +49,11 @@ describe("the check transcription { local: true }", () => {
   });
   it("fails while no program of this machine transcribes, passes once one does, fails when an online provider would go first", async () => {
     expect(await check()).toBe("fail");
-    writeFileSync(cfgFile, JSON.stringify({ "tools.media.models": [{ type: "cli", command: "/x/whisper-cli", capabilities: ["audio"] }] }));
+    writeFileSync(cfgFile, JSON.stringify({ "tools.media.models": [{ type: "cli", command: "/x/whisper-cli", capabilities: ["audio"] }, video] }));
     expect(await check()).toBe("pass");
+    writeFileSync(cfgFile, JSON.stringify({ "tools.media.models": [{ type: "cli", command: "/x/whisper-cli", capabilities: ["audio"] }] }));
+    expect(await check()).toBe("fail");   // voice notes, but not videos
+    writeFileSync(cfgFile, JSON.stringify({ "tools.media.models": [{ type: "cli", command: "/x/whisper-cli", capabilities: ["audio"] }, video] }));
     process.env.FAKE_INFER_PROVIDERS = JSON.stringify([{ id: "openai", configured: true, selected: true, capabilities: ["audio"] }, { id: "local/whisper-cli", configured: true, capabilities: ["audio"] }]);
     const r = await runCheck({ type: "transcription", local: true }, checkEnv);
     expect(r.status).toBe("fail");
@@ -60,7 +65,7 @@ describe("the check transcription { local: true }", () => {
     const openaiConfigured = JSON.stringify([{ id: "openai", configured: true, selected: false, capabilities: ["image", "audio"] }, { id: "local/whisper-cli", configured: false, capabilities: ["audio"] }]);
     process.env.FAKE_INFER_PROVIDERS = openaiConfigured;
     expect(await check()).toBe("fail");   // no entry of its own: OpenClaw would pick OpenAI
-    writeFileSync(cfgFile, JSON.stringify({ "tools.media.models": [{ type: "cli", command: "/x/whisper-cli", capabilities: ["audio"] }] }));
+    writeFileSync(cfgFile, JSON.stringify({ "tools.media.models": [{ type: "cli", command: "/x/whisper-cli", capabilities: ["audio"] }, video] }));
     expect(await check()).toBe("pass");
     writeFileSync(cfgFile, JSON.stringify({ "tools.media.models": [{ provider: "openai", model: "gpt-transcribe", capabilities: ["audio"] }, { type: "cli", command: "/x/whisper-cli", capabilities: ["audio"] }] }));
     expect(await check()).toBe("fail");   // an online entry of its own goes first
@@ -100,11 +105,14 @@ describe("transcription.connect: bind { kind: transcription } on OpenClaw", () =
     const r = await e.run(p.planId, { agree: true, wait: true });
     expect(r.state).toBe("ok");
     const ents = cfg()["tools.media.models"];
-    expect(ents).toHaveLength(1);
+    expect(ents).toHaveLength(2);
     expect(ents[0]).toMatchObject({ type: "cli", capabilities: ["audio"] });
     expect(ents[0].command).toMatch(/whisper-cli$/);
     expect(ents[0].args).toContain(model);
     expect(ents[0].args).toContain("{{AttachmentPath}}");
+    // A video: the engine's own command, its words whole.
+    expect(ents[1]).toMatchObject({ type: "cli", capabilities: ["video"], command: join(home, ".local/bin/alta-hear"), maxChars: 20000 });
+    expect(ents[1].args).toEqual(["--program", ents[0].command, "--model", model, "{{AttachmentPath}}"]);
     expect(cfg()["tools.media.audio.enabled"]).toBe(true);
     if (platform() === "darwin") expect(cfg()["talk.provider"]).toBe("system");
     expect(await check()).toBe("pass");
@@ -118,9 +126,9 @@ describe("transcription.connect: bind { kind: transcription } on OpenClaw", () =
     expect(cfg()["tools.media.audio.enabled"] ?? undefined).toBeUndefined();
     expect(await check()).toBe("fail");
   });
-  it("keeps an audio model and a Talk voice the owner set", async () => {
+  it("keeps an audio model, a video model and a Talk voice the owner set", async () => {
     withModel();
-    const own = [{ provider: "openai", model: "x", capabilities: ["audio"] }];
+    const own = [{ provider: "openai", model: "x", capabilities: ["audio", "video"] }];
     writeFileSync(cfgFile, JSON.stringify({ "tools.media.models": own, "talk.provider": "elevenlabs", "tools.media.audio.enabled": true }));
     const n = calls(home).length;
     const e = engine();

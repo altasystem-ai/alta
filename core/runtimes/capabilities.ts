@@ -1,7 +1,7 @@
 // What a chart asks of a runtime, computed from what it names (alta-runtime §5.2), and what an install does when the
 // bound runtime lacks some of it (§5.3). Never declared by the author: read like the locality floor. Pure.
 
-import { withAsked } from "../charts/asked";
+import { askedNeeds, withAsked } from "../charts/asked";
 import { mindOfModel, needsOf, provider } from "../charts/needs";
 import { LOCAL_PROVIDERS, providerOf } from "../charts/external";
 import { mcpOf } from "../charts/mcp";
@@ -45,6 +45,8 @@ export function requiredCapabilities(chart: unknown, bindings: Record<string, st
   const rawNeeds = isObj(c.needs) ? c.needs : {};
   const needs = needsOf(c);
   const needOptional = (ref: unknown) => { const id = typeof ref === "string" ? /^need:(.+)$/.exec(ref)?.[1] : undefined; return !!(id && needs[id]?.optional); };
+  // A need picked by an answer, one of which is `none` (RFC 0064).
+  const mayBeNone = (ref: unknown) => { const n = askedNeeds(c).find(x => `need:${x.id}` === ref), v = n && isObj(c.values) ? c.values[n.value] : undefined; return isObj(v) && arr(v.choices).some(x => isObj(x) && x.id === "none"); };
   const multi = multiTools();
 
   // Agents: kept between turns, with their tools enforced.
@@ -62,6 +64,7 @@ export function requiredCapabilities(chart: unknown, bindings: Record<string, st
     if (isObj(perm.exec) && perm.exec.mode === "allowlist") need("exec.allowlist", `${at}.permissions.exec`);
     if (typeof a.channel === "string") need("channel", `${at}.channel`, needOptional(a.channel));
     else if (isObj(a.channel) && a.channel.kind !== "none") need("channel", `${at}.channel`);
+    if (a.voice !== undefined) need("voice", `${at}.voice`, needOptional(a.voice) || mayBeNone(a.voice));
     if (isObj(a.model)) {
       need("mind.choice", `${at}.model`);
       const id = (a.model as Loose).id;
@@ -137,6 +140,7 @@ export const CAP_WORDS: Readonly<Record<RuntimeCapability, { need: Text2; cannot
   "mind.choice": { need: { en: "a mind per agent", fr: "un esprit par agent" }, cannot: { en: "cannot give each its own", fr: "ne sait pas en donner un à chacun" } },
   "mind.local": { need: { en: "a model on the machine", fr: "un modèle sur la machine" }, cannot: { en: "cannot use one", fr: "ne sait pas s'en servir" } },
   transcription: { need: { en: "voice notes transcribed on the machine", fr: "des messages vocaux transcrits sur la machine" }, cannot: { en: "cannot transcribe them there", fr: "ne sait pas les y transcrire" } },
+  voice: { need: { en: "an agent that answers aloud", fr: "un agent qui répond de vive voix" }, cannot: { en: "cannot give it a voice", fr: "ne sait pas lui donner de voix" } },
   phones: { need: { en: "a phone driven by an agent", fr: "un téléphone piloté par un agent" }, cannot: { en: "cannot reach a phone", fr: "ne sait pas joindre un téléphone" } },
   accounts: { need: { en: "several accounts of one AI, used in turn", fr: "plusieurs comptes d'une même IA, utilisés à tour de rôle" }, cannot: { en: "keeps one account of each AI", fr: "ne garde qu'un compte par IA" } },
 };

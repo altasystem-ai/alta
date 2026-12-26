@@ -2,7 +2,7 @@
 // through its verb `bind { kind: "transcription", provider }` (alta-runtime §3, §4). The module local-transcription
 // put the program and the model in place (modules/local-transcription/scripts/install.sh); this file only says where
 // they are, so the adapter never reads Alta's files: the program found on the server's PATH (lib/bins.mjs), the
-// model's fixed path, and the speech locale of the owner's language (Talk mode on macOS, set only when unset). The
+// engine's command that hears a video (`alta-hear`), the model's fixed path, and the speech locale of the owner's language (Talk mode on macOS, set only when unset). The
 // card, the argv and the undo are the adapter's. Proof: the `transcription { local: true }` check.
 
 import { readFileSync } from "node:fs";
@@ -14,6 +14,9 @@ import { routed } from "../runtimes/route.mjs";
 /** The model the module local-transcription downloads (its install.sh names the same file, tested equal). */
 export const MODEL = "ggml-large-v3-turbo-q5_0.bin";
 export const modelPath = (home = HOME) => join(home, ".local", "share", "alta", "models", "whisper", MODEL);
+
+/** The engine's command that says the words of a video (engine/scripts/run/alta-hear), linked there by its install. */
+export const hearPath = (home = HOME) => join(home, ".local", "bin", "alta-hear");
 
 /** The owner's language (the engine's answers, ~/.config/alta/onboarding.json) as a speech locale, or none. */
 export const SPEECH_LOCALES = {
@@ -32,7 +35,7 @@ export function resolved(a) {
   if (a?.provider !== "local") return a;
   const program = programPath("whisper-cli");
   const locale = speechLocale();
-  return { ...a, model: modelPath(), ...(program ? { program } : {}), ...(locale ? { locale } : {}) };
+  return { ...a, model: modelPath(), hear: hearPath(), ...(program ? { program } : {}), ...(locale ? { locale } : {}) };
 }
 
 const r = routed("transcription.connect", "bind", a => ({ kind: "transcription", provider: a.provider }));
