@@ -1,8 +1,9 @@
 // System › Accounts: the AIs on the left (connected, then available), the one picked on the right with its accounts in
 // their order of use (RFC 0039 §1). Everything shown is the document's (alta.system/1 §3b `connections[].accounts`):
-// the order, each account's state, which one is in use. Adding, moving and removing an account each run their
-// executor (account.add, account.order, account.remove) behind its plan card, in the page's drawer; nothing runs
-// before the owner agrees. The rotation is the runtime's own: switch at the limit, come back to the first as soon as
+// the order, each account's state, which one is in use. Adding, reconnecting, moving and removing an account each run
+// their executor (account.add, account.add with the account, account.order, account.remove) behind its plan card, in
+// the page's drawer; nothing runs before the owner agrees. An account the machine keeps no login of yet (an empty list)
+// is connected by adding its first one. The rotation is the runtime's own: switch at the limit, come back to the first as soon as
 // its limit resets; when all are at their limit, each agent's own fallback decides (on the agent's page).
 import { useEffect, useRef, useState } from "react";
 import { connectionGroups, createRunStore, type AltaClient, type CatalogChart, type ConnectionRowView, type SystemDocument } from "@altasystem/ui-core";
@@ -71,7 +72,19 @@ function Detail({ lang, row, accounts, signin, run, connections }: {
     order(ids);
   };
   const act = row.action;
+  // A list, even empty, says the agents reach this AI only through the logins the machine keeps of it: connecting it
+  // adds one of those (account.add), never another program's own sign-in.
+  const kept = Array.isArray(accounts) && !!provider;
+  const add = (first: boolean) => provider && run({ executor: "account.add", args: { provider }, title: t(lang, first ? "md.run.first" : "md.run.add", { title }) });
+  const reconnect = (a: Account) => {
+    if (!provider) return;
+    // A sign-in of another program (Claude Code, Codex): that program's own sign-in, played alone.
+    if (a.id.includes(":route-")) { signin({ id: row.id, use: "llm.signin", args: { mind: provider } }); return; }
+    run({ executor: "account.add", args: { provider, account: a.id }, title: t(lang, "md.run.reconnect", { title }) });
+  };
+  const remove = (a: Account) => provider && run({ executor: "account.remove", args: { provider, account: a.id }, title: t(lang, accounts?.length === 1 ? "md.run.removeLast" : "md.run.remove", { title }) });
   const connect = () => {
+    if (kept) { add(true); return; }
     if (!act) return;
     if (act.do === "signin") { signin({ id: row.id, use: act.use, args: act.args }); return; }
     const to = act.do === "page" ? systemHash({ view: "accounts", connection: row.id }) : actionHash(act as never, connections);
@@ -86,7 +99,8 @@ function Detail({ lang, row, accounts, signin, run, connections }: {
       {row.group !== "connected" ? (
         <>
           {row.detail && <p className="system-quiet">{textIn(row.detail, lang)}</p>}
-          {act && row.status !== "soon" && <button type="button" className="sys-primary" data-act="connect" onClick={connect}>{t(lang, "md.connect")}</button>}
+          {kept && <p className="system-quiet" data-part="no-account">{t(lang, "md.noneYet", { title })}</p>}
+          {(kept || act) && row.status !== "soon" && <button type="button" className="sys-primary" data-act="connect" onClick={connect}>{t(lang, "md.connect")}</button>}
         </>
       ) : accounts?.length ? (
         <>
@@ -100,16 +114,18 @@ function Detail({ lang, row, accounts, signin, run, connections }: {
                 <span className="acc-acts">
                   <button type="button" className="acc-icon" disabled={i === 0} aria-label={t(lang, "md.up", { who: a.who })} onClick={() => move(i, -1)}>↑</button>
                   <button type="button" className="acc-icon" disabled={i === accounts.length - 1} aria-label={t(lang, "md.down", { who: a.who })} onClick={() => move(i, 1)}>↓</button>
-                  {provider && !a.id.includes(":route-") && (
-                    <button type="button" className="system-link" aria-label={t(lang, "md.removeLabel", { who: a.who })}
-                      onClick={() => run({ executor: "account.remove", args: { provider, account: a.id }, title: t(lang, "md.run.remove", { title }) })}>{t(lang, "md.remove")}</button>
+                  {provider && (
+                    <>
+                      <button type="button" className="system-link" data-act="reconnect" aria-label={t(lang, "md.reconnectLabel", { who: a.who })} onClick={() => reconnect(a)}>{t(lang, "md.reconnect")}</button>
+                      <button type="button" className="system-link" data-act="remove" aria-label={t(lang, "md.removeLabel", { who: a.who })} onClick={() => remove(a)}>{t(lang, "md.remove")}</button>
+                    </>
                   )}
                 </span>
               </li>
             ))}
           </ol>
           {provider && (
-            <button type="button" className="acc-another" data-act="add-account" onClick={() => run({ executor: "account.add", args: { provider }, title: t(lang, "md.run.add", { title }) })}>
+            <button type="button" className="acc-another" data-act="add-account" onClick={() => add(false)}>
               <span aria-hidden="true">+</span> {t(lang, "md.addAnother", { title })}
             </button>
           )}
@@ -119,6 +135,12 @@ function Detail({ lang, row, accounts, signin, run, connections }: {
             <div><dt>{t(lang, "md.back")}</dt><dd>{t(lang, "md.backWhen")}</dd></div>
             <div><dt>{t(lang, "md.full")}</dt><dd>{t(lang, "md.fullWhen")}</dd></div>
           </dl>
+        </>
+      ) : kept ? (
+        <>
+          <p data-part="no-account">{t(lang, "md.noneYet", { title })}</p>
+          {n > 0 && <p className="system-quiet">{t(lang, "md.noneStopped", { title })}</p>}
+          <button type="button" className="sys-primary" data-act="add-account" onClick={() => add(true)}>{t(lang, "md.run.first", { title })}</button>
         </>
       ) : (
         <>

@@ -1757,8 +1757,8 @@
      "depth": 1,
      "type": "object[]",
      "required": false,
-     "description": "A connected account of a provider only (RFC 0039 §1): the runtime's logins of it, in their order of use; absent when the runtime keeps one account of it.",
-     "bounds": "1 to 8 items"
+     "description": "An account of a provider only (RFC 0039 §1): the runtime's logins of it, in their order of use; empty when the runtime keeps this AI's logins and holds none (the account is then not connected); absent when the runtime keeps no login of it.",
+     "bounds": "at most 8 items"
     },
     {
      "name": "connections.accounts.id",

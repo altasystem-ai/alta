@@ -4,6 +4,7 @@
 //
 // Sign-in, as the real tools do it, with a state file in the test home ($ALTA_USER_HOME), never a token:
 //   claude auth status [--json]   {"loggedIn": true|false, "authMethod": …} from $ALTA_USER_HOME/.fake-claude-login
+//   claude auth logout            removes that file
 //   claude auth login             in a Terminal window (no $BROWSER): creates that file at once (the player signed in);
 //                                 with .fake-claude-login-skip, ends without it (the window closed before signing in).
 //                                 Run by the server with $BROWSER set (the in-page flow), it plays Claude Code 2.1:
@@ -52,7 +53,7 @@
 //                                 fake-numstat and fake-patch-<file> (see fakeGit below)
 // Every call is logged with its argv, never what came on stdin.
 
-import { cpSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { delayOf, fails, logCall, readStdin, sleep } from "../lib/fake.mjs";
@@ -168,6 +169,8 @@ export async function main(bin) {
     // $ALTA_USER_HOME/.fake-claude-login-skip: the player closed the window without signing in (the program ends, no file).
     if (argv[1] === "login" && file && existsSync(`${file}-skip`)) process.exit(1);
     if (argv[1] === "login" && file) { writeFileSync(file, "signed in\n"); out("fake claude: signed in\n"); }
+    // Claude Code 2.1 `claude auth logout`: the sign-in file gone.
+    if (argv[1] === "logout") { if (file && existsSync(file)) rmSync(file); out("Successfully logged out from your Anthropic account.\n"); }
   }
   if (bin === "codex" && argv[0] === "exec") {
     err(`user\n${argv.at(-1)}\n`);

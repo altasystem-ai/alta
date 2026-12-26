@@ -41,9 +41,9 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`signin.cli`](#signin-cli) | Signs the owner in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | plan card | macos, linux | yes |
 | [`pkg.install`](#pkg-install) | Installs a program of a closed list with Homebrew (`brew install`), with progress. | plan card | macos, linux | yes |
 | [`runtime.config-set`](#runtime-config-set) | Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo. | plan card | macos, linux | yes |
-| [`account.add`](#account-add) | Signs one more account of a mind in, kept by the runtime beside the others (a Terminal window; the secret is typed in the runtime's own prompt). | plan card | macos, linux | no |
+| [`account.add`](#account-add) | Signs one more account of a mind in, kept by the runtime beside the others (a Terminal window; the secret is typed in the runtime's own prompt); with `account`, signs that account in again. | plan card | macos, linux | no |
 | [`account.order`](#account-order) | Sets the order the runtime uses a mind's accounts in: at a limit, the next one takes over the same task. | plan card | macos, linux | yes |
-| [`account.remove`](#account-remove) | Signs one account of a mind out of the runtime and forgets it; the other accounts stay. | plan card | macos, linux | yes |
+| [`account.remove`](#account-remove) | Signs one account of a mind out of the runtime and forgets it (a sign-in of another program: that program signs out); the other accounts stay. | plan card | macos, linux | yes |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | none (one click) | macos | no |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | none (one click) | macos | no |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token, its app-level token and the person who talks with the agents), or the channel's own login (WhatsApp: a QR code). | plan card | macos, linux | yes |
@@ -555,11 +555,12 @@ Changes one setting of the runtime, from the closed list of its manifest; the ol
 
 ## `account.add` {#account-add}
 
-Signs one more account of a mind in, kept by the runtime beside the others (a Terminal window; the secret is typed in the runtime's own prompt).
+Signs one more account of a mind in, kept by the runtime beside the others (a Terminal window; the secret is typed in the runtime's own prompt); with `account`, signs that account in again.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `provider` | choice | `claude`, `codex`, `gemini` | yes |
+| `account` | text | at most 120 characters, `^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · **Needs** terminal, gui · **Secret** terminal
 
@@ -584,7 +585,7 @@ Sets the order the runtime uses a mind's accounts in: at a limit, the next one t
 
 ## `account.remove` {#account-remove}
 
-Signs one account of a mind out of the runtime and forgets it; the other accounts stay.
+Signs one account of a mind out of the runtime and forgets it (a sign-in of another program: that program signs out); the other accounts stay.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|

@@ -778,7 +778,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "system.connections.signins.renew": "The sign-in's own action, played alone from a page (Connect, Renew): the same plan card as the install's step, with no chart involved. Absent for a channel's, which its own page signs in.",
   "system.connections.signins.renew.use": "The executor: `signin.cli` (an account's tool), `signin.refresh`, `connector.connect` (a connector's access), `browser.signin` (a site in the agent's browser).",
   "system.connections.signins.renew.args": "Its arguments, as the install's step gives them.",
-  "system.connections.accounts": "A connected account of a provider only (RFC 0039 §1): the runtime's logins of it, in their order of use; absent when the runtime keeps one account of it.",
+  "system.connections.accounts": "An account of a provider only (RFC 0039 §1): the runtime's logins of it, in their order of use; empty when the runtime keeps this AI's logins and holds none (the account is then not connected); absent when the runtime keeps no login of it.",
   "system.connections.accounts.id": "The runtime's own login: `<runtime provider>:<name>`, kept when the order changes.",
   "system.connections.accounts.who": "The account as its provider names it (an address, \"API key\"), 80 characters at most; never a token or a whole key.",
   "system.connections.accounts.plan": "As the runtime says it (\"Token\", \"API key\"), 40 characters at most.",

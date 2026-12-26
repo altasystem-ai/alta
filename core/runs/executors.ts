@@ -323,7 +323,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // The logins of a mind kept by the runtime (RFC 0039 §4): one more (signed in in a Terminal window, the secret typed in
   // the runtime's own prompt), their order of use, one less.
   { id: "account.add", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, net: "run", hosts: [...CLAUDE_SIGNIN_HOSTS, ...OPENAI_SIGNIN_HOSTS, "generativelanguage.googleapis.com", "aistudio.google.com"], needs: ["terminal", "gui"], undo: "none", secret: { via: ["terminal"] },
-    args: { provider: ACCOUNT_PROVIDERS } },
+    args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN, required: false } } },
   { id: "account.order", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
     args: { provider: ACCOUNT_PROVIDERS, order: { kind: "text", max: 800, pattern: ACCOUNT_ORDER_PATTERN } } },
   { id: "account.remove", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",

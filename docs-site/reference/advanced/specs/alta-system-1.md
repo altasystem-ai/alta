@@ -344,7 +344,7 @@ connections: [ {
   space?: <space id>                                       a connector installed in a space, a space's sites
   detail?: Text                                            one sentence of the server
   signins?: [ Signin ]                                     a connected row's, or an account's or a part of the machine's: the sign-ins that keep it (below)
-  accounts?: [ Account ]                                   a connected account of a provider: its logins, in their order of use (below)
+  accounts?: [ Account ]                                   an account of a provider: its logins, in their order of use (below)
 } ]
 Account {
   id: "<runtime provider>:<name>"                          the runtime's own login (OpenClaw: its auth profile)
@@ -425,7 +425,7 @@ Signin = {
 
 | Field | Rule |
 |---|---|
-| `accounts` | no | a connected account of a provider only (RFC 0039 §1, [`core/system/accounts.ts`](/reference/advanced/core-api/system-accounts)), 1 to 8: the runtime's answer to `accounts` ([alta-runtime-0.1](alta-runtime-0.1) §3.4) in the owner's order (the machine's accounts file `~/.config/alta/accounts.json`, `alta.accounts/0.1`, `{ schema, providers: { <provider>: { order: [ids] } } }`), then the logins it does not name; `signed-out`, `limited` while the runtime will not use it, the first of the others `in-use`, the rest `ready`. The runtime switches to the next at the limit and comes back to the first as soon as its limit resets. Rule `system.connection` |
+| `accounts` | no | an account of a provider only (RFC 0039 §1, [`core/system/accounts.ts`](/reference/advanced/core-api/system-accounts)), 0 to 8 (empty: the runtime keeps this AI's logins and holds none, so the account is not connected and an account is added with `account.add`; absent: the runtime keeps no login of it): the runtime's answer to `accounts` ([alta-runtime-0.1](alta-runtime-0.1) §3.4) in the owner's order (the machine's accounts file `~/.config/alta/accounts.json`, `alta.accounts/0.1`, `{ schema, providers: { <provider>: { order: [ids] } } }`), then the logins it does not name; `signed-out`, `limited` while the runtime will not use it, the first of the others `in-use`, the rest `ready`. The runtime switches to the next at the limit and comes back to the first as soon as its limit resets. Rule `system.connection` |
 | `signins` | 1 to 16 entries (`MAX_SIGNINS`), only on a connected row, an account or a part of the machine; the same `id` and `renew` once |
 | `id` | `signin-<id>` (`SIGNIN_STEP`): `signin-need-<need>` for a provider's, `signin-<id>` for a chart's own `signins`, `signin-need-<need>-site-<n>` for a site |
 | `title` | the provider's name; a chart's sign-in, its connection's title, with the services a `connector.connect` adds ("Google: Search Console and Analytics"); a site, its host |
