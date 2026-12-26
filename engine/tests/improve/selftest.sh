@@ -102,6 +102,8 @@ ids=( $(/usr/bin/python3 -I -c 'import json,sys; print(" ".join(json.loads(l)["i
 r=()
 for n in 1 2 3 4; do r+=( "$($AI decide ${ids[$n]} card --lane 0 --module demo --kind doc-fix | head -1 | cut -c1-40)" ); done
 expect "3 L0 accepted" "${r[1]}|${r[2]}|${r[3]}" '^ACCEPT.*\|ACCEPT.*\|ACCEPT'
+left=$(( ${#ids[@]} - 3 ))
+expect "status counts the signals decided since the collect" "$($AI status --json)" "\"open\": $left,"
 expect "4th L0 refused by the night cap" "${r[4]}" '^REFUSE cap: 3 lane-0'
 out=$($AI decide ${ids[5]} card --lane 2 --module demo --kind new-module | head -1)
 expect "5th card of the day (lane 2) accepted, blocked + wait:owner" "$out" 'wait:owner.*"status": "blocked"'
