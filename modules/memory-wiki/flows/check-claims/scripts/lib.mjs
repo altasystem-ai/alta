@@ -939,6 +939,51 @@ const segment = id => (/^[a-z0-9][a-z0-9-]{0,79}$/.test(id) && !id.endsWith("-")
 export const brainSlug = e => `${BRAIN_FOLDER[e.kind]}/${segment(e.id)}`;
 export const sourceSlug = s => `sources/${s.kind}/${s.created.slice(0, 4)}/${segment(s.id)}`;
 
+/**
+ * The id of the memory's source for a space. gbrain takes 1 to 32 characters (a-z, 0-9, "-", none at an end): a space
+ * whose name does not fit keeps its first letters and a mark of its whole name, so two spaces never share a source.
+ */
+export function brainSource(space) {
+  if (space === "default") return "alta-memory";
+  const whole = `alta-memory-${space}`;
+  if (whole.length <= 32 && !whole.endsWith("-")) return whole;
+  return `alta-memory-${space.slice(0, 11).replace(/-+$/, "")}-${sha(space).slice(0, 8)}`;
+}
+
+// ---- The claims as takes of the brain (gbrain) ----
+// What the readings keep of a source (state/claims) is written in the table of takes of that source's page: who holds
+// it, how firmly. The register stays the fine record (the quote, who read, who reviewed); the take is what the brain
+// and its agents read. A take is never attributed by guess: a voice nobody named gives none.
+
+/** Who holds the owner's takes in the brain. gbrain takes `people/<slug>`, `companies/<slug>`, `world` or `brain`. */
+export const OWNER_HOLDER = "people/owner";
+/** The seven kinds of a claim in the four of a take. The exact kind stays in the register. */
+export const TAKE_KIND = { fact: "fact", event: "fact", decision: "take", preference: "take", belief: "take", commitment: "bet", idea: "hunch" };
+
+/**
+ * The take a claim gives: `{ claim, kind, who, weight }`, or undefined when it gives none. `personSlug(name)` gives
+ * the page of a person the memory knows, or undefined.
+ * - who: the owner (their own words, or an AI's proposal they accepted in their words), a person who has a page,
+ *   `brain` for what a reader understood. A voice not known, a person with no page and an AI's own words give none.
+ * - weight: 1 once the owner confirmed. Said word for word: 0.9 when two readings agree, 0.8 when not read again,
+ *   0.7 when a third reading kept it with other words, 0.5 while disputed. Understood: 0.6, 0.5, 0.3, so that nothing
+ *   understood reaches 0.8 (what a screen shows as sure) without the owner.
+ * - a claim two readings of three reject gives the third reader's version, as the brain's, when there is one; a claim
+ *   the owner refuted gives none.
+ */
+export function takeOf(c, personSlug = () => undefined) {
+  if (c.review === "refuted") return undefined;
+  if (c.review === "rejected") return c.proposed?.text && TAKE_KIND[c.proposed.kind] ? { claim: line(c.proposed.text, 400), kind: TAKE_KIND[c.proposed.kind], who: "brain", weight: 0.6 } : undefined;
+  const kind = TAKE_KIND[c.kind];
+  if (!kind) return undefined;
+  const stated = c.basis === "stated";
+  const who = !stated ? "brain" : c.speaker === "owner" || (c.speaker === "assistant" && c.accepts) ? OWNER_HOLDER : c.speaker === "person" && c.person ? personSlug(c.person) : undefined;
+  if (!who) return undefined;
+  const third = Boolean(c.proposed) && (c.reviews ?? []).at(-1)?.as === "third";
+  const weight = c.review === "confirmed" ? 1 : stated ? (c.review === "agreed" ? (third ? 0.7 : 0.9) : c.review === "disputed" ? 0.5 : 0.8) : c.review === "agreed" ? 0.6 : c.review === "disputed" ? 0.3 : 0.5;
+  return { claim: line(c.text, 400), kind, who, weight };
+}
+
 /** One line of plain words: what a source or an agent says never makes a link, a heading or a table of the page. */
 const plain = (s, max) => inert(line(s, max)).replace(/\|/g, "\\|");
 /** A header of a page (YAML): strings quoted, lists of strings. */

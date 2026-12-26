@@ -289,7 +289,8 @@ on stdin.
   are linked when a source speaks of both. What a source or the agent says is written as plain words: it makes no
   link, no heading and no table of the page.
 - The tables of facts and of takes of a page (`<!--- gbrain:facts:begin -->`, `<!--- gbrain:takes:begin -->`) are
-  the brain's and the owner's: what the owner had an agent remember, what was confirmed. The step never writes them,
+  the brain's and the owner's: what the owner had an agent remember, what was confirmed, and what the readings keep
+  of a source (below). The step never writes them,
   and keeps them when it writes a page again. It keeps the same way what an agent of the machine or the owner added
   to the page in the brain: a section under another heading than its own, a moment whose source is not a page of a
   source of the memory.
@@ -300,6 +301,39 @@ on stdin.
   written, read back by `gbrain timeline`, `links` and `list`; a second run wrote nothing; a fact the owner had it
   remember stayed on its page after the page was written again; words of a source shaped like a link made no link.
   Not played: the installed app, the owner's real brain, a brain on Postgres, a page larger than 256 KB.
+
+### The claims as takes
+
+What the readings keep of a source (`state/claims`) is written on that source's page in the brain as its takes, by
+the step `takes` (`scripts/takes.mjs`, the same copy in `import-sources`, `answer-questions`, `review-claims`,
+`arbitrate-claims` and `check-claims`): after the pages are written, and after each reading or word of the owner.
+The register stays the fine record (the quote, who read, who reviewed); the take is what the brain and its agents
+read (`gbrain takes <slug>`, `gbrain think`).
+
+| Of the claim | The take |
+| --- | --- |
+| `kind` | `fact`, `event` → `fact`; `decision`, `preference`, `belief` → `take`; `commitment` → `bet`; `idea` → `hunch` |
+| who says it | the owner's own words, or an AI's proposal the owner accepted in their words → `people/owner`; a person who has a page → `people/<slug>`; what a reader understood → `brain`. A voice not known, a person with no page and an AI's own words give no take: nobody holds a take by guess |
+| said word for word | weight 0.8 not read again, 0.9 when two readings agree, 0.7 when a third reading kept it with other words, 0.5 while disputed |
+| understood by a reader | weight 0.5, 0.6 when agreed, 0.3 while disputed: never 0.8 without the owner |
+| `confirmed` by the owner | weight 1 |
+| `rejected` by two readings of three | the row is struck; the third reader's version, when there is one, is written as the brain's, weight 0.6 |
+| `refuted` by the owner | the row is removed |
+
+- Only what changed is written, one `gbrain takes` command per row, with constant arguments: `add` for a new claim,
+  `update --weight` when the weight alone changed, `supersede` (the old row struck, a new one, dated as what was
+  said) when the words, the kind or the holder changed, `remove` when the claim gives no take any more. Each claim
+  keeps where its take is (`take: { page, row, claim, kind, who, weight }`). 400 rows at most in a run; the rest
+  waits for the next.
+- `gbrain trust confirm` asks the owner to type a token at a terminal, by design: a script cannot mark a take
+  "confirmed by you". The owner's word is the weight 1 here and `confirmed` in the register.
+- A claim is written on the page of its source only. Writing it also on the page of the person or the project it is
+  about needs the reading to say what each claim is about: not done yet.
+- Without gbrain, or before a page is in the brain, the step writes nothing and does not fail: the claims are kept.
+- Played to the end with the real gbrain (0.60.889.0, PGLite, its own home, no key) on four invented claims: three
+  takes added in 6 seconds, a second run wrote nothing, then one weight changed, one row struck and written again,
+  one removed; the page written again with `gbrain put` kept its takes. Not played: the installed app, the owner's
+  real brain, a brain on Postgres, many claims.
 
 ## Limits of this version
 

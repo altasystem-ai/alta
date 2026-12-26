@@ -3,20 +3,8 @@
 // page is written with `gbrain put` (its text on stdin, never in the arguments); a page that did not change is not
 // written again, and a page written again keeps what the brain holds for it that the memory did not write: its tables
 // of facts and of takes, the sections and the moments an agent or the owner added.
-import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { brainPages, done, fail, fencesOf, folder, languageOf, memoryHome, readJsonOr, run, sha, spaceOf, step, tool, withFences, writeJson } from "./lib.mjs";
-
-/**
- * The id of the memory's source for a space. gbrain takes 1 to 32 characters (a-z, 0-9, "-", none at an end): a space
- * whose name does not fit keeps its first letters and a mark of its whole name, so two spaces never share a source.
- */
-function sourceId(space) {
-  if (space === "default") return "alta-memory";
-  const whole = `alta-memory-${space}`;
-  if (whole.length <= 32 && !whole.endsWith("-")) return whole;
-  return `alta-memory-${space.slice(0, 11).replace(/-+$/, "")}-${createHash("sha256").update(space).digest("hex").slice(0, 8)}`;
-}
+import { brainPages, brainSource, done, fail, fencesOf, folder, languageOf, memoryHome, readJsonOr, run, sha, spaceOf, step, tool, withFences, writeJson } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.inbrain);
@@ -28,7 +16,7 @@ const gbrain = tool("gbrain") ?? fail("gbrain is not installed on this machine: 
 // of the sources (raw/) is never given to the brain, which writes in the folders it is given. The memory of the first
 // space is searched with the rest of the brain; the memory of another space only when its source is named.
 const space = spaceOf(input);
-const source = sourceId(space);
+const source = brainSource(space);
 const dir = folder(join(home, "brain"));
 const last = r => ((r.err.trim() || r.out.trim()).split("\n").pop() ?? String(r.code)).slice(0, 200);
 /** The answer of a command of gbrain, as JSON; undefined when it is not one. */
@@ -76,7 +64,8 @@ for (const p of pages) {
   const hash = sha(p.content);
   if (before[p.slug] === hash) { after[p.slug] = hash; same++; continue; }
   const there = held(p.slug);
-  const content = there && p.kind !== "source" ? withFences(p.content, fencesOf(there.content)) : p.content;
+  // A source's page is its text, written whole; what the readings keep of it (its table of takes) stays with it.
+  const content = !there ? p.content : p.kind === "source" ? withFences(p.content, { takes: fencesOf(there.content).takes }) : withFences(p.content, fencesOf(there.content));
   const r = run(gbrain, ["put", p.slug, "--source-id", source, ...(there ? ["--expected-revision", there.revision] : []), ...(p.origin ? ["--content-origin", p.origin] : []), "--json"], { timeout: 10 * 60_000, input: content });
   const why = refused(r);
   if (why) { failed.push(`${p.slug}: ${why}`); if (before[p.slug]) after[p.slug] = before[p.slug]; continue; }
