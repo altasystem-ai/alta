@@ -152,6 +152,10 @@ describe("whose a project is: never the owner's by guess", () => {
     expect(lib.whoseOf(project, [said("owner", undefined, "owner")])).toEqual({ is: "owner", by: "words", sure: true });
     // Sources that disagree settle nothing.
     expect(lib.whoseOf(project, [said("owner", undefined, "owner"), said("person", "Nadia")])).toEqual({ is: "unknown", by: "reading", sure: false });
+    // A recording is a transcript from its first timed line: a note of one sentence, with a title and a description, keeps its voice.
+    const short = "# A note\n\nA description of the note, written by the recorder.\nAnother line of it.\n\n[00:00] Ada Lovelace: I start the Atlas project today.\n";
+    expect(lib.turnsOf(short, { ownerVoice: ["Ada Lovelace"], recording: true }).map((t: any) => [t.speaker, t.voice])).toEqual([["owner", "Ada Lovelace"]]);
+    expect(lib.turnsOf(short, { ownerVoice: ["Ada Lovelace"] }).map((t: any) => t.speaker)).toEqual(["unknown"]);
     // An idea or a person is nobody's.
     expect(lib.whoseOf({ ...project, kind: "idea" }, [said("owner")])).toBeUndefined();
     // The owner's answer is above everything read.
@@ -181,24 +185,27 @@ describe("whose a project is: never the owner's by guess", () => {
     // A recording of two voices nobody named, and a conversation where the owner speaks.
     source("note-call", "# A call\n\n[00:00] Speaker 1: I am building Lumen, my project.\n[00:05] Speaker 2: Good.\n");
     source("note-chat", "# A chat\n\n**Me:** Atlas is my project, I started it in May.\n\n**ChatGPT:** Noted.\n");
+    put(join(memory, "state/voices.json"), { "*": { owner: ["Ada Lovelace"] } });
     const lots = run("import-sources", "lots.mjs", "lots", { writes: ["lots"] });
     expect(lots.code, lots.last).toBe(0);
     put(join(work, "agent/lot-001/extract.json"), { reader: { model: "m" }, sources: [
       { id: "note-call", summary: "A call.", mentions: [{ name: "Lumen", kind: "project", said: "Being built.", quote: "I am building Lumen, my project", whose: "owner" }, { name: "Speaker 2", kind: "person", said: "Agrees.", whose: "owner" }] },
-      { id: "note-chat", summary: "A chat.", mentions: [{ name: "Atlas", kind: "project", said: "Started in May.", quote: "Atlas is my project, I started it in May", whose: "owner" }, { name: "Orion", kind: "project", said: "Nadia runs it.", whose: "person", person: "Nadia" }] }] });
+      { id: "note-chat", summary: "A chat.", mentions: [{ name: "Atlas", kind: "project", said: "Started in May.", quote: "Atlas is my project, I started it in May", whose: "owner" }, { name: "Orion", kind: "project", said: "Nadia runs it.", whose: "person", person: "Nadia" },
+        // The owner under the name of their own voice is not another person: no quote of theirs, so not known.
+        { name: "Vega", kind: "project", said: "Ada Lovelace runs it.", whose: "person", person: "ada lovelace" }] }] });
     const g = run("import-sources", "gather.mjs", "gather", { writes: ["mentions"], reads: { lots: lots.out.lots, extracted: { "lot-001": join(work, "agent/lot-001") } } });
     expect(g.code, g.last).toBe(0);
     const of = (id: string) => json(join(memory, "state/extractions", `${id}.json`)).mentions.map((m: any) => [m.name, m.whose ?? "", m.person ?? ""]);
     // The voice of the call is nobody's by guess, whatever the reader said; a person is nobody's thing.
     expect(of("note-call")).toEqual([["Lumen", "unknown", ""], ["Speaker 2", "", ""]]);
-    expect(of("note-chat")).toEqual([["Atlas", "owner", ""], ["Orion", "person", "Nadia"]]);
+    expect(of("note-chat")).toEqual([["Atlas", "owner", ""], ["Orion", "person", "Nadia"], ["Vega", "unknown", ""]]);
 
     put(join(work, "agent/resolved/resolution.json"), { entities: [], questions: [] });
     const c = run("import-sources", "check.mjs", "check", { writes: ["pages"], reads: { mentions: g.out.mentions, resolved: join(work, "agent/resolved") } });
     expect(c.code, c.last).toBe(0);
     // Atlas is the owner's by the owner's words: not asked. The two others are.
     const asked = json(join(memory, "state/questions.json")).questions;
-    expect(asked.map((q: any) => [q.kind, q.entity, q.person ?? "", q.statement])).toEqual([["whose", "lumen", "", "« Lumen » is a project of the owner of this memory"], ["whose", "orion", "Nadia", "« Orion » is a project of the owner of this memory"]]);
+    expect(asked.map((q: any) => [q.kind, q.entity, q.person ?? "", q.statement])).toEqual([["whose", "lumen", "", "« Lumen » is a project of the owner of this memory"], ["whose", "orion", "Nadia", "« Orion » is a project of the owner of this memory"], ["whose", "vega", "", "« Vega » is a project of the owner of this memory"]]);
     expect(asked[1].why).toContain("Read in the sources: it is Nadia's.");
     // What the agent that writes the page is given, and what the page says.
     expect(json(join(c.out.pages, "lumen.json"))).toMatchObject({ whose: { is: "unknown", sure: false }, path: [{ speaker: "unknown", voice: "Speaker 1", whose: "unknown" }] });

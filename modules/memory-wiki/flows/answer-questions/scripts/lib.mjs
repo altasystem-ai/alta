@@ -314,9 +314,10 @@ export const BRIEF_VERSION = "extract/4";
  * (lines that start with **Me:** or **<assistant>:**) has the owner's turns and the assistant's; a transcript (lines
  * that start with [mm:ss]) has voices, each unknown unless `ownerVoice` (one voice or a list) names it (a transcript with one unnamed voice:
  * the voice ""); any other text is one turn, the owner's only when `author` is "owner" (a note the memory was told the
- * owner wrote, a photo of a handwritten page): a text nobody vouched for may have been written by an AI.
+ * owner wrote, a photo of a handwritten page): a text nobody vouched for may have been written by an AI. `recording`:
+ * the text is the transcript of a recording or a video.
  */
-export function turnsOf(text, { ownerVoice, author } = {}) {
+export function turnsOf(text, { ownerVoice, author, recording } = {}) {
   const owners = (Array.isArray(ownerVoice) ? ownerVoice : [ownerVoice]).filter(v => typeof v === "string");
   const body = String(text).replace(/^---\n[\s\S]*?\n---\n/, "");
   const lines = body.split("\n");
@@ -330,7 +331,9 @@ export function turnsOf(text, { ownerVoice, author } = {}) {
     return turns.map(({ raw, ...t }) => ({ ...t, words: norm(raw.join(" ")) }));
   }
   const timed = lines.filter(l => /^\[\d{2,}:\d{2}(?::\d{2})?\] /.test(l));
-  if (timed.length >= 1 && timed.length >= lines.filter(l => l.trim()).length / 2) {
+  // A recording is a transcript from its first timed line, whatever its title and its description hold; any other text
+  // is one only when most of its lines are timed (a note may quote one).
+  if (timed.length >= 1 && (recording || timed.length >= lines.filter(l => l.trim()).length / 2)) {
     const turns = [], LINE = /^\[(\d{2,}:\d{2}(?::\d{2})?)\] (?:([^:\n]{1,40}): )?(.*)$/;
     // A few words before a colon are a voice only when they are a label: a made-up one ("Speaker 2"), one the note
     // says was named by hand, or one that comes back on another line. Else they are words that were said.
@@ -360,8 +363,10 @@ export function turnsOf(text, { ownerVoice, author } = {}) {
  * or in every one (state/voices.json), a note the import was told the owner wrote, a photo of a page.
  */
 export function turnsOfSource(home, record, voices = readJsonOr(join(home, "state/voices.json"), {})) {
-  return turnsOf(readFileSync(join(home, record.text), "utf8"), { ownerVoice: [voices[record.id]?.owner, ...(Array.isArray(voices["*"]?.owner) ? voices["*"].owner : [])], author: record.kind === "photo" ? "owner" : record.author });
+  return turnsOf(readFileSync(join(home, record.text), "utf8"), { ownerVoice: ownerVoices(record, voices), author: record.kind === "photo" ? "owner" : record.author, recording: record.kind === "audio" || record.kind === "video" });
 }
+/** The labels the owner said are their own voice: in this recording, and in every one (state/voices.json). */
+export const ownerVoices = (record, voices) => [voices[record.id]?.owner, ...(Array.isArray(voices["*"]?.owner) ? voices["*"].owner : [])].filter(v => typeof v === "string" && v.trim());
 
 /** A long text in parts of `max` characters at most, each cut at the end of a line and every one read: nothing of a source is left out. */
 export function partsOf(body, max) {
