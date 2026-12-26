@@ -255,6 +255,11 @@ export function addedMentions(before, read) {
  * source is read again for (`about` in the reading, see `focusOf`), and never one that says again what is kept: the
  * same words quoted, words inside a quote kept or holding one, or the same sentence.
  */
+/** The claims kept of a source, each one a new reading found again taking what that reading says it is about. */
+export function toldAbout(old, found) {
+  const about = new Map(found.filter(c => c.about).map(c => [c.id, c.about]));
+  return old.map(c => !c.about && about.has(c.id) ? { ...c, about: about.get(c.id) } : c);
+}
 export function addedClaims(old, found) {
   const ids = new Set(old.map(c => c.id)), quotes = old.filter(c => c.quote).map(c => norm(c.quote)), texts = new Set(old.map(c => norm(c.text)));
   const more = [];
@@ -305,7 +310,7 @@ export function extractionProblems(x) {
 
 export const CLAIM_KINDS = ["decision", "commitment", "preference", "belief", "fact", "event", "idea"];
 export const SPEAKERS = ["owner", "person", "assistant", "unknown"];
-export const BRIEF_VERSION = "extract/4";
+export const BRIEF_VERSION = "extract/5";
 
 /**
  * The turns of a source's text: `[{ speaker: "owner" | "assistant" | "unknown", voice?, at, words }]`. A conversation
@@ -447,6 +452,7 @@ export function claimProblems(c, i) {
   if (c.basis !== "stated" && c.basis !== "interpreted") p.push(`claims[${i}].basis is not stated or interpreted`);
   if (c.quote !== undefined && typeof c.quote !== "string") p.push(`claims[${i}].quote is not a text`);
   if (c.date !== undefined && !isDay(c.date)) p.push(`claims[${i}].date is not YYYY-MM-DD`);
+  if (c.about !== undefined && typeof c.about !== "string") p.push(`claims[${i}].about is not a text`);
   return p;
 }
 
@@ -478,6 +484,8 @@ export function keptClaims(source, turns, claims, reader) {
     out.push({ id, source, ...(at ? { at } : {}), ...(c.date ? { date: c.date } : {}), text: line(c.text, 400), kind: c.kind, speaker,
       ...(speaker === "person" && c.person ? { person: line(c.person, 80) } : {}), ...(turn?.voice ? { voice: turn.voice } : {}), basis,
       ...(quote && (basis === "stated" || turn) ? { quote } : {}), ...(agreed ? { accepts: { quote: line(c.accepts.quote, 300), at: agreed.at } } : {}),
+      // What the claim is about, as the reader named it: a name of the source, placed like any name when it is used.
+      ...(typeof c.about === "string" && c.about.trim() ? { about: line(c.about, 120) } : {}),
       reader, review: "none" });
   }
   return out;
@@ -863,8 +871,8 @@ export function brainSource(space) {
 }
 
 // ---- The claims as takes of the brain (gbrain) ----
-// What the readings keep of a source (state/claims) is written in the table of takes of that source's page: who holds
-// it, how firmly. The register stays the fine record (the quote, who read, who reviewed); the take is what the brain
+// What the readings keep of a source (state/claims) is written in the table of takes of that source's page, and of
+// the page the claim is about when the memory has one: who holds it, how firmly. The register stays the fine record (the quote, who read, who reviewed); the take is what the brain
 // and its agents read. A take is never attributed by guess: a voice nobody named gives none.
 
 /** Who holds the owner's takes in the brain. gbrain takes `people/<slug>`, `companies/<slug>`, `world` or `brain`. */

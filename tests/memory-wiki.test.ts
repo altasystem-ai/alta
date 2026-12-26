@@ -133,6 +133,14 @@ describe("the origin of a fact: what a reading claims is checked against the sou
       { text: "An agreement that was never said.", kind: "idea", speaker: "assistant", basis: "interpreted", accepts: { quote: "ok great" } },
     ], reader);
     expect(c.map((x: any) => [x.speaker, x.basis, x.at ?? "", !!x.accepts])).toEqual([["owner", "stated", "1", false], ["assistant", "interpreted", "", false], ["assistant", "stated", "2", true], ["assistant", "interpreted", "", false], ["assistant", "interpreted", "", false]]);
+    // What a claim is about is kept as the reading named it; a claim kept before takes it from a later reading.
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { claimProblems, toldAbout } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
+    const stop = { text: "The newsletter stops.", kind: "belief", speaker: "owner", basis: "stated", quote: "I think I should stop the newsletter" };
+    expect(keptClaims("chatgpt-1", talk, [{ ...stop, about: " The newsletter " }, { ...stop, text: "Short texts.", quote: "Yes, do that for the newsletter", about: "" }], reader).map((x: any) => x.about)).toEqual(["The newsletter", undefined]);
+    expect(claimProblems({ ...stop, about: 3 }, 0)).toEqual(["claims[0].about is not a text"]);
+    const readAgain = keptClaims("chatgpt-1", talk, [{ ...stop, about: "The newsletter" }], reader);
+    expect(toldAbout([{ ...c[0] }, { ...c[2], about: "A book" }], [...readAgain, { ...c[2], about: "Else" }]).map((x: any) => x.about)).toEqual(["The newsletter", "A book"]);
     expect(c[2].accepts).toEqual({ quote: "Yes, do that for the newsletter", at: "3" });
     expect(c.every((x: any) => /^[0-9a-f]{16}$/.test(x.id) && x.review === "none" && x.reader === reader)).toBe(true);
     // A recording: a voice is unknown, alone or not, until the memory was told which one is the owner.
@@ -406,7 +414,7 @@ describe("the claims as takes of the brain: who holds what, how firmly", () => {
     const slug = "sources/note/2024/note-aaaa", text = "# A walk\n\nI will call the bank on Monday. Maybe we sell the car in March. The garden is done.\n";
     put(join(memory, "raw/note/2024/note-aaaa.md"), text);
     put(join(memory, "raw/note/2024/note-aaaa.json"), { schema: "memory-wiki.source/1", id: "note-aaaa", kind: "note", title: "A walk", created: "2024-06-01", dated: "source", text: "raw/note/2024/note-aaaa.md", chars: text.length, state: "extracted", author: "owner" });
-    const claim = (id: string, t: string, kind: string, more: Record<string, unknown> = {}) => ({ id, source: "note-aaaa", text: t, kind, speaker: "owner", basis: "stated", quote: t, reader: { model: "First Model 1", brief: "extract/4" }, review: "none", ...more });
+    const claim = (id: string, t: string, kind: string, more: Record<string, unknown> = {}) => ({ id, source: "note-aaaa", text: t, kind, speaker: "owner", basis: "stated", quote: t, reader: { model: "First Model 1", brief: "extract/5" }, review: "none", ...more });
     const file = join(memory, "state/claims/note-aaaa.json");
     const keep = (claims: unknown[]) => put(file, { schema: "memory-wiki.claims/1", source: "note-aaaa", claims });
     keep([claim("a", "A call to the bank | on Monday [[x]].", "commitment"), claim("b", "The car is sold in March.", "decision"), claim("c", "The garden is done.", "fact"), claim("d", "Somebody is tired.", "fact", { speaker: "unknown" })]);
@@ -428,7 +436,7 @@ describe("the claims as takes of the brain: who holds what, how firmly", () => {
       "| 2 | The car is sold in March. | take | people/owner | 0.8 | 2024-06-01 | sources/note/2024/note-aaaa |",
       "| 3 | The garden is done. | fact | people/owner | 0.8 | 2024-06-01 | sources/note/2024/note-aaaa |"]);
     // Each claim keeps where its take is; the one that gives none keeps nothing.
-    expect(json(file).claims.map((c: any) => c.take?.row ?? 0)).toEqual([1, 2, 3, 0]);
+    expect(json(file).claims.map((c: any) => c.takes?.[0]?.row ?? 0)).toEqual([1, 2, 3, 0]);
     // The same copy runs in every flow that changes a claim; a second run writes nothing.
     expect(run("check-claims", "again").note).toBe("in the source alta-memory of the brain: 0 takes added, 0 weights changed, 0 written again, 0 removed, 3 unchanged; 1 claims give no take");
 
@@ -443,7 +451,7 @@ describe("the claims as takes of the brain: who holds what, how firmly", () => {
       "| 2 | ~~The car is sold in March.~~ | take | people/owner | 0.8 | 2024-06-01 | sources/note/2024/note-aaaa; superseded by #4 |",
       "| 3 | ~~(removed)~~ | take | world | 0.0 |  | removed |",
       "| 4 | Selling the car in March is considered. | hunch | brain | 0.6 | 2024-06-01 | sources/note/2024/note-aaaa |"]);
-    expect(json(file).claims.map((c: any) => c.take?.row ?? 0)).toEqual([1, 4, 0, 0]);
+    expect(json(file).claims.map((c: any) => c.takes?.[0]?.row ?? 0)).toEqual([1, 4, 0, 0]);
     // The text and the reviews of a claim are not touched by the writing of its take.
     expect(json(file).claims.map((c: any) => [c.id, c.text, c.review])).toEqual([["a", "A call to the bank | on Monday [[x]].", "agreed"], ["b", "The car is sold in March.", "rejected"], ["c", "The garden is done.", "refuted"], ["d", "Somebody is tired.", "none"]]);
     // A last run finds nothing to write.
@@ -452,6 +460,34 @@ describe("the claims as takes of the brain: who holds what, how firmly", () => {
     spawnSync(process.execPath, [join(ROOT, "tests/fakes/bin/gbrain"), "takes", "add", slug, "--claim", "The owner likes walks.", "--kind", "take", "--who", "brain", "--source-id", "alta-memory", "--json"], { env: { PATH: dirname(process.execPath), HOME: home } });
     expect(run("import-sources", "stranger").note).toBe("in the source alta-memory of the brain: 0 takes added, 0 weights changed, 0 written again, 0 removed, 2 unchanged; 2 claims give no take; 1 takes on 1 of these pages come from no reading");
     expect(table().length).toBe(5);
+
+    // A claim that says what it is about is also written on that page, when the memory has one in the brain: a name
+    // with no page, or no name, leaves the claim on its source's page only.
+    const orion = "projects/orion", rows = (page: string) => ((json(join(home, ".gbrain-fake-pages.json"))["alta-memory"][page]?.content ?? "") as string).split("\n").filter(l => /^\| \d/.test(l));
+    put(join(memory, "state/entities.json"), { schema: "memory-wiki.entities/1", entities: {
+      orion: { id: "orion", kind: "project", title: "Orion", about: "", names: ["orion", "project orion"] },
+      vega: { id: "vega", kind: "project", title: "Vega", about: "", names: ["vega"] } } });
+    const pages = json(join(home, ".gbrain-fake-pages.json"));
+    pages["alta-memory"][orion] = { content: "---\ntype: \"project\"\n---\n# Orion\n", revision: "r1" };
+    put(join(home, ".gbrain-fake-pages.json"), pages);
+    put(join(memory, "state/brain.json"), { schema: "memory-wiki.brain/1", source: "alta-memory", pages: { [slug]: "h", [orion]: "h" } });
+    const now = json(file).claims;
+    keep([{ ...now[0], about: "Project Orion" }, { ...now[1], about: "Vega" }, now[2], now[3]]);
+    const about = run("review-claims", "about");
+    expect(about.code, about.last).toBe(0);
+    expect(about.note).toBe("in the source alta-memory of the brain: 1 takes added, 0 weights changed, 0 written again, 0 removed, 2 unchanged; 2 claims give no take; 1 takes on 1 of these pages come from no reading");
+    // On the page of the project: the same holder and weight, and the source it comes from.
+    expect(rows(orion)).toEqual(["| 1 | A call to the bank \\| on Monday \\[\\[x\\]\\]. | bet | people/owner | 0.9 | 2024-06-01 | sources/note/2024/note-aaaa |"]);
+    expect(json(file).claims[0].takes.map((t: any) => [t.page, t.row])).toEqual([[slug, 1], [orion, 1]]);
+    expect(json(file).claims[1].takes.map((t: any) => [t.page, t.row])).toEqual([[slug, 4]]);
+    // The owner's word reaches both pages; a claim that is no longer about the page leaves it.
+    keep(json(file).claims.map((c: any, i: number) => i === 0 ? { ...c, review: "confirmed" } : c));
+    expect(run("check-claims", "both").note).toMatch(/: 0 takes added, 2 weights changed, 0 written again, 0 removed, 1 unchanged;/);
+    expect(rows(orion)[0]).toContain("| people/owner | 1.0 |");
+    keep(json(file).claims.map((c: any, i: number) => { const { about: _, ...rest } = c; void _; return i === 0 ? rest : c; }));
+    expect(run("check-claims", "left").note).toMatch(/: 0 takes added, 0 weights changed, 0 written again, 1 removed, 2 unchanged;/);
+    expect(rows(orion)).toEqual(["| 1 | ~~(removed)~~ | take | world | 0.0 |  | removed |"]);
+    expect(json(file).claims[0].takes.map((t: any) => t.page)).toEqual([slug]);
     rmSync(home, { recursive: true, force: true });
   });
 });

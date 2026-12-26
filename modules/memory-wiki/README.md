@@ -307,7 +307,8 @@ on stdin.
 
 ### The claims as takes
 
-What the readings keep of a source (`state/claims`) is written on that source's page in the brain as its takes, by
+What the readings keep of a source (`state/claims`) is written on that source's page in the brain as its takes,
+and on the page of what the claim is about (a person, a project, an idea, a book, an experience) when it has one, by
 the step `takes` (`scripts/takes.mjs`, the same copy in `import-sources`, `answer-questions`, `review-claims`,
 `arbitrate-claims` and `check-claims`): after the pages are written, and after each reading or word of the owner.
 The register stays the fine record (the quote, who read, who reviewed); the take is what the brain and its agents
@@ -326,16 +327,21 @@ read (`gbrain takes <slug>`, `gbrain think`).
 - Only what changed is written, one `gbrain takes` command per row, with constant arguments: `add` for a new claim,
   `update --weight` when the weight alone changed, `supersede` (the old row struck, a new one, dated as what was
   said) when the words, the kind or the holder changed, `remove` when the claim gives no take any more. Each claim
-  keeps where its take is (`take: { page, row, claim, kind, who, weight }`). 400 rows at most in a run; the rest
-  waits for the next.
+  keeps where its takes are (`takes: [{ page, row, claim, kind, who, weight }]`). 400 rows at most in a run; the
+  rest waits for the next.
 - `gbrain trust confirm` asks the owner to type a token at a terminal, by design: a script cannot mark a take
   "confirmed by you". The owner's word is the weight 1 here and `confirmed` in the register.
-- A claim is written on the page of its source only. Writing it also on the page of the person or the project it is
-  about needs the reading to say what each claim is about: not done yet.
+- The reading says what each claim is mostly about (`about`: one of the names the same reading found in the source,
+  never who says it). When that name leads to a page of the memory in the brain, the take is written there too, with
+  the same holder and weight, and the page of the source as where it comes from. A claim with no `about`, or about a
+  name that has no page yet, stays on the page of its source; it reaches the other page at the first run after that
+  page exists. A claim kept before the reading said `about` takes it when its source is read again for a subject
+  (`reread-topics`) and the reading finds the claim again.
 - Without gbrain, or before a page is in the brain, the step writes nothing and does not fail: the claims are kept.
 - The readings are the only way a claim of a source enters the brain. A take of a source's page that no claim of
   the memory wrote (the brain's own background work, an agent) is counted in the step's note and listed in
-  `takes.json` (`foreign`, `strangers`); it is never removed. The facts of a page are not counted yet.
+  `takes.json` (`foreign`, `strangers`); it is never removed. The facts of a page are not counted yet, nor the takes
+  of a page that is not a source's.
 - Played to the end with the real gbrain (0.60.889.0, PGLite, its own home, no key) on four invented claims: three
   takes added in 6 seconds, a second run wrote nothing, then one weight changed, one row struck and written again,
   one removed; the page written again with `gbrain put` kept its takes. Not played: the installed app, the owner's

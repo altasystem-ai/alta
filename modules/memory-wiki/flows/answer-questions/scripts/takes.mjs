@@ -1,13 +1,14 @@
-// Writes what the readings keep of each source (state/claims) in the brain of this machine (gbrain), as the takes of
-// that source's page: who holds each one, how firmly. Run after a page is written and after each reading (a second
-// one, a third one, the owner's word), it writes only what changed: a new claim is added, a claim whose weight alone
+// Writes what the readings keep of each source (state/claims) in the brain of this machine (gbrain), as takes: on
+// the page of the source, and on the page the claim is about (a person, a project, an idea…) when the memory has
+// one. Who holds each take, how firmly. Run after the pages are written and after each reading (a second one, a
+// third one, the owner's word), it writes only what changed: a new claim is added, a claim whose weight alone
 // changed is updated, a claim said otherwise or held by someone else is struck and written again, a claim that gives
-// no take any more is removed. Each claim keeps where its take is (`take: { page, row, … }`). Constant arguments,
-// one command per take; a run writes 400 takes at most and says what waits. The readings are the only way a claim of
-// a source enters the brain: a take of a source's page that no claim of the memory wrote (the brain's own background
-// work, an agent) is counted and said, never removed.
+// no take any more is removed. Each claim keeps where its takes are (`takes: [{ page, row, … }]`). Constant
+// arguments, one command per take; a run writes 400 takes at most and says what waits. The readings are the only
+// way a claim of a source enters the brain: a take of a source's page that no claim of the memory wrote (the
+// brain's own background work, an agent) is counted and said, never removed.
 import { join } from "node:path";
-import { OWNER_HOLDER, brainSlug, brainSource, done, entities, folder, inert, locked, memoryHome, norm, readJsonOr, run, sourceSlug, sources, spaceOf, step, takeOf, tool, writeJson } from "./lib.mjs";
+import { OWNER_HOLDER, brainSlug, brainSource, done, entities, folder, inert, locked, memoryHome, nameIndex, norm, readJsonOr, run, sourceSlug, sources, spaceOf, step, takeOf, tool, writeJson } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.takes);
@@ -22,10 +23,11 @@ const inBrain = readJsonOr(join(home, "state/brain.json"), undefined);
 const pages = inBrain?.schema === "memory-wiki.brain/1" && inBrain.source === source && inBrain.pages ? inBrain.pages : {};
 if (!Object.keys(pages).length) finish("no page of the memory is in the brain yet: no take was written");
 
-// A person the memory has a page for, by any of their names.
-const people = new Map();
-for (const e of Object.values(entities(home))) if (e.kind === "person" && pages[brainSlug(e)]) for (const n of [e.title, ...(e.names ?? [])]) people.set(norm(n), brainSlug(e));
-const personSlug = name => people.get(norm(name));
+// The page a name leads to, when the memory has one in the brain: of a person (who may hold a take), of anything a
+// claim is about.
+const all = entities(home), names = nameIndex(all);
+const pageOf = name => { const e = all[names.get(norm(name))]; return e && pages[brainSlug(e)] ? { slug: brainSlug(e), kind: e.kind } : undefined; };
+const personSlug = name => { const p = pageOf(name); return p?.kind === "person" ? p.slug : undefined; };
 
 const records = new Map(sources(home).map(s => [s.id, s]));
 const answer = r => { try { return JSON.parse(r.out); } catch { return undefined; } };
@@ -39,57 +41,69 @@ const write = args => {
 const cell = s => inert(s);
 
 let added = 0, updated = 0, replaced = 0, removed = 0, same = 0, none = 0, waiting = 0, writes = 0, foreign = 0;
-const strangers = [];
-const failed = [];
+const failed = [], strangers = [];
+
+/**
+ * One take of a claim on one page, brought to what it must be. `had`: where it was (`{ page, row, claim, kind, who,
+ * weight }`), `want`: what it must be now. Returns where it is after, undefined when the page holds none.
+ */
+function settle(page, had, want, since, from) {
+  if (!want && !had) return undefined;
+  if (want && had && had.claim === want.claim && had.kind === want.kind && had.who === want.who && had.weight === want.weight) { same++; return had; }
+  if (writes >= MAX_WRITES) { waiting++; return had; }
+  writes++;
+  if (!want) {
+    const r = write(["remove", page, "--row", String(had.row)]);
+    // A row that replaced another cannot be removed, and a row already gone is gone: the claim keeps no take there.
+    if (r.no && !/replaces row|not found/i.test(r.no)) { failed.push(`${page}#${had.row}: ${r.no}`); return had; }
+    removed++;
+    return undefined;
+  }
+  if (!had) {
+    const r = write(["add", page, "--claim", cell(want.claim), "--kind", want.kind, "--who", want.who, "--weight", String(want.weight), "--since", since, "--source", from]);
+    if (r.no || !Number.isInteger(r.ok.row_num)) { failed.push(`${page}: ${r.no ?? "gbrain did not say which row it wrote"}`); return undefined; }
+    added++;
+    return { page, row: r.ok.row_num, ...want };
+  }
+  if (had.claim === want.claim && had.kind === want.kind && had.who === want.who) {
+    const r = write(["update", page, "--row", String(had.row), "--weight", String(want.weight)]);
+    if (r.no) { failed.push(`${page}#${had.row}: ${r.no}`); return had; }
+    updated++;
+    return { ...had, ...want };
+  }
+  const r = write(["supersede", page, "--row", String(had.row), "--claim", cell(want.claim), "--kind", want.kind, "--who", want.who, "--weight", String(want.weight), "--source", from]);
+  if (r.no || !Number.isInteger(r.ok.new_row)) { failed.push(`${page}#${had.row}: ${r.no ?? "gbrain did not say which row it wrote"}`); return had; }
+  // gbrain dates the new row today: the take is as old as what was said.
+  const dated = write(["update", page, "--row", String(r.ok.new_row), "--since", since]);
+  if (dated.no) failed.push(`${page}#${r.ok.new_row}: ${dated.no}`);
+  replaced++;
+  return { page, row: r.ok.new_row, ...want };
+}
+
 for (const id of [...records.keys()].sort()) {
   const record = records.get(id), page = sourceSlug(record), file = join(home, "state/claims", `${id}.json`);
   if (!pages[page]) continue;
   await locked(home, () => {
     const kept = readJsonOr(file, undefined);
     if (kept?.schema !== "memory-wiki.claims/1" || !Array.isArray(kept.claims)) return;
-    let changed = false;
     const claims = kept.claims.map(c => {
-      const want = takeOf(c, personSlug), had = c.take?.page === page ? c.take : undefined;
-      const since = c.date ?? record.created;
-      if (!want && !had) { none++; return c; }
-      if (want && had && had.claim === want.claim && had.kind === want.kind && had.who === want.who && had.weight === want.weight) { same++; return c; }
-      if (writes >= MAX_WRITES) { waiting++; return c; }
-      writes++;
-      const { take, ...rest } = c;
-      void take;
-      if (!want) {
-        const r = write(["remove", page, "--row", String(had.row)]);
-        // A row that replaced another cannot be removed, and a row already gone is gone: the claim keeps no take.
-        if (r.no && !/replaces row|not found/i.test(r.no)) { failed.push(`${page}#${had.row}: ${r.no}`); return c; }
-        removed++; changed = true;
-        return rest;
-      }
-      if (!had) {
-        const r = write(["add", page, "--claim", cell(want.claim), "--kind", want.kind, "--who", want.who, "--weight", String(want.weight), "--since", since, "--source", page]);
-        if (r.no || !Number.isInteger(r.ok.row_num)) { failed.push(`${page}: ${r.no ?? "gbrain did not say which row it wrote"}`); return c; }
-        added++; changed = true;
-        return { ...rest, take: { page, row: r.ok.row_num, ...want } };
-      }
-      if (had.claim === want.claim && had.kind === want.kind && had.who === want.who) {
-        const r = write(["update", page, "--row", String(had.row), "--weight", String(want.weight)]);
-        if (r.no) { failed.push(`${page}#${had.row}: ${r.no}`); return c; }
-        updated++; changed = true;
-        return { ...rest, take: { ...had, ...want } };
-      }
-      const r = write(["supersede", page, "--row", String(had.row), "--claim", cell(want.claim), "--kind", want.kind, "--who", want.who, "--weight", String(want.weight), "--source", page]);
-      if (r.no || !Number.isInteger(r.ok.new_row)) { failed.push(`${page}#${had.row}: ${r.no ?? "gbrain did not say which row it wrote"}`); return c; }
-      // gbrain dates the new row today: the take is as old as what was said.
-      const dated = write(["update", page, "--row", String(r.ok.new_row), "--since", since]);
-      if (dated.no) failed.push(`${page}#${r.ok.new_row}: ${dated.no}`);
-      replaced++; changed = true;
-      return { ...rest, take: { page, row: r.ok.new_row, ...want } };
+      const want = takeOf(c, personSlug), since = c.date ?? record.created, was = Array.isArray(c.takes) ? c.takes : [];
+      // The page of the source, and the page the claim is about when the memory has one.
+      const about = c.about ? pageOf(c.about)?.slug : undefined;
+      const on = [page, ...(about && about !== page ? [about] : [])];
+      // A take left on a page the claim no longer goes to (two names became one page) is taken away.
+      const now = [...on.map(p => settle(p, was.find(t => t.page === p), want, since, page)), ...was.filter(t => !on.includes(t.page)).map(t => settle(t.page, t, undefined, since, page))].filter(Boolean);
+      if (!now.length && !was.length) { none++; return c; }
+      const { takes, ...rest } = c;
+      void takes;
+      return now.length ? { ...rest, takes: now } : rest;
     });
-    if (changed) writeJson(file, { ...kept, claims });
-    // The rows of this page no claim of the memory holds: written by something else than the readings.
-    if (!claims.some(c => c.take?.page === page)) return;
+    if (JSON.stringify(claims) !== JSON.stringify(kept.claims)) writeJson(file, { ...kept, claims });
+    // The rows of the source's page no claim of the memory holds: written by something else than the readings.
+    const ours = new Set(claims.flatMap(c => (c.takes ?? []).filter(t => t.page === page).map(t => t.row)));
+    if (!ours.size) return;
     const listed = answer(run(gbrain, ["takes", page, "--source-id", source, "--json"], { timeout: 5 * 60_000 }));
     if (!Array.isArray(listed)) return;
-    const ours = new Set(claims.filter(c => c.take?.page === page).map(c => c.take.row));
     const others = listed.filter(t => t.active !== false && Number.isInteger(t.row_num) && !ours.has(t.row_num)).length;
     if (others) { foreign += others; strangers.push(page); }
   });

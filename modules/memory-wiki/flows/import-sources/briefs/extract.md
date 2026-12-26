@@ -63,6 +63,9 @@ the owner said:
 - `quote`: required for `stated`: the exact words, copied from one turn of that speaker, 40 words at most.
 - `at`: where it is in the source: the time of the line (`12:40`) in a recording, the number of the turn otherwise.
 - `date`: only when the claim is about another day than the source's.
+- `about`: the one of this source's `mentions` the claim is mostly about (a person, a project, an idea, a book, an
+  experience): its `name`, exactly as written in `mentions`. Left out when the claim is about none of them. It says
+  what the claim speaks of, never who says it: a claim about a person is not that person's words for that.
 - `accepts`: only when an AI proposed something and the owner then agreed in their own words: `{ "quote": "<the
   owner's exact words of agreement>" }`. Silence, a change of subject or an "ok" about something else is no agreement.
 
@@ -83,7 +86,7 @@ Write `extract.json` in the folder `extracted`:
     { "name": "…", "kind": "idea", "said": "…", "quote": "…" },
     { "name": "…", "kind": "project", "said": "…", "whose": "person", "person": "…" } ],
     "claims": [
-    { "text": "…", "kind": "belief", "speaker": "unknown", "basis": "stated", "quote": "…", "at": "12:40" } ] } ],
+    { "text": "…", "kind": "belief", "speaker": "unknown", "basis": "stated", "quote": "…", "at": "12:40", "about": "…" } ] } ],
   "reader": { "model": "<the model that reads, as it names itself>" } }
 ```
 
