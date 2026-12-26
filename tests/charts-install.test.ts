@@ -170,7 +170,11 @@ describe("the server installs a chart", () => {
       // alta-os as an installed release (its own chart comes with the engine).
       const os = join(env.ALTA_USER_HOME, ".local/state/alta/charts/alta-os");
       mkdirSync(os, { recursive: true });
-      writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
+      writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine"), values: { name: "Nova", slug: "nova", "display-name": "Maya", language: "en", timezone: "Europe/Paris" } }));
+      // The runtime chart alta-os requires comes with its own part `machine`: its upgrade never asks to install it first.
+      const own = await alta("upgrade", "alta-os", "--server", base);
+      expect(own.err).not.toMatch(/runtime-openclaw/);
+      expect(own.code, own.out + own.err).toBe(0);
       const plan = await alta("install", "teaser-editor", "--values", join(d, "values.json"), "--server", base);
       expect(plan.code, plan.err).toBe(0);
       expect(plan.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind .*\n {2}agent-editor +agent\.create/);

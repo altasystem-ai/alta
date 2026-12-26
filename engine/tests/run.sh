@@ -123,6 +123,7 @@ run "engine-selftest.sh"                           zsh $E/tests/engine-selftest.
 run "test_template_commands.py"                    $PY -I $E/tests/test_template_commands.py $E
 run "manifests: [platforms] everywhere (test_manifests.py)" $PY -I $E/tests/test_manifests.py $ROOT
 run "the skills modules ship (test-shipped-skills.sh)" zsh $E/tests/test-shipped-skills.sh
+run "the skills an install copies (test-module-skills.sh)" zsh $E/tests/test-module-skills.sh
 run "core agents: declared automations = engine wake (test_core_agents_chart.py)" $PY -I $E/tests/test_core_agents_chart.py $ROOT
 run "runtimes: the manifests and the chart shapes (test_runtimes.py)" $PY -I $E/tests/test_runtimes.py $ROOT
 run "steps: the contract of STEPS.md (test_steps.py)" $PY -I $E/tests/test_steps.py
