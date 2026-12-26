@@ -2,7 +2,7 @@
   "$comment": "A second model reads again the sources another model read, and says claim by claim whether the source says it. A script chooses the sources within what the day may read and packs them in lots; the reviewer reads each lot; a script checks each verdict and keeps it with the claim: agreed by both, or disputed. What the reviewer found that was missed is checked against the source like any claim. Nothing is decided for the owner.",
   "schema": "alta.flow/0.1",
   "id": "review-claims",
-  "version": "0.1.11",
+  "version": "0.1.12-pages.1",
   "title": { "en": "Read the memory again with a second AI", "fr": "Relire la mémoire avec une seconde IA" },
   "summary": {
     "en": "Another AI than the one that read a source reads it again and says, claim by claim, whether the source says it and in whose words. What both agree on is marked agreed; the rest is marked disputed. The whole text of the sources read again is sent to the provider of that AI.",
@@ -21,9 +21,7 @@
       "after": ["pick"], "each": "lots", "reads": ["lots"], "writes": ["reviewed"], "tools": ["fs.read", "fs.write"], "spends": "model",
       "timeout": "1h", "retry": { "times": 2, "wait": "2m" } },
     { "id": "settle", "title": { "en": "Keep what the second reading said", "fr": "Garder ce que la seconde lecture a dit" }, "by": "script", "run": "scripts/settle.mjs",
-      "after": ["review"], "partial": true, "reads": ["lots", "reviewed"], "writes": ["settled"], "spends": "none", "timeout": "30m" },
-    { "id": "takes", "title": { "en": "Write what the readings keep in the brain", "fr": "Écrire dans le cerveau ce que les lectures gardent" }, "by": "script", "run": "scripts/takes.mjs",
-      "after": ["settle"], "writes": ["takes"], "spends": "none", "timeout": "2h", "retry": { "times": 1, "wait": "5m" } }
+      "after": ["review"], "partial": true, "reads": ["lots", "reviewed"], "writes": ["settled"], "spends": "none", "timeout": "30m" }
   ],
   "outputs": ["settled"]
 }
