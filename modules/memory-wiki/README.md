@@ -330,6 +330,9 @@ read (`gbrain takes <slug>`, `gbrain think`).
 - A claim is written on the page of its source only. Writing it also on the page of the person or the project it is
   about needs the reading to say what each claim is about: not done yet.
 - Without gbrain, or before a page is in the brain, the step writes nothing and does not fail: the claims are kept.
+- The readings are the only way a claim of a source enters the brain. A take of a source's page that no claim of
+  the memory wrote (the brain's own background work, an agent) is counted in the step's note and listed in
+  `takes.json` (`foreign`, `strangers`); it is never removed. The facts of a page are not counted yet.
 - Played to the end with the real gbrain (0.60.889.0, PGLite, its own home, no key) on four invented claims: three
   takes added in 6 seconds, a second run wrote nothing, then one weight changed, one row struck and written again,
   one removed; the page written again with `gbrain put` kept its takes. Not played: the installed app, the owner's

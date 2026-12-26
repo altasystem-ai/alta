@@ -83,6 +83,12 @@ if (["put", "get"].includes(argv[0]) && argv[1]) {
 // The takes of a page: `takes add|update|supersede|remove <slug> … --source-id <id> --json`, kept as the table gbrain
 // writes at the end of the page between its two marks (as gbrain 0.60.889.0 was seen to write it). A row keeps its
 // number; a row replaced is struck and says by which; a row removed stays in its place, emptied; a holder is world, brain, people/<slug> or companies/<slug>. A refusal is JSON with `error`.
+// `takes <slug> --source-id <id> --json`: the rows of the page, as gbrain lists them (a row struck or removed is not active).
+if (argv[0] === "takes" && argv[1] && !["add", "update", "supersede", "remove", "list", "search"].includes(argv[1])) {
+  const there = pagesOf()[opt("--source-id") ?? "default"]?.[argv[1]];
+  if (!there) say([]);
+  say(there.content.split("\n").filter(l => /^\| \d+ \|/.test(l)).map(l => l.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim())).map(([n, claim, kind, who, weight]) => ({ page_slug: argv[1], row_num: Number(n), claim, kind, holder: who, weight: Number(weight), active: !claim.startsWith("~~") })));
+}
 if (argv[0] === "takes" && ["add", "update", "supersede", "remove"].includes(argv[1]) && argv[2]) {
   const slug = argv[2], src = opt("--source-id") ?? "default", all = pagesOf(), there = all[src]?.[slug];
   if (!there) say({ error: "page_identity_changed", code: "page_not_found", message: "The accepted page no longer exists." });

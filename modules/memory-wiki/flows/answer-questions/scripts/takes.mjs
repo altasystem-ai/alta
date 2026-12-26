@@ -3,7 +3,9 @@
 // one, a third one, the owner's word), it writes only what changed: a new claim is added, a claim whose weight alone
 // changed is updated, a claim said otherwise or held by someone else is struck and written again, a claim that gives
 // no take any more is removed. Each claim keeps where its take is (`take: { page, row, … }`). Constant arguments,
-// one command per take; a run writes 400 takes at most and says what waits.
+// one command per take; a run writes 400 takes at most and says what waits. The readings are the only way a claim of
+// a source enters the brain: a take of a source's page that no claim of the memory wrote (the brain's own background
+// work, an agent) is counted and said, never removed.
 import { join } from "node:path";
 import { OWNER_HOLDER, brainSlug, brainSource, done, entities, folder, inert, locked, memoryHome, norm, readJsonOr, run, sourceSlug, sources, spaceOf, step, takeOf, tool, writeJson } from "./lib.mjs";
 
@@ -36,7 +38,8 @@ const write = args => {
 /** A claim's words as one cell of a table: nothing in them makes a link or a heading (gbrain escapes the bars). */
 const cell = s => inert(s);
 
-let added = 0, updated = 0, replaced = 0, removed = 0, same = 0, none = 0, waiting = 0, writes = 0;
+let added = 0, updated = 0, replaced = 0, removed = 0, same = 0, none = 0, waiting = 0, writes = 0, foreign = 0;
+const strangers = [];
 const failed = [];
 for (const id of [...records.keys()].sort()) {
   const record = records.get(id), page = sourceSlug(record), file = join(home, "state/claims", `${id}.json`);
@@ -82,8 +85,15 @@ for (const id of [...records.keys()].sort()) {
       return { ...rest, take: { page, row: r.ok.new_row, ...want } };
     });
     if (changed) writeJson(file, { ...kept, claims });
+    // The rows of this page no claim of the memory holds: written by something else than the readings.
+    if (!claims.some(c => c.take?.page === page)) return;
+    const listed = answer(run(gbrain, ["takes", page, "--source-id", source, "--json"], { timeout: 5 * 60_000 }));
+    if (!Array.isArray(listed)) return;
+    const ours = new Set(claims.filter(c => c.take?.page === page).map(c => c.take.row));
+    const others = listed.filter(t => t.active !== false && Number.isInteger(t.row_num) && !ours.has(t.row_num)).length;
+    if (others) { foreign += others; strangers.push(page); }
   });
 }
 
-const r = { source, owner: OWNER_HOLDER, added, updated, replaced, removed, same, none, waiting, failed: failed.slice(0, 200) };
-finish(`in the source ${source} of the brain: ${added} takes added, ${updated} weights changed, ${replaced} written again, ${removed} removed, ${same} unchanged; ${none} claims give no take (a voice not known, or refuted)${waiting ? `; ${waiting} wait for the next run` : ""}${failed.length ? `; ${failed.length} refused (${failed[0]})` : ""}`, r);
+const r = { source, owner: OWNER_HOLDER, added, updated, replaced, removed, same, none, waiting, foreign, strangers: strangers.slice(0, 200), failed: failed.slice(0, 200) };
+finish(`in the source ${source} of the brain: ${added} takes added, ${updated} weights changed, ${replaced} written again, ${removed} removed, ${same} unchanged; ${none} claims give no take${waiting ? `; ${waiting} wait for the next run` : ""}${foreign ? `; ${foreign} takes on ${strangers.length} of these pages come from no reading` : ""}${failed.length ? `; ${failed.length} refused (${failed[0]})` : ""}`, r);

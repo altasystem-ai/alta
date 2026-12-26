@@ -416,7 +416,7 @@ describe("the claims as takes of the brain: who holds what, how firmly", () => {
 
     const first = run("import-sources", "first");
     expect(first.code, first.last).toBe(0);
-    expect(first.note).toBe("in the source alta-memory of the brain: 3 takes added, 0 weights changed, 0 written again, 0 removed, 0 unchanged; 1 claims give no take (a voice not known, or refuted)");
+    expect(first.note).toBe("in the source alta-memory of the brain: 3 takes added, 0 weights changed, 0 written again, 0 removed, 0 unchanged; 1 claims give no take");
     expect(table()).toEqual([
       "| 1 | A call to the bank \\| on Monday \\[\\[x\\]\\]. | bet | people/owner | 0.8 | 2024-06-01 | sources/note/2024/note-aaaa |",
       "| 2 | The car is sold in March. | take | people/owner | 0.8 | 2024-06-01 | sources/note/2024/note-aaaa |",
@@ -424,14 +424,14 @@ describe("the claims as takes of the brain: who holds what, how firmly", () => {
     // Each claim keeps where its take is; the one that gives none keeps nothing.
     expect(json(file).claims.map((c: any) => c.take?.row ?? 0)).toEqual([1, 2, 3, 0]);
     // The same copy runs in every flow that changes a claim; a second run writes nothing.
-    expect(run("check-claims", "again").note).toBe("in the source alta-memory of the brain: 0 takes added, 0 weights changed, 0 written again, 0 removed, 3 unchanged; 1 claims give no take (a voice not known, or refuted)");
+    expect(run("check-claims", "again").note).toBe("in the source alta-memory of the brain: 0 takes added, 0 weights changed, 0 written again, 0 removed, 3 unchanged; 1 claims give no take");
 
     // A second reading agreed with one, a third rejected another and gave its version, the owner refuted the last.
     const kept = json(file).claims;
     keep([{ ...kept[0], review: "agreed" }, { ...kept[1], review: "rejected", proposed: { by: "Third Model 3", text: "Selling the car in March is considered.", kind: "idea" } }, { ...kept[2], review: "refuted" }, kept[3]]);
     const second = run("arbitrate-claims", "second");
     expect(second.code, second.last).toBe(0);
-    expect(second.note).toBe("in the source alta-memory of the brain: 0 takes added, 1 weights changed, 1 written again, 1 removed, 0 unchanged; 1 claims give no take (a voice not known, or refuted)");
+    expect(second.note).toBe("in the source alta-memory of the brain: 0 takes added, 1 weights changed, 1 written again, 1 removed, 0 unchanged; 1 claims give no take");
     expect(table()).toEqual([
       "| 1 | A call to the bank \\| on Monday \\[\\[x\\]\\]. | bet | people/owner | 0.9 | 2024-06-01 | sources/note/2024/note-aaaa |",
       "| 2 | ~~The car is sold in March.~~ | take | people/owner | 0.8 | 2024-06-01 | sources/note/2024/note-aaaa; superseded by #4 |",
@@ -441,7 +441,11 @@ describe("the claims as takes of the brain: who holds what, how firmly", () => {
     // The text and the reviews of a claim are not touched by the writing of its take.
     expect(json(file).claims.map((c: any) => [c.id, c.text, c.review])).toEqual([["a", "A call to the bank | on Monday [[x]].", "agreed"], ["b", "The car is sold in March.", "rejected"], ["c", "The garden is done.", "refuted"], ["d", "Somebody is tired.", "none"]]);
     // A last run finds nothing to write.
-    expect(run("review-claims", "last").note).toBe("in the source alta-memory of the brain: 0 takes added, 0 weights changed, 0 written again, 0 removed, 2 unchanged; 2 claims give no take (a voice not known, or refuted)");
+    expect(run("review-claims", "last").note).toBe("in the source alta-memory of the brain: 0 takes added, 0 weights changed, 0 written again, 0 removed, 2 unchanged; 2 claims give no take");
+    // A take of the page that no reading wrote (the brain's own work, an agent) is said, and left.
+    spawnSync(process.execPath, [join(ROOT, "tests/fakes/bin/gbrain"), "takes", "add", slug, "--claim", "The owner likes walks.", "--kind", "take", "--who", "brain", "--source-id", "alta-memory", "--json"], { env: { PATH: dirname(process.execPath), HOME: home } });
+    expect(run("import-sources", "stranger").note).toBe("in the source alta-memory of the brain: 0 takes added, 0 weights changed, 0 written again, 0 removed, 2 unchanged; 2 claims give no take; 1 takes on 1 of these pages come from no reading");
+    expect(table().length).toBe(5);
     rmSync(home, { recursive: true, force: true });
   });
 });
