@@ -10,7 +10,7 @@
 
 import type { Need, OS } from "../platform/platform";
 import type { CardPhase } from "./card";
-import { type TablePhase, ALTA_PART_PHASES, BACKUP_PHASES, BIND_PHASES, BASE_MAC_PHASES, BASE_PHASES, FRESH_START_PHASES, MODEL_PULL_PHASES, MODULE_DOWNLOAD_PHASES, PKG_PHASES, RUNTIME_PHASES, VOICE_PHASES, WHATSAPP_PHASES } from "./phases";
+import { type TablePhase, ALTA_PART_PHASES, BACKUP_PHASES, BIND_PHASES, BASE_MAC_PHASES, BASE_PHASES, FRESH_START_PHASES, MODEL_PULL_PHASES, MODULE_DOWNLOAD_PHASES, MODULE_INSTALL_PHASES, PKG_PHASES, RUNTIME_PHASES, VOICE_PHASES, WHATSAPP_PHASES } from "./phases";
 import type { InputKind } from "./inputs";
 import { HOSTS_PATTERN, SIGNIN_FLOWS, SIGNIN_TOOL_IDS } from "./signin";
 import type { Resources } from "../platform/resources";
@@ -214,7 +214,7 @@ const TALK_ARGS = {
 
 export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "agent.message", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "agent" }, net: "run" },
-  { id: "workflow.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "command", progress: true, phases: ALTA_PART_PHASES.modules, args: { id: WORKFLOWS } },
+  { id: "workflow.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "command", progress: true, phases: MODULE_INSTALL_PHASES, args: { id: WORKFLOWS } },
   // module.download: the files a module needs, brought on the machine by its own `download` script and nothing else (RFC
   // 0071): no program and no setting changes, so it goes on beside an install.
   { id: "module.download", cap: "install", os: MAC_LINUX, hosted: true, writes: true, ahead: true, lock: { only: "id" }, net: "install", undo: "none", progress: true, phases: MODULE_DOWNLOAD_PHASES, args: { id: WORKFLOWS } },

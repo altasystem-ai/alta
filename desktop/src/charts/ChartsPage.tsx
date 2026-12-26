@@ -136,7 +136,7 @@ type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]
 type PreviewEl = HTMLElement & { chart?: ListedChart; source?: SystemSource; catalog?: readonly ListedChart[] };
 
 /** Adds a chart: its questions, one agreement (the Add button), then its install, the charts it requires first. */
-export function ChartAdd({ session, lang, source, agent, chart, into }: P & { chart: string; into?: AddIn }) {
+export function ChartAdd({ session, lang, source, chart, into }: P & { chart: string; into?: AddIn }) {
   const box = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState("loading");
   const [row, setRow] = useState<ListedChart>();
@@ -144,6 +144,8 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
   const [writesOff, setWritesOff] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const shown = useRef<HTMLElement[]>([]);
+  // Who it is added to, read before the screen shows: its button keeps one name from the start.
+  const to = useRef<string | undefined>(undefined);
   useEffect(() => { for (const n of shown.current) n.setAttribute("lang", lang); }, [lang]);
   useEffect(() => {
     let gone = false, el: SetupEl | undefined;
@@ -219,11 +221,12 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
         setWritesOff(!session.demo && s.journey?.get().game?.caps?.setup === false);
       });
       // Adding a chart from the catalog is the agreement to it and to the charts it requires: one Add button.
-      (s as unknown as { strings: unknown }).strings = addWords(into?.title ?? agent);
+      to.current = into?.title ?? mainOf(game).name;
+      (s as unknown as { strings: unknown }).strings = addWords(to.current);
       s.shipped = ids;
       s.adding = true;
       // Personalised: the conversation that follows is said before the agreement.
-      if (c.personalized) s.talks = into?.title ?? agent ?? "";
+      if (c.personalized) s.talks = to.current ?? "";
       // A channel is connected with the steps of its own page.
       s.channelSteps = mountChannelSteps;
       s.onboarding = guide;
@@ -235,7 +238,7 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
     })().catch(() => { if (!gone) setMissing(true); });
     return () => { gone = true; el?.remove(); };
   }, [session, source, chart, into]);
-  useEffect(() => { const s = shown.current[0] as SetupEl | undefined; if (s) { (s as unknown as { strings: unknown }).strings = addWords(into?.title ?? agent); if (s.talks !== undefined) s.talks = into?.title ?? agent ?? ""; shown.current[0].setAttribute("lang", lang); } }, [agent, lang, into]);
+  useEffect(() => { const s = shown.current[0] as SetupEl | undefined; if (s) { (s as unknown as { strings: unknown }).strings = addWords(to.current); shown.current[0].setAttribute("lang", lang); } }, [lang]);
   const name = row ? textOf(row.title as never, lang) : chart;
   const [close] = useState(() => addedFrom() ?? into?.close ?? "#charts");
   return (

@@ -100,6 +100,15 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
   ],
 };
 
+/**
+ * One module installed (`workflow.install`): the same part of the engine, whose boards and automations are checked again
+ * after it. The page says the module, then its end: never the names of what that part does for the others.
+ */
+export const MODULE_INSTALL_PHASES: readonly TablePhase[] = [
+  phase("module", "Installing its files", "Installation de ses fichiers", 8),
+  phase("finish", "The last checks", "Les dernières vérifications", 2),
+];
+
 /** A fresh start (engine/scripts/install/alta-fresh-start apply), by its stages F1 to F5. */
 export const FRESH_START_PHASES: readonly TablePhase[] = [
   phase("prepare", "The backup folder", "Le dossier de sauvegarde", 0.5),

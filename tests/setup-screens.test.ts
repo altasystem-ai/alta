@@ -10,7 +10,7 @@ import { valueStep } from "../core/charts/plan";
 import { afterAnswer, answerProblems, prefilled, suggested, valueProblems, type Value } from "../core/charts/values";
 import { choicesFor } from "../core/steps/step";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
-import { answersOf, cardOf, journey, journeyClient, nextOf, onMachine, planOf, proposed, questionsOf, rowsOf, screensOf, readyOf, installClock, networkSeen, networkText, runMinutesLeft, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
+import { answersOf, cardOf, journey, journeyClient, nextOf, onMachine, planOf, proposed, questionsOf, rowsOf, screensOf, readyOf, installClock, networkSeen, networkText, runMinutesLeft, supposedPart, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
 import { readJson } from "./helpers/charts";
 
@@ -162,6 +162,17 @@ describe("the lines of the install and the card", () => {
     for (const x of said) expect(Math.abs(x.left - x.real), `at ${x.at.toFixed(1)} min`).toBeLessThan(4);
     const clock = installClock(), rows = [{ minutes: 10, mb: 5200, gone: 0, now: 1 }];
     expect([0, 1, 50].map(m => clock(rows, { at: m * 60_000, waits: true }))).toEqual([10, 10, 10]);
+  });
+  it("a run that says no percentage goes on with its time, ever slower, never to its end; the minutes left follow", () => {
+    const parts = [0, 15, 30, 60, 600].map(s => supposedPart(s * 1000, 1));
+    expect(parts[0]).toBe(0);
+    for (let i = 1; i < parts.length; i++) expect(parts[i]).toBeGreaterThan(parts[i - 1]);
+    expect(parts.at(-1)).toBe(0.9);
+    const clock = installClock();
+    const left = [0, 15, 30, 60, 90].map(s => clock([{ minutes: 1, mb: 250, gone: supposedPart(s * 1000, 1), supposed: true, now: 1 }], { at: s * 1000, waits: false }));
+    expect([left[0], left.at(-1)]).toEqual([1, 0]);
+    // It teaches nothing about the network.
+    expect(clock.speed()).toBe(600);
   });
   it("the memory's model is the last line, on its own: no other line waits for it", () => {
     const rows = lines({}), last = rows.at(-1)!;

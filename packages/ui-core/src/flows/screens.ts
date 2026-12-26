@@ -226,8 +226,14 @@ export function runMinutesLeft(from: Pace | undefined, now: Pace): number | unde
   return ((100 - now.percent) * ms) / gone / 60_000;
 }
 
-/** A line of the install for its clock: its estimates, how much of it is done (0 to 1), the share of it the run going does. */
-export interface TimedRow { minutes: number; mb: number; gone: number; now?: number }
+/**
+ * How much of a run that says no percentage is supposed done (0 to 0.9), from the time it has gone and the minutes its
+ * line is planned for: it goes on ever slower, and never says the run is over.
+ */
+export const supposedPart = (goneMs: number, minutes: number): number => Math.min(0.9, 1 - Math.exp(-Math.max(0, goneMs) / 60_000 / Math.max(minutes, 0.1)));
+
+/** A line of the install for its clock: its estimates, how much of it is done (0 to 1; `supposed`: from the time alone, `supposedPart`), the share of it the run going does. */
+export interface TimedRow { minutes: number; mb: number; gone: number; supposed?: boolean; now?: number }
 export interface TimedNow { at: number; /** It waits for the person: that time says nothing of the network. */ waits: boolean; run?: { id: string; phase?: string; percent: number; startedAt?: string } }
 
 /** What was downloaded, in MB, and the minutes it took. */
@@ -240,7 +246,7 @@ const PLANNED_SPEED = 600;
 const TRUST_MB = 300, FOLLOW = 2, FOLLOW_DOWN = 0.5;
 
 /**
- * The clock of an install: given its lines each time the page draws, the minutes left. The network's speed is learned from
+ * The clock of an install: given its lines each time the page draws, the minutes left (0: less than one). The network's speed is learned from
  * the lines already gone, so a large download still to come counts at the speed seen, not at the one planned; the run
  * going counts at its own pace once it has one. The figure follows slowly, so one odd reading does not make it jump.
  * `was`: what a clock before this one saw of the network (its `seen`), when the page is opened again or the app opens.
@@ -251,11 +257,12 @@ export function installClock(was: NetworkSeen = { mb: 0, minutes: 0 }): InstallC
   let seen = was;
   const speed = () => (seen.mb + TRUST_MB) / (seen.minutes + TRUST_MB / PLANNED_SPEED);
   const clock = (rows: readonly TimedRow[], now: TimedNow) => {
-    const mb = rows.reduce((n, r) => n + r.gone * r.mb, 0), work = rows.reduce((n, r) => n + r.gone * workOf(r), 0);
+    // What is only supposed done says nothing of the network, nor does its time.
+    const mb = rows.reduce((n, r) => n + (r.supposed ? 0 : r.gone * r.mb), 0), work = rows.reduce((n, r) => n + (r.supposed ? 0 : r.gone * workOf(r)), 0);
     first ??= { mb, work };
     // A Mac that slept, a page the browser stopped: not a slow network.
     const dt = last === undefined || now.waits ? 0 : Math.min(1, Math.max(0, now.at - last) / 60_000);
-    last = now.at; active += dt;
+    last = now.at; if (!rows.some(r => r.supposed)) active += dt;
     if (now.waits && shown !== undefined) return Math.max(1, Math.round(shown));
     const seenMb = Math.max(0, mb - first.mb), onNetwork = Math.max(seenMb / PLANNED_SPEED, active - Math.max(0, work - first.work));
     seen = { mb: was.mb + seenMb, minutes: was.minutes + onNetwork };
@@ -277,7 +284,7 @@ export function installClock(was: NetworkSeen = { mb: 0, minutes: 0 }): InstallC
       return n + Math.max(0, all - whole(r) * r.now * (1 - part)) + measured;
     }, 0);
     shown = shown === undefined ? left : left + (Math.max(0, shown - dt) - left) * Math.exp(-dt / (left < shown ? FOLLOW_DOWN : FOLLOW));
-    return Math.max(1, Math.round(shown));
+    return Math.round(shown);
   };
   return Object.assign(clock, { seen: () => seen, speed });
 }
