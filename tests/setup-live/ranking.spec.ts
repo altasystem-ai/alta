@@ -133,7 +133,14 @@ test("System › Machine: the ranking turned on, then off, the memory never inde
   await expect(steps.locator("alta-secret-field")).toBeVisible({ timeout: 30_000 });
   await shot(page, "8-key");
   await steps.locator("alta-secret-field").evaluate(e => (e as HTMLElement).focus());
-  await page.keyboard.type("pa-fake-good-0123456789abcdef");
+  await page.keyboard.type("pa-fake-good-");
+  // The page reads the machine again while the key is typed (it does every 20 seconds): the field keeps the focus.
+  const read = page.waitForResponse(r => new URL(r.url()).pathname === "/api/system");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await (await read).finished();
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await expect(steps.locator("alta-secret-field")).toBeFocused();
+  await page.keyboard.type("0123456789abcdef");
   await steps.getByRole("button", { name: "Validate" }).click();
   await expect(steps).toHaveAttribute("data-state", "done", { timeout: 30_000 });
   await shot(page, "10-done");
