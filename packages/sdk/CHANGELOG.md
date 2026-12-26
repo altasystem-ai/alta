@@ -1,5 +1,37 @@
 # @altasystem/sdk
 
+## 0.14.0
+
+### Minor Changes
+
+- 7673c68: `alta lint` and `alta package --public` refuse a file of secrets in a shareable chart (`.env`, `.npmrc`, a private key, a key store: rule `chart.privacy-secret`) and any text file above 256 KB. `alta publish` never prints the user name or the token of the git remote and refuses a link in the folder; `alta attest` never writes inside the folder it signs; `alta repo list`, `search` and `pull` say when `repos.json` cannot be read. A charts repository serves no archive of a withdrawn version, and keeps the ones of the older versions it lists.
+- d3038c3: The check `automations { state }` and the repair `automations.follow`: Alta's own automations that nobody changed take the text of a new version by themselves; an agent that needs one more command waits for the owner's agreement (reason `UpdateAsks`).
+- eeb6776: The repair `channel.reconnect` starts a chat channel again when it gave up after an Internet outage, with the account it already holds. It is of the class `safe`: it runs without asking under the policy `auto`.
+- 6df9963: Two repairs a system chart may declare: `runtime.settings` puts back the last settings the runtime could read, `disk.clean` frees disk space; and the check `disk { minFreeGb }`.
+- 2528125: A need may be kept apart from another one of the same kind (`apart`): it never goes with that one's provider, and an optional need kept apart is bound only when the owner picks its provider (`chart.need-apart`).
+- ab9d629: A chart can connect Plaud's own program: the sign-in tool `plaud` (`signin.cli`, flow `tool-browser`, proven by `signin { tool: "plaud" }`), installed first by `pkg.install { pkg: "plaud" }`, a package of the npm registry at a pinned version.
+- cd95160: `alta install <plugin> --agent <name>` gives an Agent Plugin to another agent than the main one: its skills, and the tools of its servers beside those the agent has. A text value may propose the agents of the machine (`ideas: { "agents": true }`).
+- 8f791ab: `alta install` takes an Agent Plugin: its folder, or the https address of its Git repository. It is read, judged, its versions fixed, and installed for the main agent as a chart made for it. A chart may give another name to a skill or a server of a plugin (`plugins.<name>.names`). An MCP server from npm starts from what the install downloaded, with no network.
+- a17ab41: A chart can give Agent Plugins to its agents: the field `plugins`, and `agents[].plugins`.
+- 8f791ab: The index of a charts repository says which charts are Agent Plugins, what is taken of each and what is left out. `alta repo index` also takes a folder that holds a plugin alone, and counts the plugins of a chart in its services, its capabilities and its risk.
+- eede61d: An Agent Chart is shorter: `alta.chart/0.2` says who the agent is, when it works, what it needs and what to ask; the steps, their order, their undo and the usual proofs and repairs are worked out. What only Alta OS does goes in `extensions`. `alta.chart/0.1` is no longer read.
+- 7d4d27b: A check type `memory { provider?, upkeep? }` (RFC 0077): the memory's program is installed, it holds a brain, and its models are on this machine. The parts that set the memory up have it in their proofs, beside the marker of their step. Rule `check.memory`.
+- 598cbfb: A plugin may name its skills and its servers for people (`extensions["ai.altasystem"]`), a chart may share a plugin's servers with its space (`plugins.<name>.share`), and an agent that names tools of a plugin's server gets those only.
+- 8d5f9d0: Exports nothing used are gone: `extensionFolder`, `unknownExtensions`, `VERSION_PATTERN`, `TARGET_OS` and the type `InstallOutput`. The folder of an extension is `extensions/<app id>/`, and `parseVersion` checks a version.
+- 1289ada: `@altasystem/sdk/world` no longer exports `UniverseError`: nothing ever threw it. Remove it from your imports; `checkUniverse` returns the list of problems.
+
+### Patch Changes
+
+- a6578c3: The event `agent.capped` may name the item of the step it held back (`item`), and the demo's ask is plain text, as every ask is shown.
+- a6578c3: `alta lint` refuses a flow whose schedule cannot exist (a value out of its field, an unknown time zone) and a step's `timeout` or `retry.wait` above 24 days, which the engines cannot hold.
+- 9575a81: `CHECK_TYPES` describes every provider, tool, scope and part a check takes, the field `live`, and an agent's file in the check `file`.
+- a17ab41: A chart refused because its plugin brings an MCP server another installed chart has now says what the owner can do.
+- 7673c68: A chart already pulled is no longer installed, updated or gone back to once its repository withdraws or blocks that version: the page and `alta install` say why. A chart of another author that says `"origin": "alta"` is refused by `alta repo index`, `alta pull` and the server. An installed chart is updated from the repository it came from only, and `alta install` and `alta upgrade` name the repository and the author.
+- 9575a81: The README says which `moduleResolution` the TypeScript types need, and no longer names an older version.
+- 9575a81: The errors pages list every tool, scope, provider and part a rule accepts, and `step.host` has its section. The help of `alta` names `--replace-edited` and the folder `alta mcp` needs, and says that `alta chart plan` refuses `--consent`.
+- 5c88c29: The standard says where a plugin's server shared by a space keeps its data: with the space, until the last chart that has it is removed.
+- a17ab41: Several charts with no agent can give their plugins to the main agent; two that bring it the same skill are refused.
+
 ## 0.13.0
 
 ### Minor Changes
