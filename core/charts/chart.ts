@@ -130,6 +130,8 @@ export interface ChartAgent {
   fallbacks?: string[];
   /** A channel need ("need:<id>"), or a pinned channel. */
   channel?: string | { kind: "telegram" | "whatsapp" | "none"; session?: string };
+  /** A speech need ("need:<id>"): the agent answers aloud on its channel, with that voice (§9). */
+  voice?: string;
   permissions: Permissions;
   /** The chart's own skills this agent gets in its workspace: slugs of `skills[]` entries `{ slug, path }` (§9). */
   skills?: string[];
@@ -396,7 +398,7 @@ const KEYS: Record<string, readonly string[]> = {
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
   personalize: PERSONALIZE_KEYS,
-  agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "skills", "plugins", "watch", "instance", "when", "engine", "threads"],
+  agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "voice", "permissions", "skills", "plugins", "watch", "instance", "when", "engine", "threads"],
   permissions: ["$comment", "tools", "exec", "channels"],
   automation: ["$comment", "key", "title", "agent", "schedule", "message", "edition", "spends", "optional", "when"],
   event: ["$comment", "name", "title", "needs", "may"],
@@ -1000,6 +1002,11 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     }
     if (typeof a?.channel === "string") needOf(`${at}.channel`, a.channel, "channel");
     else if (a?.channel !== undefined && !["telegram", "whatsapp", "none"].includes(a.channel?.kind)) say("chart.agent", `${at}.channel.kind`, "\"need:<id>\" (a channel need), or { kind: telegram, whatsapp or none }");
+    if (a?.voice !== undefined) {
+      // The voice may be picked by an answer (a need with `from`).
+      if (!askedNeeds(c).some(n => n.kind === "speech" && n.id === needRefOf(a.voice))) needOf(`${at}.voice`, a.voice, "speech");
+      if (a.channel === undefined || (isObj(a.channel) && a.channel.kind === "none")) say("chart.agent", `${at}.voice`, "an agent answers aloud on its channel: give it a channel too");
+    }
     if (a?.skills !== undefined) {
       if (!Array.isArray(a.skills)) say("chart.agent", `${at}.skills`, "a list of the slugs of the chart's own skills");
       else a.skills.forEach((k, j) => {

@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "briefing",
-  "version": "0.8.12",
+  "version": "0.8.13",
   "displayName": {
     "en": "Briefs",
     "fr": "Briefs"
@@ -451,7 +451,7 @@
         "charts": [
           {
             "id": "alta-os",
-            "version": ">=0.5.0"
+            "version": ">=0.13.0"
           },
           {
             "id": "remarkable",
@@ -665,8 +665,7 @@
             "plaud": "plaud-recent.py",
             "collect_parts": "collect-parts.sh",
             "selftest": "briefing-selftest.sh",
-            "brief": "brief.py",
-            "voice_cloud": "cloud-speech.py"
+            "brief": "brief.py"
           },
           "packages": {},
           "workflows": {},
@@ -1132,8 +1131,8 @@
         }
       ],
       "changes": {
-        "en": "Its install and its update go to the end again: the two skills that write the briefs are found and copied.",
-        "fr": "Son installation et sa mise à jour vont de nouveau au bout : les deux skills qui écrivent les briefs sont trouvés et copiés."
+        "en": "The voice of the audio brief is now the one every agent uses.",
+        "fr": "La voix du brief audio est maintenant celle que tous les agents utilisent."
       }
     }
   }

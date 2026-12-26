@@ -1,0 +1,58 @@
+#!/usr/bin/env -S /usr/bin/python3 -I
+"""alta-hear: the words said in a recording or a video, on this machine (whisper.cpp). Nothing leaves it.
+
+Usage: alta-hear --program <whisper-cli> --model <model.bin> <file>
+
+ffmpeg takes the sound out of the file (any format it reads, a video too), whisper-cli writes what is said, in the
+language it hears. Prints the text and exits 0; a file with no sound or no word prints a line in brackets that says so,
+exit 0, so that whoever reads it knows why there is nothing. Else a FAIL line on standard error and exit 1 (2: usage).
+The sound is written in a temporary folder, removed at the end.
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+# A service starts this with a short search path.
+os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH") or "/usr/bin:/bin", "/opt/homebrew/bin", "/usr/local/bin"])
+
+
+def fail(msg, code=1):
+    print(f"FAIL {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def last(r):
+    return ((r.stderr or "").strip().splitlines() or ["no reason given"])[-1][:200]
+
+
+def main(argv):
+    if len(argv) != 5 or argv[0] != "--program" or argv[2] != "--model":
+        fail("usage: alta-hear --program <whisper-cli> --model <model.bin> <file>", 2)
+    program, model, src = argv[1], Path(argv[3]), Path(argv[4]).absolute()
+    for what, there in (("ffmpeg", shutil.which("ffmpeg")), ("whisper-cli", shutil.which(program)), ("the voice model", model.is_file()), ("the file", src.is_file())):
+        if not there:
+            fail(f"{what} is not there")
+    with tempfile.TemporaryDirectory(prefix="alta-hear.") as tmp:
+        wav, text = Path(tmp) / "sound.wav", Path(tmp) / "said"
+        probe = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-i", str(src)], capture_output=True, text=True, errors="replace")
+        if "Audio:" not in probe.stderr:
+            if "Stream #" not in probe.stderr:
+                fail("ffmpeg cannot read this file")
+            print("[no sound in this file]")
+            return
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", str(src), "-map", "0:a:0", "-ar", "16000", "-ac", "1", str(wav)],
+                           capture_output=True, text=True, errors="replace")
+        if r.returncode != 0:
+            fail(f"ffmpeg: {last(r)}")
+        r = subprocess.run([program, "-m", str(model), "-l", "auto", "-nt", "-np", "-otxt", "-of", str(text), str(wav)], capture_output=True, text=True, errors="replace")
+        said = Path(f"{text}.txt")
+        if r.returncode != 0 or not said.is_file():
+            fail(f"whisper-cli: {last(r)}")
+        print(" ".join(said.read_text(encoding="utf-8", errors="replace").split()) or "[no word heard in this file]")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

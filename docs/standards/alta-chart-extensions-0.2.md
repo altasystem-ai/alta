@@ -1369,6 +1369,7 @@ agents: [ {
   files: string[]                       under agents/<id>/: text given to the agent
   model: "need:<id>" | { from: "$<value>" } | { decision: string } | { id: "provider/model" }, fallbacks?: string[]
   channel?: "need:<id>" | { kind: "telegram" | "whatsapp" | "none", session?: string }
+  voice?: "need:<id>"                   a speech need: it answers aloud on its channel, with that voice
   permissions: Permissions
   skills?: string[]                     slugs of the chart's own skills ({ slug, path }) it gets in its workspace
   plugins?: string[]                    names of the chart's plugins it gets (§10b)
@@ -1461,6 +1462,11 @@ Rules:
   `mind-developer` on ChatGPT ([alta-runtime-0.1](alta-runtime-0.1.md) §3, `RenderInput.model`). The object forms are
   the pinned forms; they stay valid. For a core agent of origin `alta`, the engine maps a
   mind need to the agent's own decision `<agent id>-model` and a channel need to its channel answer.
+- `voice: "need:<id>"` names a speech need (section 4a): the agent's final answers are said aloud on its channel with the
+  voice the need is bound to, as a voice note where the channel has one, beside their text. It needs a `channel`
+  (`chart.agent`) and the runtime capability `voice` (alta-runtime §2.1). The need left out, or `none` picked: it writes
+  only. In the short form, `extensions["ai.altasystem.engine"].agents.<id>.voice`. What the owner sends it as a voice note
+  or a video reaches it as text through a transcription need or the chart `local-transcription`.
 - Agent text files may hold `{{name}}` marks from the closed list of render names (`owner_slug`, `owner_display`,
   `language`, `timezone`, `home`, `agents`, `engine`, `os_repo`, `model_primary`, `template_ref`, `telegram_group`,
   `telegram_topic`). The engine replaces them when it renders the workspace. They are plain replacement in **text

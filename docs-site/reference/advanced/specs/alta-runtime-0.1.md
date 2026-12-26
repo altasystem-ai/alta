@@ -98,7 +98,8 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 | `exec.allowlist` | let an agent run only the programs of a list, and refuse every other |
 | `mind.choice` | let each agent think with its own mind |
 | `mind.local` | think with a model on the machine |
-| `transcription` | transcribe voice notes with a program of the machine (`bind { kind: "transcription" }`) |
+| `transcription` | transcribe voice notes and the words of a video with a program of the machine (`bind { kind: "transcription" }`) |
+| `voice` | say an agent's answers aloud on its channel, with the voice it is given (`RenderInput.voice`) |
 | `phones` | list the phones paired to it and, on one whose owner turned its screen control on, see the screen and do one act (the verbs `phones`, `phone.see`, `phone.act`, section 3.3; RFC 0036) |
 | `accounts` | keep several logins of one mind's provider, use them in an order and switch to the next when one reaches its limit (the verbs `accounts` and `account.set`, section 3.4; RFC 0039) |
 
@@ -242,6 +243,11 @@ RenderInput {
                                                 `agents[].skills`), each `{ id: slug, dir }`, copied into the agent's
                                                 own skills (OpenClaw: <workspace>/skills/<id>/; Hermes:
                                                 <profile>/skills/<id>/)
+  voice?: { program, args: string[] }           the voice the agent answers with (its entry's `voice`, a speech need, once
+                                                bound): the absolute path of a program and its first arguments. The
+                                                runtime adds `-` and the path of an audio file: the program says aloud in
+                                                that file the text of its standard input, and exits 0. Absent, the agent
+                                                writes only, and a voice given before is taken away
   automations?: { key, title: Text, when: { cron, tz? } | { every }, text, optional }[]
                                                 its automations, created off; `text` the message, render marks replaced,
                                                 trimmed, 16000 characters at most after what the engine puts
@@ -1052,7 +1058,7 @@ written in the dispatcher).
 | `channel.topics { channel, agents? }` | `bind { kind: "channel", provider, args: { topics: true, names, owner?, kept? } }`: the owner's own group, one topic per agent and General for the main agent. `names`: the agents' display names by runtime name; `owner`: the account that paired; `kept: true` only adds the topics missing in a group in place (an agent created later). The plan answers `todo` ([runs-routes-checks](runs-routes-checks#todo)) while the group is not ready; the apply answers the group's id (`chat`), which the server keeps for the owner's alerts and never shows. Applied again, it makes nothing twice. On `whatsapp`, a place is a group of a community, which the runtime makes itself on the link it holds (no `todo`, no `chat`); `agents`, runtime names separated by commas, says which agents get one, and each item of the plan has its `id` |
 | `channel.rooms { channel, server?, lang? }` | `bind { kind: "channel", provider, args: { rooms: true, who, server?, lang?, kept? } }`: a channel of its own for each agent on the owner's server, by the bot already connected; `who` is the person paired, added by the server; `kept: true` only adds the channels missing on a server already set up (an agent created later). A runtime that cannot answers a validation problem |
 | `channel.read { channel, state, except? }` | `bind { kind: "channel", provider, args: { read: true, state, except? } }`: the owner's own messages on the channel kept on this machine for the main agent (`on`), or no more and the copies deleted (`off`). Who may write to the agents, and to whom they may write, do not change. The plan's `items` are the discussions read and its `kept` those left aside, each with an `id` that is no address; `except` holds such ids, or `none` |
-| `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the program and the model are (`program`, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
+| `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the programs and the model are (`program`, `hear` for a video, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` with the McpInput of the chart's server (`state: "off"` for the removal) |
 | `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `config.set { path, value }`, a path of `settings` of its manifest; read only |
@@ -1120,6 +1126,7 @@ consent step.
 | two mind needs or more, a mind need with `model`, a pinned `agents[].model` | `mind.choice` |
 | a mind need bound to a local provider (with `bindings`), or pinned to one (a need's `model`, an agent's `model.id`) | `mind.local` |
 | a part `transcription.connect` | `transcription` |
+| an agent with a `voice` | `voice` (optional when the need is) |
 | an agent that allows `phone.see` or `phone.act` | `phones` |
 | an MCP server of the chart's `mcp` (alta-chart §10a) | `mcp` |
 

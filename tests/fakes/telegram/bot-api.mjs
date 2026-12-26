@@ -6,12 +6,14 @@
 //
 //   createTelegram({ token, username?, port? }) → { url, state, close(), person }
 //     person: newGroup(title, { admin?, stranger? }) → chat id (`stranger`: the owner is not in it); topics(chat, on) → chat id; admin(chat, rights|null); remove(chat);
-//             write(chat, text, { thread?, from? }); dm(text, from?)
+//             write(chat, text, { thread?, from? }); dm(text, from?);
+//             video(file, { mime?, caption?, size?, from? }): a video sent to the bot, from a file of this machine
 //   node bot-api.mjs --port N --token T     the same, played over HTTP: POST /person/<verb> with its arguments as a JSON
 //                                            array; GET /state (what the bot sent, the topics made, the calls)
 //
 // It listens on the loopback only and knows one made-up token.
 
+import { readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 
@@ -25,6 +27,7 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
     /** @type {{ method: string, params: any }[]} */ calls: [], conflicts: 0, /** topics made before Telegram says to wait (0: never) */ limit: 0, made: 0,
   };
   // Telegram's update ids only grow: a bot read again by another run is never given ids OpenClaw has already read.
+  /** @type {Record<string, string>} */ const files = {};
   let seq = Math.floor(Date.now() / 1000), msg = 1, topic = 10, group = 4100005000;
   /** @type {{ end(j: any): void } | null} */
   let reader = null;
@@ -69,6 +72,12 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
       message(id, { text, ...(command ? { entities: [{ type: "bot_command", offset: 0, length: text.split(" ")[0].length }] } : {}), ...(thread ? { message_thread_id: Number(thread), is_topic_message: true } : {}) }, from);
     },
     dm(text, from = OWNER) { push({ message: { message_id: ++msg, date: now(), chat: { id: from.id, type: "private", first_name: from.first_name }, from, text } }); },
+    video(file, { mime = "video/mp4", caption, size, from = OWNER } = {}) {
+      const id = `video${++msg}`;
+      files[`videos/${id}.mp4`] = file;
+      push({ message: { message_id: msg, date: now(), chat: { id: from.id, type: "private", first_name: from.first_name }, from, ...(caption ? { caption } : {}),
+        video: { file_id: id, file_unique_id: `u${id}`, width: 360, height: 640, duration: 12, mime_type: mime, file_size: size ?? statSync(file).size } } });
+    },
   };
 
   /** @param {string} method @param {any} p @param {(j: any) => void} end */
@@ -110,6 +119,15 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
         state.sent.push({ chat: String(p.chat_id), ...(p.message_thread_id ? { thread: String(p.message_thread_id) } : {}), text: p.text });
         return yes({ message_id: ++msg, date: now(), chat: c ? chatOf(p.chat_id) : { id: Number(p.chat_id), type: "private" }, from: me, text: p.text });
       }
+      case "sendVoice": case "sendAudio":
+        state.sent.push({ chat: String(p.chat_id), kind: method.slice(4).toLowerCase(), text: p.caption ?? "", file: p.voice ?? p.audio });
+        return yes({ message_id: ++msg, date: now(), chat: { id: Number(p.chat_id), type: "private" }, from: me, voice: { file_id: `v${msg}`, file_unique_id: `uv${msg}`, duration: 1 } });
+      case "getFile": {
+        const path = `videos/${p.file_id}.mp4`;
+        if (!files[path]) return no(400, "Bad Request: invalid file_id");
+        if (statSync(files[path]).size > 20 * 1024 * 1024) return no(400, "Bad Request: file is too big");
+        return yes({ file_id: p.file_id, file_unique_id: `u${p.file_id}`, file_size: statSync(files[path]).size, file_path: path });
+      }
       case "getWebhookInfo": return yes({ url: "", pending_update_count: 0 });
       case "getMyCommands": return yes([]);
       default: return yes(true);
@@ -117,14 +135,23 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
   }
 
   const server = createServer((req, res) => {
-    let raw = "";
-    req.on("data", d => (raw += d));
-    req.on("end", () => {
+    /** @type {Buffer[]} */ const got = [];
+    req.on("data", d => got.push(d));
+    req.on("end", async () => {
+      const body = Buffer.concat(got), form = /^multipart\/form-data/.test(req.headers["content-type"] ?? ""), raw = form ? "" : body.toString("utf8");
       const end = (j, status = j?.ok === false ? j.error_code : 200) => { if (!res.writableEnded) { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(j)); } };
       const url = new URL(req.url ?? "/", "http://x");
       const m = /^\/bot([^/]+)\/(\w+)$/.exec(url.pathname);
       let p = Object.fromEntries(url.searchParams);
       try { p = { ...p, ...(/json/.test(req.headers["content-type"] ?? "") ? JSON.parse(raw || "{}") : Object.fromEntries(new URLSearchParams(raw))) }; } catch { /* no body */ }
+      // A file sent (a voice note) comes as a form: the fields, and the bytes of the file. The field may name its part (attach://<part>).
+      if (form) {
+        const parts = await new Response(body, { headers: { "content-type": String(req.headers["content-type"]) } }).formData();
+        for (const [k, v] of parts) p[k] = typeof v === "string" ? v : Buffer.from(await v.arrayBuffer());
+        for (const [k, v] of Object.entries(p)) if (typeof v === "string" && v.startsWith("attach://")) p[k] = p[v.slice(9)];
+      }
+      const file = url.pathname.startsWith(`/file/bot${token}/`) && files[url.pathname.slice(`/file/bot${token}/`.length)];
+      if (file) { res.writeHead(200, { "content-type": "application/octet-stream" }); return res.end(readFileSync(file)); }
       if (m) return m[1] === token ? bot(m[2], p, end) : end({ ok: false, error_code: 401, description: "Unauthorized" });
       if (url.pathname === "/state") return end({ chats: state.chats, sent: state.sent, calls: state.calls, conflicts: state.conflicts });
       const v = /^\/person\/(\w+)$/.exec(url.pathname)?.[1];

@@ -1,0 +1,172 @@
+{
+  "schema": "alta.chart/0.2",
+  "name": "ideation",
+  "version": "0.1.0",
+  "displayName": {
+    "en": "Ideation",
+    "fr": "Idéation"
+  },
+  "description": {
+    "en": "Send it a video with an idea: it listens and answers aloud, like a podcast partner who amplifies and challenges, then helps refine.",
+    "fr": "Lui envoyer une vidéo avec une idée : il l'écoute et répond de vive voix, comme un partenaire de podcast qui amplifie et challenge, puis aide à affiner."
+  },
+  "author": {
+    "name": "Alta"
+  },
+  "license": "FSL-1.1-ALv2",
+  "keywords": [
+    "ideas",
+    "podcast",
+    "voice",
+    "video",
+    "brainstorm"
+  ],
+  "platforms": [
+    "macos"
+  ],
+  "agent": {
+    "instructions": [
+      "agents/ideation/SOUL.md",
+      "agents/ideation/IDENTITY.md",
+      "agents/ideation/AGENTS.md"
+    ],
+    "description": {
+      "en": "Listens to an idea told in a video, amplifies it, challenges it, and asks the questions that refine it.",
+      "fr": "Écoute une idée racontée en vidéo, l'amplifie, la challenge, et pose les questions qui l'affinent."
+    },
+    "tools": [
+      "fs.write",
+      "fs.edit"
+    ]
+  },
+  "needs": {
+    "channel": {
+      "features": [
+        "reply",
+        "voice"
+      ],
+      "why": {
+        "en": "The videos are sent there, and the answers come back there as voice notes.",
+        "fr": "Les vidéos y sont envoyées, et les réponses y reviennent en messages vocaux."
+      }
+    }
+  },
+  "questions": {
+    "audio": {
+      "ask": {
+        "en": "Which voice answers?",
+        "fr": "Quelle voix répond ?"
+      },
+      "type": "choice",
+      "choices": {
+        "local": {
+          "label": {
+            "en": "A voice on this Mac",
+            "fr": "Une voix sur ce Mac"
+          },
+          "hint": {
+            "en": "Free. The text stays on this Mac.",
+            "fr": "Gratuit. Le texte reste sur ce Mac."
+          }
+        },
+        "openai": {
+          "label": {
+            "en": "OpenAI",
+            "fr": "OpenAI"
+          },
+          "hint": {
+            "en": "Nothing to download. A paid key, billed by use; the text goes to OpenAI.",
+            "fr": "Rien à télécharger. Une clé payante, facturée à l'usage ; le texte part chez OpenAI."
+          }
+        },
+        "elevenlabs": {
+          "label": {
+            "en": "ElevenLabs",
+            "fr": "ElevenLabs"
+          },
+          "hint": {
+            "en": "Nothing to download. A key of its API, billed by use; the text goes to ElevenLabs.",
+            "fr": "Rien à télécharger. Une clé de son API, facturée à l'usage ; le texte part chez ElevenLabs."
+          }
+        }
+      },
+      "default": "local"
+    }
+  },
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.13.0"
+          },
+          {
+            "id": "local-transcription",
+            "version": ">=0.2.0"
+          },
+          {
+            "id": "local-voice",
+            "version": ">=0.1.8",
+            "when": {
+              "value": "audio",
+              "is": [
+                "local"
+              ]
+            }
+          }
+        ]
+      },
+      "needs": {
+        "channel": {
+          "accept": [
+            "telegram",
+            "whatsapp"
+          ]
+        },
+        "speech": {
+          "from": "$audio",
+          "why": {
+            "en": "It says the answers aloud.",
+            "fr": "Il dit les réponses à voix haute."
+          }
+        }
+      },
+      "agents": {
+        "ideation": {
+          "emoji": "🎙️",
+          "role": "operator",
+          "voice": "need:speech",
+          "instance": [
+            "ideas"
+          ]
+        }
+      },
+      "proofs": {
+        "ready": [
+          {
+            "type": "transcription",
+            "local": true
+          }
+        ]
+      }
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "assistant"
+      ],
+      "why": {
+        "en": "An idea gets better when someone answers it. Tell it in a video, as it comes: the answer arrives as a voice note, with what is strong in it, what is missing and a question to go on. A second mode turns the roles round and refines the idea one question at a time, with everything said since the first video in mind.",
+        "fr": "Une idée grandit quand quelqu'un y répond. La raconter en vidéo, comme elle vient : la réponse arrive en message vocal, avec ce qui est fort, ce qui manque et une question pour continuer. Un deuxième mode inverse les rôles et affine l'idée une question à la fois, avec en tête tout ce qui a été dit depuis la première vidéo."
+      },
+      "changes": {
+        "en": "First version: the podcast mode and the refine mode, on Telegram or WhatsApp.",
+        "fr": "Première version : le mode podcast et le mode affiner, sur Telegram ou WhatsApp."
+      }
+    }
+  }
+}

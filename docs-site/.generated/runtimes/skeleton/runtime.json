@@ -35,6 +35,7 @@
     "mind.choice": "none",
     "mind.local": "none",
     "transcription": "none",
+    "voice": "none",
     "phones": "none",
     "accounts": "none"
   },

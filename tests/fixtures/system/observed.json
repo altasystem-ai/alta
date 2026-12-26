@@ -734,8 +734,8 @@
    "status": "available",
    "usedBy": [],
    "detail": {
-    "en": "Voice notes turned into text on this machine (whisper, local): nothing said leaves it.",
-    "fr": "Les messages vocaux transformés en texte sur cette machine (whisper, en local) : rien de ce qui est dit n'en sort."
+    "en": "Voice notes and videos turned into text on this machine (whisper, local): nothing said leaves it.",
+    "fr": "Les messages vocaux et les vidéos transformés en texte sur cette machine (whisper, en local) : rien de ce qui est dit n'en sort."
    }
   },
   {

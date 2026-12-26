@@ -30,8 +30,8 @@ what is done once in a day is not done twice. A brief too long is cut in the ord
 back to the agent to be corrected, twice at most, then the brief is delivered with what is right in it.
 
 The audio brief is asked for by two values: `audio-channel` (Telegram, WhatsApp, Slack or Discord) and `audio`, its voice.
-`openai` and `elevenlabs` speak with the API of that service (`cloud-speech.py`, the key of the sign-in of the same name), `local` through `tts-synth.sh`
-(local-tts, pointed at local-voice). It goes to the owner's own address on the channel, and to nobody else.
+`alta-say` of the engine speaks: `openai` and `elevenlabs` with the API of that service (the key of the sign-in of the
+same name), `local` through `tts-synth.sh` (local-tts, pointed at local-voice). It goes to the owner's own address on the channel, and to nobody else.
 
     scripts/install.sh [--dry-run] [--no-skills]   # link commands + owner fillers, copy skills
     scripts/check.sh [--no-selftest]               # read-only

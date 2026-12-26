@@ -53,7 +53,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`channel.rooms`](#channel-rooms) | Makes a private channel for each agent on the owner's own Discord server or in the owner's Slack workspace, by the bot already connected: open to the person known there alone, each agent answering in its own. On Discord, the card gives the page where the bot is added to a server until it is on one. A second run makes only what is missing. Undone by putting the routes back; the channels made stay. | plan card | macos, linux | yes |
 | [`channel.read`](#channel-read) | Gives the main agent access to the owner's own messages on a channel, kept on this machine as they arrive (`state: on`), or takes it back and deletes what was kept (`state: off`). It only reads: nobody gets an answer. `except` leaves discussions aside, by the marks the plan gives them. On before the phone is linked, the recent past comes too. | plan card | macos, linux | yes |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | plan card | macos, linux | yes |
-| [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | plan card | macos, linux | no |
+| [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes and the words of a video on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio or video model or a Talk voice already set; undone by putting the settings before back. | plan card | macos, linux | no |
 | [`browser.signin`](#browser-signin) | Opens a window of the agent's own browser on a site of a browser need: the owner signs in there and quits the window; the password goes to the site only. The session the browser keeps is read afterwards (RFC 0038). | plan card | macos | no |
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | plan card | macos | no |
 | [`automation.run`](#automation-run) | Runs an automation once and waits for it (may send a message, may cost a model call). | plan card | macos, linux | yes |
@@ -746,7 +746,7 @@ Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the 
 
 ## `transcription.connect` {#transcription-connect}
 
-Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back.
+Lets the runtime transcribe voice notes and the words of a video on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio or video model or a Talk voice already set; undone by putting the settings before back.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
