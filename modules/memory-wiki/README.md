@@ -337,6 +337,14 @@ read (`gbrain takes <slug>`, `gbrain think`).
   name that has no page yet, stays on the page of its source; it reaches the other page at the first run after that
   page exists. A claim kept before the reading said `about` takes it when its source is read again for a subject
   (`reread-topics`) and the reading finds the claim again.
+- The flow `settle-take` takes the owner's word on one take seen on a page: its inputs are `page` (the slug of the
+  page), `row` (the number of the row), `decision` (`keep`, `drop` or `correct`) and `said` (the right words, for
+  `correct`). It finds the claim that holds that row, writes the word in the register, then the step `takes` writes
+  the brain on every page that holds the claim. `keep`: the claim is `confirmed`, weight 1. `drop`: `refuted`, the
+  row is removed. `correct`: the words given take the place of the claim (`corrected: { from, at }` keeps the first
+  ones), held by the owner, weight 1; the row is struck and a new one written, so its number changes. A claim that
+  was corrected counts as asked and not right in the measure. A row no claim of the memory holds (unknown, removed,
+  or written by something else than the readings) is refused and nothing is changed.
 - Without gbrain, or before a page is in the brain, the step writes nothing and does not fail: the claims are kept.
   The claims of a source that has no page in the brain are counted in the note and in `takes.json` (`absent`,
   `pageless`).

@@ -26,7 +26,7 @@ import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/memory-wiki");
-const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims", "check-claims", "reread-topics", "hear-voices", "arbitrate-claims"];
+const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims", "check-claims", "reread-topics", "hear-voices", "arbitrate-claims", "settle-take"];
 const chart = () => chartAt(join(MODULE, "chart.json")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const script = (flow: string, name: string) => readFileSync(join(MODULE, "flows", flow, "scripts", name), "utf8");
@@ -56,7 +56,7 @@ describe("the chart passes alta lint --strict", () => {
   it("each flow carries the same copy of the shared scripts (a flow is copied alone onto the machine)", () => {
     for (const f of FLOWS) expect(script(f, "lib.mjs"), f).toBe(script("import-sources", "lib.mjs"));
     for (const n of ["answers.mjs", "publish.mjs", "brain.mjs", "view.mjs"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
-    for (const f of ["answer-questions", "review-claims", "arbitrate-claims", "check-claims"]) expect(script(f, "takes.mjs"), f).toBe(script("import-sources", "takes.mjs"));
+    for (const f of ["answer-questions", "review-claims", "arbitrate-claims", "check-claims", "settle-take"]) expect(script(f, "takes.mjs"), f).toBe(script("import-sources", "takes.mjs"));
     expect(script("follow-sources", "view.mjs")).toBe(script("import-sources", "view.mjs"));
     for (const n of ["access.mjs", "archive.mjs", "exports.mjs", "transcribe.mjs"]) expect(script("transcribe-elevenlabs", n), n).toBe(script("import-sources", n));
     // The flow that follows the sources and the flow that imports them say and hear the same event.
@@ -500,6 +500,40 @@ describe("the claims as takes of the brain: who holds what, how firmly", () => {
     expect(run("check-claims", "left").note).toMatch(/: 0 takes added, 0 weights changed, 0 written again, 1 removed, 2 unchanged;/);
     expect(rows(orion)).toEqual(["| 1 | ~~(removed)~~ | take | world | 0.0 |  | removed |"]);
     expect(json(file).claims[0].takes.map((t: any) => t.page)).toEqual([slug]);
+
+    // The owner's word on one take, by its page and its row (the flow settle-take): the register first, then the brain.
+    const settle = (id: string, inputs: Record<string, string>) => {
+      const r = spawnSync(process.execPath, [join(MODULE, "flows/settle-take/scripts/settle.mjs")], { encoding: "utf8", cwd: work, timeout: 30_000,
+        input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0008", flow: { id: "settle-take", version: "0.1.0" }, step: "settle", round: 1, inputs, reads: {}, writes: { word: join(work, id, "word") }, comments: [], dir: work }),
+        env: { PATH: dirname(process.execPath), HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory } });
+      return { code: r.status, last: (r.stdout.trim().split("\n").pop() ?? "") + r.stderr };
+    };
+    // A row no claim holds (unknown, removed, written by something else), a decision that is none, words missing:
+    // refused, nothing changed.
+    const before = JSON.stringify(json(file));
+    for (const [inputs, why] of [[{ page: slug, row: "99", decision: "keep" }, /no claim of the memory holds row 99/], [{ page: slug, row: "5", decision: "drop" }, /no claim of the memory holds row 5/], [{ page: slug, row: "3", decision: "keep" }, /no claim of the memory holds row 3/],
+      [{ page: slug, row: "4", decision: "erase" }, /not keep, drop or correct/], [{ page: slug, row: "4", decision: "correct", said: " " }, /words to keep in its place are missing/], [{ page: slug, decision: "keep" }, /page and the row of the take are missing/]] as const) {
+      const no = settle("no", inputs as any);
+      expect(no.code, no.last).not.toBe(0);
+      expect(no.last).toMatch(why);
+    }
+    expect(JSON.stringify(json(file))).toBe(before);
+    // Corrected: the owner's words take the place of the claim, as the owner's own and certain; the first words stay.
+    expect(settle("fix", { page: slug, row: "4", decision: "correct", said: "The car is kept until March." }).last).toContain("row 4 of sources/note/2024/note-aaaa: kept in the owner's words");
+    const fixed = json(file).claims[1];
+    expect([fixed.text, fixed.review, fixed.corrected.from, fixed.reviews.at(-1).verdict]).toEqual(["The car is kept until March.", "confirmed", "The car is sold in March.", "corrected"]);
+    expect(run("settle-take", "fixed").note).toMatch(/: 0 takes added, 0 weights changed, 1 written again, 0 removed, 1 unchanged;/);
+    expect(table().at(-1)).toBe("| 6 | The car is kept until March. | take | people/owner | 1.0 | 2024-06-01 | sources/note/2024/note-aaaa |");
+    expect(table()[3]).toContain("~~Selling the car in March is considered.~~");
+    // A claim the owner had to say again was not right as written: the measure counts it asked, not right.
+    expect(json(join(memory, "state/measure.json")).all).toEqual({ asked: 3, right: 1 });
+    // Kept: certain, the same row. Left out: the row is removed; the owner's last word wins over an earlier one.
+    expect(settle("keep", { page: slug, row: "6", decision: "keep" }).code).toBe(0);
+    expect(settle("drop", { page: slug, row: "1", decision: "drop" }).last).toContain("row 1 of sources/note/2024/note-aaaa: left out");
+    expect(json(file).claims[0].review).toBe("refuted");
+    expect(run("settle-take", "dropped").note).toMatch(/: 0 takes added, 0 weights changed, 0 written again, 1 removed, 1 unchanged;/);
+    expect(table()[0]).toBe("| 1 | ~~(removed)~~ | take | world | 0.0 |  | removed |");
+    expect(json(file).claims.map((c: any) => (c.takes ?? []).map((t: any) => t.row))).toEqual([[], [6], [], []]);
     rmSync(home, { recursive: true, force: true });
   });
 });
