@@ -58,9 +58,9 @@ export function tool(name) {
 }
 
 /** Runs a program with a constant argv; returns { code, out, err }. Never a shell. */
-export function run(bin, args, { timeout = 30 * 60_000, cwd, maxBuffer = 64 * 1024 * 1024, env = {} } = {}) {
+export function run(bin, args, { timeout = 30 * 60_000, cwd, maxBuffer = 64 * 1024 * 1024, env = {}, input } = {}) {
   const r = spawnSync(bin, args, {
-    encoding: "utf8", maxBuffer, timeout, cwd,
+    encoding: "utf8", maxBuffer, timeout, cwd, ...(input !== undefined ? { input } : {}),
     // A program may start another by name (gbrain starts bun): the folders where `tool` looks are on its PATH too.
     env: { PATH: [...new Set([...String(process.env.PATH ?? "").split(delimiter).filter(Boolean), ...MORE_BINS()])].join(delimiter), HOME: process.env.HOME, LANG: "C", ...env },
   });
@@ -920,6 +920,121 @@ export function writeWiki(home, lang) {
   writeJson(join(home, "state/graph.json"), { schema: "memory-wiki.graph/1", at: now(), language: lang, nodes, edges,
     counts: { sources: records.size, read: [...records.values()].filter(s => s.state === "extracted").length, pages: paged.length, questions: questions(home).length } });
   return { pages: paged.length, entities: Object.keys(all).length, moments: Object.values(moments).reduce((n, l) => n + l.length, 0) };
+}
+
+// ---- The pages in the brain (gbrain) ----
+// The brain of the machine is where the memory lives: one page per idea, project, person, experience and book, and
+// one per source that was read, in a source of the brain that is the memory's own. A page is gbrain's own shape: what
+// it is now above `<!-- timeline -->`, its dated moments below, each with a link to the page of its source (the link
+// is what draws the graph: two pages are linked when a source speaks of both). The tables of facts and of takes of a
+// page are gbrain's and the owner's: this script never writes them, and keeps them when it writes a page again.
+
+/** The folder and the type of gbrain for each kind of page. */
+export const BRAIN_FOLDER = { idea: "ideas", project: "projects", person: "people", experience: "experiences", book: "media/books" };
+export const BRAIN_TYPE = { idea: "concept", project: "project", person: "person", experience: "note", book: "media" };
+const BRAIN_SUBTYPE = { experience: "experience", book: "book" };
+/** One segment of a slug of the brain: lower case letters, digits and "-". An id that is not one keeps a mark of itself. */
+const segment = id => (/^[a-z0-9][a-z0-9-]{0,79}$/.test(id) && !id.endsWith("-") ? id : `${slug(id).slice(0, 40)}-${sha(id).slice(0, 8)}`);
+/** The slug of an entity's page, and of a source's page, in the brain. */
+export const brainSlug = e => `${BRAIN_FOLDER[e.kind]}/${segment(e.id)}`;
+export const sourceSlug = s => `sources/${s.kind}/${s.created.slice(0, 4)}/${segment(s.id)}`;
+
+/** One line of plain words: what a source or an agent says never makes a link, a heading or a table of the page. */
+const plain = (s, max) => inert(line(s, max)).replace(/\|/g, "\\|");
+/** A header of a page (YAML): strings quoted, lists of strings. */
+function header(meta) {
+  const value = v => (Array.isArray(v) ? `[${v.map(x => JSON.stringify(x)).join(", ")}]` : typeof v === "string" ? JSON.stringify(v) : String(v));
+  return `---\n${Object.entries(meta).filter(([, v]) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)).map(([k, v]) => `${k}: ${value(v)}`).join("\n")}\n---\n`;
+}
+
+/**
+ * Every page the memory gives to the brain, from what it holds: `[{ slug, kind, title, content, origin? }]`. First the
+ * sources that feed a page (their text, as it was said: `origin: "tool_output"`), then the pages. Nothing is read
+ * from the brain and nothing is written.
+ */
+export function brainPages(home, lang) {
+  const w = WORDS[lang], sw = SOURCE_WORDS[lang];
+  const all = entities(home), { moments } = momentsOf(home, all);
+  const records = new Map(sources(home).map(s => [s.id, s]));
+  const paged = Object.values(all).filter(e => hasPage(e, moments[e.id] ?? [])).sort((a, b) => a.id.localeCompare(b.id));
+  const out = [], fed = new Set();
+  for (const e of paged) for (const m of moments[e.id]) if (records.has(m.source)) fed.add(m.source);
+  for (const id of [...fed].sort()) {
+    const s = records.get(id);
+    let text = "";
+    try { text = readFileSync(join(home, s.text ?? s.file), "utf8").replace(/^---\n[\s\S]*?\n---\n/, ""); } catch { /* a photo, a sound: its page says what it is */ }
+    out.push({ slug: sourceSlug(s), kind: "source", title: s.title, origin: "tool_output",
+      content: `${header({ type: "source", title: line(s.title, 200) || s.id, alta_kind: "source", kind: s.kind, date: s.created, dated: s.dated, raw: s.text ?? s.file })}\n${text.trim() || sw[s.kind]}\n` });
+  }
+  for (const e of paged) {
+    const list = moments[e.id], syn = synthesis(home, e.id), mine = whoseOf(e, list);
+    const names = [...new Set((e.names ?? []).filter(n => n && n !== norm(e.title)))].slice(0, 20);
+    const parts = [header({ type: BRAIN_TYPE[e.kind], subtype: BRAIN_SUBTYPE[e.kind], title: line(e.title, 200), aliases: names, alta_kind: e.kind,
+      ...(mine ? { whose: mine.is, whose_person: mine.person ? line(mine.person, 80) : undefined, whose_by: mine.by } : {}) }), ""];
+    if (e.about) parts.push(plain(e.about, 400), "");
+    if (mine) parts.push(`*${mine.is === "person" ? w.whose.person(plain(mine.person, 80)) : w.whose[mine.is]}${mine.by === "reading" && mine.is !== "unknown" ? ` ${w.whose.reading}` : ""}*`, "");
+    if (syn) {
+      parts.push("## Executive Summary", "", `*${w.byAgent}*`, "", inert(syn.today.trim()), "");
+      if (syn.evolution?.trim()) parts.push("## How it changed", "", inert(syn.evolution.trim()), "");
+    }
+    parts.push("<!-- timeline -->", "", "## Timeline", "");
+    // The newest moment first, as the brain writes its own.
+    for (const m of [...list].reverse()) {
+      const s = records.get(m.source);
+      parts.push(`- **${m.date}** | ${s ? `[[${sourceSlug(s)}]]` : sw[m.kind] ?? m.kind} — ${plain(m.said, 400) || "…"}${m.dated === "file" ? ` (${w.undated})` : ""}`);
+      if (m.quote) parts.push(`  « ${plain(m.quote, 400)} » (${m.speaker === "owner" ? "owner" : m.voice ? plain(m.voice, 40) : "?"})`);
+      if (syn?.changes?.[m.source]) parts.push(`  Change: ${plain(syn.changes[m.source], 400)}`);
+    }
+    out.push({ slug: brainSlug(e), kind: e.kind, title: e.title, content: `${parts.join("\n").trim()}\n` });
+  }
+  return out;
+}
+
+const FENCES = ["facts", "takes"];
+/** The headings this script writes above the timeline, and the one of the table of facts. */
+const OURS = new Set(["executive summary", "how it changed", "facts"]);
+const MOMENT = /^- \*\*(\d{4}-\d{2}-\d{2})\*\*/;
+/** The moments of a text of timeline: `[{ date, text, ours }]`, each a line and the indented lines under it. `ours`: its source is a page of a source of the memory. */
+function momentsIn(text) {
+  const out = [];
+  for (const l of String(text ?? "").split("\n")) {
+    const m = MOMENT.exec(l);
+    if (m) out.push({ date: m[1], text: l, ours: /^- \*\*[\d-]+\*\* \| \[\[sources\//.test(l) });
+    else if (out.length && /^\s+\S/.test(l)) out.at(-1).text += `\n${l}`;
+  }
+  return out;
+}
+/**
+ * What a page of the brain holds that this script did not write, to keep when the page is written again:
+ * `{ facts?, takes?, sections: [text], moments: [{ date, text }] }`. The tables of facts and of takes with their
+ * heading; the sections above the timeline under another heading than ours (what an agent or the owner added: a
+ * state, open threads); the moments of the timeline whose source is not a page of a source of the memory.
+ */
+export function fencesOf(content) {
+  let text = String(content ?? "").replace(/^---\n[\s\S]*?\n---\n/, "");
+  const out = { sections: [], moments: [] };
+  for (const k of FENCES) {
+    const m = new RegExp(`(?:^|\\n)(## [^\\n]*\\n\\s*)?<!--- gbrain:${k}:begin -->[\\s\\S]*?<!--- gbrain:${k}:end -->`).exec(text);
+    if (m) { out[k] = m[0].trim(); text = text.replace(m[0], "\n"); }
+  }
+  const [above, below = ""] = text.split("<!-- timeline -->");
+  for (const part of above.split(/\n(?=## )/).slice(1)) if (!OURS.has(norm(part.split("\n")[0].slice(3))) && part.trim().includes("\n")) out.sections.push(part.trim());
+  out.moments = momentsIn(below).filter(m => !m.ours).map(({ date, text: t }) => ({ date, text: t }));
+  return out;
+}
+/** A page written again, with what the brain held beside it: the other sections and the facts above the timeline, the other moments in their place by date, the takes at the end. */
+export function withFences(content, kept) {
+  let text = content;
+  const above = [...(kept.sections ?? []), ...(kept.facts ? [kept.facts] : [])];
+  if (above.length) text = text.replace("<!-- timeline -->", `${above.join("\n\n")}\n\n<!-- timeline -->`);
+  if (kept.moments?.length) {
+    const at = text.indexOf("## Timeline"), ours = momentsIn(text.slice(at));
+    // The newest first; on the same day, the memory's own moment before the one added.
+    const all = [...ours, ...kept.moments].map((m, i) => ({ ...m, i })).sort((a, b) => b.date.localeCompare(a.date) || a.i - b.i);
+    text = `${text.slice(0, at)}## Timeline\n\n${all.map(m => m.text).join("\n")}\n`;
+  }
+  if (kept.takes) text = `${text.trim()}\n\n${kept.takes}\n`;
+  return text;
 }
 
 /** A line added to wiki/log.md: what a run did, and when. */

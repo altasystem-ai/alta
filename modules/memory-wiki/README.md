@@ -24,6 +24,7 @@ read:
 | `raw/<kind>/<year>/<id>.*` | each source once (`chatgpt`, `claude`, `note`, `photo`, `audio`, `video`): the file as it came, its text as Markdown (a conversation, a transcript), and a record `<id>.json` (`memory-wiki.source/1`: where it came from, its day and whether the day comes from the source or from the file, when it was archived and read) |
 | `wiki/<kind>s/<id>.md` | a page: what it is today, how it changed (one dated moment per source, oldest first, with what changed and a link to the source), the pages it is linked to. What a source or the agent says is written as plain words (no link, image or HTML of its own), and a quote is kept only when its words are in the source |
 | `wiki/index.md`, `wiki/timeline.md`, `wiki/log.md` | every page with its first and last day; every moment month by month; what each run did |
+| `brain/<folder>/<id>.md` | the pages as the brain of the machine (gbrain) keeps them: this folder is the memory's source in the brain, written by gbrain itself. Nothing else of the memory is given to the brain (below, The pages in the brain) |
 | `state/` | what the scripts keep between runs: the entities and their names, the readings of the sources, the questions that wait, the answers already given (`rules.json`), the graph a page can draw (`graph.json`, `memory-wiki.graph/1`) |
 
 ## What the chart ships
@@ -31,7 +32,7 @@ read:
 | | |
 |---|---|
 | `agents/archivist/` | the agent (`SOUL.md`, `AGENTS.md`): reads and writes files of the run, nothing else (no command, no web, no message) |
-| `flows/import-sources/` | started by a person, with a folder (optional) and a language. Archives what is new, puts the recordings into words, packs the sources in lots, has the agent read each lot (who, what, when, with a quote), places the names, has the agent write the synthesis of each page that changed, and writes the wiki. A run takes 100 lots at most; the rest waits for the next run. One lot that fails does not stop the others |
+| `flows/import-sources/` | started by a person, with a folder (optional) and a language. Archives what is new, puts the recordings into words, packs the sources in lots, has the agent read each lot (who, what, when, with a quote), places the names, has the agent write the synthesis of each page that changed, writes the wiki, and writes the pages in the brain. A run takes 100 lots at most; the rest waits for the next run. One lot that fails does not stop the others |
 | `flows/answer-questions/` | starts on the event `chart.memory-wiki.questions.asked`. A name the agent is not sure of (two names that may be one person, one name used for several things over the years) is held out of the pages and shown to the owner as a statement to keep or to leave. Each answer is kept as a rule and applied at every later import: a question is asked once. An import never waits for an answer |
 | `flows/transcribe-elevenlabs/` | started by a person who has an ElevenLabs key, before an import of the same folder: the recordings and videos are archived and put into words by ElevenLabs, each voice told apart. A flow of its own because a flow's secret is asked when a run starts: the import needs none |
 | `flows/compare-transcripts/` | started by a person with a few recordings (the Plaud account's transcripts of the same recordings are read when Plaud is connected; transcripts made elsewhere can be given too): each engine writes its text, and the agent marks them (words, names, voices told apart, times) and says which one to use for one voice and for several |
@@ -261,6 +262,44 @@ words on its step, in English and in French.
 The install and the sign-in are in the standard's closed tables (the package `plaud` of `pkg.install`, the tool
 `plaud` of `signin.cli`). Coded and tried on the fake programs of the tests; not tried with the real npm and the real
 `plaud` yet.
+
+## The pages in the brain
+
+The brain of the machine (gbrain, which the memory part of Alta OS installs) is where the pages live: the last step of
+`import-sources` and of `answer-questions` (`scripts/brain.mjs`) writes them there, each with `gbrain put`, its text
+on stdin.
+
+- The memory is a source of its own in the brain: `alta-memory` (searched with the rest of the brain) for the first
+  space, `alta-memory-<space>` (searched only by name) for another; a space whose name is too long for a source id
+  keeps its first letters and a mark of its whole name. Its folder is `brain/` in the memory folder, never the memory
+  folder itself: the brain writes in the folders it is given, and the archive (`raw/`) is not its own.
+  `gbrain sources remove <id>` takes the source away whole.
+- gbrain sends a search that names no source to the only source that has a folder when no default is chosen. So,
+  before the memory's source is added, the step sets the source gbrain uses that day as its default
+  (`gbrain sources default <id>`) when nothing is chosen, and says so in its note; a default already chosen is kept.
+- One page per idea (`ideas/`, type `concept`), project (`projects/`), person (`people/`), experience
+  (`experiences/`, type `note`) and book (`media/books/`, type `media`), each with `alta_kind`, the other names of
+  the thing as `aliases`, and, for a project or a book, `whose`, `whose_person` and `whose_by`. One page per source
+  a page speaks of (`sources/<kind>/<year>/<id>`, type `source`, written as what came from outside:
+  `--content-origin tool_output`). A source no page speaks of stays in `raw/` only.
+- A page is gbrain's own shape. Above `<!-- timeline -->`: what it is, `## Executive Summary` (where it is now) and
+  `## How it changed`, written by the agent. Below, `## Timeline`, the newest moment first:
+  `- **YYYY-MM-DD** | [[sources/…]] — what the source says`, then, indented, the quote as `« … » (owner)` (or the
+  label of the voice, or `?`) and `Change: …`. The link to the page of the source is what draws the graph: two pages
+  are linked when a source speaks of both. What a source or the agent says is written as plain words: it makes no
+  link, no heading and no table of the page.
+- The tables of facts and of takes of a page (`<!--- gbrain:facts:begin -->`, `<!--- gbrain:takes:begin -->`) are
+  the brain's and the owner's: what the owner had an agent remember, what was confirmed. The step never writes them,
+  and keeps them when it writes a page again. It keeps the same way what an agent of the machine or the owner added
+  to the page in the brain: a section under another heading than its own, a moment whose source is not a page of a
+  source of the memory.
+- `state/brain.json` (`memory-wiki.brain/1`: the source, and a mark of the text of each page written) says what
+  was written: a page whose text did not change is not written again, and a page the memory no longer has is
+  deleted from the brain.
+- Played to the end with the real gbrain (0.60.889.0, its own home, no key) on an invented memory: five pages
+  written, read back by `gbrain timeline`, `links` and `list`; a second run wrote nothing; a fact the owner had it
+  remember stayed on its page after the page was written again; words of a source shaped like a link made no link.
+  Not played: the installed app, the owner's real brain, a brain on Postgres, a page larger than 256 KB.
 
 ## Limits of this version
 

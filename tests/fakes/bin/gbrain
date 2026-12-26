@@ -2,8 +2,8 @@
 // A fake `gbrain` for the tests: `import <dir> [--source <id>] [--allow-noncanonical-root] [--json]` counts the Markdown files of the
 // folder (it only reads it) and prints the summary JSON; `config get <key>` prints a value of the test home's
 // $ALTA_USER_HOME/.gbrain/config.json (exit 1 when it is not set; a key ending in _api_key is printed redacted, as gbrain
-// does); `engine status --json`; `--version`; `sources add|list|current|default` and the brain's default source (below). Nothing else.
-import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+// does); `engine status --json`; `--version`; `sources add|list|current|default` and the brain's default source; `put`, `get` and `call delete_page` (below). Nothing else.
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { logCall } from "../lib/fake.mjs";
 
@@ -60,7 +60,36 @@ if (argv[0] === "sources" && argv[1] === "list") {
   process.stdout.write(JSON.stringify({ sources: Object.entries(sources()).map(([id, x]) => ({ id, name: id, local_path: x.path, federated: x.federated, archived: x.archived === true })) }) + "\n");
   process.exit(0);
 }
-if (argv[0] !== "import" || !argv[1]) { process.stderr.write("fake gbrain: only import <dir>, sources add|list|current|default, config get|unset\n"); process.exit(2); }
+// The pages: `put <slug> --source-id <id> [--expected-revision <r>] [--content-origin <o>] --json` reads the page on
+// stdin, keeps it in $HOME/.gbrain-fake-pages.json and writes its file in the folder of the source, as gbrain does;
+// `get <slug> --source-id <id> --include-content --json`; `call delete_page <json>`. A refusal is JSON with `error`
+// and the code 0, as gbrain answers: a page that is there is replaced or deleted only with its revision.
+const PAGES = join(process.env.HOME ?? "/nonexistent", ".gbrain-fake-pages.json");
+const pagesOf = () => { try { return JSON.parse(readFileSync(PAGES, "utf8")); } catch { return {}; } };
+const opt = name => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+const say = j => { process.stdout.write(`${JSON.stringify(j)}\n`); process.exit(0); };
+if (["put", "get"].includes(argv[0]) && argv[1]) {
+  const slug = argv[1], src = opt("--source-id") ?? "default", all = pagesOf(), there = all[src]?.[slug];
+  if (src !== "default" && !sources()[src]) say({ error: "source_not_found", message: `Source not found: ${src}` });
+  if (argv[0] === "get") say(there ? { slug, source_id: src, content: there.content, revision: there.revision } : { error: "page_not_found", message: `Page not found: ${slug}` });
+  if (there && opt("--expected-revision") !== there.revision) say({ error: "revision_required", message: "The page already exists; an expected revision is required." });
+  const content = readFileSync(0, "utf8"), n = Object.values(all).reduce((k, x) => k + Object.keys(x).length, 0);
+  (all[src] ??= {})[slug] = { content, revision: `rev-${n}-${content.length}`, origin: opt("--content-origin") };
+  writeFileSync(PAGES, JSON.stringify(all));
+  const folder = sources()[src]?.path;
+  if (folder) { mkdirSync(join(folder, slug, ".."), { recursive: true }); writeFileSync(join(folder, `${slug}.md`), content); }
+  say({ slug, status: "created_or_updated", revision: all[src][slug].revision });
+}
+if (argv[0] === "call" && argv[1] === "delete_page") {
+  const a = JSON.parse(argv[2] ?? "{}"), all = pagesOf(), there = all[a.source_id ?? "default"]?.[a.slug];
+  if (!there) say({ error: "page_not_found", message: `Page not found: ${a.slug}` });
+  if (a.expected_revision !== there.revision) say({ error: "revision_required", message: "The page already exists; an expected revision is required." });
+  delete all[a.source_id ?? "default"][a.slug];
+  writeFileSync(PAGES, JSON.stringify(all));
+  rmSync(join(sources()[a.source_id]?.path ?? "/nonexistent", `${a.slug}.md`), { force: true });
+  say({ slug: a.slug, status: "deleted" });
+}
+if (argv[0] !== "import" || !argv[1]) { process.stderr.write("fake gbrain: only import <dir>, put|get <slug>, call delete_page, sources add|list|current|default, config get|unset\n"); process.exit(2); }
 const into = argv.includes("--source") ? argv[argv.indexOf("--source") + 1] : undefined;
 if (into !== undefined && !sources()[into]) { process.stderr.write(`source ${into} does not exist (see gbrain sources list)\n`); process.exit(1); }
 // A brain set up to search by words only ($HOME/.gbrain-fake-keyword-only) refuses an import without --no-embed, as gbrain does.
