@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Flow } from "../core/flows/flow";
 import { begin, ready, retryAfter, settle, sooner, startRun } from "../core/flows/run";
+import { whyNot } from "../runtimes/openclaw/exec/agent-message.mjs";
 import { doAgent } from "../server/flows/doers.mjs";
 import { accountLimit, limitEnd } from "../server/lib/limit.mjs";
 import { unreachedUntil } from "../server/lib/unreached.mjs";
@@ -31,6 +32,27 @@ describe("an account at its limit", () => {
     expect(said("You've hit your usage limit. Upgrade to Pro or try again in 3 days 4 hours 5 minutes.")).toEqual({ until: "2026-12-27T14:07:04.000Z" });
     expect(said("You've hit your 5-hour limit · resets 5:10pm (Asia/Bangkok)")).toEqual({ until: "2026-12-24T10:11:04.000Z" });
     expect(said("something else")).toBeNull();
+  });
+
+  it("Antigravity, Gemini, Codex and OpenClaw say it in their own words", () => {
+    const said = (s: string) => accountLimit(s, NOW);
+    const inMs = (ms: number) => ({ until: new Date(NOW + ms + 60_000).toISOString() });
+    const H = 3_600_000, M = 60_000;
+    // Antigravity 1.6.4, word for word (agy -p, 2026-12-26).
+    expect(said("Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h32m36s.")).toEqual(inMs(3 * H + 32 * M + 36_000));
+    expect(said("Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 28m27s.")).toEqual(inMs(28 * M + 27_000));
+    expect(said("You have exhausted your capacity on this model. Your quota will reset after 2h5m10s.")).toEqual(inMs(2 * H + 5 * M + 10_000));
+    // Codex: the day only when it is another one; the clock is this machine's.
+    const local = (ms: number) => new Date(NOW + ms);
+    const clock = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    const d = local(2 * 24 * H), day = `${d.toLocaleDateString("en-US", { month: "short" })} ${d.getDate()}th, ${d.getFullYear()}`;
+    expect(said(`You've hit your usage limit. Upgrade to Pro or try again at ${clock(local(2 * H))}.`)).toEqual(inMs(2 * H));
+    expect(said(`You've hit your usage limit. To get more access now, send a request to your admin or try again at ${day} ${clock(d)}.`)).toEqual(inMs(2 * 24 * H));
+    // OpenClaw: the hours are rounded up, the time after them is exact.
+    expect(said("⚠️ Google (gemini-3-pro) is rate-limited. The provider says to retry in 4 hours (Dec 24, 2026, 8:33\u202fPM GMT+7). Choose another model")).toEqual({ until: "2026-12-24T13:34:00.000Z" });
+    expect(said("⚠️ Anthropic is rate-limited. The provider says to retry in 2 hours (soon).")).toEqual(inMs(2 * H));
+    for (const s of ["The AI service is temporarily rate-limited. Please try again in a moment.", "You've hit your usage limit. try again in 3 months", "Individual quota reached."]) expect(said(s), s).toEqual({ retryAt: "2026-12-24T10:31:04.000Z" });
+    for (const s of ["Gateway authentication is temporarily rate-limited.", "the quota of fish resets in 3h", "retry in 2 hours"]) expect(said(s), s).toBeNull();
   });
 
   it("the step waits, even with no retry; no try is counted, and the run goes on", () => {
@@ -77,6 +99,30 @@ describe("an account at its limit", () => {
       expect(Date.parse(o.until)).toBeGreaterThan(Date.now());
       expect(readFileSync(join(dir, "args"), "utf8")).toContain("--no-session-persistence");
     } finally { delete process.env.ALTA_FLOW_CLAUDE; }
+  });
+});
+
+describe("a try cut short by the limit", () => {
+  const AGY = "Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h32m36s.";
+  const text = "Read.";
+  const input = (dir: string) => ({ dir, run: "20261226-cut", flow: { id: "one" }, step: "read", round: 1, writes: {} });
+
+  it("waits however the agent is reached, with no failed try", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "alta-limit-"));
+    for (const error of [AGY, `the agent did not answer: ${AGY}`, "the agent did not answer: You've hit your usage limit. Upgrade to Pro or try again in 3 hours 32 minutes."]) {
+      const o: any = await doAgent({ via: async () => ({ ok: false, error }), step: flow.steps[0], input: input(dir), text, parse: (s: string) => ({ ok: true, note: s }) });
+      expect(o.error).toBe(error);
+      expect(Math.abs(Date.parse(o.until) - Date.now() - 212 * 60_000), error).toBeLessThan(3 * 60_000);
+    }
+    const o: any = await doAgent({ via: async () => ({ ok: false, error: "no such agent" }), step: flow.steps[0], input: input(dir), text, parse: () => ({ ok: true }) });
+    expect(o).toEqual({ ok: false, error: "no such agent" });
+  });
+
+  it("OpenClaw's failed turn gives its reason", () => {
+    const out = (j: unknown) => whyNot(JSON.stringify(j), "noise");
+    expect(out({ status: "error", summary: "failed", result: { payloads: [{ text: "part" }, { text: AGY, isError: true }] } })).toBe(`the agent did not answer: ${AGY}`);
+    expect(out({ status: "error", summary: AGY })).toBe(`the agent did not answer: ${AGY}`);
+    expect(out({ status: "ok", summary: "completed" })).toBe("the agent did not answer: noise");
   });
 });
 

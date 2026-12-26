@@ -70,6 +70,39 @@ describe("the local engine keeps", () => {
     expect(failing.get(again.id).state).toBe("cancelled");
   });
 
+  it("what a try cut short by its account's limit wrote: the step waits, begins again told of it, and nothing done runs again", async () => {
+    const AGY = "Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h32m36s.";
+    const asked: Record<string, string[]> = { read: [], judge: [] };
+    // Judge: its file is whole, then the account is at its limit, twice; then the agent has nothing left to write.
+    const ends = [{ ok: false, error: AGY, until: 1500 }, { ok: false, error: AGY, until: 20 }, { ok: true, reply: '{"note":"all there"}' }];
+    const agents = async (_id: string, text: string, c: any) => {
+      const step = c.input.step, n = asked[step].push(text);
+      if (step === "read") { writeFileSync(join(c.input.writes.notes, "n.md"), "n"); return { ok: true, reply: "{}" }; }
+      if (n === 1) writeFileSync(join(c.input.writes.out, "verdicts.json"), "[44]");
+      const end = ends[n - 1];
+      return { ...end, ...(end.until ? { until: new Date(Date.now() + end.until).toISOString() } : {}) };
+    };
+    const engine = createLocalEngine({ agents });
+    const run = engine.start({ folder: folderOf("cut-short", [{ ...agentStep, id: "read", writes: ["notes"] }, { ...agentStep, id: "judge", after: ["read"], reads: ["notes"] }]) });
+    await engine.idle(run.id);
+    const got = engine.get(run.id);
+    expect(got.error).toBeUndefined();
+    expect(got).toMatchObject({ state: "done", steps: { read: { attempt: 1 }, judge: { state: "done", attempt: 3, tries: 0, note: "all there" } } });
+    expect(got.steps.judge.cutAt).toBeUndefined();
+    expect(asked.read).toHaveLength(1);
+    expect(asked.judge[0]).not.toContain("cut short");
+    for (const t of asked.judge.slice(1)) expect(t).toMatch(/do only what is missing:\n- out: \S+ {2}\(files: verdicts\.json\)/);
+
+    // The words alone are enough: hours to wait, no try counted, nothing said to have failed.
+    const real = createLocalEngine({ agents: async () => ({ ok: false, error: AGY }) });
+    const waits = real.start({ folder: folderOf("waits-hours", [{ ...agentStep, retry: { times: 2, wait: "1m" } }]) });
+    await vi.waitFor(() => expect(real.get(waits.id).steps.work).toMatchObject({ state: "waiting", tries: 0, attempt: 1 }));
+    expect(real.get(waits.id).state).toBe("running");
+    expect(Date.parse(real.get(waits.id).steps.work.until) - Date.now()).toBeGreaterThan(3.5 * 3_600_000);
+    real.cancel(waits.id);
+    await real.idle(waits.id);
+  });
+
   it("one answer of two given at once: the second one is refused, and changes nothing", async () => {
     const engine = createLocalEngine();
     const run = engine.start({ folder: folderOf("one-answer", [{ id: "say", title: { en: "Say" }, by: "human", ask: "text", writes: ["out"] }]) });

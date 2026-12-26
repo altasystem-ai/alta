@@ -37,6 +37,9 @@ export interface StepRun {
   error?: string;
   /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then at the latest. `error` holds what was said. */
   until?: string;
+  /** When the first try of this round that its account's limit, or its service out of reach, cut short began (ISO): what the
+   *  step wrote since is kept, and the next try is told of it instead of starting over. */
+  cutAt?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
   /** A human step: who answered it (absent: not said, as in a run kept before). */
@@ -328,7 +331,7 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
   const s = stepOf(flow, r.step);
   const steps = { ...run.steps };
   if (!outcome.ok && outcome.until && Number.isFinite(Date.parse(outcome.until))) {
-    steps[key] = { ...r, state: "waiting", until: outcome.until, error: String(outcome.error).slice(0, 500), endedAt: now };
+    steps[key] = { ...r, state: "waiting", until: outcome.until, cutAt: r.cutAt ?? r.startedAt, error: String(outcome.error).slice(0, 500), endedAt: now };
     return withState(flow, { ...run, steps });
   }
   if (!outcome.ok) {
@@ -367,13 +370,13 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
       if (!again.has(x.step) || x.state === "skipped") continue;
       // The other items of the same list keep their work; an item of another list comes after a join, so after this one.
       if (back.each && stepOf(flow, x.step).each === back.each && x.item !== r.item) continue;
-      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, until: undefined, refused: undefined, by: undefined, startedAt: undefined, endedAt: undefined };
+      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, until: undefined, cutAt: undefined, refused: undefined, by: undefined, startedAt: undefined, endedAt: undefined };
       steps[k] = k === backKey ? { ...reset, round: x.round + 1, comments: [...x.comments, comment] } : reset;
     }
     return withState(flow, { ...run, steps });
   }
   const by = s.by === "human" && (ANSWERED_BY as readonly string[]).includes(outcome.by ?? "") ? { by: outcome.by as AnsweredBy } : {};
-  steps[key] = { ...r, state: "done", tries: 0, endedAt: now, error: undefined,
+  steps[key] = { ...r, state: "done", tries: 0, endedAt: now, error: undefined, cutAt: undefined,
     ...(outcome.verdict ? { verdict: outcome.verdict } : {}), ...(outcome.note ? { note: String(outcome.note).slice(0, 300) } : {}), ...by };
   // The lists this step wrote: one instance per item of each step that runs per item of one of them.
   let lists = run.lists;
@@ -517,14 +520,15 @@ export function scriptInput(flow: Flow, run: Run, key: string, dir: string) {
 export const MAX_LISTED = 50;
 
 /** The message an agent gets for an instance (alta-flow §5.1): its brief, then what it reads and writes, then the comments.
- *  `filesIn(folder)`: the files in a folder it reads, relative names, at send time (null: not a folder, shown as is). */
-export function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: string, filesIn?: (folder: string) => string[] | null): string {
+ *  `filesIn(folder)`: the files in a folder it reads, relative names, at send time (null: not a folder, shown as is);
+ *  `filesIn(folder, since)`: those written since. */
+export function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: string, filesIn?: (folder: string, since?: string) => string[] | null): string {
   const r = run.steps[key];
   const s = stepOf(flow, r.step);
   const io = scriptInput(flow, run, key, dir);
   // An agent's tools read files, not folders: each folder it reads comes with the files in it at send time (§5.1).
-  const withFiles = (p: string) => {
-    const names = filesIn?.(p);
+  const withFiles = (p: string, since?: string) => {
+    const names = filesIn?.(p, since);
     if (!names) return p;
     if (!names.length) return `${p}  (empty)`;
     const shown = names.slice(0, MAX_LISTED).join(", ");
@@ -539,6 +543,9 @@ export function agentMessage(flow: Flow, run: Run, key: string, dir: string, bri
   if (choices.length) lines.push("", "Choices of this run:", ...choices.map(([k, v]) => `- ${k}: ${Array.isArray(v) ? v.join(", ") : v}`));
   if (readLines.length) lines.push("", "Read:", ...readLines);
   if (Object.keys(io.writes).length) lines.push("", "Write your results as files in these folders (create them):", ...Object.entries(io.writes).map(([k, v]) => `- ${k}: ${v}`));
+  // A try cut short by the account's limit lost none of its files: the next one completes them.
+  const kept = r.cutAt ? Object.entries(io.writes).filter(([, p]) => filesIn?.(p, r.cutAt)?.length) : [];
+  if (kept.length) lines.push("", "An earlier try of this step was cut short, not by the work. What it wrote is still there: check it, keep what is right as it is, and do only what is missing:", ...kept.map(([k, p]) => `- ${k}: ${withFiles(p, r.cutAt)}`));
   if (io.left) lines.push("", "Left out, because one of their steps failed (go on without them, and say so):", ...Object.entries(io.left).map(([i, why]) => `- ${i}: ${why}`));
   if (r.comments.length) lines.push("", "This step is done again. What was said about the earlier rounds:", ...r.comments.map(c => `- round ${c.round}, ${c.from}: ${c.text}`));
   // A step that judges the same work again is told what it asked: it looks at that first, and does not ask by instalments.

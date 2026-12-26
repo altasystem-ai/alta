@@ -244,8 +244,7 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
         ...(who.model ? ["--model", who.model] : []), ...(tools.length ? ["--allowedTools", tools.join(",")] : [])];
       log = logFile(input.dir, input, "agent");
       const c = await runChild(argv, { cwd: input.dir, env: claudeEnv(), stdin: who.preamble + text, timeoutMs, log, signal });
-      const said = `${c.err}\n${c.out}`;
-      r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || tail(c.out) || "claude did not answer", until: limitEnd(said) ?? unreachedUntil(said) ?? undefined };
+      r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || tail(c.out) || "claude did not answer", said: `${c.err}\n${c.out}` };
     } else if (via === "runtime") {
       const rt = await import("../runtimes/index.mjs");
       // A run of a space other than default speaks to the agent of its instance, `<space>--<agent>` (RFC 0020 §5, §7).
@@ -262,7 +261,12 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
     const said = r?.ok ? `--- reply\n${String(r.reply ?? "")}` : `--- error\n${String(r?.error ?? "the agent did not answer")}`;
     try { writeFileSync(log, `agent ${step.agent}${session ? ` · session ${session}` : ""}\n--- message\n${text}\n${said}\n`, { mode: 0o600 }); } catch { /* the log is best effort */ }
   }
-  if (!r?.ok) return { ok: false, error: r?.error ?? "the agent did not answer", ...(r?.until ? { until: r.until } : {}) };
+  if (!r?.ok) {
+    // However the agent is reached: an account at its limit, or a service out of reach, is read in the words said.
+    const error = r?.error ?? "the agent did not answer", said = r?.said ?? error;
+    const until = r?.until ?? limitEnd(said) ?? unreachedUntil(said);
+    return { ok: false, error, ...(until ? { until } : {}) };
+  }
   const outcome = parse(String(r.reply ?? ""));
   // A refusal says where the agent's whole answer is: a weak model may refuse for no good reason.
   if (outcome.refused) return { ...outcome, error: `${outcome.error} (whole answer: logs/${basename(log)})` };
