@@ -262,6 +262,11 @@ describe("a third reading: another model settles what the first two do not agree
     expect(kept.map((c: any) => [c.id, c.text, c.quote])).toEqual(first.map((c: any) => [c.id, c.text, c.quote]));
     // Nothing waits for a third reading any more.
     expect(stepOf(home, work, "arbitrate-claims", "pick.mjs", "pick2", { writes: ["lots"] }).note).toBe("0 lots, 0 disputed claims of 0 sources to read a third time");
+    // The owner is shown first what the readings did not settle cleanly: the claim rejected, and the one kept with
+    // other words; the claim nobody questioned comes last.
+    const shown = stepOf(home, work, "check-claims", "sample.mjs", "sample", { writes: ["shown"], inputs: { language: "en" } });
+    expect(shown.code, shown.last).toBe(0);
+    expect(json(join(shown.out.shown, "items.json")).items.map((i: any) => i.title).at(-1)).toBe("The garden is done.");
     rmSync(home, { recursive: true, force: true });
   });
 });

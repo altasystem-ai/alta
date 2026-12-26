@@ -26,7 +26,9 @@ const W = {
 const open = [];
 for (const f of claimFiles(home)) for (const c of f.claims) if (c.review !== "confirmed" && c.review !== "refuted") open.push(c);
 if (!open.length) fail("No claim waits for the owner's word.");
-const rank = c => (ownerDecision(c) ? 0 : c.review === "disputed" || c.review === "rejected" ? 1 : 2);
+// First the owner's own decisions, then what the readings did not settle cleanly (disputed, rejected, or kept by a
+// third reading that proposed other words), then the rest.
+const rank = c => (ownerDecision(c) ? 0 : c.review === "disputed" || c.review === "rejected" || (c.proposed && (c.reviews ?? []).at(-1)?.as === "third") ? 1 : 2);
 open.sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id));
 
 const colon = lang === "fr" ? " :" : ":";
