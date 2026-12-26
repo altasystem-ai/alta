@@ -98,6 +98,8 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
       email: { net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"] },
       // modules/local-voice/install.sh: mlx-audio from PyPI, the Qwen3-TTS weights from Hugging Face; offline after.
       "local-voice": { net: "install", hosts: ["pypi.org", "files.pythonhosted.org", "huggingface.co", "*.huggingface.co"] },
+      // modules/owner-voice/scripts/install.sh: sherpa-onnx from PyPI, the voice model from Hugging Face; offline after.
+      "owner-voice": { net: "install", hosts: ["pypi.org", "files.pythonhosted.org", "huggingface.co", "*.huggingface.co"] },
       // modules/local-transcription/install.sh: the whisper model from Hugging Face, once; offline after.
       "local-transcription": { net: "install", hosts: ["huggingface.co", "*.huggingface.co"] },
       // modules/flows-inngest/scripts/install.sh: the Inngest server from its GitHub release, its SDK from npm; offline after.

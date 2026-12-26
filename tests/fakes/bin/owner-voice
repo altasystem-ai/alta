@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// A fake owner-voice (modules/owner-voice) for the tests. Same commands, same answers (one line of JSON), nothing heard:
+//   status                       what is kept in the test home
+//   learn <recording>            keeps the take; FAKE_OWNER_VOICE_WHY=short|noise|voices refuses it with that reason
+//   learn-from <recording> <lines.json>   keeps the recording, or refuses it the same way
+//   hear <recording> <lines.json>   the verdict of each line, read from FAKE_OWNER_VOICE_HEARD: a JSON object, the line's
+//                                `at` to owner, other or unsure (unsure when it is not there)
+//   forget                       erases what is kept
+// The home is $ALTA_USER_HOME when set (a test server), else $HOME (a flow's script).
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fails, logCall } from "../lib/fake.mjs";
+
+const [cmd = "status", ...rest] = process.argv.slice(2);
+logCall("owner-voice", [cmd, ...rest]);
+const out = (x, code = 0) => { process.stdout.write(JSON.stringify(x) + "\n"); process.exit(code); };
+if (fails("owner-voice", cmd)) out({ ok: false, error: `${cmd} fails` }, 1);
+const dir = join(process.env.ALTA_USER_HOME ?? process.env.HOME ?? "/nonexistent", ".local/share/alta/owner-voice"), file = join(dir, "state.json");
+const NONE = { state: "none", takes: 0, seconds: 0, recordings: 0 };
+const kept = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : NONE;
+const add = (key, seconds) => {
+  const s = { ...kept, [key]: kept[key] + 1, seconds: kept.seconds + seconds, at: "2026-12-26T10:00:00Z" };
+  s.state = s.seconds >= 60 && s.takes + s.recordings >= 3 ? "ready" : "learning";
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(file, JSON.stringify(s));
+  out({ ok: true, kept: true, seconds, print: s });
+};
+const why = process.env.FAKE_OWNER_VOICE_WHY;
+const lines = f => JSON.parse(readFileSync(f, "utf8"));
+switch (cmd) {
+  case "status": out({ ok: true, ...kept }); break;
+  case "learn": if (!existsSync(rest[0])) out({ ok: false, error: "the recording could not be read" }, 1); if (why) out({ ok: true, kept: false, why, seconds: 2 }); add("takes", 20); break;
+  case "learn-from": if (!existsSync(rest[0])) out({ ok: false, error: "the recording could not be read" }, 1); if (why) out({ ok: true, kept: false, why, seconds: 2 }); add("recordings", 60); break;
+  case "hear": {
+    if (!existsSync(rest[0])) out({ ok: false, error: "the recording could not be read" }, 1);
+    if (kept.state !== "ready") out({ ok: false, error: "the owner's voice is not known yet" }, 4);
+    const j = lines(rest[1]), said = JSON.parse(process.env.FAKE_OWNER_VOICE_HEARD ?? "{}");
+    out({ ok: true, id: j.id, model: "fake", print: kept.at, lines: j.lines.map(l => ({ at: l.at, who: said[l.at] ?? "unsure" })) });
+    break;
+  }
+  case "forget": rmSync(file, { force: true }); out({ ok: true, ...NONE }); break;
+  default: out({ ok: false, error: "usage" }, 2);
+}

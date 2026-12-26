@@ -127,6 +127,8 @@ export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
   "tablet.pair": "Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal window; iPad: a workflow).",
   "voice.hear": "Records a few seconds in the card and says what it heard; keeps nothing.",
   "voice.make": "Makes the agent's local voice (a preset, a description, or a recording of the owner), with progress.",
+  "owner-voice.learn": "Records the owner for up to 30 seconds in the card and adds that take to the voiceprint kept on this machine; the recording is deleted.",
+  "owner-voice.forget": "Erases the voiceprint of the owner from this machine.",
   "voice.say": "Plays a line of a closed list in the agent's voice. Changes nothing: no card.",
   "memory.import": "Imports notes into the agent's memory (an Obsidian vault, read only).",
   "runtime.read": "Shows a summary read from the runtime (updates, memory). Changes nothing: no card.",

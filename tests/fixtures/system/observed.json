@@ -756,6 +756,25 @@
     "en": "A voice made and spoken on this Mac (Qwen3-TTS): one of its own, one described in words, or the owner's.",
     "fr": "Une voix créée et parlée sur ce Mac (Qwen3-TTS) : une des siennes, une voix décrite avec des mots, ou celle du propriétaire."
    }
+  },
+  {
+   "id": "chart/owner-voice",
+   "kind": "machine",
+   "chart": "owner-voice",
+   "title": {
+    "en": "Voice recognition",
+    "fr": "Reconnaissance de la voix"
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": [],
+   "detail": {
+    "en": "Knows the owner's voice on this machine and says, in a recording, which passages are theirs. Nothing said leaves it.",
+    "fr": "Connaît la voix du propriétaire sur cette machine et dit, dans un enregistrement, quels passages sont les siens. Rien de ce qui est dit n'en sort."
+   }
   }
  ],
  "setup": {
@@ -789,5 +808,11 @@
    "id": "by-hand"
   }
  ],
- "phones": []
+ "phones": [],
+ "ownerVoice": {
+  "state": "none",
+  "takes": 0,
+  "seconds": 0,
+  "recordings": 0
+ }
 }

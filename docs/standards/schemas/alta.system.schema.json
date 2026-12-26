@@ -1467,6 +1467,46 @@
       "additionalProperties": false,
       "description": "The machine's first setup (the first install of its system chart): a menu hides the setup once it is done, without computing anything."
     },
+    "ownerVoice": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "absent",
+            "none",
+            "learning",
+            "ready"
+          ],
+          "description": "`absent` (the module that recognises a voice is not installed), `none` (nothing learnt), `learning` (too little speech yet) or `ready`."
+        },
+        "takes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The takes of the microphone that were kept."
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The seconds of speech the voiceprint is made from."
+        },
+        "recordings": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The recordings of a connected account it was learnt from."
+        },
+        "at": {
+          "type": "string",
+          "description": "When something was last learnt (ISO 8601). Absent while nothing is."
+        }
+      },
+      "required": [
+        "state",
+        "takes",
+        "seconds",
+        "recordings"
+      ],
+      "description": "What the machine knows of the owner's voice (RFC 0082). Counts only: the voiceprint is never here."
+    },
     "phones": {
       "type": "array",
       "items": {

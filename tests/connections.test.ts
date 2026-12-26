@@ -23,7 +23,7 @@ describe("a connector chart (connects)", () => {
     const want: Record<string, unknown> = {
       "modules/google": { kind: "source", directions: ["read", "send"] }, "modules/ipad": { kind: "source", directions: ["send"] },
       "modules/remarkable": { kind: "source", directions: ["read", "send"] }, "modules/external-drive-ingest": { kind: "source", directions: ["read"] },
-      "modules/local-voice": { kind: "machine" }, "modules/local-transcription": { kind: "machine" },
+      "modules/local-voice": { kind: "machine" }, "modules/local-transcription": { kind: "machine" }, "modules/owner-voice": { kind: "machine" },
       "announced/notion": { kind: "source", directions: ["read", "send"] },
     };
     for (const [dir, k] of Object.entries(want)) {

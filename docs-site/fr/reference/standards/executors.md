@@ -65,6 +65,8 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`tablet.pair`](#tablet-pair) | Pairs a tablet (reMarkable: a one-time code typed in the card or in a Terminal window; iPad: a workflow). | carte de plan | macos | non |
 | [`voice.hear`](#voice-hear) | Records a few seconds in the card and says what it heard; keeps nothing. | carte de plan | macos | non |
 | [`voice.make`](#voice-make) | Makes the agent's local voice (a preset, a description, or a recording of the owner), with progress. | carte de plan | macos | non |
+| [`owner-voice.learn`](#owner-voice-learn) | Records the owner for up to 30 seconds in the card and adds that take to the voiceprint kept on this machine; the recording is deleted. | carte de plan | macos | non |
+| [`owner-voice.forget`](#owner-voice-forget) | Erases the voiceprint of the owner from this machine. | carte de plan | macos | non |
 | [`voice.say`](#voice-say) | Plays a line of a closed list in the agent's voice. Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`memory.import`](#memory-import) | Imports notes into the agent's memory (an Obsidian vault, read only). | carte de plan | macos | non |
 | [`agent.create`](#agent-create) | Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive. | carte de plan | macos, linux | oui |
@@ -105,7 +107,7 @@ Installs a workflow of the module index (`alta-step modules apply --with <id>`).
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library`, `email` | oui |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Progression** oui
 
@@ -119,7 +121,7 @@ Downloads the files a module needs with its own `download` script, and nothing e
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library`, `email` | oui |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Progression** oui
 
@@ -133,7 +135,7 @@ Takes a module off the machine when its chart is removed: the commands it linked
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library`, `email` | oui |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
 
@@ -906,6 +908,30 @@ Makes the agent's local voice (a preset, a description, or a recording of the ow
 
 ```json
 "run":  { "do": "voice.make", "args": { "mode": "preset" }}
+```
+
+## `owner-voice.learn` {#owner-voice-learn}
+
+Records the owner for up to 30 seconds in the card and adds that take to the voiceprint kept on this machine; the recording is deleted.
+
+Aucun argument : écrire `"args": {}`.
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `ask` (`--allow-ask`) · **Systèmes** macos · **Besoins** audio · **Installe ce qui manque** owner-voice
+
+```json
+"run":  { "do": "owner-voice.learn", "args": { }}
+```
+
+## `owner-voice.forget` {#owner-voice-forget}
+
+Erases the voiceprint of the owner from this machine.
+
+Aucun argument : écrire `"args": {}`.
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `ask` (`--allow-ask`) · **Systèmes** macos
+
+```json
+"run":  { "do": "owner-voice.forget", "args": { }}
 ```
 
 ## `voice.say` {#voice-say}

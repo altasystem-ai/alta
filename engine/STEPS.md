@@ -196,6 +196,7 @@ Modules and agents today:
 | local-transcription | macOS | any | - | Linux candidate (whisper.cpp is built there by the tools part), never run there |
 | local-voice | macOS | arm64 | audio | MLX (Apple silicon only) |
 | memory-upkeep | macOS | any | - | installed by the part `upkeep` of `alta-step` |
+| owner-voice | macOS | any | - | Linux candidate: installed and checked there by hand, never used there |
 | people-digest | macOS | any | - | Linux candidate (stdlib Python + wacli), never run there |
 | rhythms | macOS | any | - | Linux candidate, never run there |
 | remarkable | macOS | any | - | needs the package `remarkable-tools` |

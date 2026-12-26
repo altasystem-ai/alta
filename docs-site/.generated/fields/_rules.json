@@ -2590,6 +2590,13 @@
   "anchor": "system-phone"
  },
  {
+  "id": "system.owner-voice",
+  "standard": "system",
+  "space": "protocol",
+  "summary": "The document's `ownerVoice` is malformed: a `state` outside absent, none, learning and ready, a count that is not a number from 0, `at` missing once something was learnt or given before.",
+  "anchor": "system-owner-voice"
+ },
+ {
   "id": "system.setup",
   "standard": "system",
   "space": "protocol",
