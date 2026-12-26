@@ -331,9 +331,12 @@ export function turnsOf(text, { ownerVoice, author, recording } = {}) {
     return turns.map(({ raw, ...t }) => ({ ...t, words: norm(raw.join(" ")) }));
   }
   const timed = lines.filter(l => /^\[\d{2,}:\d{2}(?::\d{2})?\] /.test(l));
-  // A recording is a transcript from its first timed line, whatever its title and its description hold; any other text
-  // is one only when most of its lines are timed (a note may quote one).
-  if (timed.length >= 1 && (recording || timed.length >= lines.filter(l => l.trim()).length / 2)) {
+  // A transcript has a head (a title, a description, the voices named) and then its timed lines: what counts is what
+  // comes from the first timed line on, so a recording of one sentence is one too, whatever the kind of its record (a
+  // followed recording arrives as a note). A text that only quotes a timed line among its own is not. A record known
+  // as a recording is a transcript from its first timed line.
+  const TIMED = /^\[\d{2,}:\d{2}(?::\d{2})?\] /, from = lines.findIndex(l => TIMED.test(l)), rest = from < 0 ? [] : lines.slice(from).filter(l => l.trim());
+  if (timed.length >= 1 && (recording || timed.length >= rest.length / 2)) {
     const turns = [], LINE = /^\[(\d{2,}:\d{2}(?::\d{2})?)\] (?:([^:\n]{1,40}): )?(.*)$/;
     // A few words before a colon are a voice only when they are a label: a made-up one ("Speaker 2"), one the note
     // says was named by hand, or one that comes back on another line. Else they are words that were said.
