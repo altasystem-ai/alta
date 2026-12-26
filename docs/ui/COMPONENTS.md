@@ -734,7 +734,7 @@ or its accounts. Above the rows, what each direction means (a source: Read, Send
 none). Then the rows grouped "connected" and "available" (an announced one is in "available", tagged "Soon"), in the
 document's order. A connected row whose health is `missing` (chosen, never signed in) is listed with the available
 ones. A row: its tile, its title and the server's `detail` on one line (whole in its title), its
-directions (solid when `directions.uses` has it, dashed when only `directions.can` does), its state (the health and its
+directions (connected: `directions.uses`, solid; not connected: `directions.can`, dashed), its state (the health and its
 reason in the standard's words, "Not connected" otherwise, and the todo about it when the document has one), who uses
 it (`usedBy`: the one title, or a count), and its one action. The count is a button (`aria-expanded`): it unfolds,
 under the row, who set the connection up (`from`: by hand, at setup, brought by a chart) and the list of those that

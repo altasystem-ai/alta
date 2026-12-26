@@ -3,7 +3,7 @@
 // the step a page opens to sign in again. Pure: the server gives the releases, the readings of the sign-ins' proofs
 // (server/system/signins.mjs) and the spaces' sites; a page reads the rows and never computes a state or a date.
 
-import { PROVIDERS, provider, providerConnection, SIGNIN_BROWSER, type Provider } from "../charts/needs";
+import { PROVIDERS, provider, providerConnection, SIGNIN_BROWSER, type Direction, type Provider } from "../charts/needs";
 import { instanceRef, type SystemConnection } from "./connections";
 import { MACHINE_SCOPE } from "../spaces/spaces";
 import { DEFAULT_SPACE } from "../spaces/space-id";
@@ -47,7 +47,11 @@ export const SIGNIN_USES = ["signin.cli", "signin.refresh", "connector.connect",
 export interface SigninAction { use: (typeof SIGNIN_USES)[number]; args: Record<string, unknown> }
 
 /** What the server read of a sign-in's proof (server/system/signins.mjs): its status, when, since when it is so. */
-export interface SigninReading { status: "pass" | "fail" | "unverifiable"; readAt: string; since?: string; expires?: string }
+export interface SigninReading {
+  status: "pass" | "fail" | "unverifiable"; readAt: string; since?: string; expires?: string;
+  /** What the account allowed, when its proof says it (the check `account`). */
+  grants?: Direction[];
+}
 
 /** A release, as the sign-ins read it. */
 export interface SigninRelease {
@@ -160,7 +164,8 @@ function signinWords(s: { id: string; use: string; args: Record<string, unknown>
  * first instance bound to it; a connector chart's, its own sign-ins and the `connector.connect` sign-ins of the other
  * installed charts that name it; a space's sites, one per site its instances ask for or its record keeps. A row with
  * none keeps no `signins`. A connected channel whose first sign-in was read and never done has the health `missing` and the
- * reason `SigninMissing`.
+ * reason `SigninMissing`. A connector whose own sign-in is proven by an `account` check is used for what that account
+ * allowed (`uses`), never for all its chart could do.
  */
 export function withSignins(rows: readonly SystemConnection[], input: SigninInput): (SystemConnection & { signins?: ConnectionSignin[] })[] {
   const byRef = [...input.releases].sort((a, b) => (instanceRef(a) < instanceRef(b) ? -1 : 1));
@@ -176,6 +181,7 @@ export function withSignins(rows: readonly SystemConnection[], input: SigninInpu
   };
   return rows.map(row => {
     const out: ConnectionSignin[] = [];
+    let uses: Direction[] | undefined;
     if (row.provider && row.kind !== "channel") {
       // An account's sign-ins (a part of the machine's too: the password of a Postgres) are the machine's, connected
       // or not: read once, played alone (RFC 0038 §5).
@@ -189,6 +195,11 @@ export function withSignins(rows: readonly SystemConnection[], input: SigninInpu
     } else if (row.chart && row.status === "connected") {
       const own = byRef.find(r => r.chart === row.chart && (row.space ? r.space === row.space : true) && r.connector);
       if (own) for (const s of own.signins) out.push(one(own, `signin-${s.id}`, signinWords(s, row.title), actionOf(s.use, s.args)));
+      const accounts = (own?.signins ?? []).filter(s => (s.proof as { type?: unknown } | undefined)?.type === "account");
+      if (accounts.length) {
+        const granted = accounts.flatMap(s => { const x = input.readings[signinKey(own!, `signin-${s.id}`)]; return x?.status === "pass" ? x.grants ?? [] : []; });
+        uses = row.directions.can.filter(d => granted.includes(d));
+      }
       for (const r of byRef) {
         if (r === own || r.connector) continue;
         for (const s of r.signins) if (s.use === "connector.connect" && s.args.id === row.chart) out.push(one(r, `signin-${s.id}`, signinWords(s, row.title), actionOf(s.use, s.args)));
@@ -217,7 +228,7 @@ export function withSignins(rows: readonly SystemConnection[], input: SigninInpu
     // A channel chosen whose first sign-in was read and never done is not there yet: `missing` with `SigninMissing`,
     // whatever its proofs last said (a proof that fails reads as "was working": it never was).
     const never = row.kind === "channel" && row.status === "connected" && once[0].state === "missing" && !!once[0].readAt;
-    return { ...row, ...(never ? { health: "missing" as const, reason: "SigninMissing" } : {}), signins: once.slice(0, MAX_SIGNINS) };
+    return { ...row, ...(uses ? { directions: { ...row.directions, uses } } : {}), ...(never ? { health: "missing" as const, reason: "SigninMissing" } : {}), signins: once.slice(0, MAX_SIGNINS) };
   });
 }
 

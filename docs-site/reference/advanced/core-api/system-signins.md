@@ -101,7 +101,11 @@ interface SigninAction { use: (typeof SIGNIN_USES)[number]; args: Record<string,
 What the server read of a sign-in's proof (server/system/signins.mjs): its status, when, since when it is so.
 
 ```ts
-interface SigninReading { status: "pass" | "fail" | "unverifiable"; readAt: string; since?: string; expires?: string }
+interface SigninReading {
+  status: "pass" | "fail" | "unverifiable"; readAt: string; since?: string; expires?: string;
+  /** What the account allowed, when its proof says it (the check `account`). */
+  grants?: Direction[];
+}
 ```
 
 ### `SigninRelease` <Badge type="info" text="interface" />
@@ -220,7 +224,8 @@ The connections with their sign-ins (RFC 0038 §3): a provider's connection list
 first instance bound to it; a connector chart's, its own sign-ins and the `connector.connect` sign-ins of the other
 installed charts that name it; a space's sites, one per site its instances ask for or its record keeps. A row with
 none keeps no `signins`. A connected channel whose first sign-in was read and never done has the health `missing` and the
-reason `SigninMissing`.
+reason `SigninMissing`. A connector whose own sign-in is proven by an `account` check is used for what that account
+allowed (`uses`), never for all its chart could do.
 
 ```ts
 function withSignins(rows: readonly SystemConnection[], input: SigninInput): (SystemConnection & { signins?: ConnectionSignin[] })[]
