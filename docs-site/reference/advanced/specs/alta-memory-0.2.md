@@ -75,11 +75,17 @@ How it changed.
   with `subtype: book`): a page another agent wrote in the source is shown as well. Any other page is left out.
 - **The first paragraph**, above the sections, says what the page is. A paragraph all in italics is a note of who wrote
   the page, for who reads the file: it is not shown as its text. A `\` before a mark (`\|`, `\[`) is not shown either.
+- **The other names** of a page are its `aliases`, as GBrain keeps them.
+- **The facts** of a page are the lines of the table GBrain keeps under `## Facts`, between its two marks
+  (`gbrain:facts:begin`, `gbrain:facts:end`): the `claim`, and who said it. A line whose `source` is `user_said` is the
+  owner's own words (`by: "owner"`); any other was understood by a reader (`by: "brain"`). `valid_from` is the day it
+  is true since. A line struck out or with a `valid_until` was replaced or forgotten: it is not shown. The chart never
+  writes this table: `gbrain remember` does.
 - **A link** between two pages weighs how many sources speak of both, and one more when a page names the other
   (`[[people/nadia-ferrand]]`).
 
 `whose.sure` is false when a reader understood it and nobody confirmed it: the page says so. Limits: 5,000 pages, 2,000
-moments a page, 50,000 sources, 40,000 links (the heaviest), 2 MB a file.
+moments, 200 facts and 20 other names a page, 50,000 sources, 40,000 links (the heaviest), 2 MB a file.
 
 ## 3. The state, beside the brain
 
@@ -120,7 +126,8 @@ GET /api/memory?space=<id>                         200, one of
   { state: "broken", chart, title, flows, problems }   the state does not pass, or GBrain does not say where the source is
   { state: "ready", chart, title, flows, at, counts, pages, links, followed, questions }
 GET /api/memory/page?space=<id>&id=<page>          200 { page }: its path, each moment with its source, and `spoken`:
-                                                   how many quotes are the owner's, how many are others', whose voices; 404
+                                                   how many quotes are the owner's, how many are others', whose voices;
+                                                   `names` and `facts` ([ { said, by, since? } ], the owner's first) when it has some; 404
 GET /api/memory/moments?space=<id>&from=<YYYY-MM>&to=<YYYY-MM>   200 { moments }: 300 at most, oldest first
 ```
 

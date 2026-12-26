@@ -50,6 +50,12 @@
 .memory-fiche h2 { margin: 0 24px 8px 0; font-family: var(--aui-font-display); font-weight: 400; font-size: 25px; line-height: 1.18; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .memory-fiche p { margin: 0; overflow-wrap: anywhere; }
 .memory-about { color: var(--aui-color-ink-soft); }
+.memory-names { margin-top: 6px; font-size: 13.5px; color: var(--aui-color-muted); }
+.memory-names span { color: var(--aui-color-ink-soft); }
+.memory-known { list-style: none; margin: 0; padding: 0; }
+.memory-known li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--aui-color-line); }
+.memory-known small { font-size: 12.5px; color: var(--aui-color-muted); }
+.memory-known li[data-by="owner"] small { color: var(--aui-color-ink-soft); }
 .memory-facts { margin: 16px 0 0; }
 .memory-facts div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--aui-color-line); }
 .memory-facts dt { color: var(--aui-color-muted); }

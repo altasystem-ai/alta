@@ -52,6 +52,20 @@ The words of a frontmatter GBrain writes: `key: value` at the first level, a val
 function frontmatter(text: string): { fields: Record<string, string>; body: string }
 ```
 
+### `listOf` <Badge type="info" text="function" />
+
+A list of words of a frontmatter, on its line (`aliases: ["a", "b"]`) or under its key (`  - a`), as GBrain writes one.
+
+```ts
+function listOf(text: string, key: string): string[]
+```
+
+### `BRAIN_OWNER_SAID` <Badge type="info" text="const" />
+
+```ts
+const BRAIN_OWNER_SAID = "user_said"
+```
+
 ### `brainPage` <Badge type="info" text="function" />
 
 One page of GBrain, by its slug and its Markdown; undefined when it is neither a page of the memory nor a source.

@@ -55,6 +55,14 @@ test("the menu opens the graph; a page is found, opened and followed; then the t
   await expect(rows).toHaveCount(42);
   await memory.locator('.memory-chips button[data-kind="person"]').click();
   await expect.poll(() => rows.count()).toBeLessThan(42);
+  // A person: the other names, and what is known with who said it, the owner's own words first.
+  await page.evaluate(() => { location.hash = "#memory/pages/nora"; });
+  await expect(fiche.locator('[data-part="names"]')).toContainText("Nono");
+  const known = fiche.locator('[data-part="known"] li');
+  await expect(known).toHaveCount(2);
+  await expect(known.first()).toHaveAttribute("data-by", "owner");
+  await expect(known.first()).toContainText("Added by hand");
+  await expect(known.nth(1)).toContainText("Understood by an AI");
   expect(errors).toEqual([]);
 });
 

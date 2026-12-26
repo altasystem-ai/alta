@@ -44,6 +44,10 @@ export interface MemoryMoment {
   /** What this moment changes, in the synthesis of the page. */
   change?: string;
 }
+/** A fact GBrain keeps of a page: what is said, and who said it. `owner`: the owner's own words; `brain`: understood by a reader. */
+export interface MemoryFact { said: string; by: "owner" | "brain"; /** YYYY-MM-DD: true since that day. */ since?: string }
+export const MAX_MEMORY_FACTS = 200;
+export const MAX_MEMORY_NAMES = 20;
 /** Whose a project or a book is; `sure` is false when it was understood by a reader and not confirmed. */
 export interface MemoryWhose { is: (typeof MEMORY_WHOSE)[number]; person?: string; sure: boolean }
 export interface MemoryPage {
@@ -52,6 +56,8 @@ export interface MemoryPage {
   /** Where it is now, and how it changed: texts an AI wrote from the path. */
   today?: string; evolution?: string;
   whose?: MemoryWhose;
+  /** The other names it goes by, and the facts GBrain keeps of it. */
+  names?: string[]; facts?: MemoryFact[];
   /** Its moments, oldest first. */
   path: MemoryMoment[];
   /** The day it was written, for a page that has no moment. */
