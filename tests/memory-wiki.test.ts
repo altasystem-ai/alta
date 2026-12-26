@@ -56,7 +56,7 @@ describe("the chart passes alta lint --strict", () => {
     for (const f of FLOWS) expect(script(f, "lib.mjs"), f).toBe(script("import-sources", "lib.mjs"));
     for (const n of ["answers.mjs", "publish.mjs", "index.mjs", "view.mjs"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
     expect(script("follow-sources", "view.mjs")).toBe(script("import-sources", "view.mjs"));
-    for (const n of ["archive.mjs", "exports.mjs", "transcribe.mjs"]) expect(script("transcribe-elevenlabs", n), n).toBe(script("import-sources", n));
+    for (const n of ["access.mjs", "archive.mjs", "exports.mjs", "transcribe.mjs"]) expect(script("transcribe-elevenlabs", n), n).toBe(script("import-sources", n));
     // The flow that follows the sources and the flow that imports them say and hear the same event.
     expect(script("follow-sources", "follow.mjs")).toContain('emit("chart.memory-wiki.sources.arrived"');
     expect(flowOf("import-sources").on).toEqual([{ event: "chart.memory-wiki.sources.arrived", quiet: "60s" }]);
@@ -78,6 +78,19 @@ describe("the day a Plaud recording was made", () => {
     expect(madeOn("2027-01-01 plan", "2026-04-12")).toEqual({ day: "2026-04-12", sure: false });
     expect(madeOn("02-30 nothing", "2026-04-12")).toEqual({ day: "2026-04-12", sure: false });
     expect(madeOn("Room 12-30", "2026-04-12")).toEqual({ day: "2025-12-30", sure: true });
+  });
+});
+
+describe("a folder macOS holds or refuses", () => {
+  it("is said with what to do, in the owner's language, instead of an import that waits or finds nothing", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { closedFolder } = await import("../modules/memory-wiki/flows/import-sources/scripts/access.mjs");
+    const dir = mkdtempSync(join(tmpdir(), "alta-memory-access-")), held = join(dir, "held");
+    writeFileSync(held, "#!/bin/sh\nexec sleep 20\n"); chmodSync(held, 0o755);
+    expect(await closedFolder(dir, "fr")).toBeUndefined();
+    expect(await closedFolder(join(dir, "gone"), "fr")).toMatch(/^macOS ne donne pas accès à ce dossier\. Autoriser Alta OS/);
+    expect(await closedFolder(dir, "en", { bin: held, wait: 200 })).toMatch(/^macOS asks for access to this folder and got no answer\. Allow Alta OS/);
+    rmSync(dir, { recursive: true });
   });
 });
 

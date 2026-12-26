@@ -6,9 +6,10 @@
 import { createHash } from "node:crypto";
 import { closeSync, constants, copyFileSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
+import { closedFolder } from "./access.mjs";
 import { chatgptMessages, claudeMessages, eachOfArray } from "./exports.mjs";
 import {
-  AUDIO, NOTE, PHOTO, VIDEO, dayOf, done, extOf, fail, folder, line, markdown, memoryHome, now, ownerFolder, run, saveSource, sha, sources, step, tool, writeJson, writeText,
+  AUDIO, NOTE, PHOTO, VIDEO, dayOf, done, extOf, fail, folder, languageOf, line, markdown, memoryHome, now, ownerFolder, run, saveSource, sha, sources, step, tool, writeJson, writeText,
 } from "./lib.mjs";
 
 const input = step();
@@ -17,6 +18,8 @@ const home = folder(memoryHome(input));
 const inbox = folder(join(home, "inbox"));
 const given = typeof input.inputs?.folder === "string" && input.inputs.folder.trim() ? ownerFolder(input.inputs.folder, "folder to import") : { path: inbox };
 if (given.why) fail(given.why);
+const closed = await closedFolder(given.path, languageOf(input));
+if (closed) fail(closed);
 
 const known = new Map(sources(home).map(s => [s.id, s]));
 const added = {}, problems = [];

@@ -30,11 +30,11 @@ const EN = {
   "none.kind": "No page of these kinds.",
 
   "questions.title": "To confirm", "questions.none": "Nothing to confirm.", "questions.start": "Answer", "questions.back": "Questions",
-  "questions.going": "Under way",
+  "questions.n": "{n} statements to confirm", "questions.n.one": "{n} statement to confirm", "questions.going": "Under way",
 
   "sources.read": "{read} of {n} sources read", "sources.kinds": "In the memory", "sources.followed": "Followed sources", "sources.choose": "Choose", "sources.import": "Import a folder",
   "sources.none": "No source followed.", "sources.on": "followed", "sources.off": "off", "sources.looked": "Last look {when}", "sources.arrived": "last arrival {when}", "sources.taken": "{n} taken", "sources.taken.one": "{n} taken", "sources.waiting": "{n} waiting",
-  "run.going": "Import under way: {done} of {total} steps", "run.asking": "The import waits for an answer", "run.failed": "The last import stopped", "run.open": "Open",
+  "run.going": "Import under way: {done} of {total} steps", "run.asking": "The import waits for an answer", "run.failed": "The last import stopped. {why}", "run.open": "Open",
   "source.audio": "Recordings", "source.video": "Videos", "source.photo": "Photos", "source.note": "Notes", "source.chatgpt": "ChatGPT", "source.claude": "Claude",
   "one.audio": "Recording", "one.video": "Video", "one.photo": "Photo", "one.note": "Note", "one.chatgpt": "ChatGPT", "one.claude": "Claude",
 
@@ -79,11 +79,11 @@ const FR: Record<MemoryKey, string> = {
   "none.kind": "Aucune page de ces types.",
 
   "questions.title": "À confirmer", "questions.none": "Rien à confirmer.", "questions.start": "Répondre", "questions.back": "Questions",
-  "questions.going": "En cours",
+  "questions.n": "{n} affirmations à confirmer", "questions.n.one": "{n} affirmation à confirmer", "questions.going": "En cours",
 
   "sources.read": "{read} sources lues sur {n}", "sources.kinds": "Dans la mémoire", "sources.followed": "Sources suivies", "sources.choose": "Choisir", "sources.import": "Importer un dossier",
   "sources.none": "Aucune source suivie.", "sources.on": "suivie", "sources.off": "arrêtée", "sources.looked": "Dernier passage {when}", "sources.arrived": "dernière arrivée {when}", "sources.taken": "{n} prises", "sources.taken.one": "{n} prise", "sources.waiting": "{n} en attente",
-  "run.going": "Import en cours : {done} étapes sur {total}", "run.asking": "L'import attend une réponse", "run.failed": "Le dernier import s'est arrêté", "run.open": "Ouvrir",
+  "run.going": "Import en cours : {done} étapes sur {total}", "run.asking": "L'import attend une réponse", "run.failed": "Le dernier import s'est arrêté. {why}", "run.open": "Ouvrir",
   "source.audio": "Enregistrements", "source.video": "Vidéos", "source.photo": "Photos", "source.note": "Notes", "source.chatgpt": "ChatGPT", "source.claude": "Claude",
   "one.audio": "Enregistrement", "one.video": "Vidéo", "one.photo": "Photo", "one.note": "Note", "one.chatgpt": "ChatGPT", "one.claude": "Claude",
 

@@ -6,11 +6,14 @@ import { flowKeyOf, sectionDecisions, textIn, type Decisions, type FlowsIndex, t
 import type { Lang } from "../i18n/strings";
 import { DecisionsView, decisionsSourceFor } from "../spaces/decisions-view";
 import { memoryHash } from "../chrome/pages";
-import { t } from "./strings";
+import { t, tn } from "./strings";
 
-export function Questions({ lang, spaces, space, chart, ask, questions, queue, flows, open, start, changed }: {
+/** After an import, the flow that asks its questions starts by itself within this time: it is not started twice. */
+const COMING_MS = 120_000;
+
+export function Questions({ lang, spaces, space, chart, ask, questions, queue, flows, at, open, start, changed }: {
   lang: Lang; spaces: SpacesSource; space: { id: string; title: string }; chart: string; ask: string[]; questions: MemoryQuestion[];
-  queue: Decisions | null | undefined; flows?: FlowsIndex; open?: string; start(flow: string): void; changed(): void;
+  queue: Decisions | null | undefined; flows?: FlowsIndex; /** When the memory was written. */ at?: string; open?: string; start(flow: string): void; changed(): void;
 }) {
   const decisions = useMemo(() => decisionsSourceFor(spaces), [spaces]);
   if (open !== undefined) {
@@ -19,11 +22,13 @@ export function Questions({ lang, spaces, space, chart, ask, questions, queue, f
   }
   const waiting = sectionDecisions(queue, space.id, chart, ask);
   const starts = ask.flatMap(id => { const f = flows?.flows.find(x => (x.key ?? x.id) === flowKeyOf(id, space.id)); return f && flows!.can.write ? [f] : []; });
+  const coming = questions.length > 0 && at !== undefined && Date.now() - Date.parse(at) < COMING_MS;
+  const going = (f: (typeof starts)[number]) => f.runs.running + f.runs.asking > 0 || (coming && f.id === starts[0].id);
   return (
     <div className="memory-questions" data-part="questions">
       {waiting.length > 0 && (
         <ul className="memory-asks">
-          {waiting.map(d => <li key={d.id}><a href={memoryHash({ tab: "questions", id: d.id })}><span>{d.subject || textIn(d.title, lang)}</span><b>{t(lang, "questions.start")}</b></a></li>)}
+          {waiting.map(d => <li key={d.id}><a href={memoryHash({ tab: "questions", id: d.id })}><span>{d.count ? tn(lang, "questions.n", d.count) : d.subject || textIn(d.title, lang)}</span><b>{t(lang, "questions.start")}</b></a></li>)}
         </ul>
       )}
       {questions.length > 0 && <ul className="memory-asks" data-part="held">{questions.map((q, i) => <li key={i}><div><span>{q.statement}</span>{q.why && <small>{q.why}</small>}</div></li>)}</ul>}
@@ -32,7 +37,7 @@ export function Questions({ lang, spaces, space, chart, ask, questions, queue, f
         <ul className="memory-starts">
           {starts.map(f => (
             <li key={f.id}><span>{textIn(f.title, lang)}</span>
-              {f.runs.running > 0 ? <small>{t(lang, "questions.going")}</small> : <button type="button" className="memory-button" onClick={() => start(f.key ?? f.id)}>{t(lang, "questions.start")}</button>}
+              {going(f) ? <small>{t(lang, "questions.going")}</small> : <button type="button" className="memory-button" onClick={() => start(f.key ?? f.id)}>{t(lang, "questions.start")}</button>}
             </li>
           ))}
         </ul>

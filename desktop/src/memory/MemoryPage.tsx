@@ -24,6 +24,7 @@ import "./memory.css";
 
 /** The width of the page open beside the graph, with its margin (memory.css `.memory-fiche`). */
 const FICHE = 384;
+const ASKED_POLL_MS = 4000;
 
 export function MemoryPage({ session, lang, route, space, spaces, system, reload }: {
   session: Session; lang: Lang; route: MemoryRoute; space?: SystemSpace; spaces: SpacesSource; system: SystemDoc; reload(): void;
@@ -37,7 +38,8 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
   const [hidden, setHidden] = useState<ReadonlySet<MemoryKind>>(new Set());
   const [query, setQuery] = useState("");
   const [starting, setStarting] = useState<string>();
-  const queue = useWaiting(spaces);
+  // A question is waited for on its own tab: it shows as soon as the flow asks it.
+  const queue = useWaiting(spaces, route.tab === "questions" ? ASKED_POLL_MS : undefined);
   // The header lies over the graph and takes a second line in a narrow window: what is under it starts at its foot.
   const [head, setHead] = useState(84), watch = useRef<ResizeObserver>(undefined);
   const header = useCallback((e: HTMLElement | null) => { watch.current?.disconnect(); if (e) { watch.current = new ResizeObserver(() => setHead(e.offsetHeight)); watch.current.observe(e); } }, []);
@@ -84,7 +86,7 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
     if (!view) return <p className="memory-muted" aria-busy="true">{t(lang, "reading")}</p>;
     if (view.state === "broken") return <p className="notice" role="alert" data-part="broken">{t(lang, "broken", { problem: view.problems[0] ?? "" })}</p>;
     if (view.state === "none") return <Empty lang={lang} add={view.offers.map(o => ({ href: spacesHash({ view: "add", space: id, chart: o.chart }) }))[0]?.href} />;
-    if (tab === "questions") return <Questions lang={lang} spaces={spaces} space={space} chart={view.chart} ask={view.flows.ask ?? []} questions={view.questions ?? []} queue={queue} flows={flows} open={route.id} start={setStarting} changed={changed} />;
+    if (tab === "questions") return <Questions lang={lang} spaces={spaces} space={space} chart={view.chart} ask={view.flows.ask ?? []} questions={view.questions ?? []} queue={queue} flows={flows} at={"at" in view ? view.at : undefined} open={route.id} start={setStarting} changed={changed} />;
     if (tab === "sources") return <Sources lang={lang} counts={view.counts} followed={view.followed ?? []} importing={importing} startImport={startImport} startFollow={startFollow} />;
     if (view.state === "empty") return <Empty lang={lang} counts={view.counts} start={startImport}><ImportLine lang={lang} flow={importing} /></Empty>;
     if (tab === "timeline") return <Timeline lang={lang} source={source} space={id} pages={found ?? pages} at={view.at} hrefOf={hrefOf} selected={selected} />;
@@ -93,6 +95,7 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
   };
 
   return (
+    <>
     <main className="main memory" id="memory" data-view={tab} data-state={view?.state} data-dark={dark || undefined} data-open={selected ? "" : undefined} style={{ "--memory-head": `${head}px` } as CSSProperties}>
       <header className="memory-head" ref={header}>
         <h1>{t(lang, "title")}</h1>
@@ -121,8 +124,10 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
         <div className="memory-main">{main()}</div>
         {selected && ready && <Fiche lang={lang} source={source} space={id} index={ready} id={selected} hrefOf={hrefOf} />}
       </div>
-      <StartDialog source={flowsSource} lang={lang} flow={starting} close={() => setStarting(undefined)} started={() => { setStarting(undefined); changed(); }} />
     </main>
+    {/* Beside the page, not in it: the graph turns the page's colours over, never the form's. */}
+    <StartDialog source={flowsSource} lang={lang} flow={starting} close={() => setStarting(undefined)} started={() => { setStarting(undefined); changed(); }} />
+    </>
   );
 }
 
