@@ -78,6 +78,7 @@ test("the owner's voice: a refused reading says why, a good one counts, and the 
   let reading = 0;
   const run = (n: number) => ({ id: `r${n}`, executor: "owner-voice.learn", state: "ok", log: [], result: n === 1 ? { pass: false, seconds: 1, why: "short" } : { pass: true, seconds: 12 } });
   await page.route("**/api/runs", async r => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ json: { ...body, executors: [...(body.executors ?? []), { id: "owner-voice.learn", on: true }] } }); });
+  await page.route("**/api/system", async r => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), ownerVoice: { state: "none", takes: 0, seconds: 0, recordings: 0 } } }); });
   await page.route("**/api/runs/plan", r => r.fulfill({ json: { planId: `p${++reading}`, card: { title: "Voice", read: `Words to read, number ${reading}.`, capture: { kind: "audio", required: true, maxSeconds: 30 } } } }));
   await page.route("**/api/capture/*", r => { sent.push(Buffer.from(r.request().postDataJSON().audio, "base64").subarray(0, 4).toString()); return r.fulfill({ json: { recorded: { seconds: 2 } } }); });
   await page.route("**/api/runs/run", r => r.fulfill({ json: run(Number(r.request().postDataJSON().planId.slice(1))) }));

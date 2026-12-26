@@ -195,6 +195,14 @@
      "bounds": "at least 0"
     },
     {
+     "name": "stopped",
+     "anchor": "memory-stopped",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: nothing is read until the owner chooses how much. The sources that arrive are kept and wait."
+    },
+    {
      "name": "sources",
      "anchor": "memory-sources",
      "depth": 0,

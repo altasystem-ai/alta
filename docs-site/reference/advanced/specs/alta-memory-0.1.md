@@ -11,7 +11,7 @@ Code: [`core/memory/memory.ts`](/reference/advanced/core-api/memory-memory) (the
 [`docs/standards/schemas/alta.memory.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.memory.schema.json); on the server [`server/memory/store.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/memory/store.mjs) (finding and reading it),
 [`server/memory/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/memory/index.mjs), the routes [`server/routes/memory.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/memory.mjs); the client `packages/ui-core/src/flows/memory.ts`; the
 page `desktop/src/memory/`. Tests: [`tests/memory.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/memory.test.ts), `desktop/tests/memory.test.ts`, [`tests/e2e/memory.spec.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/e2e/memory.spec.ts).
-Example: [`content/demo/memory.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/memory.demo.json) (invented). Proposal: RFC 0082 (`rfcs/0082-the-memory-a-chart-keeps.md`).
+Example: [`content/demo/memory.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/memory.demo.json) (invented). Proposal: RFC 0083 (`rfcs/0083-the-memory-a-chart-keeps.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -43,6 +43,7 @@ Memory {
   schema: "alta.memory/0.1"
   at: ISO date                       when it was written
   counts: { sources, read }          the sources kept, and those already read
+  stopped?: true                     nothing is read until the owner chooses how much: what arrives is kept and waits
   sources: [ { id, kind, title } ]   kind: one word (audio, video, photo, note, chatgpt, claude, …)
   pages: [ Page ]                    5,000 at most
   links: [ [page id, page id, weight] ]   weight: how many sources speak of both

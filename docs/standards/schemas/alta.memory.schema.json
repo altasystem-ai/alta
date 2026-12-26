@@ -34,6 +34,10 @@
       "additionalProperties": false,
       "description": "How far the reading is."
     },
+    "stopped": {
+      "const": true,
+      "description": "`true`: nothing is read until the owner chooses how much. The sources that arrive are kept and wait."
+    },
     "sources": {
       "type": "array",
       "items": {

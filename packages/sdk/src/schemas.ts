@@ -606,6 +606,7 @@ const MEMORY: Schema = obj({
   schema: { const: MEMORY_SCHEMA },
   at: str({ format: "date-time" }),
   counts: obj({ sources: MEMORY_COUNT(), read: MEMORY_COUNT() }, ["sources", "read"], CLOSED),
+  stopped: { const: true },
   sources: arr(obj({ id: MEMORY_LINE(200), kind: MEMORY_LINE(40), title: MEMORY_LINE(MEMORY_TITLE_MAX) }, ["id", "kind", "title"], CLOSED), { maxItems: MAX_MEMORY_SOURCES }),
   pages: arr(obj({
     id: MEMORY_LINE(200), kind: { enum: [...MEMORY_KINDS] }, title: MEMORY_LINE(MEMORY_TITLE_MAX), about: MEMORY_TEXT(), today: MEMORY_TEXT(), evolution: MEMORY_TEXT(),

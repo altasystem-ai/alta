@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/memory/memory.ts"><code>core/memory/memory.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The memory a chart keeps for its owner, as a page can show it (alta.memory/0.1, docs/standards/alta-memory-0.1.md, RFC 0082). A chart whose flows read the owner's sources (conversations, recordings, notes) writes one document, `memory/memory.json` in the folder of its instance: the pages of the memory (an idea, a project, a person, an experience, a book) with their path moment by moment, what links them, the sources they come from, the sources followed and the questions that wait. The server reads it for the page Memory of the app and gives it in two parts: the index (every page without its path, what the graph and the timeline draw) and one page whole. This module is the format, pure: the names, the limits, the validator, the index and one page. It knows no chart.
+The memory a chart keeps for its owner, as a page can show it (alta.memory/0.1, docs/standards/alta-memory-0.1.md, RFC 0083). A chart whose flows read the owner's sources (conversations, recordings, notes) writes one document, `memory/memory.json` in the folder of its instance: the pages of the memory (an idea, a project, a person, an experience, a book) with their path moment by moment, what links them, the sources they come from, the sources followed and the questions that wait. The server reads it for the page Memory of the app and gives it in two parts: the index (every page without its path, what the graph and the timeline draw) and one page whole. This module is the format, pure: the names, the limits, the validator, the index and one page. It knows no chart.
 
 **Standards that cite this file**: [alta.memory/0.1: the memory a chart keeps for its owner](/reference/advanced/specs/alta-memory-0.1)
 
@@ -177,6 +177,8 @@ interface MemoryDocument {
   at: string;
   /** The sources kept, and those already read. */
   counts: { sources: number; read: number };
+  /** Nothing is read until the owner chooses how much: the sources that arrive are kept and wait. */
+  stopped?: true;
   sources: MemorySource[];
   pages: MemoryPage[];
   /** `[page id, page id, weight]`: how many sources speak of both. */
@@ -214,6 +216,8 @@ interface MemoryIndexPage {
 interface MemoryIndex {
   at: string;
   counts: { sources: number; read: number; /** The sources by kind, the most frequent first. */ kinds: [string, number][] };
+  /** Nothing is read until the owner chooses how much. */
+  stopped?: true;
   pages: MemoryIndexPage[];
   links: [string, string, number][];
   followed: MemoryFollowed[];
