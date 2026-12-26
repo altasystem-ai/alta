@@ -1,14 +1,14 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
   },
   "description": {
-    "en": "Years of conversations, recordings, videos, photos and notes become a wiki: one page per idea, project, person, experience and book, with how it changed over time and the source of every moment.",
-    "fr": "Des années de conversations, d'enregistrements, de vidéos, de photos et de notes deviennent un wiki : une page par idée, projet, personne, expérience et livre, avec son évolution dans le temps et la source de chaque moment."
+    "en": "Years of conversations, recordings, videos, photos and notes become one memory in the brain of the machine: one page per idea, project, person, experience and book, with how it changed over time and the source of every moment.",
+    "fr": "Des années de conversations, d'enregistrements, de vidéos, de photos et de notes deviennent une seule mémoire, dans le cerveau de la machine : une page par idée, projet, personne, expérience et livre, avec son évolution dans le temps et la source de chaque moment."
   },
   "author": {
     "name": "Alta"

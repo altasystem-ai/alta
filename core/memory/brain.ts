@@ -18,8 +18,10 @@ const cut = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, max
 const oneLine = (s: string, max: number) => cut(s.replace(/[\u0000-\u001f\u007f\s]+/g, " ").trim(), max);
 const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);
 const LINK = /\[\[([^\]|#\n]+)(?:#[^\]|\n]*)?(?:\|([^\]\n]*))?\]\]/g;
-/** A text without the marks of a link: `[[people/ada|Ada]]` is read "Ada", `[[people/ada]]` "ada". */
-const plain = (s: string) => s.replace(LINK, (_, slug: string, name?: string) => name?.trim() || slug.split("/").at(-1)!.replace(/-/g, " "));
+/** A paragraph all in italics is a note of who wrote the page (who wrote it, whose it is), not what it says. */
+const NOTE = /^\*(?![*\s])[^*]*\*$/;
+/** A text without the marks of a link (`[[people/ada|Ada]]` is read "Ada", `[[people/ada]]` "ada") nor the `\\` before a mark that is only a character. */
+const plain = (s: string) => s.replace(LINK, (_, slug: string, name?: string) => name?.trim() || slug.split("/").at(-1)!.replace(/-/g, " ")).replace(/\\([\\`~<>[\]|#*_])/g, "$1");
 const names = (s: string) => [...s.matchAll(LINK)].map(m => m[1].trim());
 
 const scalar = (s: string): string => {
@@ -51,7 +53,7 @@ function section(body: string, title: string): string {
   const lines = body.split(/\r?\n/), from = lines.findIndex(l => l.trim().toLowerCase() === `## ${title}`.toLowerCase());
   if (from < 0) return "";
   const rest = lines.slice(from + 1), to = rest.findIndex(l => /^##?\s/.test(l) || /^<!--/.test(l));
-  return (to < 0 ? rest : rest.slice(0, to)).join("\n").trim();
+  return (to < 0 ? rest : rest.slice(0, to)).join("\n").split(/\n\s*\n/).map(p => p.trim()).filter(p => p && !NOTE.test(p)).join("\n\n");
 }
 
 const MOMENT = /^- \*\*(\d{4}-\d{2}-\d{2})\*\*\s*\|\s*(.*)$/;
@@ -76,7 +78,7 @@ function moments(body: string, own: string): { path: MemoryMoment[]; loose: Memo
     const t = l.trim();
     if (!now || !t) continue;
     const quote = /^«\s*([\s\S]*?)\s*»(?:\s*\(([^()]+)\))?$/.exec(t);
-    if (quote) { now.quote = cut(quote[1], MEMORY_TEXT_MAX); if (quote[2] && quote[2].trim() !== "?") now.who = oneLine(quote[2], 80); }
+    if (quote) { now.quote = cut(plain(quote[1]), MEMORY_TEXT_MAX); if (quote[2] && quote[2].trim() !== "?") now.who = oneLine(plain(quote[2]), 80); }
     else if (t.startsWith(BRAIN_CHANGE)) now.change = cut(plain(t.slice(BRAIN_CHANGE.length)).trim(), MEMORY_TEXT_MAX);
     else now.said = cut(`${now.said} ${plain(t)}`.trim(), MEMORY_TEXT_MAX);
   }
@@ -84,6 +86,9 @@ function moments(body: string, own: string): { path: MemoryMoment[]; loose: Memo
   if (path.length && path[0].date > path.at(-1)!.date) path.reverse();
   return { path: path.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(-MAX_MEMORY_MOMENTS), loose };
 }
+
+/** The first paragraph of a text that is words: no title, table, list or comment, and no note. */
+const first = (s: string) => s.split(/\n\s*\n/).map(p => p.trim()).find(p => p && !/^([#|<>]|[-*+] )/.test(p) && !NOTE.test(p));
 
 /** One page of GBrain, by its slug and its Markdown; undefined when it is neither a page of the memory nor a source. */
 export function brainPage(slug: string, text: string): (BrainPage & { loose?: MemorySource[] }) | undefined {
@@ -93,8 +98,8 @@ export function brainPage(slug: string, text: string): (BrainPage & { loose?: Me
   const kind = (MEMORY_KINDS as readonly string[]).includes(f.alta_kind) ? f.alta_kind as MemoryKind : f.type === "media" && f.subtype === "book" ? "book" : f.alta_kind ? undefined : BY_TYPE[f.type];
   if (!kind) return undefined;
   const top = body.split(/^<!--\s*timeline\s*-->/im)[0], said = section(top, BRAIN_SUMMARY), evolution = section(top, BRAIN_EVOLUTION);
-  // A page someone else wrote has no such section: its first paragraph says what it is.
-  const about = f.about ?? (said ? undefined : top.split(/\n\s*\n/).map(p => p.trim()).find(p => p && !/^[#|<>-]/.test(p)));
+  // What it is: the paragraph above the first section; on a page written otherwise, the first one there is.
+  const about = first(top.split(/^##\s/m)[0]) ?? (said ? undefined : first(top));
   const { path, loose } = moments(body, slug);
   const whose: MemoryWhose | undefined = (MEMORY_WHOSE as readonly string[]).includes(f.whose)
     ? { is: f.whose as MemoryWhose["is"], ...(f.whose_person ? { person: oneLine(f.whose_person, MEMORY_TITLE_MAX) } : {}), sure: f.whose_by === "owner" || f.whose_by === "words" } : undefined;

@@ -1,12 +1,12 @@
-# memory-wiki: years of conversations, notes and recordings, kept as a wiki
+# memory-wiki: years of conversations, notes and recordings, kept as pages in the brain
 
 A team chart (`kind: "team"`, installed once per space): the agent `archivist`, a second one, `memory-reviewer`, when the memory
 is given a second AI, and six flows that turn what a
 person kept over the years (ChatGPT and Claude exports, notes, photos of handwritten pages, voice recordings, videos)
-into a memory with two parts: `raw/`, where every source is kept once, as it came, with its day; and `wiki/`, one page
+into a memory with two parts: `raw/`, where every source is kept once, as it came, with its day; and the pages, one
 per idea, project, person, experience and book, that tells how it changed over time, each moment with its date and a
 link to the source. The agent only reads sources and writes JSON answers; fixed scripts of the chart check each answer
-and write every page.
+and write every page, in the brain of the machine (gbrain).
 
 ```sh
 alta lint --strict modules/memory-wiki
@@ -22,17 +22,15 @@ read:
 |---|---|
 | `inbox/` | where the exports and files are dropped when the flow is given no folder; it is only read. A ChatGPT export cut into `conversations-000.json` and the next ones is read whole; an older export left beside a newer one takes nothing back |
 | `raw/<kind>/<year>/<id>.*` | each source once (`chatgpt`, `claude`, `note`, `photo`, `audio`, `video`): the file as it came, its text as Markdown (a conversation, a transcript), and a record `<id>.json` (`memory-wiki.source/1`: where it came from, its day and whether the day comes from the source or from the file, when it was archived and read) |
-| `wiki/<kind>s/<id>.md` | a page: what it is today, how it changed (one dated moment per source, oldest first, with what changed and a link to the source), the pages it is linked to. What a source or the agent says is written as plain words (no link, image or HTML of its own), and a quote is kept only when its words are in the source |
-| `wiki/index.md`, `wiki/timeline.md`, `wiki/log.md` | every page with its first and last day; every moment month by month; what each run did |
-| `brain/<folder>/<id>.md` | the pages as the brain of the machine (gbrain) keeps them: this folder is the memory's source in the brain, written by gbrain itself. Nothing else of the memory is given to the brain (below, The pages in the brain) |
-| `state/` | what the scripts keep between runs: the entities and their names, the readings of the sources, the questions that wait, the answers already given (`rules.json`), the graph a page can draw (`graph.json`, `memory-wiki.graph/1`) |
+| `brain/<folder>/<id>.md` | the pages as the brain of the machine (gbrain) keeps them: what it is today, how it changed, one dated moment per source with what changed and a link to the source. What a source or the agent says is written as plain words (no link, image or HTML of its own), and a quote is kept only when its words are in the source. This folder is the memory's source in the brain, written by gbrain itself. Nothing else of the memory is given to the brain (below, The pages in the brain) |
+| `state/` | what the scripts keep between runs: the entities and their names, the readings of the sources, the questions that wait, the answers already given (`rules.json`), what each run did (`log.md`) |
 
 ## What the chart ships
 
 | | |
 |---|---|
 | `agents/archivist/` | the agent (`SOUL.md`, `AGENTS.md`): reads and writes files of the run, nothing else (no command, no web, no message) |
-| `flows/import-sources/` | started by a person, with a folder (optional) and a language. Archives what is new, puts the recordings into words, packs the sources in lots, has the agent read each lot (who, what, when, with a quote), places the names, has the agent write the synthesis of each page that changed, writes the wiki, and writes the pages in the brain. A run takes 100 lots at most; the rest waits for the next run. One lot that fails does not stop the others |
+| `flows/import-sources/` | started by a person, with a folder (optional) and a language. Archives what is new, puts the recordings into words, packs the sources in lots, has the agent read each lot (who, what, when, with a quote), places the names, has the agent write the synthesis of each page that changed, and writes the pages in the brain. A run takes 100 lots at most; the rest waits for the next run. One lot that fails does not stop the others |
 | `flows/answer-questions/` | starts on the event `chart.memory-wiki.questions.asked`. A name the agent is not sure of (two names that may be one person, one name used for several things over the years) is held out of the pages and shown to the owner as a statement to keep or to leave. Each answer is kept as a rule and applied at every later import: a question is asked once. An import never waits for an answer |
 | `flows/transcribe-elevenlabs/` | started by a person who has an ElevenLabs key, before an import of the same folder: the recordings and videos are archived and put into words by ElevenLabs, each voice told apart. A flow of its own because a flow's secret is asked when a run starts: the import needs none |
 | `flows/compare-transcripts/` | started by a person with a few recordings (the Plaud account's transcripts of the same recordings are read when Plaud is connected; transcripts made elsewhere can be given too): each engine writes its text, and the agent marks them (words, names, voices told apart, times) and says which one to use for one voice and for several |
@@ -97,7 +95,7 @@ whole path was "the owner's own words".
   what a reader says of a voice nobody named is `unknown`.
 - A page is the owner's only by such words (`by: "words"`) or by the owner's answer (`by: "owner"`). What a reader
   understood ("it is Nadia's") is shown as understood, not confirmed; sources that disagree settle nothing
-  (`whoseOf`: `{ is, person?, by, sure }`, on the page, in `state/graph.json` and in what the agent of the synthesis reads).
+  (`whoseOf`: `{ is, person?, by, sure }`, on the page and in what the agent of the synthesis reads).
 - The agent that writes a synthesis is given who says each quote (speaker and voice) and whose the page is, and is
   told to say that the owner does, decides or owns something only from the owner's own quoted words or answer.
 - The pages that are not settled are asked, the ones with the most moments first, 10 waiting at most at a time, by
@@ -201,8 +199,9 @@ not yet played on a real machine.
 
 The page Memory of Alta OS reads the pages in GBrain (`alta-memory-0.2`, RFC 0084). Each publication and each look at
 the sources also writes what the brain does not hold in the folder of the chart's instance,
-`~/.local/share/alta/spaces/<space>/charts/memory-wiki/memory/state.json`. The page shows the graph of the pages, each page with its path and its sources, every moment over time, the questions
-that wait, the sources followed and how far the reading is. The chart names the flows that page starts in
+`~/.local/share/alta/spaces/<space>/charts/memory-wiki/memory/state.json`. The page shows the graph
+of the pages, each page with its path and its sources, every moment over time, the questions that wait, the sources
+followed and how far the reading is. The chart names the flows that page starts in
 `extensions["alta.os"].memory` (`alta-os-extension-0.1` §1a). Tried on the fakes.
 
 ## Sources followed hour by hour

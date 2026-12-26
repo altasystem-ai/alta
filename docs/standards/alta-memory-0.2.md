@@ -42,6 +42,8 @@ whose_person: …              with `whose: person`
 whose_by: words              owner (the owner said it), words (said in a source), reading (understood)
 ---
 
+What it is, in a sentence.
+
 ## Executive Summary
 Where it is now.
 
@@ -64,7 +66,8 @@ How it changed.
   kept and not read yet has none.
 - **The kind** is `alta_kind`. Without it, the type of GBrain tells (`person`, `project`, `concept`, `book`, or `media`
   with `subtype: book`): a page another agent wrote in the source is shown as well. Any other page is left out.
-- **The first paragraph** says what the page is when it has no `Executive Summary`.
+- **The first paragraph**, above the sections, says what the page is. A paragraph all in italics is a note of who wrote
+  the page, for who reads the file: it is not shown as its text. A `\` before a mark (`\|`, `\[`) is not shown either.
 - **A link** between two pages weighs how many sources speak of both, and one more when a page names the other
   (`[[people/nadia-ferrand]]`).
 

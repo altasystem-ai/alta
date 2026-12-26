@@ -59,7 +59,14 @@ ingested_at: '2026-12-26T10:12:13.895Z'
 trust_tier: agent_written
 ---
 
+An architect.
+
+*Not confirmed.*
+
 ## Executive Summary
+
+*Written by an AI.*
+
 Runs [[projects/night-oven|the night oven]] with the owner.
 
 ## How it changed
@@ -80,7 +87,7 @@ From supplier to partner.
 - **2026-12-21** | [[sources/audio/2026/rec-0042]] — Becomes a partner — at last.
   « On y va ensemble » (owner)
   Change: partner of the shop.
-- **2026-12-21** | [[sources/audio/2026/rec-0042]] — Talks of flour.
+- **2026-12-21** | [[sources/audio/2026/rec-0042]] — Talks of flour \\| \\[\\[no/link\\]\\].
   « Demain » (?)
 - **2026-11-02** | [[sources/audio/2026/rec-0041]] — Offers to supply the flour.
 - **2026-10-02** | sources/audio/2026/rec-0041 — A bare source.
@@ -95,12 +102,12 @@ describe("a page of GBrain", () => {
   it("its title, its summary, its moments from the oldest, with their quote, who says it and what changes", () => {
     const r = brainPage("people/nadia-ferrand", NADIA) as any;
     expect(r.page).toEqual({
-      id: "people/nadia-ferrand", kind: "person", title: "Nadia Ferrand: baker's friend", today: "Runs the night oven with the owner.", evolution: "From supplier to partner.", written: "2026-12-26",
+      id: "people/nadia-ferrand", kind: "person", title: "Nadia Ferrand: baker's friend", about: "An architect.", today: "Runs the night oven with the owner.", evolution: "From supplier to partner.", written: "2026-12-26",
       path: [
         { date: "2026-10-01", source: "people/nadia-ferrand#manual", said: "Met at the market." },
         { date: "2026-10-02", source: "sources/audio/2026/rec-0041", said: "A bare source." },
         { date: "2026-11-02", source: "sources/audio/2026/rec-0041", said: "Offers to supply the flour." },
-        { date: "2026-12-21", source: "sources/audio/2026/rec-0042", said: "Talks of flour.", quote: "Demain" },
+        { date: "2026-12-21", source: "sources/audio/2026/rec-0042", said: "Talks of flour | [[no/link]].", quote: "Demain" },
         { date: "2026-12-21", source: "sources/audio/2026/rec-0042", said: "Becomes a partner — at last.", quote: "On y va ensemble", who: "owner", change: "partner of the shop." },
       ],
     });
