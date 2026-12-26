@@ -42,6 +42,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { release, runtimeReadBy, systemRelease } from "../lib/charts.mjs";
 import { releaseChart } from "../lib/release-folder.mjs";
+import { inRound } from "../checks/run.mjs";
 import { jobState, startJob } from "../lib/jobs.mjs";
 import { registryOrder } from "./manifests.mjs";
 import { RUNTIME_PROFILE } from "../lib/paths.mjs";
@@ -199,9 +200,10 @@ export async function observe(id = machineRuntime(), ctx = {}) {
   const target = ctx?.target ?? LOCAL_TARGET;
   if (target !== LOCAL_TARGET) throw Object.assign(new Error(`the runtime ${id} acts on this machine only (target ${target})`), { code: "RuntimeTarget" });
   if (!id || !answers(id, "observe", "check")) return { ...UNKNOWN_OBSERVE };
-  let out;
-  try { out = await call(id, "observe", {}, "check", ctx); } catch { return { ...UNKNOWN_OBSERVE }; }
-  return closeObserve(out);
+  try {
+    // Several programs of the runtime: read once in a round of the guard, unless it could not tell something.
+    return closeObserve(await inRound(`observe ${id}`, () => call(id, "observe", {}, "check", ctx), o => ["agents", "automations", "skills"].every(k => Array.isArray(o?.[k]))));
+  } catch { return { ...UNKNOWN_OBSERVE }; }
 }
 
 /** Where a runtime keeps its state (alta-runtime §2.3): { home, profile? }, absolute; null when it does not say. */
