@@ -1,8 +1,8 @@
 {
-  "$comment": "From a folder of exports, recordings, videos, photos and notes to a wiki of the owner's memory. Scripts keep each source as it came (raw/), turn the recordings into text and pack what is new into lots; an agent reads each lot and says what each source speaks of; a script keeps the readings; an agent groups the names that are one thing and writes the questions it cannot settle; a script places the names and lists the pages; an agent writes the synthesis of each page; scripts write the wiki and index it in the brain. The questions never hold the run: the flow answer-questions asks them, started by the event this flow says.",
+  "$comment": "From a folder of exports, recordings, videos, photos and notes to a wiki of the owner's memory. Scripts keep each source as it came (raw/), turn the recordings into text and pack what is new into lots; an agent reads each lot and says what each source speaks of; a script keeps the readings; an agent groups the names that are one thing and writes the questions it cannot settle; a script places the names and lists the pages; an agent writes the synthesis of each page; scripts write the wiki. The questions never hold the run: the flow answer-questions asks them, started by the event this flow says.",
   "schema": "alta.flow/0.1",
   "id": "import-sources",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "title": { "en": "Import into the memory", "fr": "Importer dans la mémoire" },
   "summary": {
     "en": "Keeps every conversation, recording, video, photo and note of a folder as it came, reads them, and writes one page per idea, project, person, experience and book, with its path moment by moment and its sources.",
@@ -50,9 +50,7 @@
       "after": ["check"], "each": "pages", "reads": ["pages"], "writes": ["synthesis"], "tools": ["fs.read", "fs.write"], "spends": "model",
       "timeout": "30m", "retry": { "times": 1, "wait": "2m" } },
     { "id": "publish", "title": { "en": "Write the wiki", "fr": "Écrire le wiki" }, "by": "script", "run": "scripts/publish.mjs",
-      "after": ["synthesize"], "partial": true, "reads": ["pages", "synthesis"], "writes": ["published"], "spends": "none", "timeout": "1h" },
-    { "id": "index", "title": { "en": "Index it in the memory of the machine", "fr": "Indexer dans la mémoire de la machine" }, "by": "script", "run": "scripts/index.mjs",
-      "after": ["publish"], "writes": ["indexed"], "spends": "none", "timeout": "5h", "retry": { "times": 1, "wait": "5m" } }
+      "after": ["synthesize"], "partial": true, "reads": ["pages", "synthesis"], "writes": ["published"], "spends": "none", "timeout": "1h" }
   ],
-  "outputs": ["published", "indexed"]
+  "outputs": ["published"]
 }
