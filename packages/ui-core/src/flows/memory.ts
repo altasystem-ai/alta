@@ -1,4 +1,4 @@
-// The memory a chart of a space keeps for its owner (alta-memory-0.1), over the owner's server: every page of it
+// The memory a chart of a space keeps for its owner (alta-memory-0.2), over the owner's server: every page of it
 // without its path (what a graph and a timeline draw), one page whole, the moments of some months.
 //
 //   GET /api/memory?space=…                      none (with the charts that would keep one), empty, ready or broken

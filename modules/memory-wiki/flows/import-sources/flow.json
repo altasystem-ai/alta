@@ -1,8 +1,8 @@
 {
-  "$comment": "From a folder of exports, recordings, videos, photos and notes to a wiki of the owner's memory. Scripts keep each source as it came (raw/), turn the recordings into text and pack what is new into lots; an agent reads each lot and says what each source speaks of; a script keeps the readings; an agent groups the names that are one thing and writes the questions it cannot settle; a script places the names and lists the pages; an agent writes the synthesis of each page; scripts write the wiki. The questions never hold the run: the flow answer-questions asks them, started by the event this flow says.",
+  "$comment": "From a folder of exports, recordings, videos, photos and notes to the pages of the owner's memory. Scripts keep each source as it came (raw/), turn the recordings into text and pack what is new into lots; an agent reads each lot and says what each source speaks of; a script keeps the readings; an agent groups the names that are one thing and writes the questions it cannot settle; a script places the names and lists the pages; an agent writes the synthesis of each page; a script writes the pages in the brain. The questions never hold the run: the flow answer-questions asks them, started by the event this flow says.",
   "schema": "alta.flow/0.1",
   "id": "import-sources",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "title": { "en": "Import into the memory", "fr": "Importer dans la mémoire" },
   "summary": {
     "en": "Keeps every conversation, recording, video, photo and note of a folder as it came, reads them, and writes one page per idea, project, person, experience and book, with its path moment by moment and its sources.",
@@ -13,7 +13,7 @@
     "folder": { "kind": "text", "required": false, "label": { "en": "The folder to import", "fr": "Le dossier à importer" },
       "hint": { "en": "Its full path. Left empty, the folder inbox of the memory (~/Alta Memory/inbox). Exports of ChatGPT or Claude stay zipped. Nothing in the folder is moved or changed. Recordings Plaud already transcribed are taken from the Plaud account when it is connected; the others are transcribed on this machine, unless the flow that transcribes with ElevenLabs ran before on the same folder.", "fr": "Son chemin complet. Vide, le dossier inbox de la mémoire (~/Alta Memory/inbox). Les exports ChatGPT ou Claude restent zippés. Rien n'est déplacé ni modifié dans le dossier. Les enregistrements déjà transcrits par Plaud sont pris dans le compte Plaud quand il est connecté ; les autres sont transcrits sur cette machine, sauf si le flow qui transcrit avec ElevenLabs est passé avant sur le même dossier." } },
     "language": { "kind": "choice", "required": false, "label": { "en": "The language of the pages", "fr": "La langue des pages" },
-      "hint": { "en": "The headings of the wiki. Kept for the next time; French when never chosen.", "fr": "Les titres du wiki. Gardé pour la fois suivante ; français si jamais choisi." },
+      "hint": { "en": "The language of the pages. Kept for the next time; French when never chosen.", "fr": "La langue des pages. Gardé pour la fois suivante ; français si jamais choisi." },
       "choices": [ { "id": "fr", "label": { "en": "French", "fr": "Français" } }, { "id": "en", "label": { "en": "English", "fr": "Anglais" } } ] },
     "daily": { "kind": "choice", "required": false, "label": { "en": "How much is read in a day", "fr": "Combien est lu par jour" },
       "hint": { "en": "Reading uses the model of the agents. When the limit of the day is reached, the rest waits for the next day; a source already started is finished. A reading the model refuses (its own limit of use) costs nothing of the day and is taken again at the next run. Kept for the next time, and for what arrives hour by hour; nothing is read while never chosen.", "fr": "Lire utilise le modèle des agents. Quand la limite du jour est atteinte, le reste attend le lendemain ; une source commencée est terminée. Une lecture que le modèle refuse (sa propre limite d'usage) ne coûte rien au jour et est reprise au passage suivant. Gardé pour la fois suivante, et pour ce qui arrive heure par heure ; rien n'est lu tant que rien n'est choisi." },
@@ -49,7 +49,7 @@
     { "id": "synthesize", "title": { "en": "Write the synthesis of the page", "fr": "Écrire la synthèse de la page" }, "by": "agent", "agent": "archivist", "brief": "briefs/synthesize.md", "service": "agents-model",
       "after": ["check"], "each": "pages", "reads": ["pages"], "writes": ["synthesis"], "tools": ["fs.read", "fs.write"], "spends": "model",
       "timeout": "30m", "retry": { "times": 1, "wait": "2m" } },
-    { "id": "publish", "title": { "en": "Write the wiki", "fr": "Écrire le wiki" }, "by": "script", "run": "scripts/publish.mjs",
+    { "id": "publish", "title": { "en": "Keep what was written", "fr": "Garder ce qui est écrit" }, "by": "script", "run": "scripts/publish.mjs",
       "after": ["synthesize"], "partial": true, "reads": ["pages", "synthesis"], "writes": ["published"], "spends": "none", "timeout": "1h" },
     { "id": "brain", "title": { "en": "Write it in the brain of the machine", "fr": "Écrire dans le cerveau de la machine" }, "by": "script", "run": "scripts/brain.mjs",
       "after": ["publish"], "writes": ["inbrain"], "spends": "none", "timeout": "5h", "retry": { "times": 1, "wait": "5m" } }

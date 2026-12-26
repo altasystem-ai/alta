@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| State | accepted |
+| State | accepted; its document is replaced by RFC 0084 |
 | Format | `alta.memory/0.1` (new), `extensions["alta.os"].memory` |
 | Issue | none |
 | Authors | the maintainers |

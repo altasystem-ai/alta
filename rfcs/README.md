@@ -122,3 +122,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0081](0081-sixteen-flows-in-a-chart.md) | A chart ships up to sixteen flows (`flows`, 1 to 16) | `alta.chart/0.2` | accepted |
 | [0082](0082-the-voice-of-the-owner.md) | The voice of the owner is learnt and recognised on the machine (`owner-voice.learn`, `owner-voice.forget`, `ownerVoice`) | `alta.system/1` | accepted |
 | [0083](0083-the-memory-a-chart-keeps.md) | The memory a chart keeps for its owner: one document its flows write, the flows its page starts (`extensions["alta.os"].memory`), and the page Memory of the app | `alta.memory/0.1`, `alta.os` | accepted |
+| [0084](0084-the-memory-is-in-gbrain.md) | The memory of a space is in GBrain: how its pages are written there, the state a chart keeps beside them, and the page Memory reading both | `alta.memory/0.2` | accepted |

@@ -80,7 +80,7 @@ export function spaceOf(input) {
 /**
  * The memory's folder, which the owner can open: `~/Alta Memory/` for the default space, `~/Alta Memory (<space>)/` for
  * another one, beside it and never inside: what covers one memory covers no other (FLOW_MEMORY_HOME names another place). It holds inbox/ (what is dropped), raw/ (every source, kept as
- * it came, with its text), wiki/ (the pages written from them) and state/ (what the scripts keep between runs).
+ * it came, with its text), brain/ (the pages, written by gbrain) and state/ (what the scripts keep between runs).
  */
 export function memoryHome(input) {
   const given = process.env.FLOW_MEMORY_HOME;
@@ -140,8 +140,6 @@ export const slug = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").
 export const line = (s, max) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 export const KINDS = ["idea", "project", "person", "experience", "book"];
-/** The folder of the wiki each kind of page goes in. */
-export const KIND_FOLDER = { idea: "ideas", project: "projects", person: "people", experience: "experiences", book: "books" };
 /** What a source is. */
 export const SOURCE_KINDS = ["chatgpt", "claude", "audio", "video", "photo", "note"];
 
@@ -807,18 +805,12 @@ export function spend(home, chars) {
   writeJson(join(home, "state/budget.json"), { day, chars: (b.day === day && Number.isFinite(b.chars) ? b.chars : 0) + Math.max(0, Math.round(chars)) });
 }
 
-// ---- The pages (wiki/) ----
+// ---- The words of the pages ----
 
 const WORDS = {
-  en: { today: "Today", evolution: "How it changed", path: "The path", links: "Linked", sources: "Sources", changed: "What changes", undated: "date of the file, not of what is said", index: "Memory", once: "Mentioned once", timeline: "Timeline", log: "Log",
-    idea: "Ideas", project: "Projects", person: "People", experience: "Experiences", book: "Books", waits: "A question about this name waits for an answer; its page is not written yet.",
-    first: "First mention", last: "Last mention", moment: "moment", moments: "moments", added: "sources read", pages: "pages",
-    byAgent: "Written by an AI from the path below. Only the quotes of the path are words that were said.", owner: "the owner's words", voice: "the voice", unknown: "a voice or a text whose author is not known",
+  en: { undated: "date of the file, not of what is said", byAgent: "Written by an AI from the path below. Only the quotes of the path are words that were said.",
     whose: { owner: "The owner's own.", person: n => `Of ${n}, not the owner's.`, other: "Not the owner's.", unknown: "Whose it is is not known: nothing here is said to be the owner's.", reading: "Understood by an AI from the sources, not confirmed." } },
-  fr: { today: "Aujourd'hui", evolution: "Comment cela a évolué", path: "Cheminement", links: "Liens", sources: "Sources", changed: "Ce qui change", undated: "date du fichier, pas de ce qui est dit", index: "Mémoire", once: "Mentionné une fois", timeline: "Chronologie", log: "Journal",
-    idea: "Idées", project: "Projets", person: "Personnes", experience: "Expériences", book: "Livres", waits: "Une question sur ce nom attend une réponse ; sa page n'est pas encore écrite.",
-    first: "Première mention", last: "Dernière mention", moment: "moment", moments: "moments", added: "sources lues", pages: "pages",
-    byAgent: "Écrit par une IA à partir du cheminement ci-dessous. Seules les citations du cheminement sont des paroles dites.", owner: "paroles du propriétaire", voice: "la voix", unknown: "une voix ou un texte dont l'auteur n'est pas connu",
+  fr: { undated: "date du fichier, pas de ce qui est dit", byAgent: "Écrit par une IA à partir du cheminement ci-dessous. Seules les citations du cheminement sont des paroles dites.",
     whose: { owner: "Au propriétaire.", person: n => `De ${n}, pas du propriétaire.`, other: "Pas au propriétaire.", unknown: "À qui c'est n'est pas connu : rien ici n'est dit comme étant au propriétaire.", reading: "Compris par une IA à partir des sources, non confirmé." } },
 };
 const SOURCE_WORDS = { en: { chatgpt: "ChatGPT conversation", claude: "Claude conversation", audio: "Audio note", video: "Video", photo: "Photo of a note", note: "Note" },
@@ -833,93 +825,10 @@ export const inert = s => String(s ?? "").replace(/[\\`~<[\]]/g, "\\$&").replace
 
 /** An entity has a page of its own when it is more than one passing mention: two moments, or not an idea. */
 export const hasPage = (e, list) => !e.held && list.length > 0 && (list.length >= 2 || e.kind !== "idea");
-export const pagePath = e => `wiki/${KIND_FOLDER[e.kind]}/${e.id}.md`;
-
-/**
- * Writes every page of the wiki from what the memory holds, the index, the timeline and the graph the pages of an app
- * read (state/graph.json). The path of each entity is written by this script, from the moments: an agent writes only
- * the synthesis above it. Returns { pages, entities, moments }.
- */
-export function writeWiki(home, lang) {
-  const w = WORDS[lang], sw = SOURCE_WORDS[lang];
+/** What the memory holds once the names are placed: `{ pages, entities, moments }`, counted. */
+export function memoryCounts(home) {
   const all = entities(home), { moments } = momentsOf(home, all);
-  const records = new Map(sources(home).map(s => [s.id, s]));
-  const paged = Object.values(all).filter(e => hasPage(e, moments[e.id] ?? []));
-  const pagedIds = new Set(paged.map(e => e.id));
-  // Two entities are linked when a source speaks of both.
-  const bySource = new Map();
-  for (const [id, list] of Object.entries(moments)) for (const m of list) { if (!bySource.has(m.source)) bySource.set(m.source, new Set()); bySource.get(m.source).add(id); }
-  const links = new Map();
-  for (const set of bySource.values()) {
-    const ids = [...set].filter(i => pagedIds.has(i)).sort();
-    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const k = `${ids[i]}\n${ids[j]}`; links.set(k, (links.get(k) ?? 0) + 1); }
-  }
-  const near = id => [...links].filter(([k]) => k.split("\n").includes(id)).map(([k, n]) => [k.split("\n").find(x => x !== id) ?? id, n]).sort((a, b) => b[1] - a[1]);
-  const sourceLink = (from, s) => `[${sw[s.kind]}, ${s.created}](${relative(dirname(join(home, from)), join(home, s.text ?? s.file))})`;
-
-  rmSync(join(home, "wiki"), { recursive: true, force: true });
-  for (const e of paged) {
-    const list = moments[e.id], syn = synthesis(home, e.id), path = pagePath(e);
-    const parts = [`# ${inert(e.title)}`, ""];
-    if (e.about) parts.push(inert(e.about), "");
-    const mine = whoseOf(e, list);
-    if (mine) parts.push(`*${mine.is === "person" ? w.whose.person(inert(mine.person)) : w.whose[mine.is]}${mine.by === "reading" && mine.is !== "unknown" ? ` ${w.whose.reading}` : ""}*`, "");
-    if (syn) {
-      parts.push(`## ${w.today}`, "", `*${w.byAgent}*`, "", inert(syn.today.trim()), "");
-      if (syn.evolution?.trim()) parts.push(`## ${w.evolution}`, "", inert(syn.evolution.trim()), "");
-    }
-    parts.push(`## ${w.path}`, "");
-    for (const m of list) {
-      const s = records.get(m.source);
-      parts.push(`### ${m.date}${m.dated === "file" ? ` (${w.undated})` : ""}`, "", inert(m.said.trim()), "");
-      if (m.quote) parts.push(`> ${inert(m.quote.trim().replace(/\n+/g, " "))}`, ">", `> *(${m.speaker === "owner" ? w.owner : m.voice ? `${w.voice} ${inert(m.voice)}` : w.unknown})*`, "");
-      if (syn?.changes?.[m.source]) parts.push(`**${w.changed}.** ${inert(syn.changes[m.source].trim())}`, "");
-      if (s) parts.push(sourceLink(path, s), "");
-    }
-    const linked = near(e.id).slice(0, 20);
-    if (linked.length) parts.push(`## ${w.links}`, "", ...linked.map(([id, n]) => `- [${inert(all[id].title)}](${relative(dirname(path), pagePath(all[id]))}) (${n})`), "");
-    writeText(join(home, path), markdown({ title: e.title, type: e.kind, first: list[0].date, last: list[list.length - 1].date, moments: list.length }, parts.join("\n")));
-  }
-
-  const index = [`# ${w.index}`, ""];
-  for (const kind of KINDS) {
-    const of = paged.filter(e => e.kind === kind).sort((a, b) => (moments[b.id].length - moments[a.id].length) || a.title.localeCompare(b.title));
-    if (!of.length) continue;
-    index.push(`## ${w[kind]}`, "", ...of.map(e => `- [${inert(e.title)}](${relative("wiki", pagePath(e))}): ${moments[e.id].length} ${moments[e.id].length === 1 ? w.moment : w.moments}, ${moments[e.id][0].date} → ${moments[e.id].at(-1).date}`), "");
-  }
-  const once = Object.values(all).filter(e => !e.held && !pagedIds.has(e.id) && (moments[e.id] ?? []).length === 1).sort((a, b) => a.title.localeCompare(b.title));
-  if (once.length) index.push(`## ${w.once}`, "", once.map(e => inert(e.title)).join(" · "), "");
-  writeText(join(home, "wiki/index.md"), markdown({ title: w.index, type: "index" }, index.join("\n")));
-
-  const months = new Map();
-  for (const e of paged) for (const m of moments[e.id]) { const k = m.date.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push([m, e]); }
-  const timeline = [`# ${w.timeline}`, ""];
-  for (const k of [...months.keys()].sort()) {
-    timeline.push(`## ${k}`, "");
-    for (const [m, e] of months.get(k).sort((a, b) => a[0].date.localeCompare(b[0].date))) timeline.push(`- ${m.date} · [${inert(e.title)}](${relative("wiki", pagePath(e))}) · ${inert(line(m.said, 160))}`);
-    timeline.push("");
-  }
-  writeText(join(home, "wiki/timeline.md"), markdown({ title: w.timeline, type: "timeline" }, timeline.join("\n")));
-
-  // The graph: the pages, the sources that feed them, and what links them. Read by the pages of an app, never written by them.
-  const nodes = [], edges = [];
-  for (const e of paged) {
-    const list = moments[e.id], syn = synthesis(home, e.id), mine = whoseOf(e, list);
-    nodes.push({ id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", ...(mine ? { whose: mine } : {}), first: list[0].date, last: list.at(-1).date, moments: list.length, page: pagePath(e), ...(syn ? { today: line(syn.today, 400) } : {}),
-      path: list.slice(-2000).map(m => ({ date: m.date, source: m.source, said: line(m.said, 240), ...(m.quote ? { quote: line(m.quote, 200), who: m.speaker === "owner" ? "owner" : line(m.voice ?? "", 40) } : {}) })) });
-  }
-  for (const [k, n] of links) { const [a, b] = k.split("\n"); edges.push({ from: a, to: b, weight: n }); }
-  const fed = new Set();
-  for (const [source, set] of bySource) {
-    const ids = [...set].filter(i => pagedIds.has(i));
-    if (!ids.length) continue;
-    fed.add(source);
-    for (const id of ids) edges.push({ from: id, to: source, weight: 1 });
-  }
-  for (const id of fed) { const s = records.get(id); if (s) nodes.push({ id: s.id, kind: "source", source: s.kind, title: s.title, first: s.created, last: s.created, file: s.text ?? s.file }); }
-  writeJson(join(home, "state/graph.json"), { schema: "memory-wiki.graph/1", at: now(), language: lang, nodes, edges,
-    counts: { sources: records.size, read: [...records.values()].filter(s => s.state === "extracted").length, pages: paged.length, questions: questions(home).length } });
-  return { pages: paged.length, entities: Object.keys(all).length, moments: Object.values(moments).reduce((n, l) => n + l.length, 0) };
+  return { pages: Object.values(all).filter(e => hasPage(e, moments[e.id] ?? [])).length, entities: Object.keys(all).length, moments: Object.values(moments).reduce((n, l) => n + l.length, 0) };
 }
 
 // ---- The pages in the brain (gbrain) ----
@@ -1040,12 +949,10 @@ export function withFences(content, kept) {
   return text;
 }
 
-/** A line added to wiki/log.md: what a run did, and when. */
-export function logLine(home, lang, text) {
+/** A line added to state/log.md: what a run did, and when. */
+export function logLine(home, text) {
   const file = join(home, "state/log.md");
-  const before = existsSync(file) ? readFileSync(file, "utf8") : "";
-  writeText(file, `${before}- ${now().slice(0, 16).replace("T", " ")} · ${text}\n`);
-  writeText(join(home, "wiki/log.md"), markdown({ title: WORDS[lang].log, type: "log" }, `# ${WORDS[lang].log}\n\n${readFileSync(file, "utf8")}`));
+  writeText(file, `${existsSync(file) ? readFileSync(file, "utf8") : ""}- ${now().slice(0, 16).replace("T", " ")} · ${text}\n`);
 }
 
 /** What names the moments a synthesis was written from: a source that says something else since makes it due again. */

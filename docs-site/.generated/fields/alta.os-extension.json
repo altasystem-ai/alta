@@ -176,7 +176,7 @@
      "depth": 0,
      "type": "object",
      "required": false,
-     "description": "The chart keeps the owner's memory (docs/standards/alta-memory-0.1.md): the flows the page Memory starts."
+     "description": "The chart keeps the owner's memory (docs/standards/alta-memory-0.2.md): the flows the page Memory starts."
     },
     {
      "name": "memory.import",

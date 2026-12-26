@@ -1,18 +1,23 @@
-// The memory a chart keeps for its owner (alta.memory/0.1, RFC 0083): the document's rules, what the routes give of it
-// (the index, one page, some months), the chart that declares one (`extensions["alta.os"].memory`), the store over
-// temporary folders (a link, a broken document, a document written again), and the demo server. Invented data only.
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+// The memory of a space, in GBrain (alta.memory/0.2, RFC 0084): the state's rules, a page of GBrain read, what the
+// routes give (the index, one page, some months), the chart that declares one (`extensions["alta.os"].memory`), the
+// store over temporary folders (a page written, changed, gone; a link; a brain that does not answer), and the demo
+// server. Invented data only.
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { MAX_MEMORY_LINES, checkMemory, memoryIndex, memoryMoments, memoryPage, type MemoryDocument } from "../core/memory/memory";
+import { MAX_MEMORY_LINES, checkMemory, memoryIndex, memoryMoments, memoryPage, type Memory, type MemoryState } from "../core/memory/memory";
+import { brainMemory, brainPage, frontmatter } from "../core/memory/brain";
 import { osMemoryOf, osProblems, osViewsOf } from "../core/os/extension";
 import { validate } from "../packages/sdk/src/index";
 import { startServer, type Running } from "./helpers/server";
 
-const doc = (extra: Partial<MemoryDocument> = {}): MemoryDocument => ({
-  schema: "alta.memory/0.1", at: "2026-12-24T08:00:00Z", counts: { sources: 3, read: 2 },
-  sources: [{ id: "s1", kind: "audio", title: "A walk" }, { id: "s2", kind: "note", title: "A note" }, { id: "s3", kind: "audio", title: "Not read yet" }],
+const state = (extra: Partial<MemoryState> = {}): MemoryState => ({
+  schema: "alta.memory/0.2", at: "2026-12-24T08:00:00Z", source: "alta-memory", counts: { sources: 3, read: 2, kinds: [["note", 1], ["audio", 2]] }, ...extra,
+});
+const doc = (extra: Partial<Memory> = {}): Memory => ({
+  at: "2026-12-24T08:00:00Z", counts: state().counts,
+  sources: [{ id: "s1", kind: "audio", title: "A walk" }, { id: "s2", kind: "note", title: "A note" }],
   pages: [
     { id: "bread", kind: "idea", title: "Bread", path: [{ date: "2024-01-05", source: "s1", said: "A first loaf.", quote: "It holds.", who: "owner" }] },
     { id: "shop", kind: "project", title: "The shop", whose: { is: "person", person: "Ada", sure: false }, path: [
@@ -22,26 +27,118 @@ const doc = (extra: Partial<MemoryDocument> = {}): MemoryDocument => ({
 });
 const rulesOf = (x: unknown) => checkMemory(x).map(p => /\((memory\.[a-z]+)\)$/.exec(p)?.[1] + " " + p.split(":")[0]);
 
-describe("the document", () => {
-  it("passes, with and without a page", () => {
-    expect(checkMemory(doc())).toEqual([]);
-    expect(checkMemory(doc({ pages: [], links: [], followed: [{ id: "inbox", title: "Inbox", on: true, taken: 0, waiting: 3 }], questions: [{ statement: "Two names, one person" }] }))).toEqual([]);
+describe("the state, beside the brain", () => {
+  it("passes, before the first page too", () => {
+    expect(checkMemory(state())).toEqual([]);
+    expect(checkMemory(state({ source: undefined, stopped: true, followed: [{ id: "inbox", title: "Inbox", on: true, taken: 0, waiting: 3 }], questions: [{ statement: "Two names, one person" }] }))).toEqual([]);
   });
   it("says what is wrong, where, and by which rule", () => {
-    for (const bad of [null, [], "x", {}, { schema: "alta.memory/9" }]) expect(rulesOf(bad)[0]).toContain("memory.schema");
-    expect(rulesOf({ ...doc(), more: 1 })).toEqual(["memory.field more"]);
-    const page = doc().pages[1], one = (p: object) => rulesOf(doc({ pages: [doc().pages[0], { ...page, ...p } as never] }));
-    expect(one({ kind: "place" })).toEqual(["memory.field pages[1].kind"]);
-    expect(one({ path: [] })).toEqual(["memory.field pages[1].path"]);
-    expect(one({ path: [...page.path].reverse() })).toEqual(["memory.field pages[1].path[1].date", "memory.field pages[1].path[2].date"]);
-    expect(one({ path: [{ date: "2024-02-31", source: "s9", said: "x" }] })).toEqual(["memory.field pages[1].path[0].date", "memory.ref pages[1].path[0].source"]);
-    expect(one({ whose: { is: "me", sure: true } })).toEqual(["memory.field pages[1].whose.is"]);
-    expect(rulesOf(doc({ links: [["bread", "gone", 1], ["bread", "shop", 0]] }))).toEqual(["memory.ref links[0]", "memory.field links[1]"]);
-    expect(rulesOf(doc({ pages: [doc().pages[0], doc().pages[0]], links: [] }))).toEqual(["memory.ref pages[1].id"]);
+    for (const bad of [null, [], "x", {}, { schema: "alta.memory/0.1" }]) expect(rulesOf(bad)[0]).toContain("memory.schema");
+    expect(rulesOf({ ...state(), pages: [] })).toEqual(["memory.field pages"]);
+    expect(rulesOf(state({ source: "../brain" }))).toEqual(["memory.field source"]);
+    expect(rulesOf(state({ stopped: false as never }))).toEqual(["memory.field stopped"]);
+    expect(rulesOf(state({ counts: { sources: 1, read: 0, kinds: [["audio", -1]] } }))).toEqual(["memory.field counts.kinds"]);
+    const inbox = { id: "inbox", title: "Inbox", on: true, taken: 0, waiting: 0 };
+    expect(rulesOf(state({ followed: [inbox, inbox] }))).toEqual(["memory.ref followed[1].id"]);
   });
   it("alta lint knows it, and names the rule and the field", () => {
-    expect(validate(doc())).toMatchObject({ kind: "memory", ok: true });
-    expect(validate(doc({ links: [["bread", "gone", 1]] })).problems[0]).toMatchObject({ rule: "memory.ref", field: expect.stringContaining("links[0]") });
+    expect(validate(state())).toMatchObject({ kind: "memory", ok: true });
+    expect(validate(state({ source: "A b" })).problems[0]).toMatchObject({ rule: "memory.field", field: expect.stringContaining("source") });
+  });
+});
+
+// As GBrain 0.60 writes a page back: its own fields, the table of the facts, the Timeline with the latest first.
+const NADIA = `---
+type: person
+title: 'Nadia Ferrand: baker''s friend'
+aliases:
+  - Nad
+alta_kind: person
+source_kind: put_page
+ingested_at: '2026-12-26T10:12:13.895Z'
+trust_tier: agent_written
+---
+
+An architect.
+
+*Not confirmed.*
+
+## Executive Summary
+
+*Written by an AI.*
+
+Runs [[projects/night-oven|the night oven]] with the owner.
+
+## How it changed
+From supplier to partner.
+
+## Facts
+
+<!--- gbrain:facts:begin -->
+
+| # | claim | kind |
+|---|-------|------|
+| 1 | Likes rye | fact |
+<!--- gbrain:facts:end -->
+
+<!-- timeline -->
+
+## Timeline
+- **2026-12-21** | [[sources/audio/2026/rec-0042]] — Becomes a partner — at last.
+  « On y va ensemble » (owner)
+  Change: partner of the shop.
+- **2026-12-21** | [[sources/audio/2026/rec-0042]] — Talks of flour \\| \\[\\[no/link\\]\\].
+  « Demain » (?)
+- **2026-11-02** | [[sources/audio/2026/rec-0041]] — Offers to supply the flour.
+- **2026-10-02** | sources/audio/2026/rec-0041 — A bare source.
+- **2026-10-01** | manual — Met at the market.
+
+## Takes
+- **2026-01-01** | [[sources/x]] — Not a moment.
+`;
+const page = (slug: string, front: string, body = "") => brainPage(slug, `---\n${front}\n---\n\n${body}`);
+
+describe("a page of GBrain", () => {
+  it("its title, its summary, its moments from the oldest, with their quote, who says it and what changes", () => {
+    const r = brainPage("people/nadia-ferrand", NADIA) as any;
+    expect(r.page).toEqual({
+      id: "people/nadia-ferrand", kind: "person", title: "Nadia Ferrand: baker's friend", about: "An architect.", today: "Runs the night oven with the owner.", evolution: "From supplier to partner.", written: "2026-12-26",
+      path: [
+        { date: "2026-10-01", source: "people/nadia-ferrand#manual", said: "Met at the market." },
+        { date: "2026-10-02", source: "sources/audio/2026/rec-0041", said: "A bare source." },
+        { date: "2026-11-02", source: "sources/audio/2026/rec-0041", said: "Offers to supply the flour." },
+        { date: "2026-12-21", source: "sources/audio/2026/rec-0042", said: "Talks of flour | [[no/link]].", quote: "Demain" },
+        { date: "2026-12-21", source: "sources/audio/2026/rec-0042", said: "Becomes a partner — at last.", quote: "On y va ensemble", who: "owner", change: "partner of the shop." },
+      ],
+    });
+    expect(r.loose).toEqual([{ id: "people/nadia-ferrand#manual", kind: "brain", title: "GBrain" }]);
+    expect(r.names).toContain("projects/night-oven");
+  });
+  it("its kind: ours, else the one GBrain's type tells; anything else is no page of the memory", () => {
+    const kind = (front: string) => { const r = page("a/b", front) as any; return r?.page?.kind ?? (r?.source ? "source" : undefined); };
+    expect(["type: note\nalta_kind: experience", "type: concept", "type: media\nsubtype: book", "type: media", "type: company", "type: person\nalta_kind: place", "type: source"].map(kind)).toEqual(["experience", "idea", "book", undefined, undefined, undefined, "source"]);
+    expect(brainPage("a/b", "No frontmatter.")).toBeUndefined();
+  });
+  it("whose it is, and whether that is sure", () => {
+    const whose = (front: string) => (page("projects/x", `alta_kind: project\n${front}`) as any).page.whose;
+    expect(whose("whose: person\nwhose_person: Ada\nwhose_by: reading")).toEqual({ is: "person", person: "Ada", sure: false });
+    expect(whose("whose: owner\nwhose_by: words")).toEqual({ is: "owner", sure: true });
+    expect(whose("whose: me")).toBeUndefined();
+  });
+  it("a long title GBrain folds on several lines is one line, and a page of someone else says what it is by its first paragraph", () => {
+    expect(frontmatter("---\ntitle: >-\n  A long title: that\n  goes on\ntags:\n  - a\nmeta:\n  title: no\n---\nx").fields).toEqual({ title: "A long title: that goes on" });
+    expect((page("ideas/rye", "type: concept\ntitle: Rye", "# Rye\n\nA grain for [[people/ada|Ada]].\n") as any).page).toMatchObject({ about: "A grain for Ada.", path: [] });
+  });
+  it("put together: the weight of a link is the sources two pages share, and one more when one names the other", () => {
+    const line = (d: string, s: string) => `- **${d}** | [[${s}]] — Said.`;
+    const m = brainMemory([
+      page("sources/s1", "alta_kind: source\nkind: audio\ntitle: A walk"),
+      page("ideas/a", "alta_kind: idea\ntitle: A", `See [[ideas/b]] and [[ideas/gone]].\n\n## Timeline\n${line("2024-01-01", "sources/s1")}\n${line("2024-01-02", "sources/s2")}`),
+      page("ideas/b", "alta_kind: idea\ntitle: B", `## Timeline\n${line("2024-01-01", "sources/s1")}\n${line("2024-01-02", "sources/s2")}`),
+      page("ideas/c", "alta_kind: idea\ntitle: C", `## Timeline\n${line("2024-01-01", "sources/s1")}`), undefined,
+    ]);
+    expect(m.links).toEqual([["ideas/a", "ideas/b", 3], ["ideas/a", "ideas/c", 1], ["ideas/b", "ideas/c", 1]]);
+    expect(m.sources).toEqual([{ id: "sources/s1", kind: "audio", title: "A walk" }, { id: "sources/s2", kind: "note", title: "s2" }]);
   });
 });
 
@@ -54,7 +151,8 @@ describe("what the routes give of it", () => {
     expect(x.pages.map(p => p.about)).toEqual(["A price.", "A first loaf."]);
     expect(JSON.stringify(x)).not.toContain("It holds.");
     expect([x.stopped, memoryIndex(doc({ stopped: true })).stopped]).toEqual([undefined, true]);
-    expect(rulesOf(doc({ stopped: false as never }))).toEqual(["memory.field stopped"]);
+    const alone = memoryIndex(doc({ links: [], pages: [{ id: "a", kind: "idea", title: "A", path: [], written: "2025-02-03" }] }));
+    expect(alone.pages).toEqual([{ id: "a", kind: "idea", title: "A", first: "2025-02-03", last: "2025-02-03", moments: 0, months: [] }]);
   });
   it("one page: each moment with its source, and whose words it holds", () => {
     expect(memoryPage(doc(), "shop")).toMatchObject({ path: [{ source: { kind: "audio", title: "A walk" } }, {}, {}], spoken: { owner: 0, others: 2, voices: ["Speaker 2"] } });
@@ -82,38 +180,71 @@ describe("the chart that keeps one", () => {
 });
 
 describe("the store, over temporary folders", () => {
-  const root = mkdtempSync(join(tmpdir(), "alta-memory-view-")), at = join(root, "keeper/memory");
-  const put = (x: unknown) => { mkdirSync(at, { recursive: true }); writeFileSync(join(at, "new"), typeof x === "string" ? x : JSON.stringify(x)); renameSync(join(at, "new"), join(at, "memory.json")); };
-  let store: any, charts: object[] = [{ chart: "keeper", title: "Keeper", memory: { import: "read" } }];
+  const root = mkdtempSync(join(tmpdir(), "alta-memory-view-")), at = join(root, "keeper/memory"), brain = join(root, "brain");
+  const put = (x: unknown) => { mkdirSync(at, { recursive: true }); writeFileSync(join(at, "new"), typeof x === "string" ? x : JSON.stringify(x)); renameSync(join(at, "new"), join(at, "state.json")); };
+  const write = (slug: string, text: string) => { mkdirSync(dirname(join(brain, slug)), { recursive: true }); writeFileSync(join(brain, `${slug}.md`), text); };
+  let store: any, folderIn: any, now = 0, asked = 0, charts: object[] = [{ chart: "keeper", title: "Keeper", memory: { import: "read" } }];
+  let folder = async () => { asked++; return brain; };
   beforeAll(async () => {
     // @ts-expect-error a module of the server, plain JavaScript
-    const { createMemory } = await import("../server/memory/store.mjs");
-    store = createMemory({ chartsOf: () => charts, offersOf: () => [{ chart: "keeper", title: "Keeper" }], instanceOf: (_: string, c: string) => join(root, c) });
+    const m = await import("../server/memory/store.mjs");
+    folderIn = m.folderIn;
+    store = m.createMemory({ chartsOf: () => charts, offersOf: () => [{ chart: "keeper", title: "Keeper" }], instanceOf: (_: string, c: string) => join(root, c), folderOf: () => folder(), now: () => now });
   });
-  it("empty before a document, then its index, read again once it is written again", () => {
-    expect(store.index("default")).toEqual({ state: "empty", chart: "keeper", title: "Keeper", flows: { import: "read" } });
-    put(doc({ pages: [], links: [] }));
-    expect(store.index("default")).toMatchObject({ state: "empty", counts: { sources: 3, read: 2 } });
-    put(doc());
-    expect(store.index("default")).toMatchObject({ state: "ready", pages: [{ id: "shop" }, { id: "bread" }] });
-    expect(store.page("default", "bread").title).toBe("Bread");
-    expect(store.page("default", "gone")).toBeNull();
-    expect(store.moments("default", "2024-04", "2024-04")).toHaveLength(1);
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  it("empty before a page, then its index, and a page written, changed or gone is seen at the next look", async () => {
+    expect(await store.index("default")).toEqual({ state: "empty", chart: "keeper", title: "Keeper", flows: { import: "read" } });
+    put(state({ source: undefined }));
+    expect(await store.index("default")).toMatchObject({ state: "empty", counts: { sources: 3, read: 2 } });
+    expect(asked).toBe(0);
+    put(state());
+    write("people/nadia-ferrand", NADIA);
+    write("ideas/rye", "---\ntype: concept\ntitle: Rye\n---\n\nA grain.\n");
+    write(".trash/old", "---\ntype: concept\ntitle: Old\n---\n");
+    expect(await store.index("default")).toMatchObject({ state: "ready", pages: [{ id: "people/nadia-ferrand", moments: 5 }, { id: "ideas/rye", about: "A grain." }] });
+    expect((await store.page("default", "people/nadia-ferrand")).path).toHaveLength(5);
+    expect(await store.page("default", "gone")).toBeNull();
+    expect(await store.moments("default", "2026-12", "2026-12")).toHaveLength(2);
+    write("ideas/rye", "---\ntype: concept\ntitle: Rye bread\n---\n\nA grain.\n");
+    expect((await store.index("default")).pages[1].title).toBe("Rye bread");
+    rmSync(join(brain, "ideas/rye.md"));
+    expect((await store.index("default")).pages).toHaveLength(1);
+    expect(asked).toBe(1);
   });
-  it("a document that does not pass is said, and none of it is given", () => {
-    put(doc({ links: [["bread", "gone", 1]] }));
-    expect(store.index("default")).toMatchObject({ state: "broken", problems: [expect.stringContaining("memory.ref")] });
-    expect(store.page("default", "bread")).toBeNull();
+  it("a state that does not pass is said, and nothing is given", async () => {
+    put({ ...state(), pages: [] });
+    expect(await store.index("default")).toMatchObject({ state: "broken", problems: [expect.stringContaining("memory.field")] });
+    expect(await store.page("default", "people/nadia-ferrand")).toBeNull();
     put("{");
-    expect(store.index("default").state).toBe("broken");
+    expect((await store.index("default")).state).toBe("broken");
   });
-  it("a link is not followed, and a space without such a chart has the charts that would keep one", () => {
-    writeFileSync(join(root, "elsewhere.json"), JSON.stringify(doc()));
-    renameSync(join(at, "memory.json"), join(at, "old.json"));
-    symlinkSync(join(root, "elsewhere.json"), join(at, "memory.json"));
-    expect(store.index("default").state).toBe("empty");
+  it("a brain that does not answer is said, then asked again", async () => {
+    put(state());
+    now += 60 * 60_000;
+    const was = folder;
+    folder = async () => { throw new Error("does not answer"); };
+    expect(await store.index("default")).toMatchObject({ state: "broken", problems: ["gbrain: does not answer"] });
+    folder = was;
+    expect((await store.index("default")).state).toBe("ready");
+  });
+  it("the folder is the one GBrain names for the source", () => {
+    const out = (x: object) => JSON.stringify({ sources: [{ id: "default", local_path: "/x" }, { id: "alta-memory", local_path: "/m/brain", ...x }] });
+    expect(folderIn(out({}), "alta-memory")).toBe("/m/brain");
+    expect(() => folderIn(out({}), "other")).toThrow("has no source other");
+    expect(() => folderIn(out({ archived: true }), "alta-memory")).toThrow("archived");
+    expect(() => folderIn(out({ local_path: null }), "alta-memory")).toThrow("no folder");
+    expect(() => folderIn("no", "alta-memory")).toThrow("did not list");
+  });
+  it("a link is not followed, and a space without such a chart has the charts that would keep one", async () => {
+    writeFileSync(join(root, "elsewhere.md"), "---\ntype: concept\ntitle: Elsewhere\n---\n");
+    symlinkSync(join(root, "elsewhere.md"), join(brain, "linked.md"));
+    expect((await store.index("default")).pages).toHaveLength(1);
+    writeFileSync(join(root, "elsewhere.json"), JSON.stringify(state()));
+    renameSync(join(at, "state.json"), join(at, "old.json"));
+    symlinkSync(join(root, "elsewhere.json"), join(at, "state.json"));
+    expect((await store.index("default")).state).toBe("empty");
     charts = [];
-    expect(store.index("default")).toEqual({ state: "none", offers: [{ chart: "keeper", title: "Keeper" }] });
+    expect(await store.index("default")).toEqual({ state: "none", offers: [{ chart: "keeper", title: "Keeper" }] });
   });
 });
 
@@ -122,9 +253,14 @@ describe("the servers", () => {
   const get = async (s: Running, path: string, token = "test-token") => { const r = await fetch(`${s.base}${path}`, { headers: { "X-Alta-Token": token } }); return { status: r.status, body: await r.json() as any }; };
   beforeAll(async () => { [demo, blank] = await Promise.all([startServer(["--demo"]), startServer([])]); });
   afterAll(() => { demo?.stop(); blank?.stop(); });
-  it("the demo's files pass, in both languages with the same pages", () => {
-    const [en, fr] = ["memory.demo.json", "memory.fr.demo.json"].map(f => JSON.parse(readFileSync(join(import.meta.dirname, "../content/demo", f), "utf8")).memory as MemoryDocument);
-    expect([...checkMemory(en), ...checkMemory(fr)]).toEqual([]);
+  it("the demo's files hold together, in both languages with the same pages", () => {
+    const [en, fr] = ["memory.demo.json", "memory.fr.demo.json"].map(f => JSON.parse(readFileSync(join(import.meta.dirname, "../content/demo", f), "utf8")).memory as Memory);
+    for (const m of [en, fr]) {
+      expect(checkMemory({ schema: "alta.memory/0.2", at: m.at, counts: m.counts, followed: m.followed, questions: m.questions })).toEqual([]);
+      const sources = new Set(m.sources.map(x => x.id)), pages = new Set(m.pages.map(x => x.id));
+      expect(m.pages.flatMap(p => p.path).filter(x => !sources.has(x.source))).toEqual([]);
+      expect(m.links.filter(l => !pages.has(l[0]) || !pages.has(l[1]))).toEqual([]);
+    }
     expect(fr.pages.map(p => p.id)).toEqual(en.pages.map(p => p.id));
   });
   it("answers the example space's memory, behind the token", async () => {

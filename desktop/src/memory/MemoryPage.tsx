@@ -1,4 +1,4 @@
-// The memory of the workspace shown (`#memory`), as the chart that keeps it wrote it (alta-memory-0.1): the graph, the
+// The memory of the workspace shown (`#memory`), as the chart that keeps it wrote it (alta-memory-0.2): the graph, the
 // timeline and the list of its pages, each with a page open beside it; the questions that wait; the sources; the
 // owner's voice. Before the first page, how to fill it and how far the reading is. Everything comes from the
 // server's routes: this page computes no state, and starts only flows the chart names for it.

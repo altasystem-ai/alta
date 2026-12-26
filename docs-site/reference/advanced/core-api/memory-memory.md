@@ -8,24 +8,32 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/memory/memory.ts"><code>core/memory/memory.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The memory a chart keeps for its owner, as a page can show it (alta.memory/0.1, docs/standards/alta-memory-0.1.md, RFC 0083). A chart whose flows read the owner's sources (conversations, recordings, notes) writes one document, `memory/memory.json` in the folder of its instance: the pages of the memory (an idea, a project, a person, an experience, a book) with their path moment by moment, what links them, the sources they come from, the sources followed and the questions that wait. The server reads it for the page Memory of the app and gives it in two parts: the index (every page without its path, what the graph and the timeline draw) and one page whole. This module is the format, pure: the names, the limits, the validator, the index and one page. It knows no chart.
+The memory of a space, as a page can show it (alta.memory/0.2, docs/standards/alta-memory-0.2.md, RFC 0084). The memory itself is in GBrain, the brain of this machine: one source of it a space, whose pages (a person, a project, an idea, an experience, a book, and the sources they come from) are Markdown files GBrain keeps. `brain.ts` reads them. What GBrain does not hold (how far the reading is, the sources followed, the questions that wait) is one small document the chart that writes the memory keeps, `memory/state.json` in the folder of its instance. This module is pure: the state's format and validator, the memory once read, and what the routes give of it (the index, one page, some months). It knows no chart.
 
-**Standards that cite this file**: [alta.memory/0.1: the memory a chart keeps for its owner](/reference/advanced/specs/alta-memory-0.1)
+**Standards that cite this file**: [alta.memory/0.2: the memory of a space, in GBrain](/reference/advanced/specs/alta-memory-0.2)
 
 ## Exports
 
 ### `MEMORY_SCHEMA` <Badge type="info" text="const" />
 
 ```ts
-const MEMORY_SCHEMA = "alta.memory/0.1"
+const MEMORY_SCHEMA = "alta.memory/0.2"
 ```
 
 ### `MEMORY_FILE` <Badge type="info" text="const" />
 
-The document, in the folder of a chart's instance.
+The state, in the folder of a chart's instance.
 
 ```ts
-const MEMORY_FILE = "memory/memory.json"
+const MEMORY_FILE = "memory/state.json"
+```
+
+### `BRAIN_SOURCE` <Badge type="info" text="const" />
+
+The id of a source of GBrain.
+
+```ts
+const BRAIN_SOURCE = /^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/
 ```
 
 ### `MEMORY_KINDS` <Badge type="info" text="const" />
@@ -53,7 +61,7 @@ const MEMORY_WHOSE = ["owner", "person", "other", "unknown"] as const
 ### `MAX_MEMORY_BYTES` <Badge type="info" text="const" />
 
 ```ts
-const MAX_MEMORY_BYTES = 64 * 1024 * 1024
+const MAX_MEMORY_BYTES = 4 * 1024 * 1024
 ```
 
 ### `MAX_MEMORY_PAGES` <Badge type="info" text="const" />
@@ -92,6 +100,12 @@ const MAX_MEMORY_QUESTIONS = 200
 const MAX_MEMORY_FOLLOWED = 16
 ```
 
+### `MAX_MEMORY_KINDS` <Badge type="info" text="const" />
+
+```ts
+const MAX_MEMORY_KINDS = 40
+```
+
 ### `MEMORY_TITLE_MAX` <Badge type="info" text="const" />
 
 The longest title, and the longest text (a synthesis, a quote), in characters.
@@ -114,7 +128,7 @@ One moment of a page's path: the day, the source, what it says, and the words qu
 interface MemoryMoment {
   /** YYYY-MM-DD. */
   date: string;
-  /** The id of a source of the document. */
+  /** The id of a source of the memory. */
   source: string;
   said: string;
   /** Words found in the source, as they were said. */
@@ -143,8 +157,10 @@ interface MemoryPage {
   /** Where it is now, and how it changed: texts an AI wrote from the path. */
   today?: string; evolution?: string;
   whose?: MemoryWhose;
-  /** Its moments, oldest first, at least one. */
+  /** Its moments, oldest first. */
   path: MemoryMoment[];
+  /** The day it was written, for a page that has no moment. */
+  written?: string;
 }
 ```
 
@@ -168,29 +184,48 @@ interface MemoryFollowed { id: string; title: string; on: boolean; looked?: stri
 interface MemoryQuestion { statement: string; why?: string }
 ```
 
-### `MemoryDocument` <Badge type="info" text="interface" />
+### `MemoryState` <Badge type="info" text="interface" />
+
+The document the chart keeps beside the brain.
 
 ```ts
-interface MemoryDocument {
+interface MemoryState {
   schema: typeof MEMORY_SCHEMA;
   /** When it was written (ISO 8601). */
   at: string;
-  /** The sources kept, and those already read. */
-  counts: { sources: number; read: number };
+  /** The source of GBrain that holds the memory of this space; left out until the first page is written. */
+  source?: string;
+  /** The sources kept, those already read, and those kept by kind. */
+  counts: { sources: number; read: number; kinds: [string, number][] };
   /** Nothing is read until the owner chooses how much: the sources that arrive are kept and wait. */
   stopped?: true;
-  sources: MemorySource[];
-  pages: MemoryPage[];
-  /** `[page id, page id, weight]`: how many sources speak of both. */
-  links: [string, string, number][];
   followed?: MemoryFollowed[];
   questions?: MemoryQuestion[];
 }
 ```
 
+### `MemoryPages` <Badge type="info" text="interface" />
+
+What the brain holds of the memory, once read (`brain.ts`).
+
+```ts
+interface MemoryPages {
+  sources: MemorySource[];
+  pages: MemoryPage[];
+  /** `[page id, page id, weight]`: how many sources speak of both, and one more when a page names the other. */
+  links: [string, string, number][];
+}
+```
+
+### `Memory` <Badge type="info" text="interface" />
+
+```ts
+interface Memory extends Omit<MemoryState, "schema">, MemoryPages {}
+```
+
 ### `checkMemory` <Badge type="info" text="function" />
 
-The problems of a memory document (empty: it is one). Rules `memory.schema`, `memory.field`, `memory.ref`.
+The problems of the state of a memory (empty: it is one). Rules `memory.schema`, `memory.field`, `memory.ref`.
 
 ```ts
 function checkMemory(input: unknown): string[]
@@ -215,7 +250,7 @@ interface MemoryIndexPage {
 ```ts
 interface MemoryIndex {
   at: string;
-  counts: { sources: number; read: number; /** The sources by kind, the most frequent first. */ kinds: [string, number][] };
+  counts: { sources: number; read: number; /** The sources kept by kind, the most frequent first. */ kinds: [string, number][] };
   /** Nothing is read until the owner chooses how much. */
   stopped?: true;
   pages: MemoryIndexPage[];
@@ -238,18 +273,18 @@ interface MemoryPageWhole extends Omit<MemoryPage, "path"> {
 
 ### `memoryIndex` <Badge type="info" text="function" />
 
-The index of a memory that passes `checkMemory`: the pages with the most moments first.
+The index of a memory: the pages with the most moments first.
 
 ```ts
-function memoryIndex(m: MemoryDocument): MemoryIndex
+function memoryIndex(m: Memory): MemoryIndex
 ```
 
 ### `memoryPage` <Badge type="info" text="function" />
 
-One page of a memory that passes `checkMemory`, or undefined.
+One page of a memory, or undefined.
 
 ```ts
-function memoryPage(m: MemoryDocument, id: string): MemoryPageWhole | undefined
+function memoryPage(m: Memory, id: string): MemoryPageWhole | undefined
 ```
 
 ### `MemoryLine` <Badge type="info" text="interface" />
@@ -273,5 +308,5 @@ const MAX_MEMORY_LINES = 300
 The moments of a memory from one month to another (YYYY-MM, both included), oldest first.
 
 ```ts
-function memoryMoments(m: MemoryDocument, from: string, to: string): MemoryLine[]
+function memoryMoments(m: Memory, from: string, to: string): MemoryLine[]
 ```
