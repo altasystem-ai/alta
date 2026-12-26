@@ -51,13 +51,18 @@ export function parse(stdout) {
 
 const SILENT = "the agent did not answer";
 /**
- * Why the agent did not answer, in a few words: what OpenClaw said in its JSON answer (`error.message`), else the last
- * line it wrote on its error output. Kept short, on one line: it is shown to the owner (a session that expired, a
- * model that is not there), and is never the message that was sent.
+ * Why the agent did not answer, in a few words: what OpenClaw said in its JSON answer (`error.message`, or the turn's own
+ * error: its payloads marked `isError`, its `summary` when its `status` is `error`), else the last line it wrote on its error
+ * output. Kept short, on one line: it is shown to the owner (a session that expired, a model that is not there), and is never the message that was sent.
  */
 export function whyNot(stdout, stderr) {
   let why = "";
-  try { const j = JSON.parse(String(stdout).trim()); why = j?.error?.message ?? (typeof j?.error === "string" ? j.error : ""); } catch { /* not JSON: no reason given */ }
+  try {
+    const j = JSON.parse(String(stdout).trim());
+    why = j?.error?.message ?? (typeof j?.error === "string" ? j.error : "");
+    const payloads = [j?.result?.payloads, j?.payloads].find(Array.isArray) ?? [];
+    why ||= payloads.find(p => p?.isError === true && typeof p.text === "string")?.text ?? (j?.status === "error" && typeof j.summary === "string" ? j.summary : "");
+  } catch { /* not JSON: no reason given */ }
   if (!why) why = String(stderr).trim().split("\n").filter(l => l.trim()).pop() ?? "";
   why = String(why).replace(/\s+/g, " ").trim().slice(0, 300);
   return why ? `${SILENT}: ${why}` : SILENT;

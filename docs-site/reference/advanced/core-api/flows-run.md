@@ -78,6 +78,9 @@ interface StepRun {
   error?: string;
   /** Waiting for the agents' account, at its limit, or for its service, out of reach (ISO): the step begins again then at the latest. `error` holds what was said. */
   until?: string;
+  /** When the first try of this round that its account's limit, or its service out of reach, cut short began (ISO): what the
+   *  step wrote since is kept, and the next try is told of it instead of starting over. */
+  cutAt?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
   /** A human step: who answered it (absent: not said, as in a run kept before). */
@@ -404,10 +407,11 @@ const MAX_LISTED = 50
 ### `agentMessage` <Badge type="info" text="function" />
 
 The message an agent gets for an instance (alta-flow §5.1): its brief, then what it reads and writes, then the comments.
- `filesIn(folder)`: the files in a folder it reads, relative names, at send time (null: not a folder, shown as is).
+ `filesIn(folder)`: the files in a folder it reads, relative names, at send time (null: not a folder, shown as is);
+ `filesIn(folder, since)`: those written since.
 
 ```ts
-function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: string, filesIn?: (folder: string) => string[] | null): string
+function agentMessage(flow: Flow, run: Run, key: string, dir: string, brief: string, filesIn?: (folder: string, since?: string) => string[] | null): string
 ```
 
 ### `parseAnswer` <Badge type="info" text="function" />

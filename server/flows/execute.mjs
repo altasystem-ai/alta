@@ -46,8 +46,9 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     const changed = changedInRun(run.id);
     if (changed.length) return { ok: false, final: true, error: `the run's copy of the flow changed since it was taken (${changed.slice(0, 5).join(", ")}): it does not run; npx alta-flow retry ${run.id} --flow <folder> takes the flow again, approved` };
     const input = R.scriptInput(flow, run, key, dir);
-    // Folder times may be kept to the second: a file written in the second the step began counts as written by it.
-    const since = Math.floor(Date.now() / 1000) * 1000;
+    // What a try cut short wrote (`cutAt`: its account at its limit) is the step's work too. Folder times may be kept to the
+    // second: a file written in the second the step began counts as written by it.
+    const since = second(r.cutAt ? Date.parse(r.cutAt) : Date.now());
     const written = outcome => listsWritten(flow, step, dir, offersItems(flow, key, wroteSince(outcome, input, since), input));
     if (step.by === "script") {
       const secret = step.service ? flow.services?.find(s => s.id === step.service)?.secret : undefined;
@@ -142,8 +143,9 @@ function journalPush(lease, put) {
   } catch { /* the phone's journal is best effort */ }
 }
 
-/** The files under a folder, relative names, sorted (dot files left out); null when the path is not a folder. */
-export function filesIn(folder) {
+const second = ms => Math.floor(ms / 1000) * 1000;
+/** The files under a folder, relative names, sorted (dot files left out), those written since `since` (ISO) when given; null when the path is not a folder. */
+export function filesIn(folder, since) {
   try { if (!statSync(folder).isDirectory()) return null; } catch { return null; }
   const out = [];
   const walk = (d, rel) => {
@@ -155,8 +157,9 @@ export function filesIn(folder) {
     }
   };
   walk(folder, "");
-  return out;
+  return since === undefined ? out : out.filter(f => writtenSince(join(folder, f), second(Date.parse(since))));
 }
+const writtenSince = (file, ms) => { try { return statSync(file).mtimeMs >= ms; } catch { return false; } };
 
 /**
  * A step that says it is done has written what it names (alta-flow §6): each of its `writes` holds a file written since
@@ -166,7 +169,7 @@ export function filesIn(folder) {
  */
 function wroteSince(outcome, input, since) {
   if (!outcome?.ok) return outcome;
-  const fresh = d => (filesIn(d) ?? []).some(f => { try { return statSync(join(d, f)).mtimeMs >= since; } catch { return false; } });
+  const fresh = d => (filesIn(d) ?? []).some(f => writtenSince(join(d, f), since));
   const stale = Object.entries(input.writes ?? {}).filter(([, d]) => !fresh(d)).map(([name]) => name);
   return stale.length ? { ok: false, error: `the step wrote nothing new under ${stale.join(", ")}` } : outcome;
 }
