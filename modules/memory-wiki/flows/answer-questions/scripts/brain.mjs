@@ -1,7 +1,8 @@
 // Writes the memory in the brain of this machine (gbrain), where it lives: one page per idea, project, person,
 // experience and book, and one per source they come from, in a source of the brain that is the memory's own. Each
 // page is written with `gbrain put` (its text on stdin, never in the arguments); a page that did not change is not
-// written again, and a page written again keeps the tables of facts and of takes the brain holds for it.
+// written again, and a page written again keeps what the brain holds for it that the memory did not write: its tables
+// of facts and of takes, the sections and the moments an agent or the owner added.
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { brainPages, done, fail, fencesOf, folder, languageOf, memoryHome, readJsonOr, run, sha, spaceOf, step, tool, withFences, writeJson } from "./lib.mjs";
