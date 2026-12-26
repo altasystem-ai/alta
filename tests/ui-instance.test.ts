@@ -43,6 +43,15 @@ describe("instanceSource", () => {
     expect(source.mode()).toBe("live");
   });
 
+  it("stops a thread and pauses a space by their routes; the demo refuses both", async () => {
+    const { calls, source } = fake(path => ({ status: 200, json: path.endsWith("/stop") ? { thread: { id: "th-p7w2n5c8r4ze" } } : { space: "bakery", paused: true } }));
+    expect((await source.stop("th-p7w2n5c8r4ze")).id).toBe("th-p7w2n5c8r4ze");
+    expect(await source.pause("bakery", true)).toEqual({ space: "bakery", paused: true });
+    expect(calls.map(c => [c.method, c.path, c.body])).toEqual([["POST", "/api/threads/th-p7w2n5c8r4ze/stop", {}], ["POST", "/api/threads/pause", { space: "bakery", paused: true }]]);
+    await expect(instanceDemo().stop("th-p7w2n5c8r4ze")).rejects.toMatchObject({ status: 403, code: "turned off" });
+    await expect(instanceDemo().pause("bakery", true)).rejects.toMatchObject({ status: 403, code: "turned off" });
+  });
+
   it("says a refusal in the server's words", async () => {
     const { source } = fake(() => ({ status: 403, json: { error: "turned off", demo: true } }));
     await expect(source.flows()).rejects.toMatchObject({ status: 403, code: "turned off" });

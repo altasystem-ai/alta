@@ -18,8 +18,12 @@ import type { KnowledgeTitles, Decision, Decisions, DocumentRow, InstanceRow, Th
 
 // ---------------------------------------------------------------- the routes
 
-/** The routes the page of one instance reads, beside the SpacesSource. */
+/** The routes the page of one instance reads or acts on, beside the SpacesSource. */
 export interface InstanceSource {
+  /** `POST /api/threads/<id>/stop`: the thread closed as `stopped` (no capability; 403 in a demo). */
+  stop(id: string): Promise<Thread>;
+  /** `POST /api/threads/pause { space, paused }`: the threads of a space paused or moving again. */
+  pause(space: string, paused: boolean): Promise<{ space: string; paused: boolean }>;
   /** `GET /api/flows`: the flows of the machine, each with its space and chart, its runs counted, its last run. */
   flows(): Promise<FlowsIndex>;
   /** `GET /api/charts?space=`: the charts as that space sees them, with their values' declarations. */
@@ -40,6 +44,8 @@ export function instanceSource(o: ClientOptions = {}): InstanceSource {
 export function instanceSourceOver(transport: Transport, o: { token?: () => string } = {}): InstanceSource {
   const call = callerOver(transport, o);
   return {
+    stop: id => call<{ thread: Thread }>("POST", `/api/threads/${enc(id)}/stop`, {}).then(r => r.thread),
+    pause: (space, paused) => call<{ space: string; paused: boolean }>("POST", "/api/threads/pause", { space, paused }),
     flows: () => call<FlowsIndex>("GET", "/api/flows"),
     charts: space => call<{ charts?: ListedChart[] }>("GET", `/api/charts?space=${enc(space)}`).then(r => r.charts ?? []),
     history: (chart, space) => call<{ releases?: ReleaseRecord[] }>("GET", `/api/charts/history?id=${enc(chart)}&space=${enc(space)}`).then(r => r.releases ?? []),
