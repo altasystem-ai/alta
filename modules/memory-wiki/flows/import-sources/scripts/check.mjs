@@ -4,11 +4,21 @@
 // until it is answered; everything else goes on. Then lists the pages whose synthesis an agent writes in this run.
 import { join } from "node:path";
 import {
-  KINDS, done, emit, entities, entityId, folder, line, locked, memoryHome, norm, planPages, questions, readJsonOr, rules, saveEntities, saveQuestions, sha, spaceOf, step, writeJson,
+  KINDS, OWNED_KINDS, done, emit, entities, entityId, folder, hasPage, languageOf, line, locked, memoryHome, momentsOf, norm, planPages, whoseOf, questions, readJsonOr, rules, saveEntities, saveQuestions, sha, spaceOf, step, writeJson,
 } from "./lib.mjs";
 import { applyAnswer, questionKey } from "./answers.mjs";
 
+/** How many questions about whose a page is wait at a time: a short list. */
+const WHOSE_AT_ONCE = 10;
+const WHOSE_WORDS = {
+  en: { statement: (t, k) => `« ${t} » is ${k === "book" ? "a book" : "a project"} of the owner of this memory`,
+    why: (n, a, b, mine, voices, person) => `${n} moments, ${a} → ${b}. ${mine ? `${mine} quote the owner's own words` : "None quotes words known as the owner's"}${voices.length ? `; voices: ${voices.join(", ")}` : ""}. ${person ? `Read in the sources: it is ${person}'s. ` : ""}Kept: the page is the owner's. Left: it is not${person ? `, it is ${person}'s` : ""}.` },
+  fr: { statement: (t, k) => `« ${t} » est ${k === "book" ? "un livre" : "un projet"} du propriétaire de cette mémoire`,
+    why: (n, a, b, mine, voices, person) => `${n} moments, ${a} → ${b}. ${mine ? `${mine} citent les paroles du propriétaire` : "Aucun ne cite des paroles connues comme celles du propriétaire"}${voices.length ? ` ; voix : ${voices.join(", ")}` : ""}. ${person ? `Lu dans les sources : c'est à ${person}. ` : ""}Gardé : la page est au propriétaire. Laissé : elle ne l'est pas${person ? `, elle est à ${person}` : ""}.` },
+};
+
 const input = step();
+const lang = languageOf(input);
 const out = folder(input.writes.pages);
 const home = memoryHome(input);
 const names = readJsonOr(join(input.reads.mentions, "all-names.json"), { names: [] }).names ?? [];
@@ -56,9 +66,25 @@ const result = await locked(home, () => {
     all[id] = { id, kind: n.kind, title: n.name, about: "", names: [n.key] };
     alone++;
   }
+  // Whose a project or a book is: when neither the owner's own words nor an answer settle it, it is asked, the pages
+  // with the most moments first, a few at a time. Until then the page says it is not known.
+  const { moments } = momentsOf(home, all);
+  const open = pending.filter(q => q.kind === "whose").length;
+  const doubtful = Object.values(all).filter(e => OWNED_KINDS.includes(e.kind) && hasPage(e, moments[e.id] ?? []) && !whoseOf(e, moments[e.id]).sure
+    && !pending.some(q => q.key === questionKey("whose", [e.id])) && !past.some(r => r.key === questionKey("whose", [e.id])))
+    .sort((a, b) => moments[b.id].length - moments[a.id].length || a.id.localeCompare(b.id));
+  let whose = 0;
+  for (const e of doubtful.slice(0, Math.max(0, WHOSE_AT_ONCE - open))) {
+    const list = moments[e.id], guess = whoseOf(e, list), mine = list.filter(m => m.speaker === "owner").length, voices = [...new Set(list.map(m => m.voice).filter(Boolean))].slice(0, 6);
+    const W = WHOSE_WORDS[lang];
+    pending.push({ id: `q-${sha(questionKey("whose", [e.id])).slice(0, 10)}`, key: questionKey("whose", [e.id]), kind: "whose", entity: e.id, names: [], ...(guess.is === "person" ? { person: guess.person } : {}),
+      statement: line(W.statement(e.title, e.kind), 200), why: line(W.why(list.length, list[0].date, list.at(-1).date, mine, voices, guess.is === "person" ? guess.person : undefined), 600), at: new Date().toISOString() });
+    whose++;
+  }
+  asked += whose;
   saveEntities(home, all);
   saveQuestions(home, pending);
-  return { grouped, alone, asked, applied, waiting: pending.length, wrong };
+  return { grouped, alone, asked, applied, whose, waiting: pending.length, wrong };
 });
 
 const plan = planPages(home, out);
@@ -70,4 +96,4 @@ if (result.asked > 0) {
   const e = await emit("chart.memory-wiki.questions.asked", { count: result.waiting }, { space: input.space ? spaceOf(input) : undefined });
   said = e.ok ? "" : ` (the questions were not announced: ${e.error})`;
 }
-done(`${result.grouped + result.alone} new entities, ${result.asked} new questions${result.applied ? `, ${result.applied} answered before` : ""}, ${plan.items} pages to write${plan.waiting ? `, ${plan.waiting} wait for the next run` : ""}${said}`);
+done(`${result.grouped + result.alone} new entities, ${result.asked} new questions${result.whose ? ` (${result.whose} about whose a page is)` : ""}${result.applied ? `, ${result.applied} answered before` : ""}, ${plan.items} pages to write${plan.waiting ? `, ${plan.waiting} wait for the next run` : ""}${said}`);

@@ -38,6 +38,11 @@ cannot be read. Never guess a word.
   - `quote`: the exact words said about it, copied from the source, 30 words at most: the owner's in a conversation
     or a note, a voice's in a recording. Never an assistant's. Leave it out when no sentence stands out.
   - `date`: only when this mention is about another day than the source's.
+  - `whose`, for a `project` or a `book` only: whose it is, as this source says. `owner`: the owner says in their own
+    words that it is theirs ("my project", "the book I am writing"), and `quote` is those words. `person`, with
+    `person`: the name: the source says it is that person's, or that person speaks of it as their own. `unknown`:
+    the source does not say, or a voice with no name speaks of it. A recording holds several voices: a project
+    someone speaks of is not the owner's for that. **Never `owner` by guess**; in doubt, `unknown`.
 
 **And for every source, its `claims`**: what is affirmed in it, one sentence each, 30 at most a source, the ones
 that would matter later first. A claim keeps where it comes from, so that nothing an AI read is ever taken for what
@@ -75,7 +80,8 @@ Write `extract.json` in the folder `extracted`:
 ```json
 { "sources": [
   { "id": "<source id>", "summary": "…", "mentions": [
-    { "name": "…", "kind": "idea", "said": "…", "quote": "…" } ],
+    { "name": "…", "kind": "idea", "said": "…", "quote": "…" },
+    { "name": "…", "kind": "project", "said": "…", "whose": "person", "person": "…" } ],
     "claims": [
     { "text": "…", "kind": "belief", "speaker": "unknown", "basis": "stated", "quote": "…", "at": "12:40" } ] } ],
   "reader": { "model": "<the model that reads, as it names itself>" } }
