@@ -40,7 +40,7 @@ const write = args => {
 /** A claim's words as one cell of a table: nothing in them makes a link or a heading (gbrain escapes the bars). */
 const cell = s => inert(s);
 
-let added = 0, updated = 0, replaced = 0, removed = 0, same = 0, none = 0, waiting = 0, writes = 0, foreign = 0;
+let added = 0, updated = 0, replaced = 0, removed = 0, same = 0, none = 0, waiting = 0, writes = 0, foreign = 0, absent = 0, pageless = 0;
 const failed = [], strangers = [];
 
 /**
@@ -82,7 +82,12 @@ function settle(page, had, want, since, from) {
 
 for (const id of [...records.keys()].sort()) {
   const record = records.get(id), page = sourceSlug(record), file = join(home, "state/claims", `${id}.json`);
-  if (!pages[page]) continue;
+  if (!pages[page]) {
+    // A source that has no page in the brain: its claims are kept in the memory, and said.
+    const kept = readJsonOr(file, undefined), n = kept?.schema === "memory-wiki.claims/1" && Array.isArray(kept.claims) ? kept.claims.length : 0;
+    if (n) { absent += n; pageless++; }
+    continue;
+  }
   await locked(home, () => {
     const kept = readJsonOr(file, undefined);
     if (kept?.schema !== "memory-wiki.claims/1" || !Array.isArray(kept.claims)) return;
@@ -109,5 +114,5 @@ for (const id of [...records.keys()].sort()) {
   });
 }
 
-const r = { source, owner: OWNER_HOLDER, added, updated, replaced, removed, same, none, waiting, foreign, strangers: strangers.slice(0, 200), failed: failed.slice(0, 200) };
-finish(`in the source ${source} of the brain: ${added} takes added, ${updated} weights changed, ${replaced} written again, ${removed} removed, ${same} unchanged; ${none} claims give no take${waiting ? `; ${waiting} wait for the next run` : ""}${foreign ? `; ${foreign} takes on ${strangers.length} of these pages come from no reading` : ""}${failed.length ? `; ${failed.length} refused (${failed[0]})` : ""}`, r);
+const r = { source, owner: OWNER_HOLDER, added, updated, replaced, removed, same, none, absent, pageless, waiting, foreign, strangers: strangers.slice(0, 200), failed: failed.slice(0, 200) };
+finish(`in the source ${source} of the brain: ${added} takes added, ${updated} weights changed, ${replaced} written again, ${removed} removed, ${same} unchanged; ${none} claims give no take${absent ? `; ${absent} claims of ${pageless} sources that have no page in the brain are not written` : ""}${waiting ? `; ${waiting} wait for the next run` : ""}${foreign ? `; ${foreign} takes on ${strangers.length} of these pages come from no reading` : ""}${failed.length ? `; ${failed.length} refused (${failed[0]})` : ""}`, r);

@@ -460,6 +460,12 @@ describe("the claims as takes of the brain: who holds what, how firmly", () => {
     spawnSync(process.execPath, [join(ROOT, "tests/fakes/bin/gbrain"), "takes", "add", slug, "--claim", "The owner likes walks.", "--kind", "take", "--who", "brain", "--source-id", "alta-memory", "--json"], { env: { PATH: dirname(process.execPath), HOME: home } });
     expect(run("import-sources", "stranger").note).toBe("in the source alta-memory of the brain: 0 takes added, 0 weights changed, 0 written again, 0 removed, 2 unchanged; 2 claims give no take; 1 takes on 1 of these pages come from no reading");
     expect(table().length).toBe(5);
+    // The claims of a source that has no page in the brain are not written, and the note says how many.
+    put(join(memory, "raw/note/2024/note-cccc.md"), text);
+    put(join(memory, "raw/note/2024/note-cccc.json"), { schema: "memory-wiki.source/1", id: "note-cccc", kind: "note", title: "Another walk", created: "2024-06-02", dated: "source", text: "raw/note/2024/note-cccc.md", chars: text.length, state: "extracted", author: "owner" });
+    put(join(memory, "state/claims/note-cccc.json"), { schema: "memory-wiki.claims/1", source: "note-cccc", claims: [{ ...claim("e", "The garden is done.", "fact"), source: "note-cccc" }] });
+    expect(run("import-sources", "pageless").note).toBe("in the source alta-memory of the brain: 0 takes added, 0 weights changed, 0 written again, 0 removed, 2 unchanged; 2 claims give no take; 1 claims of 1 sources that have no page in the brain are not written; 1 takes on 1 of these pages come from no reading");
+    rmSync(join(memory, "state/claims/note-cccc.json"));
 
     // A claim that says what it is about is also written on that page, when the memory has one in the brain: a name
     // with no page, or no name, leaves the claim on its source's page only.

@@ -338,6 +338,8 @@ read (`gbrain takes <slug>`, `gbrain think`).
   page exists. A claim kept before the reading said `about` takes it when its source is read again for a subject
   (`reread-topics`) and the reading finds the claim again.
 - Without gbrain, or before a page is in the brain, the step writes nothing and does not fail: the claims are kept.
+  The claims of a source that has no page in the brain are counted in the note and in `takes.json` (`absent`,
+  `pageless`).
 - The readings are the only way a claim of a source enters the brain. A take of a source's page that no claim of
   the memory wrote (the brain's own background work, an agent) is counted in the step's note and listed in
   `takes.json` (`foreign`, `strangers`); it is never removed. The facts of a page are not counted yet, nor the takes
