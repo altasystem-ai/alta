@@ -21,6 +21,7 @@
 import { cardText } from "../../../../core/runs/card";
 import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import type { Choice } from "../../../../core/quests/standard";
+import { NO_PROVIDER } from "../../../../core/charts/needs";
 import { checkKey } from "../../../../core/steps/checks";
 import {
   aheadOf, answersOf, broughtBy, cardOf, planOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, followAhead, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
@@ -1264,20 +1265,22 @@ export class AltaSetup extends AltaElement {
       const asked = at >= 0 ? screens[at].asks.find(a => refOfStep(a.step) === u.ask) : undefined;
       const pick = asked ? this.pickOf(asked) : undefined;
       const provider = pick ?? u.provider;
-      const connected = pick && pick !== u.provider ? (u.connectedWith ?? []).includes(pick) : u.connected || this.accountThere(u);
+      // An optional need left out: nothing goes with it, and nothing is connected for it.
+      const left = !!u.optional && u.key.startsWith("need:") && (!provider || provider === NO_PROVIDER);
+      const connected = left ? false : pick && pick !== u.provider ? (u.connectedWith ?? []).includes(pick) : u.connected || this.accountThere(u);
       const li = this.node(k, "li", "row");
       li.dataset.use = u.key;
       this.data("connected", connected, li);
       const words = this.node(`${k}w`, "span", "row-words"), title = this.node(`${k}t`, "span", "row-title");
       this.text(title, textOf(u.title, lang));
       const account = this.accountThere(u) ? this.accountSteps(u) : [];
-      const named = u.named ?? (provider ? textOf(providerTitle(provider) ?? provider, lang) : account.map(x => this.accountOf(x)).find(Boolean) ?? "");
+      const named = u.named ?? (left ? this.t("setup.uses.none") : provider ? textOf(providerTitle(provider) ?? provider, lang) : account.map(x => this.accountOf(x)).find(Boolean) ?? "");
       const sub = named || u.optional ? this.node(`${k}p`, "span", "row-why") : null;
       if (sub) this.text(sub, [named, u.optional ? this.t("setup.uses.optional") : ""].filter(Boolean).join(" · "));
       this.kids(words, [title, sub]);
       const right = this.node(`${k}s`, "span", "row-state");
       // Nothing to connect for what the main agent does itself.
-      this.text(right, u.named ? "" : this.t(connected ? "setup.row.connected" : "setup.uses.toConnect"));
+      this.text(right, u.named || left ? "" : this.t(connected ? "setup.row.connected" : "setup.uses.toConnect"));
       const change = asked ? this.button(`${k}c`, "change", () => { this.at = at; this.go("questions"); }) : null;
       if (change) { this.text(change, this.t("setup.uses.change")); this.data("variant", "link", change); this.attr(change, "aria-label", `${this.t("setup.uses.change")} · ${textOf(u.title, lang)}`); }
       const side = this.node(`${k}x`, "span", "use-side");

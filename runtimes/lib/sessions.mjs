@@ -46,11 +46,11 @@ const badId = id => typeof id !== "string" || !id || id.length > MAX_ID;
 const notOpen = () => fail("the session is not open", "SessionClosed");
 
 /** A row of `session/list` as the verb gives it (pure): RuntimeSession of alta-runtime §3.5. `cwd`: left out when it is `none`. */
-export function sessionRow({ id, agent, title, updatedAt, cwd }, none) {
+export function sessionRow({ id, agent, title, updatedAt, cwd, work = false }, none) {
   const name = typeof title === "string" && title.trim() && title !== id && !frameTitle(title) ? title.trim().slice(0, 200) : undefined;
   const at = typeof updatedAt === "string" && Number.isFinite(Date.parse(updatedAt)) ? new Date(updatedAt).toISOString() : undefined;
   const folder = typeof cwd === "string" && isAbsolute(cwd) && cwd !== none ? cwd : undefined;
-  return { id, ...(agent ? { agent } : {}), ...(name ? { title: name } : {}), ...(at ? { at } : {}), ...(folder ? { cwd: folder } : {}) };
+  return { id, ...(agent ? { agent } : {}), ...(name ? { title: name } : {}), ...(at ? { at } : {}), ...(folder ? { cwd: folder } : {}), ...(work ? { work: true } : {}) };
 }
 
 /**
