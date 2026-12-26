@@ -62,10 +62,10 @@ export function projectCheck<K extends { type?: unknown }>(space: string | undef
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
 
-/** The title of the step `ready-<n>`: the chart's title, then which proof it is when the chart has several. */
+/** The title of the step `ready-<n>`: what it does (check the chart), then which check it is when there are several. */
 export const readyTitle = (title: { en: string; fr: string }, n: number, of: number) => of > 1
-  ? t(`${title.en}: proof ${n} of ${of}`, `${title.fr} : preuve ${n} sur ${of}`)
-  : t(`${title.en}: proven`, `${title.fr} : prouvé`);
+  ? t(`Check ${title.en} (${n} of ${of})`, `Vérifier ${title.fr} (${n} sur ${of})`)
+  : t(`Check ${title.en}`, `Vérifier ${title.fr}`);
 
 /** What a machine already has: the installed charts and their versions. */
 export type Installed = Record<string, string>;
