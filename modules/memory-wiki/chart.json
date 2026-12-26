@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -41,10 +41,10 @@
         "fs.write"
       ]
     },
-    "reviewer": {
+    "memory-reviewer": {
       "instructions": [
-        "agents/reviewer/SOUL.md",
-        "agents/reviewer/AGENTS.md"
+        "agents/memory-reviewer/SOUL.md",
+        "agents/memory-reviewer/AGENTS.md"
       ],
       "displayName": {
         "en": "Reviewer",
@@ -231,7 +231,7 @@
         }
       },
       "agents": {
-        "reviewer": {
+        "memory-reviewer": {
           "when": {
             "need": "mind-second"
           }
@@ -374,7 +374,7 @@
             "need": "mind-second"
           },
           "requires": [
-            "agent-reviewer"
+            "agent-memory-reviewer"
           ],
           "undo": "auto",
           "proof": [

@@ -45,7 +45,7 @@ describe("the chart passes alta lint --strict", () => {
       const flow = flowOf(id);
       expect(flow.id, id).toBe(id);
       expect(flow.chart, id).toBe("memory-wiki");
-      expect(checkFlow(flow, { files, agents: ["archivist", "reviewer"] }), id).toEqual([]);
+      expect(checkFlow(flow, { files, agents: ["archivist", "memory-reviewer"] }), id).toEqual([]);
     }
   });
   it("alta lint --strict modules/memory-wiki: no error, no warning", () => {
@@ -227,7 +227,10 @@ describe("a second reading: another model says of each claim whether the source 
 describe("the guard rails", () => {
   const c = chart();
   it("the agent reads and writes files, and nothing else", () => {
-    expect(c.agents.map((a: any) => a.id)).toEqual(["archivist", "reviewer"]);
+    expect(c.agents.map((a: any) => a.id)).toEqual(["archivist", "memory-reviewer"]);
+    // A chart never shares an agent: none of these names is an agent of the charts every machine has.
+    const core = Object.keys(JSON.parse(readFileSync(join(ROOT, "agents/chart.json"), "utf8")).agents);
+    expect(c.agents.map((a: any) => a.id).filter((id: string) => core.includes(id))).toEqual([]);
     for (const a of c.agents) {
       expect(a.permissions.tools.allow, a.id).toEqual(["fs.read", "fs.write"]);
       expect(a.permissions.tools.deny, a.id).toEqual(expect.arrayContaining(["shell.run", "web.fetch", "web.search", "channel.send", "agent.send"]));

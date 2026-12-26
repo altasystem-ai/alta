@@ -1,6 +1,6 @@
 # memory-wiki: years of conversations, notes and recordings, kept as a wiki
 
-A team chart (`kind: "team"`, installed once per space): the agent `archivist`, a second one, `reviewer`, when the memory
+A team chart (`kind: "team"`, installed once per space): the agent `archivist`, a second one, `memory-reviewer`, when the memory
 is given a second AI, and six flows that turn what a
 person kept over the years (ChatGPT and Claude exports, notes, photos of handwritten pages, voice recordings, videos)
 into a memory with two parts: `raw/`, where every source is kept once, as it came, with its day; and `wiki/`, one page
@@ -61,7 +61,7 @@ the exact words, and where they are in the source. The scripts decide, not the a
 
 The chart asks, as an option, for a second AI (the need `mind-second`, kept `apart` from `mind`: never the provider of
 the first, and used only once its provider is chosen). With it comes
-the agent `reviewer` and the flow `review-claims`, started by a person:
+the agent `memory-reviewer` and the flow `review-claims`, started by a person:
 
 - `pick` takes the sources whose claims no other model reviewed yet, the oldest first, within what the day may read,
   and gives each one whole with its claims (not who read them).
