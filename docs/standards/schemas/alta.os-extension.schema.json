@@ -210,6 +210,11 @@
               "maxItems": 12,
               "uniqueItems": true,
               "description": "The flows that put what waits to the owner."
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The flow that keeps a sentence the owner adds to a page; its inputs are `page` (the id of the page) and `said` (the sentence)."
             }
           },
           "required": [

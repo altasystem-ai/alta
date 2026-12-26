@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -114,7 +114,8 @@
         "ask": [
           "answer-questions",
           "check-claims"
-        ]
+        ],
+        "note": "note-page"
       }
     },
     "ai.altasystem.engine": {
@@ -262,7 +263,8 @@
         "flows/reread-topics",
         "flows/hear-voices",
         "flows/arbitrate-claims",
-        "flows/settle-fact"
+        "flows/settle-fact",
+        "flows/note-page"
       ],
       "needs": {
         "model-second": {
@@ -391,6 +393,24 @@
             {
               "type": "flow",
               "id": "hear-voices"
+            }
+          ],
+          "last": true
+        },
+        {
+          "id": "flow-note-page",
+          "do": "flow.add",
+          "args": {
+            "flow": "note-page"
+          },
+          "requires": [
+            "agent-archivist"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "note-page"
             }
           ],
           "last": true

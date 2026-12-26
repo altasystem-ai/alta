@@ -97,7 +97,9 @@ if (argv[0] === "call" && (argv[1] === "remember" || argv[1] === "forget_fact"))
     const there = all[src][slug], from = there.content.indexOf(BEGIN);
     const table = `## Facts\n\n${BEGIN}\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n${rows.map(r => `| ${r.n} | ${r.claim.replace(/\|/g, "\\|")} | ${r.kind} | 1.0 | world | medium | ${r.since} | ${r.until} | ${r.source} | ${r.context} |`).join("\n")}\n${END}`;
     const head = from < 0 ? there.content.trim() : there.content.slice(0, there.content.lastIndexOf("## Facts", from)).trim(), tail = from < 0 ? "" : there.content.slice(there.content.indexOf(END) + END.length).trim();
-    there.content = `${head}\n\n${table}\n${tail ? `\n${tail}\n` : ""}`;
+    // A new table goes above the timeline of the page when it has one, at its end otherwise; a table stays in its place.
+    const mark = from < 0 ? head.indexOf("<!-- timeline -->") : -1;
+    there.content = mark >= 0 ? `${head.slice(0, mark)}${table}\n\n${head.slice(mark)}\n` : `${head}\n\n${table}\n${tail ? `\n${tail}\n` : ""}`;
     there.revision = `rev-f${rows.length}-${there.content.length}`;
     const folder = sources()[src]?.path;
     if (folder) { mkdirSync(join(folder, slug, ".."), { recursive: true }); writeFileSync(join(folder, `${slug}.md`), there.content); }
@@ -118,7 +120,7 @@ if (argv[0] === "call" && (argv[1] === "remember" || argv[1] === "forget_fact"))
     if (x.kind !== undefined && !["event", "preference", "commitment", "belief", "fact"].includes(x.kind)) return { status: "error", error: "invalid_params", message: "kind must be event | preference | commitment | belief | fact." };
     const slug = x.entity, there = all[src]?.[slug];
     // A fact about a page that is not there is kept in the database only, as gbrain does: nothing is written on a page.
-    if (!there) { const id = String(ids.next++); ids.facts[id] = { page: slug, row: 0, gone: false }; return { id, status: "inserted", entity_slug: slug, write_through: { written: false, skipped: "no_page" } }; }
+    if (!there) { const id = String(ids.next++); ids.facts[id] = { page: slug, row: 0, gone: false }; return { id, status: "inserted", entity_slug: slug, write_through: { written: false, skipped: "entity_page_missing" }, state: "committed" }; }
     const rows = rowsOf(there.content), twin = Object.entries(ids.facts).find(([, f]) => f.page === slug && !f.gone && rows.find(r => r.n === f.row)?.claim === x.fact);
     if (twin) return { id: twin[0], status: "duplicate", entity_slug: slug, status_text: `already knew this — kept fact #${twin[0]}`, write_through: { written: false, skipped: "duplicate" } };
     const old = x.replaces !== undefined ? ids.facts[String(x.replaces)] : undefined;
@@ -128,7 +130,7 @@ if (argv[0] === "call" && (argv[1] === "remember" || argv[1] === "forget_fact"))
     rows.push({ n, claim: x.fact, kind: x.kind ?? "fact", since: (x.valid_from ?? "").slice(0, 10), until: "", source: x.provenance, context: "" });
     ids.facts[id] = { page: slug, row: n, gone: false };
     save(slug, rows);
-    return { id, status: old ? "superseded" : "inserted", entity_slug: slug, page: slug, write_through: { written: true }, ...(old ? { superseded_fact_id: String(x.replaces) } : {}) };
+    return { id, status: old ? "superseded" : "inserted", revision: there.revision, entity_slug: slug, page: slug, write_through: { written: true }, state: "committed", ...(old ? { superseded_fact_id: String(x.replaces) } : {}) };
   };
   if (Array.isArray(a.items)) {
     if (a.items.length > 20) say({ error: "invalid_params", message: "items takes 20 facts at most." });
