@@ -2,7 +2,7 @@
   "$comment": "Every night, and when a person starts it: when a subject moved today (a page that gained something from a source read since the last look), the older sources that name this subject and gave nothing to its page are marked to be read again, within a share of what a day may read. The import then reads them with the subject named, and adds what it finds to what was kept: nothing kept before is lost, and no claim the owner or a second reading settled is changed. A source is read again once for a subject.",
   "schema": "alta.flow/0.1",
   "id": "reread-topics",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "title": { "en": "Read again the older sources of the subjects that moved", "fr": "Relire les sources anciennes des sujets qui ont bougé" },
   "summary": {
     "en": "Every night, finds the older sources that name a subject worked on today and said nothing of it then, and has the import read them again with that subject in mind. What is found is added; nothing kept is lost.",

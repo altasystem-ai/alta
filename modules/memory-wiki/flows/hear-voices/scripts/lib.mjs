@@ -677,19 +677,18 @@ export function partOfClaim(parts) {
 // decision, commitment or preference), and by what the second reading had said of them.
 
 /**
- * The owner's word on the claim that holds one row of takes of a page of the brain (`{ page, row }`, as the claim
- * keeps it in `takes`): `keep` confirms it, `drop` refutes it, `correct` keeps the owner's own words in its place
- * (the first words stay in `corrected.from`). The owner's last word wins over an earlier one. Returns
- * `{ source, id, review }`, or `{ problem }` and nothing is changed: no claim holds that row (unknown, removed, or
- * written by something else than the readings), or the words are missing. To run under the lock of the memory.
+ * The owner's word on the claim that gave one fact of a page of the brain (`{ page, text }`: the page and the words
+ * of the fact, as the claim keeps them in `fact`): `keep` confirms it, `drop` refutes it, `correct` keeps the owner's
+ * own words in its place (the first words stay in `corrected.from`). The owner's last word wins over an earlier one.
+ * Returns `{ source, id, review }`, or `{ problem }` and nothing is changed: no claim gave that fact (written by
+ * something else than the readings), or the words are missing. To run under the lock of the memory.
  */
-export function settleTake(home, { page, row, decision, said }, at) {
+export function settleFact(home, { page, text, decision, said }, at) {
   if (!["keep", "drop", "correct"].includes(decision)) return { problem: "the decision is not keep, drop or correct" };
   const words = line(said ?? "", 400);
   if (decision === "correct" && !words) return { problem: "the words to keep in its place are missing" };
-  const n = Number(row);
   for (const f of claimFiles(home)) {
-    const i = f.claims.findIndex(c => (c.takes ?? []).some(t => t.page === page && t.row === n));
+    const i = f.claims.findIndex(c => c.fact?.page === page && norm(c.fact.text) === norm(text));
     if (i < 0) continue;
     const c = f.claims[i], word = decision === "keep" ? "confirmed" : decision === "drop" ? "refuted" : "corrected";
     const next = { ...c, ...(decision === "correct" ? { text: words, corrected: { from: c.corrected?.from ?? c.text, at } } : {}),
@@ -697,7 +696,7 @@ export function settleTake(home, { page, row, decision, said }, at) {
     writeJson(join(home, "state/claims", `${f.id}.json`), { ...f.file, claims: f.claims.map((x, j) => j === i ? next : x) });
     return { source: f.id, id: c.id, review: next.review };
   }
-  return { problem: `no claim of the memory holds row ${n} of ${page}` };
+  return { problem: "no claim of the memory gave this fact" };
 }
 
 /** A claim kept as the owner's own decision, commitment or preference. */
@@ -872,7 +871,7 @@ export function memoryCounts(home) {
 // page are gbrain's and the owner's: this script never writes them, and keeps them when it writes a page again.
 // Every page says `facts_backstop: false`: the brain does not read a page of the memory to make facts of its own from
 // it (a fact a model understood, with no source and no one who said it). What a source says enters the brain by the
-// takes of the memory and by the words of the owner, each with where it comes from.
+// facts of the memory and by the words of the owner, each with where it comes from.
 
 /** The folder and the type of gbrain for each kind of page. */
 export const BRAIN_FOLDER = { idea: "ideas", project: "projects", person: "people", experience: "experiences", book: "media/books" };
@@ -895,40 +894,57 @@ export function brainSource(space) {
   return `alta-memory-${space.slice(0, 11).replace(/-+$/, "")}-${sha(space).slice(0, 8)}`;
 }
 
-// ---- The claims as takes of the brain (gbrain) ----
-// What the readings keep of a source (state/claims) is written in the table of takes of that source's page, and of
-// the page the claim is about when the memory has one: who holds it, how firmly. The register stays the fine record (the quote, who read, who reviewed); the take is what the brain
-// and its agents read. A take is never attributed by guess: a voice nobody named gives none.
+// ---- The claims as facts of the brain (gbrain) ----
+// What the readings keep of a source (state/claims) is written in the brain as facts (`remember`), one per claim, on
+// the page the claim is about when the memory has one, on the page of its source otherwise. An agent that asks the
+// brain receives the words of a fact before anything else: so each fact says in its own words who said it, and
+// whether it was said, understood by a reader, or contested. The register stays the fine record (the quote, who
+// read, who reviewed) and the only place that knows which fact is which claim. Nobody is given words by guess: what a
+// voice nobody named said is not written, nor what two readings of three rejected, nor what the owner refuted.
 
-/** Who holds the owner's takes in the brain. gbrain takes `people/<slug>`, `companies/<slug>`, `world` or `brain`. */
-export const OWNER_HOLDER = "people/owner";
-/** The seven kinds of a claim in the four of a take. The exact kind stays in the register. */
-export const TAKE_KIND = { fact: "fact", event: "fact", decision: "take", preference: "take", belief: "take", commitment: "bet", idea: "hunch" };
+/** The seven kinds of a claim in the five of a fact of the brain. What a reader understood is always a belief. */
+export const FACT_KIND = { fact: "fact", event: "event", decision: "commitment", commitment: "commitment", preference: "preference", belief: "belief", idea: "belief" };
+/** How a fact says who speaks, in the language of the memory. */
+const SAYS = {
+  en: { owner: "The owner said: ", person: n => `${n} said: `, understood: "Understood by an AI from a source, said by no one: ", contested: "Contested, two readings disagree: ", confirmed: "The owner confirmed: " },
+  fr: { owner: "Le propriétaire a dit : ", person: n => `${n} a dit : `, understood: "Compris par une IA à partir d'une source, dit par personne : ", contested: "Contesté, deux lectures ne s'accordent pas : ", confirmed: "Le propriétaire a confirmé : " },
+};
+/** What the owner typed or confirmed: the only facts whose provenance is this word alone. */
+export const OWNER_SAID = "user_said";
 
 /**
- * The take a claim gives: `{ claim, kind, who, weight }`, or undefined when it gives none. `personSlug(name)` gives
- * the page of a person the memory knows, or undefined.
- * - who: the owner (their own words, or an AI's proposal they accepted in their words), a person who has a page,
- *   `brain` for what a reader understood. A voice not known, a person with no page and an AI's own words give none.
- * - weight: 1 once the owner confirmed. Said word for word: 0.9 when two readings agree, 0.8 when not read again,
- *   0.7 when a third reading kept it with other words, 0.5 while disputed. Understood: 0.6, 0.5, 0.3, so that nothing
- *   understood reaches 0.8 (what a screen shows as sure) without the owner.
- * - a claim two readings of three reject gives the third reader's version, as the brain's, when there is one; a claim
- *   the owner refuted gives none.
+ * The fact a claim gives: `{ text, kind, provenance, origin }`, or undefined when it gives none. `source`: the slug
+ * of the page of the claim's source; `personSlug(name)`: the page of a person the memory knows, or undefined.
+ * - the words: who speaks, then the claim. The owner's own words (or an AI's proposal the owner accepted in their
+ *   words), a person by their name, "understood by an AI" for what a reader understood, "contested" before any of
+ *   them while two readings disagree, "the owner confirmed" once the owner said it is true; the owner's correction
+ *   is the owner's own words.
+ * - provenance: `<source> · <owner | people/<slug> | none> · <said | understood | contested>`; `user_said` alone once
+ *   the owner confirmed or corrected.
+ * - kind: what was understood, or is contested, is a belief, whatever the reader called it.
+ * - none: refuted by the owner, rejected by two readings of three, said by a voice nobody named, an AI's own words
+ *   the owner did not accept.
  */
-export function takeOf(c, personSlug = () => undefined) {
-  if (c.review === "refuted") return undefined;
-  // What the owner said again in their own words is the owner's, whoever was first said to hold it.
-  if (c.review === "confirmed" && c.corrected) return TAKE_KIND[c.kind] ? { claim: line(c.text, 400), kind: TAKE_KIND[c.kind], who: OWNER_HOLDER, weight: 1 } : undefined;
-  if (c.review === "rejected") return c.proposed?.text && TAKE_KIND[c.proposed.kind] ? { claim: line(c.proposed.text, 400), kind: TAKE_KIND[c.proposed.kind], who: "brain", weight: 0.6 } : undefined;
-  const kind = TAKE_KIND[c.kind];
-  if (!kind) return undefined;
+export function factOf(c, source, personSlug = () => undefined, lang = "en") {
+  const says = SAYS[lang] ?? SAYS.en, kind = FACT_KIND[c.kind], words = line(c.text, 400);
+  if (!kind || !words || c.review === "refuted" || c.review === "rejected") return undefined;
+  if (c.review === "confirmed") return { text: `${c.corrected ? says.owner : says.confirmed}${words}`, kind, provenance: OWNER_SAID, origin: "user_said" };
   const stated = c.basis === "stated";
-  const who = !stated ? "brain" : c.speaker === "owner" || (c.speaker === "assistant" && c.accepts) ? OWNER_HOLDER : c.speaker === "person" && c.person ? personSlug(c.person) : undefined;
-  if (!who) return undefined;
-  const third = Boolean(c.proposed) && (c.reviews ?? []).at(-1)?.as === "third";
-  const weight = c.review === "confirmed" ? 1 : stated ? (c.review === "agreed" ? (third ? 0.7 : 0.9) : c.review === "disputed" ? 0.5 : 0.8) : c.review === "agreed" ? 0.6 : c.review === "disputed" ? 0.3 : 0.5;
-  return { claim: line(c.text, 400), kind, who, weight };
+  const owner = stated && (c.speaker === "owner" || (c.speaker === "assistant" && Boolean(c.accepts)));
+  const person = stated && c.speaker === "person" && c.person ? line(c.person, 80) : "";
+  if (stated && !owner && !person) return undefined;
+  const who = owner ? says.owner : person ? says.person(person) : says.understood;
+  const holder = owner ? "owner" : person ? personSlug(person) ?? "none" : "none";
+  const state = c.review === "disputed" ? "contested" : stated ? "said" : "understood";
+  return { text: `${state === "contested" ? says.contested : ""}${who}${words}`, kind: state === "said" ? kind : "belief", provenance: `${source} · ${holder} · ${state}`, origin: "tool_output" };
+}
+
+/** The rows of the table of facts of a page of the brain: `[{ row, text, active }]` (a row struck is not active). */
+export function factRows(content) {
+  const m = /<!--- gbrain:facts:begin -->([\s\S]*?)<!--- gbrain:facts:end -->/.exec(String(content ?? ""));
+  if (!m) return [];
+  return m[1].split("\n").filter(l => /^\| \d+ \|/.test(l)).map(l => l.split(/(?<!\\)\|/).slice(1, -1).map(x => x.trim().replace(/\\\|/g, "|")))
+    .map(cells => ({ row: Number(cells[0]), text: cells[1].replace(/^~~([\s\S]*)~~$/, "$1"), active: !cells[1].startsWith("~~") && !cells[7] }));
 }
 
 /** One line of plain words: what a source or an agent says never makes a link, a heading or a table of the page. */
@@ -1018,7 +1034,8 @@ export function fencesOf(content) {
 export function withFences(content, kept) {
   let text = content;
   const above = [...(kept.sections ?? []), ...(kept.facts ? [kept.facts] : [])];
-  if (above.length) text = text.replace("<!-- timeline -->", `${above.join("\n\n")}\n\n<!-- timeline -->`);
+  // A page with no timeline (the page of a source) keeps them at its end, where the brain writes them.
+  if (above.length) text = text.includes("<!-- timeline -->") ? text.replace("<!-- timeline -->", `${above.join("\n\n")}\n\n<!-- timeline -->`) : `${text.trim()}\n\n${above.join("\n\n")}\n`;
   if (kept.moments?.length) {
     const at = text.indexOf("## Timeline"), ours = momentsIn(text.slice(at));
     // The newest first; on the same day, the memory's own moment before the one added.

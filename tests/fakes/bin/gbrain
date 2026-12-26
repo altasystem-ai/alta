@@ -2,7 +2,7 @@
 // A fake `gbrain` for the tests: `import <dir> [--source <id>] [--allow-noncanonical-root] [--json]` counts the Markdown files of the
 // folder (it only reads it) and prints the summary JSON; `config get <key>` prints a value of the test home's
 // $ALTA_USER_HOME/.gbrain/config.json (exit 1 when it is not set; a key ending in _api_key is printed redacted, as gbrain
-// does); `engine status --json`; `--version`; `sources add|list|current|default` and the brain's default source; `put`, `get`, `takes add|update|supersede|remove` and `call delete_page` (below). Nothing else.
+// does); `engine status --json`; `--version`; `sources add|list|current|default` and the brain's default source; `put`, `get`, `call remember`, `call forget_fact` and `call delete_page` (below). Nothing else.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { logCall } from "../lib/fake.mjs";
@@ -80,60 +80,64 @@ if (["put", "get"].includes(argv[0]) && argv[1]) {
   if (folder) { mkdirSync(join(folder, slug, ".."), { recursive: true }); writeFileSync(join(folder, `${slug}.md`), content); }
   say({ slug, status: "created_or_updated", revision: all[src][slug].revision });
 }
-// The takes of a page: `takes add|update|supersede|remove <slug> … --source-id <id> --json`, kept as the table gbrain
-// writes at the end of the page between its two marks (as gbrain 0.60.889.0 was seen to write it). A row keeps its
-// number; a row replaced is struck and says by which; a row removed stays in its place, emptied; a holder is world, brain, people/<slug> or companies/<slug>. A refusal is JSON with `error`.
-// `takes <slug> --source-id <id> --json`: the rows of the page, as gbrain lists them (a row struck or removed is not active).
-// `takes propose --json`: what the brain proposes by itself and that waits, for the source named by GBRAIN_SOURCE
-// (the real one reads no --source-id there). Kept in ~/.gbrain-fake-proposed.json: { <source>: [{ id, page_slug, … }] }.
-if (argv[0] === "takes" && argv[1] === "propose") {
-  const src = process.env.GBRAIN_SOURCE || "default";
-  let all = {};
-  try { all = JSON.parse(readFileSync(join(process.env.HOME, ".gbrain-fake-proposed.json"), "utf8")); } catch { /* none */ }
-  process.stdout.write(JSON.stringify((all[src] ?? []).map(t => ({ source_id: src, status: "pending", promoted_row_num: null, ...t }))) + "\n");
-  process.exit(0);
-}
-if (argv[0] === "takes" && argv[1] && !["add", "update", "supersede", "remove", "list", "search", "propose"].includes(argv[1])) {
-  const there = pagesOf()[opt("--source-id") ?? "default"]?.[argv[1]];
-  if (!there) say([]);
-  say(there.content.split("\n").filter(l => /^\| \d+ \|/.test(l)).map(l => l.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim())).map(([n, claim, kind, who, weight]) => ({ page_slug: argv[1], row_num: Number(n), claim, kind, holder: who, weight: Number(weight), active: !claim.startsWith("~~") })));
-}
-if (argv[0] === "takes" && ["add", "update", "supersede", "remove"].includes(argv[1]) && argv[2]) {
-  const slug = argv[2], src = opt("--source-id") ?? "default", all = pagesOf(), there = all[src]?.[slug];
-  if (!there) say({ error: "page_identity_changed", code: "page_not_found", message: "The accepted page no longer exists." });
-  const BEGIN = "<!--- gbrain:takes:begin -->", END = "<!--- gbrain:takes:end -->";
-  const from = there.content.indexOf(BEGIN), to = there.content.indexOf(END);
+// The facts of a page: `call remember <json>` (one fact, or `items`, 20 at most) and `call forget_fact <json>`, kept
+// as the table gbrain writes on the page between its two marks (as gbrain 0.60.889.0 was seen to write it). A fact
+// has an id of the whole brain and a row of its page; the same words on the same page are a duplicate and keep their
+// id; `replaces` strikes the old row and says by which; a fact forgotten stays in its place, struck. A refusal is
+// JSON with `error`. The ids are kept in $HOME/.gbrain-fake-facts.json.
+if (argv[0] === "call" && (argv[1] === "remember" || argv[1] === "forget_fact")) {
+  const a = JSON.parse(argv[2] ?? "{}"), src = a.source_id ?? "default", all = pagesOf();
+  const FACTS = join(process.env.HOME ?? "/nonexistent", ".gbrain-fake-facts.json");
+  let ids = { next: 1, facts: {} };
+  try { ids = JSON.parse(readFileSync(FACTS, "utf8")); } catch { /* none yet */ }
+  const BEGIN = "<!--- gbrain:facts:begin -->", END = "<!--- gbrain:facts:end -->";
   const cells = l => l.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim().replace(/\\\|/g, "|"));
-  const rows = from < 0 ? [] : there.content.slice(from, to).split("\n").filter(l => /^\| \d+ \|/.test(l)).map(cells).map(([n, claim, kind, who, weight, since, source]) => ({ n: Number(n), claim, kind, who, weight: Number(weight), since, source }));
-  const row = Number(opt("--row")), at = rows.find(r => r.n === row);
-  const holder = h => /^(world|brain|(people|companies)\/[a-z0-9-]+)$/.test(h ?? "");
-  let answer;
-  if (argv[1] === "add" || argv[1] === "supersede") {
-    if (!holder(opt("--who"))) say({ error: "invalid_params", message: "holder must be world | brain | people/<slug> | companies/<slug> (a legacy bare slug is accepted)." });
-    if (!["fact", "take", "bet", "hunch"].includes(opt("--kind"))) say({ error: "invalid_params", message: "kind must be fact | take | bet | hunch." });
-    if (argv[1] === "supersede" && (!at || at.claim.startsWith("~~"))) say({ error: "not_found", message: `Row #${row} not found on ${slug}.` });
-    const n = rows.reduce((k, r) => Math.max(k, r.n), 0) + 1;
-    rows.push({ n, claim: opt("--claim"), kind: opt("--kind"), who: opt("--who"), weight: Number(opt("--weight") ?? 0.5), since: argv[1] === "add" ? opt("--since") ?? "" : new Date().toISOString().slice(0, 10), source: opt("--source") ?? "" });
-    if (argv[1] === "supersede") { at.claim = `~~${at.claim}~~`; at.source = `${at.source ? `${at.source}; ` : ""}superseded by #${n}`; }
-    answer = argv[1] === "add" ? { row_num: n } : { old_row: row, new_row: n };
-  } else {
-    if (!at) say({ error: "not_found", message: `Row #${row} not found on ${slug}.` });
-    if (argv[1] === "remove") {
-      const old = rows.find(r => r.source.endsWith(`superseded by #${row}`));
-      if (old) say({ error: "invalid_params", message: `Row #${row} replaces row #${old.n}.` });
-      // gbrain leaves the row in its place, emptied, so the other numbers stay.
-      Object.assign(at, { claim: "~~(removed)~~", kind: "take", who: "world", weight: 0, since: "", source: "removed" });
-    } else { if (opt("--weight") !== undefined) at.weight = Number(opt("--weight")); if (opt("--since") !== undefined) at.since = opt("--since"); if (opt("--source") !== undefined) at.source = opt("--source"); }
-    answer = { row_num: row };
+  const rowsOf = content => { const from = content.indexOf(BEGIN); return from < 0 ? [] : content.slice(from, content.indexOf(END)).split("\n").filter(l => /^\| \d+ \|/.test(l)).map(cells).map(([n, claim, kind, , , , since, until, source, context]) => ({ n: Number(n), claim, kind, since, until, source, context })); };
+  const save = (slug, rows) => {
+    const there = all[src][slug], from = there.content.indexOf(BEGIN);
+    const table = `## Facts\n\n${BEGIN}\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n${rows.map(r => `| ${r.n} | ${r.claim.replace(/\|/g, "\\|")} | ${r.kind} | 1.0 | world | medium | ${r.since} | ${r.until} | ${r.source} | ${r.context} |`).join("\n")}\n${END}`;
+    const head = from < 0 ? there.content.trim() : there.content.slice(0, there.content.lastIndexOf("## Facts", from)).trim(), tail = from < 0 ? "" : there.content.slice(there.content.indexOf(END) + END.length).trim();
+    there.content = `${head}\n\n${table}\n${tail ? `\n${tail}\n` : ""}`;
+    there.revision = `rev-f${rows.length}-${there.content.length}`;
+    const folder = sources()[src]?.path;
+    if (folder) { mkdirSync(join(folder, slug, ".."), { recursive: true }); writeFileSync(join(folder, `${slug}.md`), there.content); }
+  };
+  const done = j => { writeFileSync(PAGES, JSON.stringify(all)); writeFileSync(FACTS, JSON.stringify(ids)); say(j); };
+  if (argv[1] === "forget_fact") {
+    const f = ids.facts[String(a.id)];
+    if (!f || f.gone) say({ error: "fact_not_found", message: `Fact ${a.id} not found.` });
+    const rows = rowsOf(all[src][f.page].content), at = rows.find(r => r.n === f.row);
+    Object.assign(at, { claim: `~~${at.claim}~~`, until: new Date().toISOString().slice(0, 10), context: "forgotten: memory withdrawn" });
+    f.gone = true;
+    save(f.page, rows);
+    done({ id: a.id, reason: a.reason ?? "forgotten", expired: true, write_through: { written: true } });
   }
-  const table = `## Takes\n\n${BEGIN}\n\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n${rows.map(r => `| ${r.n} | ${r.claim.replace(/\|/g, "\\|")} | ${r.kind} | ${r.who} | ${r.weight.toFixed(1)} | ${r.since} | ${r.source} |`).join("\n")}\n${END}`;
-  const head = from < 0 ? there.content.trim() : there.content.slice(0, there.content.lastIndexOf("## Takes", from)).trim();
-  there.content = `${head}\n\n${table}\n`;
-  there.revision = `rev-t${rows.length}-${there.content.length}`;
-  writeFileSync(PAGES, JSON.stringify(all));
-  const folder = sources()[src]?.path;
-  if (folder) { mkdirSync(join(folder, slug, ".."), { recursive: true }); writeFileSync(join(folder, `${slug}.md`), there.content); }
-  say({ slug, status: "created_or_updated", source_id: src, revision: there.revision, state: "committed", ...answer });
+  const one = x => {
+    if (typeof x.fact !== "string" || !x.fact.trim()) return { status: "error", error: "invalid_params", message: "fact is required." };
+    if (typeof x.provenance !== "string" || !x.provenance.trim()) return { status: "error", error: "provenance_required", message: "provenance is required." };
+    if (x.kind !== undefined && !["event", "preference", "commitment", "belief", "fact"].includes(x.kind)) return { status: "error", error: "invalid_params", message: "kind must be event | preference | commitment | belief | fact." };
+    const slug = x.entity, there = all[src]?.[slug];
+    // A fact about a page that is not there is kept in the database only, as gbrain does: nothing is written on a page.
+    if (!there) { const id = String(ids.next++); ids.facts[id] = { page: slug, row: 0, gone: false }; return { id, status: "inserted", entity_slug: slug, write_through: { written: false, skipped: "no_page" } }; }
+    const rows = rowsOf(there.content), twin = Object.entries(ids.facts).find(([, f]) => f.page === slug && !f.gone && rows.find(r => r.n === f.row)?.claim === x.fact);
+    if (twin) return { id: twin[0], status: "duplicate", entity_slug: slug, status_text: `already knew this — kept fact #${twin[0]}`, write_through: { written: false, skipped: "duplicate" } };
+    const old = x.replaces !== undefined ? ids.facts[String(x.replaces)] : undefined;
+    if (x.replaces !== undefined && (!old || old.gone || old.page !== slug)) return { status: "error", error: "invalid_params", message: `replaces: fact ${x.replaces} is not an active fact of ${slug}.` };
+    const id = String(ids.next++), n = rows.reduce((k, r) => Math.max(k, r.n), 0) + 1;
+    if (old) { const at = rows.find(r => r.n === old.row); Object.assign(at, { claim: `~~${at.claim}~~`, until: new Date().toISOString().slice(0, 19) + "Z", context: `superseded by #${n}` }); old.gone = true; }
+    rows.push({ n, claim: x.fact, kind: x.kind ?? "fact", since: (x.valid_from ?? "").slice(0, 10), until: "", source: x.provenance, context: "" });
+    ids.facts[id] = { page: slug, row: n, gone: false };
+    save(slug, rows);
+    return { id, status: old ? "superseded" : "inserted", entity_slug: slug, page: slug, write_through: { written: true }, ...(old ? { superseded_fact_id: String(x.replaces) } : {}) };
+  };
+  if (Array.isArray(a.items)) {
+    if (a.items.length > 20) say({ error: "invalid_params", message: "items takes 20 facts at most." });
+    const items = a.items.map((x, index) => ({ index, ...one(x) }));
+    done({ protocol_version: 1, items, saved: items.filter(x => x.status !== "error").length, failed: items.filter(x => x.status === "error").length });
+  }
+  const r = one(a);
+  if (r.status === "error") say({ error: r.error, message: r.message });
+  done({ ...r, write_request: r });
 }
 if (argv[0] === "call" && argv[1] === "delete_page") {
   const a = JSON.parse(argv[2] ?? "{}"), all = pagesOf(), there = all[a.source_id ?? "default"]?.[a.slug];
@@ -144,7 +148,7 @@ if (argv[0] === "call" && argv[1] === "delete_page") {
   rmSync(join(sources()[a.source_id]?.path ?? "/nonexistent", `${a.slug}.md`), { force: true });
   say({ slug: a.slug, status: "deleted" });
 }
-if (argv[0] !== "import" || !argv[1]) { process.stderr.write("fake gbrain: only import <dir>, put|get <slug>, takes add|update|supersede|remove, call delete_page, sources add|list|current|default, config get|unset\n"); process.exit(2); }
+if (argv[0] !== "import" || !argv[1]) { process.stderr.write("fake gbrain: only import <dir>, put|get <slug>, call remember|forget_fact|delete_page, sources add|list|current|default, config get|unset\n"); process.exit(2); }
 const into = argv.includes("--source") ? argv[argv.indexOf("--source") + 1] : undefined;
 if (into !== undefined && !sources()[into]) { process.stderr.write(`source ${into} does not exist (see gbrain sources list)\n`); process.exit(1); }
 // A brain set up to search by words only ($HOME/.gbrain-fake-keyword-only) refuses an import without --no-embed, as gbrain does.

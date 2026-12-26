@@ -2,7 +2,7 @@
   "$comment": "From a folder of exports, recordings, videos, photos and notes to the pages of the owner's memory. Scripts keep each source as it came (raw/), turn the recordings into text and pack what is new into lots; an agent reads each lot and says what each source speaks of; a script keeps the readings; an agent groups the names that are one thing and writes the questions it cannot settle; a script places the names and lists the pages; an agent writes the synthesis of each page; a script writes the pages in the brain. The questions never hold the run: the flow answer-questions asks them, started by the event this flow says.",
   "schema": "alta.flow/0.1",
   "id": "import-sources",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "title": { "en": "Import into the memory", "fr": "Importer dans la mémoire" },
   "summary": {
     "en": "Keeps every conversation, recording, video, photo and note of a folder as it came, reads them, and writes one page per idea, project, person, experience and book, with its path moment by moment and its sources.",
@@ -53,8 +53,8 @@
       "after": ["synthesize"], "partial": true, "reads": ["pages", "synthesis"], "writes": ["published"], "spends": "none", "timeout": "1h" },
     { "id": "brain", "title": { "en": "Write it in the brain of the machine", "fr": "Écrire dans le cerveau de la machine" }, "by": "script", "run": "scripts/brain.mjs",
       "after": ["publish"], "writes": ["inbrain"], "spends": "none", "timeout": "5h", "retry": { "times": 1, "wait": "5m" } },
-    { "id": "takes", "title": { "en": "Write what the readings keep in the brain", "fr": "Écrire dans le cerveau ce que les lectures gardent" }, "by": "script", "run": "scripts/takes.mjs",
-      "after": ["brain"], "writes": ["takes"], "spends": "none", "timeout": "2h", "retry": { "times": 1, "wait": "5m" } }
+    { "id": "facts", "title": { "en": "Write what the readings keep in the brain", "fr": "Écrire dans le cerveau ce que les lectures gardent" }, "by": "script", "run": "scripts/facts.mjs",
+      "after": ["brain"], "writes": ["facts"], "spends": "none", "timeout": "2h", "retry": { "times": 1, "wait": "5m" } }
   ],
   "outputs": ["published", "inbrain"]
 }
