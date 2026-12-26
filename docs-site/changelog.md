@@ -8,6 +8,21 @@ description: "What changed for authors in the standards, the SDK, the CLI, the M
 
 What changed for authors in the standards, the SDK, the CLI, the MCP and the docs, newest first. From 0.4.0 on, a version is what `@altasystem/cli` and `@altasystem/sdk` published on npm under that number; `alta help` prints the version installed on its first line. The changes of an app built on the engine are in that app's docs.
 
+## 0.15.0
+
+### Added and changed
+
+- The memory a chart keeps for its owner (`alta.memory/0.1`, RFC 0083): one document its flows write, checked by `alta lint`, and `extensions["alta.os"].memory`, the flows its page starts. `memorySource` reads it, `recordVoice` records the microphone for a plan card, and the client sends that recording with `attach`.
+- A chart may ship up to 16 flows (`flows`, 1 to 16; it was 8).
+- A machine's document may say how far it knows its owner's voice (`ownerVoice`, RFC 0082), with the rule `system.owner-voice`; the executors `owner-voice.learn` and `owner-voice.forget` and the module `owner-voice` are known to `alta lint`.
+
+### Fixed
+
+- The machine's document says a Google account is used to send only when it was allowed to: the check `account` says what the account allowed, and a connection's `uses` follows it.
+- The step that checks a chart says what it does ("Check Google mail") in place of "proven" or "proof 1 of 2", and what to do when a check does not pass no longer points at a step "above".
+- The sessions the agents open for a flow or a thread are no longer listed among the owner's sessions, unless one waits for the owner. The question on an optional need says the chart's own reason, and never that the need is required.
+- Accounts: an empty `connections[].accounts` says the runtime keeps this AI's logins and holds none (the account is then not connected); `account.add` takes an optional `account` to sign that login in again; `account.remove` signs a sign-in of another program out in that program.
+
 ## 0.14.0
 
 ### Added and changed
