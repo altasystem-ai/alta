@@ -162,7 +162,9 @@ export function AccountRunDrawer({ open, lang, client, onClose, crumb, prove }: 
     const [executor, args] = JSON.parse(key) as [string, Record<string, unknown>];
     const store = createRunStore({ client, target: { executor, args }, auto: true, ...(prove ? { prove } : {}) });
     const card = document.createElement("alta-plan-card") as HTMLElement & { store?: unknown };
-    card.dataset.part = "plan"; card.setAttribute("lang", lang); card.setAttribute("no-title", "");
+    // Brief: the card's own sentence and its notice (what stops, what signs out) are said above the action, the command
+    // and what it writes under "Details".
+    card.dataset.part = "plan"; card.setAttribute("lang", lang); card.setAttribute("no-title", ""); card.setAttribute("density", "brief");
     const progress = document.createElement("alta-run-progress") as HTMLElement & { store?: unknown };
     progress.dataset.part = "progress"; progress.setAttribute("lang", lang);
     card.store = store; progress.store = store;

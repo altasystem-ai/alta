@@ -88,6 +88,7 @@
 .acc-list a:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: -2px; }
 .acc-count { font-size: 13px; color: var(--aui-color-muted); }
 .acc-detail { padding: 20px 0 20px 32px; min-width: 0; }
+.acc-detail > .sys-primary { margin-top: 16px; }
 .acc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .acc-title { margin: 0; font-family: var(--aui-font-display); font-size: 26px; font-weight: 400; }
 .acc-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-top: 24px; padding-bottom: 10px; border-bottom: 1px solid var(--aui-color-line); }

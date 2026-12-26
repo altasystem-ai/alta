@@ -253,6 +253,9 @@ describe("the executors on the fake openclaw", () => {
     const last = await SET.accountRemove.probe({ provider: "codex", account: "openai:account-2" }, {});
     const plan = SET.accountRemove.plan({ provider: "codex", account: "openai:account-2" }, last);
     expect(plan.title.en).toBe("Remove the last ChatGPT account");
+    // Said on the card itself, not only under "Details": what it does, and what stops with it.
+    expect(plan.lead.en).toMatch(/signs this account out.*agents that use ChatGPT stop/);
+    expect(plan.lead.fr).toMatch(/s'arrêtent/);
     expect(plan.body.en).toMatch(/agents that use ChatGPT stop until another ChatGPT account is added/);
     expect(plan.body.fr).toMatch(/dernier compte ChatGPT/);
   });
@@ -261,10 +264,26 @@ describe("the executors on the fake openclaw", () => {
     const plan = SET.accountRemove.plan({ provider: "claude", account: "anthropic:route-claude-cli" }, { installed: true, last: true });
     expect(plan.command).toBe("claude auth logout");
     expect(plan.body.en).toMatch(/Claude Code signs out on this Mac/);
+    expect(plan.lead.en).toMatch(/Claude Code signs out on this Mac.*agents that use Claude stop/);
     expect(await remove.run({ provider: "claude", account: "anthropic:route-claude-cli" }, {})).toMatchObject({ ok: true });
     const mine = calls(HOME).slice(before);
     expect(mine.filter(c => c.bin === "claude").map(c => c.argv.join(" "))).toEqual(["auth logout"]);
     expect(mine.filter(c => c.bin === "openclaw")).toEqual([]);
+  });
+  it("account.add of an AI's first login says so, never \"another\"; each add says on the card that a Terminal window opens and the Gateway stops a moment", async () => {
+    seed([]);
+    OCA.forget();
+    const probe = await SET.accountAdd.probe({ provider: "codex" }, {});
+    expect(probe.first).toBe(true);
+    const plan = SET.accountAdd.plan({ provider: "codex" }, probe);
+    expect(plan.title.en).toBe("Add a ChatGPT account");
+    expect(plan.title.fr).toBe("Ajouter un compte ChatGPT");
+    expect(JSON.stringify(plan)).not.toMatch(/one more|another/);
+    expect(plan.lead.en).toMatch(/A Terminal window opens/);
+    expect(plan.notice.en).toMatch(/Gateway stops for a moment/);
+    const more = SET.accountAdd.plan({ provider: "codex" }, { installed: true, first: false });
+    expect(more.title.en).toBe("Add another ChatGPT account");
+    expect(more.lead.en).toMatch(/A Terminal window opens/);
   });
   it("account.add with an account: that login signed in again under its own id, not a new one", async () => {
     const plan = SET.accountAdd.plan({ provider: "codex", account: "openai:account-3" }, { installed: true });

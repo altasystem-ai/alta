@@ -84,9 +84,10 @@ const impl = {
   },
   async probe(a, _env, step) {
     const installed = !!programPath("openclaw");
-    // Removing: is it the AI's last login (the agents that use it then stop)?
-    if (step !== "account.remove" || !installed) return { installed };
+    // Removing: is it the AI's last login (the agents that use it then stop)? Adding: is it the first one?
+    if (step === "account.order" || !installed) return { installed };
     const have = ((await accounts()).accounts[a.provider] ?? []).map(x => x.id);
+    if (step === "account.add") return { installed, first: have.length === 0 };
     return { installed, last: have.length <= 1 || have.every(id => id === a.account) };
   },
   plan(a, probe, step) {
@@ -99,6 +100,8 @@ const impl = {
         body: say(
           `The agents use the first ${label} account; at its limit, the next one takes over the same task. ${name.en}'s Gateway stops for a moment and starts again.`,
           `Les agents utilisent le premier compte ${label} ; à sa limite, le suivant reprend la même tâche. La Gateway de ${name.fr} s'arrête un instant et repart.`),
+        lead: say(`The agents use the first ${label} account; at its limit, the next one takes over the same task.`, `Les agents utilisent le premier compte ${label} ; à sa limite, le suivant reprend la même tâche.`),
+        notice: say(`${name.en}'s Gateway stops for a moment and starts again.`, `La Gateway de ${name.fr} s'arrête un instant et repart.`),
         command: shown(orderArgs(a.provider, ids)), writes: [`${name.en}'s order of the ${label} accounts`], reversible: true, ...notInstalled(probe),
       };
     }
@@ -115,6 +118,8 @@ const impl = {
         summary: route ? `Run ${command}` : `Run ${command}, with the Gateway stopped then started again`,
         title: probe?.last ? say(`Remove the last ${label} account`, `Retirer le dernier compte ${label}`) : say(`Remove a ${label} account`, `Retirer un compte ${label}`),
         body: say(`${what.en} ${after.en}`, `${what.fr} ${after.fr}`),
+        // Said on the card itself, above the action, never only under "Details": what it does, and what stops with it.
+        lead: say(`${what.en} ${after.en}`, `${what.fr} ${after.fr}`),
         command, writes: [route ? `${route.who}'s sign-in on this Mac` : `${name.en}'s sign-in of this account`], reversible: false, ...notInstalled(probe),
       };
     }
@@ -126,7 +131,21 @@ const impl = {
       body: say(
         `A Terminal window opens: the account is signed in again there, in ${name.en}'s own prompt, and keeps its place in the order. ${name.en}'s Gateway stops for a moment and starts again.`,
         `Une fenêtre Terminal s'ouvre : le compte s'y reconnecte, dans l'invite de ${name.fr}, et garde sa place dans l'ordre. La Gateway de ${name.fr} s'arrête un instant et repart.`),
+      lead: say(`A Terminal window opens to sign this ${label} account in again; it keeps its place in the order.`, `Une fenêtre Terminal s'ouvre pour reconnecter ce compte ${label} ; il garde sa place dans l'ordre.`),
+      notice: say(`${name.en}'s Gateway stops for a moment while the account is saved, then starts again.`, `La Gateway de ${name.fr} s'arrête un instant pendant l'enregistrement du compte, puis repart.`),
       command: [...(first ? [`${first.name} ${first.args.join(" ")}`] : []), shown(args)].join(", then "), writes: [`${name.en}'s sign-in of this ${label} account`], reversible: true, ...notInstalled(probe),
+    };
+    const notice = say(`${name.en}'s Gateway stops for a moment while the account is saved, then starts again.`, `La Gateway de ${name.fr} s'arrête un instant pendant l'enregistrement du compte, puis repart.`);
+    // The first account of an AI: the agents start using it; never "another" when there is none.
+    if (probe?.first) return {
+      summary: `Open a Terminal window that runs ${shown(args)}`,
+      title: say(`Add a ${label} account`, `Ajouter un compte ${label}`),
+      body: say(
+        `A Terminal window opens: the account is signed in there, in ${name.en}'s own prompt. The agents that use ${label} then work with it. ${name.en}'s Gateway stops for a moment and starts again.`,
+        `Une fenêtre Terminal s'ouvre : le compte s'y connecte, dans l'invite de ${name.fr}. Les agents qui utilisent ${label} travaillent ensuite avec lui. La Gateway de ${name.fr} s'arrête un instant et repart.`),
+      lead: say(`A Terminal window opens to sign a ${label} account in; the agents that use ${label} then work with it.`, `Une fenêtre Terminal s'ouvre pour connecter un compte ${label} ; les agents qui utilisent ${label} travaillent ensuite avec lui.`),
+      notice,
+      command: [...(first ? [`${first.name} ${first.args.join(" ")}`] : []), shown(args)].join(", then "), writes: [`${name.en}'s sign-in of a ${label} account`], reversible: true, ...notInstalled(probe),
     };
     return {
       summary: `Open a Terminal window that runs ${shown(args)}`,
@@ -134,6 +153,8 @@ const impl = {
       body: say(
         `A Terminal window opens: the new account is signed in there, in ${name.en}'s own prompt. It is added after the others: the agents use it when the ones before are at their limit. ${name.en}'s Gateway stops for a moment and starts again.`,
         `Une fenêtre Terminal s'ouvre : le nouveau compte s'y connecte, dans l'invite de ${name.fr}. Il est ajouté après les autres : les agents s'en servent quand ceux d'avant sont à leur limite. La Gateway de ${name.fr} s'arrête un instant et repart.`),
+      lead: say(`A Terminal window opens to sign another ${label} account in; the agents use it when the ones before are at their limit.`, `Une fenêtre Terminal s'ouvre pour connecter un autre compte ${label} ; les agents s'en servent quand ceux d'avant sont à leur limite.`),
+      notice,
       command: [...(first ? [`${first.name} ${first.args.join(" ")}`] : []), shown(args)].join(", then "), writes: [`${name.en}'s sign-in of one more ${label} account`], reversible: true, ...notInstalled(probe),
     };
   },
