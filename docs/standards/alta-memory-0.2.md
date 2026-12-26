@@ -22,12 +22,16 @@ A chart says that it keeps a memory, and which of its flows do what, in `extensi
 ([alta-os-extension-0.1](alta-os-extension-0.1.md) §1a):
 
 ```json
-"extensions": { "alta.os": { "memory": { "import": "import-sources", "follow": "follow-sources", "ask": ["answer-questions"], "note": "note-page" } } }
+"extensions": { "alta.os": { "memory": { "import": "import-sources", "follow": "follow-sources", "ask": ["answer-questions"], "note": "note-page", "settle": "settle-fact" } } }
 ```
 
 `note` is the flow that keeps what the owner adds to a page from the screen: it is started with two text inputs, `page`
 (the id of the page) and `said` (the sentence), and writes it in GBrain as the owner's own words (`gbrain remember`,
 source `user_said`). The page then shows it among its facts.
+
+`settle` is the flow that applies what the owner decides of a line of a page: `page`, `row` (the number of the line in
+the table of facts), `decision` (`keep`: it is confirmed; `drop`: it is taken away; `correct`: it is replaced by `said`,
+the owner's sentence). A line replaced gets another number: the page is read again after the flow.
 
 The memory of a space is the one of the first chart (by id) installed in it that declares one.
 
@@ -75,10 +79,18 @@ How it changed.
   the page, for who reads the file: it is not shown as its text. A `\` before a mark (`\|`, `\[`) is not shown either.
 - **The other names** of a page are its `aliases`, as GBrain keeps them.
 - **The facts** of a page are the lines of the table GBrain keeps under `## Facts`, between its two marks
-  (`gbrain:facts:begin`, `gbrain:facts:end`): the `claim`, and who said it. A line whose `source` is `user_said` is the
-  owner's own words (`by: "owner"`); any other was understood by a reader (`by: "brain"`). `valid_from` is the day it
-  is true since. A line struck out or with a `valid_until` was replaced or forgotten: it is not shown. The chart never
-  writes this table: `gbrain remember` does.
+  (`gbrain:facts:begin`, `gbrain:facts:end`): the `claim`, the day it is true since (`valid_from`) and where it comes
+  from (`source`). The chart never writes this table: `gbrain remember` does, and GBrain gives a fact to every agent
+  that searches or recalls. Where a fact comes from says who stands behind it:
+  - `user_said`: the owner's own words, added or confirmed by hand (`by: "owner"`);
+  - `<page of the source> · <owner | people/<slug> | none> · said`: read in a source, as it was said (`by: "sources"`);
+  - `… · understood` or `… · contested`: understood by a reader, or the readings disagree: it waits for the owner
+    (`by: "brain"`, `open: true`, and `contested: true`);
+  - anything else: a fact another agent kept (`by: "brain"`).
+  A fact read in a source says who speaks in its own sentence ("The owner said: …", "Understood by an AI from a
+  source, said by no one: …"), since the sentence is what an agent receives. A claim that was rejected, or said by a
+  voice nobody named, is not written. A fact read in a source has `row`, the number of its line, by which the owner
+  settles it. A line struck out or with a `valid_until` was replaced or forgotten: it is not shown.
 - **A link** between two pages weighs how many sources speak of both, and one more when a page names the other
   (`[[people/nadia-ferrand]]`).
 
@@ -125,7 +137,7 @@ GET /api/memory?space=<id>                         200, one of
   { state: "ready", chart, title, flows, at, counts, pages, links, followed, questions }
 GET /api/memory/page?space=<id>&id=<page>          200 { page }: its path, each moment with its source, and `spoken`:
                                                    how many quotes are the owner's, how many are others', whose voices;
-                                                   `names` and `facts` ([ { said, by, since? } ], the owner's first) when it has some; 404
+                                                   `names` and `facts` ([ { said, by, since?, row?, open?, contested? } ], the owner's first) when it has some; 404
 GET /api/memory/moments?space=<id>&from=<YYYY-MM>&to=<YYYY-MM>   200 { moments }: 300 at most, oldest first
 ```
 
@@ -139,4 +151,5 @@ example space's (`content/demo/memory.demo.json`, invented).
 `#memory` in the menu of Alta OS: the graph (a point a page, a link a thread, the replay month by month), the timeline
 by quarter, the list, each with one page open beside it; the questions, answered in place when a flow of `ask` put
 them; the sources, the state of the last import, and the start of `import` and `follow`; the owner's voice. On an open page, a field adds a sentence
-to it when the chart names a `note` flow and the server may start flows.
+to it when the chart names a `note` flow and the server may start flows. What waits for the owner is shown apart, each
+line with what settles it (keep, drop, correct) when the chart names a `settle` flow.
