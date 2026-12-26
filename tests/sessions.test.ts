@@ -139,6 +139,8 @@ describe("the adapter openclaw speaks ACP with `openclaw acp` (runtimes/openclaw
     expect(OC.rowOf({ sessionId: "agent:main:main", cwd: "/home/x", title: "agent:main:main" }, "/home/x")).toEqual({ id: "agent:main:main", agent: "main" });
     expect(OC.rowOf({ sessionId: "acp-bridge:1234", cwd: "relative" }, "/home/x")).toEqual({ id: "acp-bridge:1234" });
     expect(OC.rowOf({ cwd: "/x" })).toBeNull();
+    // What the engine opened with `send`: a flow's step, a turn of a thread.
+    for (const key of ["flow:imp-1:read@3:r1:a1", "alta-thread-t1"]) expect(OC.rowOf({ sessionId: `agent:reader:${key}`, title: `agent:reader:${key}` }, "/home/x")).toEqual({ id: `agent:reader:${key}`, agent: "reader", work: true });
     expect(OC.agentOfKey("agent:Main:x")).toBeUndefined();
     expect(OC.untitled({ sessionUpdate: "session_info_update", title: "k" }, "k")).toMatchObject({ title: null });
   });
@@ -321,6 +323,13 @@ describe("the store holds a session open over an adapter (server/sessions/store.
     expect((await st.list({ space: "atelier", agent: "press/other" })).sessions).toEqual([]);
     expect((await st.list({ space: "default", n: 1 })).next).toBeUndefined();
     await expect(st.list({ space: "default", cursor: "nope" })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("the agents' own work (a flow's step, a thread) is not listed, unless it waits for the owner", async () => {
+    const r = fakeRuntime();
+    r.rows.splice(1, 0, { id: "agent:main:flow:imp-1:read:r1:a1", agent: "main", at: "2026-12-14T11:00:00.000Z", work: true }, { id: "agent:main:flow:imp-1:read:r2:a1", agent: "main", at: "2026-12-14T12:00:00.000Z", work: true });
+    const st = createSessions({ home: HOME, runtime: { ...r.api, call: async (id: string, v: string, i: any, ctx: any) => (v === "session.list" ? { sessions: r.rows } : r.api.call(id, v, i, ctx)) }, spaces, git, graceMs: 30, stateFile: join(HOME, "kept-work.json"), waiting: (id: string) => id.endsWith("r2:a1") } as any);
+    expect((await st.list({ space: "default" })).sessions.map((s: any) => [s.id, s.state])).toEqual([[S.sessionId("agent:main:flow:imp-1:read:r2:a1"), "waiting"], [MAIN, undefined]]);
   });
 
   it("the main agent is called by the name chosen at the install", async () => {

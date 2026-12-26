@@ -173,6 +173,7 @@ function AddOne({ lang, space, session, system, go, refresh, chart, row, catalog
       talk: () => picksRef.current,
       said: (pk, e) => setHeard(h => ({ ...h, [pk.need]: e ? t(lang, "talk.refused", { error: refusalOf(e, lang) }) : t(lang, "talk.sent", { group: groups.find(g => g.id === pk.talk)?.title ?? pk.talk }) })),
     }),
+    added: refresh,
     done: () => { refresh(); go(project ? spacesHash({ view: "project", space: space.id, project: project.id }) : spacesHash({ view: "space", space: space.id, tab: "team" })); },
     ...(made ? { made } : {}),
     // The drawer is made once for this chart and space: the words of a refusal follow the language it was opened in.

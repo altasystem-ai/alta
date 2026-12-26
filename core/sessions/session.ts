@@ -46,7 +46,11 @@ export interface Ask { id: string; title: string; step?: string; options: { id: 
 export interface Modes { current: string; available: { id: string; title: string }[] }
 
 /** A session as an adapter's `session.list` names it (alta-runtime §3.5). */
-export interface RuntimeSession { id: string; agent?: string; title?: string; at?: string; cwd?: string }
+export interface RuntimeSession {
+  id: string; agent?: string; title?: string; at?: string; cwd?: string;
+  /** Opened by `send` with a `session` (a flow's step, a turn of a thread): the agents' work, no conversation with the owner. */
+  work?: true;
+}
 
 // ---------------------------------------------------------------- limits
 

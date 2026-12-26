@@ -9,6 +9,7 @@
 // which plays this same drawer for that space (`ChartAdd` with `into`). The
 // removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { addedFrom } from "../chrome/origin";
 import { accountsKept, addable, answeredRequires, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, titledSpaces, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemDocument, type SystemSource, type ChartDetail, type ChartUpdatePlan } from "@altasystem/ui-core";
 import { installGuide, installKey, leftToInstall, missingRequires, requiresFirst, type Session } from "../journey/session";
 import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
@@ -70,7 +71,7 @@ const backOf = (chart: string, space?: string) => (space ? spacesHash({ view: "s
  * the words of its one agreement ("Add to <space>"), where it closes to, what it does once done, and what the page
  * adds on the left beside what the chart makes (the channel group of the space).
  */
-export interface AddIn { space: string; title: string; charts(): Promise<SpaceChart[]>; client: AltaClient; close: string; done(): void; made?: HTMLElement }
+export interface AddIn { space: string; title: string; charts(): Promise<SpaceChart[]>; client: AltaClient; close: string; /** Added: the space is read again. */ added?(): void; done(): void; made?: HTMLElement }
 
 /** The workspace shown, where a chart of workspace scope is added, and the way to change it (the left bar's picker). */
 function SpaceShown({ lang, source }: { lang: Lang; source: Pick<SystemSource, "system"> }) {
@@ -199,6 +200,9 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       else s.append(preview);
       for (const n of [s, preview]) n.setAttribute("lang", document.documentElement.lang || "en");
       shown.current = [s, preview];
+      // Its end: the page it was asked from, else the space's team, else the page that says it is added.
+      const back = addedFrom();
+      const end = (ph: string) => { if (back) { into?.added?.(); goTo(back); } else if (into) into.done(); else setPhase(ph); };
       s.addEventListener("alta-setup-change", e => {
         const ph = (e as CustomEvent<{ phase: string }>).detail.phase;
         if (ph === "start") { s.begin(); return; }
@@ -207,11 +211,11 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
         if (ph === "done" && c.personalized && !session.demo) {
           void talkAbout(into?.client ?? session.client, chart).catch(() => undefined).then(to => {
             if (gone) return;
-            if (to) goTo(to); else if (into) into.done(); else setPhase(ph);
+            if (to) goTo(to); else end(ph);
           });
           return;
         }
-        if (ph === "done" && into) { into.done(); return; }
+        if (ph === "done") { end(ph); return; }
         setPhase(ph);
         setWritesOff(!session.demo && s.journey?.get().game?.caps?.setup === false);
       });
@@ -234,7 +238,7 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
   }, [session, source, chart, into]);
   useEffect(() => { const s = shown.current[0] as SetupEl | undefined; if (s) { (s as unknown as { strings: unknown }).strings = addWords(into?.title ?? agent); if (s.talks !== undefined) s.talks = into?.title ?? agent ?? ""; shown.current[0].setAttribute("lang", lang); } }, [agent, lang, into]);
   const name = row ? textOf(row.title as never, lang) : chart;
-  const close = into?.close ?? "#charts";
+  const [close] = useState(() => addedFrom() ?? into?.close ?? "#charts");
   return (
     <main className="main setup charts-add" id="charts" data-phase={phase}>
       <a className="link charts-close" href={close}>{tr(lang, "charts.close")}</a>

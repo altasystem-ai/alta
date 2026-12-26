@@ -166,7 +166,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
         if (!isObj(s) || typeof s.id !== "string" || !s.id || s.id.length > S.MAX_RUNTIME_SESSION_ID || seen.has(s.id)) continue;
         seen.add(s.id);
         rows.push({ id: s.id, ...(typeof s.agent === "string" ? { agent: s.agent } : {}), ...(typeof s.title === "string" && S.oneLine(s.title) ? { title: S.oneLine(s.title) } : {}),
-          ...(typeof s.at === "string" && Number.isFinite(Date.parse(s.at)) ? { at: new Date(s.at).toISOString() } : {}), ...(typeof s.cwd === "string" && isAbsolute(s.cwd) ? { cwd: s.cwd } : {}) });
+          ...(typeof s.at === "string" && Number.isFinite(Date.parse(s.at)) ? { at: new Date(s.at).toISOString() } : {}), ...(typeof s.cwd === "string" && isAbsolute(s.cwd) ? { cwd: s.cwd } : {}), ...(s.work === true ? { work: true } : {}) });
       }
       if (typeof r.next !== "string" || !r.next || r.next === cursor) break;
       cursor = r.next;
@@ -204,7 +204,8 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     let rows;
     try { rows = await allRows(rt); } catch (e) { throw runtimeFailed(e); }
     const dir = directory(rt);
-    const mine = rows.filter(rs => !closedFor(rt, rs)).map(rs => rowOf(rt, rs, dir)).filter(r => r && r.row.space === space
+    // The agents' own work (a flow's step, a thread) is on its own page; here only while it waits for the owner.
+    const mine = rows.filter(rs => !closedFor(rt, rs) && (!rs.work || waiting(rs.id) || held.has(rs.id))).map(rs => rowOf(rt, rs, dir)).filter(r => r && r.row.space === space
       && (!agent || `${r.row.agent.chart}/${r.row.agent.agent}` === agent) && (!project || r.row.project?.id === project));
     mine.sort((a, b) => (a.row.at < b.row.at ? 1 : a.row.at > b.row.at ? -1 : 0));
     const page = mine.slice(from, from + n);

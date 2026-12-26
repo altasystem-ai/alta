@@ -280,7 +280,7 @@ test.describe("on a machine of its own", () => {
     await expect(review.locator('[role="alert"]').first()).toHaveText("A no says what to change.");
     await review.getByLabel("Yes", { exact: true }).check();
     await review.getByRole("button", { name: "Send the answer" }).click();
-    await expect(page.locator('[data-part="sent"]')).toContainText("Answer taken. The run is");
+    await expect(page.locator('[data-part="sent"]')).toContainText("Answer taken. The run:");
     const done = await until(() => get(`/api/flows/runs/${run}`), d => d.run.state === "done");
     expect(done.run.steps.review).toMatchObject({ state: "done", verdict: "yes", by: "owner" });
     await page.locator(".spaces-back", { hasText: "All decisions" }).click();

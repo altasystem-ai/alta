@@ -33,6 +33,7 @@ import {
   type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SessionsRoute, type SpacesRoute, type SystemRoute,
 } from "./chrome/pages";
 import { firstLang, tr, type Key, type Lang } from "./i18n/strings";
+import { noteAddress } from "./chrome/origin";
 import { PageBoundary } from "./chrome/PageBoundary";
 import type { Session } from "./journey/session";
 
@@ -100,7 +101,8 @@ export function App({ session }: { session: Session }) {
     location.replace(`${location.pathname}${location.search}${home ? "#home" : "#system"}`);
   }, [decided, setUp, hash, home, bareSetup, behind, system]);
   useEffect(() => {
-    const on = () => {
+    const on = (e: HashChangeEvent) => {
+      noteAddress(e.oldURL, e.newURL);
       setPage(pageOf(location.hash)); setChart(chartOf(location.hash)); setStep(stepOf(location.hash)); setSetupSpace(setupSpaceOf(location.hash));
       setFlows(flowsRouteOf(location.hash) ?? { tab: "runs" });
       setCharts(chartsRouteOf(location.hash));
