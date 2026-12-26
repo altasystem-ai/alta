@@ -8,6 +8,19 @@ description: "What changed for authors in the standards, the SDK, the CLI, the M
 
 What changed for authors in the standards, the SDK, the CLI, the MCP and the docs, newest first. From 0.4.0 on, a version is what `@altasystem/cli` and `@altasystem/sdk` published on npm under that number; `alta help` prints the version installed on its first line. The changes of an app built on the engine are in that app's docs.
 
+## 0.16.0
+
+### Added and changed
+
+- The memory of a space is in GBrain (`alta.memory/0.2`, RFC 0084, replaces `alta.memory/0.1`): its pages are read as GBrain keeps them, and `alta lint` checks the state a chart writes beside them (`memory/state.json`: the source of GBrain, how far the reading is, the sources followed, the questions).
+- A chart that keeps a memory may name the flow that keeps a sentence the owner adds to a page (`extensions["alta.os"].memory.note`, inputs `page` and `said`); the page Memory starts it from an open page.
+- A chart that keeps a memory may name the flow that settles a fact read in a source (`extensions["alta.os"].memory.settle`, inputs `page`, `row`, `decision` and `said`); the page Memory shows what waits on a page apart, and keeps, drops or corrects a line.
+
+### Fixed
+
+- Adding a module says what goes on for that module only (its files, then the last checks), no longer the task boards and the automations of the others. While a program installs without a word, the bar goes on with the time, and the time left goes down to "less than a minute". The button that adds a chart names the agent from the start.
+- `alta upgrade <folder>` without `--yes` only shows the plan: the copy of the folder it reads is taken back, so an automatic update no longer installs that version without a yes.
+
 ## 0.15.0
 
 ### Added and changed
