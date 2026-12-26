@@ -282,6 +282,10 @@ on stdin.
   the thing as `aliases`, and, for a project or a book, `whose`, `whose_person` and `whose_by`. One page per source
   a page speaks of (`sources/<kind>/<year>/<id>`, type `source`, written as what came from outside:
   `--content-origin tool_output`). A source no page speaks of stays in `raw/` only.
+- Every page says `facts_backstop: false`: gbrain does not read a page of the memory to make facts of its own from
+  it (a model's reading, with no source and no one who said it). What a source says enters the brain by the takes
+  of the memory and by the words of the owner, each with where it comes from. gbrain's switch for the whole brain
+  (`facts.extraction_enabled`) is left as the owner set it.
 - A page is gbrain's own shape. Above `<!-- timeline -->`: what it is, `## Executive Summary` (where it is now) and
   `## How it changed`, written by the agent. Below, `## Timeline`, the newest moment first:
   `- **YYYY-MM-DD** | [[sources/…]] — what the source says`, then, indented, the quote as `« … » (owner)` (or the
