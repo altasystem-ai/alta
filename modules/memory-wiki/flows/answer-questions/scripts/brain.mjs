@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { brainPages, done, fail, fencesOf, folder, languageOf, memoryHome, readJsonOr, run, sha, spaceOf, step, tool, withFences, writeJson } from "./lib.mjs";
+import { writeView } from "./view.mjs";
 
 /**
  * The id of the memory's source for a space. gbrain takes 1 to 32 characters (a-z, 0-9, "-", none at an end): a space
@@ -93,6 +94,8 @@ for (const slug of Object.keys(before)) {
   if (there) removed++;
 }
 writeJson(file, { schema: "memory-wiki.brain/1", source, pages: after });
+// The page Memory of the app learns from the state which source holds the pages.
+writeView(input, home);
 writeJson(join(out, "inbrain.json"), { source, written, same, removed, failed, ...(pinned ? { pinned } : {}) });
 if (failed.length && !written && !same) fail(`gbrain kept no page of the memory in the source ${source}: ${failed[0]}`);
 done(`in the source ${source} of the brain: ${written} pages written, ${same} unchanged${removed ? `, ${removed} removed` : ""}${failed.length ? `, ${failed.length} refused (${failed[0]})` : ""}${pinned ? `; the brain's default source was set to ${pinned}, the one it used` : ""}`);

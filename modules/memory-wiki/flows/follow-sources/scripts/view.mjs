@@ -1,11 +1,11 @@
-// Writes the memory as the app shows it: one document (alta.memory/0.1) in the folder of this chart's instance, from
-// what the memory holds (state/graph.json written with the wiki, the syntheses, the sources, the sources followed, the
-// questions that wait). It is written again at each publication and at each look at the sources; the page Memory of
-// the app reads it. Without a graph yet, it says how many sources are kept and read.
+// Writes what the page Memory of the app needs and the brain does not hold (alta.memory/0.2), in the folder of this
+// chart's instance: the source of GBrain that holds the memory (state/brain.json, written with the pages), how many
+// sources are kept and read, the sources followed, the questions that wait. It is written again at each publication and
+// at each look at the sources.
 import { closeSync, openSync, readSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { budget, line, questions, readJsonOr, sources, spaceOf, synthesis, writeJson } from "./lib.mjs";
+import { budget, line, questions, readJsonOr, sources, spaceOf, writeJson } from "./lib.mjs";
 
 /** A text of one line, cut at the end of a word with the sign that it goes on; undefined when there is none. */
 const clip = (s, max) => { const t = line(s, max + 1); return !t ? undefined : t.length <= max ? t : `${t.slice(0, max).replace(/\s+\S*$/, "") || t.slice(0, max)}…`; };
@@ -21,36 +21,26 @@ const kindOf = (home, s) => {
 };
 const FOLLOWED = [["plaud", "Plaud"], ["claude-code", "Claude Code"], ["inbox", "~/Alta Memory/inbox"]];
 
-/** The document, in the folder of this chart's instance: ~/.local/share/alta/spaces/<space>/charts/memory-wiki. */
-export const viewFile = input => join(homedir(), ".local/share/alta/spaces", spaceOf(input), "charts/memory-wiki/memory/memory.json");
+/** The state, in the folder of this chart's instance: ~/.local/share/alta/spaces/<space>/charts/memory-wiki. */
+export const viewFile = input => join(homedir(), ".local/share/alta/spaces", spaceOf(input), "charts/memory-wiki/memory/state.json");
 
 export function viewOf(home) {
-  const graph = readJsonOr(join(home, "state/graph.json"), undefined) ?? { nodes: [], edges: [] };
-  const kept = sources(home), known = new Set(kept.map(s => s.id));
-  const pages = graph.nodes.filter(n => n.kind !== "source").map(n => {
-    const syn = synthesis(home, n.id), w = n.whose;
-    return only({
-      id: n.id, kind: n.kind, title: clip(n.title, 200), about: clip(n.about, 400), today: clip(syn?.today, 2000), evolution: clip(syn?.evolution, 3000),
-      whose: w ? only({ is: w.is, person: clip(w.person, 80), sure: w.sure === true }) : undefined,
-      path: (n.path ?? []).filter(m => known.has(m.source)).map(m => only({ date: m.date, source: m.source, said: clip(m.said, 400) ?? "", quote: clip(m.quote, 400), who: m.quote ? clip(m.who, 80) : undefined, change: clip(syn?.changes?.[m.source], 400) })),
-    });
-  }).filter(p => p.title && p.path.length);
-  const there = new Set(pages.map(p => p.id));
+  const kept = sources(home), kinds = new Map();
+  for (const s of kept) { const k = kindOf(home, s); kinds.set(k, (kinds.get(k) ?? 0) + 1); }
   const follow = readJsonOr(join(home, "state/follow.json"), undefined)?.sources ?? {};
-  return {
-    schema: "alta.memory/0.1", at: new Date().toISOString(),
-    counts: { sources: kept.length, read: kept.filter(s => s.state === "extracted").length },
-    ...(budget(home).choice === "stop" ? { stopped: true } : {}),
-    sources: kept.map(s => ({ id: s.id, kind: kindOf(home, s), title: clip(s.title, 200) ?? s.id })),
-    pages, links: graph.edges.filter(e => there.has(e.from) && there.has(e.to)).map(e => [e.from, e.to, e.weight]),
+  return only({
+    schema: "alta.memory/0.2", at: new Date().toISOString(),
+    source: readJsonOr(join(home, "state/brain.json"), undefined)?.source,
+    counts: { sources: kept.length, read: kept.filter(s => s.state === "extracted").length, kinds: [...kinds].sort((a, b) => b[1] - a[1]).slice(0, 40) },
+    stopped: budget(home).choice === "stop" ? true : undefined,
     followed: FOLLOWED.filter(([id]) => follow[id]).map(([id, title]) => { const f = follow[id]; return only({ id, title, on: f.on === true, looked: f.checked, arrived: f.arrived, taken: Number(f.kept) || 0, waiting: Number(f.waiting) || 0, problem: clip(f.problem, 400) }); }),
     questions: questions(home).slice(0, 200).map(q => only({ statement: clip(q.statement, 400) ?? q.id, why: clip(q.why, 800) })),
-  };
+  });
 }
 
-/** Writes the document; returns how many pages it holds. */
+/** Writes the state; returns how many sources it counts. */
 export function writeView(input, home) {
   const view = viewOf(home);
   writeJson(viewFile(input), view);
-  return { pages: view.pages.length };
+  return { sources: view.counts.sources };
 }

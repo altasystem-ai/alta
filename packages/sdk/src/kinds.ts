@@ -43,7 +43,7 @@ export const KINDS: KindInfo[] = [
   { kind: "spaces", schemas: ["alta.spaces/0.1"], key: "format", title: "the spaces of a machine (spaces.json)", guide: "docs/standards/alta-spaces-0.1.md", space: "protocol" },
   { kind: "thread", schemas: ["alta.thread/0.1"], title: "a thread between two agents of a space (thread.json, written by the engine)", guide: "docs/standards/alta-thread-0.1.md", space: "protocol" },
   { kind: "dashboard", schemas: ["alta.dashboard/0.1"], title: "the manifest of a dashboard an agent made (dashboards/<name>.json, beside its page)", guide: "docs/standards/alta-dashboard-0.1.md", space: "protocol" },
-  { kind: "memory", schemas: ["alta.memory/0.1"], title: "the memory a chart keeps for its owner (memory/memory.json, in the folder of its instance)", guide: "docs/standards/alta-memory-0.1.md", space: "protocol" },
+  { kind: "memory", schemas: ["alta.memory/0.2"], title: "the state of the memory a chart keeps in GBrain (memory/state.json, in the folder of its instance)", guide: "docs/standards/alta-memory-0.2.md", space: "protocol" },
   { kind: "app", schemas: ["alta.app/0.1"], title: "app for Alta OS (alta-app.json of an app folder)", guide: "docs/standards/alta-app-0.1.md", space: "protocol" },
   { kind: "profile", schemas: ["alta.profile/0.1"], title: "the profile of a space (knowledge/profile.json)", guide: "docs/standards/alta-knowledge-0.1.md", space: "protocol" },
   { kind: "document", schemas: ["alta.document/0.1"], title: "a document of a space (its header, knowledge/documents/<yyyy>/<id>.md)", guide: "docs/standards/alta-knowledge-0.1.md", space: "protocol" },
@@ -134,7 +134,7 @@ const CHECKERS: Record<string, Checker> = {
   thread: doc => ({ problems: checkThread(doc), warnings: [] }),
   // The manifest of a dashboard an agent writes beside its page (RFC 0043): an author checks it with `alta lint`.
   dashboard: doc => ({ problems: checkDashboard(doc), warnings: [] }),
-  // The memory a chart keeps for its owner (RFC 0083).
+  // The memory a chart keeps for its owner (RFC 0084).
   memory: doc => ({ problems: checkMemory(doc), warnings: [] }),
   flow: (doc, env) => {
     const fenv = { files: env.flowFiles, agents: env.flowAgents, blocks: env.flowBlocks };

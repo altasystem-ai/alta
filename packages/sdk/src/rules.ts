@@ -502,11 +502,11 @@ export const RULES: RuleInfo[] = [
     ["chart.threads-tool", "An agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer`.", "Allow `thread.open` and `thread.read` to the agent that declares `threads.open`, and only to it."],
     ["chart.threads-outward", "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`, `phone.act`) or an MCP tool: another chart's words reach a tool that acts outside.", "Give the outward tools to an agent of the chart that answers no thread."],
   ]),
-  // The memory a chart keeps for its owner (RFC 0083, core/memory/memory.ts `checkMemory`).
+  // The memory a chart keeps for its owner (RFC 0084, core/memory/memory.ts `checkMemory`).
   ...rows("memory", [
-    ["memory.schema", "The file is not a memory of this version, or not an object.", "Write `\"schema\": \"alta.memory/0.1\"` in `memory/memory.json`, in the folder of the chart's instance."],
-    ["memory.field", "A field of the memory is missing, malformed, too long or unknown, or a path is not sorted by date.", "Follow the fields of the standard: days as `2026-12-21`, dates as `2026-12-21T08:00:00Z`, each path from its oldest moment to its newest."],
-    ["memory.ref", "A moment names a source that is not in `sources`, a link names a page that is not in `pages`, or an id is used twice.", "List every source a path names in `sources`, and link only pages the document holds."],
+    ["memory.schema", "The file is not the state of a memory of this version, or not an object.", "Write `\"schema\": \"alta.memory/0.2\"` in `memory/state.json`, in the folder of the chart's instance."],
+    ["memory.field", "A field of the state is missing, malformed, too long or unknown.", "Follow the fields of the standard: dates as `2026-12-21T08:00:00Z`, `counts` with `sources`, `read` and `kinds`. The pages are not in this file: GBrain holds them."],
+    ["memory.ref", "Two followed sources have the same id.", "Give each entry of `followed` its own `id`."],
   ]),
   // The manifest of a dashboard an agent made (RFC 0043, core/dashboards/dashboard.ts `checkDashboard`).
   ...rows("dashboard", [
