@@ -137,7 +137,8 @@ export interface PlanCard {
   asks?: Input[];
   missing?: { pkg?: string; workflow?: string; executor?: string; args?: Record<string, string>; text?: CardText };
   capture?: { kind: "audio"; required?: boolean; maxSeconds?: number };
-  read?: string | null;
+  /** The words to read aloud while it records; in both languages when any will do (the page says them in its own). */
+  read?: CardText | null;
   /** The ways it can run, the first being the default: "page" (here), "terminal" (a Terminal window on this Mac). */
   ways?: string[];
   /** The command a Terminal window would run (the other way), under "Details". */

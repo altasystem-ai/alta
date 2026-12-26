@@ -8,7 +8,7 @@ import { agoWords, count, t, tn, wordOr } from "./strings";
 export function ImportLine({ lang, flow }: { lang: Lang; flow?: FlowSummary }) {
   const run = flow?.last;
   if (!flow || !run) return null;
-  const says = run.asking > 0 ? t(lang, "run.asking") : flow.runs.running > 0 ? t(lang, "run.going", { done: run.progress.done, total: run.progress.total }) : flow.runs.failed > 0 && run.error ? t(lang, "run.failed", { why: run.error }) : undefined;
+  const says = run.asking > 0 ? t(lang, "run.asking") : flow.runs.running > 0 ? t(lang, "run.going", { done: run.progress.done, total: run.progress.total }) : flow.runs.failed > 0 && run.error ? t(lang, "run.failed", { why: run.error.replace(/^[a-z0-9-]+(@\S+)?: /, "") }) : undefined;
   return says ? <p className="memory-run" role="status" data-part="run"><span>{says}</span><a href={flowsHash({ flow: flow.key ?? flow.id, run: run.id })}>{t(lang, "run.open")}</a></p> : null;
 }
 

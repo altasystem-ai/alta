@@ -4,7 +4,7 @@
 // server's routes: this page computes no state, and starts only flows the chart names for it.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AltaError, flowKeyOf, sectionDecisions, textIn, type FlowsIndex, type MemoryKind, type MemoryView, type SpacesSource, type SystemSpace } from "@altasystem/ui-core";
-import { memoryHash, spacesHash, type MemoryRoute, type MemoryTab } from "../chrome/pages";
+import { chartsHash, memoryHash, spacesHash, type MemoryRoute, type MemoryTab } from "../chrome/pages";
 import { StartDialog, flowsSourceOf } from "../flows/FlowsPage";
 import type { Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
@@ -17,7 +17,7 @@ import { PagesList } from "./PagesList";
 import { Questions } from "./Questions";
 import { MEMORY_POLL_MS, memorySourceOf } from "./source";
 import { ImportLine, Reading, Sources } from "./Sources";
-import { count, t } from "./strings";
+import { count, t, tn } from "./strings";
 import { Timeline } from "./Timeline";
 import { Voice, type OwnerVoice } from "./Voice";
 import "./memory.css";
@@ -25,6 +25,8 @@ import "./memory.css";
 /** The width of the page open beside the graph, with its margin (memory.css `.memory-fiche`). */
 const FICHE = 384;
 const ASKED_POLL_MS = 4000;
+/** While a flow of the memory runs, how far it is follows closely. */
+const BUSY_POLL_MS = 5000;
 
 export function MemoryPage({ session, lang, route, space, spaces, system, reload }: {
   session: Session; lang: Lang; route: MemoryRoute; space?: SystemSpace; spaces: SpacesSource; system: SystemDoc; reload(): void;
@@ -44,6 +46,7 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
   const [head, setHead] = useState(84), watch = useRef<ResizeObserver>(undefined);
   const header = useCallback((e: HTMLElement | null) => { watch.current?.disconnect(); if (e) { watch.current = new ResizeObserver(() => setHead(e.offsetHeight)); watch.current.observe(e); } }, []);
   const id = space?.id;
+  const busy = !!id && !!flows && !!view && "flows" in view && [view.flows.import, ...(view.flows.ask ?? [])].some(f => flows.flows.some(x => (x.key ?? x.id) === flowKeyOf(f, id) && x.runs.running > 0));
   const changed = useCallback(() => setAgain(n => n + 1), []);
   useEffect(() => { setView(undefined); }, [source, id]);
   useEffect(() => {
@@ -55,9 +58,9 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
       flowsSource.index().then(f => { if (!gone) setFlows(f); }, () => {});
     };
     read();
-    const tm = setInterval(read, MEMORY_POLL_MS);
+    const tm = setInterval(read, busy ? BUSY_POLL_MS : MEMORY_POLL_MS);
     return () => { gone = true; clearInterval(tm); };
-  }, [source, flowsSource, id, again]);
+  }, [source, flowsSource, id, again, busy]);
 
   const ready = view?.state === "ready" ? view : undefined;
   const kept = view && view.state !== "none" ? view : undefined;
@@ -69,7 +72,7 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
 
   const flowOf = (f?: string) => (f ? flows?.flows.find(x => (x.key ?? x.id) === flowKeyOf(f, id)) : undefined);
   const startOf = (f?: string) => { const x = flowOf(f); return x && flows?.can.write && !flows.demo ? () => setStarting(x.key ?? x.id) : undefined; };
-  const importing = flowOf(kept?.flows.import), startImport = startOf(kept?.flows.import), startFollow = startOf(kept?.flows.follow);
+  const importing = flowOf(kept?.flows.import), stopped = !!kept && "stopped" in kept && kept.stopped && !importing?.runs.running, startImport = startOf(kept?.flows.import), startFollow = startOf(kept?.flows.follow);
   const asked = kept ? sectionDecisions(queue, id, kept.chart, kept.flows.ask ?? []).length + (("questions" in kept && kept.questions?.length) || 0) : 0;
   const tab: MemoryTab = !ready && ["graph", "timeline", "pages"].includes(route.tab) ? "graph" : route.tab;
   const dark = tab === "graph";
@@ -82,13 +85,13 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
 
   const main = () => {
     if (error !== undefined && !view) return <p className="notice" role="alert">{t(lang, "failed", { error: error instanceof AltaError ? error.code : String(error) })}</p>;
-    if (tab === "voice") return <Voice lang={lang} client={session.client} voice={voice} add={spacesHash({ view: "add", space: id, chart: "owner-voice" })} changed={reload} />;
+    if (tab === "voice") return <Voice lang={lang} client={session.client} voice={voice} add={chartsHash({ chart: "owner-voice", act: "add" })} changed={reload} />;
     if (!view) return <p className="memory-muted" aria-busy="true">{t(lang, "reading")}</p>;
     if (view.state === "broken") return <p className="notice" role="alert" data-part="broken">{t(lang, "broken", { problem: view.problems[0] ?? "" })}</p>;
     if (view.state === "none") return <Empty lang={lang} add={view.offers.map(o => ({ href: spacesHash({ view: "add", space: id, chart: o.chart }) }))[0]?.href} />;
     if (tab === "questions") return <Questions lang={lang} spaces={spaces} space={space} chart={view.chart} ask={view.flows.ask ?? []} questions={view.questions ?? []} queue={queue} flows={flows} at={"at" in view ? view.at : undefined} open={route.id} start={setStarting} changed={changed} />;
-    if (tab === "sources") return <Sources lang={lang} counts={view.counts} stopped={view.stopped} followed={view.followed ?? []} importing={importing} startImport={startImport} startFollow={startFollow} />;
-    if (view.state === "empty") return <Empty lang={lang} counts={view.counts} stopped={view.stopped} start={startImport}><ImportLine lang={lang} flow={importing} /></Empty>;
+    if (tab === "sources") return <Sources lang={lang} counts={view.counts} stopped={stopped} followed={view.followed ?? []} importing={importing} startImport={startImport} startFollow={startFollow} />;
+    if (view.state === "empty") return <Empty lang={lang} counts={view.counts} stopped={stopped} start={startImport}><ImportLine lang={lang} flow={importing} /></Empty>;
     if (tab === "timeline") return <Timeline lang={lang} source={source} space={id} pages={found ?? pages} at={view.at} hrefOf={hrefOf} selected={selected} />;
     if (tab === "pages") return <PagesList lang={lang} pages={found ?? pages} hrefOf={hrefOf} selected={selected} />;
     return <GraphStage lang={lang} pages={view.pages} links={view.links} hidden={hidden} toggle={toggle} found={foundIds} selected={selected} pick={pick} covered={selected ? FICHE : 0} />;
@@ -140,7 +143,7 @@ function Empty({ lang, add, counts, stopped, start, children }: { lang: Lang; ad
       <section className="memory-empty" data-part="empty">
         {n > 0 ? (
           <>
-            <h2>{counts!.read ? t(lang, "empty.read", { read: count(counts!.read, lang), n: count(n, lang) }) : t(lang, "empty.waits", { n: count(n, lang) })}</h2>
+            <h2>{counts!.read ? t(lang, "empty.read", { read: count(counts!.read, lang), n: count(n, lang) }) : tn(lang, "empty.waits", n)}</h2>
             {counts!.read > 0 && <Reading lang={lang} read={counts!.read} sources={n} />}
             <p>{t(lang, stopped ? "sources.stopped" : "empty.readBut")}</p>
           </>

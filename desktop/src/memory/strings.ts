@@ -40,7 +40,7 @@ const EN = {
   "one.audio": "Recording", "one.video": "Video", "one.photo": "Photo", "one.note": "Note", "one.chatgpt": "ChatGPT", "one.claude": "Claude",
 
   "empty.title": "The memory is empty", "empty.none": "Conversations, recordings and notes become a graph of ideas, projects and people.",
-  "empty.add": "Add the memory", "empty.read": "Reading: {read} of {n} sources", "empty.waits": "{n} sources kept, not read yet", "empty.readBut": "The pages appear at the end of the first import.",
+  "empty.add": "Add the memory", "empty.read": "Reading: {read} of {n} sources", "empty.waits": "{n} sources kept, not read yet", "empty.waits.one": "{n} source kept, not read yet", "empty.readBut": "The pages appear at the end of the first import.",
   "empty.start": "Start the reading", "empty.voice": "Record my voice",
 
   "voice.title": "Recognise my voice", "voice.lead": "Three short readings, and the recordings know who speaks.",
@@ -90,7 +90,7 @@ const FR: Record<MemoryKey, string> = {
   "one.audio": "Enregistrement", "one.video": "Vidéo", "one.photo": "Photo", "one.note": "Note", "one.chatgpt": "ChatGPT", "one.claude": "Claude",
 
   "empty.title": "La mémoire est vide", "empty.none": "Conversations, enregistrements et notes deviennent un graphe d'idées, de projets et de personnes.",
-  "empty.add": "Ajouter la mémoire", "empty.read": "Lecture : {read} sources sur {n}", "empty.waits": "{n} sources gardées, pas encore lues", "empty.readBut": "Les pages apparaissent à la fin du premier import.",
+  "empty.add": "Ajouter la mémoire", "empty.read": "Lecture : {read} sources sur {n}", "empty.waits": "{n} sources gardées, pas encore lues", "empty.waits.one": "{n} source gardée, pas encore lue", "empty.readBut": "Les pages apparaissent à la fin du premier import.",
   "empty.start": "Lancer la lecture", "empty.voice": "Enregistrer ma voix",
 
   "voice.title": "Reconnaître ma voix", "voice.lead": "Trois lectures courtes, et les enregistrements savent qui parle.",

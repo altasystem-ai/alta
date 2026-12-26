@@ -49,13 +49,13 @@ describe("the executors", () => {
     const e = engine();
     const one = await take(e);
     expect(one.card.capture).toMatchObject({ kind: "audio", required: true, maxSeconds: 30 });
-    expect(one.card.read).toBe(voice.TEXTS[0].en);
+    expect(one.card.read).toEqual(voice.TEXTS[0]);
     expect(one.result).toMatchObject({ ok: true, pass: true, seconds: 20 });
     expect(one.again.seconds).toBeUndefined();
     expect(existsSync(one.file)).toBe(false);
     expect(ownerVoiceRow(voice.ownerVoiceState())).toMatchObject({ state: "learning", takes: 1, seconds: 20 });
     const two = await take(e);
-    expect(two.card.read).toBe(voice.TEXTS[1].en);
+    expect(two.card.read).toEqual(voice.TEXTS[1]);
     expect(ownerVoiceRow(voice.ownerVoiceState())).toMatchObject({ state: "learning", takes: 2, seconds: 40 });
     await take(e);
     expect(ownerVoiceRow(voice.ownerVoiceState())).toMatchObject({ state: "ready", takes: 3, seconds: 60 });
