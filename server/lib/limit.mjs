@@ -7,7 +7,7 @@ export function limitEnd(said, now = Date.now()) {
   return l && (l.until ?? l.retryAt);
 }
 // What says that an account is at its limit: Claude Code and Codex ("You've hit your … limit"), Antigravity ("Individual
-// quota reached"), Gemini ("You have exhausted your capacity"), OpenClaw's own words for any of them ("is rate-limited").
+// quota reached"), Gemini ("You have exhausted your capacity"), a runtime's own words for any of them ("is rate-limited").
 const AT_LIMIT = /\b(?:hit|reached) your [^\n]{0,40}limit\b|\busage limit reached\b|\bquota reached\b|\bexhausted your capacity\b|(?<!authentication )is (?:temporarily )?rate-limited\b|\brate limit reached\b|\brate-limit recovery stopped\b/i;
 // A length of time, in words ("3 days 4 hours") or short ("3h32m36s").
 const PART = "(\\d+) ?(d(?:ays?)?|h(?:ours?)?|m(?:in(?:ute)?s?)?|s(?:ec(?:ond)?s?)?)(?![a-z])";
@@ -26,7 +26,7 @@ export function accountLimit(said, now = Date.now()) {
   const later = { retryAt: at(now + 30 * 60_000) };
   const left = LEFT.exec(text);
   if (left) {
-    // OpenClaw rounds the time left up, and gives the exact end after it: "retry in 4 hours (Dec 26, 2026, 6:42 PM GMT+7)".
+    // A runtime may round the time left up and give the exact end after it: "retry in 4 hours (Dec 26, 2026, 6:42 PM GMT+7)".
     const exact = Date.parse(/^\(([a-z]{3} \d{1,2}, \d{4}, \d{1,2}:\d\d [ap]m [a-z0-9+:-]+)\)/i.exec(text.slice(left.index + left[0].length))?.[1] ?? "");
     const ms = exact > now ? exact - now : [...left[1].matchAll(new RegExp(PART, "gi"))].reduce((n, [, k, u]) => n + Number(k) * UNIT[u[0].toLowerCase()], 0);
     return ms > 31 * 86_400_000 ? later : { until: at(now + ms + 60_000) };

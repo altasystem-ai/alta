@@ -267,7 +267,7 @@ reads names and writes names; the engine never looks inside what they write.
   eighth of the time left (ten minutes at least, two hours at most), and once an agent has worked the others begin at once. It is
   not a failed try, whatever `retry` says, and `error` holds what was said. The other steps go on. The end is read in the
   words of the agent's program, the same however the agent is reached: Claude Code ("resets 5:10pm (Asia/Bangkok)"), Codex
-  ("try again at Dec 27th, 2026 3:05 PM"), Antigravity and Gemini ("Resets in 3h32m36s"), OpenClaw's own sentence for any of
+  ("try again at Dec 27th, 2026 3:05 PM"), Antigravity and Gemini ("Resets in 3h32m36s"), a runtime's own sentence for any of
   them ("retry in 4 hours (Dec 26, 2026, 6:42 PM GMT+7)"). A limit that says no end is asked again half an hour later.
 - **What a try cut short wrote is kept.** When an instance goes back to `waiting` with `until`, `cutAt` keeps when that try
   began (the first of the round). The files written since stay: the next try is told of them (§5.1), and they count as what
