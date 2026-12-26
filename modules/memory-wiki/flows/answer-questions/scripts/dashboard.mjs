@@ -27,6 +27,12 @@ function spokenBy(path) {
   return [owner, others, [...voices].slice(0, 4)];
 }
 
+/**
+ * Whose a project or a book is, as the graph says it (`whose: { is, person?, by, sure }`): `[is, person, by, sure]`,
+ * or nothing for a page that has no owner to name. Only what is sure is shown as established.
+ */
+const whoseOf = w => w && typeof w === "object" && typeof w.is === "string" ? [w.is, line(w.person ?? "", 60), typeof w.by === "string" ? w.by : "none", w.sure === true] : undefined;
+
 /** The most bytes of a dashboard's page (alta-dashboard-0.1 §1), with room to spare. */
 const MAX = 480 * 1024;
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "memory-view.html");
@@ -46,7 +52,7 @@ function dataOf(home, graph, most, steps) {
     // A long path is shown by its start and its end: where the idea came from, and where it is.
     const shown = path.length > steps ? [...path.slice(0, Math.ceil(steps / 3)), ...path.slice(-(steps - Math.ceil(steps / 3)))] : path;
     return [`${KIND_FOLDER[n.kind]}/${n.id}`, n.kind, n.title, clip(n.about, 240), n.first, n.last, n.moments, clip(syn?.today, 1200), clip(syn?.evolution, 1600),
-      shown.map(m => [m.date, sourceAt(m.source), clip(m.said, 280), clip(m.quote, 240), clip(syn?.changes?.[m.source], 280), m.quote ? m.who ?? "" : ""]), spokenBy(path)];
+      shown.map(m => [m.date, sourceAt(m.source), clip(m.said, 280), clip(m.quote, 240), clip(syn?.changes?.[m.source], 280), m.quote ? m.who ?? "" : ""]), spokenBy(path), whoseOf(n.whose)];
   });
   const edges = (graph.edges ?? []).filter(e => at.has(e.from) && at.has(e.to)).sort((a, b) => b.weight - a.weight).slice(0, most * 4).map(e => [at.get(e.from), at.get(e.to), e.weight]);
   const kinds = {};

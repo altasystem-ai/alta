@@ -84,6 +84,7 @@
       one: { idea: "Idea", project: "Project", person: "Person", experience: "Experience", book: "Book" },
       today: "Today", evolution: "How it changed", path: "Its path", linked: "Linked to", moments: "moments", from: "from", to: "to", close: "Close",
       byAgent: "Written by an AI from the path below. Only the quotes of the path are words that were said.", owner: "the owner's words", voice: "the voice", unknown: "a voice or a text whose author is not known",
+      whose: { label: "Whose it is:", owner: "the owner", other: "not the owner", unknown: "not known", by: { owner: "answered by the owner", words: "from the owner's own words", reading: "understood by an AI, not confirmed", none: "nothing says it" } },
       spokenOwner: "Quotes of the owner's own voice:", spokenOthers: "Quotes of other voices:", noOwner: "No word of the owner on this page.", noWords: "No quote kept on this page: nothing says who spoke of it.",
       more: "earlier and later moments are in the page of the wiki", page: "Page", source: { chatgpt: "ChatGPT conversation", claude: "Claude conversation", audio: "Recording", video: "Video", photo: "Photo of a note", note: "Note" },
       noQuestions: "No question waits for an answer.", questionsLead: "These names are kept out of the pages until their question is answered, in the decisions of the workspace.",
@@ -96,6 +97,7 @@
       one: { idea: "Idée", project: "Projet", person: "Personne", experience: "Expérience", book: "Livre" },
       today: "Aujourd'hui", evolution: "Son évolution", path: "Son cheminement", linked: "En lien avec", moments: "moments", from: "du", to: "au", close: "Fermer",
       byAgent: "Écrit par une IA à partir du cheminement ci-dessous. Seules les citations du cheminement sont des paroles dites.", owner: "paroles du propriétaire", voice: "la voix", unknown: "une voix ou un texte dont l'auteur n'est pas connu",
+      whose: { label: "À qui :", owner: "au propriétaire", other: "pas au propriétaire", unknown: "non établi", by: { owner: "répondu par le propriétaire", words: "d'après les paroles du propriétaire", reading: "compris par une IA, non confirmé", none: "rien ne le dit" } },
       spokenOwner: "Citations de la voix du propriétaire :", spokenOthers: "Citations d'autres voix :", noOwner: "Aucune parole du propriétaire sur cette page.", noWords: "Aucune citation gardée sur cette page : rien ne dit qui en a parlé.",
       more: "les autres moments sont dans la page du wiki", page: "Page", source: { chatgpt: "Conversation ChatGPT", claude: "Conversation Claude", audio: "Enregistrement", video: "Vidéo", photo: "Photo d'une note", note: "Note" },
       noQuestions: "Aucune question n'attend de réponse.", questionsLead: "Ces noms restent hors des pages tant que leur question n'a pas de réponse, dans les décisions de l'espace de travail.",
@@ -109,8 +111,8 @@
   const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === "text") e.textContent = v; else if (k === "on") for (const [n, f] of Object.entries(v)) e.addEventListener(n, f); else e.setAttribute(k, v); } e.append(...kids); return e; };
   const $ = id => document.getElementById(id);
 
-  // ---- the data: nodes [id, kind, title, about, first, last, moments, today, evolution, path, spoken by], edges [a, b, weight]
-  const nodes = (D.nodes || []).map((n, i) => ({ i, id: n[0], kind: n[1], title: n[2], about: n[3], first: n[4], last: n[5], moments: n[6], today: n[7], evolution: n[8], path: n[9] || [], spoken: n[10] || [0, 0, []], near: [], x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }));
+  // ---- the data: nodes [id, kind, title, about, first, last, moments, today, evolution, path, spoken by, whose], edges [a, b, weight]
+  const nodes = (D.nodes || []).map((n, i) => ({ i, id: n[0], kind: n[1], title: n[2], about: n[3], first: n[4], last: n[5], moments: n[6], today: n[7], evolution: n[8], path: n[9] || [], spoken: n[10] || [0, 0, []], whose: n[11], near: [], x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }));
   const edges = (D.edges || []).filter(e => nodes[e[0]] && nodes[e[1]]).map(e => ({ a: nodes[e[0]], b: nodes[e[1]], w: e[2] }));
   for (const e of edges) { e.a.near.push([e.b, e.w]); e.b.near.push([e.a, e.w]); }
   for (const n of nodes) { n.near.sort((p, q) => q[1] - p[1]); n.r = 2.2 + Math.sqrt(n.moments) * 1.5; }
@@ -247,6 +249,12 @@
       el("div", { class: "meta" }, el("span", { class: "dot", style: `color:${c}` }), ` ${W.one[n.kind]} · ${n.moments} ${W.moments} · ${W.from} ${n.first} ${W.to} ${n.last}`),
       el("h2", { text: n.title }));
     if (n.about) card.append(el("p", { class: "meta", text: n.about }));
+    // Whose it is, when the memory says it: established only by the owner's answer or the owner's own words.
+    if (n.whose) {
+      const [is, person, by, sure] = n.whose;
+      const name = is === "owner" ? W.whose.owner : is === "person" && person ? person : is === "other" ? W.whose.other : W.whose.unknown;
+      card.append(el("p", { class: sure ? "meta whose" : "meta whose notmine", text: `${W.whose.label} ${name} · ${W.whose.by[by] || W.whose.by.none}` }));
+    }
     // Whose words the page holds: a page is in the memory because it was spoken of, not because it is the owner's.
     const [mine, others, voices] = n.spoken;
     const by = voices.length ? ` (${voices.map(x => `${W.voice} ${x}`).join(", ")})` : "";
