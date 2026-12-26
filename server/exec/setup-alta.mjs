@@ -60,6 +60,12 @@ const PLAN_TIMEOUT_MS = 5 * 60 * 1000;
 const APPLY_TIMEOUT_MS = 3 * 60 * 60 * 1000;   // the mind part may pull a local model of several GB
 /** The parts whose apply goes on as a job, and how long a short one is waited for before it does. */
 export const JOB_PARTS = ["upkeep"];
+/**
+ * An apply that finds another one going (the engine takes one at a time, and refuses the second before it writes
+ * anything) is tried again until that one ends, every few seconds and at most this long (shorter in tests).
+ */
+const BUSY_POLL_MS = Number(process.env.ALTA_BUSY_POLL_MS) || 5000;
+const BUSY_WAIT_MS = Number(process.env.ALTA_BUSY_WAIT_MS) || 15 * 60_000;
 const JOB_AFTER_MS = 1500;
 
 /**
@@ -347,7 +353,13 @@ const make = id => {
       };
       const modules = mode === "apply" && a.part === "modules" && a.with ? a.with.split(",") : [];
       for (const id of layModules(modules)) log?.(`the files of the module ${id} are those of the version installed`);
-      const j = await step(mode, a, { signal, onLine, stdin, timeoutMs: mode === "apply" ? APPLY_TIMEOUT_MS : PLAN_TIMEOUT_MS });
+      const once = () => step(mode, a, { signal, onLine, stdin, timeoutMs: mode === "apply" ? APPLY_TIMEOUT_MS : PLAN_TIMEOUT_MS });
+      let j = await once();
+      if (mode === "apply" && j.status === "busy") log?.("another install is running: this one goes on when it ends");
+      for (const until = Date.now() + BUSY_WAIT_MS; mode === "apply" && j.status === "busy" && Date.now() < until && !signal?.aborted;) {
+        await new Promise(r => { const t = setTimeout(done, BUSY_POLL_MS); function done() { clearTimeout(t); signal?.removeEventListener("abort", done); r(null); } signal?.addEventListener("abort", done, { once: true }); });
+        if (!signal?.aborted) j = await once();
+      }
       const v = view(j, a);
       const ok = mode === "plan" ? ["ok", "diff"].includes(v.status) : v.status === "ok";
       if (ok) modulesInstalled(modules);

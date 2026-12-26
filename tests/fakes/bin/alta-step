@@ -22,7 +22,7 @@
 // (calls.jsonl) records its mode and its keys, never its values.
 //
 //   FAKE_ALTA_STEP_FAIL=<part>   apply of that part fails (FAIL line, exit 1)
-//   FAKE_ALTA_STEP_BUSY=1        another apply holds the lock (busy, 75)
+//   FAKE_ALTA_STEP_BUSY=<file>   another apply holds the lock while that file is there (busy, 75)
 // The same switches from a file a running test server can be given: $ALTA_USER_HOME/.fake-alta-step.json
 // { "fail": "<part>", "lineMs": <n>, "slow": "<the only part lineMs slows>", "map": "<the system map the modules part adds to>" }.
 
@@ -231,7 +231,7 @@ async function part(pid, rest) {
     if (bad.length) { out.status = "usage"; await say("FAIL", pid, `unknown module ${bad.join(", ")}`, out); return emit(out); }
   }
   if (mode === "apply" && out.missing.length) { out.status = "blocked"; await say("FAIL", pid, `apply ${pid} needs ${out.missing.join(", ")} applied first: alta-step ${out.missing[0]} apply`, out); return emit(out); }
-  if (mode === "apply" && process.env.FAKE_ALTA_STEP_BUSY === "1") { out.status = "busy"; await say("FAIL", pid, "another alta-bootstrap apply is running", out); return emit(out); }
+  if (mode === "apply" && process.env.FAKE_ALTA_STEP_BUSY && existsSync(process.env.FAKE_ALTA_STEP_BUSY)) { out.status = "busy"; await say("FAIL", pid, "another alta-bootstrap apply is running", out); return emit(out); }
   const st = fake(), ans = a.values, done = !!marker(pid);
   const ls = lines(pid, o, ans, st);
   out.needs = needs(pid, mode, o, ans, st);
