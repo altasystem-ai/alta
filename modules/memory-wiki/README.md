@@ -172,10 +172,12 @@ most a subject, within a quarter of what a day may read. A source is marked once
 ## What is read in a day
 
 Reading uses the model of the agents. The import takes a choice, `daily` (about 6, 20, 60, 100 or 200 hours of
-recordings a day, or no limit), kept for the next runs and for what arrives hour by hour. The characters given to
+recordings a day, no limit, or nothing), kept for the next runs and for what arrives hour by hour. The characters given to
 the agents are counted by day of the machine (`state/budget.json`); once the limit is reached the other sources wait
 for another day, and a source already started is finished. Only what was read to the end is counted: a reading the model
-refuses (its own limit of use) is taken again at the next run. No limit when never chosen. Coded and tried on the fakes;
+refuses (its own limit of use) is taken again at the next run. Nothing is read while the owner never chose: an
+arrival, the hourly look and the nightly rereading keep and archive, and wait for the choice. The choice `stop` puts
+the reading back to nothing; it is kept in the memory (`state/settings.json`), so an update of the chart leaves it. Coded and tried on the fakes;
 not yet played on a real machine.
 
 ## The page of the memory

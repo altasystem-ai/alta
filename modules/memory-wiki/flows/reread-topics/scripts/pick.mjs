@@ -19,6 +19,9 @@ const r = await locked(home, () => {
   const since = typeof state.last === "string" ? state.last : new Date(Date.now() - FIRST_LOOK_HOURS * 3_600_000).toISOString();
   const today = budget(home, input);
   let left = Math.min(today.left, Number.isFinite(today.limit) ? Math.floor(today.limit / SHARE) : NO_LIMIT_CHARS);
+  // Nothing may be read today (reading stopped, never chosen, or the day's limit reached): the look is not made, so
+  // the subjects that moved are still seen at the first look that may read.
+  if (today.left <= 0) return { moved: 0, subjects: 0, sources: 0, waits: today.choice };
 
   const all = entities(home), { moments } = momentsOf(home, all);
   const records = sources(home), byId = new Map(records.map(s => [s.id, s]));
@@ -64,4 +67,5 @@ if (r.sources) {
   said = e.ok ? "; the import was asked for" : `; the import was not asked for, it reads them at its next run: ${e.error}`;
 }
 writeJson(join(out, "pick.json"), r);
+if (r.waits) done(r.waits === "stop" ? "nothing is read: reading is stopped until the owner chooses how much is read in a day" : "nothing more is read today: the limit of the day is reached");
 done(`${r.moved} subjects moved, ${r.sources} older sources to read again for ${r.subjects} of them${said}`);

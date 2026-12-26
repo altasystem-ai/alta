@@ -146,7 +146,14 @@ describe("what is read in a day", () => {
     // @ts-expect-error a script of the chart, plain JavaScript
     const { budget, spend, DAILY } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
     const home = mkdtempSync(join(tmpdir(), "alta-memory-budget-"));
-    expect(budget(home, {})).toMatchObject({ choice: "none", spent: 0, left: Infinity });
+    // Never chosen: nothing is read. Reading starts with the owner's choice, never by itself.
+    expect(budget(home, {})).toMatchObject({ choice: "stop", limit: 0, spent: 0, left: 0 });
+    expect(existsSync(join(home, "state/settings.json"))).toBe(false);
+    expect(budget(home, { inputs: { daily: "none" } })).toMatchObject({ choice: "none", left: Infinity });
+    // Stopped by the owner: kept in the memory, so a run that names nothing (an arrival, the hour, the night, a chart updated) reads nothing.
+    expect(budget(home, { inputs: { daily: "stop" } })).toMatchObject({ choice: "stop", left: 0 });
+    expect(JSON.parse(readFileSync(join(home, "state/settings.json"), "utf8")).daily).toBe("stop");
+    expect(budget(home, {})).toMatchObject({ choice: "stop", left: 0 });
     expect(budget(home, { inputs: { daily: "h6" } })).toMatchObject({ choice: "h6", limit: DAILY["h6"], spent: 0, left: DAILY["h6"] });
     spend(home, 100_000);
     // The next run names nothing: the choice kept applies, and today's count goes on.
@@ -201,7 +208,7 @@ describe("whose a project is: never the owner's by guess", () => {
     const run = (flow: string, file: string, id: string, io: { reads?: Record<string, unknown>; writes: string[] }) => {
       const writes = Object.fromEntries(io.writes.map(n => [n, join(work, id, n)]));
       const r = spawnSync(process.execPath, [join(MODULE, "flows", flow, "scripts", file)], { encoding: "utf8", cwd: work, timeout: 30_000,
-        input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0006", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: { language: "en" }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
+        input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0006", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: { language: "en", daily: "none" }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
         env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory } });
       return { code: r.status, last: (r.stdout.trim().split("\n").pop() ?? "") + r.stderr, out: writes };
     };
@@ -249,7 +256,7 @@ describe("a second reading: another model says of each claim whether the source 
   const stepOf = (home: string, work: string, file: string, id: string, io: { reads?: Record<string, unknown>; writes: string[]; inputs?: Record<string, string> }) => {
     const writes = Object.fromEntries(io.writes.map(n => [n, join(work, n)]));
     const r = spawnSync(process.execPath, [join(MODULE, "flows/review-claims/scripts", file)], { encoding: "utf8", cwd: work, timeout: 30_000,
-      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0002", flow: { id: "review-claims", version: "0.1.0" }, step: id, round: 1, inputs: io.inputs ?? {}, reads: io.reads ?? {}, writes, comments: [], dir: work }),
+      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0002", flow: { id: "review-claims", version: "0.1.0" }, step: id, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
       env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
     let note = "";
@@ -486,7 +493,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
   /** Runs one script step: its input on standard input, as `scriptInput` gives it. */
   const play = (flow: string, file: string, stepId: string, io: { reads?: Record<string, unknown>; writes: string[]; inputs?: Record<string, string>; left?: Record<string, string>; env?: Record<string, string> }) => {
     const writes = Object.fromEntries(io.writes.map(n => [n, join(work, flow, n)]));
-    const input = { schema: "alta.flow-step/0.1", run: "run-test-0001", flow: { id: flow, version: "0.1.0" }, step: stepId, round: 1, inputs: io.inputs ?? {}, reads: io.reads ?? {}, writes, comments: [], ...(io.left ? { left: io.left } : {}), dir: join(work, flow) };
+    const input = { schema: "alta.flow-step/0.1", run: "run-test-0001", flow: { id: flow, version: "0.1.0" }, step: stepId, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], ...(io.left ? { left: io.left } : {}), dir: join(work, flow) };
     const r = spawnSync(process.execPath, [join(MODULE, "flows", flow, "scripts", file)], { input: JSON.stringify(input), encoding: "utf8", cwd: work, timeout: 30_000,
       env: { PATH, HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory, ALTA_SERVER: "http://127.0.0.1:1", ALTA_TOKEN: "t", ...io.env } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
@@ -1120,7 +1127,7 @@ describe("the owner's word: a claim kept is confirmed, a claim left is refuted, 
   const stepOf = (home: string, work: string, file: string, id: string, io: { reads?: Record<string, unknown>; writes: string[]; inputs?: Record<string, string> }) => {
     const writes = Object.fromEntries(io.writes.map(n => [n, join(work, n)]));
     const r = spawnSync(process.execPath, [join(MODULE, "flows/check-claims/scripts", file)], { encoding: "utf8", cwd: work, timeout: 30_000,
-      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0003", flow: { id: "check-claims", version: "0.1.0" }, step: id, round: 1, inputs: io.inputs ?? {}, reads: io.reads ?? {}, writes, comments: [], dir: work }),
+      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0003", flow: { id: "check-claims", version: "0.1.0" }, step: id, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
       env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
     let note = "";
@@ -1193,7 +1200,7 @@ describe("the subjects that moved: older sources that name them are read again, 
   const stepOf = (home: string, work: string, flow: string, file: string, id: string, io: { reads?: Record<string, unknown>; writes: string[]; inputs?: Record<string, string> }) => {
     const writes = Object.fromEntries(io.writes.map(n => [n, join(work, `${id}-${n}`)]));
     const r = spawnSync(process.execPath, [join(MODULE, "flows", flow, "scripts", file)], { encoding: "utf8", cwd: work, timeout: 30_000,
-      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0004", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: io.inputs ?? {}, reads: io.reads ?? {}, writes, comments: [], dir: work }),
+      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "run-test-0004", flow: { id: flow, version: "0.1.0" }, step: id, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], dir: work }),
       env: { PATH: process.env.PATH ?? "", HOME: home, LANG: "C", FLOW_MEMORY_HOME: join(home, "Alta Memory") } });
     const last = r.stdout.trim().split("\n").pop() ?? "";
     let note = "";
@@ -1221,6 +1228,25 @@ describe("the subjects that moved: older sources that name them are read again, 
     const first = keptClaims("note-old1", turnsOf(old), [{ text: "Marc read the chapter.", kind: "event", speaker: "unknown", basis: "stated", quote: "Marc read the chapter" }], { model: "first model-1", brief: "extract/2" });
     put(join(memory, "state/claims/note-old1.json"), { schema: "memory-wiki.claims/1", source: "note-old1", reader: { model: "first model-1", brief: "extract/2" },
       claims: [{ ...first[0], review: "confirmed", reviews: [{ by: "Second Model 2", verdict: "agreed" }, { by: "owner", verdict: "confirmed" }] }], reviews: [{ model: "Second Model 2", brief: "review/1", at: long }] });
+
+    // A memory whose owner never chose how much is read, or stopped it: the night marks nothing to read again and the
+    // import packs no lot, whatever started them. The same memory after the choice reads.
+    put(join(memory, "raw/note/2026/note-wait.md"), "# Waiting\n\nA note not read yet.\n");
+    put(join(memory, "raw/note/2026/note-wait.json"), { schema: "memory-wiki.source/1", id: "note-wait", kind: "note", title: "note-wait", created: "2026-06-02", dated: "source", text: "raw/note/2026/note-wait.md", chars: 36, state: "texted" });
+    const lotsOf = (dir: string) => existsSync(dir) ? readdirSync(dir).filter(f => f.startsWith("lot-")).length : 0;
+    for (const inputs of [{ daily: "" }, { daily: "stop" }, { daily: "" }]) {
+      const still = stepOf(home, work, "reread-topics", "pick.mjs", "pick", { writes: ["picked"], inputs });
+      expect(still.code, still.last).toBe(0);
+      expect(json(join(memory, "raw/note/2023/note-old1.json")).reread).toBeUndefined();
+      const none = stepOf(home, work, "import-sources", "lots.mjs", "lots", { writes: ["lots"], inputs });
+      expect(none.code, none.last).toBe(0);
+      expect(lotsOf(join(work, "lots-lots"))).toBe(0);
+      expect(none.note).toMatch(/^0 lots, 0 sources; \d+ wait for the owner to choose how much is read in a day \(reading is stopped\)$/);
+      expect(still.note).toMatch(/^nothing is read: reading is stopped/);
+      expect(json(join(memory, "raw/note/2026/note-wait.json")).state).toBe("texted");
+    }
+    expect(json(join(memory, "state/settings.json")).daily).toBe("stop");
+    rmSync(join(memory, "raw/note/2026/note-wait.md")); rmSync(join(memory, "raw/note/2026/note-wait.json"));
 
     const pick = stepOf(home, work, "reread-topics", "pick.mjs", "pick", { writes: ["picked"] });
     expect(pick.code, pick.last).toBe(0);
