@@ -223,6 +223,13 @@
       "additionalProperties": false,
       "description": "The providers of the needs it can use."
     },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The channels where it gives each agent a place of its own: a topic, a group or a channel."
+    },
     "repairs": {
       "type": "array",
       "items": {

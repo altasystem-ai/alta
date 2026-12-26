@@ -34,6 +34,7 @@ import { withAsked } from "./asked";
 import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, NEED_WHY, needRefOf, needsOf, NO_PROVIDER, provider, SIGNIN_BROWSER, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
+import { RUNTIMES, runtimeById } from "../runtimes/registry";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
 import { knowledgeLines, type Knowledge } from "./knowledge";
 import { personalizeLines } from "./personalize";
@@ -711,6 +712,17 @@ function spacedKey(o: Pick<PlanOptions, "space" | "project">, c: Pick<Chart, "id
   if (space && space !== "default" && (d === "automation.enable" || d === "automation.disable" || d === "automation.run") && typeof args.key === "string") args.key = runtimeName(space, args.key);
 }
 
+/** The step that gives an agent its place on a channel, and where to write to it, in words. */
+function placeWords(a: { id: string; name?: unknown }, on: string): { title: T2; hint: T2 } {
+  const name = a.name as string | { en?: string; fr?: string } | undefined;
+  const en = (typeof name === "string" ? name : name?.en) || a.id, fr = (typeof name === "string" ? name : name?.fr) || en;
+  const label = (provider(on)?.label ?? t(on, on)) as T2;
+  const [ten, tfr, where, ou] = on === "telegram" ? ["its own topic in the Telegram group", "son sujet dans le groupe Telegram", "in Telegram, in the group with the bot, topic", "dans Telegram, dans le groupe avec le bot, sujet"]
+    : on === "whatsapp" ? ["its own WhatsApp group", "son groupe WhatsApp", "in WhatsApp, in the community “Alta”, group", "dans WhatsApp, dans la communauté « Alta », groupe"]
+      : [`its own ${label.en} channel`, `son canal ${label.fr}`, `in ${label.en}, in the channel of`, `dans ${label.fr}, dans le canal de`];
+  return { title: t(`Give ${en} ${ten}`, `Donner à ${fr} ${tfr}`), hint: t(`To talk with ${en}: ${where} “${en}”.`, `Pour parler à ${fr} : ${ou} « ${fr} ».`) };
+}
+
 function installSteps(chart: Chart, o: PlanOptions) {
   if (isBundle(chart)) return bundleSteps(chart, o);
   chart = withAsked(chart);
@@ -917,6 +929,19 @@ function installSteps(chart: Chart, o: PlanOptions) {
   for (const n of Object.keys(needsOf(chart))) placeNeed(n);
   for (const id of Object.keys(values)) placeValue(id);
   for (const [id] of signins) placeSignin(id);
+  // An agent somebody talks with (its channel need asks for `reply`) gets a place of its own on that channel, once it is
+  // there: without one, what is written on the channel goes to the main agent (RFC 0087). Offered, never waited for.
+  const places = (o.runtime ? runtimeById(o.runtime) : RUNTIMES[0])?.places ?? [];
+  for (const a of chart.agents ?? []) {
+    const n = typeof a.channel === "string" ? /^need:(.+)$/.exec(a.channel)?.[1] : undefined, on = n !== undefined ? bindings[n]?.provider : undefined;
+    if (!n || !on || !places.includes(on) || o.talk?.[n] || o.onMain?.includes(a.id) || !needsOf(chart)[n]?.features?.includes("reply")) continue;
+    if (!applied.some(p => p.do === "agent.create" && p.args?.agent === a.id)) continue;
+    const ag = o.space && o.space !== "default" ? runtimeName(o.space, a.id) : a.id;
+    owner = `need:${n}`;
+    push({ id: `place-${a.id}`, kind: "action", optional: true, ...placeWords(a, on),
+      run: on === "telegram" || on === "whatsapp" ? { do: "channel.topics", args: { channel: on, ...(on === "whatsapp" ? { agents: ag } : {}) } } : { do: "channel.rooms", args: { channel: on } },
+      check: { type: "channel", id: on, agent: ag } as Check } as Step);
+  }
   // The channel's default destination (RFC 0041): after every part.
   for (const n of Object.keys(bindings)) {
     const bp = expanded.get(bindPartId(n));

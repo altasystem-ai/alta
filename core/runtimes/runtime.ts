@@ -45,6 +45,8 @@ export interface RuntimeManifest {
   local: boolean;
   capabilities: Record<RuntimeCapability, CapLevel>;
   provides: Record<ProvideKind, string[]>;
+  /** The channels where it gives each agent a place of its own (a topic, a group, a channel; RFC 0087). */
+  places?: string[];
   repairs: string[];
   /** How it gives the Alta tools (alta-runtime §6): its own units for each, the inner tools it always gives, MCP names. */
   tools: ToolsBlock;
@@ -74,7 +76,7 @@ export const PROFILE_ID = /^[a-z][a-z0-9-]{0,31}$/;
 
 export interface RuntimeProblem { id: string; at: string; msg: string; level?: "warning" }
 
-const KEYS = ["$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools", "home", "profile", "bin", "installHosts", "settings", "extension"];
+const KEYS = ["$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "places", "repairs", "tools", "home", "profile", "bin", "installHosts", "settings", "extension"];
 const TOOL_KEYS = ["map", "always", "mcp"];
 const PROFILE_KEYS = ["home", "env"];
 /** A folder of `bin`: absolute or under the home (`~/`), no `..`. */
@@ -129,6 +131,12 @@ export function checkRuntime(input: unknown): RuntimeProblem[] {
     if (!strings(xs)) { say("runtime.provides", `provides.${k}`, "a list of provider ids"); continue; }
     const ofKind = PROVIDERS.filter(p => (p.kind as string) === k).map(p => p.id);
     for (const x of xs) if (!ofKind.includes(x)) say("runtime.provides", `provides.${k}`, `${x} is not a provider of a ${k}${ofKind.length ? ` (${ofKind.join(", ")})` : ""}`);
+  }
+  // places: channels it provides
+  if (m.places !== undefined) {
+    const channels = isObj(m.provides) && strings(m.provides.channel) ? m.provides.channel : [];
+    if (!strings(m.places)) say("runtime.provides", "places", "a list of channel providers");
+    else for (const x of m.places) if (!channels.includes(x)) say("runtime.provides", "places", `${x} is not a channel it provides${channels.length ? ` (${channels.join(", ")})` : ""}`);
   }
   // repairs
   if (!strings(m.repairs)) say("runtime.repairs", "repairs", "a list of repair kinds");

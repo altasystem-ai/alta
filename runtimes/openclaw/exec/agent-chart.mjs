@@ -365,11 +365,12 @@ export function agentConfig(a) {
 }
 /**
  * The `agents.entries.<agent>.tts` of an agent that answers aloud, from RenderInput.voice. OpenClaw hands the text on
- * standard input when no argument holds it, and splits `command` on spaces outside quotes. A voice of this machine takes
- * minutes for a long answer.
+ * standard input when no argument holds it, and splits `command` on spaces outside quotes. The text waits
+ * for the voice: past this time OpenClaw sends the text alone.
  */
+const VOICE_MS = 180_000;
 export const voiceConfig = v => ({ auto: "always", mode: "final", provider: "tts-local-cli",
-  providers: { "tts-local-cli": { command: JSON.stringify(v.program), args: [...v.args, "-", "{{OutputPath}}"], outputFormat: "wav", timeoutMs: 600000 } } });
+  providers: { "tts-local-cli": { command: JSON.stringify(v.program), args: [...v.args, "-", "{{OutputPath}}"], outputFormat: "wav", timeoutMs: VOICE_MS } } });
 const voicePath = agent => `agents.entries.${agent}.tts`;
 const voiceArgs = (agent, v) => ["config", "set", voicePath(agent), JSON.stringify(voiceConfig(v)), "--strict-json"];
 const subagentsArgs = (agent, sub) => ["config", "set", `agents.entries.${agent}.subagents`, JSON.stringify(sub), "--strict-json"];

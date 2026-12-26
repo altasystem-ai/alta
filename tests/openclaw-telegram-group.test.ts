@@ -124,6 +124,7 @@ describe("the check of an agent's route in a group", () => {
     expect(routedInMap({ chat: G, senders: [], agent: "lune--lead" }, "lune--lead")).toBe(true);
     expect(routedInMap({ chat: G, senders: [], topics: { "lune--lead": "41" } }, "lune--writer")).toBe(false);
     expect(checkProblems("p", { type: "channel", id: "telegram", group: "lune--main", agent: "lune--lead" })).toEqual([]);
-    expect(checkProblems("p", { type: "channel", id: "telegram", agent: "x" })).toHaveLength(1);
+    expect(checkProblems("p", { type: "channel", id: "telegram", agent: "x" })).toEqual([]);   // its own place on the channel (RFC 0087)
+    expect(checkProblems("p", { type: "channel", id: "telegram", agent: "Not a name" })).toHaveLength(1);
   });
 });

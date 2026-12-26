@@ -94,6 +94,8 @@ interface RuntimeManifest {
   local: boolean;
   capabilities: Record<RuntimeCapability, CapLevel>;
   provides: Record<ProvideKind, string[]>;
+  /** The channels where it gives each agent a place of its own (a topic, a group, a channel; RFC 0087). */
+  places?: string[];
   repairs: string[];
   /** How it gives the Alta tools (alta-runtime §6): its own units for each, the inner tools it always gives, MCP names. */
   tools: ToolsBlock;

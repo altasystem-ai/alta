@@ -24,6 +24,7 @@ import { t as tAccounts } from "../system/strings-accounts";
 import type { ChannelSteps } from "@altasystem/ui";
 import { mountChannelSteps } from "../system/channels/mount-steps";
 import { TodoRows } from "../system/TodoRows";
+import { Places } from "./Places";
 
 type Go = (hash: string) => void;
 const goTo: Go = hash => { location.hash = hash; };
@@ -257,6 +258,7 @@ export function ChartAdd({ session, lang, source, chart, into }: P & { chart: st
         <div className="page charts-done">
           <h1>{tr(lang, "charts.added", { chart: name })}</h1>
           <p className="lead">{tr(lang, "charts.addedLead")}</p>
+          <Places client={session.client} chart={chart} lang={lang} />
           <p><a className="setup-button charts-open" href={chartsHash({ chart })}>{tr(lang, "charts.open")}</a></p>
         </div>
       )}
@@ -340,6 +342,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
         {missing && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
         {/* What is left to do on it (an install left halfway, a proof that fails): the document's todos, each resumed from here. */}
         {!!todo.length && !driven && <TodoRows todo={todo} connections={doc!.connections} lang={lang} />}
+        {!driven && !missing && doc && <Places client={session.client} chart={chart} lang={lang} />}
         <div className="charts-detail" ref={box} />
         {!example && !missing && doc && <Preferences client={session.client} chart={chart} lang={lang} agent={agent} />}
       </div>

@@ -336,7 +336,7 @@ uses it.
 | Field | Type | What it says |
 |---|---|---|
 | `why` | text | why, in the person's words |
-| `features` | list | what it must be able to do. A model: `tools`, `vision`, `long-context`, `json`. A channel: `push` (write first), `reply`, `files`, `voice`, `buttons` |
+| `features` | list | what it must be able to do. A model: `tools`, `vision`, `long-context`, `json`. A channel: `push` (write first), `reply` (somebody talks with the agent there: it gets a place of its own, a topic, a group or a channel, where the runtime can make one), `files`, `voice`, `buttons` |
 | `strength` | `light`, `mid`, `strong`, `strongest` | a model only: how strong it should be, from small and fast to the best there is; `strong` by default. The host picks among the person's models, and says so when none is as strong: it never refuses for that |
 | `optional` | boolean | it works without it |
 

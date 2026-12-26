@@ -46,7 +46,7 @@ CAPABILITIES = ("agent.persistent", "agent.files", "skills", "schedule", "channe
                 "permissions.tools", "exec.allowlist", "mind.choice", "mind.local",
                 "transcription", "voice", "phones", "accounts")
 LEVELS = ("native", "assisted", "none")
-KEYS = ("$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "installHosts",
+KEYS = ("$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "places", "repairs", "installHosts",
         "tools", "home", "profile", "bin", "settings", "extension")
 TOOL_KEYS = ("$comment", "map", "always", "mcp")
 PROFILE_KEYS = ("$comment", "home", "env")

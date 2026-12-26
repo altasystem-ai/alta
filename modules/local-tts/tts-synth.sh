@@ -99,13 +99,20 @@ n=0
 for f in "$WORK"/[0-9]*.*; do
   kind="${f##*.}"
   if [[ "$kind" == "pause" ]]; then echo "file '$WORK/sil_long.wav'" >> "$LIST"; continue; fi
-  body="$(jq -n --arg m "$MODEL" --arg t "$(cat "$f")" --arg ra "$REF_AUDIO" --arg rt "$REF_TEXT" --arg l "$LANG_CODE" \
-    '{model:$m, input:$t, voice:"default", response_format:"wav"}
+  # A model sometimes misses the end of a text and goes on, for minutes. Speech is about one step (12.5 a second) per
+  # character: a sound as long as this cap is one that ran on, and is made again.
+  chars=$(wc -m < "$f" | tr -d ' '); cap=$(( chars * 3 / 2 + 60 ))
+  body="$(jq -n --argjson n "$cap" --arg m "$MODEL" --arg t "$(cat "$f")" --arg ra "$REF_AUDIO" --arg rt "$REF_TEXT" --arg l "$LANG_CODE" \
+    '{model:$m, input:$t, voice:"default", response_format:"wav", max_tokens:$n}
      + (if $l != "" then {lang_code:$l} else {} end)
      + (if $ra != "" then {ref_audio:$ra, ref_text:$rt} else {} end)')"
   raw="$WORK/raw_$n.wav"; ok=0
   for attempt in 1 2 3; do
-    if curl -fsS -m 300 -H 'Content-Type: application/json' -d "$body" "$BASE/audio/speech" -o "$raw" && [[ -s "$raw" ]]; then ok=1; break; fi
+    if curl -fsS -m 300 -H 'Content-Type: application/json' -d "$body" "$BASE/audio/speech" -o "$raw" && [[ -s "$raw" ]]; then
+      len="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$raw")"
+      if awk -v l="$len" -v n="$cap" 'BEGIN { exit !(l < n / 12.5 - 0.2) }'; then ok=1; break; fi
+      echo "chunk $n ran on past its text (attempt $attempt)" >&2; continue
+    fi
     sleep 3
   done
   [[ $ok == 1 ]] || { echo "ERROR synthesis failed on chunk $n" >&2; exit 1; }
