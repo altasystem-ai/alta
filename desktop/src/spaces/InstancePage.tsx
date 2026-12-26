@@ -11,13 +11,13 @@
 //   the queue (source.decisions(space): the decisions whose `space` and `chart` are this instance's, each linked to its
 //   address in the tab Decisions); the flows (GET /api/flows: those whose `space` and `chart` say so, linked to the
 //   Flows page); the documents (GET …/documents?by=<chart>, grouped by kind, linked to their address in the tab
-//   Knowledge); the threads (GET /api/threads?space=: those it opened or answered, linked into the tab Threads); its
+//   Knowledge); the threads (GET /api/threads?space=: those it opened or answered; the section shows only when there are some); its
 //   values (GET /api/charts?space= and /api/charts/history?id=&space=). A value of an instance of a space and its
 //   removal are changed where the Charts page changes them, at addresses that carry the space (chartsHash).
 // Words: strings-instance.ts. It may use frame.tsx (Frame, Back) to look like the other pages of spaces.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  chartDetailOf, spaceClient, documentsByKind, fullDate, instanceDecisions, instanceFlows, instanceTabs, kindTitle, sectionDecisions, sectionDocuments, sectionFlows, sectionValues, sideOf, stateWord,
+  AltaError, chartDetailOf, spaceClient, documentsByKind, fullDate, instanceDecisions, instanceFlows, instanceTabs, kindTitle, sectionDecisions, sectionDocuments, sectionFlows, sectionValues, sideOf, stateWord,
   statusWord, threadLine, threadsOfChart, viewOf, whenWords,
   type ChartDetail, type Decision, type Decisions, type DetailSetting, type DocumentRow, type KnowledgeTitles, type FlowsIndex, type FlowSummary, type ListedChart, type OsSection, type OsView, type SectionFlow, type Thread,
 } from "@altasystem/ui-core";
@@ -28,11 +28,15 @@ import { Frame } from "./frame";
 import { takeToken } from "../journey/session";
 import type { InstanceProps } from "./props";
 import { t } from "./strings-instance";
-import { t as tt } from "./strings-threads";
-import { refusedWords } from "./ThreadsTab";
 import { InstanceTodos } from "./SpacePage";
-import { threadsSourceOf } from "./threads-source";
-import "./threads.css";
+import { instanceSourceOf } from "./instance-source";
+import "./sections.css";
+
+/** What the server said when it refused or failed, as written (its `error`, then its problems). */
+function refusedWords(e: unknown, lang: Lang): string {
+  const err = e instanceof AltaError ? e : undefined;
+  return t(lang, "refused", { error: err ? [err.code, ...(err.problems ?? [])].join(" · ") : String(e) });
+}
 
 /** A section's read: undefined while reading, the server's refusal, or what it answered. */
 type Read<T> = { ok: T } | { error: unknown } | undefined;
@@ -51,7 +55,7 @@ function useRead<T>(f: () => Promise<T>, deps: unknown[]): Read<T> {
 function Section<T>({ lang, title, part, read, children }: { lang: Lang; title: string; part: string; read: Read<T>; children(x: T): ReactNode }) {
   return (
     <section className="instance-section" data-part={part} aria-label={title}>
-      <h2 className="threads-section">{title}</h2>
+      <h2 className="spaces-section">{title}</h2>
       {read === undefined ? <p aria-busy="true">{t(lang, "loading")}</p>
         : "error" in read ? <p className="spaces-refused" role="alert">{t(lang, "failed", { error: refusedWords(read.error, lang) })}</p>
         : children(read.ok)}
@@ -61,11 +65,13 @@ function Section<T>({ lang, title, part, read, children }: { lang: Lang; title: 
 
 export function InstancePage({ lang, source, space, system, example, chart, instance, tab, client: base }: InstanceProps) {
   const client = useMemo(() => base && spaceClient(base, space.id, { token: () => takeToken() }), [base, space.id]);
-  const more = threadsSourceOf(source);
+  const more = instanceSourceOf(source);
   const queue = useRead(() => source.decisions(space.id), [source, space.id]);
   const flows = useRead(() => more.flows(), [more]);
   const docs = useRead(() => source.documentPage(space.id, { by: chart, n: 20 }), [source, space.id, chart]);
   const threads = useRead(() => source.threads(space.id, { n: 200 }), [source, space.id]);
+  // Agents that never spoke to each other have nothing to show: no empty section. A list not read says so.
+  const spoke = threads !== undefined && ("error" in threads || threadsOfChart(threads.ok, chart).length > 0);
   const release = useRead<{ listed: ListedChart; detail: ChartDetail } | null>(async () => {
     const listed = (await more.charts(space.id)).find(c => c.id === chart);
     if (!listed) return null;
@@ -127,9 +133,9 @@ export function InstancePage({ lang, source, space, system, example, chart, inst
         </div>
         <div className="instance-col">
           {!example && client && <Preferences client={client} chart={chart} lang={lang} />}
-          <Section lang={lang} title={t(lang, "threads.title")} part="threads" read={threads}>
+          {spoke && <Section lang={lang} title={t(lang, "threads.title")} part="threads" read={threads}>
             {list => <Threads lang={lang} space={space} chart={chart} rows={threadsOfChart(list, chart)} />}
-          </Section>
+          </Section>}
           <Section lang={lang} title={t(lang, "settings.title")} part="settings" read={detail}>
             {d => !d || d.settings.length === 0 ? <p>{t(lang, "settings.none")}</p> : (
               <>
@@ -211,27 +217,22 @@ function Documents({ lang, space, rows, titles }: { lang: Lang; space: string; r
 }
 
 function Threads({ lang, space, chart, rows }: { lang: Lang; space: InstanceProps["space"]; chart: string; rows: Thread[] }) {
-  const all = <p><a className="link" href={spacesHash({ view: "space", space: space.id, tab: "threads" })}>{t(lang, "threads.all")}</a></p>;
-  if (!rows.length) return <><p>{t(lang, "threads.none")}</p>{all}</>;
   return (
-    <>
-      <ul className="instance-rows">
-        {rows.map(th => {
-          const l = threadLine(th);
-          const other = th.from.chart === chart ? th.to : th.from;
-          return (
-            <li key={th.id} data-thread={th.id}>
-              <span className="instance-main">
-                <a href={spacesHash({ view: "space", space: space.id, tab: "threads", thread: th.id })}>{th.subject}</a>
-                <span className="instance-small">{t(lang, "threads.with", { name: textIn(sideOf(space.instances, other).name, lang) })} · {tt(lang, "turns", { n: l.turns, limit: l.limit })}</span>
-              </span>
-              <span className="threads-state" data-state={l.result ?? l.state}>{l.result ? tt(lang, `result.${l.result}` as const) : tt(lang, "group.waiting")}</span>
-            </li>
-          );
-        })}
-      </ul>
-      {all}
-    </>
+    <ul className="instance-rows">
+      {rows.map(th => {
+        const l = threadLine(th);
+        const other = th.from.chart === chart ? th.to : th.from;
+        return (
+          <li key={th.id} data-thread={th.id}>
+            <span className="instance-main">
+              <span className="spaces-subject">{th.subject}</span>
+              <span className="instance-small">{t(lang, "threads.with", { name: textIn(sideOf(space.instances, other).name, lang) })} · {t(lang, "threads.turns", { n: l.turns, limit: l.limit })}</span>
+            </span>
+            <span className="spaces-state" data-state={l.result ?? l.state}>{l.result ? t(lang, `threads.result.${l.result}` as const) : t(lang, "threads.waiting")}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

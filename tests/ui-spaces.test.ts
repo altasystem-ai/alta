@@ -32,7 +32,6 @@ describe("spacesSource", () => {
     await source.remove("atelier", "d");
     await source.documents("atelier", { q: "brunch box", kind: "team-lead.weekly-report" });
     await source.threads("atelier", { state: "waiting", n: 10 });
-    await source.thread("th-k3v9q2m7x1pa");
     await source.decisions("atelier");
     await source.decisions();
     await source.profile("atelier");
@@ -40,7 +39,7 @@ describe("spacesSource", () => {
     await source.system();
     expect(calls.map(c => `${c.method} ${c.path}`)).toEqual([
       "POST /api/spaces", "POST /api/spaces/atelier/title", "POST /api/spaces/atelier/talk", "POST /api/spaces/atelier/remove/plan", "POST /api/spaces/atelier/remove",
-      "GET /api/spaces/atelier/documents?q=brunch%20box&kind=team-lead.weekly-report", "GET /api/threads?space=atelier&state=waiting&n=10", "GET /api/threads/th-k3v9q2m7x1pa",
+      "GET /api/spaces/atelier/documents?q=brunch%20box&kind=team-lead.weekly-report", "GET /api/threads?space=atelier&state=waiting&n=10",
       "GET /api/decisions?space=atelier", "GET /api/decisions", "GET /api/spaces/atelier/profile", "GET /api/spaces/atelier/documents/d-20261214-k3p9qa", "GET /api/system",
     ]);
     expect(calls.slice(0, 5).map(c => c.body)).toEqual([

@@ -43,7 +43,7 @@ test("the menu of a machine set up, the home, and Setup alone going to System", 
   await configure.locator("button.nav-fold-button").click();
   await expect(configure.locator("button.nav-fold-button")).toHaveAttribute("aria-expanded", "true");
   expect(await configure.locator("a.nav-item").evaluateAll(as => as.map(a => a.getAttribute("href")))).toEqual([
-    "#spaces/default", "#spaces/default/knowledge", "#spaces/default/skills", "#spaces/default/threads", "#charts", "#flows", "#apps", "#system",
+    "#spaces/default", "#spaces/default/knowledge", "#spaces/default/skills", "#charts", "#flows", "#apps", "#system",
   ]);
   await expect(page.locator('a.nav-item[href="#setup"]')).toHaveCount(0);
   await expect(page.locator('.nav-count[href="#system"]')).toHaveText("1");

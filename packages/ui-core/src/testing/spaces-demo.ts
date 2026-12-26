@@ -13,12 +13,12 @@ import type { SystemDocument } from "../../../../core/system/document";
 import { queueOfSpace } from "../../../../core/decisions/queue";
 import { AltaError } from "../client";
 import { pageOf } from "../../../../core/knowledge/search";
-import type { Decisions, DocumentPage, DocumentQuery, DocumentRow, DocumentView, KnowledgeTitles, Project, ProjectContext, ProjectFolderEntry, SpaceProfile, SpacesSource, Thread, ThreadView, ThreadsList } from "../flows/spaces";
+import type { Decisions, DocumentPage, DocumentQuery, DocumentRow, DocumentView, KnowledgeTitles, Project, ProjectContext, ProjectFolderEntry, SpaceProfile, SpacesSource, Thread, ThreadsList } from "../flows/spaces";
 
 /** The demo machine's queue of decisions, as `alta --demo` serves it. */
 export const DEMO_DECISIONS = queue as unknown as Decisions;
 /** The threads of the example space, newest first, and the words of their turns. */
-export const DEMO_THREADS = threadsFile as unknown as { threads: Thread[]; turns: Record<string, ThreadView["turns"]> };
+export const DEMO_THREADS = threadsFile as unknown as { threads: Thread[] };
 /** The knowledge of the example space as the routes answer it. */
 export const DEMO_KNOWLEDGE = knowledge as unknown as { space: string; profile: SpaceProfile; rows: DocumentRow[]; documents: Record<string, Omit<DocumentView, "titles">> };
 const NO_TITLES: KnowledgeTitles = { kinds: {}, charts: {}, agents: {}, blocks: {} };
@@ -101,11 +101,6 @@ export function spacesDemo(o: { delay?: number; lang?: () => "en" | "fr" } = {})
         threads: all.filter(x => !t.state || x.state === t.state).slice(0, t.n ?? 50),
         counts: { waiting: all.filter(x => x.state === "waiting").length, today: all.filter(x => x.opened.startsWith(today)).length, stopped: 0, paused: false },
       };
-    }),
-    thread: id => wait(() => {
-      const thread = DEMO_THREADS.threads.find(x => x.id === id);
-      if (!thread) throw new AltaError(404, "unknown thread");
-      return { thread, turns: DEMO_THREADS.turns[id] ?? [] };
     }),
     mode: () => "demo",
   };

@@ -4,7 +4,7 @@ import { PAGES, chartsHash, chartsRouteOf, pageOf } from "../src/chrome/pages";
 
 it("opens Setup by default, System on #system, Flows on #flows and Apps on #apps", () => {
   expect(PAGES).toEqual(["setup", "home", "system", "charts", "flows", "spaces", "sessions", "dashboards", "automations", "memory", "decisions", "apps", "app"]);
-  expect(pageOf("#spaces/bakery/threads")).toBe("spaces");
+  expect(pageOf("#spaces/bakery/knowledge")).toBe("spaces");
   expect(pageOf("#decisions")).toBe("decisions");
   expect(pageOf("#apps")).toBe("apps");
   expect(pageOf("#app/alta.world")).toBe("app");
@@ -164,11 +164,9 @@ it("#spaces…: the list, a space on a tab with maybe one item open, an instance
     ["#spaces/bakery", { view: "space", space: "bakery", tab: "team" }],
     ["#spaces/bakery/knowledge", { view: "space", space: "bakery", tab: "knowledge" }],
     ["#spaces/bakery/decisions", { view: "space", space: "bakery", tab: "decisions" }],
-    ["#spaces/bakery/threads", { view: "space", space: "bakery", tab: "threads" }],
     ["#spaces/bakery/activity", { view: "space", space: "bakery", tab: "activity" }],
     ["#spaces/bakery/activity/2026-12-14", { view: "space", space: "bakery", tab: "activity", day: "2026-12-14" }],
     ["#spaces/bakery/knowledge/d-20261214-k3p9qa", { view: "space", space: "bakery", tab: "knowledge", doc: "d-20261214-k3p9qa" }],
-    ["#spaces/bakery/threads/th-k3v9q2m7x1pa", { view: "space", space: "bakery", tab: "threads", thread: "th-k3v9q2m7x1pa" }],
     ["#spaces/bakery/decisions/step%3Awk51-bakery-seo%3Achoose", { view: "space", space: "bakery", tab: "decisions", decision: "step:wk51-bakery-seo:choose" }],
     ["#spaces/bakery/decisions/block%3Abakery%3Amarketing-machine%2Fbudget", { view: "space", space: "bakery", tab: "decisions", decision: "block:bakery:marketing-machine/budget" }],
     ["#spaces/bakery/agents/team-lead", { view: "instance", space: "bakery", chart: "team-lead" }],

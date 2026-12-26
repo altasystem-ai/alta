@@ -112,7 +112,7 @@ describe("the addresses of sessions", () => {
   it("an address that names a workspace makes it the one shown", () => {
     expect(spaceOfHash("#sessions/new?space=bakery")).toBe("bakery");
     expect(spaceOfHash("#sessions")).toBeUndefined();
-    expect(spaceOfHash("#spaces/bakery/threads")).toBe("bakery");
+    expect(spaceOfHash("#spaces/bakery/skills")).toBe("bakery");
   });
 });
 

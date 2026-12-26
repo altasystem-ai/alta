@@ -124,7 +124,7 @@ test.describe("on the demo machine", () => {
     await lead.locator("a").click();
     await expect(page).toHaveURL(/#spaces\/bakery\/agents\/team-lead$/);
     await expect(page.locator("#space-instance")).toBeVisible();
-    for (const tab of ["knowledge", "decisions", "threads"]) {
+    for (const tab of ["knowledge", "decisions", "skills"]) {
       await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/bakery/${tab}`);
       // Decisions opens from Home: it is no entry of the left bar.
       if (tab !== "decisions") await expect(page.locator(`a.nav-item[href="#spaces/bakery/${tab}"]`)).toHaveAttribute("aria-current", "page");

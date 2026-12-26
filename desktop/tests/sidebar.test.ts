@@ -2,7 +2,7 @@
 // `setup`, `todo`): while the first install is not finished, Setup alone with how far it is; once it is, "New session",
 // Home (with the decisions that wait in the workspace shown) and Dashboards, the projects and the sessions of the
 // workspace shown (those that wait and those that run first, with how many wait), a line, and Configure, folded with
-// the count of todos: Team, Knowledge, Threads, Charts, Flows, Apps, System (its pages under it while it is open). It
+// the count of todos: Team, Knowledge, Skills, Charts, Flows, Apps, System (its pages under it while it is open). It
 // is open while one of its pages is the one shown. At its foot, the workspace shown.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -22,7 +22,7 @@ const hrefs = (html: string) => [...html.matchAll(/class="nav-item[^"]*"[^>]*hre
 /** Home, the dashboards and the automations: what the menu lists while Configure is folded. */
 const TOP = ["#home", "#dashboards", "#automations", "#memory"];
 /** What Configure holds: the views of the workspace `default`, then Charts, Flows, Apps, System. */
-const CONFIGURE = ["#spaces/default", "#spaces/default/knowledge", "#spaces/default/skills", "#spaces/default/threads", "#charts", "#flows", "#apps", "#system"];
+const CONFIGURE = ["#spaces/default", "#spaces/default/knowledge", "#spaces/default/skills", "#charts", "#flows", "#apps", "#system"];
 const SET_UP = [...TOP, ...CONFIGURE];
 const ready = (setup: SystemDocument["setup"], todo = DEMO_SYSTEM.todo): SystemDoc =>
   ({ state: "ready", demo: false, doc: { ...DEMO_SYSTEM, setup, todo } });
@@ -78,7 +78,7 @@ describe("the left bar", () => {
   });
   it("Configure is open while one of its pages is the one shown: what is installed, then the machine", () => {
     const set = ready({ done: true, steps: 8, left: 0 });
-    for (const o of [{ page: "charts" as const }, { page: "flows" as const }, { page: "apps" as const }, { page: "spaces" as const, spacesRoute: { view: "space" as const, space: "default", tab: "threads" as const } }]) {
+    for (const o of [{ page: "charts" as const }, { page: "flows" as const }, { page: "apps" as const }, { page: "spaces" as const, spacesRoute: { view: "space" as const, space: "default", tab: "skills" as const } }]) {
       const html = bar(set, o);
       expect(hrefs(html), o.page).toEqual(SET_UP);
       expect(html).toContain('aria-expanded="true" aria-controls="nav-configure"');
@@ -89,8 +89,8 @@ describe("the left bar", () => {
     for (const tab of ["decisions", "activity"] as const) expect(hrefs(bar(set, { spacesRoute: { view: "space", space: "default", tab } }))).toEqual(TOP);
     expect(hrefs(bar(set, { page: "sessions", sessionsRoute: { view: "list" } }))).toEqual(TOP);
     const fr = bar(set, { lang: "fr", page: "charts" });
-    for (const w of ["Équipe", "Savoir", "Échanges", "Charts", "Flows", "Apps", "Système"]) expect(fr).toContain(`<span>${w}</span>`);
-    for (const w of ["Décisions", "Activité"]) expect(fr).not.toContain(`<span>${w}</span>`);
+    for (const w of ["Équipe", "Savoir", "Compétences", "Charts", "Flows", "Apps", "Système"]) expect(fr).toContain(`<span>${w}</span>`);
+    for (const w of ["Décisions", "Activité", "Échanges"]) expect(fr).not.toContain(`<span>${w}</span>`);
   });
   it("the view of the workspace shown is the page shown; something in it (a document, an agent, a project) marks it", () => {
     const set = ready({ done: true, steps: 8, left: 0 });

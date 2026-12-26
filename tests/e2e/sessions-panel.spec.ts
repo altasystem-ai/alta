@@ -201,15 +201,15 @@ test.describe("Home and the menu", () => {
     await expect(configure.locator(".nav-count")).toHaveAttribute("aria-label", "1 chose à faire");
     await fold.click();
     await expect(fold).toHaveAttribute("aria-expanded", "true");
-    await expect(configure.locator("ul#nav-configure > li > a.nav-item")).toHaveText(["Équipe", "Savoir", "Compétences", "Échanges", "Charts", "Flows", "Apps", "Système"]);
+    await expect(configure.locator("ul#nav-configure > li > a.nav-item")).toHaveText(["Équipe", "Savoir", "Compétences", "Charts", "Flows", "Apps", "Système"]);
     await fold.click();
     await expect(configure.locator("a.nav-item")).toHaveCount(0);
     // One of its pages shown: it is open, the page marked; back on Home it folds again.
     await fold.click();
-    await configure.locator('a.nav-item[href="#spaces/bakery/threads"]').click();
-    await expect(page.locator('#space .space-body[data-tab="threads"]')).toBeVisible();
+    await configure.locator('a.nav-item[href="#spaces/bakery/skills"]').click();
+    await expect(page.locator('#space .space-body[data-tab="skills"]')).toBeVisible();
     await expect(fold).toHaveAttribute("aria-expanded", "true");
-    await expect(configure.locator('a.nav-item[href="#spaces/bakery/threads"]')).toHaveAttribute("aria-current", "page");
+    await expect(configure.locator('a.nav-item[href="#spaces/bakery/skills"]')).toHaveAttribute("aria-current", "page");
     await page.reload();
     await expect(fold).toHaveAttribute("aria-expanded", "true");
     await nav.locator('a.nav-item[href="#home"]').click();

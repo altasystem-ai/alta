@@ -8,7 +8,7 @@
 //     `waiting.spaces[<id>]` of GET /api/decisions), Dashboards, Automations and Memory, the projects of the workspace shown (the document's,
 //     "See all" and "+" open the tab Projects), its sessions (the rows of GET /api/sessions: those that wait and those
 //     that run first, as the server marks them, with how many wait; "See all" opens the Sessions page, "+" a new
-//     session), a line, and "Configure", folded: what is installed in the workspace (Team, Knowledge, Threads, Charts)
+//     session), a line, and "Configure", folded: what is installed in the workspace (Team, Knowledge, Skills, Charts)
 //     and the machine (Flows, Apps: while an app with several entries is open, its entries follow under it; System: its
 //     five pages under it while it is open, Overview with the count of todos, Channels, Sources, Accounts, Machine).
 //     Folded, Configure shows the count of todos (`todo.length`) when there is any; it is open while one of its pages
@@ -35,7 +35,7 @@ export const MENU_SESSIONS = 5;
 /** The shortcut of "New session", as the keyboard of this machine writes it. */
 export const newSessionKeys = (): string => (typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "") ? "⌘N" : "Ctrl+N");
 /** What is installed in the workspace shown (Charts closes that part). */
-const INSTALLED: SpaceTab[] = ["team", "knowledge", "skills", "threads"];
+const INSTALLED: SpaceTab[] = ["team", "knowledge", "skills"];
 /** The machine's pages, before System. */
 const MACHINE: { page: Page; key: Key }[] = [{ page: "flows", key: "nav.flows" }, { page: "apps", key: "nav.apps" }];
 /** System's pages, in the menu's order. */
@@ -64,8 +64,6 @@ function Glyph({ name }: { name: string }) {
     "skills": "M2 8l8-4 8 4-8 4z M5.5 10v4c2.5 2 6.5 2 9 0v-4 M18 8v5",
     // A tick: what waits for a yes.
     "decisions": "M3 10l4 4 10-10",
-    // A speech bubble: the threads.
-    "threads": "M3 4h14v9H8l-4 3v-3H3z",
     // A pulse: what happened.
     "activity": "M2.5 10h4l2-5 3 10 2-5h4",
     // A house: what waits.
@@ -137,7 +135,7 @@ export function Sidebar({ setUp, rest, lang, setLang, demo, page, apps, current,
     if (!route || route.view === "list" || route.space !== spaceId) return undefined;
     const at: SpaceTab = route.view === "space" ? route.tab : route.view === "project" || (route.view === "add" && route.project) ? "projects" : "team";
     if (at !== tab) return undefined;
-    const bare = route.view === "space" && !route.doc && !route.thread && !route.decision && !route.day;
+    const bare = route.view === "space" && !route.doc && !route.decision && !route.day;
     return bare ? "page" : "true";
   };
   const spaceEntry = (tab: SpaceTab) => (

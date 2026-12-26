@@ -33,7 +33,7 @@ import { spaceAgents } from "@altasystem/ui-core";
 import { ProjectAutomations, useProjectAutomations } from "../automations/ProjectAutomations";
 import "../sessions/sessions.css";
 import { t } from "./strings-projects";
-import "./threads.css";
+import "./sections.css";
 import "./projects.css";
 
 const said = (x: unknown, lang: Lang) => textOf(x as never, lang);
@@ -124,7 +124,7 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
       {tab === "context" && <div className="instance-grid">
         <div className="instance-col">
           <section className="instance-section" data-part="charts" aria-label={t(lang, "charts.title")}>
-            <h2 className="threads-section">{t(lang, "charts.title")}</h2>
+            <h2 className="spaces-section">{t(lang, "charts.title")}</h2>
             {project.instances.length === 0 ? <p>{t(lang, "charts.none")}</p> : (
               <ul className="instance-rows">
                 {project.instances.map(i => (
@@ -140,7 +140,7 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
             )}
           </section>
           <section className="instance-section" data-part="offer" aria-label={t(lang, "charts.offer")}>
-            <h2 className="threads-section">{t(lang, "charts.offer")}</h2>
+            <h2 className="spaces-section">{t(lang, "charts.offer")}</h2>
             {error !== undefined ? <p className="spaces-refused" role="alert">{t(lang, "charts.failed", { error: String((error as Error)?.message ?? error) })}</p>
               : !offer ? <p aria-busy="true">{t(lang, "charts.reading")}</p>
               : offer.length === 0 ? <p>{t(lang, made?.length ? "charts.offerAll" : "charts.offerNone")}</p>
@@ -164,7 +164,7 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
         </div>
         <div className="instance-col">
           <section className="instance-section" data-part="folder" aria-label={t(lang, "page.folder")}>
-            <h2 className="threads-section">{t(lang, "page.folder")}</h2>
+            <h2 className="spaces-section">{t(lang, "page.folder")}</h2>
             <dl className="spaces-rows">
               <div><dt>{t(lang, "page.path")}</dt><dd data-part="path">{folder ? <code className="space-project-path">{folder.path}</code> : folders === undefined ? "…" : <span className="spaces-muted">{t(lang, "page.folderHidden")}</span>}</dd></div>
               {folder && <div><dt>{t(lang, "page.created")}</dt><dd>{fullDate(folder.createdAt, lang)}</dd></div>}
@@ -183,7 +183,7 @@ function TeamSection({ lang, project, space, session, example }: { lang: Lang; p
   const [asking, setAsking] = useState(false);
   return (
     <section className="instance-section" data-part="team" aria-label={t(lang, "team.title")}>
-      <h2 className="threads-section">{t(lang, "team.title")}</h2>
+      <h2 className="spaces-section">{t(lang, "team.title")}</h2>
       <p>{t(lang, "team.lead")}</p>
       {!installed ? <p className="spaces-missing" data-part="team-none">{t(lang, "team.none")}</p> : (
         <>

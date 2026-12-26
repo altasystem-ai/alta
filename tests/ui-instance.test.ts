@@ -1,12 +1,12 @@
-// The tab Threads of a space and the page of one instance (@altasystem/ui-core spaces-threads.ts): each call is the
+// The page of one instance of a space (@altasystem/ui-core instance.ts): each call is the
 // route its standard gives, with the token; the models only filter, sort and group what the routes and the machine's
-// document answer. And the two filters of GET …/documents these pages read (`by`, `thread`), in the core's search.
+// document answer. And the two filters of GET …/documents the pages read (`by`, `thread`), in the core's search.
 import { describe, expect, it } from "vitest";
 import {
-  AltaError, documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kindTitle, resultDocument, sideOf, spaceInstances, spacesThreadsSourceOver,
-  threadGestures, threadLine, threadsInOrder, threadsOfChart, type DocumentRow, type FlowSummary, type Thread, type Transport,
+  documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kindTitle, sideOf, spaceInstances, instanceSourceOver,
+  threadLine, threadsInOrder, threadsOfChart, type DocumentRow, type FlowSummary, type Thread, type Transport,
 } from "../packages/ui-core/src/index";
-import { DEMO_DECISIONS, DEMO_KNOWLEDGE, DEMO_THREADS, spacesDemo, spacesThreadsDemo } from "../packages/ui-core/src/testing/fake-client";
+import { DEMO_DECISIONS, DEMO_KNOWLEDGE, DEMO_THREADS, spacesDemo, instanceDemo } from "../packages/ui-core/src/testing/fake-client";
 import { DEMO_SYSTEM } from "../packages/ui-core/src/testing/system-demo";
 import { indexRow } from "../core/knowledge/index";
 import { searchAll } from "../core/knowledge/search";
@@ -18,7 +18,7 @@ function fake(answer: (path: string, method: string, body: unknown) => { status:
     calls.push({ path, method: init.method, body, token: init.headers["X-Alta-Token"] });
     return answer(path, init.method, body);
   };
-  return { calls, source: spacesThreadsSourceOver(transport, { token: () => "tok" }) };
+  return { calls, source: instanceSourceOver(transport, { token: () => "tok" }) };
 }
 
 const thread = (o: Partial<Thread> & Pick<Thread, "id" | "opened">): Thread => ({
@@ -27,36 +27,30 @@ const thread = (o: Partial<Thread> & Pick<Thread, "id" | "opened">): Thread => (
   turns: [{ n: 1, by: "from", at: o.opened, chars: 10 }], ...o,
 } as Thread);
 
-describe("spacesThreadsSource", () => {
+describe("instanceSource", () => {
   it("calls each route with the token", async () => {
     const { calls, source } = fake(path => ({
       status: 200,
-      json: path.endsWith("/stop") ? { thread: { id: "th-p7w2n5c8r4ze" } } : path === "/api/threads/pause" ? { space: "bakery", paused: true }
-        : path.startsWith("/api/charts/history") ? { releases: [{ revision: 1 }] } : path.startsWith("/api/charts") ? { charts: [{ id: "team-lead" }] } : { flows: [] },
+      json: path.startsWith("/api/charts/history") ? { releases: [{ revision: 1 }] } : path.startsWith("/api/charts") ? { charts: [{ id: "team-lead" }] } : { flows: [] },
     }));
-    expect((await source.stop("th-p7w2n5c8r4ze")).id).toBe("th-p7w2n5c8r4ze");
-    expect(await source.pause("bakery", true)).toEqual({ space: "bakery", paused: true });
     await source.flows();
     expect(await source.charts("bakery")).toEqual([{ id: "team-lead" }]);
     expect(await source.history("team-lead", "bakery")).toEqual([{ revision: 1 }]);
     expect(calls.map(c => `${c.method} ${c.path}`)).toEqual([
-      "POST /api/threads/th-p7w2n5c8r4ze/stop", "POST /api/threads/pause", "GET /api/flows", "GET /api/charts?space=bakery", "GET /api/charts/history?id=team-lead&space=bakery",
+      "GET /api/flows", "GET /api/charts?space=bakery", "GET /api/charts/history?id=team-lead&space=bakery",
     ]);
-    expect(calls[1].body).toEqual({ space: "bakery", paused: true });
     expect(calls.every(c => c.token === "tok")).toBe(true);
     expect(source.mode()).toBe("live");
   });
 
   it("says a refusal in the server's words", async () => {
     const { source } = fake(() => ({ status: 403, json: { error: "turned off", demo: true } }));
-    await expect(source.stop("th-p7w2n5c8r4ze")).rejects.toMatchObject({ status: 403, code: "turned off" });
+    await expect(source.flows()).rejects.toMatchObject({ status: 403, code: "turned off" });
   });
 
-  it("in the demo: stop and pause refused, the flows and the catalog of the demo", async () => {
-    const d = spacesThreadsDemo();
+  it("in the demo: the flows and the catalog of the demo", async () => {
+    const d = instanceDemo();
     expect(d.mode()).toBe("demo");
-    await expect(d.stop("th-p7w2n5c8r4ze")).rejects.toBeInstanceOf(AltaError);
-    await expect(d.pause("bakery", true)).rejects.toMatchObject({ status: 403, code: "turned off" });
     expect((await d.flows()).flows.length).toBeGreaterThan(0);
     expect((await d.charts("bakery")).map(c => c.id)).toEqual(expect.arrayContaining(["team-lead", "marketing-machine"]));
     expect(await d.history("team-lead", "bakery")).toEqual([]);
@@ -90,17 +84,6 @@ describe("threads", () => {
     const instances = spaceInstances(DEMO_SYSTEM, "bakery");
     expect(sideOf(instances, { chart: "team-lead", agent: "director" }).name).toEqual(expect.objectContaining({ en: "Ada" }));
     expect(sideOf(instances, { chart: "gone", agent: "x" }).name).toBe("x");
-  });
-
-  it("offers only what the routes offer: stop a waiting thread, pause or resume the space", () => {
-    expect(threadGestures({ paused: false }, { state: "waiting" })).toEqual({ stop: true, pause: true, resume: false });
-    expect(threadGestures({ paused: true }, { state: "closed" })).toEqual({ stop: false, pause: false, resume: true });
-  });
-
-  it("finds a thread's result document among the rows, by its `thread`", async () => {
-    const rows = await spacesDemo().documents("bakery", { thread: "th-k3v9q2m7x1pa" });
-    expect(resultDocument(rows, "th-k3v9q2m7x1pa")?.id).toBe("d-20261214-t4r7nd");
-    expect(resultDocument(DEMO_KNOWLEDGE.rows, "th-p7w2n5c8r4ze")).toBeUndefined();
   });
 
   it("the threads of one instance are those it opened or answered", () => {

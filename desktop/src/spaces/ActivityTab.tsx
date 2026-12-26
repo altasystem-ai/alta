@@ -95,9 +95,9 @@ export function ActivityTab({ lang, source, space, example, day }: SpaceProps & 
       </dl>
       {doc.cap.reached && <p className="notice activity-reached" role="status" data-part="reached">{t(lang, "sum.reached")}</p>}
 
-      <h2 className="threads-section activity-h">{t(lang, "agents")}</h2>
+      <h2 className="spaces-section activity-h">{t(lang, "agents")}</h2>
       {doc.agents.length === 0 ? <p className="lead" data-part="no-agents">{t(lang, "agents.none")}</p> : (
-        <table className="threads-table activity-table" data-part="agents">
+        <table className="spaces-table activity-table" data-part="agents">
           <thead>
             <tr><th scope="col">{t(lang, "col.agent")}</th><th scope="col">{t(lang, "col.messages")}</th><th scope="col">{t(lang, "col.work")}</th><th scope="col">{t(lang, "col.threads")}</th><th scope="col">{t(lang, "col.last")}</th></tr>
           </thead>
@@ -107,17 +107,17 @@ export function ActivityTab({ lang, source, space, example, day }: SpaceProps & 
         </table>
       )}
 
-      <h2 className="threads-section activity-h">{t(lang, "charts")}</h2>
+      <h2 className="spaces-section activity-h">{t(lang, "charts")}</h2>
       {doc.charts.length === 0 ? <p className="spaces-muted" data-part="no-charts">{t(lang, "charts.none")}</p> : (
-        <table className="threads-table activity-table" data-part="charts">
+        <table className="spaces-table activity-table" data-part="charts">
           <thead><tr><th scope="col">{t(lang, "col.chart")}</th><th scope="col">{t(lang, "col.runs")}</th><th scope="col">{t(lang, "col.decisions")}</th></tr></thead>
           <tbody>
             {doc.charts.map(c => (
               <tr key={c.chart} data-chart={c.chart}>
                 <td>{space.instances.some(i => i.chart === c.chart)
-                  ? <a className="threads-subject" href={spacesHash({ view: "instance", space: space.id, chart: c.chart })}>{c.chart}</a>
+                  ? <a className="spaces-subject" href={spacesHash({ view: "instance", space: space.id, chart: c.chart })}>{c.chart}</a>
                   // A chart of a project of the space (RFC 0029) has no page of the workspace: named, not linked.
-                  : <span className="threads-subject">{c.chart}</span>}</td>
+                  : <span className="spaces-subject">{c.chart}</span>}</td>
                 <td>{[t(lang, "runs", { started: c.runs.started, done: c.runs.done }), c.runs.failed ? t(lang, "runs.failed", { n: c.runs.failed }) : "", c.runs.cancelled ? t(lang, "runs.cancelled", { n: c.runs.cancelled }) : ""].filter(Boolean).join(" · ")}</td>
                 <td>{t(lang, "decisions", { opened: c.decisions.opened, closed: c.decisions.closed })}</td>
               </tr>
@@ -126,7 +126,7 @@ export function ActivityTab({ lang, source, space, example, day }: SpaceProps & 
         </table>
       )}
 
-      <h2 className="threads-section activity-h">{t(lang, "recent")}</h2>
+      <h2 className="spaces-section activity-h">{t(lang, "recent")}</h2>
       {doc.recent.length === 0 ? <p className="spaces-muted" data-part="no-events">{t(lang, "recent.none")}</p> : (
         <>
           <ol className="activity-recent" data-part="recent">
@@ -137,7 +137,7 @@ export function ActivityTab({ lang, source, space, example, day }: SpaceProps & 
                 {e.decision && <DecisionNamed lang={lang} e={e} known={named.get(e.decision)} />}
                 {e.agent && <span className="spaces-muted">{name(e.agent)}</span>}
                 {e.thread
-                  ? <a className="link" href={spacesHash({ view: "space", space: space.id, tab: "threads", thread: e.thread })}>{subjects.get(e.thread) ?? t(lang, "recent.thread")}</a>
+                  ? subjects.has(e.thread) && <span>{subjects.get(e.thread)}</span>
                   : e.flow ? <span className="spaces-muted">{e.flow}</span> : null}
               </li>
             ))}
@@ -176,13 +176,13 @@ function AgentRow({ lang, a, name, perAgent, tz }: { lang: Lang; a: AgentActivit
   return (
     <tr data-agent={a.agent} data-capped={a.capped ? "" : undefined}>
       <td>
-        <span className="threads-subject">{name}</span>
-        {a.chart && <span className="threads-kind">{a.chart}</span>}
+        <span className="spaces-subject">{name}</span>
+        {a.chart && <span className="spaces-kind">{a.chart}</span>}
       </td>
       <td className="activity-messages">
         <span data-part="messages">{t(lang, "messages", { n: a.messages, cap: perAgent })}</span>
         <span className="activity-bar" data-full={a.capped ? "" : undefined} aria-hidden="true"><span style={{ width: `${Math.round(capShare(a, perAgent) * 100)}%` }} /></span>
-        {a.capped && <span className="threads-state activity-capped" data-part="capped">{t(lang, "capped")}</span>}
+        {a.capped && <span className="spaces-state activity-capped" data-part="capped">{t(lang, "capped")}</span>}
       </td>
       <td>{idle ? <span className="spaces-muted">{t(lang, "idle")}</span> : a.asked === 0 ? <span className="spaces-muted">·</span> : [
         t(lang, "work", { asked: a.asked, answered: a.answered }),
