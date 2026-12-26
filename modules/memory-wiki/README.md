@@ -143,13 +143,18 @@ agent `memory-arbiter` and the flow `arbitrate-claims`, started by a person:
   were disputed rightly, 5 wrongly, 5 could be argued: a disputed claim needs this third word. A first third
   reading, shown the objection, followed it: it rejected 24 of the 28, the 5 wrongly disputed among them, often for
   the wording alone. That is why the arbiter no longer sees the objection and judges the meaning. This second form
-  is coded and tried on the fakes; not yet played with a real model.
+  was played with a real model on the same 28 claims: 19 agreed (8 with better words), 9 rejected, none of 28
+  control claims disputed, and 4 of the 5 wrongly disputed claims kept. But it kept 7 of the 10 rightly disputed
+  ones: 3 of them said more than the source (the arbiter wrote the truer sentence beside them and still agreed).
+  The brief now says that a claim saying more, wider or firmer than the source is `disputed`, whatever sentence is
+  given beside it; this last rule is not yet played with a real model. A claim a third reading kept with other
+  words is shown to the owner among the first in `check-claims`.
 
 ## The owner's word, and the measure
 
 The flow `check-claims`, started by a person, shows a few claims (10, 20 or 40) with their quote and the one they are
 attributed to: first what is kept as the owner's own decisions, commitments and preferences, then what a second
-reading disputed or a third rejected, then a fair sample of the rest.
+reading disputed, a third rejected or a third kept with other words, then a fair sample of the rest.
 
 - A claim kept is `confirmed`, a claim left is `refuted`. Only this flow writes these two words, and no later reading
   changes them. A claim settled is not shown again.

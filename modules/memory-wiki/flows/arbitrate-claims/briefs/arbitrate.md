@@ -24,10 +24,17 @@ source, leave details out, or name a thing the passage names a few lines before.
 
 - `agreed`: what the claim affirms is in the source, said by that speaker. For a `stated` claim, the meaning of
   `text` is in the `quote` and the words right around it; for an `interpreted` claim, a careful reader of the source
-  would understand the same. When the claim stands but could be said more exactly (a word too strong or too vague, a
+  would understand the same. When the claim stands but could be said better with the same meaning (a clearer word, a
   detail to add, a kind of the same family: `fact`, `event`, `belief` and `idea` are one family), it is still
   `agreed`: add `right`, the better sentence, and say in `note` what it improves. A wrong `at` whose words are in the
   source elsewhere is `agreed` too.
+
+  The test for `agreed` with `right`: the claim as written and the better sentence say the same thing, and the claim
+  as written, kept as it is, misleads nobody. When the better sentence says less than the claim, the claim is not
+  `agreed`: it is `disputed`, with that sentence as `right`. So it is with a claim that says "all", "always" or
+  "never" of what the source says of a part or of some times; "only" when the source gives another way; "chosen",
+  "decided" or "will" of what the source imagines, weighs or wishes; a number, a date or a name firmer than the
+  source's.
 - `disputed`, with `why`: the claim affirms something the source does not, and a reader of the claim alone would be
   misled about what was said, who said it or how firmly.
   - `not-said`: the source does not say it, or says the opposite, or it was said as a question, a joke or a
@@ -53,7 +60,9 @@ Three rules of the first reading are not errors:
 - A claim of `speaker: assistant` with `accepts` is an AI's proposal the owner accepted in the quoted words.
 
 A decision, a commitment or a preference stands only when the speaker's own words say it plainly. Never agree because
-a claim is likely, and never dispute because a claim could be worded better: that is `agreed` with `right`.
+a claim is likely, and never dispute because a claim could be worded better with the same meaning: that is `agreed`
+with `right`. Never agree with a claim that says more, wider or firmer than the source, even when a truer sentence
+is given beside it: the claim as written is what is kept.
 
 Write `arbitration.json` in the folder `arbitrated`:
 
