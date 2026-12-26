@@ -426,12 +426,13 @@ export const RULES: RuleInfo[] = [
   ]),
   // Alta OS's extension of a chart (core/os/extension.ts, alta-os-extension-0.1): the tabs of the page of an instance.
   ...rows("os", [
-    ["os.extension", "`extensions[\"alta.os\"]` has a key other than `views`, or `views` is not a list of 1 to 6 views.", "Write `\"alta.os\": { \"views\": [{ \"id\": \"content\", \"title\": { … }, \"sections\": [ … ] }] }`."],
+    ["os.extension", "`extensions[\"alta.os\"]` has a key other than `views` and `memory`, has neither, or `views` is not a list of 1 to 6 views.", "Write `\"alta.os\": { \"views\": [{ \"id\": \"content\", \"title\": { … }, \"sections\": [ … ] }] }`."],
     ["os.view", "A view is not `{ id, title, lead?, sections }`, its id is malformed or used twice, or it has not 1 to 6 sections.", "Give each view its own lower-case id, a title and 1 to 6 sections."],
     ["os.text", "A title or a lead is not `{ en, fr }`, a language is empty, or it is too long (32 characters for a view's title, 60 for a section's, 240 for a lead).", "Give both languages: `{ \"en\": \"Content\", \"fr\": \"Contenus\" }`."],
     ["os.section", "A section's `kind` is not documents, flows, decisions or values, it has a key its kind does not take, or its list is empty, too long (12), or names an id twice.", "Write `{ \"kind\": \"flows\", \"title\": { … }, \"flows\": [\"<flow id>\"] }`: `kinds` for documents, `flows` for flows and decisions, `values` for values."],
     ["os.kind", "A section of documents names a kind the chart does not write.", "Name a kind of `knowledge.writes`, or declare it there first."],
-    ["os.flow", "A section of flows or decisions names a flow the chart does not ship.", "Name a flow of `flows` (the id of `flows/<id>`)."],
+    ["os.memory", "`memory` is not `{ import, follow?, ask? }`, `import` is missing, or `ask` is not a list of 1 to 12 flows, each once.", "Name the flows of the memory: `\"memory\": { \"import\": \"<flow id>\", \"follow\": \"<flow id>\", \"ask\": [\"<flow id>\"] }`."],
+    ["os.flow", "A section of flows or decisions, or `memory`, names a flow the chart does not ship.", "Name a flow of `flows` (the id of `flows/<id>`)."],
     ["os.value", "A section of values names a value the chart does not declare.", "Name a key of `values`."],
   ]),
   // The knowledge of a space (core/knowledge/, alta-knowledge-0.1): `alta lint` on a profile.json or a document the
@@ -499,6 +500,12 @@ export const RULES: RuleInfo[] = [
     ["chart.threads", "`threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself, an empty list or more than 8 peers, a peer twice, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart that is not installed in a space.", "Write `\"threads\": { \"answer\": [{ \"role\": \"lead\" }], \"tasks\": [{ \"name\": \"post.draft\", \"title\": { \"en\": …, \"fr\": … }, \"result\": \"files\" }] }` on an agent of an agent or team chart."],
     ["chart.threads-tool", "An agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer`.", "Allow `thread.open` and `thread.read` to the agent that declares `threads.open`, and only to it."],
     ["chart.threads-outward", "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`, `phone.act`) or an MCP tool: another chart's words reach a tool that acts outside.", "Give the outward tools to an agent of the chart that answers no thread."],
+  ]),
+  // The memory a chart keeps for its owner (RFC 0082, core/memory/memory.ts `checkMemory`).
+  ...rows("memory", [
+    ["memory.schema", "The file is not a memory of this version, or not an object.", "Write `\"schema\": \"alta.memory/0.1\"` in `memory/memory.json`, in the folder of the chart's instance."],
+    ["memory.field", "A field of the memory is missing, malformed, too long or unknown, or a path is not sorted by date.", "Follow the fields of the standard: days as `2026-12-21`, dates as `2026-12-21T08:00:00Z`, each path from its oldest moment to its newest."],
+    ["memory.ref", "A moment names a source that is not in `sources`, a link names a page that is not in `pages`, or an id is used twice.", "List every source a path names in `sources`, and link only pages the document holds."],
   ]),
   // The manifest of a dashboard an agent made (RFC 0043, core/dashboards/dashboard.ts `checkDashboard`).
   ...rows("dashboard", [

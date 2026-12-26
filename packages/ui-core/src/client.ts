@@ -119,6 +119,8 @@ export interface AltaClient {
   direct(t: Target): Promise<RunView>;
   run(id: string): Promise<RunView>;
   sendInput(id: string, o: { codeFrom: object }): Promise<{ accepted?: boolean }>;
+  /** The recording of a plan whose card has `capture`, sent before its agreement (POST /api/capture/<planId>). */
+  attach(planId: string, wav: Uint8Array): Promise<{ recorded?: { seconds?: number } }>;
   cancel(id: string): Promise<unknown>;
   undo(id: string): Promise<RunView>;
   waiting(): Promise<{ waiting: unknown; app?: boolean }>;
@@ -349,6 +351,11 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
       const code = isSecretHandle(a.codeFrom) ? takeSecret(a.codeFrom) : undefined;
       if (!code) throw new AltaError(0, "secret-missing");
       return call("POST", "/api/runs/input", { id, code });
+    },
+    attach: (planId, wav) => {
+      let audio = "";
+      for (let i = 0; i < wav.length; i += 0x8000) audio += String.fromCharCode(...wav.subarray(i, i + 0x8000));
+      return call("POST", `/api/capture/${enc(planId)}`, { type: "audio/wav", audio: btoa(audio) });
     },
     cancel: id => call("POST", "/api/runs/cancel", { id }),
     undo: id => call<RunView>("POST", "/api/runs/undo", { id }),

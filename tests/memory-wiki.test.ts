@@ -4,12 +4,11 @@
 // with a transcript beside it and a photo are archived, read (the agent's answers are written by the test), placed,
 // written as pages and indexed by the fake gbrain of tests/fakes; then the question the import kept is answered.
 import { spawn, spawnSync } from "node:child_process";
-import { MAX_DASHBOARD_BYTES, checkDashboard } from "../core/dashboards/dashboard";
+import { checkMemory, memoryIndex } from "../core/memory/memory";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { Script } from "node:vm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chartProblems, type Chart } from "../core/charts/chart";
 import { signinTool } from "../core/runs/signin";
@@ -55,8 +54,8 @@ describe("the chart passes alta lint --strict", () => {
   });
   it("each flow carries the same copy of the shared scripts (a flow is copied alone onto the machine)", () => {
     for (const f of FLOWS) expect(script(f, "lib.mjs"), f).toBe(script("import-sources", "lib.mjs"));
-    for (const n of ["answers.mjs", "publish.mjs", "index.mjs", "dashboard.mjs", "memory-view.html"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
-    for (const n of ["dashboard.mjs", "memory-view.html"]) expect(script("follow-sources", n), n).toBe(script("import-sources", n));
+    for (const n of ["answers.mjs", "publish.mjs", "index.mjs", "view.mjs"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
+    expect(script("follow-sources", "view.mjs")).toBe(script("import-sources", "view.mjs"));
     for (const n of ["archive.mjs", "exports.mjs", "transcribe.mjs"]) expect(script("transcribe-elevenlabs", n), n).toBe(script("import-sources", n));
     // The flow that follows the sources and the flow that imports them say and hear the same event.
     expect(script("follow-sources", "follow.mjs")).toContain('emit("chart.memory-wiki.sources.arrived"');
@@ -727,29 +726,19 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(readFileSync(join(memory, "wiki/books/the-book.md"), "utf8")).toContain("*Whose it is is not known: nothing here is said to be the owner's.*");
     expect(JSON.stringify(graph)).not.toMatch(/elan os/i);
 
-    // The page of the memory: a dashboard in the folder of the chart's instance, one file that asks nothing of the network.
-    const board = join(home, ".local/share/alta/spaces/default/charts/memory-wiki/dashboards");
-    expect(checkDashboard(json(join(board, "memory.json")))).toEqual([]);
-    const view = readFileSync(join(board, "memory.html"), "utf8");
-    expect(Buffer.byteLength(view)).toBeLessThan(MAX_DASHBOARD_BYTES);
-    expect(view).not.toMatch(/(src|href)\s*=|https?:\/\/|\bfetch\(|XMLHttpRequest|import\(/);
-    const data = JSON.parse(/<script id="data" type="application\/json">(.*?)<\/script>/s.exec(view)![1]);
-    expect(data.nodes.map((n: any) => [n[0], n[1], n[6], n[7]])).toEqual([["ideas/back-pain", "idea", 3, "The pain stopped."], ["books/the-book", "book", 2, ""]]);
-    expect(data.nodes[0][9].map((m: any) => [m[0], data.sources[m[1]][0], m[4]])).toEqual([["2022-11-09", "photo", ""], ["2023-08-14", "note", "The pain is gone for the first time."], ["2023-08-16", "chatgpt", ""]]);
-    expect(data.questions.map((q: any) => q[0])).toEqual(["« Elan OS » is three different things", "« Marc » and « Marc D. » are the same person", "« The book » est un livre du propriétaire de cette mémoire"]);
-    expect(data.counts).toMatchObject({ sources: 7, pages: 2, kinds: { chatgpt: 3, claude: 1, note: 1, photo: 1, audio: 1 } });
-    expect(JSON.stringify(data)).not.toMatch(/elan os \(|key-of-the-test/i);
+    // What the page Memory of the app shows: one document in the folder of the chart's instance.
+    const view = json(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/memory/memory.json"));
+    expect(checkMemory(view)).toEqual([]);
+    expect(view.pages.map((p: any) => [p.id, p.kind, p.path.length, p.today, p.whose])).toEqual([["back-pain", "idea", 3, "The pain stopped.", undefined], ["the-book", "book", 2, undefined, { is: "unknown", sure: false }]]);
+    expect(view.pages[0].path.map((m: any) => [m.date, view.sources.find((x: any) => x.id === m.source).kind, m.change])).toEqual([["2022-11-09", "photo", undefined], ["2023-08-14", "note", "The pain is gone for the first time."], ["2023-08-16", "chatgpt", undefined]]);
+    expect(view.questions.map((q: any) => q.statement)).toEqual(["« Elan OS » is three different things", "« Marc » and « Marc D. » are the same person", "« The book » est un livre du propriétaire de cette mémoire"]);
+    expect(view.counts).toEqual({ sources: 7, read: 7 });
+    expect(Object.fromEntries(memoryIndex(view).counts.kinds)).toEqual({ chatgpt: 3, claude: 1, note: 1, photo: 1, audio: 1 });
+    expect(JSON.stringify(view)).not.toMatch(/elan os \(|key-of-the-test/i);
 
     put(join(work, "agent/syn/back-pain/synthesis.json"), { today: "", changes: [] });
     expect(play("import-sources", "publish.mjs", "publish", { writes: ["published"], reads: { pages, synthesis: { "back-pain": join(work, "agent/syn/back-pain") } } }).note).toBe("2 pages, 0 syntheses written, 1 refused");
     expect(readFileSync(join(memory, "wiki/ideas/back-pain.md"), "utf8")).toContain("## Today\n\n*Written by an AI from the path below. Only the quotes of the path are words that were said.*\n\nThe pain stopped.");
-  });
-
-  it("the page of the memory: its script is one a browser reads (no name declared twice, no cut line)", () => {
-    const page = readFileSync(join(MODULE, "flows/import-sources/scripts/memory-view.html"), "utf8");
-    const scripts = [...page.matchAll(/<script(?![^>]*application\/json)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-    expect(scripts.length).toBeGreaterThan(0);
-    for (const code of scripts) expect(() => new Script(code)).not.toThrow();
   });
 
   it("index: the archive and the wiki are given to gbrain; without gbrain the step fails and says the pages are written", () => {
@@ -982,10 +971,10 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     spawnSync("rm", ["-f", join(home, ".plaud-fake.json")]);
     const dropped = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env });
     expect(dropped.note).toMatch(/^0 recordings of Plaud, 0 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: .*; plaud: Plaud is not connected \(plaud login\)$/);
-    // The page of the memory shows them.
-    expect(play("import-sources", "publish.mjs", "publish", { writes: ["published"], reads: {} }).code).toBe(0);
-    const page = readFileSync(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/dashboards/memory.html"), "utf8");
-    expect(JSON.parse(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/.exec(page)![1]).follow.map((f: unknown[]) => [f[0], f[1], f[6]])).toEqual([["plaud", true, "Plaud is not connected (plaud login)"], ["claude-code", true, ""], ["inbox", true, ""]]);
+    // The page of the memory shows them: the look itself wrote its document again.
+    const view = json(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/memory/memory.json"));
+    expect(checkMemory(view)).toEqual([]);
+    expect(view.followed.map((f: any) => [f.id, f.on, f.problem])).toEqual([["plaud", true, "Plaud is not connected (plaud login)"], ["claude-code", true, undefined], ["inbox", true, undefined]]);
     spawnSync("rm", ["-rf", join(memory, "inbox/plaud"), join(memory, "inbox/claude-code"), join(memory, "inbox/a note of the day.md"), join(memory, "state/follow.json")]);
   });
 
