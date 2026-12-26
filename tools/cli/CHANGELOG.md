@@ -1,5 +1,13 @@
 # @altasystem/cli
 
+## 0.15.0
+
+### Patch Changes
+
+- 33b67db: The machine's document says a Google account is used to send only when it was allowed to: the check `account` says what the account allowed, and a connection's `uses` follows it.
+- f6de8c6: The step that checks a chart says what it does ("Check Google mail") in place of "proven" or "proof 1 of 2", and what to do when a check does not pass no longer points at a step "above".
+- 209b5b6: The sessions the agents open for a flow or a thread are no longer listed among the owner's sessions, unless one waits for the owner. The question on an optional need says the chart's own reason, and never that the need is required.
+
 ## 0.14.0
 
 ### Minor Changes
