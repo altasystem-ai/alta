@@ -90,7 +90,7 @@ How it changed.
   from (`source`). The chart never writes this table: `gbrain remember` does, and GBrain gives a fact to every agent
   that searches or recalls. Where a fact comes from says who stands behind it:
   - `user_said`: the owner's own words, added or confirmed by hand (`by: "owner"`);
-  - `<page of the source> · <owner | people/<slug>> · said`: read in a source, as it was said (`by: "sources"`);
+  - `<page of the source> · <owner | people/<slug> | none> · said`: read in a source, as it was said (`by: "sources"`);
   - `… · understood` or `… · contested`: understood by a reader, or the readings disagree: it waits for the owner
     (`by: "brain"`, `open: true`, and `contested: true`);
   - anything else: a fact another agent kept (`by: "brain"`).
