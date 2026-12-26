@@ -1,14 +1,17 @@
-#!/usr/bin/env python3
-"""cloud-speech.py: turn a long text into one audio file with an online voice, for the audio briefs whose value `audio`
-names one. The text goes to that provider's API; nothing else does.
+#!/usr/bin/env -S /usr/bin/python3 -I
+"""alta-say: say a text aloud, in one audio file, with the voice the owner chose.
 
 Usage:
-  cloud-speech.py openai|elevenlabs <in.txt> <out.ogg|out.opus|out.mp3|out.wav> [--silence 0.5] [--voice <voice>] [--model <model>]
-  cloud-speech.py openai|elevenlabs check    read-only, no network: the key is set, ffmpeg is there
+  alta-say local|openai|elevenlabs <in.txt|-> <out.ogg|out.opus|out.mp3|out.wav> [--silence 0.5] [--voice <voice>] [--model <model>]
+  alta-say local|openai|elevenlabs check    read-only, no request to an online voice: its key is set, the programs are there
 
-The same contract as tts-synth.sh (module local-tts): plain text, paragraphs separated by blank lines, a line "[pause]"
-adds a longer silence (2x), a paragraph longer than the API's limit is split on sentences; prints
-"<out> duration=<s>s chunks=<n>" and exits 0, else a FAIL line and exit 1 (2: usage).
+`-` reads the text on standard input. `local` is the voice of this machine, through tts-synth.sh (module local-tts), which
+picks its own voice and model (`--voice` and `--model` are for the online ones); nothing leaves the machine. With `openai`
+and `elevenlabs` the text goes to that provider's API, and nothing else does.
+
+Plain text, paragraphs separated by blank lines, a line "[pause]" adds a longer silence (2x), a paragraph longer than the
+voice's limit is split on sentences; prints "<out> duration=<s>s chunks=<n>" and exits 0, else a FAIL line and exit 1
+(2: usage).
 
 The key is the one the sign-in of that provider keeps: `alta-memory-key set openai` (openai_api_key in
 ${GBRAIN_HOME:-~}/.gbrain/config.json), `alta-voice-key set elevenlabs` (${XDG_CONFIG_HOME:-~/.config}/alta/voice/elevenlabs.key).
@@ -30,7 +33,9 @@ import wave
 from pathlib import Path
 
 RATE = 24000                 # both APIs give raw pcm: 24 kHz, 16-bit, mono
-FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
+# A service starts this with a short search path: where Homebrew and Alta put their programs is added to it.
+os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH") or "/usr/bin:/bin", str(Path.home() / ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"])
+FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
 
 
 def fail(msg, code=1):
@@ -123,19 +128,35 @@ def cmd_check(p):
         print(f"FAIL no {p['name']} API key"); ok = False
     else:
         print(f"OK {p['name']} API key set")
-    if not (os.access(FFMPEG, os.X_OK)):
+    if not shutil.which("ffmpeg"):
         print("FAIL ffmpeg not found"); ok = False
     sys.exit(0 if ok else 1)
 
 
+def local(args):
+    """The voice of this machine: tts-synth.sh, whose words and exit code are the answer."""
+    synth = Path.home() / ".local/bin/tts-synth.sh"   # where the module local-tts puts it
+    if not os.access(synth, os.X_OK):
+        fail("the voice of this machine is not installed (tts-synth.sh)")
+    r = subprocess.run([synth, *args], capture_output=True, text=True)
+    said = (r.stdout.strip() or r.stderr.strip()).splitlines()
+    if r.returncode != 0:
+        fail(f"the voice of this machine: {(r.stderr.strip() or r.stdout.strip() or 'no reason given').splitlines()[-1][:200]}")
+    print(said[-1] if said else "OK")
+    sys.exit(0)
+
+
 def main(argv):
-    p = PROVIDERS.get(argv[0]) if argv else None
+    if argv == ["local", "check"]:
+        local(["check"])
+    mine = argv[:1] == ["local"]
+    p = {"voice": "", "model": ""} if mine else PROVIDERS.get(argv[0]) if argv else None
     argv = argv[1:]
     if p and argv == ["check"]:
         cmd_check(p)
-    if not p or len(argv) < 2 or argv[0].startswith("-"):
+    if not p or len(argv) < 2 or (argv[0].startswith("-") and argv[0] != "-"):
         print(__doc__.strip().split("\n\n")[1], file=sys.stderr); sys.exit(2)
-    src, out = Path(argv[0]), Path(argv[1])
+    out = Path(argv[1])
     opts = {"--silence": "0.5", "--voice": p["voice"], "--model": p["model"]}
     rest = argv[2:]
     while rest:
@@ -148,10 +169,21 @@ def main(argv):
         print("--silence: seconds", file=sys.stderr); sys.exit(2)
     if out.suffix not in (".ogg", ".opus", ".mp3", ".wav"):
         fail("the output is .ogg, .opus, .mp3 or .wav", 2)
+    try:
+        text = sys.stdin.buffer.read().decode("utf-8") if argv[0] == "-" else Path(argv[0]).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        fail(f"the text cannot be read ({e.__class__.__name__})")
+    if not text.strip():
+        fail("the text is empty")
+    if mine:
+        with tempfile.TemporaryDirectory() as tmp:
+            said = Path(tmp) / "said.txt"
+            said.write_text(text, encoding="utf-8")
+            local([str(said), str(out), "--silence", str(silence)])
     key = read_key(p)
     if key is None:
         fail(f"no {p['name']} API key")
-    parts = chunks(src.read_text(encoding="utf-8"), p["max"])
+    parts = chunks(text, p["max"])
     if not parts:
         fail("the text is empty")
     gap = b"\x00\x00" * int(RATE * silence)

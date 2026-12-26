@@ -77,7 +77,7 @@ alta runtime list
 ```text [Output]
 openclaw  OpenClaw · adapter 0.1.0 · runtime >=2026.11.0 · runs on the machine
   installed here: no (runtime-openclaw has no release on this machine)
-  native    agent.persistent, agent.files, skills, schedule, channel, browser, mcp, multi-agent, permissions.tools, exec.allowlist, mind.choice, mind.local, transcription, phones, accounts
+  native    agent.persistent, agent.files, skills, schedule, channel, browser, mcp, multi-agent, permissions.tools, exec.allowlist, mind.choice, mind.local, transcription, voice, phones, accounts
   provides  mind: claude, codex, gemini, antigravity, local · channel: telegram, whatsapp, slack, discord, inbox · browser: agent-chrome, vm-chromium, owner-chrome
   repairs   service.restart, runtime.recover, runtime.link, runtime.rollback, runtime.settings, channel.reconnect, signin.refresh, automation.rerun
 
@@ -85,7 +85,7 @@ hermes  Hermes Agent · adapter 0.4.0 · runtime >=1.0.8 <1.1.0 · runs on the m
   installed here: no (runtime-hermes has no release on this machine)
   native    agent.persistent, schedule, channel, browser, mcp, mind.choice, mind.local
   assisted  agent.files, skills, multi-agent, permissions.tools
-  none      exec.allowlist, transcription, phones, accounts
+  none      exec.allowlist, transcription, voice, phones, accounts
   provides  mind: claude, codex · channel: telegram · browser: agent-chrome, vm-chromium
   repairs   service.restart, runtime.recover, automation.rerun, runtime.link
 
@@ -215,6 +215,7 @@ alta runtime list --json
         "mind.choice": "native",
         "mind.local": "native",
         "transcription": "native",
+        "voice": "native",
         "phones": "native",
         "accounts": "native"
       },
@@ -286,6 +287,7 @@ alta runtime list --json
         "mind.choice": "native",
         "mind.local": "native",
         "transcription": "none",
+        "voice": "none",
         "phones": "none",
         "accounts": "none"
       },

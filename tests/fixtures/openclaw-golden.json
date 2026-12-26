@@ -62,6 +62,12 @@
         "--strict-json"
       ],
       [
+        "config",
+        "get",
+        "agents.entries.guardian.tts",
+        "--json"
+      ],
+      [
         "cron",
         "add",
         "--name",
@@ -150,6 +156,12 @@
         "agents.entries.operator.subagents",
         "{\"allowAgents\":[\"operator\"]}",
         "--strict-json"
+      ],
+      [
+        "config",
+        "get",
+        "agents.entries.operator.tts",
+        "--json"
       ]
     ],
     "files": {
@@ -219,6 +231,12 @@
         "agents.entries.reviewer.subagents",
         "{\"allowAgents\":[\"reviewer\",\"guardian\",\"operator\",\"architect\"]}",
         "--strict-json"
+      ],
+      [
+        "config",
+        "get",
+        "agents.entries.reviewer.tts",
+        "--json"
       ],
       [
         "cron",
@@ -351,6 +369,12 @@
         "agents.entries.architect.subagents",
         "{\"allowAgents\":[\"architect\"]}",
         "--strict-json"
+      ],
+      [
+        "config",
+        "get",
+        "agents.entries.architect.tts",
+        "--json"
       ]
     ],
     "files": {

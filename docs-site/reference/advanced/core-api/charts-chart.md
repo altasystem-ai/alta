@@ -178,6 +178,8 @@ interface ChartAgent {
   fallbacks?: string[];
   /** A channel need ("need:<id>"), or a pinned channel. */
   channel?: string | { kind: "telegram" | "whatsapp" | "none"; session?: string };
+  /** A speech need ("need:<id>"): the agent answers aloud on its channel, with that voice (§9). */
+  voice?: string;
   permissions: Permissions;
   /** The chart's own skills this agent gets in its workspace: slugs of `skills[]` entries `{ slug, path }` (§9). */
   skills?: string[];

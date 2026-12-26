@@ -42,6 +42,9 @@
 //                    absent when it gets none
 //   host             with a plugin installed alone that goes to an agent already there (alta-plugin-0.1 §8): that agent's
 //                    { owner, tools?, alta?, instanceAgents }, without the plugin's; `tools` is then the plugin's own
+//   voice            with an entry that has a `voice` whose speech need is bound: { program, args }, the engine's command
+//                    `alta-say` and the word of the voice bound. Followed by `-` and the path of an audio file, it says
+//                    aloud, in that file, the text of its standard input
 //   automations      the chart's automations this agent runs that the game creates: { key, title, when, text,
 //                    optional }; `when` is { cron, tz? } (cron as written, `tz: owner` the owner's zone; daily HH:MM
 //                    becomes a cron in the owner's zone) or { every }; `text` the message file, rendered, trimmed, at
@@ -70,6 +73,7 @@ const X = await core("plugins/expand.ts");
 
 const N = await core("charts/needs.ts");
 const PZ = await core("charts/personalize.ts");
+const A = await core("charts/asked.ts");
 const { MAX_AUTOMATION_TEXT } = await core("automations/automation.ts");
 
 /**
@@ -96,6 +100,14 @@ export function modelOf(entry, values = {}, { bindings = {}, needs = {}, local =
 export function modelDefaultOf(entry, { bindings = {}, needs = {} } = {}) {
   const need = N.needRefOf(entry?.model), decl = need !== undefined && needs?.[need] && typeof needs[need] === "object" ? needs[need] : {};
   return need !== undefined && N.tierModel(bindings?.[need]) !== undefined && N.machineModelFirst(decl);
+}
+
+/** The voice an agent entry answers with: the provider its speech need is bound to, or the one an answer picked (RFC 0064); null: it writes only. */
+export function voiceOf(entry, chart, release = {}) {
+  const need = N.needRefOf(entry?.voice), asked = need === undefined ? undefined : A.askedNeeds(chart).find(n => n.id === need);
+  const picked = asked && V.withDefaults(chart.values, release.values ?? {})[asked.value];
+  const word = need === undefined ? undefined : (asked ? asked.answers.find(x => x.choice === picked)?.provider : N.provider(release.bindings?.[need]))?.word;
+  return word ? { program: join(HOME, ".local", "bin", "alta-say"), args: [word] } : null;
 }
 
 /** When an automation runs, or null when the game does not create its schedule. */
@@ -205,6 +217,7 @@ export function renderInput({ chart, agent, space, without } = {}) {
   const { files } = agentTexts(c.folder, entry, withAnswers(render, c.raw ?? c.chart, c.release.values));
   const minds = { bindings: c.release.bindings ?? {}, needs: N.needsOf(c.raw ?? c.chart) };
   const model = modelOf(entry, c.release.values, minds);
+  const voice = voiceOf(entry, c.raw ?? c.chart, c.release);
   const tools = entry.permissions?.tools;
   const exec = execOf(entry.permissions?.exec);
   const skills = skillsFor(c, agent);
@@ -240,6 +253,7 @@ export function renderInput({ chart, agent, space, without } = {}) {
     ...(entry.name ? { name: entry.name } : {}),
     files: Object.entries(files).map(([path, text]) => ({ path, text })),
     ...(model ? { model, ...(modelDefaultOf(entry, minds) ? { modelDefault: true } : {}) } : {}),
+    ...(voice ? { voice } : {}),
     ...(tools ? { tools: { allow: [...new Set([...spacedTools(tools.allow ?? [], c.raw, scope), ...guests.tools])], deny: spacedTools(tools.deny ?? [], c.raw, scope) } } : {}),
     ...(exec ? { exec } : {}),
     ...(skills.length ? { skills } : {}),

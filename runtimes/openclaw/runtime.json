@@ -21,6 +21,7 @@
     "mind.choice": "native",
     "mind.local": "native",
     "transcription": "native",
+    "voice": "native",
     "phones": "native",
     "accounts": "native"
   },

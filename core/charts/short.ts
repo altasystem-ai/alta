@@ -4,6 +4,7 @@
 // Pure: the caller gives the folder's texts (`server/lib/chart-file.mjs`, `packages/sdk/src/node.ts`). The plugins stay
 // as they are: core/plugins/expand.ts turns them into skills and servers afterwards.
 
+import { withAsked } from "./asked";
 import { TOOL_IDS } from "../runtimes/tools";
 import { EXECUTORS } from "../runs/executors";
 import { localityWorkedOut } from "./external";
@@ -317,7 +318,7 @@ export function chartOfShort(c: Json, folder?: ShortFolder): Json {
   if (chart.status) { delete chart.parts; delete chart.proofs; }
   put("repairs", [...repairs, ...list(moreRepairs as Json[] | undefined)]);
   // The rights its steps need of the server, and whether it goes online.
-  const uses = [...((chart.parts ?? []) as Json[]).map(p => p.do), ...Object.values((chart.signins ?? {}) as Record<string, Json>).map(s => s.use), ...((chart.repairs ?? []) as Json[]).map(r => repairKind(r.kind)?.executor)];
+  const uses = [...((chart.parts ?? []) as Json[]).map(p => p.do), ...Object.values((withAsked(chart).signins ?? {}) as Record<string, Json>).map(s => s.use), ...((chart.repairs ?? []) as Json[]).map(r => repairKind(r.kind)?.executor)];
   chart.capabilities = [...new Set(uses.map(u => EXECUTORS.find(e => e.id === u)?.cap).filter(Boolean))];
   if (chart.kind !== "content" && chart.kind !== "bundle") chart.locality ??= localityWorkedOut(chart as Parameters<typeof localityWorkedOut>[0]);
   return chart;

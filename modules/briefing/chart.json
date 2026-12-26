@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "briefing",
-  "version": "0.8.14",
+  "version": "0.8.15",
   "displayName": {
     "en": "Briefs",
     "fr": "Briefs"
@@ -451,7 +451,7 @@
         "charts": [
           {
             "id": "alta-os",
-            "version": ">=0.5.0"
+            "version": ">=0.13.0"
           },
           {
             "id": "remarkable",
@@ -665,8 +665,7 @@
             "plaud": "plaud-recent.py",
             "collect_parts": "collect-parts.sh",
             "selftest": "briefing-selftest.sh",
-            "brief": "brief.py",
-            "voice_cloud": "cloud-speech.py"
+            "brief": "brief.py"
           },
           "packages": {},
           "workflows": {},
@@ -1132,8 +1131,8 @@
         }
       ],
       "changes": {
-        "en": "An audio brief the channel did not confirm is no longer said to be sent. The lines that carry an hour follow each other in time.",
-        "fr": "Un brief audio que le canal n'a pas confirmé n'est plus annoncé comme envoyé. Les lignes qui portent une heure se suivent dans le temps."
+        "en": "The voice of the audio brief is now the one every agent uses.",
+        "fr": "La voix du brief audio est maintenant celle que tous les agents utilisent."
       }
     }
   }

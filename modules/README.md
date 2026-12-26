@@ -84,6 +84,7 @@ by `alta-bootstrap`. Its part `agent.create` creates the agent in the runtime, w
 | [`sales`](sales/README.md) | ready | a model; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space; a Google account connected for the replies and the sending |
 | [`video-editor`](video-editor/README.md) | ready | a model; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space; `ffmpeg` |
 | [`doctor`](doctor/README.md) | ready | a model and a channel. An adviser in Chinese medicine, qigong, Ayurveda, acupuncture and herbs; not a physician |
+| [`ideation`](ideation/README.md) | tried on the fakes | a model; Telegram or WhatsApp; `local-transcription` for the words of a video, a voice for the answers (`local-voice`, or an OpenAI or ElevenLabs key) |
 | `spirit-guide` | ready | a model; a channel for the morning and evening messages. Its skills carry the dates of the moon, computed by the Engine's `alta_rhythm` (`tests/lunar-table.py`) |
 | [`memory-wiki`](memory-wiki/README.md) | import, answers and a Plaud transcript played on a real machine with an invented sample; the followed sources, ElevenLabs and the comparison only on the fakes | a model; the flows of Alta OS with Inngest (`flows-inngest`); the memory part of Alta OS (gbrain) for the index; `unzip`, and `ffmpeg` for recordings; `local-transcription` or an ElevenLabs key to put recordings into words |
 

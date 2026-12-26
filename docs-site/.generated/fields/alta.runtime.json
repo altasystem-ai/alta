@@ -405,6 +405,19 @@
      ]
     },
     {
+     "name": "capabilities.voice",
+     "anchor": "runtime-capabilities-voice",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers voice: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
      "name": "capabilities.phones",
      "anchor": "runtime-capabilities-phones",
      "depth": 1,

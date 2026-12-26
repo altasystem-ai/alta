@@ -149,6 +149,14 @@
           ],
           "description": "How it offers transcription: native, assisted or none."
         },
+        "voice": {
+          "enum": [
+            "native",
+            "assisted",
+            "none"
+          ],
+          "description": "How it offers voice: native, assisted or none."
+        },
         "phones": {
           "enum": [
             "native",
@@ -180,6 +188,7 @@
         "mind.choice",
         "mind.local",
         "transcription",
+        "voice",
         "phones",
         "accounts"
       ],

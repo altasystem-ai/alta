@@ -2,7 +2,7 @@
 # tests/selftest.sh (module briefing): offline, temp HOME, fake owner. Exit 1 on any failure.
 #   1. briefing-selftest.sh: hook points of both collects (good, failing, slow, out-of-contract, missing hooks)
 #   2. alta-hook of this checkout finds the module's chart.json (value default with an empty owner registry)
-#   3. brief.py with fake programs (the sections kept, a refusal, the delivery, the audio); cloud-speech.py against a fake API
+#   3. brief.py with fake programs (the sections kept, a refusal, the delivery, the audio)
 set -u
 ROOT=${0:A:h:h}; f=0
 E=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' $HOME/.config/alta/system.toml 2>/dev/null | head -1)}; export ALTA_ENGINE=${${E/#\~/$HOME}:A}   # the checkout holding the Engine (alta-hook); resolved before HOME is swapped
@@ -18,6 +18,5 @@ v=$(HOME=$T/home ALTA_OS_REPO=$T/core ALTA_SYSTEM_TOML=$T/system.toml $ALTA_ENGI
 out=$(zsh $ROOT/tests/sunrise-selftest.sh 2>&1) && say OK "sunrise-selftest.sh ($(print -r -- $out | grep -c '^ok') ok)" || { say FAIL "sunrise-selftest.sh"; print -r -- $out | grep '^FAIL' | head -5; }
 /usr/bin/python3 -I $ROOT/brief.py --help >/dev/null 2>&1 && say OK "brief.py --help" || say FAIL "brief.py --help"
 out=$(/usr/bin/python3 -I $ROOT/tests/brief-selftest.py 2>&1) && say OK "brief-selftest.py ($(print -r -- $out | grep -c '^ok') ok)" || { say FAIL "brief-selftest.py"; print -r -- $out | grep '^FAIL' | head -5; }
-out=$(/usr/bin/python3 -I $ROOT/tests/cloud-speech-selftest.py 2>&1) && say OK "cloud-speech-selftest.py ($(print -r -- $out | grep -c '^ok') ok)" || { say FAIL "cloud-speech-selftest.py"; print -r -- $out | grep '^FAIL' | head -5; }
 print "END selftest fail=$f"
 (( f == 0 ))

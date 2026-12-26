@@ -33,7 +33,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | the owner's server, by reading the machine | 0.3 |
 | [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), answers its own status (`alive`), and tells the engine what happens in it (`linked`: the engine's plugin is loaded in it). | the owner's server, by reading the machine | 0.3 |
 | [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command, such as `claude auth status`, `codex login status` or `gh auth status`; with `live`, the account answers too). | the owner's server, by reading the machine | 0.2 |
-| [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | the owner's server, by reading the machine | 0.3 |
+| [`transcription`](#transcription) | voice notes and videos are transcribed on this machine by the runtime, and no online service would get them first. | the owner's server, by reading the machine | 0.3 |
 | [`browser`](#browser) | the agent's own browser keeps a session for the site: at least one persistent cookie of the site (or a parent domain) not yet expired. It reads their expiry only, never a cookie's name or value, and says until when the session is kept; it cannot tell whether the site still accepts it. Answered by the runtime that owns the agent's browser (RFC 0038). | the owner's server, by reading the machine | 0.3 |
 | [`embeddings`](#embeddings) | the memory can index with that provider: with `ollama`, its embeddings model is on this machine (`ollama list`); with `openai` or `voyage`, the memory is set to a model of that provider and its key is set (never read or returned). Not the runtime's mind: see `model`. | the owner's server, by reading the machine | 0.3 |
 | [`flow-secret`](#flow-secret) | that secret is in the secrets file of the flows of its space. Its value is never read out, and the service is not asked whether it accepts it. | the owner's server, by reading the machine | 0.3 |
@@ -337,7 +337,7 @@ Passes when: the owner is signed in to that tool on this machine (its own status
 
 ## `transcription` {#transcription}
 
-Passes when: voice notes are transcribed on this machine by the runtime, and no online service would get them first.
+Passes when: voice notes and videos are transcribed on this machine by the runtime, and no online service would get them first.
 
 | Field | What it is | Required |
 |---|---|---|

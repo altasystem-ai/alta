@@ -47,7 +47,7 @@ WORKSPACE = HOME / ".openclaw/workspace"
 KINDS = {"morning": ("morning-briefing", "briefing-collect.sh", "Morning brief", "morning"),
          "bedtime": ("bedtime-briefing", "bedtime-collect.sh", "Bedtime brief", "evening")}
 CHANNELS = ("telegram", "whatsapp", "slack", "discord")
-CLOUD_VOICES = ("openai", "elevenlabs")   # cloud-speech.py
+VOICES = ("local", "openai", "elevenlabs")   # alta-say, of the engine
 # What a channel plays: a voice note where it has one (Telegram, WhatsApp, Discord), else an audio file (Slack).
 FILES = {"telegram": ".ogg", "whatsapp": ".ogg", "discord": ".ogg", "slack": ".mp3"}
 MEMORY_MAX = 8000            # characters of each memory file given to the brief
@@ -139,7 +139,7 @@ class Brief:
 
     @property
     def wants_audio(self):
-        return self.voice in ("local", *CLOUD_VOICES) and self.channel in CHANNELS
+        return self.voice in VOICES and self.channel in CHANNELS
 
     # What is done today, kept beside the brief.
     def done(self):
@@ -286,8 +286,7 @@ def speak(b, speech, out):
         words = words[:words.rfind(".", 0, SPEECH_MAX) + 1] or words[:SPEECH_MAX]
     said = b.dir / "spoken.txt"
     said.write_text(words + "\n", encoding="utf-8")
-    local = BIN / "tts-synth.sh"
-    voice = [HERE / "cloud-speech.py", b.voice] if b.voice in CLOUD_VOICES else [local] if os.access(local, os.X_OK) else [HERE.parent / "local-tts/tts-synth.sh"]
+    voice = [BIN / "alta-say", b.voice]
     code, text, err = run([*([os.environ["BRIEF_VOICE"]] if os.environ.get("BRIEF_VOICE") else voice), said, out, "--silence", "0.5"], timeout=900)
     if code == 0 and out.exists() and out.stat().st_size:
         return True, ""

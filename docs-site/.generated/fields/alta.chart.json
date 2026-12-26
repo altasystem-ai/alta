@@ -925,6 +925,15 @@
      "description": "The session it uses on that channel."
     },
     {
+     "name": "voice",
+     "anchor": "agent-voice",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The voice it answers with on its channel, aloud: \"need:<id>\" (a speech need).",
+     "bounds": "matches `^need:[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
      "name": "permissions",
      "anchor": "agent-permissions",
      "depth": 0,
@@ -3800,6 +3809,15 @@
      "type": "string[]",
      "required": false,
      "description": "Models tried when the first one fails, provider/model."
+    },
+    {
+     "name": "extensions.ai.altasystem.engine.agents.<id>.voice",
+     "anchor": "chart-extensions-ai-altasystem-engine-agents-voice",
+     "depth": 5,
+     "type": "string",
+     "required": false,
+     "description": "The voice it answers with on its channel, aloud: \"need:<id>\" (a speech need).",
+     "bounds": "matches `^need:[a-z][a-z0-9-]{0,31}$`"
     },
     {
      "name": "extensions.ai.altasystem.engine.agents.<id>.watch",

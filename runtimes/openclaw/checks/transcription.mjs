@@ -4,9 +4,10 @@
 // only without them (lib/transcribe.mjs). Passes when its audio entries are all programs of this machine and no online
 // provider is selected; without entries, when a provider of this machine (`local/…`) is configured for audio and no
 // online provider is configured or selected (OpenClaw would pick that one first, and the recording would leave the
-// machine). Only provider ids and entry kinds are read; no key, account or model leaves this file.
+// machine), and a video model is named there, so an agent gets the words of a video. Only provider ids and entry kinds are read; no key, account or model leaves this file.
 
 import { ask } from "../lib/oc.mjs";
+import { videoSet } from "../exec/transcription-connect.mjs";
 import { argv, cloudProviders, explicitAudio } from "../lib/transcribe.mjs";
 
 /** The verdict: { local: boolean, cloud: string[] } or null when the providers are not a list. */
@@ -21,8 +22,8 @@ export function verdictOf(list, explicit = null) {
 export default async function transcription(k, env, via = "") {
   if (k.local !== true) return { status: "unverifiable", detail: `transcription: only local: true is checked${via}` };
   const m = await ask(env.openclaw, argv.models, 30000);
-  let explicit = null;
-  try { explicit = m.ok ? explicitAudio(JSON.parse(m.out.slice(m.out.indexOf("[")))) : null; } catch { /* not JSON: no explicit audio model */ }
+  let models = null, explicit = null;
+  try { models = m.ok ? JSON.parse(m.out.slice(m.out.indexOf("["))) : null; explicit = explicitAudio(models); } catch { /* not JSON: no explicit audio model */ }
   const r = await ask(env.openclaw, argv.providers, 30000);
   if (m.busy || r.busy) return { status: "unverifiable", detail: `OpenClaw did not say how it transcribes${via}` };
   let list = null;
@@ -31,5 +32,6 @@ export default async function transcription(k, env, via = "") {
   if (!v) return { status: "fail", detail: `OpenClaw did not say how it transcribes${via}` };
   if (v.cloud.length) return { status: "fail", detail: `voice notes would go to an online service first (${v.cloud.length})${via}` };
   if (!v.local) return { status: "fail", detail: `no transcription on this machine yet${via}` };
-  return { status: "pass", detail: `voice notes are transcribed on this machine${via}` };
+  if (!videoSet(models)) return { status: "fail", detail: `the words of a video are not transcribed yet${via}` };
+  return { status: "pass", detail: `voice notes and videos are transcribed on this machine${via}` };
 }
