@@ -8,6 +8,12 @@ description: "What changed in Alta World's formats, commands and docs."
 
 What changed in Alta World's formats, commands and docs, newest first. Each entry is **Added**, **Changed** or **Breaking**; a breaking entry says what to change in your files. The changes of the protocol and the engine are on the [changelog of the Alta docs](https://docs.altasystem.ai/changelog).
 
+## 0.14.0
+
+### Added and changed
+
+- `@altasystem/sdk/world` no longer exports `UniverseError`: nothing ever threw it. Remove it from your imports; `checkUniverse` returns the list of problems.
+
 ## 0.9.0
 
 ### Fixed

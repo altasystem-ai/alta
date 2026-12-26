@@ -8,6 +8,52 @@ description: "What changed for authors in the standards, the SDK, the CLI, the M
 
 What changed for authors in the standards, the SDK, the CLI, the MCP and the docs, newest first. From 0.4.0 on, a version is what `@altasystem/cli` and `@altasystem/sdk` published on npm under that number; `alta help` prints the version installed on its first line. The changes of an app built on the engine are in that app's docs.
 
+## 0.14.0
+
+### Added and changed
+
+- A chart can connect Plaud's own program: the sign-in tool `plaud` (`signin.cli`, flow `tool-browser`, proven by `signin { tool: "plaud" }`), installed first by `pkg.install { pkg: "plaud" }`, a package of the npm registry at a pinned version.
+- `alta install <plugin> --agent <name>` gives an Agent Plugin to another agent than the main one: its skills, and the tools of its servers beside those the agent has. A text value may propose the agents of the machine (`ideas: { "agents": true }`).
+- `alta install` takes an Agent Plugin: its folder, or the https address of its Git repository. It is read, judged, its versions fixed, and installed for the main agent as a chart made for it. A chart may give another name to a skill or a server of a plugin (`plugins.<name>.names`). An MCP server from npm starts from what the install downloaded, with no network.
+- A chart can give Agent Plugins to its agents: the field `plugins`, and `agents[].plugins`.
+- The index of a charts repository says which charts are Agent Plugins, what is taken of each and what is left out. `alta repo index` also takes a folder that holds a plugin alone, and counts the plugins of a chart in its services, its capabilities and its risk.
+- An Agent Chart is shorter: `alta.chart/0.2` says who the agent is, when it works, what it needs and what to ask; the steps, their order, their undo and the usual proofs and repairs are worked out. What only Alta OS does goes in `extensions`. `alta.chart/0.1` is no longer read.
+- A plugin may name its skills and its servers for people (`extensions["ai.altasystem"]`), a chart may share a plugin's servers with its space (`plugins.<name>.share`), and an agent that names tools of a plugin's server gets those only.
+- `alta lint` and `alta package --public` refuse a file of secrets in a shareable chart (`.env`, `.npmrc`, a private key, a key store: rule `chart.privacy-secret`) and any text file above 256 KB. `alta publish` never prints the user name or the token of the git remote and refuses a link in the folder; `alta attest` never writes inside the folder it signs; `alta repo list`, `search` and `pull` say when `repos.json` cannot be read. A charts repository serves no archive of a withdrawn version, and keeps the ones of the older versions it lists.
+- The check `automations { state }` and the repair `automations.follow`: Alta's own automations that nobody changed take the text of a new version by themselves; an agent that needs one more command waits for the owner's agreement (reason `UpdateAsks`).
+- The repair `channel.reconnect` starts a chat channel again when it gave up after an Internet outage, with the account it already holds. It is of the class `safe`: it runs without asking under the policy `auto`.
+- Two repairs a system chart may declare: `runtime.settings` puts back the last settings the runtime could read, `disk.clean` frees disk space; and the check `disk { minFreeGb }`.
+- A need may be kept apart from another one of the same kind (`apart`): it never goes with that one's provider, and an optional need kept apart is bound only when the owner picks its provider (`chart.need-apart`).
+- A chart may ship up to 16 flows (`flows`, 1 to 16; it was 8).
+- A check type `memory { provider?, upkeep? }` (RFC 0077): the memory's program is installed, it holds a brain, and its models are on this machine. The parts that set the memory up have it in their proofs, beside the marker of their step. Rule `check.memory`.
+- Exports nothing used are gone: `extensionFolder`, `unknownExtensions`, `VERSION_PATTERN`, `TARGET_OS` and the type `InstallOutput`. The folder of an extension is `extensions/<app id>/`, and `parseVersion` checks a version.
+
+### Fixed
+
+- On OpenClaw, the file tools of an agent that runs no program stay in its own folder: they no longer open another agent's files, the owner's or OpenClaw's settings. A flow's step works in the folder of its run.
+- A step of a flow whose agent reached its cap of messages of the day waits for the next day and goes on by itself, instead of failing the run.
+- A step of a flow whose agent cannot reach its service (the Internet is cut) waits and begins again every five minutes, instead of failing the run.
+- A flow whose account is at its limit asks again before the end the limit announced: one step tries sooner, and the others begin as soon as it worked. The conversation that personalises a chart does the same.
+- `alta status` no longer says that the skills of a chart placed on the main agent, such as Lead of a workspace, are missing when the agent has them.
+- `alta install --yes` no longer stops on an optional sign-in: it says the sign-in is left out, and the install ends.
+- A chart refused because its plugin brings an MCP server another installed chart has now says what the owner can do.
+- A chart already pulled is no longer installed, updated or gone back to once its repository withdraws or blocks that version: the page and `alta install` say why. A chart of another author that says `"origin": "alta"` is refused by `alta repo index`, `alta pull` and the server. An installed chart is updated from the repository it came from only, and `alta install` and `alta upgrade` name the repository and the author.
+- `alta pull` writes a script (a file that begins with `#!`) with the right to run. The archive keeps no rights, so a module downloaded from a repository could not be installed: the engine refused its scripts.
+- `alta install <folder>` (or a plugin) that is refused leaves nothing: the copy it made is taken back, and the chart is read as before. It stayed until `alta chart drop`, and was read in place of the chart Alta OS carries.
+- `alta uninstall` names what stays on the machine when a part of the chart has no undo, such as the transcription settings of `local-transcription`.
+- `alta repo add` takes `--key` or `--insecure-unsigned`, not both, and a repository with a key never takes an index whose signature is missing. An install that stops at a question says how to go on. `alta mcp --help` prints the help. `alta repairs log` no longer prints "undefined".
+- The errors pages list every tool, scope, provider and part a rule accepts, and `step.host` has its section. The help of `alta` names `--replace-edited` and the folder `alta mcp` needs, and says that `alta chart plan` refuses `--consent`.
+- `alta runtime new` names the command that adds an adapter to the registry, and the command that runs the skeleton's own test.
+- A skill a flow wrote with a colon in its description is kept with that description between quotes: a strict YAML reader refused its front matter.
+- `alta install` says "done" only when a step is: it waits for the Terminal window a sign-in is finished in and for a download that goes on, and it fails, saying what is left, when the step is not finished.
+- Several charts with no agent can give their plugins to the main agent; two that bring it the same skill are refused.
+- An agent step that judges a work done again is told what it asked in the earlier rounds.
+- The event `agent.capped` may name the item of the step it held back (`item`), and the demo's ask is plain text, as every ask is shown.
+- `alta lint` refuses a flow whose schedule cannot exist (a value out of its field, an unknown time zone) and a step's `timeout` or `retry.wait` above 24 days, which the engines cannot hold.
+- `CHECK_TYPES` describes every provider, tool, scope and part a check takes, the field `live`, and an agent's file in the check `file`.
+- The README says which `moduleResolution` the TypeScript types need, and no longer names an older version.
+- The standard says where a plugin's server shared by a space keeps its data: with the space, until the last chart that has it is removed.
+
 ## 0.13.0
 
 ### Added and changed
