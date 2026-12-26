@@ -1,5 +1,16 @@
 # @altasystem/ui-core
 
+## 0.9.0
+
+### Minor Changes
+
+- b64e528: The memory a chart keeps for its owner (`alta.memory/0.1`, RFC 0083): one document its flows write, checked by `alta lint`, and `extensions["alta.os"].memory`, the flows its page starts. `memorySource` reads it, `recordVoice` records the microphone for a plan card, and the client sends that recording with `attach`.
+
+### Patch Changes
+
+- 1981946: A plan card's words to read aloud (`card.read`) may be given in both languages: the page says them in its own.
+- eca25aa: A step of a run says when a try cut short by its account's limit began (`FlowStepRun.cutAt`): what it wrote since is kept.
+
 ## 0.8.0
 
 ### Minor Changes
