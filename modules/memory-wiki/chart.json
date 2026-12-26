@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -115,7 +115,8 @@
           "answer-questions",
           "check-claims"
         ],
-        "note": "note-page"
+        "note": "note-page",
+        "settle": "settle-fact"
       }
     },
     "ai.altasystem.engine": {
