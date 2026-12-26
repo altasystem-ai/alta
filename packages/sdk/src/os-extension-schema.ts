@@ -31,6 +31,7 @@ export const OS_EXTENSION_DEFS: Record<string, Schema> = {
         follow: d("The flow that looks at the sources on its own.", { type: "string", minLength: 1 }),
         ask: ids("The flows that put what waits to the owner."),
         note: d("The flow that keeps a sentence the owner adds to a page; its inputs are `page` (the id of the page) and `said` (the sentence).", { type: "string", minLength: 1 }),
+        settle: d("The flow that applies what the owner decides of a line of a page; its inputs are `page`, `row` (the number of the line), `decision` (`keep`, `drop` or `correct`) and `said` (the sentence of a correction).", { type: "string", minLength: 1 }),
       }, ["import"])),
     },
     anyOf: [{ required: ["views"] }, { required: ["memory"] }],
