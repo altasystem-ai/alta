@@ -77,6 +77,8 @@ export function App({ session }: { session: Session }) {
   // The machine's document, read once for the window: the left bar and System's pages read the same one.
   const systemSource = useMemo(() => systemSourceOf(session), [session]);
   const { doc: system, reload: reloadSystem } = useSystemDoc(systemSource, lang);
+  // Another page opened (back from a step just done): the document is read again, not at its next turn.
+  useEffect(() => { reloadSystem(); }, [hash, reloadSystem]);
   // Where an address with no page goes, and Setup with no chart: decided once per address, as soon as the document
   // says whether the first install is finished. Finished (or the demo): Home (`#home`, what waits in the workspace
   // shown), and Setup alone opens

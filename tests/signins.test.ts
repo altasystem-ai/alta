@@ -268,6 +268,12 @@ describe("a renewal dates the sign-in from when it ended", () => {
     const claude = server.signinsOfRun("signin.cli", { tool: "claude", flow: "link-code" });
     expect(claude({ key: "k", check: { type: "signin", tool: "claude" }, chart: "", space: "machine" })).toBe(true);
     expect(claude({ key: "k", check: { type: "signin", tool: "codex" }, chart: "", space: "machine" })).toBe(false);
+    // The sign-in a chart asks for itself (the Google chart's) is read at once too: its page said "missing" until the
+    // slow reading of every proof had ended.
+    const google = JSON.parse(readFileSync(new URL("../modules/google/chart.json", import.meta.url), "utf8")).extensions["ai.altasystem.engine"].signins.google;
+    expect(server.signinsOfRun(google.use, google.args)({ key: "k", check: google.proof, chart: "google", space: "machine" })).toBe(true);
+    const site = server.signinsOfRun("browser.signin", { site: "example.com", space: "shop" });
+    expect(["shop", "default"].map(space => site({ key: "k", check: { type: "browser", site: "example.com" }, chart: "sales", space }))).toEqual([true, false]);
     expect(server.signinsOfRun("pkg.install", { pkg: "jq" })).toBeNull();
     expect(server.signinsOfRun("channel.group", {})).toBeNull();
   });
