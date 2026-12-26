@@ -80,7 +80,7 @@ export const reservedPrefix = (id: string): string | undefined => RESERVED_PREFI
 export const SIGNIN_EXECUTORS = ["signin.cli", "setup.other-signin", "channel.connect", "channel.pair-approve", "connector.connect", "tablet.pair", "flow.secret"] as const;
 /** A flow a chart ships: the folder `flows/<flow id>` of the chart. */
 export const CHART_FLOW = /^flows\/([a-z][a-z0-9-]{1,40})$/;
-export const MAX_CHART_FLOWS = 8;
+export const MAX_CHART_FLOWS = 16;
 
 export { ENGINE_RENDER_NAMES, OWNER_RENDER_NAMES, PROJECT_RENDER_NAMES, RENDER_NAMES } from "./marks";
 export const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const;
