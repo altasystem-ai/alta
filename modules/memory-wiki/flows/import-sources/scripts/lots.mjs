@@ -73,4 +73,4 @@ const taken = new Set(kept.flatMap(l => l.sources.map(x => x.of ?? x.id))).size;
 // The day's count is kept when a reading comes back (gather): a lot the model could not read costs nothing of the day.
 const given = kept.reduce((n, l) => n + (l.chars || l.sources.length * PHOTO_CHARS), 0);
 const stopped = Number.isFinite(today.limit) && today.spent + given >= today.limit;
-done(`${items.length} lots, ${taken} sources${pending.length > taken ? `; ${pending.length - taken} wait for ${stopped ? "another day (what a day may read is reached)" : "the next run"}` : ""}`);
+done(`${items.length} lots, ${taken} sources${pending.length > taken ? `; ${pending.length - taken} wait for ${today.choice === "stop" ? "the owner to choose how much is read in a day (reading is stopped)" : stopped ? "another day (what a day may read is reached)" : "the next run"}` : ""}`);
