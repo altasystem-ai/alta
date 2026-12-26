@@ -131,7 +131,7 @@ export function worldProblems(w: Record<string, unknown>, chart: Record<string, 
       for (const [sid, s] of Object.entries(w.words)) {
         if (sid === "$comment") continue;
         const at = `words.${sid}`;
-        if (!isGeneratedStepId(sid)) { say("world.words", at, `${sid} is not a step the install plan generates (consent, need-<id>, value-<id>, signin-<id>, part-<id>, requires-<chart>, ready-<n>)`); continue; }
+        if (!isGeneratedStepId(sid)) { say("world.words", at, `${sid} is not a step the install plan generates (consent, need-<id>, value-<id>, signin-<id>, part-<id>, place-<agent>, requires-<chart>, ready-<n>)`); continue; }
         if (known && !known.has(sid)) { say("world.words", at, `${sid}: this chart's install plan has no such step`); continue; }
         if (!isObj(s)) { say("world.words", at, "the words of the step: { title?, hint?, ask?, choices?, inputs? }"); continue; }
         const extra = Object.keys(s).filter(k => k === "id" || !(FROM_WORDS as readonly string[]).includes(k));

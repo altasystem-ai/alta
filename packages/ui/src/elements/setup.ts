@@ -24,7 +24,7 @@ import type { Choice } from "../../../../core/quests/standard";
 import { NO_PROVIDER } from "../../../../core/charts/needs";
 import { checkKey } from "../../../../core/steps/checks";
 import {
-  aheadOf, answersOf, broughtBy, cardOf, planOf, supposedPart, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, followAhead, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
+  aheadOf, answersOf, broughtBy, cardOf, planOf, supposedPart, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, followAhead, runPrinted, stopReason, todoLeft, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
   providerTitle, leftOut, notAgreed, questionsOf, refOfStep, releaseOf, rowsOf, onMachine, runNow, screensOf, textOf, weightOf, installClock, networkSeen, networkText, type SetupUse,
   type AheadS, type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
   type Settle, type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
@@ -740,7 +740,10 @@ export class AltaSetup extends AltaElement {
           store.send({ type: "agree" }); break;
         case "missing": store.send({ type: "install-first" }); break;
         case "stale": store.send({ type: "plan" }); break;
-        case "blocked": this.fail(ref, cardText(s.plan?.card.blocked as never, this.langOf) || undefined); return;
+        case "blocked":
+          // Something to do in the service itself first (a group to create): its card, each thing ticked by itself.
+          if (todoLeft(s.plan?.card).length) { this.stopStep(); this.need("question", step); this.startPlay(step); this.requestRender(); return; }
+          this.fail(ref, cardText(s.plan?.card.blocked as never, this.langOf) || undefined); return;
         case "off": this.fail(ref, this.t("setup.trouble.off"), false); return;
         case "unavailable": this.fail(ref, this.t("setup.trouble.version"), false); return;
         case "failed": case "cancelled": { const { why, person, signin, settle } = stopReason(s.run, this.langOf); this.fail(ref, why, !person, false, person, signin, settle); return; }

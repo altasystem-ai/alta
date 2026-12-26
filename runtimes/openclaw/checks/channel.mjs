@@ -15,7 +15,7 @@
 // sender or a code. With `group` (a space's channel group, its runtime name `<space>--<talk id>`, RFC 0020 §8), the
 // bot's account must be there and the adapter's own map (exec/channel-group.mjs, alta-groups.json) must hold the group
 // with its chat id: the group the owner created and added the bot to; with `agent`, that agent's route (its topic, or the
-// whole group). The chat id never goes in the result. Note: OpenClaw says `pairing list` may prune expired requests while it lists (docs/cli/pairing.md).
+// whole group). `agent` with no `group`: a topic, a group or a channel of the service goes to that agent. The chat id never goes in the result. Note: OpenClaw says `pairing list` may prune expired requests while it lists (docs/cli/pairing.md).
 
 import { ask } from "../lib/oc.mjs";
 import { groupMap, routedInMap } from "../exec/channel-group.mjs";
@@ -40,6 +40,20 @@ async function inventory(openclaw) {
 }
 /** Tests reset the cache between two states of the fake. */
 export const forget = () => { memo = { at: 0, p: null }; };
+
+/** Does a topic, a group or a channel of this service go to the agent? null when OpenClaw did not answer. */
+async function placeOf(openclaw, id, agent) {
+  const read = async path => {
+    const r = await ask(openclaw, ["config", "get", path, "--json"], 20000);
+    try { const j = JSON.parse(r.out); return { v: j?.ok === false ? undefined : j }; } catch { return null; }
+  };
+  const bindings = await read("bindings");
+  if (!bindings) return null;
+  if (Array.isArray(bindings.v) && bindings.v.some(b => b?.agentId === agent && b.match?.channel === id && b.match.peer?.id)) return true;
+  if (id !== "telegram") return false;
+  const groups = await read("channels.telegram.groups");
+  return groups && Object.values(groups.v ?? {}).some(g => Object.values(g?.topics ?? {}).some(x => x?.agentId === agent));
+}
 
 export default async function channel(k, env, via = "") {
   const id = String(k.id ?? "");
@@ -110,6 +124,13 @@ export default async function channel(k, env, via = "") {
       if (!routedInMap(g, k.agent)) return { status: "fail", detail: `${id}: the group ${k.group} does not go to ${k.agent} yet${via}` };
     }
     if (state === "configured") return { status: "pass", detail: `${id}: the group ${k.group} is routed in OpenClaw${via}` };
+  }
+  // A place of its own (RFC 0087): a topic, a group or a channel whose messages go to this agent.
+  if (k.agent !== undefined && k.group === undefined) {
+    if (typeof k.agent !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(k.agent)) return { status: "unverifiable", detail: "channel: agent is a runtime name" };
+    const has = await placeOf(env.openclaw, id, k.agent);
+    if (has === null) return { status: "unverifiable", detail: `openclaw config get did not answer${via}` };
+    return has ? { status: "pass", detail: `${id}: ${k.agent} has its own place${via}` } : { status: "fail", detail: `${id}: nothing goes to ${k.agent} yet, what is written there goes to the main agent${via}` };
   }
   if (state === "configured") return { status: "pass", detail: `${id} is connected to OpenClaw${via}` };
   const p = await ask(env.openclaw, ["pairing", "list", id, "--json"], 20000);

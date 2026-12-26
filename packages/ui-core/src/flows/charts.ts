@@ -228,6 +228,13 @@ function inOrder(steps: readonly ServedStep[], values: Record<string, unknown> =
 /** What a chart puts on the disk, in megabytes; 0 when it does not say. */
 const megabytes = (c?: ListedChart): number => Math.round((c?.resources?.disk !== undefined ? parseBytes(c.resources.disk) ?? 0 : 0) / 1e6);
 
+/** Where to talk with the agents of a chart added: each one's own place on its channel (steps `place-<agent>`), made or not. */
+export function placesOf(game: unknown, id: string, space?: string): { step: string; title: Text; hint: Text; done: boolean }[] {
+  const results = (game as { checks?: Record<string, { status?: string }> })?.checks ?? {};
+  return (installQuestOf(game, id, space) ?? []).flatMap(s => (/^place-/.test(s.id) && s.title && s.hint
+    ? [{ step: s.id, title: ct(s.title), hint: ct(s.hint), done: !!s.check && results[checkKey(s.check as Check)]?.status === "pass" }] : []));
+}
+
 /**
  * The guide that adds `ids` (the charts it requires first, the chart last) as screens: one question per choice the
  * owner makes (a required value with choices, a need this machine leaves open), the other values answered with their

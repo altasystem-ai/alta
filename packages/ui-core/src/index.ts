@@ -15,7 +15,7 @@ export { AltaError, SECRETS_COMING, TURNED_OFF, clientOver, createAltaClient } f
 export type { AltaClient, ChartAnswered, ChartChangePlan, ChartChangeStep, ChartEdition, ChartPreferences, ChartUpdatePlan, ClientOptions, ExecutorRow, Method, Plan, RunState, RunView, Settle, SecretChecked, SigninTried, Target, Transport } from "./client";
 export {
   AGREEMENT_STATES, PLAN_CARD_STATES, POLL, PROGRESS_STATES, PROOF_STATES, RUN_STATES, activity, activityPhrase, agreementState, canUndo,
-  createRunStore, failLines, runPrinted, stopReason, planCardState, planProblems, progressState, proofState, runEffects, runMachine, runNow, windowGone,
+  createRunStore, failLines, runPrinted, stopReason, planCardState, planProblems, progressState, proofState, runEffects, runMachine, runNow, todoLeft, windowGone,
 } from "./flows/run";
 export type { AgreementState, PlanCardState, ProgressState, ProofResult, ProofState, RunE, RunInput, RunPhase, RunS, RunStoreOptions, RunX } from "./flows/run";
 export { FIELD_STATES, VALUES_STATES, fieldProblem, fieldState, fieldsOf, formProblems, formState, planValues, sayProblem, shownField, startValues } from "./flows/values";
@@ -57,7 +57,7 @@ export type { BindingChoice, BindingFollow, BindingKept, BindingPlan, BindingRes
 // An account already connected that a chart needs: shown, then kept or changed.
 export { heldAccount, type HeldAccount } from "./flows/held";
 // The Charts view: the catalog (RFC 0019), the guide that adds a chart, the page of a chart added.
-export { CATALOG_TABS, CHART_CATEGORIES, addable, answeredRequires, cardLine, catalogView, modelWords, setupUses, useChips, chartDetailOf, chartGuideOf, providerSigninSteps, valueEditOf, valuesWith, installQuestOf, sizeWords } from "./flows/charts";
+export { CATALOG_TABS, CHART_CATEGORIES, addable, answeredRequires, cardLine, catalogView, modelWords, setupUses, useChips, chartDetailOf, chartGuideOf, providerSigninSteps, valueEditOf, valuesWith, installQuestOf, placesOf, sizeWords } from "./flows/charts";
 export type { CardLine, CatalogTab, CatalogView, SetupUse, UseChip, ChartCategory, ChartDetail, DetailLately, DetailSetting, ValueEdit, OnMac } from "./flows/charts";
 export type {
   CatalogChart, ChartListing, ListedChart, Compared, HealthStatus, SystemAlert, ObjectKind, OutsideObject, RepairPolicy, RepairResult, SyncStatus, SystemAction, SystemDocument,

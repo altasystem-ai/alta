@@ -2722,6 +2722,7 @@ an app's page, a dashboard, a phone):
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
 | each mind need bound to a provider signed in to (`claude`, `codex`, `gemini`, `antigravity`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to the Claude subscription", after the sign-ins, proven by `model { mind }` (with `primary: true` on a system chart) |
 | the channel need of a system chart, bound to a channel whose owner is known (paired: `telegram`, `discord`; named when it is connected: `slack`; the linked number itself: `whatsapp`) | one generated part `bind-need-<id>`: `runtime.bind { kind: "channel", primary: true }` "Send automatic messages on Telegram", after the last sign-in, proven by `channel { id, state: "default" }` (RFC 0041). A part that requires the need still waits for the last sign-in only |
+| each agent whose channel need asks for `reply`, on a channel where the runtime gives places (`places` of its manifest) (RFC 0087) | an optional step `place-<agent>`: `channel.topics` (Telegram, WhatsApp) or `channel.rooms` (Discord, Slack) "Give Nova its own topic in the Telegram group", proven by `channel { id, agent }`; its hint says where to write to the agent. Offered, never waited for. None for the machine's main agent, whose place is the channel itself, nor for a need that goes to a group of its space |
 | `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name the main agent", requiring what `main.requires` names, proven by `identity` (section 9, "The main agent") |
 | each MCP server of `mcp` whose `when` holds | one generated part `mcp-<server>` (step `part-mcp-<server>`), before the chart's own parts: `mcp.add` "Connect the MCP server github", one secret input per secret it asks, proven by `mcp { server }` (section 10a) |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
@@ -2741,6 +2742,7 @@ an app's page, a dashboard, a phone):
    then the chart's own sign-ins it requires; then the value step of each value its `args` reference, the value it can be made from
    (`from: "values.<id>"`) right before it;
 3. the need, value and sign-in steps not placed yet, in that order;
+   then the steps `place-<agent>`, once every part is done;
 4. in a new revision, a step `retire-<part id>` for each part of the revision it replaces, or that one still had to
    take away, that this chart no longer has (a generated part included, such as `mcp-<server>`) and whose executor has an
    inverse (`agent.create`, `flow.add`, `mcp.add`, `alta.connect`, `automation.enable`, `automation.disable`), unless
@@ -2753,8 +2755,8 @@ written the runtime's release), `part-base`, `part-machine`, `need-mind`, `signi
 
 **What each step comes with.** Every generated step carries `selector`: the one selector it comes with, computed with
 the order from the chart and its bindings (`installPlan`): `consent` (the consent and the `requires-<chart>` steps),
-`part:<id>`, `need:<id>` (the need step, the sign-ins and site steps its provider generates, `part-bind-need-<id>`),
-`value:<id>` (the value step, and `part-main` when the main agent's name references that value), `signin:<id>` (a
+`part:<id>`, `need:<id>` (the need step, the sign-ins and site steps its provider generates, `part-bind-need-<id>`,
+the steps `place-<agent>` of the agents that talk on it), `value:<id>` (the value step, and `part-main` when the main agent's name references that value), `signin:<id>` (a
 sign-in of the chart's own `signins`) and `ready` (every `ready-<n>`). A sign-in shared by two needs comes with the
 first need that places it. An app's own formats may name these selectors (alta-world-extension-0.1, section 3, for
 one); nothing reads them from a step id. Only a generated step has `selector` (rule `step.selector`).

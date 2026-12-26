@@ -296,6 +296,7 @@ const RUNTIME: Schema = obj({
   local: { type: "boolean", description: "True: it runs on the machine and needs no online service of its own." },
   capabilities: obj(Object.fromEntries(RUNTIME_CAPABILITIES.map(c => [c, { enum: [...CAP_LEVELS], description: `How it offers ${c}: native, assisted or none.` }])), [...RUNTIME_CAPABILITIES], { additionalProperties: false, description: "Every capability of the closed list, with its level." }),
   provides: obj(Object.fromEntries(PROVIDE_KINDS.map(k => [k, arr(str(), { description: `The providers of a ${k} it can use.` })])), [], { additionalProperties: false, description: "The providers of the needs it can use." }),
+  places: arr(str(), { description: "The channels where it gives each agent a place of its own: a topic, a group or a channel." }),
   repairs: arr({ enum: [...REPAIR_KIND_IDS] }, { description: "The repair kinds it carries out." }),
   tools: obj({
     map: { type: "object", propertyNames: { anyOf: [{ enum: [...TOOL_IDS] }, { pattern: MCP_TOOL.source }] }, additionalProperties: { anyOf: [str({ pattern: UNIT.source }), arr(str({ pattern: UNIT.source }), { minItems: 1 })] }, description: "Each Alta tool it gives (alta-runtime §6), with its own unit or units; a tool left out: the runtime has none." },

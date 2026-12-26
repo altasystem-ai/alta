@@ -45,6 +45,7 @@ Runtime {
   local: boolean                        true: it runs on the machine and needs no online service of its own
   capabilities: { <capability>: "native" | "assisted" | "none" }   every capability of the closed list, none left out
   provides: { mind: string[], channel: string[], browser: string[] }   providers of alta-chart §4a Alta proposes with it
+  places?: string[]                     the channels of `provides` where it gives each agent a place of its own (RFC 0087)
   repairs: RepairKind[]                 the repair kinds it carries out (alta-chart §13)
   tools: {                              how it gives the Alta tools (section 6)
     map: { <Alta tool>: Unit | Unit[] } the runtime's own units that give each tool; a tool left out: the runtime has none
@@ -69,7 +70,7 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 | `runtime.version` | `adapter` is not semver, or `runtime` is not a range |
 | `runtime.hosts` | `hosts` is not a `Support` block (platform.md) |
 | `runtime.capabilities` | a capability missing, unknown, or a level that is not `native`, `assisted` or `none` |
-| `runtime.provides` | a provider that is not of its kind in `PROVIDERS` |
+| `runtime.provides` | a provider that is not of its kind in `PROVIDERS`, or a place on a channel it does not provide |
 | `runtime.repairs` | a repair kind that is not in `REPAIR_KINDS` |
 | `runtime.home` | `home` is not a folder (absolute or under `~/`, no `..`); `profile.home` has no `{profile}` or is not such a folder; `profile.env` is not a variable name (`^[A-Z][A-Z0-9_]{1,63}$`) |
 | `runtime.tools` | `map` names a tool that is not an Alta tool, a unit that is not a word, or `always` a tool that is not inner (section 6) |
@@ -111,6 +112,7 @@ database, the search of the memory) is always proposed.
 | `local` | `true` (the Gateway runs on the machine) |
 | `capabilities` | every one `native` (`phones`: OpenClaw's Android app, with its Accessibility Control on; section 3.3) |
 | `provides` | mind `claude`, `codex`, `gemini`, `antigravity`, `local`; channel `telegram`, `whatsapp`, `slack`, `discord`, `inbox`; browser: the providers of the browser need |
+| `places` | `telegram` (a topic of the owner's group), `whatsapp` (a group of the owner's community), `slack`, `discord` (a channel) |
 | `repairs` | `service.restart`, `runtime.recover`, `runtime.link`, `runtime.rollback`, `runtime.settings`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
 | `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
 | `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` |
