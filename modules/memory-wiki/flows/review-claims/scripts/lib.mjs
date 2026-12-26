@@ -591,10 +591,12 @@ export function reviewedClaims(list, verdicts, missed, reviewer) {
 
 // ---- A third reading (memory-wiki.arbitration/1) ----
 // A third model, another than the reader and than the reviewer, reads the source again for the claims the two do not
-// agree on, with the claim and the objection, not who said which. Two readings of three then say the same: the claim
-// is `agreed`, or `rejected` (the source does not say it as written). The owner's word stays above both.
+// agree on. It is given the claim alone, never the objection nor who said what, among claims both agreed on (the
+// controls), so that it judges the source and not the quarrel. It judges what is affirmed, not the words: a claim
+// whose meaning is in the source is `agreed`, with better words beside it when it gives some; a claim that affirms
+// what the source does not is `rejected`. The owner's word stays above both.
 
-export const ARBITRATION_VERSION = "arbitrate/1";
+export const ARBITRATION_VERSION = "arbitrate/2";
 
 /** What one source's third reading must look like; the reasons it does not. */
 export function arbitrationProblems(x) {
@@ -614,23 +616,28 @@ export function arbitrationProblems(x) {
 /**
  * The claims of a source after a third reading. Only a `disputed` claim is touched, and only by a model that neither
  * read the source nor reviewed that claim: its verdict is kept (`reviews`, `as: "third"`), and `review` becomes
- * `agreed` (the claim stands as written) or `rejected`, with the third reader's version as `proposed` when it gave
- * one. Returns `{ claims, upheld, rejected, same, settled }`.
+ * `agreed` (what the claim affirms is in the source) or `rejected`, with the third reader's version as `proposed`
+ * when it gave one: better words for a claim that stands, what the source does say for one that does not. A verdict
+ * about a claim both readings agreed on is a control: it changes nothing and is counted (`controls`, and `strict`,
+ * those the third reader disputes), which tells how severe that reader is.
+ * Returns `{ claims, upheld, reworded, rejected, same, settled, controls, strict }`.
  */
 export function arbitratedClaims(list, verdicts, arbiter) {
   const by = new Map(verdicts.map(v => [v.claim, v]));
-  let upheld = 0, rejected = 0, same = 0, settled = 0;
+  let upheld = 0, reworded = 0, rejected = 0, same = 0, settled = 0, controls = 0, strict = 0;
   const claims = list.map(c => {
     const v = by.get(c.id);
     if (!v) return c;
-    if (c.review !== "disputed") { settled++; return c; }
+    if (c.review !== "disputed" && c.review !== "agreed") { settled++; return c; }
     if (sameReader(c.reader?.model, arbiter.model) || (c.reviews ?? []).some(r => sameReader(r.by, arbiter.model))) { same++; return c; }
+    if (c.review === "agreed") { controls++; if (v.verdict === "disputed") strict++; return c; }
     const reviews = [...(c.reviews ?? []), { by: arbiter.model, as: "third", verdict: v.verdict, ...(v.verdict === "disputed" ? { why: v.why } : {}), ...(v.note ? { note: line(v.note, 300) } : {}) }];
-    if (v.verdict === "agreed") { upheld++; const { proposed, ...rest } = c; void proposed; return { ...rest, reviews, review: "agreed" }; }
+    const better = v.right ? { proposed: { by: arbiter.model, text: line(v.right.text, 400), kind: v.right.kind } } : {};
+    if (v.verdict === "agreed") { upheld++; if (v.right) reworded++; const { proposed, ...rest } = c; void proposed; return { ...rest, reviews, review: "agreed", ...better }; }
     rejected++;
-    return { ...c, reviews, review: "rejected", ...(v.right ? { proposed: { by: arbiter.model, text: line(v.right.text, 400), kind: v.right.kind } } : {}) };
+    return { ...c, reviews, review: "rejected", ...better };
   });
-  return { claims, upheld, rejected, same, settled };
+  return { claims, upheld, reworded, rejected, same, settled, controls, strict };
 }
 
 /**

@@ -1,7 +1,8 @@
 // Chooses what a third model reads: the sources that hold a claim the first two readings do not agree on (`disputed`)
 // and no third reading yet, the oldest first, within what the day may still read. Each source is given whole (a long
-// one in parts, each with the disputed claims that are in it), with the objection made to each claim and the other
-// version when one was given, never who said which. 100 lots at most in a run.
+// one in parts, each with the disputed claims that are in it). The third reader is given each claim alone: neither the
+// objection, nor the other version, nor who said what. With them go as many claims both readings agreed on, when
+// there are, so that it cannot tell which ones are in question: it judges the source. 100 lots at most in a run.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { budget, done, folder, memoryHome, partOfClaim, partsOf, readJsonOr, sources, step, writeJson, writeText } from "./lib.mjs";
@@ -19,21 +20,17 @@ for (const s of sources(home).filter(s => s.state === "extracted" && s.text).sor
   const kept = readJsonOr(join(home, "state/claims", `${s.id}.json`), undefined);
   if (kept?.schema !== "memory-wiki.claims/1" || !Array.isArray(kept.claims)) continue;
   const due = kept.claims.filter(c => c.review === "disputed" && !(c.reviews ?? []).some(r => r.as === "third"));
-  if (due.length) waiting.push({ s, due });
+  if (due.length) waiting.push({ s, due, calm: kept.claims.filter(c => c.review === "agreed") });
 }
 
-/** What the third reader needs of a claim: the claim, the objection, the other version. Nothing about who read it. */
-const shown = c => {
-  const no = (c.reviews ?? []).filter(r => r.by !== "owner" && r.verdict === "disputed").at(-1);
-  return { id: c.id, text: c.text, kind: c.kind, speaker: c.speaker, ...(c.person ? { person: c.person } : {}), ...(c.voice ? { voice: c.voice } : {}), basis: c.basis,
-    ...(c.quote ? { quote: c.quote } : {}), ...(c.at ? { at: c.at } : {}), ...(c.date ? { date: c.date } : {}), ...(c.accepts ? { accepts: c.accepts } : {}),
-    objection: { why: no?.why ?? "other", ...(no?.note ? { note: no.note } : {}) }, ...(c.proposed ? { other: { text: c.proposed.text, kind: c.proposed.kind } } : {}) };
-};
+/** What the third reader is given of a claim: the claim, and nothing of what was said about it. */
+const shown = c => ({ id: c.id, text: c.text, kind: c.kind, speaker: c.speaker, ...(c.person ? { person: c.person } : {}), ...(c.voice ? { voice: c.voice } : {}), basis: c.basis,
+  ...(c.quote ? { quote: c.quote } : {}), ...(c.at ? { at: c.at } : {}), ...(c.date ? { date: c.date } : {}), ...(c.accepts ? { accepts: c.accepts } : {}) });
 
 const lots = [];
 let lot = null, taken = 0, claims = 0;
 const close = () => { if (lot?.sources.length) lots.push(lot); lot = null; };
-for (const { s, due } of waiting) {
+for (const { s, due, calm } of waiting) {
   if (left <= 0 || lots.length >= MAX_LOTS) break;
   const text = readFileSync(join(home, s.text), "utf8"), parts = partsOf(text, MAX_SOURCE), where = partOfClaim(parts);
   taken++;
@@ -48,7 +45,9 @@ for (const { s, due } of waiting) {
     if (lot && (lot.sources.length >= MAX_SOURCES || lot.chars + body.length > MAX_CHARS)) close();
     lot ??= { sources: [], chars: 0, files: [] };
     lot.sources.push({ id, kind: s.kind, title: many ? `${s.title} (${i + 1}/${parts.length})` : s.title, date: s.created, file: `${id}.md`, claims: `${id}.claims.json`, chars: part.length, ...(s.kind === "photo" || s.author === "owner" ? { author: "owner" } : {}), ...(many ? { of: s.id } : {}) });
-    lot.files.push([`${id}.md`, body], [`${id}.claims.json`, `${JSON.stringify({ claims: mine.map(shown) }, null, 2)}\n`]);
+    // The controls of this part: as many agreed claims as disputed ones, mixed with them by id.
+    const given = [...mine, ...calm.filter(c => where(c) === i).slice(0, mine.length)].sort((a, b) => a.id.localeCompare(b.id));
+    lot.files.push([`${id}.md`, body], [`${id}.claims.json`, `${JSON.stringify({ claims: given.map(shown) }, null, 2)}\n`]);
     lot.chars += body.length;
   });
 }
