@@ -202,6 +202,14 @@
      "required": false,
      "description": "The flows that put what waits to the owner.",
      "bounds": "1 to 12 items"
+    },
+    {
+     "name": "memory.note",
+     "anchor": "osextension-memory-note",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The flow that keeps a sentence the owner adds to a page; its inputs are `page` (the id of the page) and `said` (the sentence)."
     }
    ]
   },

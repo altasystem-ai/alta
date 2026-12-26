@@ -21,8 +21,12 @@ A chart says that it keeps a memory, and which of its flows do what, in `extensi
 ([alta-os-extension-0.1](alta-os-extension-0.1.md) §1a):
 
 ```json
-"extensions": { "alta.os": { "memory": { "import": "import-sources", "follow": "follow-sources", "ask": ["answer-questions"] } } }
+"extensions": { "alta.os": { "memory": { "import": "import-sources", "follow": "follow-sources", "ask": ["answer-questions"], "note": "note-page" } } }
 ```
+
+`note` is the flow that keeps what the owner adds to a page from the screen: it is started with two text inputs, `page`
+(the id of the page) and `said` (the sentence), and writes it in GBrain as the owner's own words (`gbrain remember`,
+source `user_said`). The page then shows it among its facts.
 
 The memory of a space is the one of the first chart (by id) installed in it that declares one.
 
@@ -133,4 +137,5 @@ example space's (`content/demo/memory.demo.json`, invented).
 
 `#memory` in the menu of Alta OS: the graph (a point a page, a link a thread, the replay month by month), the timeline
 by quarter, the list, each with one page open beside it; the questions, answered in place when a flow of `ask` put
-them; the sources, the state of the last import, and the start of `import` and `follow`; the owner's voice.
+them; the sources, the state of the last import, and the start of `import` and `follow`; the owner's voice. On an open page, a field adds a sentence
+to it when the chart names a `note` flow and the server may start flows.

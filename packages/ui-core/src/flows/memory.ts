@@ -13,7 +13,7 @@ import type { Text } from "../model";
 export type { MemoryFollowed, MemoryIndex, MemoryIndexPage, MemoryKind, MemoryLine, MemoryPageWhole, MemoryQuestion, MemorySourceOf, MemoryWhose };
 
 /** The flows of the chart the page starts, by what they do (alta-os-extension-0.1 §1a). */
-export interface MemoryFlows { import: string; follow?: string; ask?: string[] }
+export interface MemoryFlows { import: string; follow?: string; ask?: string[]; /** Keeps a sentence the owner adds to a page. */ note?: string }
 type Kept = { chart: string; title: Text; flows: MemoryFlows };
 /** What GET /api/memory answers. `empty`: the chart is there and has no page yet (the index, when it wrote one, says how far the reading is). */
 export type MemoryView =

@@ -32,7 +32,7 @@ section names ids the chart declares, and the page draws it from what the routes
 ```
 extensions["alta.os"]: {
   $comment?: string
-  memory?: { import, follow?, ask? }           the chart keeps the owner's memory (section 1a)
+  memory?: { import, follow?, ask?, note? }          the chart keeps the owner's memory (section 1a)
   views?: [                                    1 to 6, in the order of the tabs; required without `memory`
     { id:       string                         ^[a-z][a-z0-9-]{0,31}$, unique; the last segment of the page's address
       title:    { en, fr }                     the tab's word, 32 characters at most in each language
@@ -69,6 +69,7 @@ memory: {
   import:  <flow id>      reads a folder of sources
   follow?: <flow id>      looks at the sources on its own; its form is where they are chosen
   ask?:    [<flow id>]    1 to 12, each once: put what waits to the owner
+  note?:   <flow id>      keeps a sentence the owner adds to a page; its inputs: `page` (the id of the page), `said`
 }
 ```
 
@@ -84,7 +85,7 @@ and by the SDK and the CLI (`@altasystem/sdk`). It reads the chart only: its `kn
 | Rule | When |
 |---|---|
 | `os.extension` | the extension has a key other than `views` and `memory`, has neither, or `views` is not a list of 1 to 6 views |
-| `os.memory` | `memory` is not `{ import, follow?, ask? }`, `import` is missing, or `ask` is not a list of 1 to 12 flows, each once |
+| `os.memory` | `memory` is not `{ import, follow?, ask?, note? }`, `import` is missing, or `ask` is not a list of 1 to 12 flows, each once |
 | `os.view` | a view is not `{ id, title, lead?, sections }`, its id is malformed or used twice, or it has not 1 to 6 sections |
 | `os.text` | a title or a lead is not `{ en, fr }`, a language is empty, or it is too long |
 | `os.section` | a section's `kind` is not one of the list, it has a key its kind does not take, or its list is empty, longer than 12, or names an id twice |

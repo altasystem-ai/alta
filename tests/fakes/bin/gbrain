@@ -126,6 +126,28 @@ if (argv[0] === "takes" && ["add", "update", "supersede", "remove"].includes(arg
   if (folder) { mkdirSync(join(folder, slug, ".."), { recursive: true }); writeFileSync(join(folder, `${slug}.md`), there.content); }
   say({ slug, status: "created_or_updated", source_id: src, revision: there.revision, state: "committed", ...answer });
 }
+// `call remember '{ fact, entity, provenance, source_id }'`: a fact of a page, written in the table gbrain keeps under
+// `## Facts`, above the timeline, between its two marks (as gbrain 0.60.889.0 was seen to write it). A page gbrain
+// does not hold keeps the fact in the base only: `write_through.written` is false.
+if (argv[0] === "call" && argv[1] === "remember") {
+  const a = JSON.parse(argv[2] ?? "{}"), src = a.source_id ?? "default", all = pagesOf(), there = all[src]?.[a.entity];
+  if (typeof a.fact !== "string" || !a.fact.trim() || !a.provenance) say({ error: "invalid_params", message: "fact and provenance are required." });
+  if (!there) say({ id: "1", status: "inserted", entity_slug: a.entity, write_through: { skipped: "entity_page_missing", written: false }, state: "committed" });
+  const BEGIN = "<!--- gbrain:facts:begin -->", END = "<!--- gbrain:facts:end -->";
+  const from = there.content.indexOf(BEGIN), to = there.content.indexOf(END);
+  const rows = from < 0 ? [] : there.content.slice(from, to).split("\n").filter(l => /^\| \d+ \|/.test(l));
+  const n = rows.length + 1;
+  rows.push(`| ${n} | ${a.fact.replace(/\|/g, "\\|")} | fact | 1.0 | world | medium |  |  | ${a.provenance} |  |`);
+  const table = `## Facts\n\n${BEGIN}\n\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n${rows.join("\n")}\n${END}\n`;
+  const rest = from < 0 ? there.content : `${there.content.slice(0, there.content.lastIndexOf("## Facts", from))}${there.content.slice(to + END.length).replace(/^\n+/, "")}`;
+  const mark = rest.indexOf("<!-- timeline -->");
+  there.content = mark < 0 ? `${rest.trim()}\n\n${table}` : `${rest.slice(0, mark)}${table}\n${rest.slice(mark)}`;
+  there.revision = `rev-f${n}-${there.content.length}`;
+  writeFileSync(PAGES, JSON.stringify(all));
+  const folder = sources()[src]?.path;
+  if (folder) { mkdirSync(join(folder, a.entity, ".."), { recursive: true }); writeFileSync(join(folder, `${a.entity}.md`), there.content); }
+  say({ id: String(n), status: "inserted", revision: there.revision, entity_slug: a.entity, write_through: { written: true }, state: "committed" });
+}
 if (argv[0] === "call" && argv[1] === "delete_page") {
   const a = JSON.parse(argv[2] ?? "{}"), all = pagesOf(), there = all[a.source_id ?? "default"]?.[a.slug];
   if (!there) say({ error: "page_not_found", message: `Page not found: ${a.slug}` });
@@ -135,7 +157,7 @@ if (argv[0] === "call" && argv[1] === "delete_page") {
   rmSync(join(sources()[a.source_id]?.path ?? "/nonexistent", `${a.slug}.md`), { force: true });
   say({ slug: a.slug, status: "deleted" });
 }
-if (argv[0] !== "import" || !argv[1]) { process.stderr.write("fake gbrain: only import <dir>, put|get <slug>, takes add|update|supersede|remove, call delete_page, sources add|list|current|default, config get|unset\n"); process.exit(2); }
+if (argv[0] !== "import" || !argv[1]) { process.stderr.write("fake gbrain: only import <dir>, put|get <slug>, takes add|update|supersede|remove, call delete_page|remember, sources add|list|current|default, config get|unset\n"); process.exit(2); }
 const into = argv.includes("--source") ? argv[argv.indexOf("--source") + 1] : undefined;
 if (into !== undefined && !sources()[into]) { process.stderr.write(`source ${into} does not exist (see gbrain sources list)\n`); process.exit(1); }
 // A brain set up to search by words only ($HOME/.gbrain-fake-keyword-only) refuses an import without --no-embed, as gbrain does.
