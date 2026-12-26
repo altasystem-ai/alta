@@ -568,7 +568,7 @@ export function reviewedClaims(list, verdicts, missed, reviewer) {
     const mine = sameReader(c.reader?.model, reviewer.model);
     if (mine) same++;
     const reviews = [...(c.reviews ?? []), { by: reviewer.model, verdict: v.verdict, ...(v.verdict === "disputed" ? { why: v.why } : {}), ...(v.note ? { note: line(v.note, 300) } : {}) }];
-    const settled = c.review === "confirmed" || c.review === "refuted" || c.review === "disputed";
+    const settled = c.review === "confirmed" || c.review === "refuted" || c.review === "disputed" || c.review === "rejected";
     const review = mine || settled ? c.review : v.verdict;
     if (!mine && !settled) { if (v.verdict === "agreed") agreed++; else disputed++; }
     return { ...c, reviews, review };
@@ -587,6 +587,75 @@ export function reviewedClaims(list, verdicts, missed, reviewer) {
     proposed++;
   }
   return { claims: [...out, ...more], agreed, disputed, added: more.length, proposed, same };
+}
+
+// ---- A third reading (memory-wiki.arbitration/1) ----
+// A third model, another than the reader and than the reviewer, reads the source again for the claims the two do not
+// agree on, with the claim and the objection, not who said which. Two readings of three then say the same: the claim
+// is `agreed`, or `rejected` (the source does not say it as written). The owner's word stays above both.
+
+export const ARBITRATION_VERSION = "arbitrate/1";
+
+/** What one source's third reading must look like; the reasons it does not. */
+export function arbitrationProblems(x) {
+  const p = [];
+  if (!x || typeof x !== "object") return ["not an object"];
+  if (typeof x.id !== "string") p.push("id is missing");
+  if (!Array.isArray(x.verdicts)) return [...p, "verdicts is not a list"];
+  x.verdicts.forEach((v, i) => {
+    if (typeof v?.claim !== "string") p.push(`verdicts[${i}].claim is missing`);
+    if (!VERDICTS.includes(v?.verdict)) p.push(`verdicts[${i}].verdict is not one of ${VERDICTS.join(", ")}`);
+    if (v?.verdict === "disputed" && !DISPUTES.includes(v?.why)) p.push(`verdicts[${i}].why is not one of ${DISPUTES.join(", ")}`);
+    if (v?.right !== undefined && (typeof v.right?.text !== "string" || !v.right.text.trim() || !CLAIM_KINDS.includes(v.right?.kind))) p.push(`verdicts[${i}].right is not a text and a kind`);
+  });
+  return p;
+}
+
+/**
+ * The claims of a source after a third reading. Only a `disputed` claim is touched, and only by a model that neither
+ * read the source nor reviewed that claim: its verdict is kept (`reviews`, `as: "third"`), and `review` becomes
+ * `agreed` (the claim stands as written) or `rejected`, with the third reader's version as `proposed` when it gave
+ * one. Returns `{ claims, upheld, rejected, same, settled }`.
+ */
+export function arbitratedClaims(list, verdicts, arbiter) {
+  const by = new Map(verdicts.map(v => [v.claim, v]));
+  let upheld = 0, rejected = 0, same = 0, settled = 0;
+  const claims = list.map(c => {
+    const v = by.get(c.id);
+    if (!v) return c;
+    if (c.review !== "disputed") { settled++; return c; }
+    if (sameReader(c.reader?.model, arbiter.model) || (c.reviews ?? []).some(r => sameReader(r.by, arbiter.model))) { same++; return c; }
+    const reviews = [...(c.reviews ?? []), { by: arbiter.model, as: "third", verdict: v.verdict, ...(v.verdict === "disputed" ? { why: v.why } : {}), ...(v.note ? { note: line(v.note, 300) } : {}) }];
+    if (v.verdict === "agreed") { upheld++; const { proposed, ...rest } = c; void proposed; return { ...rest, reviews, review: "agreed" }; }
+    rejected++;
+    return { ...c, reviews, review: "rejected", ...(v.right ? { proposed: { by: arbiter.model, text: line(v.right.text, 400), kind: v.right.kind } } : {}) };
+  });
+  return { claims, upheld, rejected, same, settled };
+}
+
+/**
+ * Which part of a source read in parts a claim goes with: the part that holds its quote; else the part its place
+ * (`at`) is in, the time of a line of a recording or the number of a turn of a conversation; else the first.
+ */
+export function partOfClaim(parts) {
+  const words = parts.map(p => ` ${norm(p)} `);
+  const seconds = t => String(t).split(":").reduce((n, x) => n * 60 + Number(x), 0);
+  let turn = 1;
+  const starts = parts.map(p => {
+    const time = /^\[(\d{2,}:\d{2}(?::\d{2})?)\] /m.exec(p)?.[1], from = turn;
+    turn += (p.match(/^\*\*[^*:\n]{1,40}:\*\* /gm) ?? []).length;
+    return { time: time === undefined ? undefined : seconds(time), turn: from };
+  });
+  const placed = c => {
+    const at = String(c.at ?? "").trim();
+    const key = /^\d{2,}:\d{2}(?::\d{2})?$/.test(at) ? "time" : /^\d+$/.test(at) ? "turn" : undefined;
+    if (!key) return 0;
+    const v = key === "time" ? seconds(at) : Number(at);
+    let i = 0;
+    starts.forEach((s, j) => { if (s[key] !== undefined && s[key] <= v) i = j; });
+    return i;
+  };
+  return c => { const first = norm(String(c.quote ?? "").split(/…|\.{3}/)[0]); const i = first ? words.findIndex(w => w.includes(` ${first} `)) : -1; return i < 0 ? placed(c) : i; };
 }
 
 // ---- The owner's word on a claim, and the measure it gives (memory-wiki.measure/1) ----
@@ -608,7 +677,7 @@ export function claimFiles(home) {
 /**
  * The measure of the memory, from the claims the owner settled: `{ all, owner, agreed, disputed, unreviewed, said,
  * interpreted }`, each `{ asked, right }`. `owner`: the claims kept as the owner's decisions; `agreed`, `disputed`,
- * `unreviewed`: by what the second reading had said before the owner's word.
+ * `unreviewed`: by what the last reading before the owner's word had said (the second, or the third when there was one).
  */
 export function measureOf(home) {
   const groups = ["all", "owner", "agreed", "disputed", "unreviewed", "said", "interpreted"];

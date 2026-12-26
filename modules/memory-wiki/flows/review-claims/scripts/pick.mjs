@@ -3,7 +3,7 @@
 // claims whose quote it holds), packed so that one lot fits in one reading. 100 lots at most in a run.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { budget, done, folder, memoryHome, norm, partsOf, readJsonOr, sources, step, writeJson, writeText } from "./lib.mjs";
+import { budget, done, folder, memoryHome, partOfClaim, partsOf, readJsonOr, sources, step, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.lots);
@@ -35,27 +35,7 @@ for (const { s, kept } of waiting) {
   const text = readFileSync(join(home, s.text), "utf8"), parts = partsOf(text, MAX_SOURCE);
   left -= text.length;
   taken++;
-  // A claim goes with the part that holds its quote. One with no quote, or whose quote is in no part, goes with the
-  // part its place (`at`) is in: the time of a line of a recording, the number of a turn of a conversation; else the first.
-  const words = parts.map(p => ` ${norm(p)} `);
-  const seconds = t => String(t).split(":").reduce((n, x) => n * 60 + Number(x), 0);
-  // Where each part starts: its first time, and the number of its first turn.
-  let turn = 1;
-  const starts = parts.map(p => {
-    const time = /^\[(\d{2,}:\d{2}(?::\d{2})?)\] /m.exec(p)?.[1], from = turn;
-    turn += (p.match(/^\*\*[^*:\n]{1,40}:\*\* /gm) ?? []).length;
-    return { time: time === undefined ? undefined : seconds(time), turn: from };
-  });
-  const placed = c => {
-    const at = String(c.at ?? "").trim();
-    const key = /^\d{2,}:\d{2}(?::\d{2})?$/.test(at) ? "time" : /^\d+$/.test(at) ? "turn" : undefined;
-    if (!key) return 0;
-    const v = key === "time" ? seconds(at) : Number(at);
-    let i = 0;
-    starts.forEach((s, j) => { if (s[key] !== undefined && s[key] <= v) i = j; });
-    return i;
-  };
-  const where = c => { const first = norm(String(c.quote ?? "").split(/…|\.{3}/)[0]); const i = first ? words.findIndex(w => w.includes(` ${first} `)) : -1; return i < 0 ? placed(c) : i; };
+  const where = partOfClaim(parts);
   parts.forEach((part, i) => {
     const many = parts.length > 1, id = many ? `${s.id}.p${i + 1}` : s.id;
     const body = many ? `[Part ${i + 1} of ${parts.length} of this source; the other parts are read on their own.]\n\n${part}` : part;
