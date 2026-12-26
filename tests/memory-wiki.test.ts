@@ -899,7 +899,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(Object.entries(held).filter(([k]) => k.startsWith("sources/")).every(([, p]: [string, any]) => p.origin === "tool_output")).toBe(true);
     // A page as gbrain reads one: its type, what it is now, then its moments, the newest first, each with a link to its source.
     const page = held["ideas/back-pain"].content as string;
-    expect(page).toMatch(/^---\ntype: "concept"\ntitle: "Back pain"\n(aliases: \[.*\]\n)?alta_kind: "idea"\n---\n/);
+    expect(page).toMatch(/^---\ntype: "concept"\ntitle: "Back pain"\n(aliases: \[.*\]\n)?alta_kind: "idea"\nfacts_backstop: false\n---\n/);
     expect(page).toContain("## Executive Summary\n\n*Written by an AI from the path below. Only the quotes of the path are words that were said.*\n\nThe pain stopped.");
     const lines = page.slice(page.indexOf("<!-- timeline -->")).split("\n").filter(l => l.startsWith("- **"));
     expect(lines.map(l => l.slice(0, 16))).toEqual(["- **2023-08-16**", "- **2023-08-14**", "- **2022-11-09**"]);

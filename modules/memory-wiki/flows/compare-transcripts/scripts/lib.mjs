@@ -837,6 +837,9 @@ export function memoryCounts(home) {
 // it is now above `<!-- timeline -->`, its dated moments below, each with a link to the page of its source (the link
 // is what draws the graph: two pages are linked when a source speaks of both). The tables of facts and of takes of a
 // page are gbrain's and the owner's: this script never writes them, and keeps them when it writes a page again.
+// Every page says `facts_backstop: false`: the brain does not read a page of the memory to make facts of its own from
+// it (a fact a model understood, with no source and no one who said it). What a source says enters the brain by the
+// takes of the memory and by the words of the owner, each with where it comes from.
 
 /** The folder and the type of gbrain for each kind of page. */
 export const BRAIN_FOLDER = { idea: "ideas", project: "projects", person: "people", experience: "experiences", book: "media/books" };
@@ -873,12 +876,12 @@ export function brainPages(home, lang) {
     let text = "";
     try { text = readFileSync(join(home, s.text ?? s.file), "utf8").replace(/^---\n[\s\S]*?\n---\n/, ""); } catch { /* a photo, a sound: its page says what it is */ }
     out.push({ slug: sourceSlug(s), kind: "source", title: s.title, origin: "tool_output",
-      content: `${header({ type: "source", title: line(s.title, 200) || s.id, alta_kind: "source", kind: s.kind, date: s.created, dated: s.dated, raw: s.text ?? s.file })}\n${text.trim() || sw[s.kind]}\n` });
+      content: `${header({ type: "source", title: line(s.title, 200) || s.id, alta_kind: "source", facts_backstop: false, kind: s.kind, date: s.created, dated: s.dated, raw: s.text ?? s.file })}\n${text.trim() || sw[s.kind]}\n` });
   }
   for (const e of paged) {
     const list = moments[e.id], syn = synthesis(home, e.id), mine = whoseOf(e, list);
     const names = [...new Set((e.names ?? []).filter(n => n && n !== norm(e.title)))].slice(0, 20);
-    const parts = [header({ type: BRAIN_TYPE[e.kind], subtype: BRAIN_SUBTYPE[e.kind], title: line(e.title, 200), aliases: names, alta_kind: e.kind,
+    const parts = [header({ type: BRAIN_TYPE[e.kind], subtype: BRAIN_SUBTYPE[e.kind], title: line(e.title, 200), aliases: names, alta_kind: e.kind, facts_backstop: false,
       ...(mine ? { whose: mine.is, whose_person: mine.person ? line(mine.person, 80) : undefined, whose_by: mine.by } : {}) }), ""];
     if (e.about) parts.push(plain(e.about, 400), "");
     if (mine) parts.push(`*${mine.is === "person" ? w.whose.person(plain(mine.person, 80)) : w.whose[mine.is]}${mine.by === "reading" && mine.is !== "unknown" ? ` ${w.whose.reading}` : ""}*`, "");
