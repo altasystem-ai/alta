@@ -328,6 +328,30 @@ describe("the budget's file and the digest (server/decisions/notify.mjs)", () =>
   });
 });
 
+describe("an answer its engine has not taken yet", () => {
+  it("is kept, counted as held, and asked of nobody again; the run asks again only at the step's next attempt", async () => {
+    const run = await startRun(), file = join(home, ".local/state/alta/flows/ledger", run, "run.json"), id = `step:${run}:choose`;
+    await openItem(id);
+    // The run as the engine that is stopped left it (INNGEST_BASE_URL answers nothing here).
+    const kept = JSON.parse(readFileSync(file, "utf8"));
+    writeFileSync(file, JSON.stringify({ ...kept, engine: "inngest" }));
+    const r = await call("POST", `/api/flows/runs/${run}/answer`, { key: "choose", picked: ["idea-2"] }, PAGE);
+    expect(r).toMatchObject({ status: 200, body: { run: { state: "asking", asking: 0, held: 1 } } });
+    const q = await closedItem(id);
+    expect(q.body.closed.find((c: any) => c.id === id)).toMatchObject({ outcome: "picked", by: "owner" });
+    expect(q.body.open.some((d: any) => d.id === id)).toBe(false);
+    const flows = (await get("/api/flows")).body;
+    expect(flows.asking.some((a: any) => a.run === run)).toBe(false);
+    expect((await get(`/api/flows/runs/${run}`)).body.summary).toMatchObject({ asking: 0, held: 1 });
+    // The step asks again (another attempt): the answer given to the attempt before holds nothing.
+    writeFileSync(file, JSON.stringify({ ...kept, engine: "inngest", steps: { ...kept.steps, choose: { ...kept.steps.choose, attempt: kept.steps.choose.attempt + 1 } } }));
+    const again = (await get(`/api/flows/runs/${run}`)).body.summary;
+    expect(again.asking).toBe(1);
+    expect(again.held).toBeUndefined();
+    writeFileSync(file, JSON.stringify({ ...kept, state: "cancelled", endedAt: kept.startedAt }));
+  });
+});
+
 describe("the demo", () => {
   let demo: Running;
   beforeAll(async () => { demo = await startServer(); }, 20000);

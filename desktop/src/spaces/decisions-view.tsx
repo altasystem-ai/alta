@@ -27,6 +27,9 @@ import "./decisions.css";
 export const decisionsSourceFor = (spaces: SpacesSource): DecisionsSource =>
   spaces.mode() === "demo" ? decisionsDemo() : decisionsSource({ token: takeToken });
 
+/** The run an answer moved is followed this often until it ends or waits for the next answer; an answer its engine has
+ *  not taken after `HELD_MS` is said so. */
+const FOLLOW_MS = 2000, HELD_MS = 6000;
 /** After an answer the server builds the queue again (within a second): it is read now and once more a moment later. */
 const AGAIN_MS = 1500;
 
@@ -270,12 +273,47 @@ function DecisionOpen(p: Loaded & { id: string }) {
           </div>
         </article>
       )}
-      {!d && answered && <p className="notice" role="status" data-part="sent">{sentLine(lang, answered)}</p>}
+      {!d && answered && <Sent {...p} from={answered} />}
     </>
   );
 }
 
-const sentLine = (lang: Lang, s: RunSummary) => t(lang, "sent", { state: stateWord(s.state, lang, "run"), done: s.progress.done, total: s.progress.total });
+/** The error of a run without the instance it names first ("brain: …"), for a person to read. */
+export const plainError = (error: string) => error.replace(/^[a-z0-9-]+(@\S+)?: /, "");
+
+/** After an answer: where the run is now, read again until it ends or waits for someone, and why it does not go on. */
+function Sent(p: DecisionsViewProps & { from: RunSummary }) {
+  const { lang, from } = p;
+  const [s, setS] = useState(from);
+  const [again, setAgain] = useState<string>();
+  const [late, setLate] = useState(false);
+  const [lost, setLost] = useState(false);
+  const held = (s.held ?? 0) > 0;
+  const over = s.state !== "running" && !held;
+  useEffect(() => {
+    if (over) return;
+    let gone = false;
+    const since = Date.now();
+    const tm = setInterval(() => {
+      p.decisions.run(from.id).then(r => {
+        if (gone) return;
+        setS(r.summary); setLost(false); setLate(Date.now() - since > HELD_MS);
+        // A step that failed and is tried again: the run goes on, and why it waits is said.
+        setAgain(Object.values(r.run.steps).find(x => x.state === "waiting" && x.tries > 0 && x.error)?.error);
+      }, () => { if (!gone) setLost(true); });
+    }, FOLLOW_MS);
+    return () => { gone = true; clearInterval(tm); };
+  }, [p.decisions, from.id, over]);
+  const failed = s.state === "failed";
+  const says = failed ? t(lang, "sent.failed", { why: plainError(s.error ?? "") }) : lost ? t(lang, "sent.lost") : held ? t(lang, late ? "sent.held" : "sent.kept")
+    : again ? t(lang, "sent.again", { why: again }) : t(lang, "sent", { state: stateWord(s.state, lang, "run"), done: s.progress.done, total: s.progress.total });
+  return (
+    <div className="decisions-sent">
+      <p className="notice" role={failed ? "alert" : "status"} data-part="sent" data-state={failed ? "failed" : held ? "held" : s.state}>{says}</p>
+      <a className="link" href={flowsHash({ flow: flowKeyOf(s.flow.id, p.space?.id ?? s.space), run: s.id })} data-part="run-link">{t(lang, "run.open")}</a>
+    </div>
+  );
+}
 
 function Later(p: Loaded & { d: Decision }) {
   const { lang, d } = p;
@@ -312,7 +350,7 @@ function StepAnswerView(p: Loaded & { d: Decision; run: string; flow: string; st
     return () => { gone = true; };
   }, [p.decisions, run]);
   const runLink = <a className="link" href={flowsHash({ flow: flowKeyOf(p.flow, d.space), run, key: stepKey })} data-part="run-link">{t(lang, "run.open")}</a>;
-  if (p.answered) return <div className="decisions-sent"><p role="status" data-part="sent">{sentLine(lang, p.answered)}</p>{runLink}</div>;
+  if (p.answered) return <Sent {...p} from={p.answered} />;
   if (failed !== undefined) return <p className="spaces-refused" role="alert" data-part="detail-failed">{t(lang, "detail.failed", { error: refusalOf(failed, lang) })}</p>;
   if (!detail) return <p aria-busy="true">{t(lang, "detail.loading")}</p>;
   const instance = detail.run.steps[stepKey];

@@ -803,7 +803,8 @@ POST /api/flows/<id>/runs                { inputs, title?, engine? } → 201 { r
                                          or { error: "waits for blocks", reason: "BlocksWaiting", lines, problems }: a
                                          block of the space it requires is not confirmed; nothing started
 PUT  /api/flows/uploads/<file name>      the file as it is, streamed to uploads/<random>/<name>, ≤ 8 GB → 201 { path, size }
-POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, picked? } → { run: RunSummary };
+POST /api/flows/runs/<run>/answer        { key, decision?, comment?, text?, files?, picked? } → { run: RunSummary }, with
+                                         `held` when the engine is stopped: the answer is kept;
                                          400 for a `by` in the body: who answered is the server's to say
 POST /api/flows/runs/<run>/cancel        → { run: RunSummary }
 POST /api/flows/runs/<run>/retry         → { run: RunSummary }: a failed run goes on from where it failed; 409 when no step failed, or while
@@ -820,8 +821,11 @@ FlowSummary { id, version, title, summary?, key?, space?, chart?, steps, by: { a
                                                    (with space, the instance whose flow it is)
 RunSummary  { id, title?, flow: { id, version }, space?, state, engine?, error?, startedAt, endedAt?,
               progress: { done, total }            instances done or skipped / all instances
-              asking }                             instances waiting for a person; space: the run's, a space other
+              asking,                              instances waiting for a person; space: the run's, a space other
                                                    than default (its flow's key is `<space>--<flow.id>`)
+              held? }                              instances answered, whose answer the engine has not taken yet (it is
+                                                   stopped, or busy): they wait for nobody, so neither `asking` nor an
+                                                   AskingRow counts them, and the run goes on once the engine takes it
 AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask?, block?, to?, since, count?, space? }
                                                    oldest first; count: a pick, how many items are proposed; block: an
                                                    agent step held for a block of its space (§3.2, the key it waits
