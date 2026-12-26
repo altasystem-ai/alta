@@ -137,7 +137,7 @@ export const EXECUTORS = [
   { id: "runtime.config-set", file: "runtime-config-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "A", undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
   { id: "account.add", file: "account-add.mjs", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lot: "C", needs: ["terminal", "gui"], undo: "none", secret: { via: ["terminal"] },
-    args: { provider: ACCOUNT_PROVIDERS } },
+    args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN, required: false } } },
   { id: "account.order", file: "account-order.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none",
     args: { provider: ACCOUNT_PROVIDERS, order: { kind: "text", max: 800, pattern: ACCOUNT_ORDER_PATTERN } } },
   { id: "account.remove", file: "account-remove.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none",

@@ -569,8 +569,8 @@ next only when one reaches its limit; Alta keeps the owner's order and how the f
 
 | Verb | Writes | Input | Output |
 |---|---|---|---|
-| `accounts` | no | `{}` | `{ accounts: { <provider>: RuntimeAccount[] } }`, by Alta's provider id, in the runtime's order; a provider with no login is left out |
-| `account.set` | yes | `{ state: "add", provider }`, `{ state: "order", provider, order: string[] }` or `{ state: "remove", provider, account }` | plan, apply, check as above |
+| `accounts` | no | `{}` | `{ accounts: { <provider>: RuntimeAccount[] } }`, by Alta's provider id, in the runtime's order; a provider the agents reach only through the runtime's own logins is listed even with none (an empty list: not connected, whatever another program's sign-in says); another provider with no login is left out |
+| `account.set` | yes | `{ state: "add", provider, account? }` (with `account`: that login signed in again, same id), `{ state: "order", provider, order: string[] }` or `{ state: "remove", provider, account }` | plan, apply, check as above |
 
 ```
 RuntimeAccount {
@@ -589,17 +589,17 @@ OpenClaw: every command names `--agent main` (with several agents OpenClaw asks 
 is the shared one the others read through). `accounts` reads `openclaw models auth list --json`, `openclaw models auth order get --provider <p> --json` (the order it uses them in: the list keeps the order they were saved in) and
 `openclaw models status --json`, one after the other; a route through another program's own sign-in
 (`auth.runtimeAuthRoutes`: Claude through Claude Code, ChatGPT through Codex) keeps no profile and is listed as one
-account `<provider>:route-<runtime>`, never put in OpenClaw's order nor signed out from here. `add` opens a Terminal
+account `<provider>:route-<runtime>`, never put in OpenClaw's order; removing it signs that program out on the machine (`claude auth logout`, `codex logout`), and it is signed in again by that program's own sign-in. Claude and ChatGPT are listed even with no login (an empty list), Gemini, whose key Alta's own key store may hold, only with one. `add` opens a Terminal
 window that runs `openclaw models auth paste-token` (Claude, after `claude setup-token`, which prints the token of the
-account signed in), `login` (ChatGPT) or `paste-api-key` (Gemini) with `--profile-id <provider>:account-<n>`;
+account signed in), `login` (ChatGPT) or `paste-api-key` (Gemini) with `--profile-id <provider>:account-<n>` (the login's own id to sign it in again);
 `order` runs `openclaw models auth order set --provider <p> <ids…>` and `remove` runs
-`openclaw models auth logout <id> --yes`. Each change runs with the Gateway stopped before (`openclaw gateway stop --force`: OpenClaw writes its
+`openclaw models auth logout <id> --yes`; the plan of removing the last login of an AI says that the agents using it stop until another is added. Each change runs with the Gateway stopped before (`openclaw gateway stop --force`: OpenClaw writes its
 auth store only offline, and asks a confirmation out of a terminal without `--force`) and started again after, also
 when the Terminal window is closed or the command interrupted; `claude setup-token` runs before the Gateway stops, so
 the agents keep running while the owner signs in. A command refused because OpenClaw's state is under its own
 maintenance ("offline maintenance … retry when it finishes") is run again a few times, two seconds apart.
 The server reads `accounts` once at its start, on the owner's "Check the sign-ins", and when a run that changed an
-account ends; an AI the runtime holds logins of is a connected account, whatever a proof of Alta says. A login with no
+account ends; an AI the runtime holds logins of is a connected account, whatever a proof of Alta says, and one it lists with none is not. A login with no
 email nor name is named by its profile (`google:account-2` → `account-2`). `claude setup-token` cancelled or failed
 ends the Terminal window there, the Gateway untouched. A token or a key is asked by the window itself, typed hidden,
 before anything stops, then given to `paste-token` / `paste-api-key` on their standard input: the Gateway is stopped

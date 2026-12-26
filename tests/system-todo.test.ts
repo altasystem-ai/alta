@@ -140,7 +140,7 @@ describe("one todo per chart and step, with the step's words", () => {
     expect(stepTitle(r, "need-channel").en).toBe("How it sends its messages");
     expect(stepTitle(r, "value-city")).toEqual({ en: "Your city", fr: "Ta ville" });
     expect(stepTitle(r, "signin-need-telegram").en).toMatch(/Telegram/);
-    expect(stepTitle(r, "ready-1")).toEqual({ en: "Morning brief: proven", fr: "Point du matin : prouvé" });
+    expect(stepTitle(r, "ready-1")).toEqual({ en: "Check Morning brief", fr: "Vérifier Point du matin" });
   });
   it("an automation's step without a title of its own: the automation's title the chart declares, then its key", () => {
     const r = rel({});

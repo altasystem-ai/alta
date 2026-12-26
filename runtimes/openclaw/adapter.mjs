@@ -354,7 +354,7 @@ const verbs = {
   read: verb(["runtime.read"], i => ["runtime.read", { what: i.what }]),
   // The logins of a mind (RFC 0039 §4): one more, their order, one less.
   "account.set": verb(["account.add", "account.order", "account.remove"], i =>
-    i.state === "add" ? ["account.add", { provider: i.provider }] : i.state === "order" ? ["account.order", { provider: i.provider, order: i.order }] : ["account.remove", { provider: i.provider, account: i.account }]),
+    i.state === "add" ? ["account.add", { provider: i.provider, ...(i.account ? { account: i.account } : {}) }] : i.state === "order" ? ["account.order", { provider: i.provider, order: i.order }] : ["account.remove", { provider: i.provider, account: i.account }]),
   // What OpenClaw keeps of each mind's logins (RFC 0039 §4): read only, never a secret.
   accounts: () => readAccounts(),
   // A copy of OpenClaw's data while it works, for runtime.rollback (§3.9): called by the guard only.

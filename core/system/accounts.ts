@@ -86,7 +86,7 @@ export function accountsProblems(accounts: unknown, at: string): AccountProblem[
   const out: AccountProblem[] = [];
   const say = (rule: AccountProblem["rule"], field: string, msg: string) => out.push({ rule, field, msg });
   if (accounts !== undefined) {
-    if (!Array.isArray(accounts) || accounts.length < 1 || accounts.length > MAX_ACCOUNTS) say("system.account", `${at}.accounts`, `1 to ${MAX_ACCOUNTS} accounts, in their order of use`);
+    if (!Array.isArray(accounts) || accounts.length > MAX_ACCOUNTS) say("system.account", `${at}.accounts`, `0 to ${MAX_ACCOUNTS} accounts, in their order of use (none: the runtime keeps this AI's logins and holds none yet)`);
     else {
       const ids = new Set<string>();
       let inUse = 0;

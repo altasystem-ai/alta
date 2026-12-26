@@ -65,12 +65,19 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
     </span>
   );
   // The proof of a run: an add, a login the document did not hold when it opened (the runtime's logins read again
-  // first); an order or a removal, its run.
+  // first); a reconnect, that login signed in; an order or a removal, its run.
   const proveRun = useCallback(async (): Promise<"pass" | "fail" | "unverifiable"> => {
     if (open?.drawer !== "run" || open.run.executor !== "account.add") return "pass";
     if (!source.checkAccounts) return "unverifiable";
     await source.checkAccounts().catch(() => undefined);
-    const now = accountIds(await source.system().catch(() => null), open.run.args.provider);
+    const doc = await source.system().catch(() => null);
+    // A reconnect: that login is there and signed in.
+    const again = open.run.args.account;
+    if (again) {
+      const a = doc?.connections?.find(c => c.id === `provider/${open.run.args.provider}`)?.accounts?.find(x => x.id === again);
+      return a && a.state !== "signed-out" ? "pass" : "fail";
+    }
+    const now = accountIds(doc, open.run.args.provider);
     return now.some(id => !open.before.includes(id)) ? "pass" : "fail";
   }, [open, source]);
   // Closing a run that changed an account: the runtime's logins read again first, so the list shown is the new one.

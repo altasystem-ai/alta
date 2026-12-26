@@ -347,7 +347,7 @@ type JourneyEl = HTMLElement & { onboarding?: unknown; kept?: readonly string[];
 
 /** Removes a chart: asked once, then its remove quest undoes what it made, each step with its plan; then it is forgotten. */
 /** The title of a space as the machine's document names it (`spaces[].title`); its id until it is read, or when absent. */
-function useSpaceTitle(source: SystemSource, lang: Lang, space?: string): string | undefined {
+export function useSpaceTitle(source: SystemSource, lang: Lang, space?: string): string | undefined {
   const [title, setTitle] = useState<string>();
   useEffect(() => {
     if (!space) return;
@@ -360,7 +360,7 @@ function useSpaceTitle(source: SystemSource, lang: Lang, space?: string): string
 
 /** The title of a chart of the catalog, in the page's language; its id until it is read. */
 const chartTitleIn = (cs: readonly { id: string; title?: unknown }[], chart: string, lang: Lang): string => { const t = cs.find(c => c.id === chart)?.title; return t ? textOf(t as never, lang) : chart; };
-function useChartTitle(source: SystemSource, chart: string, lang: Lang): string {
+export function useChartTitle(source: SystemSource, chart: string, lang: Lang): string {
   const [title, setTitle] = useState<unknown>();
   useEffect(() => {
     let gone = false;
@@ -368,6 +368,17 @@ function useChartTitle(source: SystemSource, chart: string, lang: Lang): string 
     return () => { gone = true; };
   }, [source, chart]);
   return title ? textOf(title as never, lang) : chart;
+}
+
+/** Where a page about one chart is: Charts, or its space, then the chart. */
+export function ChartCrumb({ lang, chart, title, space, spaceTitle }: { lang: Lang; chart: string; title: string; space?: string; spaceTitle?: string }) {
+  return (
+    <p className="eyebrow">
+      {space ? <a className="link" href={backOf(chart, space)}>{spaceTitle}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>}
+      {" / "}
+      <a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{title}</a>
+    </p>
+  );
 }
 
 function ChartRemove({ session, lang, source, chart, space, reload }: P & { chart: string; space?: string; reload(): void }) {
@@ -424,7 +435,7 @@ function ChartRemove({ session, lang, source, chart, space, reload }: P & { char
   return (
     <main className="main charts" id="charts" data-space={space}>
       <div className="page">
-        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{spaceTitle}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{chartTitle}</a></p>
+        <ChartCrumb lang={lang} chart={chart} title={chartTitle} space={space} spaceTitle={spaceTitle} />
         {!asked && (
           <div className="charts-remove">
             <h1>{tr(lang, "charts.removeTitle", { chart: chartTitle })}</h1>
@@ -490,7 +501,7 @@ function ChartUpdate({ session, lang, source, chart, space }: P & { chart: strin
   return (
     <main className="main charts" id="charts" data-space={space}>
       <div className="page charts-update">
-        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{spaceTitle}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={after}>{title}</a></p>
+        <ChartCrumb lang={lang} chart={chart} title={title} space={space} spaceTitle={spaceTitle} />
         <h1>{tr(lang, "charts.updateTitle", { chart: title })}</h1>
         {plan && <p className="lead">{tr(lang, "charts.updateLead", { from: plan.from.version, to: plan.to.version })}</p>}
         {plan && phase === "ask" && (
@@ -613,7 +624,7 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
   return (
     <main className="main charts" id="charts">
       <div className="page charts-value">
-        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{spaceTitle}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={after}>{title}</a></p>
+        <ChartCrumb lang={lang} chart={chart} title={title} space={space} spaceTitle={spaceTitle} />
         {edit === null && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
         {edit && (
           <>

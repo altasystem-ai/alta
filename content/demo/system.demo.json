@@ -161,7 +161,7 @@
     {
       "chart": "briefing",
       "space": "machine",
-      "version": "0.8.10",
+      "version": "0.8.11",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
@@ -814,7 +814,7 @@
     {"id":"chart/notion","kind":"source","chart":"notion","title":{"en":"Notion","fr":"Notion"},"directions":{"can":["read","send"],"uses":[]},"status":"soon","usedBy":[],"detail":{"en":"The agents read and write the owner's Notion pages and databases.","fr":"Les agents lisent et écrivent les pages et les bases Notion du propriétaire."}},
     {"id":"provider/claude","kind":"account","provider":"claude","title":{"en":"Claude","fr":"Claude"},"directions":{"can":[],"uses":[]},"status":"connected","health":"healthy","from":"setup","usedBy":["machine/alta-os"],"accounts":[{"id":"anthropic:route-claude-cli","who":"Claude Code","state":"in-use"},{"id":"anthropic:account-2","who":"team@corner-bakery.fr","plan":"Token","state":"ready"}],"signins":[{"id":"signin-need-claude","title":{"en":"Claude","fr":"Claude"},"state":"ok","at":"2026-12-02T09:14:00Z","renew":{"use":"signin.cli","args":{"tool":"claude","flow":"link-code","hosts":"claude.ai,claude.com,platform.claude.com"}}}]},
     {"id":"provider/gemini","kind":"account","provider":"gemini","title":{"en":"Gemini","fr":"Gemini"},"directions":{"can":[],"uses":[]},"status":"connected","health":"healthy","from":"core-agents","usedBy":["default/core-agents"],"accounts":[{"id":"google:account-2","who":"API key","plan":"API key","state":"in-use"}],"signins":[{"id":"signin-need-gemini","title":{"en":"Gemini","fr":"Gemini"},"state":"ok","renew":{"use":"signin.cli","args":{"tool":"gemini","flow":"secret"}}}]},
-    {"id":"provider/codex","kind":"account","provider":"codex","title":{"en":"ChatGPT","fr":"ChatGPT"},"directions":{"can":[],"uses":[]},"status":"available","usedBy":[],"signins":[{"id":"signin-need-codex","title":{"en":"ChatGPT","fr":"ChatGPT"},"state":"missing","renew":{"use":"signin.cli","args":{"tool":"codex","flow":"device-code","hosts":"auth.openai.com"}}}]},
+    {"id":"provider/codex","kind":"account","provider":"codex","title":{"en":"ChatGPT","fr":"ChatGPT"},"directions":{"can":[],"uses":[]},"status":"available","usedBy":[],"accounts":[],"signins":[{"id":"signin-need-codex","title":{"en":"ChatGPT","fr":"ChatGPT"},"state":"missing","renew":{"use":"signin.cli","args":{"tool":"codex","flow":"device-code","hosts":"auth.openai.com"}}}]},
     {"id":"provider/antigravity","kind":"account","provider":"antigravity","title":{"en":"Antigravity","fr":"Antigravity"},"directions":{"can":[],"uses":[]},"status":"available","usedBy":[],"signins":[{"id":"signin-need-antigravity","title":{"en":"Antigravity","fr":"Antigravity"},"state":"missing","renew":{"use":"signin.cli","args":{"tool":"antigravity","flow":"link-code","hosts":"accounts.google.com"}}}]},
     {"id":"provider/openai","kind":"account","provider":"openai","title":{"en":"OpenAI API","fr":"API OpenAI"},"directions":{"can":[],"uses":[]},"status":"available","usedBy":[],"signins":[{"id":"signin-need-openai","title":{"en":"OpenAI API","fr":"API OpenAI"},"state":"missing","renew":{"use":"signin.cli","args":{"tool":"openai","flow":"secret"}}}]},
     {"id":"provider/voyage","kind":"account","provider":"voyage","title":{"en":"Voyage AI","fr":"Voyage AI"},"directions":{"can":[],"uses":[]},"status":"available","usedBy":[],"signins":[{"id":"signin-need-voyage","title":{"en":"Voyage AI","fr":"Voyage AI"},"state":"missing","renew":{"use":"signin.cli","args":{"tool":"voyage","flow":"secret"}}}]},

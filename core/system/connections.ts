@@ -119,7 +119,7 @@ export interface ConnInput {
   toPair?: (providerId: string) => boolean;
   /** The health of a channel the machine holds and no chart is bound to (its proof, which the system chart carries). Absent: none is said. */
   held?: (providerId: string) => { health: Health; reason?: string } | undefined;
-  /** An account's logins in their order (RFC 0039 §1, `accountsOf`). Absent, or no login: none listed. */
+  /** An account's logins in their order (RFC 0039 §1, `accountsOf`). Absent: the runtime keeps none of this AI's; empty: none yet. */
   accounts?: (providerId: string) => Account[] | undefined;
 }
 
@@ -181,8 +181,11 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
     const detail = providerDetail(p);
     const base = { id: providerConnectionId(p.id), kind, provider: p.id, title: { en: (p.label as Text).en, fr: (p.label as Text).fr }, ...(detail ? { detail } : {}) };
     // An account's logins, once it is connected (RFC 0039 §1).
+    // A list, even empty, says the runtime keeps this AI's logins: it is connected only with one of them, whatever a
+    // sign-in of another program says (Codex signed in is not a login the agents can use).
     const logins = kind === "account" ? input.accounts?.(p.id) : undefined;
-    const acc = logins?.length ? { accounts: logins } : {};
+    const kept = Array.isArray(logins);
+    const acc = kept ? { accounts: logins } : {};
     const waits = kind === "channel" && input.toPair?.(p.id) ? { waits: "pairing" as const } : {};
     if (bound.length) {
       const objs = bound.flatMap(r => Object.entries(r.bindings ?? {}).filter(([, v]) => v === p.id).map(([n]) => r.needs?.[n]).filter((x): x is { health: Health; reason?: string } => !!x));
@@ -190,14 +193,14 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
       const from = bound.some(r => r.system) ? "setup" : byOwner ? "owner" : [...bound].sort((a, b) => (a.chart < b.chart ? -1 : 1))[0].chart;
       out.push({ ...base, directions: { can: [], uses: [] }, status: "connected",
         ...(w ? { health: w.health, ...(w.reason ? { reason: w.reason } : {}) } : {}), from, usedBy: [...new Set(bound.map(ref))].sort(), ...acc, ...(w?.health === "healthy" ? {} : waits) });
-    } else if ((kind === "account" || kind === "channel") && (input.signedIn?.(p.id) || !!logins?.length)) {
+    } else if ((kind === "account" || kind === "channel") && (kept ? logins.length > 0 : !!input.signedIn?.(p.id))) {
       // Signed in from System, used by no chart yet (RFC 0038 §5); an account the runtime holds logins of (RFC 0039
       // §1), whatever a proof of Alta says; a channel the machine holds that no agent talks on.
       const h = kind === "channel" ? input.held?.(p.id) : undefined;
       out.push({ ...base, directions: { can: [], uses: [] }, status: "connected", ...(h ? { health: h.health, ...(h.reason ? { reason: h.reason } : {}) } : {}), from: "owner", usedBy: [], ...acc });
     } else if (!input.carries || input.carries(p)) {
       // Not used yet: an account to connect, a part of the machine to choose (System › Machine).
-      out.push({ ...base, directions: { can: [], uses: [] }, status: "available", usedBy: [], ...waits });
+      out.push({ ...base, directions: { can: [], uses: [] }, status: "available", usedBy: [], ...waits, ...acc });
     }
   }
   // ---- connector charts: installed, then the catalog's others. A chart that puts a provider of the table on the
@@ -359,9 +362,11 @@ export function connectionsProblems(list: unknown, ctx: { spaces: ReadonlySet<st
       if (!connected && c.kind !== "account" && c.kind !== "machine") say("system.connection", `${at}.signins`, "only a connected connection, an account or a part of the machine lists its sign-ins");
       for (const p of signinsProblems(c.signins, `${at}.signins`)) say("system.connection", p.field, p.msg);
     }
-    // Its accounts (RFC 0039 §1): a connected account's logins, in their order.
+    // Its accounts (RFC 0039 §1): a connected account's logins, in their order; an empty list for an account the runtime
+    // keeps the logins of, with none yet.
     if (c.accounts !== undefined) {
-      if (c.kind !== "account" || !connected || !id.startsWith("provider/")) say("system.connection", `${at}.accounts`, "only a connected account of a provider lists its accounts");
+      if (c.kind !== "account" || !id.startsWith("provider/")) say("system.connection", `${at}.accounts`, "only an account of a provider lists its accounts");
+      else if (!connected && Array.isArray(c.accounts) && c.accounts.length) say("system.connection", `${at}.accounts`, "an account not connected lists no login");
       for (const p of accountsProblems(c.accounts, at)) say(p.rule === "system.account" ? "system.connection" : p.rule, p.field, p.msg);
     }
     if (c.space !== undefined && (!isSpaceId(c.space) || !ctx.spaces.has(c.space))) say("system.connection", `${at}.space`, `${String(c.space)} is not a space of the document`);

@@ -1416,9 +1416,8 @@
               ],
               "additionalProperties": false
             },
-            "minItems": 1,
             "maxItems": 8,
-            "description": "A connected account of a provider only (RFC 0039 §1): the runtime's logins of it, in their order of use; absent when the runtime keeps one account of it."
+            "description": "An account of a provider only (RFC 0039 §1): the runtime's logins of it, in their order of use; empty when the runtime keeps this AI's logins and holds none (the account is then not connected); absent when the runtime keeps no login of it."
           }
         },
         "required": [

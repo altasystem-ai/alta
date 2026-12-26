@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "briefing",
-  "version": "0.8.10",
+  "version": "0.8.11",
   "displayName": {
     "en": "Briefs",
     "fr": "Briefs"
@@ -649,6 +649,9 @@
           "macos": {
             "install": "scripts/install.sh",
             "check": "scripts/check.sh",
+            "checkArgs": [
+              "--no-selftest"
+            ],
             "selftest": "tests/selftest.sh"
           }
         },

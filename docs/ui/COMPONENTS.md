@@ -603,8 +603,9 @@ changes; `alta-journey-complete` `{ done, total }` once.
 **Props.** `onboarding` prop (the guide: the element reads the server through its client), or `journey` prop (a store
 from `createJourneyStore`); `shipped` prop (chart ids: the charts the interface itself ships, named in code; their
 consent step is not shown, each step keeps its plan card, and their release is written before the first step started);
-`view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (passed to the chain; inside the journey the chain's line
-stays hidden whatever its value, as the list row already says it).
+`view` (read only); `refresh(fresh?)`. Attributes: `play`, `hide-skipped`, `heading`, `line` (passed to the chain).
+Under the list only the step to do now is played (`density="brief"`: its title, its sentence, its button). A guide
+of one step shows no list and no count: the step, with its hint, is the whole of it.
 Inside, the chain's client is `journeyClient(client)`: proofs read GET /api/game?fresh=1, and the answers a step keeps
 (a choice, a value) go to the save (POST /api/save/changes); a chart's consent, need or value goes to its release (StepChain,
 "A chart's step"), then the journey is read again.

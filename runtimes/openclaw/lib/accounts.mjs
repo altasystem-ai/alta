@@ -10,12 +10,15 @@
 //                                        sign-in, which keeps no profile of OpenClaw's, listed as one account
 //
 // The answer is keyed by Alta's provider ids: anthropic → claude, openai (a ChatGPT sign-in, not a key) → codex,
-// google → gemini. A provider OpenClaw has no login for is left out. Cached 5 s, like the `model` check.
+// google → gemini. Claude and ChatGPT are always listed (an empty list: no login OpenClaw can use); Gemini with no
+// login is left out. Cached 5 s, like the `model` check.
 
 import { ocJson } from "./oc.mjs";
 
 /** OpenClaw's provider of each mind that keeps logins. */
 export const RUNTIME_PROVIDER = { claude: "anthropic", codex: "openai", gemini: "google" };
+/** The minds the agents reach only through OpenClaw's own logins: listed even with none. */
+export const KEPT = ["claude", "codex"];
 /**
  * A route through another program's own sign-in (`auth.runtimeAuthRoutes` of `models status`: Claude through Claude
  * Code, ChatGPT through Codex) keeps no profile of OpenClaw's: it is listed as one account `<provider>:route-<runtime>`,
@@ -55,7 +58,10 @@ export function accountsFrom(list, status, now = new Date().toISOString(), order
     const routes = Array.isArray(status?.auth?.runtimeAuthRoutes) ? status.auth.runtimeAuthRoutes : [];
     for (const r of routes.filter(r => r?.provider === rp && typeof r.runtime === "string" && /^[a-z][a-z0-9-]{0,30}$/.test(r.runtime)).reverse())
       if (!rows.some(x => x.id === `${rp}${ROUTE}${r.runtime}`)) rows.unshift({ id: `${rp}${ROUTE}${r.runtime}`, who: ROUTE_WHO[r.runtime] ?? r.runtime });
-    if (rows.length) out[mind] = rows;
+    // Claude and ChatGPT are used by the agents only through a login OpenClaw holds: with none, an empty list says
+    // so (a sign-in of Claude Code or Codex alone, which OpenClaw does not use, is not an account of it). Gemini's key
+    // may be held by Alta's own key store, which OpenClaw reads too: with no login it is left out.
+    if (rows.length || KEPT.includes(mind)) out[mind] = rows;
   }
   return out;
 }

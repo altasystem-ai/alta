@@ -203,9 +203,11 @@ test("accounts: no defaults beside the list, add an account opens the change dra
     await expect(page.locator(`.acc-list a[data-id="${id}"]`), id).toHaveCount(0);
   await page.locator('.acc-list a[data-id="provider/codex"]').click();
   await expect(page).toHaveURL(/#system\/accounts\/provider\/codex$/);
+  // ChatGPT is used by the agents only through a login the machine keeps: Connect adds the first one, behind its plan.
+  await expect(page.locator('.acc-detail [data-part="no-account"]')).toHaveText("No ChatGPT account the agents can use yet.");
   await page.locator(".acc-detail").getByRole("button", { name: "Connect" }).click();
-  const si = page.getByRole("dialog", { name: "Connect ChatGPT" });
-  await expect(si.locator("alta-signin")).toBeAttached();
+  const si = page.getByRole("dialog", { name: "Add a ChatGPT account" });
+  await expect(si.locator("alta-plan-card")).toBeAttached();
   await si.getByRole("button", { name: "Done" }).click();
   await expect(si).toHaveCount(0);
 
@@ -215,7 +217,7 @@ test("accounts: no defaults beside the list, add an account opens the change dra
   expect(errors).toEqual([]);
 });
 
-test("accounts: an AI's accounts in their order of use; adding, moving and removing one each play behind a plan card", async ({ page }) => {
+test("accounts: an AI's accounts in their order of use; adding, reconnecting, moving and removing one each play behind a plan card", async ({ page }) => {
   const errors = errorsOf(page);
   await open(page, "#system/accounts");
   const accounts = page.locator(".acc-accounts li");
@@ -223,8 +225,18 @@ test("accounts: an AI's accounts in their order of use; adding, moving and remov
   await expect(accounts.nth(0).locator(".acc-state")).toHaveText("In use");
   await expect(accounts.nth(1).locator(".acc-state")).toHaveText("Next");
   await expect(accounts.nth(1).locator(".acc-who b")).toHaveText("team@corner-bakery.fr");
-  // The Claude Code sign-in of this Mac is signed out in Claude Code itself: no Remove on it.
-  await expect(accounts.nth(0).getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+  // Every account can be reconnected and removed, the Claude Code sign-in of this Mac too (its own sign-in, its own
+  // sign-out).
+  for (const i of [0, 1]) {
+    await expect(accounts.nth(i).getByRole("button", { name: /^Reconnect/ })).toHaveCount(1);
+    await expect(accounts.nth(i).getByRole("button", { name: /^Remove/ })).toHaveCount(1);
+  }
+  await accounts.nth(1).getByRole("button", { name: "Reconnect: team@corner-bakery.fr" }).click();
+  await expect(page.getByRole("dialog", { name: "Reconnect a Claude account" }).locator("alta-plan-card")).toBeAttached();
+  await page.keyboard.press("Escape");
+  await accounts.nth(0).getByRole("button", { name: /^Remove/ }).click();
+  await expect(page.getByRole("dialog", { name: "Remove a Claude account" }).locator("alta-plan-card")).toBeAttached();
+  await page.keyboard.press("Escape");
   await expect(page.locator(".acc-rotation")).toContainText("when its limit is reached");
   await accounts.nth(1).getByRole("button", { name: "Move up: team@corner-bakery.fr" }).click();
   const order = page.getByRole("dialog", { name: "Change the order of the Claude accounts" });
@@ -314,6 +326,13 @@ test("the page of a chart says what is left to do on it, and resumes it", async 
   await expect(row).toContainText("Link the tablet");
   await row.getByRole("link", { name: "Resume: Link the tablet" }).click();
   await expect(page).toHaveURL(/#setup\/briefing\/ready-1$/);
+  // One step: its title and its button in the page, with no page title, list or "0 of 1" over it, and no panel to open.
+  const step = page.locator("#setup alta-journey");
+  await expect(step.getByRole("heading")).toHaveText("Check Briefs (1 of 2)");
+  await expect(step.getByRole("button", { name: "Check now" })).toBeVisible();
+  await expect(page.locator("#setup h1")).toHaveCount(0);
+  await expect(step.locator('> [data-part="list"], > [data-part="header"], alta-quest-rail')).toHaveCount(0);
+  await expect(page.locator("#setup .eyebrow")).toHaveText("Charts / Briefs");
   // Another chart, with nothing left to do: no list.
   await open(page, "#charts/google");
   await expect(page.locator("#charts .charts-detail alta-chart-detail")).toBeVisible();
