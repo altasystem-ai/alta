@@ -28,7 +28,7 @@ const FICHE = 384;
 const ASKED_POLL_MS = 4000;
 /** While a flow of the memory runs, how far it is follows closely. */
 const BUSY_POLL_MS = 5000;
-/** A sentence added to a page is kept within seconds: its run is looked at this often, this many times. */
+/** A sentence added to a page, a line settled: the run takes seconds, and is looked at this often, this many times. */
 const NOTE_WAIT_MS = 1000, NOTE_WAITS = 90;
 
 export function MemoryPage({ session, lang, route, space, spaces, system, reload }: {
@@ -75,18 +75,23 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
 
   const flowOf = (f?: string) => (f ? flows?.flows.find(x => (x.key ?? x.id) === flowKeyOf(f, id)) : undefined);
   const startOf = (f?: string) => { const x = flowOf(f); return x && flows?.can.write && !flows.demo ? () => setStarting(x.key ?? x.id) : undefined; };
-  // What the owner adds to a page: the chart's flow is started with the page and the sentence, and waited for.
-  const noting = flowOf(kept?.flows.note);
-  const note = noting && flows?.can.write && !flows.demo ? async (page: string, said: string) => {
-    const run = await flowsSource.start(noting.key ?? noting.id, { inputs: { page, said } });
-    for (let i = 0; i < NOTE_WAITS; i++) {
-      await new Promise(r => setTimeout(r, NOTE_WAIT_MS));
-      const { summary } = await flowsSource.run(run.id);
-      if (summary.state === "done") return;
-      if (summary.state !== "running") throw new Error(summary.error ?? summary.state);
-    }
-    throw new Error("timeout");
-  } : undefined;
+  // What the owner adds to a page, and what is decided of a line of it: the chart's flow is started with its inputs, and waited for.
+  const played = (f?: string) => {
+    const flow = flowOf(f);
+    return flow && flows?.can.write && !flows.demo ? async (inputs: Record<string, string>) => {
+      const run = await flowsSource.start(flow.key ?? flow.id, { inputs });
+      for (let i = 0; i < NOTE_WAITS; i++) {
+        await new Promise(r => setTimeout(r, NOTE_WAIT_MS));
+        const { summary } = await flowsSource.run(run.id);
+        if (summary.state === "done") return;
+        if (summary.state !== "running") throw new Error(summary.error ?? summary.state);
+      }
+      throw new Error("timeout");
+    } : undefined;
+  };
+  const noting = played(kept?.flows.note), settling = played(kept?.flows.settle);
+  const note = noting && ((page: string, said: string) => noting({ page, said }));
+  const settle = settling && ((page: string, row: number, decision: string, said?: string) => settling({ page, row: String(row), decision, ...(said !== undefined ? { said } : {}) }));
   const importing = flowOf(kept?.flows.import), stopped = !!kept && "stopped" in kept && kept.stopped && !importing?.runs.running, startImport = startOf(kept?.flows.import), startFollow = startOf(kept?.flows.follow);
   const asked = kept ? sectionDecisions(queue, id, kept.chart, kept.flows.ask ?? []).length + (("questions" in kept && kept.questions?.length) || 0) : 0;
   const tab: MemoryTab = !ready && ["graph", "timeline", "pages"].includes(route.tab) ? "graph" : route.tab;
@@ -139,7 +144,7 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
       )}
       <div className="memory-body">
         <div className="memory-main">{main()}</div>
-        {selected && ready && <Fiche lang={lang} source={source} space={id} index={ready} id={selected} hrefOf={hrefOf} note={note} />}
+        {selected && ready && <Fiche lang={lang} source={source} space={id} index={ready} id={selected} hrefOf={hrefOf} note={note} settle={settle} />}
       </div>
     </main>
     {/* Beside the page, not in it: the graph turns the page's colours over, never the form's. */}

@@ -60,6 +60,10 @@
 .memory-add input { flex: 1 1 180px; min-height: 38px; padding: 0 12px; font: inherit; font-size: 14px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-canvas); color: var(--aui-color-ink); }
 .memory-add button:disabled { opacity: 0.5; cursor: default; }
 .memory-add .notice { flex-basis: 100%; margin: 0; }
+.memory-settle { display: flex; flex-wrap: wrap; gap: 14px; margin: 2px 0 0 !important; font-size: 13.5px; }
+.memory-settle em { font-style: normal; color: var(--aui-color-muted); }
+.memory-settle button:disabled, .memory-add .memory-link:disabled { opacity: 0.5; cursor: default; }
+.memory-known .memory-add { margin-top: 6px; }
 .memory-facts { margin: 16px 0 0; }
 .memory-facts div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--aui-color-line); }
 .memory-facts dt { color: var(--aui-color-muted); }

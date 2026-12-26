@@ -164,6 +164,25 @@ def audio(folder):
     check("the agent's notes hold one line about it", notes.count("Morning brief") == 1 and "What the day holds." in notes, notes)
 
 
+def unconfirmed(folder):
+    """OpenClaw's own answers (docs/cli/message.md): exit 0 for a message it only kept."""
+    kept = {"action": "send", "channel": "telegram", "payload": {"status": "delivery_queued", "delivered": False, "message": "Delivery is pending"}}
+    part = {"ok": False, "deliveryStatus": "partial_failed", "error": {"message": "cut"}}
+    for what, answer, exits in (("kept", kept, 0), ("left in part", part, 1)):
+        m = Machine(Path(folder) / what.replace(" ", "-"), audio_channel="telegram", audio="openai")
+        (m.bin / "openclaw").write_text(LOGGED + f"if 'send' in sys.argv: print({json.dumps(answer)!r}); sys.exit({exits})\n")
+        paired = m.home / ".local/state/alta/paired.json"
+        paired.parent.mkdir(parents=True, exist_ok=True)
+        paired.write_text(json.dumps({"telegram": {"who": "12345"}}))
+        m.write(focus=FOCUS)
+        for n in (1, 2):
+            code, out = m.brief("finish")
+            check(f"an audio brief {what} is not said to be sent ({n})", code == 1 and "AUDIO FAIL telegram did not confirm it" in out, out)
+        check(f"nor sent again when {what}", len(m.calls("openclaw", "send")) == 1)
+        notes = (m.home / ".openclaw/workspace/memory" / f"{DAY}.md").read_text()
+        check(f"and the agent's notes say so when {what}", "audio brief: telegram did not confirm it" in notes, notes)
+
+
 def midnight(folder):
     """Started yesterday, finished today: it is yesterday's brief, and today's is still to be made."""
     m = Machine(folder)
@@ -184,7 +203,7 @@ def midnight(folder):
     check("the brief of the day after is made", "ALREADY" not in out and m.dir.exists(), out)
 
 
-for scene in (page, sections, refused, tablet, audio, midnight):
+for scene in (page, sections, refused, tablet, audio, unconfirmed, midnight):
     with tempfile.TemporaryDirectory(prefix="brief-selftest-") as home:
         scene(home)
 sys.exit(1 if FAILED else 0)

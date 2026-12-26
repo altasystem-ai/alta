@@ -64,7 +64,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/knowledge/profile.ts`](./knowledge-profile) | 33 | alta.profile/0.1: |
 | [`core/knowledge/seal.ts`](./knowledge-seal) | 6 | The seal of what the owner confirmed (alta-knowledge-0.1 §6): |
 | [`core/knowledge/search.ts`](./knowledge-search) | 19 | Search by words in a space's documents (docs/standards/alta-knowledge-0.1.md §4): |
-| [`core/memory/brain.ts`](./memory-brain) | 9 | The pages of the memory as GBrain keeps them (docs/standards/alta-memory-0.2.md §2): |
+| [`core/memory/brain.ts`](./memory-brain) | 10 | The pages of the memory as GBrain keeps them (docs/standards/alta-memory-0.2.md §2): |
 | [`core/memory/memory.ts`](./memory-memory) | 37 | The memory of a space, as a page can show it (alta.memory/0.2, docs/standards/alta-memory-0.2.md, RFC 0084). |
 | [`core/os/extension.ts`](./os-extension) | 27 | Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): |
 | [`core/phones/phone.ts`](./phones-phone) | 40 | Phones (RFC 0036): |

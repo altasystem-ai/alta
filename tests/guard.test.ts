@@ -498,6 +498,6 @@ describe("through the server and alta repairs", () => {
     installAltaOs();
     const r = spawnSync(process.execPath, [join(ROOT, "server/server.mjs"), "--guard-once"], { env: { ...process.env, ...env }, encoding: "utf8", timeout: 30000 });
     expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout).toMatch(/guard: \d+ proof\(s\), automatic repairs off \(--allow-repair\)/);
+    expect(r.stdout).toMatch(/guard: \d+ proof\(s\), automatic repairs off \(--allow-repair\); \d{4}-\S+Z, \d+ s/);
   });
 });

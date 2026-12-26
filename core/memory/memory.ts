@@ -44,8 +44,13 @@ export interface MemoryMoment {
   /** What this moment changes, in the synthesis of the page. */
   change?: string;
 }
-/** A fact GBrain keeps of a page: what is said, and who said it. `owner`: the owner's own words; `brain`: understood by a reader. */
-export interface MemoryFact { said: string; by: "owner" | "brain"; /** YYYY-MM-DD: true since that day. */ since?: string }
+/**
+ * A fact GBrain keeps of a page, a line of its table of facts: what is said, and who stands behind it. `owner`: the
+ * owner's own words, added or confirmed by hand; `sources`: read in a source, as it was said; `brain`: understood by a
+ * reader, or a fact another agent kept. `row` is the number of the line, on a fact the memory read in a source: by it
+ * the owner settles the line. `open` marks one that waits for the owner (understood, or contested between readings).
+ */
+export interface MemoryFact { said: string; by: "owner" | "sources" | "brain"; /** YYYY-MM-DD: true since that day. */ since?: string; row?: number; open?: true; contested?: true }
 export const MAX_MEMORY_FACTS = 200;
 export const MAX_MEMORY_NAMES = 20;
 /** Whose a project or a book is; `sure` is false when it was understood by a reader and not confirmed. */

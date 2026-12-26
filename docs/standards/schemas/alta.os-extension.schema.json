@@ -215,6 +215,11 @@
               "type": "string",
               "minLength": 1,
               "description": "The flow that keeps a sentence the owner adds to a page; its inputs are `page` (the id of the page) and `said` (the sentence)."
+            },
+            "settle": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The flow that applies what the owner decides of a line of a page; its inputs are `page`, `row` (the number of the line), `decision` (`keep`, `drop` or `correct`) and `said` (the sentence of a correction)."
             }
           },
           "required": [

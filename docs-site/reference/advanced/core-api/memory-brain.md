@@ -66,6 +66,14 @@ function listOf(text: string, key: string): string[]
 const BRAIN_OWNER_SAID = "user_said"
 ```
 
+### `BRAIN_READ` <Badge type="info" text="const" />
+
+Where a fact read in a source comes from: `<page of the source> · <owner | people/<slug> | none> · <said | understood | contested>`.
+
+```ts
+const BRAIN_READ = /^(sources\/\S+) · (owner|none|people\/[a-z0-9-]+) · (said|understood|contested)$/
+```
+
 ### `brainPage` <Badge type="info" text="function" />
 
 One page of GBrain, by its slug and its Markdown; undefined when it is neither a page of the memory nor a source.

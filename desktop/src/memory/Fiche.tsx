@@ -2,18 +2,24 @@
 // source of each, and what is linked to it. The same beside the graph, the timeline and the list.
 import { useEffect, useState, type FormEvent } from "react";
 import { AltaError, type MemoryIndex, type MemoryPageWhole, type MemorySource } from "@altasystem/ui-core";
+
+/** What is decided of a line of a page. */
+export type Decision = "keep" | "drop" | "correct";
+type MemoryFact = NonNullable<MemoryPageWhole["facts"]>[number];
 import type { Lang } from "../i18n/strings";
 import { colorOf, linkedTo } from "./kinds";
 import { count, dayWords, t, tn, unnamed, wordOr } from "./strings";
 
 const FIRST = 12;
 
-export function Fiche({ lang, source, space, index, id, hrefOf, note }: {
+export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: {
   lang: Lang; source: MemorySource; space: string; index: Pick<MemoryIndex, "at" | "pages" | "links">; id: string;
   /** The address of another page, or of the view without one. */
   hrefOf(id?: string): string;
   /** Keeps a sentence added to a page; left out where nothing can be written. */
   note?(page: string, said: string): Promise<void>;
+  /** Applies what is decided of a line of the page (keep, drop, or correct with a sentence); left out where nothing can be written. */
+  settle?(page: string, row: number, decision: Decision, said?: string): Promise<void>;
 }) {
   const [page, setPage] = useState<MemoryPageWhole>();
   const [error, setError] = useState<unknown>();
@@ -25,6 +31,38 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note }: {
     source.page(space, id).then(p => { if (!gone) { setPage(p); setError(undefined); } }, e => { if (!gone) setError(e); });
     return () => { gone = true; };
   }, [source, space, id, index.at, added]);
+  // One line is settled at a time: the row that is going or that failed, and the one being corrected with its words.
+  const [settling, setSettling] = useState<{ row: number; failed?: string }>(), [fixing, setFixing] = useState<{ row: number; said: string }>();
+  useEffect(() => { setSettling(undefined); setFixing(undefined); }, [id]);
+  const decide = (row: number, decision: Decision, words?: string) => {
+    if (!settle || (settling && !settling.failed)) return;
+    setSettling({ row });
+    settle(id, row, decision, words).then(() => { setSettling(undefined); setFixing(undefined); setAdded(n => n + 1); }, err => setSettling({ row, failed: err instanceof AltaError ? err.code : err instanceof Error ? err.message : String(err) }));
+  };
+  const lineOf = (f: MemoryFact, i: number) => {
+    const going = settling?.row === f.row && !settling?.failed, busy = !!settling && !settling.failed;
+    return (
+      <li key={f.row ?? `f${i}`} data-by={f.by} data-row={f.row}>
+        <span>{f.said}</span>
+        <small>{t(lang, f.contested ? "known.contested" : `known.${f.by}`)}{f.since && ` · ${dayWords(f.since, lang)}`}</small>
+        {settle && f.row !== undefined && (fixing?.row === f.row ? (
+          <form className="memory-add" data-part="fix" onSubmit={e => { e.preventDefault(); if (fixing.said.trim()) decide(f.row!, "correct", fixing.said.trim()); }}>
+            <input type="text" value={fixing.said} maxLength={500} aria-label={t(lang, "fix.label")} disabled={busy} autoFocus onChange={e => setFixing({ row: f.row!, said: e.target.value })} />
+            <button type="submit" className="memory-button" disabled={!fixing.said.trim() || busy}>{t(lang, going ? "add.going" : "fix.save")}</button>
+            <button type="button" className="memory-link" disabled={busy} onClick={() => setFixing(undefined)}>{t(lang, "fix.cancel")}</button>
+          </form>
+        ) : (
+          <p className="memory-settle" data-part="settle">
+            {f.open && <button type="button" className="memory-link" disabled={busy} onClick={() => decide(f.row!, "keep")}>{t(lang, "settle.keep")}</button>}
+            <button type="button" className="memory-link" disabled={busy} onClick={() => decide(f.row!, "drop")}>{t(lang, "settle.drop")}</button>
+            <button type="button" className="memory-link" disabled={busy} onClick={() => setFixing({ row: f.row!, said: f.said })}>{t(lang, "settle.correct")}</button>
+            {going && <em>{t(lang, "add.going")}</em>}
+          </p>
+        ))}
+        {settling?.row === f.row && settling?.failed && <p className="notice" role="alert">{t(lang, "settle.failed", { error: settling.failed })}</p>}
+      </li>
+    );
+  };
   const add = (e: FormEvent) => {
     e.preventDefault();
     const words = said.trim();
@@ -32,6 +70,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note }: {
     setAdding("going");
     note(id, words).then(() => { setSaid(""); setAdding(undefined); setAdded(n => n + 1); }, err => setAdding({ failed: err instanceof AltaError ? err.code : err instanceof Error ? err.message : String(err) }));
   };
+  const open = page?.facts?.filter(f => f.open) ?? [], known = page?.facts?.filter(f => !f.open) ?? [];
   const row = index.pages.find(p => p.id === id), linked = linkedTo(id, index.pages, index.links);
   const w = row?.whose, who = page?.spoken;
   const voices = who && [...(who.owner ? [t(lang, "voices.owner", { n: count(who.owner, lang) })] : []), ...who.voices.filter(v => !unnamed(v)), ...(who.others && (!who.voices.length || who.voices.some(unnamed)) ? [t(lang, "voices.unknown")] : [])];
@@ -55,14 +94,16 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note }: {
       )}
       {error !== undefined && !page && <p className="notice" role="alert">{t(lang, "failed", { error: error instanceof AltaError ? error.code : String(error) })}</p>}
       {!page && error === undefined && <p className="memory-muted" aria-busy="true">{t(lang, "reading")}</p>}
-      {page && (!!page.facts?.length || note) && (
+      {!!open.length && (
+        <section data-part="open">
+          <h3>{t(lang, "open")}</h3>
+          <ul className="memory-known">{open.map(lineOf)}</ul>
+        </section>
+      )}
+      {page && (!!known.length || note) && (
         <section data-part="known">
           <h3>{t(lang, "known")}</h3>
-          {!!page.facts?.length && (
-            <ul className="memory-known">
-              {page.facts.map((f, i) => <li key={i} data-by={f.by}><span>{f.said}</span><small>{t(lang, `known.${f.by}`)}{f.since && ` · ${dayWords(f.since, lang)}`}</small></li>)}
-            </ul>
-          )}
+          {!!known.length && <ul className="memory-known">{known.map(lineOf)}</ul>}
           {note && (
             <form className="memory-add" data-part="add" onSubmit={add}>
               <input type="text" value={said} maxLength={500} placeholder={t(lang, "add.hint")} aria-label={t(lang, "add.label")} disabled={adding === "going"} onChange={e => setSaid(e.target.value)} />

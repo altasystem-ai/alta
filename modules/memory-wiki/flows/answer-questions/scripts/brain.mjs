@@ -65,8 +65,8 @@ for (const p of pages) {
   const hash = sha(p.content);
   if (before[p.slug] === hash) { after[p.slug] = hash; same++; continue; }
   const there = held(p.slug);
-  // A source's page is its text, written whole; what the readings keep of it (its table of takes) stays with it.
-  const content = !there ? p.content : p.kind === "source" ? withFences(p.content, { takes: fencesOf(there.content).takes }) : withFences(p.content, fencesOf(there.content));
+  // A source's page is its text, written whole; what the readings keep of it (its table of facts) stays with it.
+  const content = !there ? p.content : p.kind === "source" ? withFences(p.content, { facts: fencesOf(there.content).facts }) : withFences(p.content, fencesOf(there.content));
   const r = run(gbrain, ["put", p.slug, "--source-id", source, ...(there ? ["--expected-revision", there.revision] : []), ...(p.origin ? ["--content-origin", p.origin] : []), "--json"], { timeout: 10 * 60_000, input: content });
   const why = refused(r);
   if (why) { failed.push(`${p.slug}: ${why}`); if (before[p.slug]) after[p.slug] = before[p.slug]; continue; }

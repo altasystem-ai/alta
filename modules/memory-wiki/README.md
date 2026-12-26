@@ -283,7 +283,7 @@ on stdin.
   a page speaks of (`sources/<kind>/<year>/<id>`, type `source`, written as what came from outside:
   `--content-origin tool_output`). A source no page speaks of stays in `raw/` only.
 - Every page says `facts_backstop: false`: gbrain does not read a page of the memory to make facts of its own from
-  it (a model's reading, with no source and no one who said it). What a source says enters the brain by the takes
+  it (a model's reading, with no source and no one who said it). What a source says enters the brain by the facts
   of the memory and by the words of the owner, each with where it comes from. gbrain's switch for the whole brain
   (`facts.extraction_enabled`) is left as the owner set it.
 - A page is gbrain's own shape. Above `<!-- timeline -->`: what it is, `## Executive Summary` (where it is now) and
@@ -306,60 +306,53 @@ on stdin.
   remember stayed on its page after the page was written again; words of a source shaped like a link made no link.
   Not played: the installed app, the owner's real brain, a brain on Postgres, a page larger than 256 KB.
 
-### The claims as takes
+### The claims as facts
 
-What the readings keep of a source (`state/claims`) is written on that source's page in the brain as its takes,
-and on the page of what the claim is about (a person, a project, an idea, a book, an experience) when it has one, by
-the step `takes` (`scripts/takes.mjs`, the same copy in `import-sources`, `answer-questions`, `review-claims`,
-`arbitrate-claims` and `check-claims`): after the pages are written, and after each reading or word of the owner.
-The register stays the fine record (the quote, who read, who reviewed); the take is what the brain and its agents
-read (`gbrain takes <slug>`, `gbrain think`).
+What the readings keep of a source (`state/claims`) is written in the brain as facts (`gbrain call remember`), by
+the step `facts` (`scripts/facts.mjs`, the same copy in `import-sources`, `answer-questions`, `review-claims`,
+`arbitrate-claims`, `check-claims` and `settle-fact`): after the pages are written, and after each reading or word
+of the owner. One fact per claim, on the page of what the claim is about (a person, a project, an idea, a book, an
+experience) when the memory has that page in the brain, on the page of its source otherwise.
 
-| Of the claim | The take |
-| --- | --- |
-| `kind` | `fact`, `event` → `fact`; `decision`, `preference`, `belief` → `take`; `commitment` → `bet`; `idea` → `hunch` |
-| who says it | the owner's own words, or an AI's proposal the owner accepted in their words → `people/owner`; a person who has a page → `people/<slug>`; what a reader understood → `brain`. A voice not known, a person with no page and an AI's own words give no take: nobody holds a take by guess |
-| said word for word | weight 0.8 not read again, 0.9 when two readings agree, 0.7 when a third reading kept it with other words, 0.5 while disputed |
-| understood by a reader | weight 0.5, 0.6 when agreed, 0.3 while disputed: never 0.8 without the owner |
-| `confirmed` by the owner | weight 1 |
-| `rejected` by two readings of three | the row is struck; the third reader's version, when there is one, is written as the brain's, weight 0.6 |
-| `refuted` by the owner | the row is removed |
+An agent that asks the brain (`recall`, `search`, `query`, a page) receives the words of a fact before anything
+else. So each fact says in its own words who said it, and whether it was said, understood or contested:
 
-- Only what changed is written, one `gbrain takes` command per row, with constant arguments: `add` for a new claim,
-  `update --weight` when the weight alone changed, `supersede` (the old row struck, a new one, dated as what was
-  said) when the words, the kind or the holder changed, `remove` when the claim gives no take any more. Each claim
-  keeps where its takes are (`takes: [{ page, row, claim, kind, who, weight }]`). 400 rows at most in a run; the
-  rest waits for the next.
-- `gbrain trust confirm` asks the owner to type a token at a terminal, by design: a script cannot mark a take
-  "confirmed by you". The owner's word is the weight 1 here and `confirmed` in the register.
+| The claim | The fact | Its provenance |
+| --- | --- | --- |
+| the owner's own words, or an AI's proposal the owner accepted in their words | `The owner said: …` | `<source> · owner · said` |
+| a person's words | `<Name> said: …` | `<source> · people/<slug> · said`, `none` in place of the page when the person has none |
+| what a reader understood | `Understood by an AI from a source, said by no one: …`, always a `belief` | `<source> · none · understood` |
+| disputed by a second reading | `Contested, two readings disagree: ` before the same words, a `belief` | `<source> · <the same> · contested` |
+| `confirmed` by the owner | `The owner confirmed: …` | `user_said` |
+| corrected by the owner | `The owner said: …`, with the owner's words | `user_said` |
+| said by a voice nobody named, an AI's own words the owner did not accept | no fact | |
+| `rejected` by two readings of three, `refuted` by the owner | no fact; the one that was written is forgotten | |
+
+- The words are in the language of the memory (English, French). `<source>` is the slug of the page of the source.
+  The kinds: `fact` → `fact`, `event` → `event`, `decision` and `commitment` → `commitment`, `preference` →
+  `preference`, `belief` and `idea` → `belief`.
+- Only what changed is written, with constant arguments: new facts by 20 (`remember` with `items`), a claim whose
+  words, kind or standing changed with `replaces` (the old row is struck and says by which), a claim that gives no
+  fact any more with `forget_fact` (the row stays in the page's file, struck and marked forgotten; the brain no
+  longer gives it). Each claim keeps its fact (`fact: { page, id, text, kind, provenance }`): the register is the
+  only place that knows which fact is which claim. 400 facts at most in a run; the rest waits for the next.
 - The reading says what each claim is mostly about (`about`: one of the names the same reading found in the source,
-  never who says it). When that name leads to a page of the memory in the brain, the take is written there too, with
-  the same holder and weight, and the page of the source as where it comes from. A claim with no `about`, or about a
-  name that has no page yet, stays on the page of its source; it reaches the other page at the first run after that
-  page exists. A claim kept before the reading said `about` takes it when its source is read again for a subject
-  (`reread-topics`) and the reading finds the claim again.
-- The flow `settle-take` takes the owner's word on one take seen on a page: its inputs are `page` (the slug of the
-  page), `row` (the number of the row), `decision` (`keep`, `drop` or `correct`) and `said` (the right words, for
-  `correct`). It finds the claim that holds that row, writes the word in the register, then the step `takes` writes
-  the brain on every page that holds the claim. `keep`: the claim is `confirmed`, weight 1. `drop`: `refuted`, the
-  row is removed. `correct`: the words given take the place of the claim (`corrected: { from, at }` keeps the first
-  ones), held by the owner, weight 1; the row is struck and a new one written, so its number changes. A claim that
-  was corrected counts as asked and not right in the measure. A row no claim of the memory holds (unknown, removed,
-  or written by something else than the readings) is refused and nothing is changed.
+  never who says it). A claim with no `about`, or about a name that has no page yet, is on the page of its source;
+  it moves to the other page at the first run after that page exists. A claim kept before the reading said `about`
+  takes it when its source is read again for a subject (`reread-topics`) and the reading finds the claim again.
+- The flow `settle-fact` takes the owner's word on one fact seen on a page: its inputs are `page` (the slug of the
+  page), `row` (the number of the row in the table of facts of the page), `decision` (`keep`, `drop` or `correct`)
+  and `said` (the right words, for `correct`). It reads the row in the brain, finds the claim that gave that fact by
+  its words, writes the owner's word in the register, then the step `facts` writes the brain. `keep`: the claim is
+  `confirmed`. `drop`: `refuted`, the fact is forgotten. `correct`: the words given take the place of the claim
+  (`corrected: { from, at }` keeps the first ones), as the owner's own. The fact is written again, so its row
+  changes. A claim that was corrected counts as asked and not right in the measure. A row that is not an active
+  fact, or a fact no claim of the memory gave (an agent's, the owner's own), is refused and nothing is changed.
 - Without gbrain, or before a page is in the brain, the step writes nothing and does not fail: the claims are kept.
-  The claims of a source that has no page in the brain are counted in the note and in `takes.json` (`absent`,
-  `pageless`).
-- The readings are the only way a claim of a source enters the brain. A take of a source's page that no claim of
-  the memory wrote (the brain's own background work, an agent) is counted in the step's note and listed in
-  `takes.json` (`foreign`, `strangers`); it is never removed. The takes the brain proposes by itself on the pages of the
-  memory (`gbrain takes propose`) wait for somebody's word: they are counted in the note (`proposed`), and nothing
-  here accepts them. The note also says how many claims nobody holds (`unheld`: said by a voice nobody named, or by
-  a person who has no page). The facts of a page are not counted yet, nor the takes
-  of a page that is not a source's.
-- Played to the end with the real gbrain (0.60.889.0, PGLite, its own home, no key) on four invented claims: three
-  takes added in 6 seconds, a second run wrote nothing, then one weight changed, one row struck and written again,
-  one removed; the page written again with `gbrain put` kept its takes. Not played: the installed app, the owner's
-  real brain, a brain on Postgres, many claims.
+  The claims of a source that has no page in the brain are counted in the note and in `facts.json` (`absent`,
+  `pageless`), and so are the claims a voice nobody named said (`unheld`).
+- A fact of these pages that no claim gave is never touched. The brain's own extraction of facts is off on the
+  pages of the memory (`facts_backstop: false`).
 
 ## Limits of this version
 

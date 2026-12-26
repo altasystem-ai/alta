@@ -77,12 +77,21 @@ function facts(body: string): MemoryFact[] {
   for (const l of table.slice(2)) {
     const c = cells(l), said = cut(plain(c[col("claim")] ?? "").trim(), MEMORY_TEXT_MAX);
     if (!said || /^~~.*~~$/.test(said) || (c[col("valid_until")] ?? "")) continue;
-    const since = (c[col("valid_from")] ?? "").slice(0, 10);
-    out.push({ said, by: (c[col("source")] ?? "").split(/[\s,;]/)[0] === BRAIN_OWNER_SAID ? "owner" : "brain", ...(isDay(since) ? { since } : {}) });
+    const since = (c[col("valid_from")] ?? "").slice(0, 10), from = (c[col("source")] ?? "").trim(), row = Number(c[col("#")]);
+    // What a chart read in a source says so in three parts: the page of the source, who says it, and how it was read.
+    const read = BRAIN_READ.exec(from);
+    out.push({
+      said, by: from.split(/[\s,;]/)[0] === BRAIN_OWNER_SAID ? "owner" : read?.[3] === "said" ? "sources" : "brain", ...(isDay(since) ? { since } : {}),
+      ...(read && Number.isInteger(row) && row > 0 ? { row, ...(read[3] !== "said" ? { open: true as const } : {}), ...(read[3] === "contested" ? { contested: true as const } : {}) } : {}),
+    });
   }
-  // The owner's own words first.
-  return out.sort((a, b) => Number(b.by === "owner") - Number(a.by === "owner")).slice(0, MAX_MEMORY_FACTS);
+  return out;
 }
+/** Where a fact read in a source comes from: `<page of the source> · <owner | people/<slug> | none> · <said | understood | contested>`. */
+export const BRAIN_READ = /^(sources\/\S+) · (owner|none|people\/[a-z0-9-]+) · (said|understood|contested)$/;
+/** The facts of a page in the order they are shown: the owner's first, then what the sources say, then what waits. */
+const RANK = { owner: 0, sources: 1, brain: 2 } as const;
+const knownOf = (body: string): MemoryFact[] => facts(body).sort((a, b) => RANK[a.by] - RANK[b.by]).slice(0, MAX_MEMORY_FACTS);
 
 /** The text of a section, up to the next title of its level. */
 function section(body: string, title: string): string {
@@ -140,7 +149,7 @@ export function brainPage(slug: string, text: string): (BrainPage & { loose?: Me
   const whose: MemoryWhose | undefined = (MEMORY_WHOSE as readonly string[]).includes(f.whose)
     ? { is: f.whose as MemoryWhose["is"], ...(f.whose_person ? { person: oneLine(f.whose_person, MEMORY_TITLE_MAX) } : {}), sure: f.whose_by === "owner" || f.whose_by === "words" } : undefined;
   const written = (f.created ?? f.date ?? f.ingested_at ?? "").slice(0, 10);
-  const also = listOf(text, "aliases").filter(n => n.toLowerCase() !== title.toLowerCase()).slice(0, MAX_MEMORY_NAMES), known = facts(body);
+  const also = listOf(text, "aliases").filter(n => n.toLowerCase() !== title.toLowerCase()).slice(0, MAX_MEMORY_NAMES), known = knownOf(body);
   return {
     page: {
       id: slug, kind, title, ...(about ? { about: cut(plain(about), MEMORY_TEXT_MAX) } : {}), ...(said ? { today: cut(plain(said), MEMORY_TEXT_MAX) } : {}),

@@ -135,6 +135,27 @@ describe("a page of GBrain", () => {
     const bare = (page("people/ada", "type: person\ntitle: Ada") as any).page;
     expect("names" in bare || "facts" in bare).toBe(false);
   });
+  it("where a fact comes from says who stands behind it: read as said, understood, contested, or another agent's; only a fact read in a source has its line", () => {
+    const body = ["## Facts", "", "<!--- gbrain:facts:begin -->", "",
+      "| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |",
+      "|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|",
+      "| 1 | Understood by an AI from a source, said by no one: Nadia may move to the lake | belief | 1.0 | world | medium | 2026-11-08 |  | sources/audio/2026/rec-0040 · none · understood |  |",
+      "| 2 | ~~Nadia Ferrand said: she draws houses~~ | fact | 1.0 | world | medium | 2026-11-08 |  | sources/audio/2026/rec-0040 · people/nadia-ferrand · said; superseded by #5 |  |",
+      "| 3 | Nadia Ferrand said: she opened her own practice | event | 1.0 | world | medium | 2023-03-14 |  | sources/note/2023/note-0007 · people/nadia-ferrand · said |  |",
+      "| 4 | Contested: Nadia sells the house | belief | 1.0 | world | medium |  |  | sources/audio/2026/rec-0040 · owner · contested |  |",
+      "| 5 | The owner confirmed: Nadia draws the plans of the house | fact | 1.0 | world | medium | 2026-12-26 |  | user_said |  |",
+      "| 6 | Nadia likes rye | fact | 1.0 | world | medium |  |  | a session of another agent |  |",
+      "| 7 | Not a line of ours | fact | 1.0 | world | medium |  |  | sources/x · someone · said |  |",
+      "<!--- gbrain:facts:end -->", "", "<!-- timeline -->", "", "## Timeline", ""].join("\n");
+    expect((page("people/nadia-ferrand", "type: person\ntitle: Nadia Ferrand\nalta_kind: person", body) as any).page.facts).toEqual([
+      { said: "The owner confirmed: Nadia draws the plans of the house", by: "owner", since: "2026-12-26" },
+      { said: "Nadia Ferrand said: she opened her own practice", by: "sources", since: "2023-03-14", row: 3 },
+      { said: "Understood by an AI from a source, said by no one: Nadia may move to the lake", by: "brain", since: "2026-11-08", row: 1, open: true },
+      { said: "Contested: Nadia sells the house", by: "brain", row: 4, open: true, contested: true },
+      { said: "Nadia likes rye", by: "brain" },
+      { said: "Not a line of ours", by: "brain" },
+    ]);
+  });
   it("whose it is, and whether that is sure", () => {
     const whose = (front: string) => (page("projects/x", `alta_kind: project\n${front}`) as any).page.whose;
     expect(whose("whose: person\nwhose_person: Ada\nwhose_by: reading")).toEqual({ is: "person", person: "Ada", sure: false });

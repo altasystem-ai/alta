@@ -37,15 +37,16 @@ export interface OsView { id: string; title: OsText; lead?: OsText; sections: Os
  * The chart keeps the owner's memory (alta-memory-0.2): it writes the pages the page Memory of the app shows, and
  * these are the flows (its `flows`) the page starts: `import` reads a folder of sources, `follow` looks at the sources
  * on its own, `ask` puts what waits to the owner, `note` keeps a sentence the owner adds to a page (its inputs:
- * `page`, the id of the page, and `said`, the sentence).
+ * `page`, the id of the page, and `said`, the sentence), `settle` applies what the owner decides of a line of a page
+ * (its inputs: `page`, `row`, `decision`: keep, drop or correct, and `said` for a correction).
  */
-export interface OsMemory { import: string; follow?: string; ask?: string[]; note?: string }
+export interface OsMemory { import: string; follow?: string; ask?: string[]; note?: string; settle?: string }
 /** `extensions["alta.os"]` of a chart: tabs of its page, or the memory it keeps, or both. */
 export interface OsExtension { views?: OsView[]; memory?: OsMemory }
 
 /** The fields of the extension, of a view, and of each kind of section: closed. */
 export const OS_EXTENSION_KEYS = ["$comment", "views", "memory"] as const
-export const OS_MEMORY_KEYS = ["import", "follow", "ask", "note"] as const;
+export const OS_MEMORY_KEYS = ["import", "follow", "ask", "note", "settle"] as const;
 export const OS_VIEW_KEYS = ["id", "title", "lead", "sections"] as const;
 /** The list each kind of section names, and what its ids must be in the chart. */
 export const OS_SECTION_LIST: Record<OsSectionKind, "kinds" | "flows" | "values"> = { documents: "kinds", flows: "flows", decisions: "flows", values: "values" };
@@ -72,14 +73,15 @@ const writtenKinds = (c: Record<string, unknown>): string[] =>
 
 /** The problems of `memory`: each flow named is one the chart ships. */
 function memoryProblems(m: unknown, flows: string[], say: (rule: string, field: string, msg: string) => void): void {
-  if (!isObj(m)) return say("os.memory", "memory", "the flows of the memory: { \"import\", \"follow\"?, \"ask\"?, \"note\"? }");
+  if (!isObj(m)) return say("os.memory", "memory", "the flows of the memory: { \"import\", \"follow\"?, \"ask\"?, \"note\"?, \"settle\"? }");
   for (const k of Object.keys(m)) if (!(OS_MEMORY_KEYS as readonly string[]).includes(k)) say("os.memory", `memory.${k}`, `unknown key ${k}; memory accepts ${OS_MEMORY_KEYS.join(", ")}`);
   if (typeof m.import !== "string") say("os.memory", "memory.import", "the flow that reads a folder of sources");
   if (m.follow !== undefined && typeof m.follow !== "string") say("os.memory", "memory.follow", "the flow that looks at the sources on its own");
   if (m.note !== undefined && typeof m.note !== "string") say("os.memory", "memory.note", "the flow that keeps a sentence the owner adds to a page");
+  if (m.settle !== undefined && typeof m.settle !== "string") say("os.memory", "memory.settle", "the flow that applies what the owner decides of a line of a page");
   const ask = m.ask;
   if (ask !== undefined && (!Array.isArray(ask) || !ask.length || ask.length > MAX_SECTION_IDS || ask.some(x => typeof x !== "string") || new Set(ask).size !== ask.length)) say("os.memory", "memory.ask", `a list of 1 to ${MAX_SECTION_IDS} flows, each once`);
-  for (const [k, ids] of [["import", [m.import]], ["follow", [m.follow]], ["ask", Array.isArray(ask) ? ask : []], ["note", [m.note]]] as const)
+  for (const [k, ids] of [["import", [m.import]], ["follow", [m.follow]], ["ask", Array.isArray(ask) ? ask : []], ["note", [m.note]], ["settle", [m.settle]]] as const)
     for (const id of ids) if (typeof id === "string" && !flows.includes(id)) say("os.flow", `memory.${k}`, `${id} is not one of its flows (flows)${flows.length ? `: ${flows.join(", ")}` : ": it declares none"}`);
 }
 
