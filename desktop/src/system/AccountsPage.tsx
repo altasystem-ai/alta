@@ -38,7 +38,9 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
   }, [doc]);
   const closeSignin = useCallback(() => {
     setOpen(null);
-    if (source.checkSignins) source.checkSignins().then(reload, reload); else reload();
+    // What the sign-in just changed is already in the document; every other sign-in is read again behind.
+    reload();
+    source.checkSignins?.().then(reload, reload);
   }, [source, reload]);
   const addLabel = view === "accounts" ? t(lang, "accounts.add") : t(lang, "sources.add");
   // The sign-ins of these connections read again now (RFC 0038 §3): only when one of them lists sign-ins.

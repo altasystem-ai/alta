@@ -328,18 +328,22 @@ describe("the server's document against the fake runtimes", () => {
     cron(true);
   });
 
-  it("one write at a time: requests during a write share one more; an older write never replaces a newer one", async () => {
+  it("a cached write never waits for a fresh one; requests of one kind share one more; an older write never replaces a newer one", async () => {
     const { refreshSystem } = await import("../server/system/refresh.mjs" as any);
     const order: string[] = [];
-    const a = refreshSystem(now + 2000).then(() => order.push("a"));
-    const b = refreshSystem(now + 3000, { cached: true });
-    const c = refreshSystem(now + 4000);
+    cron(false);
+    const a = refreshSystem(now + 2000).then((w: any) => { order.push("fresh"); return w; });
+    const quick = refreshSystem(now + 3000, { cached: true }).then((w: any) => { order.push("cached"); return w; });
+    const b = refreshSystem(now + 3500), c = refreshSystem(now + 4000);
     expect(b).toBe(c);
+    expect(await quick).toMatchObject({ written: true });
+    expect(await a).toMatchObject({ written: true });
+    expect(order).toEqual(["cached", "fresh"]);
+    // The fresh one ended after it: what it read is said all the same.
+    expect(obj("clock", "automation/clock-daily")).toMatchObject({ seen: "off" });
     expect(await c).toMatchObject({ written: true });
-    await a;
-    order.push("c");
-    expect(order).toEqual(["a", "c"]);
-    // The queued write took the latest time and a fresh observation (one of the requests asked for it).
+    cron(true);
+    // The queued write took the latest time.
     expect(doc().at).toBe(new Date(now + 4000).toISOString());
     // A slow observation started first, a fast one after: the first does not write over the second.
     let release: () => void = () => {};
