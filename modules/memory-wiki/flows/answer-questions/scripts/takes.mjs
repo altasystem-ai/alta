@@ -6,7 +6,8 @@
 // no take any more is removed. Each claim keeps where its takes are (`takes: [{ page, row, … }]`). Constant
 // arguments, one command per take; a run writes 400 takes at most and says what waits. The readings are the only
 // way a claim of a source enters the brain: a take of a source's page that no claim of the memory wrote (the
-// brain's own background work, an agent) is counted and said, never removed.
+// brain's own background work, an agent) is counted and said, never removed; so are the takes the brain proposes
+// by itself on these pages, which wait for somebody's word and which nothing here accepts.
 import { join } from "node:path";
 import { OWNER_HOLDER, brainSlug, brainSource, done, entities, folder, inert, locked, memoryHome, nameIndex, norm, readJsonOr, run, sourceSlug, sources, spaceOf, step, takeOf, tool, writeJson } from "./lib.mjs";
 
@@ -40,7 +41,7 @@ const write = args => {
 /** A claim's words as one cell of a table: nothing in them makes a link or a heading (gbrain escapes the bars). */
 const cell = s => inert(s);
 
-let added = 0, updated = 0, replaced = 0, removed = 0, same = 0, none = 0, waiting = 0, writes = 0, foreign = 0, absent = 0, pageless = 0;
+let added = 0, updated = 0, replaced = 0, removed = 0, same = 0, none = 0, waiting = 0, writes = 0, foreign = 0, absent = 0, pageless = 0, unheld = 0;
 const failed = [], strangers = [];
 
 /**
@@ -98,6 +99,8 @@ for (const id of [...records.keys()].sort()) {
       const on = [page, ...(about && about !== page ? [about] : [])];
       // A take left on a page the claim no longer goes to (two names became one page) is taken away.
       const now = [...on.map(p => settle(p, was.find(t => t.page === p), want, since, page)), ...was.filter(t => !on.includes(t.page)).map(t => settle(t.page, t, undefined, since, page))].filter(Boolean);
+      // Said word for word by a voice nobody named, or by a person who has no page: nobody holds it, by no guess.
+      if (!want && c.basis === "stated" && c.review !== "refuted" && c.review !== "rejected") unheld++;
       if (!now.length && !was.length) { none++; return c; }
       const { takes, ...rest } = c;
       void takes;
@@ -114,5 +117,11 @@ for (const id of [...records.keys()].sort()) {
   });
 }
 
-const r = { source, owner: OWNER_HOLDER, added, updated, replaced, removed, same, none, absent, pageless, waiting, foreign, strangers: strangers.slice(0, 200), failed: failed.slice(0, 200) };
-finish(`in the source ${source} of the brain: ${added} takes added, ${updated} weights changed, ${replaced} written again, ${removed} removed, ${same} unchanged; ${none} claims give no take${absent ? `; ${absent} claims of ${pageless} sources that have no page in the brain are not written` : ""}${waiting ? `; ${waiting} wait for the next run` : ""}${foreign ? `; ${foreign} takes on ${strangers.length} of these pages come from no reading` : ""}${failed.length ? `; ${failed.length} refused (${failed[0]})` : ""}`, r);
+// What the brain proposes by itself on the pages of the memory (its own cycle): listed for the source named in the
+// environment (the command reads no --source-id), only those that wait.
+const offered = answer(run(gbrain, ["takes", "propose", "--limit", "5000", "--json"], { timeout: 5 * 60_000, env: { GBRAIN_SOURCE: source } }));
+const proposedOn = new Set((Array.isArray(offered) ? offered : []).filter(t => t?.source_id === source && typeof t.page_slug === "string" && pages[t.page_slug]).map(t => `${t.page_slug}\n${t.id}`));
+const proposed = proposedOn.size, proposedPages = new Set([...proposedOn].map(k => k.split("\n")[0])).size;
+
+const r = { source, owner: OWNER_HOLDER, added, updated, replaced, removed, same, none, unheld, absent, pageless, waiting, foreign, proposed, strangers: strangers.slice(0, 200), failed: failed.slice(0, 200) };
+finish(`in the source ${source} of the brain: ${added} takes added, ${updated} weights changed, ${replaced} written again, ${removed} removed, ${same} unchanged; ${none} claims give no take${unheld ? ` (${unheld} held by nobody)` : ""}${absent ? `; ${absent} claims of ${pageless} sources that have no page in the brain are not written` : ""}${waiting ? `; ${waiting} wait for the next run` : ""}${foreign ? `; ${foreign} takes on ${strangers.length} of these pages come from no reading` : ""}${proposed ? `; the brain proposes ${proposed} takes of its own on ${proposedPages} pages, not accepted here` : ""}${failed.length ? `; ${failed.length} refused (${failed[0]})` : ""}`, r);

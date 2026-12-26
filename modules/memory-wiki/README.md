@@ -343,7 +343,10 @@ read (`gbrain takes <slug>`, `gbrain think`).
   `pageless`).
 - The readings are the only way a claim of a source enters the brain. A take of a source's page that no claim of
   the memory wrote (the brain's own background work, an agent) is counted in the step's note and listed in
-  `takes.json` (`foreign`, `strangers`); it is never removed. The facts of a page are not counted yet, nor the takes
+  `takes.json` (`foreign`, `strangers`); it is never removed. The takes the brain proposes by itself on the pages of the
+  memory (`gbrain takes propose`) wait for somebody's word: they are counted in the note (`proposed`), and nothing
+  here accepts them. The note also says how many claims nobody holds (`unheld`: said by a voice nobody named, or by
+  a person who has no page). The facts of a page are not counted yet, nor the takes
   of a page that is not a source's.
 - Played to the end with the real gbrain (0.60.889.0, PGLite, its own home, no key) on four invented claims: three
   takes added in 6 seconds, a second run wrote nothing, then one weight changed, one row struck and written again,
