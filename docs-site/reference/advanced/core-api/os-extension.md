@@ -93,10 +93,11 @@ interface OsView { id: string; title: OsText; lead?: OsText; sections: OsSection
 The chart keeps the owner's memory (alta-memory-0.2): it writes the pages the page Memory of the app shows, and
 these are the flows (its `flows`) the page starts: `import` reads a folder of sources, `follow` looks at the sources
 on its own, `ask` puts what waits to the owner, `note` keeps a sentence the owner adds to a page (its inputs:
-`page`, the id of the page, and `said`, the sentence).
+`page`, the id of the page, and `said`, the sentence), `settle` applies what the owner decides of a line of a page
+(its inputs: `page`, `row`, `decision`: keep, drop or correct, and `said` for a correction).
 
 ```ts
-interface OsMemory { import: string; follow?: string; ask?: string[]; note?: string }
+interface OsMemory { import: string; follow?: string; ask?: string[]; note?: string; settle?: string }
 ```
 
 ### `OsExtension` <Badge type="info" text="interface" />
@@ -118,7 +119,7 @@ const OS_EXTENSION_KEYS = ["$comment", "views", "memory"] as const
 ### `OS_MEMORY_KEYS` <Badge type="info" text="const" />
 
 ```ts
-const OS_MEMORY_KEYS = ["import", "follow", "ask", "note"] as const
+const OS_MEMORY_KEYS = ["import", "follow", "ask", "note", "settle"] as const
 ```
 
 ### `OS_VIEW_KEYS` <Badge type="info" text="const" />

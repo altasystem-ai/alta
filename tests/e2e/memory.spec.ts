@@ -61,7 +61,7 @@ test("the menu opens the graph; a page is found, opened and followed; then the t
   const known = fiche.locator('[data-part="known"] li');
   await expect(known).toHaveCount(2);
   await expect(known.first()).toHaveAttribute("data-by", "owner");
-  await expect(known.first()).toContainText("Added by hand");
+  await expect(known.first()).toContainText("Added or confirmed by hand");
   await expect(known.nth(1)).toContainText("Understood by an AI");
   expect(errors).toEqual([]);
 });
@@ -81,9 +81,50 @@ test("a sentence added to a page: the chart's flow is started with the page and 
   await add.locator("button").click();
   await expect(fiche.locator('[data-part="known"] li')).toHaveCount(1);
   await expect(fiche.locator('[data-part="known"] li')).toContainText("Odile is the baker's aunt");
-  await expect(fiche.locator('[data-part="known"] li')).toContainText("Added by hand");
+  await expect(fiche.locator('[data-part="known"] li')).toContainText("Added or confirmed by hand");
   expect(started).toEqual([{ inputs: { page: "odile", said: "Odile is the baker's aunt" } }]);
   await expect(add.locator("input")).toHaveValue("");
+  expect(errors).toEqual([]);
+});
+
+test("what waits on a page: kept, dropped or corrected, the chart's flow started with the line and what was decided", async ({ page }) => {
+  const errors = errorsOf(page), started: any[] = [];
+  await page.route("**/api/flows", async r => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ json: { ...body, demo: false, can: { ...body.can, write: true }, flows: [...body.flows, { ...body.flows[0], id: "settle-fact", key: "bakery--settle-fact", runs: { running: 0, asking: 0 } }] } }); });
+  await page.route("**/api/memory?*", async r => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ json: { ...body, flows: { ...body.flows, settle: "settle-fact" } } }); });
+  const run = (state: string) => ({ id: "run-2", flow: { id: "settle-fact", version: "0.1.0" }, state, startedAt: "2026-12-26T09:00:00Z", progress: { done: 0, total: 2 }, asking: 0 });
+  await page.route("**/api/flows/bakery--settle-fact/runs", async r => { started.push(r.request().postDataJSON().inputs); await r.fulfill({ status: 201, json: { run: run("running") } }); });
+  // The third decision is refused by the machine: the line stays, and the page says why.
+  await page.route("**/api/flows/runs/run-2", r => r.fulfill({ json: { summary: started.length < 3 ? run("done") : { ...run("failed"), error: "Nothing is changed: no claim of the memory holds row 1 of elio." } } }));
+  // The page as the machine would give it after each decision: a line kept is the owner's, a line corrected has a new number.
+  await page.route("**/api/memory/page?*", async r => {
+    const res = await r.fetch(), body = await res.json();
+    const facts = (body.page.facts as any[]).flatMap(f => {
+      const d = started.find(s => s.row === String(f.row));
+      if (!d || started.indexOf(d) > 1) return [f];
+      return d.decision === "keep" ? [{ said: f.said, by: "owner", since: f.since }] : d.decision === "correct" ? [{ said: d.said, by: "owner" }] : [];
+    });
+    await r.fulfill({ json: { page: { ...body.page, facts } } });
+  });
+  await at(page, "#memory/pages/elio");
+  const fiche = page.locator(".memory-fiche"), open = fiche.locator('[data-part="open"] li'), known = fiche.locator('[data-part="known"] li');
+  await expect(open).toHaveCount(2);
+  await expect(known).toHaveCount(1);
+  await expect(known.first()).toContainText("Read in the sources");
+  await open.first().getByRole("button", { name: "Keep" }).click();
+  await expect(open).toHaveCount(1);
+  // A line the owner kept is the owner's: it has nothing left to settle.
+  await expect(known.filter({ hasText: "Elio wants to run the second shop" })).toContainText("Added or confirmed by hand");
+  await expect(known.filter({ hasText: "Elio wants to run the second shop" }).locator("button")).toHaveCount(0);
+  await expect(fiche.locator('li[data-row="1"]').getByRole("button", { name: "Keep" })).toHaveCount(0);
+  await open.first().getByRole("button", { name: "Correct" }).click();
+  await open.first().locator('[data-part="fix"] input').fill("Elio is leaving in the summer");
+  await open.first().getByRole("button", { name: "Save" }).click();
+  await expect(open).toHaveCount(0);
+  await expect(known).toHaveCount(3);
+  await expect(fiche.locator('[data-part="known"]')).toContainText("Elio is leaving in the summer");
+  await fiche.locator('li[data-row="1"]').getByRole("button", { name: "Drop" }).click();
+  await expect(fiche.locator('li[data-row="1"] [role="alert"]')).toContainText("Nothing was changed. Nothing is changed: no claim of the memory holds row 1 of elio.");
+  expect(started).toEqual([{ page: "elio", row: "2", decision: "keep" }, { page: "elio", row: "3", decision: "correct", said: "Elio is leaving in the summer" }, { page: "elio", row: "1", decision: "drop" }]);
   expect(errors).toEqual([]);
 });
 
