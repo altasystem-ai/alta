@@ -2,6 +2,8 @@
 // - merge, "these names are one thing": yes, one entity holds them all; no, each name is an entity of its own.
 // - split, "this name is several things": yes, one entity per sense, each source of the name given to its sense; no,
 //   one entity, whose path shows the periods.
+// - whose, "this project is the owner's own": yes, the page is the owner's; no, it is not (the person the sources
+//   name, when they name one). Only this answer and the owner's own quoted words make a page the owner's.
 // The same functions apply an answer given now and an answer kept from before (state/rules.json).
 import { assigned, entityId, norm, saveAssigned } from "./lib.mjs";
 
@@ -16,6 +18,13 @@ export function applyAnswer(home, all, question, decision) {
   const written = k => question.written?.[k]?.name ?? k;
   const kindOf = k => question.written?.[k]?.kind ?? "idea";
   const make = (title, kind, about, names) => { const id = entityId(all, title); all[id] = { id, kind, title, about: about ?? "", names: [...new Set(names)] }; return id; };
+  if (question.kind === "whose") {
+    const e = all[question.entity];
+    if (!e) return [];
+    // Yes: the owner's own. No: not the owner's; the name the sources give, when they give one, says whose.
+    e.whose = decision === "yes" ? { is: "owner", by: "owner" } : question.person ? { is: "person", person: question.person, by: "owner" } : { is: "other", by: "owner" };
+    return [e.id];
+  }
   if (question.kind === "merge") {
     if (decision === "yes") return [make(question.title ?? written(question.names[0]), question.as ?? kindOf(question.names[0]), "", question.names)];
     return question.names.map(k => make(written(k), kindOf(k), "", [k]));

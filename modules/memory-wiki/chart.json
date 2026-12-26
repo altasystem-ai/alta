@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.6.10",
+  "version": "0.7.0",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -41,10 +41,10 @@
         "fs.write"
       ]
     },
-    "reviewer": {
+    "memory-reviewer": {
       "instructions": [
-        "agents/reviewer/SOUL.md",
-        "agents/reviewer/AGENTS.md"
+        "agents/memory-reviewer/SOUL.md",
+        "agents/memory-reviewer/AGENTS.md"
       ],
       "displayName": {
         "en": "Reviewer",
@@ -231,7 +231,7 @@
         }
       },
       "agents": {
-        "reviewer": {
+        "memory-reviewer": {
           "when": {
             "need": "mind-second"
           }
@@ -374,7 +374,7 @@
             "need": "mind-second"
           },
           "requires": [
-            "agent-reviewer"
+            "agent-memory-reviewer"
           ],
           "undo": "auto",
           "proof": [
@@ -405,8 +405,8 @@
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
       },
       "changes": {
-        "en": "Its file is written in the new, shorter format. What it does stays the same.",
-        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
+        "en": "A project or a book someone speaks of in a recording is no longer shown as the owner's: a page is the owner's only by the owner's own words or answer, and the doubtful ones are asked in a short list.",
+        "fr": "Un projet ou un livre dont quelqu'un parle dans un enregistrement n'est plus présenté comme celui du propriétaire : une page n'est au propriétaire que par ses propres paroles ou sa réponse, et les cas douteux sont demandés dans une courte liste."
       }
     }
   }
