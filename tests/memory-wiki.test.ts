@@ -148,6 +148,27 @@ describe("a second reading: another model says of each claim whether the source 
     try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
     return { code: r.status, note, last: last + r.stderr, out: writes };
   };
+  it("a claim with no quote of a long source goes with the part its time is in", () => {
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-review-")), memory = join(home, "Alta Memory"), work = join(home, "work");
+    const put = (p: string, v: unknown) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof v === "string" ? v : JSON.stringify(v)); };
+    mkdirSync(work, { recursive: true });
+    // 1,500 lines of 40 characters: more than one part of 40,000.
+    const stamp = (i: number) => `${String(Math.floor(i / 6)).padStart(2, "0")}:${String((i % 6) * 10).padStart(2, "0")}`;
+    const text = Array.from({ length: 1500 }, (_, i) => `[${stamp(i)}] Speaker 1: line number ${String(i).padStart(4, "0")} of it.`).join("\n") + "\n";
+    put(join(memory, "raw/note/2024/note-long.md"), text);
+    put(join(memory, "raw/note/2024/note-long.json"), { schema: "memory-wiki.source/1", id: "note-long", kind: "note", title: "Long", created: "2024-06-01", dated: "source", text: "raw/note/2024/note-long.md", chars: text.length, state: "extracted" });
+    const claim = (id: string, at: string) => ({ id, source: "note-long", at, text: `Understood at ${at}.`, kind: "belief", speaker: "assistant", basis: "interpreted", reader: { model: "First Model 1", brief: "extract/3" }, review: "none" });
+    put(join(memory, "state/claims/note-long.json"), { schema: "memory-wiki.claims/1", source: "note-long", reader: { model: "First Model 1", brief: "extract/3" },
+      claims: [claim("aaaaaaaaaaaaaaaa", "00:10"), claim("bbbbbbbbbbbbbbbb", stamp(1490)), claim("cccccccccccccccc", "somewhere")] });
+    const picked = stepOf(home, work, "pick.mjs", "pick", { writes: ["lots"] });
+    expect(picked.code, picked.last).toBe(0);
+    const lot = JSON.parse(readFileSync(join(picked.out.lots, "lot-001/lot.json"), "utf8")).sources;
+    expect(lot.length).toBeGreaterThan(1);
+    const of = (i: number) => JSON.parse(readFileSync(join(picked.out.lots, `lot-001/note-long.p${i}.claims.json`), "utf8")).claims.map((c: any) => c.id);
+    expect(of(1)).toEqual(["aaaaaaaaaaaaaaaa", "cccccccccccccccc"]);
+    expect(of(lot.length)).toEqual(["bbbbbbbbbbbbbbbb"]);
+    rmSync(home, { recursive: true, force: true });
+  });
   it("pick gives each source with its claims, settle keeps agreed and disputed and checks what was missed against the source", async () => {
     // @ts-expect-error a script of the chart, plain JavaScript
     const { keptClaims, turnsOf } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
