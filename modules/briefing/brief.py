@@ -317,6 +317,23 @@ def sent(b):
     return True, "sent earlier today"
 
 
+def answered(out):
+    """What `openclaw message send --json` answered, an empty object when it is not one."""
+    try:
+        doc = json.loads(out)
+    except ValueError:
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def unconfirmed(answer):
+    """Whether the runtime does not know if the message left. It exits 0 for one it only kept (`delivery_queued`: the channel
+    cut the connection meanwhile), and may give it up later without a word; `partial_failed` is one that left in part."""
+    payload = answer.get("payload")
+    kept = isinstance(payload, dict) and (payload.get("status") == "delivery_queued" or payload.get("delivered") is False)
+    return kept or answer.get("deliveryStatus") == "partial_failed"
+
+
 def send_audio(b):
     if b.done().get("audio"):
         return sent(b)
@@ -339,13 +356,14 @@ def send_audio(b):
     text = b.title if b.channel == "slack" else "[[audio_as_voice]]" if b.channel == "discord" else f"[[audio_as_voice]] {b.title}"
     code, out, err = run([program("openclaw"), "message", "send", "--channel", b.channel, "--target", target(b.channel, who), "--media", copy, "--message", text, "--json"], timeout=180)
     copy.unlink(missing_ok=True)
-    if code == 124:
+    answer = answered(out)
+    if code == 124 or unconfirmed(answer):
         b.mark("audio", UNANSWERED)
         return sent(b)
     if code != 0:
         try:
-            why = str(json.loads(out)["error"]["message"])
-        except (ValueError, KeyError, TypeError):
+            why = str(answer["error"]["message"])
+        except (KeyError, TypeError):
             why = (err.strip().splitlines() or ["no reason given"])[-1]
         return False, f"{b.channel} did not take it ({why.replace(who, '...')[:300]})"
     b.mark("audio", b.channel)
