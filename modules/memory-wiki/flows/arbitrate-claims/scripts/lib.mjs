@@ -676,6 +676,30 @@ export function partOfClaim(parts) {
 // looked at, how many were right, counted for the whole and for what matters most (what is kept as the owner's own
 // decision, commitment or preference), and by what the second reading had said of them.
 
+/**
+ * The owner's word on the claim that holds one row of takes of a page of the brain (`{ page, row }`, as the claim
+ * keeps it in `takes`): `keep` confirms it, `drop` refutes it, `correct` keeps the owner's own words in its place
+ * (the first words stay in `corrected.from`). The owner's last word wins over an earlier one. Returns
+ * `{ source, id, review }`, or `{ problem }` and nothing is changed: no claim holds that row (unknown, removed, or
+ * written by something else than the readings), or the words are missing. To run under the lock of the memory.
+ */
+export function settleTake(home, { page, row, decision, said }, at) {
+  if (!["keep", "drop", "correct"].includes(decision)) return { problem: "the decision is not keep, drop or correct" };
+  const words = line(said ?? "", 400);
+  if (decision === "correct" && !words) return { problem: "the words to keep in its place are missing" };
+  const n = Number(row);
+  for (const f of claimFiles(home)) {
+    const i = f.claims.findIndex(c => (c.takes ?? []).some(t => t.page === page && t.row === n));
+    if (i < 0) continue;
+    const c = f.claims[i], word = decision === "keep" ? "confirmed" : decision === "drop" ? "refuted" : "corrected";
+    const next = { ...c, ...(decision === "correct" ? { text: words, corrected: { from: c.corrected?.from ?? c.text, at } } : {}),
+      review: decision === "drop" ? "refuted" : "confirmed", reviews: [...(c.reviews ?? []), { by: "owner", verdict: word, at }] };
+    writeJson(join(home, "state/claims", `${f.id}.json`), { ...f.file, claims: f.claims.map((x, j) => j === i ? next : x) });
+    return { source: f.id, id: c.id, review: next.review };
+  }
+  return { problem: `no claim of the memory holds row ${n} of ${page}` };
+}
+
 /** A claim kept as the owner's own decision, commitment or preference. */
 export const ownerDecision = c => c.speaker === "owner" && ["decision", "commitment", "preference"].includes(c.kind);
 
@@ -699,7 +723,8 @@ export function measureOf(home) {
     if (c.review !== "confirmed" && c.review !== "refuted") continue;
     const before = (c.reviews ?? []).filter(r => r.by !== "owner").at(-1)?.verdict;
     const into = ["all", ...(ownerDecision(c) ? ["owner"] : []), before === "agreed" ? "agreed" : before === "disputed" ? "disputed" : "unreviewed", c.basis === "stated" ? "said" : "interpreted"];
-    for (const g of into) { m[g].asked++; if (c.review === "confirmed") m[g].right++; }
+    // A claim the owner had to say again was not right as it was written.
+    for (const g of into) { m[g].asked++; if (c.review === "confirmed" && !c.corrected) m[g].right++; }
   }
   return m;
 }
@@ -893,6 +918,8 @@ export const TAKE_KIND = { fact: "fact", event: "fact", decision: "take", prefer
  */
 export function takeOf(c, personSlug = () => undefined) {
   if (c.review === "refuted") return undefined;
+  // What the owner said again in their own words is the owner's, whoever was first said to hold it.
+  if (c.review === "confirmed" && c.corrected) return TAKE_KIND[c.kind] ? { claim: line(c.text, 400), kind: TAKE_KIND[c.kind], who: OWNER_HOLDER, weight: 1 } : undefined;
   if (c.review === "rejected") return c.proposed?.text && TAKE_KIND[c.proposed.kind] ? { claim: line(c.proposed.text, 400), kind: TAKE_KIND[c.proposed.kind], who: "brain", weight: 0.6 } : undefined;
   const kind = TAKE_KIND[c.kind];
   if (!kind) return undefined;

@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -261,7 +261,8 @@
         "flows/check-claims",
         "flows/reread-topics",
         "flows/hear-voices",
-        "flows/arbitrate-claims"
+        "flows/arbitrate-claims",
+        "flows/settle-take"
       ],
       "needs": {
         "model-second": {
@@ -413,6 +414,24 @@
           "last": true
         },
         {
+          "id": "flow-settle-take",
+          "do": "flow.add",
+          "args": {
+            "flow": "settle-take"
+          },
+          "requires": [
+            "agent-archivist"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "settle-take"
+            }
+          ],
+          "last": true
+        },
+        {
           "id": "flow-reread-topics",
           "do": "flow.add",
           "args": {
@@ -492,8 +511,8 @@
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
       },
       "changes": {
-        "en": "The report of the takes says how many things kept are held by nobody, and how many takes the brain proposes by itself.",
-        "fr": "Le compte rendu des avis dit combien de choses gardées ne sont tenues par personne, et combien d'avis le cerveau propose de lui-même."
+        "en": "A take seen on a page of the memory can be kept as true, left out, or corrected with the right words.",
+        "fr": "Un avis vu sur une page de la mémoire peut être gardé comme vrai, écarté, ou corrigé avec les mots justes."
       }
     }
   }
