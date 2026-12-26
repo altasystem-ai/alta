@@ -150,7 +150,7 @@
   {
    "object": "osExtension",
    "anchor": "osextension",
-   "description": "Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): the tabs of the page of an instance, data never run.",
+   "description": "Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): the tabs of the page of an instance, the memory it keeps; data never run.",
    "fields": [
     {
      "name": "$comment",
@@ -166,9 +166,42 @@
      "depth": 0,
      "type": "osView[]",
      "ref": "osView",
-     "required": true,
+     "required": false,
      "description": "The tabs, in order, after the common tab.",
      "bounds": "1 to 6 items"
+    },
+    {
+     "name": "memory",
+     "anchor": "osextension-memory",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The chart keeps the owner's memory (docs/standards/alta-memory-0.1.md): the flows the page Memory starts."
+    },
+    {
+     "name": "memory.import",
+     "anchor": "osextension-memory-import",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The flow that reads a folder of sources (the id of `flows/<id>`)."
+    },
+    {
+     "name": "memory.follow",
+     "anchor": "osextension-memory-follow",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The flow that looks at the sources on its own."
+    },
+    {
+     "name": "memory.ask",
+     "anchor": "osextension-memory-ask",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "The flows that put what waits to the owner.",
+     "bounds": "1 to 12 items"
     }
    ]
   },

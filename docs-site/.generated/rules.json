@@ -1672,7 +1672,7 @@
  {
   "id": "os.extension",
   "space": "protocol",
-  "summary": "`extensions[\"alta.os\"]` has a key other than `views`, or `views` is not a list of 1 to 6 views."
+  "summary": "`extensions[\"alta.os\"]` has a key other than `views` and `memory`, has neither, or `views` is not a list of 1 to 6 views."
  },
  {
   "id": "os.view",
@@ -1695,9 +1695,14 @@
   "summary": "A section of documents names a kind the chart does not write."
  },
  {
+  "id": "os.memory",
+  "space": "protocol",
+  "summary": "`memory` is not `{ import, follow?, ask? }`, `import` is missing, or `ask` is not a list of 1 to 12 flows, each once."
+ },
+ {
   "id": "os.flow",
   "space": "protocol",
-  "summary": "A section of flows or decisions names a flow the chart does not ship."
+  "summary": "A section of flows or decisions, or `memory`, names a flow the chart does not ship."
  },
  {
   "id": "os.value",
@@ -1873,6 +1878,21 @@
   "id": "chart.threads-outward",
   "space": "protocol",
   "summary": "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`, `phone.act`) or an MCP tool: another chart's words reach a tool that acts outside."
+ },
+ {
+  "id": "memory.schema",
+  "space": "protocol",
+  "summary": "The file is not a memory of this version, or not an object."
+ },
+ {
+  "id": "memory.field",
+  "space": "protocol",
+  "summary": "A field of the memory is missing, malformed, too long or unknown, or a path is not sorted by date."
+ },
+ {
+  "id": "memory.ref",
+  "space": "protocol",
+  "summary": "A moment names a source that is not in `sources`, a link names a page that is not in `pages`, or an id is used twice."
  },
  {
   "id": "dashboard.schema",

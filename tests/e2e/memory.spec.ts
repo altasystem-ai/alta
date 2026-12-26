@@ -1,0 +1,90 @@
+// The page Memory of Alta OS (alta-memory-0.1, RFC 0082), on the demo server: the graph of the example space, a page
+// opened from the search and its path, the timeline, the list and a kind put aside, the questions, the sources; a
+// space without a memory; then the owner's voice, recorded from a fake microphone, the machine's answers given by the
+// test (the demo server runs nothing). In English and in French.
+import { expect, test, type Page } from "@playwright/test";
+import { SERVERS } from "./fixtures";
+
+test.use({
+  launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+  permissions: ["microphone"],
+});
+
+const errorsOf = (page: Page) => { const errors: string[] = []; page.on("pageerror", e => errors.push(String(e))); return errors; };
+const at = async (page: Page, hash: string) => {
+  await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/bakery`);
+  await expect(page.locator('[data-part="nav-projects"] a[data-project]')).toHaveCount(2);
+  await page.evaluate(h => { location.hash = h; }, hash);
+};
+
+test("the menu opens the graph; a page is found, opened and followed; then the timeline and the list", async ({ page }) => {
+  const errors = errorsOf(page);
+  await at(page, "home");
+  await page.locator('nav a[href="#memory"]').click();
+  const memory = page.locator("#memory");
+  await expect(memory).toHaveAttribute("data-state", "ready");
+  await expect(memory.locator("h1")).toHaveText("Memory");
+  await expect(memory.locator("canvas").first()).toBeVisible();
+
+  await memory.locator('input[type="search"]').fill("sourdough");
+  await memory.locator('input[type="search"]').press("Enter");
+  await expect(page).toHaveURL(/#memory\/graph\/sourdough$/);
+  const fiche = memory.locator(".memory-fiche");
+  await expect(fiche).toContainText("Natural sourdough");
+  // What it is linked to opens in its turn.
+  const linked = fiche.locator('a[href^="#memory/graph/"]').first(), href = await linked.getAttribute("href");
+  await linked.click();
+  expect(await page.evaluate(() => location.hash)).toBe(href);
+
+  await memory.locator('.memory-tabs a[href="#memory/timeline"]').click();
+  await expect(memory).toHaveAttribute("data-view", "timeline");
+  await memory.locator('input[type="search"]').fill("");
+  await memory.locator('.memory-tabs a[href="#memory/pages"]').click();
+  const rows = memory.locator('.memory-main a[href^="#memory/pages/"]');
+  await expect(rows).toHaveCount(42);
+  await memory.locator('.memory-chips button[data-kind="person"]').click();
+  await expect.poll(() => rows.count()).toBeLessThan(42);
+  expect(errors).toEqual([]);
+});
+
+test("the questions and the sources, in French; a space without a memory says how to begin", async ({ page }) => {
+  await at(page, "memory/questions");
+  await page.locator(".lang button", { hasText: "FR" }).click();
+  const memory = page.locator("#memory");
+  await expect(memory.locator("h1")).toHaveText("Mémoire");
+  await expect(memory.locator('a[aria-current="page"] b')).toHaveText("2");
+  await memory.locator('.memory-tabs a[href="#memory/sources"]').click();
+  await expect(memory.locator(".memory-main")).toContainText("488");
+  await page.route("**/api/memory?*", r => r.fulfill({ json: { state: "none", offers: [{ chart: "memory-wiki", title: "Memory wiki" }] } }));
+  await page.reload();
+  await page.evaluate(() => { location.hash = "memory"; });
+  await expect(memory.locator('[data-part="empty"] a[href*="memory-wiki"]')).toBeVisible();
+});
+
+test("the owner's voice: a refused reading says why, a good one counts, and the sound sent is a WAV", async ({ page }) => {
+  const errors = errorsOf(page), sent: string[] = [];
+  let reading = 0;
+  const run = (n: number) => ({ id: `r${n}`, executor: "owner-voice.learn", state: "ok", log: [], result: n === 1 ? { pass: false, seconds: 1, why: "short" } : { pass: true, seconds: 12 } });
+  await page.route("**/api/runs", async r => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ json: { ...body, executors: [...(body.executors ?? []), { id: "owner-voice.learn", on: true }] } }); });
+  await page.route("**/api/runs/plan", r => r.fulfill({ json: { planId: `p${++reading}`, card: { title: "Voice", read: `Words to read, number ${reading}.`, capture: { kind: "audio", required: true, maxSeconds: 30 } } } }));
+  await page.route("**/api/capture/*", r => { sent.push(Buffer.from(r.request().postDataJSON().audio, "base64").subarray(0, 4).toString()); return r.fulfill({ json: { recorded: { seconds: 2 } } }); });
+  await page.route("**/api/runs/run", r => r.fulfill({ json: run(Number(r.request().postDataJSON().planId.slice(1))) }));
+  await at(page, "memory/voice");
+  const voice = page.locator('[data-part="voice"]');
+  const read = async (n: number) => {
+    await expect(voice.locator("blockquote")).toHaveText(`Words to read, number ${n}.`);
+    await voice.locator('[data-part="record"]').click();
+    await expect(voice).toHaveAttribute("data-step", "recording");
+    await page.waitForTimeout(1200);
+    if (n === 1) await page.screenshot({ path: "test-results/memory-voice.png" });
+    await voice.locator('[data-part="record"]').click();
+  };
+  await read(1);
+  await expect(voice.locator('[role="status"]')).toHaveAttribute("data-good", "false");
+  await expect(voice.locator("li[data-done]")).toHaveCount(0);
+  await read(2);
+  await expect(voice.locator('[role="status"]')).toHaveAttribute("data-good", "true");
+  await expect(voice.locator("li[data-done]")).toHaveCount(1);
+  expect(sent).toEqual(["RIFF", "RIFF"]);
+  expect(errors).toEqual([]);
+});

@@ -28,8 +28,8 @@ test("the menu of a machine set up, the home, and Setup alone going to System", 
   // The window opens on Home: what waits in the workspace shown (the first, none kept yet).
   await expect(page).toHaveURL(/#home$/);
   await expect(page.locator("#home h1")).toHaveText("Where to start?");
-  // Home, the dashboards and the automations, then Configure, folded with the count of things to do.
-  expect(await nav(page).evaluateAll(as => as.map(a => a.getAttribute("href")))).toEqual(["#home", "#dashboards", "#automations", null]);
+  // Home, the dashboards, the automations and the memory, then Configure, folded with the count of things to do.
+  expect(await nav(page).evaluateAll(as => as.map(a => a.getAttribute("href")))).toEqual(["#home", "#dashboards", "#automations", "#memory", null]);
   await expect(page.locator('a.nav-item[href="#home"]')).toHaveAttribute("aria-current", "page");
   const configure = page.locator('[data-part="nav-configure"]');
   await expect(configure.locator("button.nav-fold-button")).toHaveAttribute("aria-expanded", "false");

@@ -389,7 +389,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "memory.counts.read": "The sources already read.",
   "memory.sources": "Every source a path names, and the others kept.",
   "memory.sources.id": "Its id, unique in the document.",
-  "memory.sources.kind": "What it is, one word: `note`, `audio`, `chatgpt`…",
+  "memory.sources.kind": "What it is, one word, such as `note`, `audio` or `chatgpt`.",
   "memory.sources.title": "Its title, one line.",
   "memory.pages": "The pages: one per idea, project, person, experience and book.",
   "memory.pages.id": "Its id, unique in the document.",
