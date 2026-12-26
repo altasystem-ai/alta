@@ -199,9 +199,9 @@ not yet played on a real machine.
 
 ## The page of the memory
 
-Each publication and each look at the sources writes one document (`alta-memory-0.1`, RFC 0083) in the folder of the
-chart's instance, `~/.local/share/alta/spaces/<space>/charts/memory-wiki/memory/memory.json`, which the page Memory of
-Alta OS shows: the graph of the pages, each page with its path and its sources, every moment over time, the questions
+The page Memory of Alta OS reads the pages in GBrain (`alta-memory-0.2`, RFC 0084). Each publication and each look at
+the sources also writes what the brain does not hold in the folder of the chart's instance,
+`~/.local/share/alta/spaces/<space>/charts/memory-wiki/memory/state.json`. The page shows the graph of the pages, each page with its path and its sources, every moment over time, the questions
 that wait, the sources followed and how far the reading is. The chart names the flows that page starts in
 `extensions["alta.os"].memory` (`alta-os-extension-0.1` §1a). Tried on the fakes.
 

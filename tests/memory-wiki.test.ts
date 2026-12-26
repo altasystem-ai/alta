@@ -4,7 +4,7 @@
 // with a transcript beside it and a photo are archived, read (the agent's answers are written by the test), placed,
 // written as pages, then in the brain (the fake gbrain of tests/fakes); then the question the import kept is answered.
 import { spawn, spawnSync } from "node:child_process";
-import { checkMemory, memoryIndex } from "../core/memory/memory";
+import { checkMemory } from "../core/memory/memory";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
@@ -94,7 +94,7 @@ describe("a folder macOS holds or refuses", () => {
   });
 });
 
-describe("the document of the page Memory", () => {
+describe("the state of the page Memory", () => {
   it("a note that holds the transcript of a recording is shown as a recording, another note as a note", async () => {
     // @ts-expect-error a script of the chart, plain JavaScript
     const { viewOf } = await import("../modules/memory-wiki/flows/import-sources/scripts/view.mjs");
@@ -106,7 +106,11 @@ describe("the document of the page Memory", () => {
     }
     const view = viewOf(home);
     expect(checkMemory(view)).toEqual([]);
-    expect(view.sources.map((s: any) => [s.id, s.kind])).toEqual([["note-1", "audio"], ["note-2", "note"]]);
+    expect(view.counts).toEqual({ sources: 2, read: 0, kinds: [["audio", 1], ["note", 1]] });
+    expect(view.source).toBeUndefined();
+    mkdirSync(join(home, "state"), { recursive: true });
+    writeFileSync(join(home, "state/brain.json"), JSON.stringify({ source: "alta-memory" }));
+    expect(viewOf(home).source).toBe("alta-memory");
     rmSync(home, { recursive: true });
   });
 });
@@ -877,14 +881,12 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(readFileSync(join(memory, "wiki/books/the-book.md"), "utf8")).toContain("*Whose it is is not known: nothing here is said to be the owner's.*");
     expect(JSON.stringify(graph)).not.toMatch(/elan os/i);
 
-    // What the page Memory of the app shows: one document in the folder of the chart's instance.
-    const view = json(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/memory/memory.json"));
+    // What the page Memory of the app needs beside the brain: the state, in the folder of the chart's instance.
+    const view = json(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/memory/state.json"));
     expect(checkMemory(view)).toEqual([]);
-    expect(view.pages.map((p: any) => [p.id, p.kind, p.path.length, p.today, p.whose])).toEqual([["back-pain", "idea", 3, "The pain stopped.", undefined], ["the-book", "book", 2, undefined, { is: "unknown", sure: false }]]);
-    expect(view.pages[0].path.map((m: any) => [m.date, view.sources.find((x: any) => x.id === m.source).kind, m.change])).toEqual([["2022-11-09", "photo", undefined], ["2023-08-14", "note", "The pain is gone for the first time."], ["2023-08-16", "chatgpt", undefined]]);
     expect(view.questions.map((q: any) => q.statement)).toEqual(["« Elan OS » is three different things", "« Marc » and « Marc D. » are the same person", "« The book » est un livre du propriétaire de cette mémoire"]);
-    expect(view.counts).toEqual({ sources: 7, read: 7 });
-    expect(Object.fromEntries(memoryIndex(view).counts.kinds)).toEqual({ chatgpt: 3, claude: 1, note: 1, photo: 1, audio: 1 });
+    expect(view.counts).toMatchObject({ sources: 7, read: 7 });
+    expect(Object.fromEntries(view.counts.kinds)).toEqual({ chatgpt: 3, claude: 1, note: 1, photo: 1, audio: 1 });
     expect(JSON.stringify(view)).not.toMatch(/elan os \(|key-of-the-test/i);
 
     put(join(work, "agent/syn/back-pain/synthesis.json"), { today: "", changes: [] });
@@ -1131,7 +1133,7 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const dropped = play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env });
     expect(dropped.note).toMatch(/^0 recordings of Plaud, 0 days of Claude Code sessions, the inbox changed; the import was not asked for, it will be at the next look: .*; plaud: Plaud is not connected \(plaud login\)$/);
     // The page of the memory shows them: the look itself wrote its document again.
-    const view = json(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/memory/memory.json"));
+    const view = json(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/memory/state.json"));
     expect(checkMemory(view)).toEqual([]);
     expect(view.followed.map((f: any) => [f.id, f.on, f.problem])).toEqual([["plaud", true, "Plaud is not connected (plaud login)"], ["claude-code", true, undefined], ["inbox", true, undefined]]);
     spawnSync("rm", ["-rf", join(memory, "inbox/plaud"), join(memory, "inbox/claude-code"), join(memory, "inbox/a note of the day.md"), join(memory, "state/follow.json")]);

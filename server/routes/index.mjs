@@ -48,7 +48,7 @@ export const TABLE = [
   { file: "sessions.mjs", paths: ["/api/sessions"], lot: "C" },        // the sessions of the machine's agents (alta-runtime §3.5): read, start, follow, answer; words to an agent need --allow-ask (cap per route)
   { file: "dashboards.mjs", paths: ["/api/dashboards"], lot: "C" },    // the dashboards the agents of a space made (alta-dashboard-0.1): read only
   { file: "automations.mjs", paths: ["/api/automations"], lot: "C" },  // what the agents do on their own, and when (alta-runtime §3.6): read, make, change, run, remove; words to an agent need --allow-ask (cap per route)
-  { file: "memory.mjs", paths: ["/api/memory"], lot: "C" },          // the memory a chart keeps for its owner (alta-memory-0.1): read only
+  { file: "memory.mjs", paths: ["/api/memory"], lot: "C" },          // the memory a chart keeps for its owner (alta-memory-0.2): read only
 ];
 
 async function load(entry, ctx) {

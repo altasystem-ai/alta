@@ -2347,25 +2347,25 @@ A field of the manifest is malformed: a key it does not have, a `title` that is 
 
 ## The memory a chart keeps {#standard-memory}
 
-Standard: [The memory a chart keeps](/reference/advanced/specs/alta-memory-0.1)
+Standard: [The memory a chart keeps](/reference/advanced/specs/alta-memory-0.2)
 
 ### `memory.schema` {#memory-schema}
 
-The file is not a memory of this version, or not an object.
+The file is not the state of a memory of this version, or not an object.
 
-**Fix:** Write `"schema": "alta.memory/0.1"` in `memory/memory.json`, in the folder of the chart's instance.
+**Fix:** Write `"schema": "alta.memory/0.2"` in `memory/state.json`, in the folder of the chart's instance.
 
 ### `memory.field` {#memory-field}
 
-A field of the memory is missing, malformed, too long or unknown, or a path is not sorted by date.
+A field of the state is missing, malformed, too long or unknown.
 
-**Fix:** Follow the fields of the standard: days as `2026-12-21`, dates as `2026-12-21T08:00:00Z`, each path from its oldest moment to its newest.
+**Fix:** Follow the fields of the standard: dates as `2026-12-21T08:00:00Z`, `counts` with `sources`, `read` and `kinds`. The pages are not in this file: GBrain holds them.
 
 ### `memory.ref` {#memory-ref}
 
-A moment names a source that is not in `sources`, a link names a page that is not in `pages`, or an id is used twice.
+Two followed sources have the same id.
 
-**Fix:** List every source a path names in `sources`, and link only pages the document holds.
+**Fix:** Give each entry of `followed` its own `id`.
 
 ## Threads between agents {#standard-thread}
 

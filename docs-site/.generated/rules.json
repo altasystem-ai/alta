@@ -1887,17 +1887,17 @@
  {
   "id": "memory.schema",
   "space": "protocol",
-  "summary": "The file is not a memory of this version, or not an object."
+  "summary": "The file is not the state of a memory of this version, or not an object."
  },
  {
   "id": "memory.field",
   "space": "protocol",
-  "summary": "A field of the memory is missing, malformed, too long or unknown, or a path is not sorted by date."
+  "summary": "A field of the state is missing, malformed, too long or unknown."
  },
  {
   "id": "memory.ref",
   "space": "protocol",
-  "summary": "A moment names a source that is not in `sources`, a link names a page that is not in `pages`, or an id is used twice."
+  "summary": "Two followed sources have the same id."
  },
  {
   "id": "dashboard.schema",

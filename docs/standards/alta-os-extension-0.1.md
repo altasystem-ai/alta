@@ -54,7 +54,7 @@ Each section says in words when it has nothing to show, and when its route refus
 
 ## 1a. The memory a chart keeps
 
-A chart whose flows keep the owner's memory writes the document [alta-memory-0.1](alta-memory-0.1.md) describes, and
+A chart whose flows keep the owner's memory writes the pages [alta-memory-0.2](alta-memory-0.2.md) describes, and
 names here the flows the page Memory starts:
 
 ```
