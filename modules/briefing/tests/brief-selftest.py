@@ -100,6 +100,7 @@ def page(folder):
     m = Machine(folder)
     m.write(focus=FOCUS)
     code, out = m.brief("finish")
+    check("a page put in the cloud is not said to be on the tablet", "in the reMarkable cloud" in out and "delivered to remarkable" not in out, out)
     check("the page goes to the folder chosen", code == 0 and "WRITTEN OK" in out and m.calls("rmapi", "put")[0][-1] == "/Journal", out)
     check("without an audio brief, none is sent", "AUDIO NONE" in out and not m.calls("openclaw", "send"), out)
     code, out = m.brief("start")
