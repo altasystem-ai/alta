@@ -25,7 +25,7 @@ import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/memory-wiki");
-const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims", "check-claims", "reread-topics"];
+const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims", "check-claims", "reread-topics", "hear-voices"];
 const chart = () => chartAt(join(MODULE, "chart.json")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const script = (flow: string, name: string) => readFileSync(join(MODULE, "flows", flow, "scripts", name), "utf8");
@@ -144,6 +144,29 @@ describe("the origin of a fact: what a reading claims is checked against the sou
     // A note is the owner's turn only when the memory was told the owner wrote it: an AI may have written a text.
     expect(keptClaims("note-2", turnsOf("I stop coffee in March."), [{ text: "No more coffee from March.", kind: "decision", speaker: "owner", basis: "stated", quote: "I stop coffee in March" }], reader)[0]).toMatchObject({ speaker: "unknown", basis: "stated" });
     expect(keptClaims("note-2", turnsOf("I stop coffee in March.", { author: "owner" }), [{ text: "No more coffee from March.", kind: "decision", speaker: "owner", basis: "stated", quote: "I stop coffee in March" }], reader)[0]).toMatchObject({ speaker: "owner", basis: "stated", kind: "decision" });
+  });
+});
+
+describe("who speaks in a recording, heard and not guessed", () => {
+  it("a verdict goes before the label; a line that is not the one heard is nobody's; words cut between two verdicts are nobody's", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { turnsOf, turnOfQuote, placeSegments, linesOf } = await import("../modules/memory-wiki/flows/import-sources/scripts/lib.mjs");
+    const text = "# T\n\n[00:00] Ada: Yes I go. No I stay.\n[00:09] Ada: Then we eat.\n[00:12] Speaker 2: My turn.";
+    const seg = (from: number, voice: string, text: string) => ({ from, to: from + 2, voice, text });
+    expect(placeSegments(linesOf(text), [seg(0, "Ada", "Yes I go."), seg(3, "Ada", "No I  stay."), seg(9, "Ada", "Then we eat."), seg(12, "B", "My turn.")])?.map((s: any) => [s.line, s.chars])).toEqual([[0, 10], [0, 10], [1, 12], [2, 8]]);
+    expect(placeSegments(linesOf(text), [seg(0, "Ada", "Yes I go."), seg(3, "Ada", "No we stay.")])).toBeUndefined();
+    expect(placeSegments(linesOf(text), [seg(0, "Ada", "Yes I go.")])).toBeUndefined();
+    const heard = { lines: [{ at: "00:00", runs: [["owner", 10], ["other", 10]] }, { at: "00:09", runs: [["other", 12]] }, { at: "00:12", runs: [["owner", 8]] }] };
+    const turns = turnsOf(text, { ownerVoice: ["Ada"], heard }), of = (q: string) => { const t = turnOfQuote(turns, q, ["owner", "unknown"]); return [t?.speaker, t?.heard]; };
+    expect(of("yes I go")).toEqual(["owner", "owner"]);
+    expect(of("I stay. Then we eat")).toEqual(["unknown", "other"]);
+    expect(of("go. No I")).toEqual(["unknown", "unsure"]);
+    expect(of("my turn")).toEqual(["owner", "owner"]);
+    // Other words under the same time: the verdict was not given on them.
+    expect(turnsOf(text.replace("Then we eat.", "Then we eat a lot."), { ownerVoice: ["Ada"], heard: { lines: [heard.lines[0], { at: "00:09", runs: [["owner", 12]] }, heard.lines[2]] } }).find((t: any) => t.words.startsWith("then"))).toMatchObject({ speaker: "unknown", heard: "unsure" });
+    // Never listened to: the label the owner named, as before.
+    expect(turnsOf(text, { ownerVoice: ["Ada"] })[0]).toMatchObject({ speaker: "owner" });
+    expect(turnsOf(text, { ownerVoice: ["Ada"] })[0].heard).toBeUndefined();
   });
 });
 
@@ -1023,6 +1046,67 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(checkMemory(view)).toEqual([]);
     expect(view.followed.map((f: any) => [f.id, f.on, f.problem])).toEqual([["plaud", true, "Plaud is not connected (plaud login)"], ["claude-code", true, undefined], ["inbox", true, undefined]]);
     spawnSync("rm", ["-rf", join(memory, "inbox/plaud"), join(memory, "inbox/claude-code"), join(memory, "inbox/a note of the day.md"), join(memory, "state/follow.json")]);
+  });
+
+  it("hear-voices: who speaks is what the sound says, passage by passage, whatever the label; what was read before is put right", () => {
+    const base = memory, voiceHome = join(home, ".local/share/alta/owner-voice");
+    memory = join(home, "Voices");
+    try {
+      const hear = () => play("hear-voices", "hear.mjs", "hear", { writes: ["heard"], env: { FLOW_PLAUD_WAIT_MS: "1" } });
+      const said = "I decide to keep the garden for the spring and to plant the trees along the wall. ".repeat(12).trim();
+      put(join(home, ".plaud-fake.json"), { recordings: [
+        { file_id: "f_two", name: "2024-06-01 Two", duration_ms: 60000, file_task_status: 1, sound: "sound", items: [
+          { start_time: 0, end_time: 5000, content: "I will write the book.", speaker: "Ada", original_speaker: "Speaker 1" },
+          { start_time: 5000, end_time: 9000, content: "My project is the boat.", speaker: "Ada", original_speaker: "Speaker 1" },
+          { start_time: 9000, end_time: 12000, content: "Maybe the sea.", speaker: "Speaker 2" }] },
+        { file_id: "f_long", name: "2024-06-02 Long", duration_ms: 90000, file_task_status: 1, sound: "sound", items: [{ start_time: 0, end_time: 80000, content: said, speaker: "Ada", original_speaker: "Speaker 1" }] },
+        { file_id: "f_gone", name: "2024-06-03 No sound", duration_ms: 9000, file_task_status: 1, items: [{ start_time: 0, end_time: 8000, content: "A word.", speaker: "Speaker 1" }] }] });
+      expect(play("follow-sources", "follow.mjs", "follow", { writes: ["followed"], env: { FLOW_CLAUDE_PROJECTS: join(home, "none") }, inputs: { sources: ["plaud"] as never } }).note).toMatch(/^3 recordings of Plaud/);
+      expect(play("import-sources", "archive.mjs", "archive", { writes: ["archive"] }).code).toBe(0);
+      put(join(memory, "state/voices.json"), { "*": { owner: ["Ada"] } });
+      // Without a voice recorded, nothing is listened to and nothing waits.
+      expect(hear().note).toBe("The owner's voice is not recorded yet: nothing to listen for");
+      expect(existsSync(join(memory, "state/hearing.json"))).toBe(false);
+      const two = records().find(r => r.title.includes("Two")), long = records().find(r => r.title.includes("Long"));
+      // What a first reading kept, when only the label said who speaks.
+      const claim = (id: string, text: string, more = {}) => ({ id, source: two.id, at: "00:00", text, kind: "decision", speaker: "owner", voice: "Ada", basis: "stated", quote: text, review: "none", ...more });
+      put(join(memory, "state/claims", `${two.id}.json`), { schema: "memory-wiki.claims/1", source: two.id, claims: [claim("a", "I will write the book."), claim("b", "My project is the boat."), claim("c", "the book. My project"), claim("d", "My project is the boat.", { review: "confirmed" })] });
+      put(join(memory, "state/extractions", `${two.id}.json`), { schema: "memory-wiki.extraction/1", id: two.id, summary: "s", mentions: [{ name: "Boat", kind: "project", said: "a boat", quote: "My project is the boat.", speaker: "owner", voice: "Ada", whose: "owner" }] });
+      put(join(voiceHome, "state.json"), { state: "learning", takes: 1, seconds: 20, recordings: 0, at: "2026-01-01T00:00:00Z" });
+      // One take of the microphone: the recording where the owner named their voice completes it; still not enough.
+      expect(hear().note).toMatch(/^The voice is not known well enough yet: another take of the microphone is needed; the voiceprint learnt from 1 recordings; 3 wait/);
+      expect(json(join(memory, "state/hearing.json")).learnt).toEqual({ [long.id]: { kept: true } });
+      put(join(voiceHome, "state.json"), { ...json(join(voiceHome, "state.json")), state: "ready", takes: 2 });
+      // About to be listened to: not read yet.
+      expect(play("import-sources", "lots.mjs", "lots", { writes: ["lots"] }).note).toMatch(/^0 lots, 0 sources; 3 wait to be listened to$/);
+      // Plaud signed out: said, nothing is written, and the import waits for nothing.
+      const account = readFileSync(join(home, ".plaud-fake.json"), "utf8");
+      rmSync(join(home, ".plaud-fake.json"));
+      expect(hear().note).toMatch(/^0 recordings listened to.*3 wait for the next run; Plaud is not connected/);
+      expect(play("import-sources", "lots.mjs", "lots", { writes: ["lots"] }).note).toMatch(/^1 lots, 3 sources$/);
+      put(join(home, ".plaud-fake.json"), account);
+      put(join(home, ".owner-voice-fake.json"), { 0: "owner", 1: "other" });
+      const r = hear();
+      expect(r.code, r.last + r.err).toBe(0);
+      expect(r.note).toMatch(/^2 recordings listened to, the owner speaks in 2; 1 could not be listened to; 3 attributions put right; the import was not asked for/);
+      const file = json(join(memory, "state/heard", `${two.id}.json`));
+      expect(file.lines).toEqual([{ at: "00:00", runs: [["owner", 23], ["other", 23]] }, { at: "00:09", runs: [["unsure", 14]] }]);
+      expect(JSON.stringify(file)).not.toContain("book");
+      const kept = json(join(memory, "state/claims", `${two.id}.json`)).claims;
+      expect(kept.map((c: any) => [c.id, c.speaker])).toEqual([["a", "owner"], ["b", "unknown"], ["c", "unknown"], ["d", "owner"]]);
+      expect(json(join(memory, "state/extractions", `${two.id}.json`)).mentions[0]).toMatchObject({ speaker: "unknown", whose: "unknown" });
+      expect(json(join(memory, "state/heard", `${records().find(x => x.title.includes("No sound")).id}.json`))).toMatchObject({ why: "Plaud gives no sound of this recording" });
+      // No sound is left, and nothing waits any more.
+      expect(readdirSync(r.out.heard)).toEqual(["heard.json"]);
+      expect(hear().note).toMatch(/^0 recordings listened to, the owner speaks in 0; the import was not asked for/);
+      expect(play("import-sources", "lots.mjs", "lots", { writes: ["lots"] }).note).toMatch(/^1 lots, 3 sources$/);
+      // Refused as another voice while the voiceprint held less: tried again, once, and then only when it has grown.
+      const learnt = (known: number) => put(join(memory, "state/hearing.json"), { ...json(join(memory, "state/hearing.json")), learnt: { [long.id]: { kept: false, why: "voices", known } } });
+      learnt(1);
+      expect(hear().note).not.toMatch(/learnt from/);
+      learnt(0);
+      expect(hear().note).toMatch(/the voiceprint learnt from 1 recordings/);
+    } finally { memory = base; rmSync(voiceHome, { recursive: true, force: true }); rmSync(join(home, ".plaud-fake.json"), { force: true }); }
   });
 
   it.skipIf(!FFMPEG)("compare-transcripts: each engine writes one text a sample, and says why when it cannot", async () => {

@@ -4,7 +4,8 @@
 // end_time, content, speaker }] }] }. Without that file it is not signed in. It answers the three commands the real
 // one answers with the owner's agreement, in pages when asked, and refuses the others as the real one does:
 //   recordings list --json [--limit n] [--cursor c]
-//   recordings get <file_id> --json
+//   recordings get <file_id> --json [--download-links] (then the sound has its object_id, when the recording has a `sound`)
+//   recordings get <file_id> --output <new path> --object-id <id> --json   writes the text of `sound` there
 //   recordings content <file_id> --content-id <id> --json [--limit n] [--cursor c]
 // and the two commands of the sign-in (the tool `plaud` of core/runs/signin.ts):
 //   login    with FAKE_PLAUD_LOGIN=1 (a test asked for it) it writes an account with no recording, unless one is
@@ -44,7 +45,13 @@ if (argv[0] === "recordings" && argv[1] === "list") {
 } else if (argv[0] === "recordings" && argv[1] === "get" && argv[2]) {
   const r = all.find(x => x.file_id === argv[2]);
   if (!r) { process.stderr.write("[NOT_FOUND] recording\n"); process.exit(1); }
-  process.stdout.write(JSON.stringify({ metadata: { file_id: r.file_id, name: r.name }, contents: [{ content_id: "c-audio", content_type: "AUDIO" }, ...(r.items ? [{ content_id: `c-${r.file_id}`, content_type: "TRANSCRIPT", language: "fr" }] : [])] }) + "\n");
+  if (opt("--output")) {
+    if (!r.sound || opt("--object-id") !== `o-${r.file_id}`) { process.stderr.write("✗ [UNSUPPORTED] No downloadable link is available for this object.\n"); process.exit(1); }
+    writeFileSync(opt("--output"), r.sound, { flag: "wx" });
+    process.stdout.write(JSON.stringify({ file_id: r.file_id, object_id: opt("--object-id"), content_type: "AUDIO", path: opt("--output"), bytes: r.sound.length }) + "\n");
+    process.exit(0);
+  }
+  process.stdout.write(JSON.stringify({ metadata: { file_id: r.file_id, name: r.name }, contents: [{ content_id: "c-audio", content_type: "AUDIO", ...(argv.includes("--download-links") && r.sound ? { object_id: `o-${r.file_id}`, download_available: true, download_url: "https://example.invalid/sound" } : {}) }, ...(r.items ? [{ content_id: `c-${r.file_id}`, content_type: "TRANSCRIPT", language: "fr" }] : [])] }) + "\n");
 } else if (argv[0] === "recordings" && argv[1] === "content" && argv[2]) {
   const r = all.find(x => x.file_id === argv[2]);
   if (!r || opt("--content-id") !== `c-${r.file_id}`) { process.stderr.write("[NOT_FOUND] content\n"); process.exit(1); }

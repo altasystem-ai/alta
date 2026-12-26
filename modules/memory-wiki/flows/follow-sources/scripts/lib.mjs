@@ -315,9 +315,12 @@ export const BRIEF_VERSION = "extract/4";
  * that start with [mm:ss]) has voices, each unknown unless `ownerVoice` (one voice or a list) names it (a transcript with one unnamed voice:
  * the voice ""); any other text is one turn, the owner's only when `author` is "owner" (a note the memory was told the
  * owner wrote, a photo of a handwritten page): a text nobody vouched for may have been written by an AI. `recording`:
- * the text is the transcript of a recording or a video.
+ * the text is the transcript of a recording or a video. `heard`: what the sound says of each line (memory-wiki.heard/1,
+ * `state/heard/<id>.json`). What was heard goes before any label: a passage heard as the owner's is theirs, one heard
+ * as somebody else's or `unsure` is not, even under a name the owner gave their own voice. The turn then says it
+ * (`heard`); a passage that holds several verdicts is there in pieces, then whole, as nobody's.
  */
-export function turnsOf(text, { ownerVoice, author, recording } = {}) {
+export function turnsOf(text, { ownerVoice, author, recording, heard } = {}) {
   const owners = (Array.isArray(ownerVoice) ? ownerVoice : [ownerVoice]).filter(v => typeof v === "string");
   const body = String(text).replace(/^---\n[\s\S]*?\n---\n/, "");
   const lines = body.split("\n");
@@ -353,6 +356,7 @@ export function turnsOf(text, { ownerVoice, author, recording } = {}) {
       }
       else if (turns.length) turns.at(-1).raw.push(l);
     }
+    if (heard) return heardTurns(turns, linesOf(body), heard);
     // Words said across two lines of the same voice are one passage: a quote may run over them.
     const joined = [];
     for (const t of turns) { const last = joined.at(-1); if (last && last.voice === t.voice) last.raw.push(...t.raw); else joined.push({ ...t, raw: [...t.raw] }); }
@@ -361,12 +365,51 @@ export function turnsOf(text, { ownerVoice, author, recording } = {}) {
   return [{ speaker: author === "owner" ? "owner" : "unknown", at: "1", words: norm(body) }];
 }
 
+/** The timed lines of a transcript: `[{ at, label, text }]`, a line that goes on counted with the one it follows. */
+export function linesOf(text) {
+  const out = [];
+  for (const l of String(text).replace(/^---\n[\s\S]*?\n---\n/, "").split("\n")) {
+    const m = /^\[(\d{2,}:\d{2}(?::\d{2})?)\] (?:([^:\n]{1,40}): )?(.*)$/.exec(l);
+    if (m) out.push({ at: m[1], label: (m[2] ?? "").trim(), text: m[3] });
+    else if (out.length) out.at(-1).text += ` ${l}`;
+  }
+  return out.map(l => ({ ...l, text: flat(l.text) }));
+}
+const flat = s => String(s ?? "").replace(/\s+/g, " ").trim();
+
+/** The turns of a transcript cut where the voice heard changes. `turns`: one a line, as `linesOf` counts them. */
+function heardTurns(turns, lines, heard) {
+  const pieces = [];
+  turns.forEach(({ raw, ...t }, i) => {
+    const said = flat(raw.join(" ")), l = heard.lines?.[i], runs = Array.isArray(l?.runs) ? l.runs : [];
+    // The verdicts were given on these very words, or on none: a line that is not the one heard is nobody's.
+    const long = runs.reduce((n, r) => n + r[1], 0), start = l?.at === t.at && lines[i]?.at === t.at ? said.length - long : -1;
+    if (long < 1 || start < 0 || (start > 0 && long !== lines[i].text.length)) { pieces.push({ ...t, who: "unsure", said }); return; }
+    let from = 0, to = start;
+    for (const [who, chars] of runs) { to += chars; pieces.push({ ...t, who, said: said.slice(from, to) }); from = to; }
+  });
+  const speaker = who => (who === "owner" ? "owner" : "unknown");
+  const joined = [], whole = [];
+  for (const p of pieces) {
+    const a = joined.at(-1), b = whole.at(-1);
+    if (a && a.voice === p.voice && a.who === p.who) a.said += ` ${p.said}`; else joined.push({ ...p });
+    if (b && b.voice === p.voice) { b.said += ` ${p.said}`; b.mixed ||= b.who !== p.who; } else whole.push({ ...p });
+  }
+  return [...joined, ...whole.filter(w => w.mixed).map(w => ({ ...w, who: "unsure" }))]
+    .map(({ who, said, mixed: _m, ...t }) => ({ ...t, speaker: speaker(who), heard: who, words: norm(said) }));
+}
+
 /**
  * The turns of a source the memory keeps, with what the owner said of it: the voice named as theirs in this recording
  * or in every one (state/voices.json), a note the import was told the owner wrote, a photo of a page.
  */
 export function turnsOfSource(home, record, voices = readJsonOr(join(home, "state/voices.json"), {})) {
-  return turnsOf(readFileSync(join(home, record.text), "utf8"), { ownerVoice: ownerVoices(record, voices), author: record.kind === "photo" ? "owner" : record.author, recording: record.kind === "audio" || record.kind === "video" });
+  return turnsOf(readFileSync(join(home, record.text), "utf8"), { ownerVoice: ownerVoices(record, voices), author: record.kind === "photo" ? "owner" : record.author, recording: record.kind === "audio" || record.kind === "video", heard: heardOf(home, record.id) });
+}
+/** What the sound of a recording says of who speaks, line by line, or undefined when it was not listened to. */
+export function heardOf(home, id) {
+  const h = readJsonOr(join(home, "state/heard", `${id}.json`), undefined);
+  return h?.schema === "memory-wiki.heard/1" && Array.isArray(h.lines) ? h : undefined;
 }
 /** The labels the owner said are their own voice: in this recording, and in every one (state/voices.json). */
 export const ownerVoices = (record, voices) => [voices[record.id]?.owner, ...(Array.isArray(voices["*"]?.owner) ? voices["*"].owner : [])].filter(v => typeof v === "string" && v.trim());
@@ -440,6 +483,42 @@ export function keptClaims(source, turns, claims, reader) {
       reader, review: "none" });
   }
   return out;
+}
+
+/**
+ * What was kept of a source, put right after its sound was listened to: whose words each quote is. What was said, and
+ * the id of a claim, stay as they are; a claim the owner confirmed or refuted is not touched, nor what a reader
+ * understood. Returns how many claims and mentions changed.
+ */
+export function reattribute(home, record) {
+  const turns = turnsOfSource(home, record);
+  let changed = 0;
+  const put = (x, turn) => {
+    const { voice: _v, ...rest } = x, next = { ...rest, speaker: turn.speaker === "owner" ? "owner" : x.speaker === "owner" ? "unknown" : x.speaker ?? "unknown", ...(turn.voice ? { voice: line(turn.voice, 40) } : {}) };
+    if (next.speaker !== "person") delete next.person;
+    if (next.speaker !== x.speaker) changed++;
+    return next;
+  };
+  const claimsFile = join(home, "state/claims", `${record.id}.json`), kept = readJsonOr(claimsFile, undefined);
+  if (kept?.schema === "memory-wiki.claims/1" && Array.isArray(kept.claims)) {
+    writeJson(claimsFile, { ...kept, claims: kept.claims.map(c => {
+      if (c.review === "confirmed" || c.review === "refuted") return c;
+      const { accepts, ...rest } = c, agreed = accepts && !turnOfQuote(turns, accepts.quote, ["owner"]) ? (changed++, rest) : c;
+      const turn = c.basis === "stated" && c.speaker !== "assistant" ? turnOfQuote(turns, c.quote, ["owner", "unknown"]) : undefined;
+      return turn ? put(agreed, turn) : agreed;
+    }) });
+  }
+  const read = extraction(home, record.id);
+  if (read) {
+    writeJson(join(home, "state/extractions", `${record.id}.json`), { ...read, mentions: read.mentions.map(m => {
+      const turn = m.quote ? turnOfQuote(turns, m.quote, ["owner", "unknown"]) : undefined;
+      if (!turn) return m;
+      // Whose a project is was read from who speaks: said to be the owner's in words that are not theirs, it is not known.
+      const person = m.person, next = put(m, turn);
+      return { ...next, ...(person ? { person } : {}), ...(m.whose === "owner" && next.speaker !== "owner" ? { whose: "unknown" } : {}) };
+    }) });
+  }
+  return changed;
 }
 
 // ---- A second reading (memory-wiki.review/1) ----
@@ -1049,24 +1128,80 @@ export function plaudText(items) {
   return { text: turns.map(t => `[${clock(t.start / 1000)}] ${t.who ? `${t.who.replace(/[:\n]/g, " ")}: ` : ""}${t.text}`).join("\n"), speakers: Math.max(1, speakers.size), renamed };
 }
 
-/** The transcript Plaud made of one recording of the account: `{ text, speakers, engine: "plaud" }` or `{ why }`. */
-export function transcribePlaud(recording) {
-  if (!recording.ready) return { why: "Plaud has not finished its transcript" };
-  const got = plaud(["recordings", "get", recording.id]);
+/** The segments of the transcript Plaud made of one recording, and its sound's id: `{ items, sound? }` or `{ why }`. */
+export function plaudSegments(id) {
+  const got = plaud(["recordings", "get", id, "--download-links"]);
   if (got.why) return { why: got.why };
-  const part = (Array.isArray(got.json.contents) ? got.json.contents : []).find(c => c?.content_type === "TRANSCRIPT" && typeof c.content_id === "string");
+  const contents = Array.isArray(got.json.contents) ? got.json.contents : [];
+  const part = contents.find(c => c?.content_type === "TRANSCRIPT" && typeof c.content_id === "string");
   if (!part) return { why: "Plaud has no transcript of this recording" };
   const items = [];
   let cursor;
   for (let page = 0; page < 200; page++) {
-    const r = plaud(["recordings", "content", recording.id, "--content-id", part.content_id, "--limit", "500", ...(cursor ? ["--cursor", String(cursor)] : [])]);
+    const r = plaud(["recordings", "content", id, "--content-id", part.content_id, "--limit", "500", ...(cursor ? ["--cursor", String(cursor)] : [])]);
     if (r.why) return { why: r.why };
     items.push(...(Array.isArray(r.json.items) ? r.json.items : []));
     cursor = r.json.next_cursor;
     if (!cursor || r.json.complete === true) break;
   }
-  const t = plaudText(items);
+  const sound = contents.find(c => c?.content_type === "AUDIO" && c.download_available === true && typeof c.object_id === "string")?.object_id;
+  return { items, ...(sound ? { sound } : {}) };
+}
+
+/** The transcript Plaud made of one recording of the account: `{ text, speakers, engine: "plaud" }` or `{ why }`. */
+export function transcribePlaud(recording) {
+  if (!recording.ready) return { why: "Plaud has not finished its transcript" };
+  const got = plaudSegments(recording.id);
+  if (got.why) return got;
+  const t = plaudText(got.items);
   return t.text ? { ...t, engine: "plaud" } : { why: "Plaud heard no word" };
+}
+
+// ---- Who speaks: the sound of a recording, listened to on this machine (the module owner-voice) ----
+
+/** What this machine knows of the owner's voice: the module's own counts, never the voiceprint. */
+export const voiceKept = () => (tool("owner-voice") ? readJsonOr(join(homedir(), ".local/share/alta/owner-voice/state.json"), undefined) : undefined);
+
+/** The recording of the Plaud account a followed note was made from, or undefined. `ids`: the ids of state/follow.json. */
+export function plaudOrigin(home, record, ids = Object.keys(readJsonOr(join(home, "state/follow.json"), {}).plaud ?? {})) {
+  const mark = record.kind === "note" && new RegExp(`\\${sep}plaud\\${sep}[^\\${sep}]* ([0-9a-f]{6})\\.md$`).exec(String(record.origin ?? ""))?.[1];
+  return mark ? ids.find(id => sha(id).slice(0, 6) === mark) : undefined;
+}
+
+/** A recording in words whose sound can be listened to: a file of the archive, or a recording of the Plaud account. */
+export const hasSound = (home, record, ids) => !!record.text && (((record.kind === "audio" || record.kind === "video") && !!record.file) || !!plaudOrigin(home, record, ids));
+
+/**
+ * The sources to read later: the recordings whose sound is about to be listened to, so that who speaks is known when
+ * they are read. None when the voice is not known, or when the listening has not run for a day or cannot go on.
+ */
+export function awaitsHearing(home) {
+  const h = readJsonOr(join(home, "state/hearing.json"), undefined);
+  if (voiceKept()?.state !== "ready" || !h || h.problem || Date.now() - Date.parse(h.at) > 24 * 60 * 60_000) return () => false;
+  const ids = Object.keys(readJsonOr(join(home, "state/follow.json"), {}).plaud ?? {});
+  return s => hasSound(home, s, ids) && !existsSync(join(home, "state/heard", `${s.id}.json`));
+}
+
+/**
+ * Where each segment of a transcript stands in the lines of its text: `[{ line, chars, from, to, voice }]`, or undefined
+ * when they are not the same words (the transcript was changed since). Segments: `{ from, to, voice, text }`, in seconds.
+ */
+export function placeSegments(said, segments) {
+  const out = [], lines = [...said];
+  let i = 0, pos = 0;
+  for (const s of segments) {
+    const t = flat(s.text);
+    if (!t) continue;
+    if (lines[i] && pos >= lines[i].text.length) { i++; pos = 0; }
+    // Words before a colon that were said, not a voice: the line holds them too.
+    if (lines[i] && pos === 0 && !lines[i].text.startsWith(t) && lines[i].label && !s.voice) lines[i] = { ...lines[i], label: "", text: `${lines[i].label}: ${lines[i].text}` };
+    if (!lines[i]?.text.startsWith(t, pos)) return undefined;
+    const end = pos + t.length, next = lines[i].text[end] === " " ? end + 1 : end;
+    if (next === end && end < lines[i].text.length) return undefined;
+    out.push({ line: i, chars: next - pos, from: s.from, to: s.to, voice: s.voice });
+    pos = next;
+  }
+  return lines.length && i === lines.length - 1 && pos === lines[i].text.length ? out : undefined;
 }
 
 /**

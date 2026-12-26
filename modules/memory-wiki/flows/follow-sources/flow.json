@@ -2,7 +2,7 @@
   "$comment": "Every hour, and when a person starts it, looks at the sources the owner chose to follow: the recordings of the Plaud account, the sessions of Claude Code on this machine, and what was dropped in the inbox of the memory. What is new is written as a note in the inbox, and an event says so: the flow import-sources starts on it and reads the inbox as at any import. A person who starts this flow chooses the sources; the choice is kept for the next hours.",
   "schema": "alta.flow/0.1",
   "id": "follow-sources",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "title": { "en": "Follow the sources of the memory", "fr": "Suivre les sources de la mémoire" },
   "summary": {
     "en": "Every hour, takes what is new in the followed sources (Plaud recordings, Claude Code sessions, the inbox folder) and starts the import when something arrived.",
