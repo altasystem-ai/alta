@@ -110,9 +110,11 @@ if (main) {
     const { guardOnce } = await import("./charts/guard.mjs");
     // What the runtime said since the last round, and today's caps for it (alta-runtime §3.7).
     await (await import("./runtimes/listen.mjs")).machineListener().then(l => l.listen());
-    const rows = await guardOnce({ caps: CAPS });
+    const began = Date.now(), times = /** @type {[string, number][]} */ ([]);
+    const rows = await guardOnce({ caps: CAPS, timed: (what, ms) => times.push([what, ms]) });
+    const s = ms => `${Math.round(ms / 1000)} s`, slow = times.filter(([, ms]) => ms >= 1000).sort((a, b) => b[1] - a[1]).slice(0, 3);
     for (const r of /** @type {Array<{ status: string, chart: string, proof: string, decision?: string, result?: string }>} */ (rows)) if (r.status !== "not-due") console.log(`${r.status === "pass" ? "ok  " : "fail"} ${r.chart} ${r.proof}${r.decision ? ` → ${r.decision}${r.result ? ` (${r.result})` : ""}` : ""}`);
-    console.log(`guard: ${rows.length} proof(s), automatic repairs ${CAPS.repair ? "on" : "off (--allow-repair)"}`);
+    console.log(`guard: ${rows.length} proof(s), automatic repairs ${CAPS.repair ? "on" : "off (--allow-repair)"}; ${new Date(began).toISOString()}, ${s(Date.now() - began)}${slow.length ? `, the longest: ${slow.map(([what, ms]) => `${what} ${s(ms)}`).join(", ")}` : ""}`);
     // A model it downloads again is a job of this process: it goes on to its end (the next round waits for it).
     await (await import("./lib/jobs.mjs")).allJobsEnded();
     process.exit(0);

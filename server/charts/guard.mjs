@@ -59,6 +59,7 @@ import { installedChart, instances, MACHINE, releaseBindings } from "../lib/char
 import { setPartCondition } from "../lib/releases.mjs";
 import { core } from "../lib/core.mjs";
 import { runCheck } from "../checks/index.mjs";
+import { forgetReads, outsideRound, sharingRound } from "../checks/run.mjs";
 import { executorInfo } from "../runs/registry.mjs";
 import { instanceCheck, instanceScope, scopeWhere } from "../projects/scope.mjs";
 import { isProjectScope, scopeFields, scopeOfRecord, spaceOfScope } from "../spaces/paths.mjs";
@@ -354,11 +355,17 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
 }
 
 /**
- * One round. `opts`: { caps, now?, run?(repair) → {ok}, check?(check) → {status}, send?(text) → {ok, where?} (tell.mjs),
- * observe?(runtime), keep?(chart), hasWork?(repair) → boolean }. Returns what it did, per proof: [{ chart, proof, status, decision? , result? }].
- * @param {{ caps?: Record<string, any>, now?: number, run?: (repair: any) => Promise<{ ok: boolean, error?: any }>, check?: (check: any) => any, send?: (text: string) => any, observe?: (runtime: string) => any, keep?: (chart: string) => any, hasWork?: (repair: any) => Promise<boolean> }} [opts]
+ * One round. The programs its checks ask are asked once (checks/run.mjs `sharingRound`), again after a repair; what
+ * repairs, and the document written at the end, read the machine as it is then. `opts`: { caps, now?, run?(repair) → {ok},
+ * check?(check) → {status}, send?(text) → {ok, where?} (tell.mjs), observe?(runtime), keep?(chart), hasWork?(repair) → boolean, timed?(what, ms) (how long each reading took) }. Returns what it did, per proof: [{ chart, proof, status, decision? , result? }].
+ * @param {{ caps?: Record<string, any>, now?: number, run?: (repair: any) => Promise<{ ok: boolean, error?: any }>, check?: (check: any) => any, send?: (text: string) => any, observe?: (runtime: string) => any, keep?: (chart: string) => any, timed?: (what: string, ms: number) => void, hasWork?: (repair: any) => Promise<boolean> }} [opts]
  */
-export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check, send, observe, keep = keepRuntime, hasWork: works = hasWork } = {}) {
+export const guardOnce = (opts = {}) => { forgetReads(); return sharingRound(() => round(opts)); };
+/** @param {Parameters<typeof guardOnce>[0]} opts */
+async function round({ caps = {}, now = Date.now(), run: repairNow = runRepair, check, send, observe, keep: keepNow = keepRuntime, hasWork: worksNow = hasWork, timed = () => {} } = {}) {
+  // What a repair changed is read again: nothing read before it is shared after it.
+  const run = async r => { try { return await outsideRound(() => repairNow(r)); } finally { forgetReads(); } };
+  const keep = id => outsideRound(() => keepNow(id)), works = r => outsideRound(() => worksNow(r));
   const st = readJson(statePath()) ?? { proofs: {}, incidents: [], objects: {} };
   st.proofs ??= {}; st.incidents ??= []; st.objects ??= {};
   const day = now - R.REPAIR_RULES.dayMs;
@@ -401,7 +408,9 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident && !unread) { out.push({ chart: id, ...where, proof: proof.id, status: "not-due" }); continue; }
       // An agent that is the machine's main agent (RFC 0032, the release's `main`) is read as `main`.
       const k = instanceCheck(at, SP.onMainCheck(ic.release.main, proof.check, ic.release.values));
+      const asked = Date.now();
       const res = check ? await check(k) : await runCheck(k, { ...env, chart: id, ...where });
+      timed(`${id} ${proof.id}`, Date.now() - asked);
       ps.lastAt = now;
       // Unverifiable (alta-chart §13): no failure counted, no incident opened or closed, no repair run. The series' first
       // unverifiable reading is kept (`unreadableSince`); the document shows `Unreadable` after 24 h of it.
@@ -463,11 +472,14 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   // The sync repair (RFC 0004 lot 4e): what the last document showed missing, put back once when it is `safe`.
   try { await reapplyMissing(st, { caps, now, run, paused: pausedNow, policy: machinePolicy, runs, about: tags => ({ ...(target ? { target } : {}), ...tags }) }); } catch (e) { console.error(`guard: the sync repair failed: ${e.message}`); }
   // The parts' `check`, read only (RFC 0004 §2): a drift is a difference, shown by the document.
-  try { await readParts(st, now, check ? c => check(c) : partCheck(env)); } catch (e) { console.error(`guard: the parts were not read: ${e.message}`); }
+  const readPart = check ? c => check(c) : partCheck(env);
+  try { await readParts(st, now, async (c, chart, scope) => { const asked = Date.now(); try { return await readPart(c, chart, scope); } finally { timed(`${chart} ${c.type} (part)`, Date.now() - asked); } }); } catch (e) { console.error(`guard: the parts were not read: ${e.message}`); }
   // The document is what the round saw; a document that cannot be built or checked is not written, the round stands.
   // Its objects' states become the guard's `objects`: the next round keeps `since` while nothing changed.
   try {
-    const w = await writeSystem({ guard: st, round: out, now, repair: machinePolicy, journal: ledgerLines(2000), ...(observe ? { observe } : {}) });
+    const wrote = Date.now();
+    const w = await outsideRound(() => writeSystem({ guard: st, round: out, now, repair: machinePolicy, journal: ledgerLines(2000), ...(observe ? { observe } : {}) }));
+    timed("the machine's document", Date.now() - wrote);
     // A write overtaken by another one (the refresh after a step) still says what this round saw: without it, what is
     // missing would wait for one more round.
     if (w.written || (w.stale && !w.renamed)) st.objects = objectStates(w.doc);
