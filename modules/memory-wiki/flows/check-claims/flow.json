@@ -2,7 +2,7 @@
   "$comment": "The owner says of a few claims whether they are true as written and said by the one named. A script chooses them (what is kept as the owner's own decisions first, then what the second reading disputed, then a fair sample of the rest); the owner keeps the true ones; a script writes the owner's word on each claim (confirmed, refuted) and counts the measure of the memory. Only this flow makes a claim confirmed or refuted.",
   "schema": "alta.flow/0.1",
   "id": "check-claims",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "title": { "en": "Say which claims of the memory are true", "fr": "Dire quelles affirmations de la mémoire sont vraies" },
   "summary": {
     "en": "Shows a few claims of the memory with their quote and who is said to have said them. The true ones are kept, the others left. Each answer stays on its claim, and the share of right claims is counted.",
@@ -24,8 +24,8 @@
       "brief": "briefs/ask.md", "after": ["sample"], "reads": ["shown"], "writes": ["answers"] },
     { "id": "settle", "title": { "en": "Keep the answers and count", "fr": "Garder les réponses et compter" }, "by": "script", "run": "scripts/settle.mjs",
       "after": ["ask"], "reads": ["shown", "answers"], "writes": ["measure"], "spends": "none", "timeout": "10m" },
-    { "id": "takes", "title": { "en": "Write what the readings keep in the brain", "fr": "Écrire dans le cerveau ce que les lectures gardent" }, "by": "script", "run": "scripts/takes.mjs",
-      "after": ["settle"], "writes": ["takes"], "spends": "none", "timeout": "2h", "retry": { "times": 1, "wait": "5m" } }
+    { "id": "facts", "title": { "en": "Write what the readings keep in the brain", "fr": "Écrire dans le cerveau ce que les lectures gardent" }, "by": "script", "run": "scripts/facts.mjs",
+      "after": ["settle"], "writes": ["facts"], "spends": "none", "timeout": "2h", "retry": { "times": 1, "wait": "5m" } }
   ],
   "outputs": ["measure"]
 }

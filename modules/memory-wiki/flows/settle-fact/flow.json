@@ -1,15 +1,15 @@
 {
-  "$comment": "The owner settles one take seen on a page of the brain: keep it as true, leave it out, or say it in their own words. A script writes the owner's word on the claim that holds that row; the step that follows writes the brain. Started from a page that shows the takes, with the page and the row.",
+  "$comment": "The owner settles one fact seen on a page of the brain: keep it as true, leave it out, or say it in their own words. A script reads the row in the brain, finds the claim that gave that fact and writes the owner's word on it; the step that follows writes the brain. Started from a page that shows the facts, with the page and the row.",
   "schema": "alta.flow/0.1",
-  "id": "settle-take",
-  "version": "0.1.0",
+  "id": "settle-fact",
+  "version": "0.1.1",
   "title": {
-    "en": "Keep, leave out or correct a take of the memory",
-    "fr": "Garder, écarter ou corriger un avis de la mémoire"
+    "en": "Keep, leave out or correct a fact of the memory",
+    "fr": "Garder, écarter ou corriger un fait de la mémoire"
   },
   "summary": {
-    "en": "Takes one take of a page of the memory, by its row. Kept, it becomes certain. Left out, it is removed. Corrected, the words given replace it, as the owner's own.",
-    "fr": "Prend un avis d'une page de la mémoire, par sa ligne. Gardé, il devient certain. Écarté, il est retiré. Corrigé, les mots donnés le remplacent, comme ceux du propriétaire."
+    "en": "Takes one fact of a page of the memory, by its row. Kept, it becomes the owner's confirmed word. Left out, it is forgotten. Corrected, the words given replace it, as the owner's own.",
+    "fr": "Prend un fait d'une page de la mémoire, par sa ligne. Gardé, il devient la parole confirmée du propriétaire. Écarté, il est oublié. Corrigé, les mots donnés le remplacent, comme ceux du propriétaire."
   },
   "chart": "memory-wiki",
   "inputs": {
@@ -17,8 +17,8 @@
       "kind": "text",
       "required": true,
       "label": {
-        "en": "The page of the take",
-        "fr": "La page de l'avis"
+        "en": "The page of the fact",
+        "fr": "La page du fait"
       },
       "hint": {
         "en": "Its name in the brain, as people/a-name or projects/a-name.",
@@ -29,12 +29,12 @@
       "kind": "text",
       "required": true,
       "label": {
-        "en": "The row of the take",
-        "fr": "La ligne de l'avis"
+        "en": "The row of the fact",
+        "fr": "La ligne du fait"
       },
       "hint": {
-        "en": "Its number in the table of takes of the page.",
-        "fr": "Son numéro dans la table des avis de la page."
+        "en": "Its number in the table of facts of the page.",
+        "fr": "Son numéro dans la table des faits de la page."
       }
     },
     "decision": {
@@ -97,18 +97,18 @@
       "timeout": "10m"
     },
     {
-      "id": "takes",
+      "id": "facts",
       "title": {
         "en": "Write what the readings keep in the brain",
         "fr": "Écrire dans le cerveau ce que les lectures gardent"
       },
       "by": "script",
-      "run": "scripts/takes.mjs",
+      "run": "scripts/facts.mjs",
       "after": [
         "settle"
       ],
       "writes": [
-        "takes"
+        "facts"
       ],
       "spends": "none",
       "timeout": "2h",
