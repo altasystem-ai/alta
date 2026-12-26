@@ -2,7 +2,7 @@
   "$comment": "Sends the sound of the recordings and videos of a folder to ElevenLabs, which tells the voices apart, and keeps each transcript in the archive. A flow of its own, so that the import needs no key: the key of ElevenLabs is asked only of who starts this one. The import that follows on the same folder finds the recordings already in words.",
   "schema": "alta.flow/0.1",
   "id": "transcribe-elevenlabs",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "title": {
     "en": "Transcribe with ElevenLabs",
     "fr": "Transcrire avec ElevenLabs"

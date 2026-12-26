@@ -937,8 +937,10 @@ const momentsKey = (list, e) => sha(JSON.stringify([list.map(m => [m.source, m.d
  * The pages an agent writes the synthesis of in this run: the entities with a page whose moments changed since their
  * synthesis, the ones with the most new moments first, 100 at most (the others wait for the next run). Each gets a
  * file `<id>.json` in `out` with its moments, and `out/items.json` lists them. `only`: a set of entity ids, or all.
+ * While reading is stopped (`daily`: `stop`, or never chosen) no page is given to an agent: they stay due.
  */
 export function planPages(home, out, only) {
+  if (budget(home).choice === "stop") { writeJson(join(out, "items.json"), { items: [] }); return { items: 0, waiting: 0, stopped: true }; }
   const all = entities(home), { moments } = momentsOf(home, all);
   const records = new Map(sources(home).map(s => [s.id, s]));
   const due = [];

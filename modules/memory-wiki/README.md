@@ -186,7 +186,8 @@ recordings a day, no limit, or nothing), kept for the next runs and for what arr
 the agents are counted by day of the machine (`state/budget.json`); once the limit is reached the other sources wait
 for another day, and a source already started is finished. Only what was read to the end is counted: a reading the model
 refuses (its own limit of use) is taken again at the next run. Nothing is read while the owner never chose: an
-arrival, the hourly look and the nightly rereading keep and archive, and wait for the choice. The choice `stop` puts
+arrival, the hourly look and the nightly rereading keep and archive, and wait for the choice. No agent is asked while
+reading is stopped: no source is read, no name is grouped, no page is written again; what is due stays due. The choice `stop` puts
 the reading back to nothing; it is kept in the memory (`state/settings.json`), so an update of the chart leaves it. Coded and tried on the fakes;
 not yet played on a real machine.
 

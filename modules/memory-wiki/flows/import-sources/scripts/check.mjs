@@ -4,7 +4,7 @@
 // until it is answered; everything else goes on. Then lists the pages whose synthesis an agent writes in this run.
 import { join } from "node:path";
 import {
-  KINDS, OWNED_KINDS, done, emit, entities, entityId, folder, hasPage, languageOf, line, locked, memoryHome, momentsOf, norm, planPages, whoseOf, questions, readJsonOr, rules, saveEntities, saveQuestions, sha, spaceOf, step, writeJson,
+  KINDS, OWNED_KINDS, budget, done, emit, entities, entityId, folder, hasPage, languageOf, line, locked, memoryHome, momentsOf, norm, planPages, whoseOf, questions, readJsonOr, rules, saveEntities, saveQuestions, sha, spaceOf, step, writeJson,
 } from "./lib.mjs";
 import { applyAnswer, questionKey } from "./answers.mjs";
 
@@ -23,8 +23,10 @@ const input = step();
 const lang = languageOf(input);
 const out = folder(input.writes.pages);
 const home = memoryHome(input);
-const names = readJsonOr(join(input.reads.mentions, "all-names.json"), { names: [] }).names ?? [];
-const proposal = readJsonOr(join(input.reads.resolved ?? "", "resolution.json"), {});
+// While reading is stopped no agent grouped the names: they are not placed, and stay new for the run that may read.
+const stopped = budget(home).choice === "stop";
+const names = stopped ? [] : readJsonOr(join(input.reads.mentions, "all-names.json"), { names: [] }).names ?? [];
+const proposal = readJsonOr(join(input.reads.resolved?.names ?? "", "resolution.json"), {});
 const byKey = new Map(names.map(n => [n.key, n]));
 
 const result = await locked(home, () => {
