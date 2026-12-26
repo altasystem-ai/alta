@@ -78,6 +78,16 @@ describe("the document's account rows list their accounts", () => {
     expect(rows.find((r: any) => r.id === "provider/codex").accounts).toBeUndefined();
     expect(rows.find((r: any) => r.id === "provider/claude").detail).toBeUndefined();
   });
+  it("an AI the runtime keeps the logins of with none is not connected, whatever another program's sign-in says; it lists none, to add the first", () => {
+    // ChatGPT through Codex signed in on the Mac, no login of OpenClaw: the agents cannot use it.
+    const r = connectionRows({ releases: [], catalog: [], spaces: [], signedIn: (id: string) => id === "codex", accounts: (id: string) => (id === "codex" ? [] : undefined) });
+    const c = r.find((x: any) => x.id === "provider/codex");
+    expect(c.status).toBe("available");
+    expect(c.accounts).toEqual([]);
+    // Without the runtime's answer, Alta's own proof still says it.
+    expect(connectionRows({ releases: [], catalog: [], spaces: [], signedIn: (id: string) => id === "codex" }).find((x: any) => x.id === "provider/codex").status).toBe("connected");
+    expect(A.accountsProblems([], "c")).toEqual([]);
+  });
 });
 
 describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", () => {
@@ -101,7 +111,12 @@ describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", (
     });
   });
   it("a route through another program's sign-in (Codex for ChatGPT too) is one account", () => {
-    expect(OCA.accountsFrom({ profiles: [] }, { auth: { runtimeAuthRoutes: [{ provider: "openai", runtime: "codex" }] } }, NOW)).toEqual({ codex: [{ id: "openai:route-codex", who: "Codex" }] });
+    expect(OCA.accountsFrom({ profiles: [] }, { auth: { runtimeAuthRoutes: [{ provider: "openai", runtime: "codex" }] } }, NOW)).toEqual({ claude: [], codex: [{ id: "openai:route-codex", who: "Codex" }] });
+  });
+  it("Claude and ChatGPT with no login OpenClaw can use: empty lists, not left out; Gemini, whose key may be Alta's, left out", () => {
+    // The Mac where Codex was signed in through the ChatGPT app and OpenClaw held no ChatGPT login.
+    expect(OCA.accountsFrom({ profiles: [] }, { auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli" }], providersWithOAuth: [] } }, NOW))
+      .toEqual({ claude: [{ id: "anthropic:route-claude-cli", who: "Claude Code" }], codex: [] });
   });
   it("the next name of a new login, and OpenClaw's own command for each provider, on the main agent's store", () => {
     expect(SET.nextName(["anthropic:account-2"], "anthropic")).toBe("account-3");
@@ -184,8 +199,13 @@ describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", (
       rmSync(ready);
     }
   });
-  it("refuses what is not an account and the Claude Code sign-in", () => {
-    expect(SET.accountRemove.validate({ provider: "claude", account: "anthropic:route-claude-cli" })).not.toEqual([]);
+  it("refuses what is not an account; a sign-in of another program is removed by signing that program out, reconnected by its own sign-in", () => {
+    expect(SET.accountRemove.validate({ provider: "claude", account: "anthropic:route-claude-cli" })).toEqual([]);
+    expect(SET.accountRemove.validate({ provider: "claude", account: "anthropic:route-unknown" })).not.toEqual([]);
+    expect(SET.accountRemove.validate({ provider: "claude", account: "openai:account-2" })).not.toEqual([]);
+    expect(SET.accountAdd.validate({ provider: "claude", account: "anthropic:route-claude-cli" })).not.toEqual([]);
+    expect(SET.accountAdd.validate({ provider: "codex", account: "openai:account-2" })).toEqual([]);
+    expect(SET.accountAdd.validate({ provider: "codex", account: "openai:a b" })).not.toEqual([]);
     expect(SET.accountOrder.validate({ provider: "claude", order: "anthropic:a,anthropic:a" })).not.toEqual([]);
     expect(SET.accountAdd.validate({ provider: "mistral" })).not.toEqual([]);
     expect(SET.accountAdd.validate({ provider: "codex" })).toEqual([]);
@@ -224,6 +244,32 @@ describe("the executors on the fake openclaw", () => {
     expect(argv.indexOf("gateway stop --force")).toBeLessThan(argv.indexOf(out));
     expect(argv.indexOf(out)).toBeLessThan(argv.indexOf("gateway start"));
     expect(JSON.parse(readFileSync(fakeModels, "utf8")).profiles.map((p: any) => p.id)).toEqual(["openai:account-3"]);
+  });
+  it("account.remove of the last login: its plan says the agents that use the AI stop; of one among others, that they go on", async () => {
+    const probe = await SET.accountRemove.probe({ provider: "codex", account: "openai:account-2" }, {});
+    expect(SET.accountRemove.plan({ provider: "codex", account: "openai:account-2" }, probe).body.en).toMatch(/other ChatGPT accounts stay/);
+    seed([{ id: "openai:account-2", provider: "openai", type: "oauth", email: "a@example.test" }]);
+    OCA.forget();
+    const last = await SET.accountRemove.probe({ provider: "codex", account: "openai:account-2" }, {});
+    const plan = SET.accountRemove.plan({ provider: "codex", account: "openai:account-2" }, last);
+    expect(plan.title.en).toBe("Remove the last ChatGPT account");
+    expect(plan.body.en).toMatch(/agents that use ChatGPT stop until another ChatGPT account is added/);
+    expect(plan.body.fr).toMatch(/dernier compte ChatGPT/);
+  });
+  it("account.remove of the Claude Code sign-in: Claude Code signs out (its own command), OpenClaw is not touched", async () => {
+    const before = calls(HOME).length;
+    const plan = SET.accountRemove.plan({ provider: "claude", account: "anthropic:route-claude-cli" }, { installed: true, last: true });
+    expect(plan.command).toBe("claude auth logout");
+    expect(plan.body.en).toMatch(/Claude Code signs out on this Mac/);
+    expect(await remove.run({ provider: "claude", account: "anthropic:route-claude-cli" }, {})).toMatchObject({ ok: true });
+    const mine = calls(HOME).slice(before);
+    expect(mine.filter(c => c.bin === "claude").map(c => c.argv.join(" "))).toEqual(["auth logout"]);
+    expect(mine.filter(c => c.bin === "openclaw")).toEqual([]);
+  });
+  it("account.add with an account: that login signed in again under its own id, not a new one", async () => {
+    const plan = SET.accountAdd.plan({ provider: "codex", account: "openai:account-3" }, { installed: true });
+    expect(plan.title.en).toBe("Reconnect a ChatGPT account");
+    expect(plan.command).toContain("--profile-id openai:account-3");
   });
   it("the fake answers as the real one: no --profile-id on setup-token, --agent on each change, --force to stop out of a terminal", async () => {
     const { execFileSync } = await import("node:child_process");

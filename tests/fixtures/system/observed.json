@@ -421,6 +421,7 @@
    "usedBy": [
     "default/morning-brief"
    ],
+   "accounts": [],
    "signins": [
     {
      "id": "signin-need-claude",
@@ -455,6 +456,7 @@
    },
    "status": "available",
    "usedBy": [],
+   "accounts": [],
    "signins": [
     {
      "id": "signin-need-codex",

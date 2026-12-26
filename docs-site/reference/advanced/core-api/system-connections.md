@@ -188,7 +188,7 @@ interface ConnInput {
   toPair?: (providerId: string) => boolean;
   /** The health of a channel the machine holds and no chart is bound to (its proof, which the system chart carries). Absent: none is said. */
   held?: (providerId: string) => { health: Health; reason?: string } | undefined;
-  /** An account's logins in their order (RFC 0039 §1, `accountsOf`). Absent, or no login: none listed. */
+  /** An account's logins in their order (RFC 0039 §1, `accountsOf`). Absent: the runtime keeps none of this AI's; empty: none yet. */
   accounts?: (providerId: string) => Account[] | undefined;
 }
 ```
