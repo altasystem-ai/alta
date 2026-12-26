@@ -1416,7 +1416,7 @@ events: [ {                             1 to 32: what its agents and programs sa
   may?: <fact>[]                        the facts it may carry; a fact matches ^[a-z][A-Za-z0-9]{0,31}$
 } ]
 
-flows: [ "flows/<flow id>" ]            1 to 8: the flows it ships, folders of the chart (alta-flow-0.1)
+flows: [ "flows/<flow id>" ]            1 to 16: the flows it ships, folders of the chart (alta-flow-0.1)
 
 services: [ {
   id: ^[a-z][a-z0-9-]{1,31}$

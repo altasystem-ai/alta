@@ -15,6 +15,7 @@
 - a17ab41: A chart can give Agent Plugins to its agents: the field `plugins`, and `agents[].plugins`.
 - 8f791ab: The index of a charts repository says which charts are Agent Plugins, what is taken of each and what is left out. `alta repo index` also takes a folder that holds a plugin alone, and counts the plugins of a chart in its services, its capabilities and its risk.
 - eede61d: An Agent Chart is shorter: `alta.chart/0.2` says who the agent is, when it works, what it needs and what to ask; the steps, their order, their undo and the usual proofs and repairs are worked out. What only Alta OS does goes in `extensions`. `alta.chart/0.1` is no longer read.
+- 694c438: A chart may ship up to 16 flows (`flows`, 1 to 16; it was 8).
 - 7d4d27b: A check type `memory { provider?, upkeep? }` (RFC 0077): the memory's program is installed, it holds a brain, and its models are on this machine. The parts that set the memory up have it in their proofs, beside the marker of their step. Rule `check.memory`.
 - 598cbfb: A plugin may name its skills and its servers for people (`extensions["ai.altasystem"]`), a chart may share a plugin's servers with its space (`plugins.<name>.share`), and an agent that names tools of a plugin's server gets those only.
 - 8d5f9d0: Exports nothing used are gone: `extensionFolder`, `unknownExtensions`, `VERSION_PATTERN`, `TARGET_OS` and the type `InstallOutput`. The folder of an extension is `extensions/<app id>/`, and `parseVersion` checks a version.
