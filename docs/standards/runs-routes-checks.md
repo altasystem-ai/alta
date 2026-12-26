@@ -203,7 +203,7 @@ sound (409) before it reads the body.
    most) and plays it with Web Audio, then marks `seen { key: "played:<step>" }` and the step's own `seen` key.
 
 7. `owner-voice.learn` adds one take to the voiceprint of the owner (`owner-voice learn <recording>`, the module
-   `owner-voice`), computed on this machine. The card gives a text to read (`card.read`), another one at each take. The
+   `owner-voice`), computed on this machine. The card gives a text to read (`card.read`, `{ en, fr }`), another one at each take. The
    result has `pass` (the take was kept) and `once: { seconds, why? }`: `why` is `short` (too little speech), `noise`
    (nothing clear was heard) or `voices` (several voices, or not the voice of the takes before). The recording is
    deleted like every other; only the voiceprint stays, `~/.local/share/alta/owner-voice/print.json` (`0600`), from

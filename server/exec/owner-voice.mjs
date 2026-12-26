@@ -11,7 +11,6 @@ import { join } from "node:path";
 import { childEnv } from "../lib/bins.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { MAX_BYTES, MAX_SECONDS } from "../lib/audio.mjs";
-import { readSave } from "../save.mjs";
 import { programPath } from "./terminal.mjs";
 
 export const argv = { status: ["status"], learn: file => ["learn", file], forget: ["forget"] };
@@ -55,9 +54,8 @@ const learn = {
   needsCapture: () => true,
   async probe() {
     if (!programPath("owner-voice")) return { installed: false };
-    const lang = /** @type {{ lang?: string }} */ (await readSave().catch(() => ({}))).lang === "fr" ? "fr" : "en";
     const s = await exec(argv.status, { timeout: 20000 });
-    return { installed: true, lang, takes: Number.isInteger(s.takes) ? s.takes : 0 };
+    return { installed: true, takes: Number.isInteger(s.takes) ? s.takes : 0 };
   },
   plan(a, probe) {
     const text = TEXTS[(probe?.takes ?? 0) % TEXTS.length];
@@ -70,7 +68,7 @@ const learn = {
       command: "owner-voice learn <recording>",
       writes: ["~/.local/share/alta/owner-voice/"],
       capture: { kind: "audio", required: true, maxSeconds: MAX_SECONDS, maxBytes: MAX_BYTES },
-      read: text[probe?.lang === "fr" ? "fr" : "en"],
+      read: text,
       undo: { how: "command", command: "owner-voice forget", text: t("Erasing the voiceprint forgets every take.", "Effacer l'empreinte fait oublier toutes les prises.") },
     };
   },

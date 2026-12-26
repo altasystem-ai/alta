@@ -137,7 +137,7 @@ export async function doScript({ flowDir, step, secret, input, timeoutMs, parse,
     env[secret] = v;
   }
   const r = await runChild([exe, path], { cwd: input.dir, env, stdin: JSON.stringify(input), timeoutMs, log: logFile(input.dir, input, "script"), signal });
-  if (r.code !== 0) return { ok: false, error: tail(r.err) || `${step.run} exited with ${r.code}` };
+  if (r.code !== 0) return { ok: false, error: tail(r.err) || r.out.trim().split("\n").at(-1).trim().slice(-400) || `${step.run} exited with ${r.code}` };
   return parse(r.out);
 }
 

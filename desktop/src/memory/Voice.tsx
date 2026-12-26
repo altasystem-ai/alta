@@ -2,7 +2,7 @@
 // reading is a plan of the executor `owner-voice.learn` (its card gives the words to read): the page records, sends
 // the sound to the server of this machine, which keeps only what recognises the voice. `owner-voice.forget` erases it.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AltaError, recordVoice, type AltaClient, type Plan, type Recording, type RunView } from "@altasystem/ui-core";
+import { AltaError, recordVoice, textIn, type AltaClient, type Plan, type Recording, type RunView } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import { t, tn, type MemoryKey } from "./strings";
 
@@ -80,7 +80,7 @@ export function Voice({ lang, client, voice, add, changed }: { lang: Lang; clien
       {there && reading && (
         <>
           <p className="memory-voice-label">{t(lang, "voice.read")}</p>
-          <blockquote aria-busy={!plan}>{plan?.card.read ?? "…"}</blockquote>
+          <blockquote aria-busy={!plan}>{!plan?.card.read ? "…" : typeof plan.card.read === "string" ? plan.card.read : textIn(plan.card.read, lang)}</blockquote>
           <div className="memory-mic">
             <button type="button" data-part="record" disabled={!plan || step === "asking" || step === "sending"} style={{ ["--level" as string]: step === "recording" ? level.heard : 0 }} onClick={() => (step === "recording" ? recording.current?.stop() : void record())}>
               <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d={step === "recording" ? "M7 7h10v10H7z" : "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M6 11v1a6 6 0 0 0 12 0v-1 M12 18v3"} fill={step === "recording" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>

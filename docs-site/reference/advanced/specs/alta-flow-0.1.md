@@ -439,7 +439,8 @@ Its environment holds `PATH`, `HOME`, `LANG`, `ALTA_FLOW_RUN`, `ALTA_FLOW_STEP`,
 `ALTA_SPACE` (the run's space, when it has one: `alta-event emit` and the SDK's `emit` take it), and
 the secret of its service when it has one, and the engine's variables named `FLOW_*` (the flow's own settings, never a
 secret): nothing else of the engine's environment. Exit 0 is success; its last line
-may be the outcome (§5.3). Its output is kept in `logs/` of the run.
+may be the outcome (§5.3). Its output is kept in `logs/` of the run. Any other exit is a failure, and
+its reason, which people read, is the end of its standard error, else the last line of its output.
 
 ### 5.3 The outcome
 
