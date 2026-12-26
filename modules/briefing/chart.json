@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "briefing",
-  "version": "0.8.13",
+  "version": "0.8.14",
   "displayName": {
     "en": "Briefs",
     "fr": "Briefs"
@@ -1132,8 +1132,8 @@
         }
       ],
       "changes": {
-        "en": "Its install and its update go to the end again: the two skills that write the briefs are found and copied.",
-        "fr": "Son installation et sa mise à jour vont de nouveau au bout : les deux skills qui écrivent les briefs sont trouvés et copiés."
+        "en": "An audio brief the channel did not confirm is no longer said to be sent. The lines that carry an hour follow each other in time.",
+        "fr": "Un brief audio que le canal n'a pas confirmé n'est plus annoncé comme envoyé. Les lignes qui portent une heure se suivent dans le temps."
       }
     }
   }
