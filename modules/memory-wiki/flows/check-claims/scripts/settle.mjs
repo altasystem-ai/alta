@@ -8,7 +8,7 @@ import { done, fail, folder, locked, measureOf, memoryHome, now, readJsonOr, ste
 const input = step();
 const out = folder(input.writes.measure);
 const home = memoryHome(input);
-const shown = readJsonOr(join(input.reads.shown, "items.json"), { items: [] }).items ?? [];
+const shown = Object.entries(readJsonOr(join(input.reads.shown, "claims.json"), {})).map(([id, c]) => ({ id, claim: c?.claim, source: c?.source }));
 const file = join(input.reads.answers, "picked.json");
 if (!existsSync(file)) fail("No answer was given: nothing is changed.");
 const answer = readJsonOr(file, { picked: [] });

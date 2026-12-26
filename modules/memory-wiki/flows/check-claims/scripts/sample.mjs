@@ -34,7 +34,7 @@ open.sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id));
 const colon = lang === "fr" ? " :" : ":";
 const records = new Map(sources(home).map(s => [s.id, s]));
 const who = c => (c.speaker === "owner" ? W.owner : c.speaker === "person" && c.person ? W.person(c.person) : c.speaker === "assistant" ? (c.accepts ? W.accepted : W.assistant) : c.voice ? W.voice(c.voice) : W.unknown);
-const items = [];
+const items = [], claims = {};
 for (const c of open.slice(0, count)) {
   const s = records.get(c.source);
   const last = (c.reviews ?? []).filter(r => r.by !== "owner").at(-1);
@@ -47,7 +47,10 @@ for (const c of open.slice(0, count)) {
   lines.push(`${W.source}${colon} ${line(s?.title ?? c.source, 120)}${c.date ?? s?.created ? `, ${c.date ?? s.created}` : ""}`);
   const id = itemId(`c-${c.id}`);
   writeText(join(out, `${id}.md`), `${lines.join("\n").trim()}\n`);
-  items.push({ id, title: line(c.text, 120), file: `${id}.md`, claim: c.id, source: c.source });
+  items.push({ id, title: line(c.text, 120), file: `${id}.md` });
+  claims[id] = { claim: c.id, source: c.source };
 }
 writeJson(join(out, "items.json"), { items });
+// An item to choose holds its id, its title and its file, nothing else (alta.flow, `ask: "pick"`): which claim it is stays beside.
+writeJson(join(out, "claims.json"), claims);
 done(`${items.length} claims shown${open.length > items.length ? `, ${open.length - items.length} more wait` : ""}`);

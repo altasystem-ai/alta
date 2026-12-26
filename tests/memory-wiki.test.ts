@@ -11,6 +11,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { itemsProblems } from "../core/flows/pick";
 import { chartProblems, type Chart } from "../core/charts/chart";
 import { signinTool } from "../core/runs/signin";
 import { chartToQuests } from "../core/quests/from-chart";
@@ -1446,7 +1447,10 @@ describe("the owner's word: a claim kept is confirmed, a claim left is refuted, 
 
     const sample = stepOf(home, work, "sample.mjs", "sample", { writes: ["shown"], inputs: { count: "c10", language: "en" } });
     expect(sample.code, sample.last).toBe(0);
-    const items = JSON.parse(readFileSync(join(sample.out.shown, "items.json"), "utf8")).items as { id: string; claim: string; file: string }[];
+    // What the engine reads before it asks the owner: it refuses a list with any other key.
+    expect(itemsProblems(JSON.parse(readFileSync(join(sample.out.shown, "items.json"), "utf8")))).toEqual([]);
+    const claims = JSON.parse(readFileSync(join(sample.out.shown, "claims.json"), "utf8"));
+    const items = JSON.parse(readFileSync(join(sample.out.shown, "items.json"), "utf8")).items.map((i: { id: string }) => ({ ...i, ...claims[i.id] })) as { id: string; claim: string; file: string }[];
     expect(items.map(i => i.claim)).toEqual(["c3", "b2", "a1", "d4", "e5"]);
     const page = (c: string) => readFileSync(join(sample.out.shown, items.find(i => i.claim === c)!.file), "utf8");
     expect(page("c3")).toContain("Attributed to the owner");
