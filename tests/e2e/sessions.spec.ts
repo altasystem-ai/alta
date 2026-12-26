@@ -22,7 +22,7 @@ test.describe("the sessions of the example space, in the demo", () => {
     await demo(page, "spaces/bakery");
     // The menu: New session, the projects, the sessions (those that wait first) and how many wait.
     const sessions = page.locator('[data-part="nav-sessions"]');
-    await expect(sessions.locator("a[data-session]")).toHaveCount(5);
+    await expect(sessions.locator("a[data-session]")).toHaveCount(7);
     await expect(sessions.locator("a[data-session]").first()).toHaveAttribute("data-state", "waiting");
     await expect(sessions.locator(".nav-group-count")).toHaveText("2");
     await expect(sessions.locator(".nav-group-count")).toHaveAttribute("aria-label", "2 sessions waiting for an answer");
@@ -126,6 +126,7 @@ test.describe("the sessions of the example space, in the demo", () => {
     await expect(list.locator(".sessions-agents button").first()).toHaveText("Tous les agents");
     await expect(page.locator("a.nav-new .nav-new-name")).toHaveText("Nouvelle session");
     await speak(page, "en");
+    await expect(page.locator("a.nav-new .nav-new-name")).toHaveText("New session");
     // Ctrl+N opens a new session in the workspace shown.
     await page.keyboard.press("Control+n");
     await expect(page).toHaveURL(/#sessions\/new\?space=bakery$/);
