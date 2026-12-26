@@ -84,7 +84,16 @@ if (["put", "get"].includes(argv[0]) && argv[1]) {
 // writes at the end of the page between its two marks (as gbrain 0.60.889.0 was seen to write it). A row keeps its
 // number; a row replaced is struck and says by which; a row removed stays in its place, emptied; a holder is world, brain, people/<slug> or companies/<slug>. A refusal is JSON with `error`.
 // `takes <slug> --source-id <id> --json`: the rows of the page, as gbrain lists them (a row struck or removed is not active).
-if (argv[0] === "takes" && argv[1] && !["add", "update", "supersede", "remove", "list", "search"].includes(argv[1])) {
+// `takes propose --json`: what the brain proposes by itself and that waits, for the source named by GBRAIN_SOURCE
+// (the real one reads no --source-id there). Kept in ~/.gbrain-fake-proposed.json: { <source>: [{ id, page_slug, … }] }.
+if (argv[0] === "takes" && argv[1] === "propose") {
+  const src = process.env.GBRAIN_SOURCE || "default";
+  let all = {};
+  try { all = JSON.parse(readFileSync(join(process.env.HOME, ".gbrain-fake-proposed.json"), "utf8")); } catch { /* none */ }
+  process.stdout.write(JSON.stringify((all[src] ?? []).map(t => ({ source_id: src, status: "pending", promoted_row_num: null, ...t }))) + "\n");
+  process.exit(0);
+}
+if (argv[0] === "takes" && argv[1] && !["add", "update", "supersede", "remove", "list", "search", "propose"].includes(argv[1])) {
   const there = pagesOf()[opt("--source-id") ?? "default"]?.[argv[1]];
   if (!there) say([]);
   say(there.content.split("\n").filter(l => /^\| \d+ \|/.test(l)).map(l => l.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim())).map(([n, claim, kind, who, weight]) => ({ page_slug: argv[1], row_num: Number(n), claim, kind, holder: who, weight: Number(weight), active: !claim.startsWith("~~") })));
