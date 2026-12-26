@@ -29,6 +29,12 @@ function moduleFacts(id) {
 
 const args = a => ({ part: "modules", with: a.id });
 
+/**
+ * The part's phases as this run's (core/runs/phases.ts MODULE_INSTALL_PHASES): its module, then what the part checks again.
+ * @type {Record<string, (within: number) => [string, number]>}
+ */
+const PHASE = { modules: w => ["module", w], boards: w => ["finish", w / 2], automations: w => ["finish", 50 + w / 2] };
+
 export default {
   id: "workflow.install",
   validate(a) { return argsProblems("workflow.install", a); },
@@ -49,5 +55,8 @@ export default {
         : { how: "command", command: helpers().automationOff ?? "", text: t("The engine has no uninstall of a single module: its automations can be turned off, and Alta's uninstaller removes everything.", "Le moteur ne désinstalle pas un module seul : ses automatisations peuvent être éteintes, et le désinstalleur d'Alta retire tout.") },
     };
   },
-  run(a, ctx) { return apply.run(args(a), ctx); },
+  run(a, ctx) {
+    const progress = ctx?.progress && ((phase, within = 0) => { const to = PHASE[phase]?.(within); if (to) ctx.progress(...to); });
+    return apply.run(args(a), { ...ctx, progress });
+  },
 };

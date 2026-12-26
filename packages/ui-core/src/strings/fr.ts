@@ -316,6 +316,7 @@ export const fr: Record<StringKey, string> = {
   "setup.install.stopped": "Tout ce qui est déjà installé est conservé.",
   "setup.left": "Encore {n} minutes environ",
   "setup.leftOne": "Encore une minute environ",
+  "setup.leftSoon": "Moins d'une minute",
   "setup.row.done": "Installé",
   "setup.row.connected": "Connecté",
   "setup.row.now": "En cours",

@@ -328,6 +328,7 @@ export const en = {
   "setup.install.stopped": "Everything already installed is kept.",
   "setup.left": "About {n} minutes left",
   "setup.leftOne": "About a minute left",
+  "setup.leftSoon": "Less than a minute left",
   "setup.row.done": "Installed",
   "setup.row.connected": "Connected",
   "setup.row.now": "In progress",

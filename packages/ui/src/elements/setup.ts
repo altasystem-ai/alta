@@ -24,7 +24,7 @@ import type { Choice } from "../../../../core/quests/standard";
 import { NO_PROVIDER } from "../../../../core/charts/needs";
 import { checkKey } from "../../../../core/steps/checks";
 import {
-  aheadOf, answersOf, broughtBy, cardOf, planOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, followAhead, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
+  aheadOf, answersOf, broughtBy, cardOf, planOf, supposedPart, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, followAhead, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
   providerTitle, leftOut, notAgreed, questionsOf, refOfStep, releaseOf, rowsOf, onMachine, runNow, screensOf, textOf, weightOf, installClock, networkSeen, networkText, type SetupUse,
   type AheadS, type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
   type Settle, type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
@@ -214,12 +214,22 @@ export class AltaSetup extends AltaElement {
     const sg = this.signin?.signin.get(), run = this.run?.get();
     return !!this.asking || !!this.held?.tried || !!this.play || sg?.state === "waiting" || (sg?.state === "ready" && sg.flow === "secret") || (run?.state === "waiting" && !!run.wait);
   }
+  /** Since when the step going (looked at, then run) says no percentage, while it waits for no one; undefined otherwise. */
+  private get silent(): number | undefined {
+    const s = this.run?.get(), ref = this.step && refOfStep(this.step);
+    if (!ref || !this.rowOf(ref) || !["planning", "running"].includes(s?.state ?? "") || s!.percent || this.asks || this.trouble) return undefined;
+    if (this.quiet?.ref !== ref) this.quiet = { ref, at: Date.now() };
+    return this.quiet.at;
+  }
+  private quiet?: { ref: string; at: number };
   /** The share of the install already done (0 to 1), by the lines' estimates, and the minutes left. */
   private meter(rows: RowView[]): { gone: number; left: number } {
     const s = this.run?.get(), now = this.step ? this.rowOf(refOfStep(this.step)) : undefined, { percent, phase } = runNow(s, this.langOf);
-    const part = Math.max(0, Math.min(1, (percent ?? 0) / 100));
+    // A run that says no percentage (a program that installs in silence): the time it has gone stands for it.
+    const since = this.silent, steps = now?.steps.length || 1;
+    const part = since === undefined ? Math.max(0, Math.min(1, (percent ?? 0) / 100)) : supposedPart(Date.now() - since, planOf(now!.row, this.holds).minutes / steps);
     const share = (r: RowView) => (r.state === "done" ? 1 : !r.steps.length ? 0 : (r.steps.filter(x => x.state === "done").length + (r.row.id === now?.row.id ? part : 0)) / r.steps.length);
-    const timed = rows.filter(r => r.on).map(r => ({ ...planOf(r.row, this.holds, (this.ahead.get(r.row.id)?.percent ?? 0) / 100), gone: Math.min(1, share(r)), ...(r.row.id === now?.row.id && r.state !== "done" ? { now: 1 / (r.steps.length || 1) } : {}) }));
+    const timed = rows.filter(r => r.on).map(r => ({ ...planOf(r.row, this.holds, (this.ahead.get(r.row.id)?.percent ?? 0) / 100), gone: Math.min(1, share(r)), ...(r.row.id === now?.row.id && r.state !== "done" ? { now: 1 / (r.steps.length || 1), ...(since === undefined ? {} : { supposed: true }) } : {}) }));
     const total = timed.reduce((n, r) => n + r.minutes, 0), run = s?.run;
     return { gone: timed.reduce((n, r) => n + r.gone * r.minutes, 0) / (total || 1),
       left: this.time(timed, { at: Date.now(), waits: this.asks || !!this.trouble, ...(run?.id ? { run: { id: run.id, phase, percent: percent ?? 0, startedAt: run.startedAt } } : {}) }) };
@@ -379,7 +389,7 @@ export class AltaSetup extends AltaElement {
       const seen = seenRefs(); for (const s of this.screens) for (const a of s.asks) delete seen[refOfStep(a.step)]; writeSeen(seen); }
     this.phase = p; this.problem = undefined; if (p === "questions") this.machineIdeas = undefined; this.focusTitle = p !== "start" && p !== "done" && this.lastPhase !== undefined;
     // The seconds before the next try are said as they pass.
-    if (p === "install" && !this.clock) this.clock = setInterval(() => { if (this.trouble?.at) this.requestRender(); }, 1000);
+    if (p === "install" && !this.clock) this.clock = setInterval(() => { if (this.trouble?.at || this.silent !== undefined) this.requestRender(); }, 1000);
     if (p !== "install") { clearInterval(this.clock); this.clock = undefined; }
     if (p !== this.lastPhase) { this.lastPhase = p; queueMicrotask(() => this.emit("alta-setup-change", { phase: p })); }
     this.requestRender();
@@ -1320,7 +1330,7 @@ export class AltaSetup extends AltaElement {
     this.top = Math.max(this.top, Math.min(99, Math.round(gone * 100)));
     this.keepShown();
     const head = this.node("meter", "div", "meter"), pct = this.node("percent", "span", "percent"), rest = this.node("left", "span", "left");
-    this.text(pct, this.t("run.percent", { n: this.top })); this.text(rest, this.trouble ? "" : this.t(left > 1 ? "setup.left" : "setup.leftOne", { n: left }));
+    this.text(pct, this.t("run.percent", { n: this.top })); this.text(rest, this.trouble ? "" : this.t(left > 1 ? "setup.left" : left ? "setup.leftOne" : "setup.leftSoon", { n: left }));
     this.kids(head, [pct, rest]);
     const bar = this.node("bar", "div", "bar", { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" }), fill = this.node("fill", "span", "fill");
     this.attr(bar, "aria-valuenow", this.top); this.attr(bar, "aria-label", this.t("setup.install.title")); fill.style.width = `${this.top}%`; this.kids(bar, [fill]);

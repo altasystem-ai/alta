@@ -474,3 +474,38 @@ test("a password a flow needs: offered on the screen that sums up, typed there, 
   const kept = join(home, ".local/state/alta/flows/secrets.env");
   await expect.poll(() => existsSync(kept) && readFileSync(kept, "utf8"), { timeout: 30_000 }).toBe('SMTP_PASSWORD="typed by the test"\n');
 });
+
+test("a module that installs in silence: the bar goes on with the time, the words are the module's, the button keeps one name", async ({ page }) => {
+  test.setTimeout(120_000);
+  mkdirSync(join(home, ".openclaw/workspace"), { recursive: true });
+  writeFileSync(join(home, ".openclaw/workspace/IDENTITY.md"), "- **Name:** Nova\n");
+  // Its system map, where the module shows once it is installed (without one, the server answers with the example's).
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ schema: "alta.map/1", installs: [] }));
+  // The agents are installed: a module goes after them.
+  mkdirSync(join(home, ".local/state/alta/steps"), { recursive: true });
+  writeFileSync(join(home, ".local/state/alta/steps/agents.json"), JSON.stringify({ status: "ok" }));
+  // The page reads the agent's name late: the button waits for no second reading.
+  await page.route(u => u.pathname === "/api/game" && !u.searchParams.has("install"), async r => { await new Promise(ok => setTimeout(ok, 2500)); await r.continue().catch(() => {}); });
+  await page.goto(`${base}/?t=${token}#charts/owner-voice/add`);
+  const add = setup(page).getByRole("button", { name: /^Add/ });
+  await expect(add).toBeVisible({ timeout: 30_000 });
+  await expect(add).toHaveText("Add to Nova");
+  await page.waitForTimeout(3000);
+  await expect(add).toHaveText("Add to Nova");
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ slow: "modules", mode: "apply", lineMs: 7000 }));
+  await add.click();
+  const said: { percent: number; left: string; doing: string }[] = [];
+  await expect(part(page, "percent")).toBeVisible({ timeout: 30_000 });
+  for (let i = 0; i < 60 && await part(page, "percent").isVisible(); i++) {
+    const at = await setup(page).evaluate(n => ["percent", "left", "row-why"].map(p => n.querySelector(`[data-part="${p}"]`)?.textContent ?? ""));
+    said.push({ percent: Number(/\d+/.exec(at[0])?.[0] ?? 0), left: at[1], doing: at[2] });
+    await page.waitForTimeout(1000);
+  }
+  // It moves several times before the program says anything, and never goes back.
+  const steps = [...new Set(said.map(s => s.percent))];
+  expect(steps.length).toBeGreaterThan(8);
+  expect(steps).toEqual([...steps].sort((a, b) => a - b));
+  expect(new Set(said.map(s => s.left)).size).toBeGreaterThan(1);
+  expect(said.map(s => s.doing).join(" ")).toContain("Installing its files");
+  expect(said.map(s => s.doing).join(" ")).not.toMatch(/Task boards|The automations/);
+});
