@@ -2,7 +2,7 @@
 // reads and writes files, the questions never hold an import, each answer is kept), and its scripts run for real as
 // the engine runs them, in a temporary home: an export of ChatGPT in a zip, an export of Claude, a note, a recording
 // with a transcript beside it and a photo are archived, read (the agent's answers are written by the test), placed,
-// written as pages and indexed by the fake gbrain of tests/fakes; then the question the import kept is answered.
+// written as pages; then the question the import kept is answered.
 import { spawn, spawnSync } from "node:child_process";
 import { checkMemory, memoryIndex } from "../core/memory/memory";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
@@ -54,7 +54,7 @@ describe("the chart passes alta lint --strict", () => {
   });
   it("each flow carries the same copy of the shared scripts (a flow is copied alone onto the machine)", () => {
     for (const f of FLOWS) expect(script(f, "lib.mjs"), f).toBe(script("import-sources", "lib.mjs"));
-    for (const n of ["answers.mjs", "publish.mjs", "index.mjs", "view.mjs"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
+    for (const n of ["answers.mjs", "publish.mjs", "view.mjs"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
     expect(script("follow-sources", "view.mjs")).toBe(script("import-sources", "view.mjs"));
     for (const n of ["access.mjs", "archive.mjs", "exports.mjs", "transcribe.mjs"]) expect(script("transcribe-elevenlabs", n), n).toBe(script("import-sources", n));
     // The flow that follows the sources and the flow that imports them say and hear the same event.
@@ -890,66 +890,6 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     put(join(work, "agent/syn/back-pain/synthesis.json"), { today: "", changes: [] });
     expect(play("import-sources", "publish.mjs", "publish", { writes: ["published"], reads: { pages, synthesis: { "back-pain": join(work, "agent/syn/back-pain") } } }).note).toBe("2 pages, 0 syntheses written, 1 refused");
     expect(readFileSync(join(memory, "wiki/ideas/back-pain.md"), "utf8")).toContain("## Today\n\n*Written by an AI from the path below. Only the quotes of the path are words that were said.*\n\nThe pain stopped.");
-  });
-
-  it("index: the archive and the wiki are given to gbrain; without gbrain the step fails and says the pages are written", () => {
-    const r = play("import-sources", "index.mjs", "index", { writes: ["indexed"] });
-    expect(r.code, r.last + r.err).toBe(0);
-    // Nothing was chosen as the brain's default: the source it uses today is set, before the memory's is added, so a search that names no source stays where it was.
-    expect(r.note).toBe("indexed in the source alta-memory: raw 7 imported, 0 unchanged; wiki 5 imported, 0 unchanged; the brain's default source was set to default, the one it used");
-    expect(readFileSync(join(home, ".gbrain-fake-default"), "utf8")).toBe("default");
-    // The memory has its own source in the brain, taken away whole with one command; another space has another, searched only by name.
-    expect(json(join(home, ".gbrain-fake-sources.json"))).toEqual({ "alta-memory": { path: memory, federated: true } });
-    // A second time: the source is there and the default is chosen, both are left as they are.
-    expect(play("import-sources", "index.mjs", "index", { writes: ["indexed"] }).note).toBe("indexed in the source alta-memory: raw 7 imported, 0 unchanged; wiki 5 imported, 0 unchanged");
-    const other = spawnSync(process.execPath, [join(MODULE, "flows/import-sources/scripts/index.mjs")], { encoding: "utf8", env: { PATH, HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory },
-      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "r", flow: { id: "import-sources" }, space: "trial", step: "index", round: 1, inputs: {}, reads: {}, writes: { indexed: join(work, "trial-indexed") }, comments: [], dir: work }) });
-    expect(other.stdout.trim().split("\n").pop()).toMatch(/indexed in the source alta-memory-trial: /);
-    expect(json(join(home, ".gbrain-fake-sources.json"))["alta-memory-trial"]).toEqual({ path: memory, federated: false });
-    // A space whose name does not fit in a source id of gbrain (32 characters) keeps its first letters and a mark of its whole name.
-    const index = (space: string) => spawnSync(process.execPath, [join(MODULE, "flows/import-sources/scripts/index.mjs")], { encoding: "utf8", env: { PATH, HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory },
-      input: JSON.stringify({ schema: "alta.flow-step/0.1", run: "r", flow: { id: "import-sources" }, space, step: "index", round: 1, inputs: {}, reads: {}, writes: { indexed: join(work, `${space}-indexed`) }, comments: [], dir: work }) });
-    const long = [index("a-space-with-a-very-long-name-one"), index("a-space-with-a-very-long-name-two")].map(x => /indexed in the source (\S+):/.exec(x.stdout)?.[1] ?? x.stderr);
-    expect(long[0]).toMatch(/^alta-memory-a-space-wit-[0-9a-f]{8}$/);
-    expect(long[0]).toHaveLength(32);
-    expect(long[1]).not.toBe(long[0]);
-    // The owner's only source, which gbrain uses with no default chosen, stays the one a search goes to.
-    const all = readFileSync(join(home, ".gbrain-fake-sources.json"), "utf8");
-    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ notes: { path: "/notes", federated: false } }));
-    rmSync(join(home, ".gbrain-fake-default"));
-    expect(play("import-sources", "index.mjs", "index", { writes: ["indexed"] }).note).toMatch(/default source was set to notes, the one it used$/);
-    expect(readFileSync(join(home, ".gbrain-fake-default"), "utf8")).toBe("notes");
-    writeFileSync(join(home, ".gbrain-fake-sources.json"), all);
-    // A default the owner chose is kept; an archived source is not written into, and the step says how to take it back.
-    writeFileSync(join(home, ".gbrain-fake-default"), "notes");
-    expect(play("import-sources", "index.mjs", "index", { writes: ["indexed"] }).code).toBe(0);
-    expect(readFileSync(join(home, ".gbrain-fake-default"), "utf8")).toBe("notes");
-    const kept = json(join(home, ".gbrain-fake-sources.json"));
-    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, "alta-memory": { ...kept["alta-memory"], archived: true } }));
-    const archived = play("import-sources", "index.mjs", "index", { writes: ["indexed"] });
-    expect([archived.code, archived.last]).toEqual([1, expect.stringMatching(/is archived: nothing was indexed.*gbrain sources restore alta-memory$/)]);
-    // The memory of another space: taken back as searched by name only; one that is searched with the rest is not written into.
-    const trialId = Object.keys(kept).find(k => k.startsWith("alta-memory-trial"))!;
-    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, [trialId]: { ...kept[trialId], archived: true } }));
-    const said = (x: { stdout: string; stderr: string }) => `${x.stdout}\n${x.stderr}`;
-    expect(said(index("trial"))).toContain(`gbrain sources restore ${trialId} --no-federate`);
-    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify({ ...kept, [trialId]: { ...kept[trialId], federated: true } }));
-    expect(said(index("trial"))).toMatch(/is searched with the rest of the brain.*nothing was indexed\./);
-    writeFileSync(join(home, ".gbrain-fake-sources.json"), JSON.stringify(kept));
-    // A brain that searches by words only: the pages are imported for the words, and the note says so.
-    writeFileSync(join(home, ".gbrain-fake-keyword-only"), "");
-    expect(play("import-sources", "index.mjs", "index", { writes: ["indexed"] }).note).toMatch(/; this brain searches by words only$/);
-    spawnSync("rm", ["-f", join(home, ".gbrain-fake-keyword-only")]);
-    // gbrain is a program of Bun: it starts `bun` by name, from a folder the step's PATH does not hold.
-    const bun = join(home, ".bun/bin");
-    put(join(bun, "bun"), "#!/bin/sh\necho '{\"imported\": 3, \"skipped\": 1}'\n");
-    put(join(bun, "gbrain"), "#!/bin/sh\nexec bun \"$@\"\n");
-    chmodSync(join(bun, "bun"), 0o755); chmodSync(join(bun, "gbrain"), 0o755);
-    const byBun = play("import-sources", "index.mjs", "index", { writes: ["indexed"], env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } });
-    expect([byBun.code, byBun.note]).toEqual([0, "indexed in the source alta-memory: raw 3 imported, 1 unchanged; wiki 3 imported, 1 unchanged"]);
-    spawnSync("rm", ["-rf", bun]);
-    const none = play("import-sources", "index.mjs", "index", { writes: ["indexed"], env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } });
-    expect([none.code, none.last]).toEqual([1, expect.stringMatching(/gbrain is not installed.*the pages are written, but not indexed/)]);
   });
 
   it("the questions: asked once, as statements; the answers make the pages and are kept as rules", () => {

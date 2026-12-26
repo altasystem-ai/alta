@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.10.4",
+  "version": "0.10.5",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -131,8 +131,8 @@
         ],
         "notes": {
           "macos": {
-            "en": "Recordings and videos need ffmpeg (Homebrew: brew install ffmpeg) and the chart local-transcription, unless ElevenLabs is chosen or a transcript is left beside each recording. The pages are indexed by gbrain, which the memory part of Alta OS installs.",
-            "fr": "Les enregistrements et les vidéos demandent ffmpeg (Homebrew : brew install ffmpeg) et le chart local-transcription, sauf si ElevenLabs est choisi ou qu'une transcription est posée à côté de chaque enregistrement. Les pages sont indexées par gbrain, que la partie mémoire d'Alta OS installe."
+            "en": "Recordings and videos need ffmpeg (Homebrew: brew install ffmpeg) and the chart local-transcription, unless ElevenLabs is chosen or a transcript is left beside each recording.",
+            "fr": "Les enregistrements et les vidéos demandent ffmpeg (Homebrew : brew install ffmpeg) et le chart local-transcription, sauf si ElevenLabs est choisi ou qu'une transcription est posée à côté de chaque enregistrement."
           },
           "linux": {
             "en": "Recordings and videos need ffmpeg and whisper-cli with its model, unless ElevenLabs is chosen. HEIC photos are read only where a converter is installed.",
