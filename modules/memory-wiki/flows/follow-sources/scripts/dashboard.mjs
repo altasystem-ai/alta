@@ -11,6 +11,28 @@ import { KIND_FOLDER, line, now, questions, readJsonOr, sources, spaceOf, synthe
 /** A text cut for the page at the end of a word, with the sign that it goes on; the wiki holds the whole text. */
 const clip = (s, max) => { const t = line(s, max + 1); return t.length <= max ? t : `${t.slice(0, max).replace(/\s+\S*$/, "") || t.slice(0, max)}…`; };
 
+/**
+ * Who says the words kept on a page, over its whole path: `[owner, others, voices]`: the quotes of the owner's own
+ * voice, the quotes of any other voice, and the labels of those voices (4 at most). A page is never shown as the
+ * owner's own: the page says whose words it holds, and that none are the owner's when none are.
+ */
+function spokenBy(path) {
+  let owner = 0, others = 0;
+  const voices = new Set();
+  for (const m of path) {
+    if (!m.quote) continue;
+    if (m.who === "owner") owner++;
+    else { others++; if (m.who) voices.add(m.who); }
+  }
+  return [owner, others, [...voices].slice(0, 4)];
+}
+
+/**
+ * Whose a project or a book is, as the graph says it (`whose: { is, person?, by, sure }`): `[is, person, by, sure]`,
+ * or nothing for a page that has no owner to name. Only what is sure is shown as established.
+ */
+const whoseOf = w => w && typeof w === "object" && typeof w.is === "string" ? [w.is, line(w.person ?? "", 60), typeof w.by === "string" ? w.by : "none", w.sure === true] : undefined;
+
 /** The most bytes of a dashboard's page (alta-dashboard-0.1 §1), with room to spare. */
 const MAX = 480 * 1024;
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "memory-view.html");
@@ -30,7 +52,7 @@ function dataOf(home, graph, most, steps) {
     // A long path is shown by its start and its end: where the idea came from, and where it is.
     const shown = path.length > steps ? [...path.slice(0, Math.ceil(steps / 3)), ...path.slice(-(steps - Math.ceil(steps / 3)))] : path;
     return [`${KIND_FOLDER[n.kind]}/${n.id}`, n.kind, n.title, clip(n.about, 240), n.first, n.last, n.moments, clip(syn?.today, 1200), clip(syn?.evolution, 1600),
-      shown.map(m => [m.date, sourceAt(m.source), clip(m.said, 280), clip(m.quote, 240), clip(syn?.changes?.[m.source], 280), m.quote ? m.who ?? "" : ""])];
+      shown.map(m => [m.date, sourceAt(m.source), clip(m.said, 280), clip(m.quote, 240), clip(syn?.changes?.[m.source], 280), m.quote ? m.who ?? "" : ""]), spokenBy(path), whoseOf(n.whose)];
   });
   const edges = (graph.edges ?? []).filter(e => at.has(e.from) && at.has(e.to)).sort((a, b) => b.weight - a.weight).slice(0, most * 4).map(e => [at.get(e.from), at.get(e.to), e.weight]);
   const kinds = {};
