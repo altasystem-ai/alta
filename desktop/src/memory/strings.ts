@@ -17,15 +17,15 @@ const EN = {
 
   "graph": "The pages of the memory and what links them. The tab Pages lists the same pages.",
   "graph.no3d": "The graph needs 3D drawing, which this machine does not offer. Everything is in Pages.",
-  "play": "Replay the memory", "pause": "Pause", "when": "Date of the memory", "today": "Today", "pages.n": "{n} pages",
+  "play": "Replay the memory", "pause": "Pause", "when": "Date of the memory", "today": "Today", "pages.n": "{n} pages", "pages.n.one": "{n} page",
 
   "close": "Close", "about.first": "First mention", "about.last": "Last mention", "about.moments": "Moments",
   "about.whose": "Whose", "whose.owner": "The owner's", "whose.person": "{person}'s", "whose.other": "Someone else's", "whose.unknown": "Not known", "whose.unsure": "to confirm",
-  "about.voices": "Voices", "voices.owner": "the owner ({n})", "voices.unknown": "not known",
-  "now": "Today", "evolution": "How it changed", "path": "The path", "path.more": "{n} more moments", "links": "Linked", "links.more": "{n} more", "reading": "Reading…",
+  "about.voices": "Voices", "voices.owner": "the owner ({n})", "voices.unknown": "not identified",
+  "now": "Today", "evolution": "How it changed", "path": "The path", "path.more": "{n} more moments", "path.more.one": "{n} more moment", "links": "Linked", "links.more": "{n} more", "links.more.one": "{n} more", "reading": "Reading…",
   "changes": "What changes",
 
-  "timeline.of": "{from} to {to}", "timeline.moments": "{n} moments", "timeline.cell": "{title}, {quarter}: {n}", "more": "Show more",
+  "timeline.of": "{from} to {to}", "timeline.quarter": "Q{n}", "timeline.moments": "{n} moments", "timeline.moments.one": "{n} moment", "timeline.cell": "{title}, {quarter}: {n}", "more": "Show more",
   "col.page": "Page", "col.moments": "Moments", "col.when": "Period", "sort": "Sort", "sort.moments": "Most present", "sort.last": "Most recent", "sort.title": "A to Z",
   "none.kind": "No page of these kinds.",
 
@@ -33,7 +33,7 @@ const EN = {
   "questions.going": "Under way",
 
   "sources.read": "{read} of {n} sources read", "sources.kinds": "In the memory", "sources.followed": "Followed sources", "sources.choose": "Choose", "sources.import": "Import a folder",
-  "sources.none": "No source followed.", "sources.on": "followed", "sources.off": "off", "sources.looked": "Last look {when}", "sources.arrived": "last arrival {when}", "sources.taken": "{n} taken", "sources.waiting": "{n} waiting",
+  "sources.none": "No source followed.", "sources.on": "followed", "sources.off": "off", "sources.looked": "Last look {when}", "sources.arrived": "last arrival {when}", "sources.taken": "{n} taken", "sources.taken.one": "{n} taken", "sources.waiting": "{n} waiting",
   "run.going": "Import under way: {done} of {total} steps", "run.asking": "The import waits for an answer", "run.failed": "The last import stopped", "run.open": "Open",
   "source.audio": "Recordings", "source.video": "Videos", "source.photo": "Photos", "source.note": "Notes", "source.chatgpt": "ChatGPT", "source.claude": "Claude",
   "one.audio": "Recording", "one.video": "Video", "one.photo": "Photo", "one.note": "Note", "one.chatgpt": "ChatGPT", "one.claude": "Claude",
@@ -44,7 +44,7 @@ const EN = {
 
   "voice.title": "Recognise my voice", "voice.lead": "Three short readings, and the recordings know who speaks.",
   "voice.take": "Reading {n} of {of}", "voice.read": "Read aloud", "voice.start": "Record", "voice.stop": "Stop", "voice.asking": "Waiting for the microphone…", "voice.sending": "Listening to the recording…",
-  "voice.kept": "Reading kept", "voice.ready": "Voice recognised in the recordings", "voice.recordings": "Recognised in {n} recordings", "voice.more": "Add a reading", "voice.forget": "Erase the voice", "voice.forget.sure": "Erase for good", "voice.keep": "Keep",
+  "voice.kept": "Reading kept", "voice.ready": "Voice recognised in the recordings", "voice.recordings": "Recognised in {n} recordings", "voice.recordings.one": "Recognised in {n} recording", "voice.more": "Add a reading", "voice.forget": "Erase the voice", "voice.forget.sure": "Erase for good", "voice.keep": "Keep",
   "voice.level": "Level", "voice.not": "Voice recognition is not in this version of Alta OS yet.",
   "voice.why.short": "Too short: read the whole text.", "voice.why.noise": "Too much noise around: try again in a quieter place.", "voice.why.voices": "Several voices heard: read alone.",
   "voice.why.denied": "The microphone is off for Alta OS. System Settings, Privacy & Security, Microphone.", "voice.why.no-microphone": "No microphone on this machine.",
@@ -66,15 +66,15 @@ const FR: Record<MemoryKey, string> = {
 
   "graph": "Les pages de la mémoire et ce qui les relie. L'onglet Pages liste les mêmes pages.",
   "graph.no3d": "Le graphe demande un dessin en 3D que cette machine n'offre pas. Tout est dans Pages.",
-  "play": "Rejouer la mémoire", "pause": "Pause", "when": "Date de la mémoire", "today": "Aujourd'hui", "pages.n": "{n} pages",
+  "play": "Rejouer la mémoire", "pause": "Pause", "when": "Date de la mémoire", "today": "Aujourd'hui", "pages.n": "{n} pages", "pages.n.one": "{n} page",
 
   "close": "Fermer", "about.first": "Première mention", "about.last": "Dernière mention", "about.moments": "Moments",
   "about.whose": "À qui", "whose.owner": "Au propriétaire", "whose.person": "À {person}", "whose.other": "À quelqu'un d'autre", "whose.unknown": "Non établi", "whose.unsure": "à confirmer",
   "about.voices": "Voix", "voices.owner": "propriétaire ({n})", "voices.unknown": "non identifiées",
-  "now": "Aujourd'hui", "evolution": "Comment cela a évolué", "path": "Cheminement", "path.more": "{n} autres moments", "links": "Liens", "links.more": "{n} autres", "reading": "Lecture…",
+  "now": "Aujourd'hui", "evolution": "Comment cela a évolué", "path": "Cheminement", "path.more": "{n} autres moments", "path.more.one": "{n} autre moment", "links": "Liens", "links.more": "{n} autres", "links.more.one": "{n} autre", "reading": "Lecture…",
   "changes": "Ce qui change",
 
-  "timeline.of": "{from} à {to}", "timeline.moments": "{n} moments", "timeline.cell": "{title}, {quarter} : {n}", "more": "Afficher plus",
+  "timeline.of": "{from} à {to}", "timeline.quarter": "T{n}", "timeline.moments": "{n} moments", "timeline.moments.one": "{n} moment", "timeline.cell": "{title}, {quarter} : {n}", "more": "Afficher plus",
   "col.page": "Page", "col.moments": "Moments", "col.when": "Période", "sort": "Trier", "sort.moments": "Les plus présentes", "sort.last": "Les plus récentes", "sort.title": "De A à Z",
   "none.kind": "Aucune page de ces types.",
 
@@ -82,7 +82,7 @@ const FR: Record<MemoryKey, string> = {
   "questions.going": "En cours",
 
   "sources.read": "{read} sources lues sur {n}", "sources.kinds": "Dans la mémoire", "sources.followed": "Sources suivies", "sources.choose": "Choisir", "sources.import": "Importer un dossier",
-  "sources.none": "Aucune source suivie.", "sources.on": "suivie", "sources.off": "arrêtée", "sources.looked": "Dernier passage {when}", "sources.arrived": "dernière arrivée {when}", "sources.taken": "{n} prises", "sources.waiting": "{n} en attente",
+  "sources.none": "Aucune source suivie.", "sources.on": "suivie", "sources.off": "arrêtée", "sources.looked": "Dernier passage {when}", "sources.arrived": "dernière arrivée {when}", "sources.taken": "{n} prises", "sources.taken.one": "{n} prise", "sources.waiting": "{n} en attente",
   "run.going": "Import en cours : {done} étapes sur {total}", "run.asking": "L'import attend une réponse", "run.failed": "Le dernier import s'est arrêté", "run.open": "Ouvrir",
   "source.audio": "Enregistrements", "source.video": "Vidéos", "source.photo": "Photos", "source.note": "Notes", "source.chatgpt": "ChatGPT", "source.claude": "Claude",
   "one.audio": "Enregistrement", "one.video": "Vidéo", "one.photo": "Photo", "one.note": "Note", "one.chatgpt": "ChatGPT", "one.claude": "Claude",
@@ -93,7 +93,7 @@ const FR: Record<MemoryKey, string> = {
 
   "voice.title": "Reconnaître ma voix", "voice.lead": "Trois lectures courtes, et les enregistrements savent qui parle.",
   "voice.take": "Lecture {n} sur {of}", "voice.read": "À lire à voix haute", "voice.start": "Enregistrer", "voice.stop": "Arrêter", "voice.asking": "En attente du micro…", "voice.sending": "Écoute de l'enregistrement…",
-  "voice.kept": "Lecture gardée", "voice.ready": "Voix reconnue dans les enregistrements", "voice.recordings": "Reconnue dans {n} enregistrements", "voice.more": "Ajouter une lecture", "voice.forget": "Effacer la voix", "voice.forget.sure": "Effacer pour de bon", "voice.keep": "Garder",
+  "voice.kept": "Lecture gardée", "voice.ready": "Voix reconnue dans les enregistrements", "voice.recordings": "Reconnue dans {n} enregistrements", "voice.recordings.one": "Reconnue dans {n} enregistrement", "voice.more": "Ajouter une lecture", "voice.forget": "Effacer la voix", "voice.forget.sure": "Effacer pour de bon", "voice.keep": "Garder",
   "voice.level": "Niveau", "voice.not": "La reconnaissance de la voix n'est pas encore dans cette version d'Alta OS.",
   "voice.why.short": "Trop court : lire le texte en entier.", "voice.why.noise": "Trop de bruit autour : recommencer dans un endroit plus calme.", "voice.why.voices": "Plusieurs voix entendues : lire seul.",
   "voice.why.denied": "Le micro est coupé pour Alta OS. Réglages Système, Confidentialité et sécurité, Microphone.", "voice.why.no-microphone": "Aucun micro sur cette machine.",
@@ -115,3 +115,8 @@ export function agoWords(at: string, now: number, lang: Lang): string {
   return Math.abs(min) < 60 ? say.format(min, "minute") : Math.abs(min) < 48 * 60 ? say.format(Math.round(min / 60), "hour") : say.format(Math.round(min / 1440), "day");
 }
 export const count = (n: number, lang: Lang): string => n.toLocaleString(locale(lang));
+type Counted = { [K in MemoryKey]: `${K}.one` extends MemoryKey ? K : never }[MemoryKey];
+/** A count in words, in the singular for one (and for none in French). */
+export const tn = (lang: Lang, key: Counted, n: number): string => t(lang, n === 1 || (lang === "fr" && n === 0) ? `${key}.one` : key, { n: count(n, lang) });
+/** The label of a voice as a transcript numbers it ("Speaker 2"): it says nobody, and starts again at each recording. */
+export const unnamed = (voice: string): boolean => /^(speaker|voice|voix|intervenant|locuteur)\s*\d+$/i.test(voice);

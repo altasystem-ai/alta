@@ -47,6 +47,18 @@ test("the menu opens the graph; a page is found, opened and followed; then the t
   expect(errors).toEqual([]);
 });
 
+test("the smallest window: the legend starts under the header; a quarter opened comes into the window", async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 700 });
+  await at(page, "memory");
+  const memory = page.locator("#memory"), box = async (s: string) => (await memory.locator(s).boundingBox())!;
+  await expect(memory.locator(".memory-legend")).toBeVisible();
+  await expect.poll(async () => { const s = await box(".memory-search input"); return (await box(".memory-legend")).y - s.y - s.height; }).toBeGreaterThan(0);
+  await memory.locator('.memory-tabs a[href="#memory/timeline"]').click();
+  await expect(memory.locator(".memory-time thead abbr").first()).toContainText(/Q[1-4]/);
+  await memory.locator(".memory-time td button").first().click();
+  await expect(memory.locator('[data-part="quarter"] li').first()).toBeInViewport();
+});
+
 test("the questions and the sources, in French; a space without a memory says how to begin", async ({ page }) => {
   await at(page, "memory/questions");
   await page.locator(".lang button", { hasText: "FR" }).click();

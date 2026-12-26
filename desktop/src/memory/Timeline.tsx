@@ -1,10 +1,10 @@
 // The memory over time: a row a page, a column a quarter, a square as large as the page was present. A quarter opens
 // its moments under the rows.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MemoryIndexPage, MemoryLine, MemorySource } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import { byQuarter, colorOf, monthText, quartersOf } from "./kinds";
-import { count, dayWords, monthWords, t, wordOr } from "./strings";
+import { dayWords, monthWords, t, tn, wordOr } from "./strings";
 
 const ROWS = 24;
 
@@ -24,6 +24,9 @@ export function Timeline({ lang, source, space, pages, at, hrefOf, selected }: {
     source.moments(space, monthText(open), monthText(open + 2)).then(m => { if (!gone) setMoments(m); }, () => { if (!gone) setMoments([]); });
     return () => { gone = true; };
   }, [source, space, open, at]);
+  // The moments open under the rows, often below the window: they are brought into it.
+  const quarter = useRef<HTMLElement>(null);
+  useEffect(() => { if (moments) quarter.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [moments]);
   const words = (q: number) => t(lang, "timeline.of", { from: monthWords(q, lang, "short"), to: monthWords(q + 2, lang, "short") });
   const titles = new Map(pages.map(p => [p.id, p]));
   const lines = moments?.filter(m => titles.has(m.page));
@@ -32,7 +35,7 @@ export function Timeline({ lang, source, space, pages, at, hrefOf, selected }: {
     <div className="memory-timeline" data-part="timeline">
       <div className="memory-time-scroll">
         <table className="memory-time" style={{ ["--quarters" as string]: quarters.length }}>
-          <thead><tr><td />{quarters.map((q, i) => <th key={q.first} scope="col" data-year={q.quarter === 0 || i === 0 || undefined}>{q.quarter === 0 || i === 0 ? q.year : <span className="memory-hush">{words(q.first)}</span>}</th>)}</tr></thead>
+          <thead><tr><td />{quarters.map((q, i) => <th key={q.first} scope="col" data-year={q.quarter === 0 || i === 0 || undefined}><abbr title={words(q.first)}>{(q.quarter === 0 || i === 0) && <b>{q.year}</b>}{t(lang, "timeline.quarter", { n: q.quarter + 1 })}</abbr></th>)}</tr></thead>
           <tbody>
             {shown.map(({ p, by }) => (
               <tr key={p.id} aria-current={p.id === selected || undefined}>
@@ -53,8 +56,8 @@ export function Timeline({ lang, source, space, pages, at, hrefOf, selected }: {
       </div>
       {pages.length > rows && <button type="button" className="memory-link" onClick={() => setRows(n => n + ROWS * 2)}>{t(lang, "more")}</button>}
       {open !== undefined && (
-        <section className="memory-quarter" data-part="quarter" aria-live="polite">
-          <h2>{words(open)}{lines && <small>{t(lang, "timeline.moments", { n: count(lines.length, lang) })}</small>}</h2>
+        <section ref={quarter} className="memory-quarter" data-part="quarter" aria-live="polite">
+          <h2>{words(open)}{lines && <small>{tn(lang, "timeline.moments", lines.length)}</small>}</h2>
           {!lines && <p className="memory-muted" aria-busy="true">{t(lang, "reading")}</p>}
           <ul>
             {lines?.map((m, i) => (

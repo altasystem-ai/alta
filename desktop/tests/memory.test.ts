@@ -6,7 +6,7 @@ import type { MemoryIndexPage } from "@altasystem/ui-core";
 import { memoryDemo } from "@altasystem/ui-core/testing";
 import { MEMORY_TABS, memoryHash, memoryRouteOf, pageOf } from "../src/chrome/pages";
 import { byQuarter, linkedTo, monthNumber, monthText, quartersOf, searched } from "../src/memory/kinds";
-import { agoWords, dayWords, monthWords, t, wordOr } from "../src/memory/strings";
+import { agoWords, dayWords, monthWords, t, tn, unnamed, wordOr } from "../src/memory/strings";
 
 const page = (id: string, title: string, months: [string, number][], about = ""): MemoryIndexPage => ({ id, kind: "idea", title, about, first: `${months[0][0]}-02`, last: `${months.at(-1)![0]}-02`, moments: months.reduce((n, m) => n + m[1], 0), months });
 
@@ -30,6 +30,13 @@ describe("the words", () => {
       expect(addressWords({ en: en[k], fr: fr[k] }), k).toEqual({ fr: [], en: [] });
       expect([...en[k].matchAll(/\{\w+\}/g)].map(String).sort(), k).toEqual([...fr[k].matchAll(/\{\w+\}/g)].map(String).sort());
     }
+  });
+  it("one is singular, and none too in French", () => {
+    expect([0, 1, 2].map(n => tn("fr", "timeline.moments", n))).toEqual(["0 moment", "1 moment", "2 moments"]);
+    expect([0, 1, 2].map(n => tn("en", "timeline.moments", n))).toEqual(["0 moments", "1 moment", "2 moments"]);
+  });
+  it("a voice a transcript only numbers is nobody's name", () => {
+    expect(["Speaker 5", "voix 2", "Intervenant 1", "Ada", "Speaker"].map(unnamed)).toEqual([true, true, true, false, false]);
   });
   it("days, months, how long ago, and a kind of source without a word of its own", () => {
     expect(dayWords("2023-08-14", "fr")).toBe("14 août 2023");

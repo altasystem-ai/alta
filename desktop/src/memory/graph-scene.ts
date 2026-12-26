@@ -39,6 +39,8 @@ export interface SceneOptions {
   still: boolean;
   /** The nodes hang where they are, without threads: a memory not read yet. */
   scattered?: boolean;
+  /** Where the page draws over the canvas, in the window: no name goes there. */
+  over?(): DOMRect[];
   onPick(id: string | undefined): void;
 }
 
@@ -62,6 +64,8 @@ const FRAGMENT = /* glsl */`
     gl_FragColor = vec4(c * vLight, 1.0);
   }`;
 
+type Box = [left: number, top: number, right: number, bottom: number];
+const crosses = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 const IDLE_MS = 6000, FLY_MS = 1100, LABELS = 46, SPARKS = 260, GRAINS = 8000;
 /** The night behind: drawn into the picture, since lights that add up need something opaque to add to. */
 function night(): CanvasTexture {
@@ -114,6 +118,9 @@ export class MemoryScene {
   private readonly wantSize: Float32Array; private readonly wantLight: Float32Array; private readonly wantLine: Float32Array; private readonly line: Float32Array;
   private readonly flare: Float32Array;
   private readonly labels: HTMLElement[] = [];
+  /** What lies over the canvas, read again now and then. */
+  private over: Box[] = [];
+  private overAt = -1e9;
   private state: SceneState = { hidden: new Set(), covered: 0 };
   private hover = -1;
   private frame = 0; private last = 0; private touched = -Infinity; private moved = false;
@@ -348,7 +355,13 @@ export class MemoryScene {
     const picked = this.state.selected === undefined ? -1 : this.index.get(this.state.selected) ?? -1;
     const rank = (i: number) => (i === picked ? 1e6 : i === this.hover ? 1e5 : 0) + this.wantLight[i] * 100 + this.nodes[i].count;
     const order = this.nodes.map((_, i) => i).filter(i => this.wantSize[i] > 0 && (this.wantLight[i] > 0.3 || i === this.hover)).sort((a, b) => rank(b) - rank(a)).slice(0, LABELS * 2);
-    const taken: [number, number, number, number][] = [], v = new Vector3();
+    if (performance.now() - this.overAt > 400) {
+      const at = this.host.getBoundingClientRect();
+      this.overAt = performance.now();
+      this.over = (this.o.over?.() ?? []).map((r): Box => [r.left - at.left, r.top - at.top, r.right - at.left, r.bottom - at.top]);
+    }
+    const v = new Vector3(), taken: Box[] = [...this.over];
+    const points = order.map((i): [number, Box] => { const x = this.nodes[i]; v.set(x.x!, x.y!, x.z!).project(this.camera); const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h; return [i, [px - 4, py - 4, px + 4, py + 4]]; });
     let used = 0;
     for (const i of order) {
       if (used === this.labels.length) break;
@@ -360,10 +373,13 @@ export class MemoryScene {
       const cx = (v.x + 1) / 2 * w, cy = (1 - v.y) / 2 * h;
       if (cx < 8 || cx > right - 8 || cy < 8 || cy > h - 8) continue;
       const reach = this.lights.size[i] * h / (2 * Math.tan(this.camera.fov * Math.PI / 360)) / depth / 2;
-      const px = i === picked ? 17 : Math.max(11, Math.min(15, 9.5 + Math.sqrt(x.count) * 1.1)), wide = Math.min(220, x.title.length * px * 0.55), top = cy + Math.min(34, reach * 0.3) + 4;
-      const box: [number, number, number, number] = [cx - wide / 2 - 5, top - 1, cx + wide / 2 + 5, top + px * 1.3 + 1];
-      if (i !== picked && i !== this.hover && taken.some(b => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) continue;
-      taken.push(box);
+      const px = i === picked ? 17 : Math.max(11, Math.min(15, 9.5 + Math.sqrt(x.count) * 1.1)), wide = Math.min(220, x.title.length * px * 0.55), away = Math.min(34, reach * 0.3) + 4, tall = px * 1.3;
+      // Under its point, else over it: never on another name, on the legend, nor on another point.
+      const boxAt = (top: number): Box => [cx - wide / 2 - 5, top - 1, cx + wide / 2 + 5, top + tall + 1];
+      const free = (top: number) => { const b = boxAt(top); return !taken.some(o => crosses(b, o)) && !points.some(([n, o]) => n !== i && crosses(b, o)); };
+      const under = cy + away, above = cy - away - tall, top = free(under) ? under : free(above) ? above : i === picked || i === this.hover ? under : undefined;
+      if (top === undefined) continue;
+      taken.push(boxAt(top));
       const l = this.labels[used++];
       if (l.textContent !== x.title) l.textContent = x.title;
       l.style.transform = `translate(${cx.toFixed(1)}px, ${top.toFixed(1)}px) translateX(-50%)`;

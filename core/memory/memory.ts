@@ -185,10 +185,12 @@ export interface MemoryPageWhole extends Omit<MemoryPage, "path"> {
 export function memoryIndex(m: MemoryDocument): MemoryIndex {
   const kinds = new Map<string, number>();
   for (const s of m.sources) kinds.set(s.kind, (kinds.get(s.kind) ?? 0) + 1);
-  const pages = m.pages.map(({ id, kind, title, about, whose, path }): MemoryIndexPage => {
+  const pages = m.pages.map(({ id, kind, title, about, today, whose, path }): MemoryIndexPage => {
+    // A row says something of its page even when nobody wrote what it is: where it is now, else its latest moment.
+    const says = (about ?? today ?? path.at(-1)!.said).slice(0, 400);
     const months = new Map<string, number>();
     for (const x of path) months.set(x.date.slice(0, 7), (months.get(x.date.slice(0, 7)) ?? 0) + 1);
-    return { id, kind, title, ...(about ? { about } : {}), ...(whose ? { whose } : {}), first: path[0].date, last: path.at(-1)!.date, moments: path.length, months: [...months] };
+    return { id, kind, title, ...(says ? { about: says } : {}), ...(whose ? { whose } : {}), first: path[0].date, last: path.at(-1)!.date, moments: path.length, months: [...months] };
   }).sort((a, b) => b.moments - a.moments || (a.id < b.id ? -1 : 1));
   return { at: m.at, counts: { ...m.counts, kinds: [...kinds].sort((a, b) => b[1] - a[1]) }, pages, links: m.links, followed: m.followed ?? [], questions: m.questions ?? [] };
 }

@@ -2,7 +2,7 @@
 import type { FlowSummary, MemoryFollowed } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import { flowsHash } from "../chrome/pages";
-import { agoWords, count, t, wordOr } from "./strings";
+import { agoWords, count, t, tn, wordOr } from "./strings";
 
 /** Where the last import is, when it is worth a line: going, waiting for an answer, or stopped. */
 export function ImportLine({ lang, flow }: { lang: Lang; flow?: FlowSummary }) {
@@ -43,7 +43,7 @@ export function Sources({ lang, counts, followed, importing, startImport, startF
             <li key={f.id} data-on={f.on}>
               <p><b>{f.title}</b><span>{t(lang, f.on ? "sources.on" : "sources.off")}</span></p>
               {f.on && <p className="memory-muted">{[f.looked && t(lang, "sources.looked", { when: agoWords(f.looked, now, lang) }), f.arrived && t(lang, "sources.arrived", { when: agoWords(f.arrived, now, lang) })].filter(Boolean).join(" · ")}</p>}
-              <p className="memory-muted">{[t(lang, "sources.taken", { n: count(f.taken, lang) }), ...(f.waiting ? [t(lang, "sources.waiting", { n: count(f.waiting, lang) })] : [])].join(" · ")}</p>
+              <p className="memory-muted">{[...(f.taken ? [tn(lang, "sources.taken", f.taken)] : []), ...(f.waiting ? [t(lang, "sources.waiting", { n: count(f.waiting, lang) })] : [])].join(" · ")}</p>
               {f.on && f.problem && <p className="memory-problem">{f.problem}</p>}
             </li>
           ))}

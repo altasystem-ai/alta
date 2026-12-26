@@ -86,7 +86,7 @@ GET /api/memory/page?space=<id>&id=<page>          200 { page }: its path, each 
 GET /api/memory/moments?space=<id>&from=<YYYY-MM>&to=<YYYY-MM>   200 { moments }: 300 at most, oldest first
 ```
 
-In the index a page has no path: it has `first`, `last`, `moments` (how many) and `months` (`[YYYY-MM, moments]`), which
+In the index a page has no path, and an `about` it lacks is its `today`, else what its latest moment says: it has `first`, `last`, `moments` (how many) and `months` (`[YYYY-MM, moments]`), which
 is what a graph, a timeline and a replay draw. `counts.kinds` counts the sources by kind. With `--demo` the memory is
 the example space's (`content/demo/memory.demo.json`).
 

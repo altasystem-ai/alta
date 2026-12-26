@@ -50,7 +50,9 @@ describe("what the routes give of it", () => {
     const x = memoryIndex(doc());
     expect(x.pages.map(p => [p.id, p.first, p.last, p.moments, p.months])).toEqual([["shop", "2024-01-05", "2024-04-02", 3, [["2024-01", 2], ["2024-04", 1]]], ["bread", "2024-01-05", "2024-01-05", 1, [["2024-01", 1]]]]);
     expect(x.counts).toEqual({ sources: 3, read: 2, kinds: [["audio", 2], ["note", 1]] });
-    expect(JSON.stringify(x)).not.toContain("A first loaf");
+    // What a page is, else where it is now, else its latest moment.
+    expect(x.pages.map(p => p.about)).toEqual(["A price.", "A first loaf."]);
+    expect(JSON.stringify(x)).not.toContain("It holds.");
   });
   it("one page: each moment with its source, and whose words it holds", () => {
     expect(memoryPage(doc(), "shop")).toMatchObject({ path: [{ source: { kind: "audio", title: "A walk" } }, {}, {}], spoken: { owner: 0, others: 2, voices: ["Speaker 2"] } });

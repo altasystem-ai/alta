@@ -2,6 +2,7 @@
 // what the memory holds (state/graph.json written with the wiki, the syntheses, the sources, the sources followed, the
 // questions that wait). It is written again at each publication and at each look at the sources; the page Memory of
 // the app reads it. Without a graph yet, it says how many sources are kept and read.
+import { closeSync, openSync, readSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { line, questions, readJsonOr, sources, spaceOf, synthesis, writeJson } from "./lib.mjs";
@@ -10,6 +11,14 @@ import { line, questions, readJsonOr, sources, spaceOf, synthesis, writeJson } f
 const clip = (s, max) => { const t = line(s, max + 1); return !t ? undefined : t.length <= max ? t : `${t.slice(0, max).replace(/\s+\S*$/, "") || t.slice(0, max)}…`; };
 /** The keys that have a value. */
 const only = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== ""));
+/** What a source is for its owner: a note that holds the transcript of a recording (follow.mjs writes them so) is a recording. */
+const kindOf = (home, s) => {
+  if (s.kind !== "note" || !s.text) return s.kind;
+  try {
+    const fd = openSync(join(home, s.text), "r"), b = Buffer.alloc(2048);
+    try { return /^A recording .*, put into words by Plaud\./m.test(b.toString("utf8", 0, readSync(fd, b, 0, b.length, 0))) ? "audio" : s.kind; } finally { closeSync(fd); }
+  } catch { return s.kind; }
+};
 const FOLLOWED = [["plaud", "Plaud"], ["claude-code", "Claude Code"], ["inbox", "~/Alta Memory/inbox"]];
 
 /** The document, in the folder of this chart's instance: ~/.local/share/alta/spaces/<space>/charts/memory-wiki. */
@@ -31,7 +40,7 @@ export function viewOf(home) {
   return {
     schema: "alta.memory/0.1", at: new Date().toISOString(),
     counts: { sources: kept.length, read: kept.filter(s => s.state === "extracted").length },
-    sources: kept.map(s => ({ id: s.id, kind: s.kind, title: clip(s.title, 200) ?? s.id })),
+    sources: kept.map(s => ({ id: s.id, kind: kindOf(home, s), title: clip(s.title, 200) ?? s.id })),
     pages, links: graph.edges.filter(e => there.has(e.from) && there.has(e.to)).map(e => [e.from, e.to, e.weight]),
     followed: FOLLOWED.filter(([id]) => follow[id]).map(([id, title]) => { const f = follow[id]; return only({ id, title, on: f.on === true, looked: f.checked, arrived: f.arrived, taken: Number(f.kept) || 0, waiting: Number(f.waiting) || 0, problem: clip(f.problem, 400) }); }),
     questions: questions(home).slice(0, 200).map(q => only({ statement: clip(q.statement, 400) ?? q.id, why: clip(q.why, 800) })),

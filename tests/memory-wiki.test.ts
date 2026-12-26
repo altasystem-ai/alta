@@ -81,6 +81,23 @@ describe("the day a Plaud recording was made", () => {
   });
 });
 
+describe("the document of the page Memory", () => {
+  it("a note that holds the transcript of a recording is shown as a recording, another note as a note", async () => {
+    // @ts-expect-error a script of the chart, plain JavaScript
+    const { viewOf } = await import("../modules/memory-wiki/flows/import-sources/scripts/view.mjs");
+    const home = mkdtempSync(join(tmpdir(), "alta-memory-kinds-")), dir = join(home, "raw/note/2024");
+    mkdirSync(dir, { recursive: true });
+    for (const [id, body] of [["note-1", "# A walk\n\nA recording of 2024-06-01, 2 min, 1 voice, put into words by Plaud.\n\n[00:00] Speaker 1: Good idea."], ["note-2", "# A list\n\nBread, milk."]]) {
+      writeFileSync(join(dir, `${id}.md`), `---\ntitle: x\n---\n\n${body}\n`);
+      writeFileSync(join(dir, `${id}.json`), JSON.stringify({ schema: "memory-wiki.source/1", id, kind: "note", title: id, created: "2024-06-01", state: "texted", text: `raw/note/2024/${id}.md` }));
+    }
+    const view = viewOf(home);
+    expect(checkMemory(view)).toEqual([]);
+    expect(view.sources.map((s: any) => [s.id, s.kind])).toEqual([["note-1", "audio"], ["note-2", "note"]]);
+    rmSync(home, { recursive: true });
+  });
+});
+
 describe("the origin of a fact: what a reading claims is checked against the source", () => {
   it("stated means quoted in a turn of that speaker; the owner is never a voice by guess; a decision is the owner's only in the owner's words", async () => {
     // @ts-expect-error a script of the chart, plain JavaScript

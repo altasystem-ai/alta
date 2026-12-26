@@ -6,7 +6,7 @@ import type { MemoryIndexPage, MemoryKind } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import type { MemoryScene, SceneNode, SceneState } from "./graph-scene";
 import { KINDS, colorOf, monthNumber } from "./kinds";
-import { count, monthWords, t } from "./strings";
+import { count, monthWords, t, tn } from "./strings";
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** The replay lasts this long, whatever the years. */
@@ -21,7 +21,7 @@ function useScene(nodes: SceneNode[], links: [string, string, number][], state: 
     let gone = false;
     void import("./graph-scene").then(({ MemoryScene: Made }) => {
       if (gone || !host.current) return;
-      scene.current = new Made(host.current, nodes, links, { still: still(), scattered, onPick: id => now.current.onPick(id) });
+      scene.current = new Made(host.current, nodes, links, { still: still(), scattered, over: () => [...host.current?.parentElement?.querySelectorAll(".memory-legend, .memory-replay") ?? []].map(e => e.getBoundingClientRect()), onPick: id => now.current.onPick(id) });
       scene.current.show(now.current.state);
     }).catch(() => { if (!gone) setFailed(true); });
     return () => { gone = true; scene.current?.dispose(); scene.current = undefined; };
@@ -48,7 +48,7 @@ export function GraphStage({ lang, pages, links, hidden, toggle, found, selected
   useEffect(() => {
     if (!playing) return;
     const every = Math.max(60, REPLAY_MS / (last - first + 1));
-    const tm = setInterval(() => setUntil(m => { const next = (m ?? first - 1) + 1; return next >= last ? undefined : next; }), every);
+    const tm = setInterval(() => setUntil(m => { const next = (m ?? first - 1) + 1; return next > last ? undefined : next; }), every);
     return () => clearInterval(tm);
   }, [playing, first, last]);
   // At the end of the replay the memory is today's again.
@@ -77,7 +77,7 @@ export function GraphStage({ lang, pages, links, hidden, toggle, found, selected
           <input type="range" min={first} max={last} step={1} value={until ?? last} aria-label={t(lang, "when")} aria-valuetext={until === undefined ? t(lang, "today") : monthWords(until, lang)}
             onChange={e => { const v = Number(e.target.value); setPlaying(false); setUntil(v >= last ? undefined : v); }} />
           <span className="memory-replay-when">{until === undefined ? t(lang, "today") : monthWords(until, lang)}</span>
-          <span className="memory-replay-n">{t(lang, "pages.n", { n: count(there.length, lang) })}</span>
+          <span className="memory-replay-n">{tn(lang, "pages.n", there.length)}</span>
         </div>
       )}
     </>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AltaError, type MemoryIndex, type MemoryPageWhole, type MemorySource } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import { colorOf, linkedTo } from "./kinds";
-import { count, dayWords, t, wordOr } from "./strings";
+import { count, dayWords, t, tn, unnamed, wordOr } from "./strings";
 
 const FIRST = 12;
 
@@ -24,7 +24,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf }: {
   }, [source, space, id, index.at]);
   const row = index.pages.find(p => p.id === id), linked = linkedTo(id, index.pages, index.links);
   const w = row?.whose, who = page?.spoken;
-  const voices = who && [...(who.owner ? [t(lang, "voices.owner", { n: count(who.owner, lang) })] : []), ...who.voices, ...(who.others && !who.voices.length ? [t(lang, "voices.unknown")] : [])];
+  const voices = who && [...(who.owner ? [t(lang, "voices.owner", { n: count(who.owner, lang) })] : []), ...who.voices.filter(v => !unnamed(v)), ...(who.others && (!who.voices.length || who.voices.some(unnamed)) ? [t(lang, "voices.unknown")] : [])];
   return (
     <aside className="memory-fiche" data-page={id} aria-label={row?.title}>
       <a className="memory-fiche-close" href={hrefOf()} aria-label={t(lang, "close")}>×</a>
@@ -32,7 +32,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf }: {
         <>
           <p className="memory-kind"><i style={{ background: colorOf(row.kind), color: colorOf(row.kind) }} aria-hidden="true" />{t(lang, `one.${row.kind}`)}</p>
           <h2>{row.title}</h2>
-          {row.about && <p className="memory-about">{row.about}</p>}
+          {page?.about && <p className="memory-about">{page.about}</p>}
           <dl className="memory-facts">
             <div><dt>{t(lang, "about.first")}</dt><dd>{dayWords(row.first, lang)}</dd></div>
             <div><dt>{t(lang, "about.last")}</dt><dd>{dayWords(row.last, lang)}</dd></div>
@@ -54,12 +54,12 @@ export function Fiche({ lang, source, space, index, id, hrefOf }: {
               <li key={i}>
                 <p className="memory-when">{dayWords(m.date, lang)} · <span title={m.source.title}>{wordOr(lang, "one", m.source.kind)}</span></p>
                 <p>{m.said}</p>
-                {m.quote && <blockquote>« {m.quote} »{m.who && m.who !== "owner" && <cite>{m.who}</cite>}</blockquote>}
+                {m.quote && <blockquote>« {m.quote} »{m.who && m.who !== "owner" && !unnamed(m.who) && <cite>{m.who}</cite>}</blockquote>}
                 {m.change && <p className="memory-change"><b>{t(lang, "changes")}</b> {m.change}</p>}
               </li>
             ))}
           </ol>
-          {!all.path && page.path.length > FIRST && <button type="button" className="memory-link" onClick={() => setAll(a => ({ ...a, path: true }))}>{t(lang, "path.more", { n: page.path.length - FIRST })}</button>}
+          {!all.path && page.path.length > FIRST && <button type="button" className="memory-link" onClick={() => setAll(a => ({ ...a, path: true }))}>{tn(lang, "path.more", page.path.length - FIRST)}</button>}
         </section>
       )}
       {linked.length > 0 && (
@@ -70,7 +70,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf }: {
               <li key={p.id}><a href={hrefOf(p.id)}><i style={{ background: colorOf(p.kind), color: colorOf(p.kind) }} aria-hidden="true" />{p.title}</a></li>
             ))}
           </ul>
-          {!all.links && linked.length > 8 && <button type="button" className="memory-link" onClick={() => setAll(a => ({ ...a, links: true }))}>{t(lang, "links.more", { n: linked.length - 8 })}</button>}
+          {!all.links && linked.length > 8 && <button type="button" className="memory-link" onClick={() => setAll(a => ({ ...a, links: true }))}>{tn(lang, "links.more", linked.length - 8)}</button>}
         </section>
       )}
     </aside>

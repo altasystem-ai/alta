@@ -2,7 +2,7 @@
 // timeline and the list of its pages, each with a page open beside it; the questions that wait; the sources; the
 // owner's voice. Before the first page, how to fill it and how far the reading is. Everything comes from the
 // server's routes: this page computes no state, and starts only flows the chart names for it.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AltaError, flowKeyOf, sectionDecisions, textIn, type FlowsIndex, type MemoryKind, type MemoryView, type SpacesSource, type SystemSpace } from "@altasystem/ui-core";
 import { memoryHash, spacesHash, type MemoryRoute, type MemoryTab } from "../chrome/pages";
 import { StartDialog, flowsSourceOf } from "../flows/FlowsPage";
@@ -38,6 +38,9 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
   const [query, setQuery] = useState("");
   const [starting, setStarting] = useState<string>();
   const queue = useWaiting(spaces);
+  // The header lies over the graph and takes a second line in a narrow window: what is under it starts at its foot.
+  const [head, setHead] = useState(84), watch = useRef<ResizeObserver>(undefined);
+  const header = useCallback((e: HTMLElement | null) => { watch.current?.disconnect(); if (e) { watch.current = new ResizeObserver(() => setHead(e.offsetHeight)); watch.current.observe(e); } }, []);
   const id = space?.id;
   const changed = useCallback(() => setAgain(n => n + 1), []);
   useEffect(() => { setView(undefined); }, [source, id]);
@@ -90,8 +93,8 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
   };
 
   return (
-    <main className="main memory" id="memory" data-view={tab} data-state={view?.state} data-dark={dark || undefined} data-open={selected ? "" : undefined}>
-      <header className="memory-head">
+    <main className="main memory" id="memory" data-view={tab} data-state={view?.state} data-dark={dark || undefined} data-open={selected ? "" : undefined} style={{ "--memory-head": `${head}px` } as CSSProperties}>
+      <header className="memory-head" ref={header}>
         <h1>{t(lang, "title")}</h1>
         <nav className="memory-tabs" aria-label={t(lang, "tabs")}>
           {tabs.map(x => <a key={x} href={memoryHash({ tab: x })} aria-current={x === tab ? "page" : undefined}>{t(lang, `tab.${x}`)}{x === "questions" && asked > 0 && <b>{asked}</b>}</a>)}

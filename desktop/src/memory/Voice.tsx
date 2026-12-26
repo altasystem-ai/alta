@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AltaError, recordVoice, type AltaClient, type Plan, type Recording, type RunView } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
-import { count, t, type MemoryKey } from "./strings";
+import { t, tn, type MemoryKey } from "./strings";
 
 export const LEARN = "owner-voice.learn";
 export const FORGET = "owner-voice.forget";
@@ -69,7 +69,7 @@ export function Voice({ lang, client, voice, changed }: { lang: Lang; client: Al
       <h2>{t(lang, ready && !more ? "voice.ready" : "voice.title")}</h2>
       {!there && <p className="memory-muted" data-part="voice-not">{t(lang, "voice.not")}</p>}
       {there && !ready && <p className="memory-muted">{t(lang, "voice.lead")}</p>}
-      {there && ready && !more && !!voice?.recordings && <p className="memory-muted">{t(lang, "voice.recordings", { n: count(voice.recordings, lang) })}</p>}
+      {there && ready && !more && !!voice?.recordings && <p className="memory-muted">{tn(lang, "voice.recordings", voice.recordings)}</p>}
       {there && (
         <ol className="memory-takes" aria-label={t(lang, "voice.take", { n: Math.min(takes + 1, TAKES), of: TAKES })}>
           {Array.from({ length: Math.max(TAKES, takes) }, (_, i) => <li key={i} data-done={i < takes || undefined} data-now={(reading && i === takes) || undefined} />)}
