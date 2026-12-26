@@ -36,6 +36,7 @@ Memory {
   schema: "alta.memory/0.1"
   at: ISO date                       when it was written
   counts: { sources, read }          the sources kept, and those already read
+  stopped?: true                     nothing is read until the owner chooses how much: what arrives is kept and waits
   sources: [ { id, kind, title } ]   kind: one word (audio, video, photo, note, chatgpt, claude, …)
   pages: [ Page ]                    5,000 at most
   links: [ [page id, page id, weight] ]   weight: how many sources speak of both

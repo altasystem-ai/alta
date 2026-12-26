@@ -624,15 +624,19 @@ export function synthesisProblems(x) {
 
 /**
  * The characters a day may give to the agents, by the owner's choice, named by the hours of recordings they are
- * (an hour of recording is about 25,000 characters of transcript, measured on a whole account); `none` is no limit.
+ * (an hour of recording is about 25,000 characters of transcript, measured on a whole account); `none` is no limit,
+ * `stop` is nothing: no agent reads, whatever starts the flow (an arrival, the hour, the night, a person).
  */
-export const DAILY = { h6: 150_000, h20: 500_000, h60: 1_500_000, h100: 2_500_000, h200: 5_000_000, none: Infinity };
-/** The choice in force: the one of this run (kept for the next ones), else the one kept, else no limit. */
+export const DAILY = { stop: 0, h6: 150_000, h20: 500_000, h60: 1_500_000, h100: 2_500_000, h200: 5_000_000, none: Infinity };
+/**
+ * The choice in force: the one of this run (kept for the next ones), else the one kept, else `stop`. A memory whose
+ * owner never chose reads nothing: reading spends the owner's model, so it starts with a choice, never by itself.
+ */
 export function dailyChoice(home, input) {
   const settings = readJsonOr(join(home, "state/settings.json"), {});
   const asked = input?.inputs?.daily;
   if (Object.hasOwn(DAILY, asked ?? "") && settings.daily !== asked) writeJson(join(home, "state/settings.json"), { ...settings, daily: asked });
-  return Object.hasOwn(DAILY, asked ?? "") ? asked : Object.hasOwn(DAILY, settings.daily ?? "") ? settings.daily : "none";
+  return Object.hasOwn(DAILY, asked ?? "") ? asked : Object.hasOwn(DAILY, settings.daily ?? "") ? settings.daily : "stop";
 }
 /** The day of this machine, `YYYY-MM-DD`: a day's count starts again at its midnight. */
 const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };

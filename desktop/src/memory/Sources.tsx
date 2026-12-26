@@ -21,8 +21,8 @@ export function Reading({ lang, read, sources }: { lang: Lang; read: number; sou
   );
 }
 
-export function Sources({ lang, counts, followed, importing, startImport, startFollow }: {
-  lang: Lang; counts?: { sources: number; read: number; kinds: [string, number][] }; followed: MemoryFollowed[];
+export function Sources({ lang, counts, stopped, followed, importing, startImport, startFollow }: {
+  lang: Lang; counts?: { sources: number; read: number; kinds: [string, number][] }; stopped?: boolean; followed: MemoryFollowed[];
   importing?: FlowSummary; startImport?(): void; startFollow?(): void;
 }) {
   const now = Date.now();
@@ -30,6 +30,7 @@ export function Sources({ lang, counts, followed, importing, startImport, startF
     <div className="memory-sources" data-part="sources">
       <ImportLine lang={lang} flow={importing} />
       {counts && <Reading lang={lang} read={counts.read} sources={counts.sources} />}
+      {stopped && <p className="memory-run" data-part="stopped"><span>{t(lang, "sources.stopped")}</span>{startImport && <button type="button" className="memory-link" onClick={startImport}>{t(lang, "sources.resume")}</button>}</p>}
       {!!counts?.kinds.length && (
         <section><h2>{t(lang, "sources.kinds")}</h2>
           <ul className="memory-counts">{counts.kinds.map(([k, n]) => <li key={k}><b>{count(n, lang)}</b><span>{wordOr(lang, "source", k)}</span></li>)}</ul>

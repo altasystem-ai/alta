@@ -32,6 +32,7 @@ const EN = {
   "questions.title": "To confirm", "questions.none": "Nothing to confirm.", "questions.start": "Answer", "questions.back": "Questions",
   "questions.n": "{n} statements to confirm", "questions.n.one": "{n} statement to confirm", "questions.going": "Under way",
 
+  "sources.stopped": "Reading is stopped: new sources are kept and wait.", "sources.resume": "Choose what to read",
   "sources.read": "{read} of {n} sources read", "sources.kinds": "In the memory", "sources.followed": "Followed sources", "sources.choose": "Choose", "sources.import": "Import a folder",
   "sources.none": "No source followed.", "sources.on": "followed", "sources.off": "off", "sources.looked": "Last look {when}", "sources.arrived": "last arrival {when}", "sources.taken": "{n} taken", "sources.taken.one": "{n} taken", "sources.waiting": "{n} waiting",
   "run.going": "Import under way: {done} of {total} steps", "run.asking": "The import waits for an answer", "run.failed": "The last import stopped. {why}", "run.open": "Open",
@@ -45,7 +46,7 @@ const EN = {
   "voice.title": "Recognise my voice", "voice.lead": "Three short readings, and the recordings know who speaks.",
   "voice.take": "Reading {n} of {of}", "voice.read": "Read aloud", "voice.start": "Record", "voice.stop": "Stop", "voice.asking": "Waiting for the microphone…", "voice.sending": "Listening to the recording…",
   "voice.kept": "Reading kept", "voice.ready": "Voice recognised in the recordings", "voice.recordings": "Recognised in {n} recordings", "voice.recordings.one": "Recognised in {n} recording", "voice.more": "Add a reading", "voice.forget": "Erase the voice", "voice.forget.sure": "Erase for good", "voice.keep": "Keep",
-  "voice.level": "Level", "voice.not": "Voice recognition is not in this version of Alta OS yet.",
+  "voice.level": "Level", "voice.not": "The recordings do not say yet which voice is the owner's.", "voice.add": "Add voice recognition",
   "voice.why.short": "Too short: read the whole text.", "voice.why.noise": "Too much noise around: try again in a quieter place.", "voice.why.voices": "Several voices heard: read alone.",
   "voice.why.denied": "The microphone is off for Alta OS. System Settings, Privacy & Security, Microphone.", "voice.why.no-microphone": "No microphone on this machine.",
   "voice.why.unreadable": "The recording could not be read. Try again.", "voice.why.too-short": "Too short: read the whole text.", "voice.why.cancelled": "Recording stopped.", "voice.failed": "That did not work: {error}",
@@ -81,6 +82,7 @@ const FR: Record<MemoryKey, string> = {
   "questions.title": "À confirmer", "questions.none": "Rien à confirmer.", "questions.start": "Répondre", "questions.back": "Questions",
   "questions.n": "{n} affirmations à confirmer", "questions.n.one": "{n} affirmation à confirmer", "questions.going": "En cours",
 
+  "sources.stopped": "La lecture est arrêtée : les nouvelles sources sont gardées et attendent.", "sources.resume": "Choisir ce qui est lu",
   "sources.read": "{read} sources lues sur {n}", "sources.kinds": "Dans la mémoire", "sources.followed": "Sources suivies", "sources.choose": "Choisir", "sources.import": "Importer un dossier",
   "sources.none": "Aucune source suivie.", "sources.on": "suivie", "sources.off": "arrêtée", "sources.looked": "Dernier passage {when}", "sources.arrived": "dernière arrivée {when}", "sources.taken": "{n} prises", "sources.taken.one": "{n} prise", "sources.waiting": "{n} en attente",
   "run.going": "Import en cours : {done} étapes sur {total}", "run.asking": "L'import attend une réponse", "run.failed": "Le dernier import s'est arrêté. {why}", "run.open": "Ouvrir",
@@ -94,7 +96,7 @@ const FR: Record<MemoryKey, string> = {
   "voice.title": "Reconnaître ma voix", "voice.lead": "Trois lectures courtes, et les enregistrements savent qui parle.",
   "voice.take": "Lecture {n} sur {of}", "voice.read": "À lire à voix haute", "voice.start": "Enregistrer", "voice.stop": "Arrêter", "voice.asking": "En attente du micro…", "voice.sending": "Écoute de l'enregistrement…",
   "voice.kept": "Lecture gardée", "voice.ready": "Voix reconnue dans les enregistrements", "voice.recordings": "Reconnue dans {n} enregistrements", "voice.recordings.one": "Reconnue dans {n} enregistrement", "voice.more": "Ajouter une lecture", "voice.forget": "Effacer la voix", "voice.forget.sure": "Effacer pour de bon", "voice.keep": "Garder",
-  "voice.level": "Niveau", "voice.not": "La reconnaissance de la voix n'est pas encore dans cette version d'Alta OS.",
+  "voice.level": "Niveau", "voice.not": "Les enregistrements ne disent pas encore quelle voix est celle du propriétaire.", "voice.add": "Ajouter la reconnaissance de la voix",
   "voice.why.short": "Trop court : lire le texte en entier.", "voice.why.noise": "Trop de bruit autour : recommencer dans un endroit plus calme.", "voice.why.voices": "Plusieurs voix entendues : lire seul.",
   "voice.why.denied": "Le micro est coupé pour Alta OS. Réglages Système, Confidentialité et sécurité, Microphone.", "voice.why.no-microphone": "Aucun micro sur cette machine.",
   "voice.why.unreadable": "L'enregistrement n'a pas pu être lu. Recommencer.", "voice.why.too-short": "Trop court : lire le texte en entier.", "voice.why.cancelled": "Enregistrement arrêté.", "voice.failed": "Cela n'a pas marché : {error}",

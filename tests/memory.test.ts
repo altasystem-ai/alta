@@ -53,6 +53,8 @@ describe("what the routes give of it", () => {
     // What a page is, else where it is now, else its latest moment.
     expect(x.pages.map(p => p.about)).toEqual(["A price.", "A first loaf."]);
     expect(JSON.stringify(x)).not.toContain("It holds.");
+    expect([x.stopped, memoryIndex(doc({ stopped: true })).stopped]).toEqual([undefined, true]);
+    expect(rulesOf(doc({ stopped: false as never }))).toEqual(["memory.field stopped"]);
   });
   it("one page: each moment with its source, and whose words it holds", () => {
     expect(memoryPage(doc(), "shop")).toMatchObject({ path: [{ source: { kind: "audio", title: "A walk" } }, {}, {}], spoken: { owner: 0, others: 2, voices: ["Speaker 2"] } });

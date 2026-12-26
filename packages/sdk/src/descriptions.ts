@@ -387,6 +387,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "memory.counts": "How far the reading is.",
   "memory.counts.sources": "The sources kept.",
   "memory.counts.read": "The sources already read.",
+  "memory.stopped": "`true`: nothing is read until the owner chooses how much. The sources that arrive are kept and wait.",
   "memory.sources": "Every source a path names, and the others kept.",
   "memory.sources.id": "Its id, unique in the document.",
   "memory.sources.kind": "What it is, one word, such as `note`, `audio` or `chatgpt`.",

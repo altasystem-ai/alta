@@ -82,13 +82,13 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
 
   const main = () => {
     if (error !== undefined && !view) return <p className="notice" role="alert">{t(lang, "failed", { error: error instanceof AltaError ? error.code : String(error) })}</p>;
-    if (tab === "voice") return <Voice lang={lang} client={session.client} voice={voice} changed={reload} />;
+    if (tab === "voice") return <Voice lang={lang} client={session.client} voice={voice} add={spacesHash({ view: "add", space: id, chart: "owner-voice" })} changed={reload} />;
     if (!view) return <p className="memory-muted" aria-busy="true">{t(lang, "reading")}</p>;
     if (view.state === "broken") return <p className="notice" role="alert" data-part="broken">{t(lang, "broken", { problem: view.problems[0] ?? "" })}</p>;
     if (view.state === "none") return <Empty lang={lang} add={view.offers.map(o => ({ href: spacesHash({ view: "add", space: id, chart: o.chart }) }))[0]?.href} />;
     if (tab === "questions") return <Questions lang={lang} spaces={spaces} space={space} chart={view.chart} ask={view.flows.ask ?? []} questions={view.questions ?? []} queue={queue} flows={flows} at={"at" in view ? view.at : undefined} open={route.id} start={setStarting} changed={changed} />;
-    if (tab === "sources") return <Sources lang={lang} counts={view.counts} followed={view.followed ?? []} importing={importing} startImport={startImport} startFollow={startFollow} />;
-    if (view.state === "empty") return <Empty lang={lang} counts={view.counts} start={startImport}><ImportLine lang={lang} flow={importing} /></Empty>;
+    if (tab === "sources") return <Sources lang={lang} counts={view.counts} stopped={view.stopped} followed={view.followed ?? []} importing={importing} startImport={startImport} startFollow={startFollow} />;
+    if (view.state === "empty") return <Empty lang={lang} counts={view.counts} stopped={view.stopped} start={startImport}><ImportLine lang={lang} flow={importing} /></Empty>;
     if (tab === "timeline") return <Timeline lang={lang} source={source} space={id} pages={found ?? pages} at={view.at} hrefOf={hrefOf} selected={selected} />;
     if (tab === "pages") return <PagesList lang={lang} pages={found ?? pages} hrefOf={hrefOf} selected={selected} />;
     return <GraphStage lang={lang} pages={view.pages} links={view.links} hidden={hidden} toggle={toggle} found={foundIds} selected={selected} pick={pick} covered={selected ? FICHE : 0} />;
@@ -132,7 +132,7 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
 }
 
 /** Before the first page: how to fill the memory, and how far the reading is. */
-function Empty({ lang, add, counts, start, children }: { lang: Lang; add?: string; counts?: { sources: number; read: number }; start?(): void; children?: React.ReactNode }) {
+function Empty({ lang, add, counts, stopped, start, children }: { lang: Lang; add?: string; counts?: { sources: number; read: number }; stopped?: boolean; start?(): void; children?: React.ReactNode }) {
   const n = counts?.sources ?? 0;
   return (
     <>
@@ -142,13 +142,13 @@ function Empty({ lang, add, counts, start, children }: { lang: Lang; add?: strin
           <>
             <h2>{counts!.read ? t(lang, "empty.read", { read: count(counts!.read, lang), n: count(n, lang) }) : t(lang, "empty.waits", { n: count(n, lang) })}</h2>
             {counts!.read > 0 && <Reading lang={lang} read={counts!.read} sources={n} />}
-            <p>{t(lang, "empty.readBut")}</p>
+            <p>{t(lang, stopped ? "sources.stopped" : "empty.readBut")}</p>
           </>
         ) : <><h2>{t(lang, "empty.title")}</h2><p>{t(lang, "empty.none")}</p></>}
         {children}
         <p className="memory-empty-do">
           {add && <a className="memory-button" href={add}>{t(lang, "empty.add")}</a>}
-          {start && <button type="button" className="memory-button" onClick={start}>{t(lang, n > 0 ? "empty.start" : "sources.import")}</button>}
+          {start && <button type="button" className="memory-button" onClick={start}>{t(lang, stopped && counts?.read ? "sources.resume" : n > 0 ? "empty.start" : "sources.import")}</button>}
           <a className="memory-button memory-button-quiet" href={memoryHash({ tab: "voice" })}>{t(lang, "empty.voice")}</a>
         </p>
       </section>

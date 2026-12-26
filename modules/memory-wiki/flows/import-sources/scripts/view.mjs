@@ -5,7 +5,7 @@
 import { closeSync, openSync, readSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { line, questions, readJsonOr, sources, spaceOf, synthesis, writeJson } from "./lib.mjs";
+import { budget, line, questions, readJsonOr, sources, spaceOf, synthesis, writeJson } from "./lib.mjs";
 
 /** A text of one line, cut at the end of a word with the sign that it goes on; undefined when there is none. */
 const clip = (s, max) => { const t = line(s, max + 1); return !t ? undefined : t.length <= max ? t : `${t.slice(0, max).replace(/\s+\S*$/, "") || t.slice(0, max)}…`; };
@@ -40,6 +40,7 @@ export function viewOf(home) {
   return {
     schema: "alta.memory/0.1", at: new Date().toISOString(),
     counts: { sources: kept.length, read: kept.filter(s => s.state === "extracted").length },
+    ...(budget(home).choice === "stop" ? { stopped: true } : {}),
     sources: kept.map(s => ({ id: s.id, kind: kindOf(home, s), title: clip(s.title, 200) ?? s.id })),
     pages, links: graph.edges.filter(e => there.has(e.from) && there.has(e.to)).map(e => [e.from, e.to, e.weight]),
     followed: FOLLOWED.filter(([id]) => follow[id]).map(([id, title]) => { const f = follow[id]; return only({ id, title, on: f.on === true, looked: f.checked, arrived: f.arrived, taken: Number(f.kept) || 0, waiting: Number(f.waiting) || 0, problem: clip(f.problem, 400) }); }),

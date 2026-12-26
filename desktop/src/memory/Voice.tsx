@@ -8,7 +8,7 @@ import { t, tn, type MemoryKey } from "./strings";
 
 export const LEARN = "owner-voice.learn";
 export const FORGET = "owner-voice.forget";
-/** How many readings are asked for. */
+/** How many readings are asked for at least: the machine says when it knows enough (`ready`), and asks for more until then. */
 export const TAKES = 3;
 /** What the machine's document says of the owner's voice (`ownerVoice`). */
 export interface OwnerVoice { state: "absent" | "none" | "learning" | "ready"; takes: number; recordings?: number }
@@ -23,8 +23,9 @@ async function ended(client: AltaClient, run: RunView): Promise<RunView> {
   return r;
 }
 
-export function Voice({ lang, client, voice, changed }: { lang: Lang; client: AltaClient; voice?: OwnerVoice; changed(): void }) {
-  const [there, setThere] = useState<boolean>();
+export function Voice({ lang, client, voice, add, changed }: { lang: Lang; client: AltaClient; voice?: OwnerVoice; /** Where the module that knows the voice is added. */ add: string; changed(): void }) {
+  const [able, setAble] = useState<boolean>();
+  const there = able && voice?.state !== "absent";
   const [plan, setPlan] = useState<Plan>();
   const [step, setStep] = useState<Step>("idle");
   const [level, setLevel] = useState({ heard: 0, seconds: 0 });
@@ -34,9 +35,9 @@ export function Voice({ lang, client, voice, changed }: { lang: Lang; client: Al
   const [erasing, setErasing] = useState(false);
   const recording = useRef<Recording>(undefined);
   const wrong = useCallback((e: unknown) => setSaid({ good: false, words: t(lang, "voice.failed", { error: e instanceof AltaError ? [e.code, ...(e.problems ?? [])].join(". ") : String((e as Error)?.message ?? e) }) }), [lang]);
-  const takes = Math.max(voice?.takes ?? 0, kept), ready = voice?.state === "ready" || takes >= TAKES, reading = !ready || more;
+  const takes = Math.max(voice?.takes ?? 0, kept), ready = voice?.state === "ready", reading = !ready || more;
 
-  useEffect(() => { client.executors().then(l => setThere(l.some(x => x.id === LEARN && x.on !== false)), () => setThere(false)); return () => recording.current?.cancel(); }, [client]);
+  useEffect(() => { client.executors().then(l => setAble(l.some(x => x.id === LEARN && x.on !== false)), () => setAble(false)); return () => recording.current?.cancel(); }, [client]);
   const next = useCallback(() => { setPlan(undefined); client.plan({ executor: LEARN }).then(setPlan, wrong); }, [client, wrong]);
   useEffect(() => { if (there && reading) next(); }, [there, reading, next]);
 
@@ -62,17 +63,18 @@ export function Voice({ lang, client, voice, changed }: { lang: Lang; client: Al
     try { const p = await client.plan({ executor: FORGET }); await ended(client, await client.agree(p.planId, { executor: FORGET })); setKept(0); setErasing(false); setSaid(undefined); changed(); } catch (e) { wrong(e); }
   };
 
-  if (there === undefined) return <p className="memory-muted" aria-busy="true">{t(lang, "reading")}</p>;
+  if (able === undefined) return <p className="memory-muted" aria-busy="true">{t(lang, "reading")}</p>;
   const max = plan?.card.capture?.maxSeconds ?? 30;
   return (
     <div className="memory-voice" data-part="voice" data-step={step}>
       <h2>{t(lang, ready && !more ? "voice.ready" : "voice.title")}</h2>
       {!there && <p className="memory-muted" data-part="voice-not">{t(lang, "voice.not")}</p>}
+      {able && !there && <a className="memory-button" href={add}>{t(lang, "voice.add")}</a>}
       {there && !ready && <p className="memory-muted">{t(lang, "voice.lead")}</p>}
       {there && ready && !more && !!voice?.recordings && <p className="memory-muted">{tn(lang, "voice.recordings", voice.recordings)}</p>}
       {there && (
-        <ol className="memory-takes" aria-label={t(lang, "voice.take", { n: Math.min(takes + 1, TAKES), of: TAKES })}>
-          {Array.from({ length: Math.max(TAKES, takes) }, (_, i) => <li key={i} data-done={i < takes || undefined} data-now={(reading && i === takes) || undefined} />)}
+        <ol className="memory-takes" aria-label={t(lang, "voice.take", { n: Math.min(takes + 1, TAKES), of: Math.max(TAKES, takes + 1) })}>
+          {Array.from({ length: Math.max(TAKES, ready ? takes : takes + 1) }, (_, i) => <li key={i} data-done={i < takes || undefined} data-now={(reading && i === takes) || undefined} />)}
         </ol>
       )}
       {there && reading && (

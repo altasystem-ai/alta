@@ -62,6 +62,8 @@ export interface MemoryDocument {
   at: string;
   /** The sources kept, and those already read. */
   counts: { sources: number; read: number };
+  /** Nothing is read until the owner chooses how much: the sources that arrive are kept and wait. */
+  stopped?: true;
   sources: MemorySource[];
   pages: MemoryPage[];
   /** `[page id, page id, weight]`: how many sources speak of both. */
@@ -97,7 +99,7 @@ const FIELDS = {
   question: { statement: [isText, "a text"], why: [isText, "a text", true] },
   counts: { sources: [isCount, "a count"], read: [isCount, "a count"] },
   document: {
-    schema: [() => true, ""], at: [isTime, "an ISO date"], counts: [isObj, "{ sources, read }"],
+    schema: [() => true, ""], at: [isTime, "an ISO date"], counts: [isObj, "{ sources, read }"], stopped: [x => x === true, "true, or left out", true],
     sources: [x => Array.isArray(x) && x.length <= MAX_MEMORY_SOURCES, `a list of ${MAX_MEMORY_SOURCES} sources at most`],
     pages: [x => Array.isArray(x) && x.length <= MAX_MEMORY_PAGES, `a list of ${MAX_MEMORY_PAGES} pages at most`],
     links: [x => Array.isArray(x) && x.length <= MAX_MEMORY_LINKS, `a list of ${MAX_MEMORY_LINKS} links at most`],
@@ -170,6 +172,8 @@ export interface MemoryIndexPage {
 export interface MemoryIndex {
   at: string;
   counts: { sources: number; read: number; /** The sources by kind, the most frequent first. */ kinds: [string, number][] };
+  /** Nothing is read until the owner chooses how much. */
+  stopped?: true;
   pages: MemoryIndexPage[];
   links: [string, string, number][];
   followed: MemoryFollowed[];
@@ -192,7 +196,7 @@ export function memoryIndex(m: MemoryDocument): MemoryIndex {
     for (const x of path) months.set(x.date.slice(0, 7), (months.get(x.date.slice(0, 7)) ?? 0) + 1);
     return { id, kind, title, ...(says ? { about: says } : {}), ...(whose ? { whose } : {}), first: path[0].date, last: path.at(-1)!.date, moments: path.length, months: [...months] };
   }).sort((a, b) => b.moments - a.moments || (a.id < b.id ? -1 : 1));
-  return { at: m.at, counts: { ...m.counts, kinds: [...kinds].sort((a, b) => b[1] - a[1]) }, pages, links: m.links, followed: m.followed ?? [], questions: m.questions ?? [] };
+  return { at: m.at, counts: { ...m.counts, kinds: [...kinds].sort((a, b) => b[1] - a[1]) }, ...(m.stopped ? { stopped: true as const } : {}), pages, links: m.links, followed: m.followed ?? [], questions: m.questions ?? [] };
 }
 
 /** One page of a memory that passes `checkMemory`, or undefined. */
