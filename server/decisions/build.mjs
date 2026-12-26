@@ -17,7 +17,7 @@ import { HOME } from "../lib/paths.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { emit } from "../events/emit.mjs";
 import { pickItemsOf, R } from "../flows/execute.mjs";
-import { listRuns, loadRun, onRunSaved, runDir, runFlow } from "../flows/store.mjs";
+import { heldAnswers, listRuns, loadRun, onRunSaved, runDir, runFlow } from "../flows/store.mjs";
 import { askingRows } from "../flows/views.mjs";
 import { systemPath } from "../system/document.mjs";
 import { listSpaces } from "../spaces/paths.mjs";
@@ -38,7 +38,7 @@ export function stepSources(runs = listRuns()) {
   const pairs = runs.filter(r => !TERMINAL.includes(r.state)).map(run => ({ run, flow: runFlowOf(run.id) }));
   const flows = new Map(pairs.map(p => [p.run.id, p]));
   const countOf = (run, key) => pickItemsOf(flows.get(run.id).flow, run, key, runDir(run.id))?.length;
-  return askingRows(pairs, { countOf }).map(row => {
+  return askingRows(pairs, { countOf, heldOf: heldAnswers }).map(row => {
     const { run, flow } = flows.get(row.run);
     const step = flow.steps.find(s => s.id === row.step);
     const note = run.steps[row.key]?.note;

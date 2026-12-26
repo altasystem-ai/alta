@@ -280,11 +280,36 @@ test.describe("on a machine of its own", () => {
     await expect(review.locator('[role="alert"]').first()).toHaveText("A no says what to change.");
     await review.getByLabel("Yes", { exact: true }).check();
     await review.getByRole("button", { name: "Send the answer" }).click();
-    await expect(page.locator('[data-part="sent"]')).toContainText("Answer taken. The run:");
+    await expect(page.locator('[data-part="sent"]')).toHaveText("Answer taken. The run: Done (4 of 4 done).");
     const done = await until(() => get(`/api/flows/runs/${run}`), d => d.run.state === "done");
     expect(done.run.steps.review).toMatchObject({ state: "done", verdict: "yes", by: "owner" });
     await page.locator(".spaces-back", { hasText: "All decisions" }).click();
     await expect(page.locator(`[data-part="closed"] li[data-decision="step:${run}:review"] [data-part="outcome"]`)).toContainText("Closed: Yes, by the owner, from a page", { timeout: 10_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("after an answer the page follows the run: an engine that is stopped is said, then a run that fails, with why; the question is not put again", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = errorsOf(page), run = await startRun("Week 53"), file = join(home, ".local/state/alta/flows/ledger", run, "run.json"), id = `step:${run}:choose`;
+    // The run of an engine that does not answer (INNGEST_BASE_URL leads nowhere).
+    const kept = JSON.parse(readFileSync(file, "utf8")), save = (r: any) => writeFileSync(file, JSON.stringify({ ...kept, engine: "inngest", ...r }));
+    save({});
+    await page.goto(`${base}/?t=${TOKEN}#decisions/${encodeURIComponent(id)}`);
+    await page.locator('[data-part="pick-form"] input[value="idea-2"]').check();
+    await page.getByRole("button", { name: "Send the answer" }).click();
+    const sent = page.locator('[data-part="sent"]');
+    await expect(sent).toHaveAttribute("data-state", "held");
+    await expect(sent).toContainText("The run goes on by itself", { timeout: 15_000 });
+    // The engine is back: a step fails and will be tried again, then the run stops.
+    const steps = (drafts: any) => ({ ...kept.steps, choose: { ...kept.steps.choose, state: "done" }, drafts: { ...kept.steps.drafts, ...drafts } });
+    save({ state: "running", steps: steps({ state: "waiting", tries: 1, attempt: 1, error: "The brain does not answer." }) });
+    await expect(sent).toHaveText("Answer taken. A step could not end and will be tried again: The brain does not answer.");
+    save({ state: "failed", error: "drafts: The brain does not answer.", steps: steps({ state: "failed", tries: 2, attempt: 2, error: "The brain does not answer." }) });
+    await expect(sent).toHaveText("The answer is kept, but the run stopped before the end. The brain does not answer.");
+    await expect(sent).toHaveAttribute("role", "alert");
+    await page.locator(".spaces-back", { hasText: "All decisions" }).click();
+    await expect(page.locator(`[data-part="closed"] li[data-decision="${id}"]`)).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(`[data-part="waiting"] li[data-decision="${id}"]`)).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

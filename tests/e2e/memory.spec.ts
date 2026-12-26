@@ -128,6 +128,37 @@ test("what waits on a page: kept, dropped or corrected, the chart's flow started
   expect(errors).toEqual([]);
 });
 
+test("an import that stopped is said over the graph, with why, until it is hidden; the questions say what became of the last answers", async ({ page }) => {
+  const errors = errorsOf(page);
+  const last = (id: string, o: object) => ({ id: `run-${id}`, flow: { id, version: "0.1.0" }, state: "done", startedAt: "2026-12-26T09:00:00Z", endedAt: "2026-12-26T09:01:00Z", progress: { done: 1, total: 5 }, asking: 0, ...o });
+  let asked: object = { state: "failed", error: "brain: The brain does not answer." }, counts = { running: 0, asking: 0, failed: 1 };
+  await page.route("**/api/flows", async r => {
+    const res = await r.fetch(), body = await res.json(), of = (id: string, l: object, runs: object) => ({ ...body.flows[0], id, key: `bakery--${id}`, title: { en: id, fr: id }, runs, last: last(id, l) });
+    await r.fulfill({ json: { ...body, demo: false, can: { ...body.can, write: true }, flows: [...body.flows, of("import-x", { state: "failed", error: "archive: The folder cannot be read." }, { running: 0, asking: 0, failed: 1 }), of("ask-x", asked, counts)] } });
+  });
+  await page.route("**/api/memory?*", async r => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ json: { ...body, questions: [{ statement: "Two names are one person." }], flows: { ...body.flows, import: "import-x", ask: ["ask-x"] } } }); });
+  await at(page, "memory");
+  const memory = page.locator("#memory"), line = memory.locator('.memory-head [data-part="run"]');
+  await expect(line).toContainText("The last import stopped. The folder cannot be read.");
+  await expect(line.getByRole("link", { name: "Open" })).toHaveAttribute("href", /run-import-x/);
+  // The legend starts under it.
+  await expect.poll(async () => { const l = (await line.boundingBox())!; return (await memory.locator(".memory-legend").boundingBox())!.y - l.y - l.height; }).toBeGreaterThan(0);
+  await line.getByRole("button", { name: "Hide" }).click();
+  await expect(line).toHaveCount(0);
+  await memory.locator('.part-tabs a[href="#memory/sources"]').click();
+  await expect(memory.locator('[data-part="sources"] [data-part="run"]')).toContainText("The folder cannot be read.");
+  await memory.locator('.part-tabs a[href="#memory/questions"]').click();
+  await expect(memory.locator('[data-part="ask-failed"]')).toContainText("The last answers were not all written. The brain does not answer.");
+  await expect(memory.locator(".memory-starts").getByRole("button", { name: "Answer" })).toBeVisible();
+  // Answers the engine has not taken: said, and the flow is not started a second time.
+  asked = { state: "asking", held: 1 }; counts = { running: 0, asking: 1, failed: 0 };
+  await page.reload();
+  await page.evaluate(() => { location.hash = "memory/questions"; });
+  await expect(memory.locator(".memory-starts")).toContainText("Answers kept, taken as soon as the engine runs again");
+  await expect(memory.locator(".memory-starts").getByRole("button", { name: "Answer" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("the smallest window: the legend starts under the header; a quarter opened comes into the window", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 700 });
   await at(page, "memory");

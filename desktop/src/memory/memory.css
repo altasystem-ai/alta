@@ -161,13 +161,15 @@
 /* ---- questions, sources ---- */
 .memory-questions, .memory-sources { max-width: 760px; display: flex; flex-direction: column; gap: 28px; padding-top: 12px; }
 .memory-asks, .memory-starts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--aui-color-line); }
-.memory-asks li > *, .memory-starts li { display: flex; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 14px 0; color: var(--aui-color-ink); text-decoration: none; border-bottom: 1px solid var(--aui-color-line); }
+.memory-asks li > *, .memory-starts li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 14px 0; color: var(--aui-color-ink); text-decoration: none; border-bottom: 1px solid var(--aui-color-line); }
 .memory-asks li > div { flex-direction: column; align-items: flex-start; }
 .memory-asks a:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .memory-asks b { font-weight: 500; font-size: 14px; }
 .memory-asks small, .memory-starts small { font-size: 13.5px; color: var(--aui-color-muted); }
 .memory-run { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
 .memory-run a { color: var(--aui-color-ink); }
+.memory-head .memory-run { flex: 1 0 100%; font-size: 14px; }
+.memory-starts .memory-problem { flex: 1 0 100%; margin: 0; }
 .memory-reading p { margin: 0 0 10px; font-family: var(--aui-font-display); font-size: 20px; font-weight: 400; }
 .memory-reading [role="progressbar"] { height: 6px; background: var(--aui-color-surface-2); }
 .memory-reading [role="progressbar"] i { display: block; height: 100%; min-width: 2px; background: linear-gradient(90deg, #9d8cff, #ff6fa3, #ffb454); transition: width .6s; }

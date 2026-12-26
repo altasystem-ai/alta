@@ -25,6 +25,8 @@ import "./memory.css";
 
 /** The width of the page open beside the graph, with its margin (memory.css `.memory-fiche`). */
 const FICHE = 384;
+/** The stopped import the owner put aside over the graph (localStorage): it stays in Sources. */
+const HIDDEN_RUN = "alta-os.memory.hidden-run";
 const ASKED_POLL_MS = 4000;
 /** While a flow of the memory runs, how far it is follows closely. */
 const BUSY_POLL_MS = 5000;
@@ -43,6 +45,8 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
   const [hidden, setHidden] = useState<ReadonlySet<MemoryKind>>(new Set());
   const [query, setQuery] = useState("");
   const [starting, setStarting] = useState<string>();
+  const [hiddenRun, setHiddenRun] = useState(() => { try { return localStorage.getItem(HIDDEN_RUN); } catch { return null; } });
+  const hideRun = (run: string) => { setHiddenRun(run); try { localStorage.setItem(HIDDEN_RUN, run); } catch { /* hidden until the page is left */ } };
   // A question is waited for on its own tab: it shows as soon as the flow asks it.
   const queue = useWaiting(spaces, route.tab === "questions" ? ASKED_POLL_MS : undefined);
   // The header lies over the graph and takes a second line in a narrow window: what is under it starts at its foot.
@@ -108,7 +112,7 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
     if (!view) return <p className="memory-muted" aria-busy="true">{t(lang, "reading")}</p>;
     if (view.state === "broken") return <p className="notice" role="alert" data-part="broken">{t(lang, "broken", { problem: view.problems[0] ?? "" })}</p>;
     if (view.state === "none") return <Empty lang={lang} add={view.offers.map(o => ({ href: spacesHash({ view: "add", space: id, chart: o.chart }) }))[0]?.href} />;
-    if (tab === "questions") return <Questions lang={lang} spaces={spaces} space={space} chart={view.chart} ask={view.flows.ask ?? []} questions={view.questions ?? []} queue={queue} flows={flows} at={"at" in view ? view.at : undefined} open={route.id} start={setStarting} changed={changed} />;
+    if (tab === "questions") return <Questions lang={lang} spaces={spaces} space={space} chart={view.chart} ask={view.flows.ask ?? []} questions={view.questions ?? []} queue={queue} flows={flows} importing={importing} open={route.id} start={setStarting} changed={changed} />;
     if (tab === "sources") return <Sources lang={lang} counts={view.counts} stopped={stopped} followed={view.followed ?? []} importing={importing} startImport={startImport} startFollow={startFollow} />;
     if (view.state === "empty") return <Empty lang={lang} counts={view.counts} stopped={stopped} start={startImport}><ImportLine lang={lang} flow={importing} /></Empty>;
     if (tab === "timeline") return <Timeline lang={lang} source={source} space={id} pages={found ?? pages} at={view.at} hrefOf={hrefOf} selected={selected} />;
@@ -136,6 +140,7 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
           </form>
         )}
         {startImport && over && <button type="button" className="memory-button" onClick={startImport}>{t(lang, "import")}</button>}
+        {ready && over && importing?.last?.id !== hiddenRun && <ImportLine lang={lang} flow={importing} hide={hideRun} />}
       </header>
       {ready && over && !dark && (
         <div className="memory-chips" role="group" aria-label={t(lang, "kinds")}>

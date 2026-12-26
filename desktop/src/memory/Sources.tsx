@@ -2,14 +2,15 @@
 import type { FlowSummary, MemoryFollowed } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import { flowsHash } from "../chrome/pages";
+import { plainError } from "../spaces/decisions-view";
 import { agoWords, count, t, tn, wordOr } from "./strings";
 
-/** Where the last import is, when it is worth a line: going, waiting for an answer, or stopped. */
-export function ImportLine({ lang, flow }: { lang: Lang; flow?: FlowSummary }) {
+/** Where the last run of a flow of the memory is, when it is worth a line: going, waiting for an answer, or stopped. */
+export function ImportLine({ lang, flow, hide }: { lang: Lang; flow?: FlowSummary; /** Puts aside a run that stopped. */ hide?(run: string): void }) {
   const run = flow?.last;
   if (!flow || !run) return null;
-  const says = run.asking > 0 ? t(lang, "run.asking") : flow.runs.running > 0 ? t(lang, "run.going", { done: run.progress.done, total: run.progress.total }) : flow.runs.failed > 0 && run.error ? t(lang, "run.failed", { why: run.error.replace(/^[a-z0-9-]+(@\S+)?: /, "") }) : undefined;
-  return says ? <p className="memory-run" role="status" data-part="run"><span>{says}</span><a href={flowsHash({ flow: flow.key ?? flow.id, run: run.id })}>{t(lang, "run.open")}</a></p> : null;
+  const says = run.asking > 0 ? t(lang, "run.asking") : flow.runs.running > 0 ? t(lang, "run.going", { done: run.progress.done, total: run.progress.total }) : run.state === "failed" && run.error ? t(lang, "run.failed", { why: plainError(run.error) }) : undefined;
+  return says ? <p className="memory-run" role="status" data-part="run"><span>{says}</span><a href={flowsHash({ flow: flow.key ?? flow.id, run: run.id })}>{t(lang, "run.open")}</a>{hide && run.state === "failed" && <button type="button" className="memory-link" onClick={() => hide(run.id)}>{t(lang, "run.hide")}</button>}</p> : null;
 }
 
 export function Reading({ lang, read, sources }: { lang: Lang; read: number; sources: number }) {

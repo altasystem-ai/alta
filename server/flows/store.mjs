@@ -337,6 +337,11 @@ export function waitingAnswers(id) {
     .map(n => ({ key: n.slice(0, -5), at: Date.parse(readJson(join(dir, n), {})?.at) || 0 }))
     .sort((a, b) => a.at - b.at);
 }
+/** The instances of a run a person answered and its engine has not taken yet (it is stopped, or busy): they wait for nobody. */
+export function heldAnswers(run) {
+  if ((run.engine ?? "local") === "local") return [];   // the local engine takes an answer as it is given
+  return waitingAnswers(run.id).map(a => a.key).filter(key => run.steps?.[key]?.state === "asking" && readJson(answerPath(run.id, key), null)?.attempt === run.steps[key].attempt);
+}
 /** Takes the answers waiting for these instances (each is read once: its file is renamed `.taken`; one given to an earlier attempt is dropped). */
 export function takeAnswers(id, keys) {
   const out = [], run = loadRun(id);
