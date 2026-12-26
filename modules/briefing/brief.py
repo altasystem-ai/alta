@@ -55,6 +55,7 @@ SUMMARY_MAX = 800            # characters kept in the daily notes
 RUN_SECONDS = 6 * 3600       # started longer ago, it is another brief
 REFUSALS = 2                 # how many times what Alta refuses is sent back to be corrected
 SPEECH_MAX = 6000            # characters spoken: about six minutes
+CLOUD = "in the reMarkable cloud: the tablet shows it once it is awake, on Wi-Fi, and has synced"
 UNANSWERED = "unanswered"    # in done.json: handed to the channel, which did not say in time whether it left
 
 
@@ -219,7 +220,7 @@ def deliver(b, page):
     ok, why = put(b, pdf)
     if ok:
         b.mark("written", b.target)
-        return True, f"delivered to {b.target}"
+        return True, CLOUD if b.target == "remarkable" else f"delivered to {b.target}"
     return False, f"the PDF is made ({b.dir}) but {b.target} did not take it ({why})"
 
 
