@@ -2,7 +2,7 @@
   "$comment": "Every hour, once the owner's voice is recorded, listens on this machine to the recordings of the archive nobody listened to yet, and keeps passage by passage whether the owner speaks. The sound of a Plaud recording is taken from the account, listened to and deleted. The import reads a recording after it was listened to.",
   "schema": "alta.flow/0.1",
   "id": "hear-voices",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "title": {
     "en": "Recognise the owner's voice in the recordings",
     "fr": "Reconnaître la voix du propriétaire dans les enregistrements"

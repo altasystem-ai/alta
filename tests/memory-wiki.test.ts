@@ -598,8 +598,11 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
   const play = (flow: string, file: string, stepId: string, io: { reads?: Record<string, unknown>; writes: string[]; inputs?: Record<string, string>; left?: Record<string, string>; env?: Record<string, string> }) => {
     const writes = Object.fromEntries(io.writes.map(n => [n, join(work, flow, n)]));
     const input = { schema: "alta.flow-step/0.1", run: "run-test-0001", flow: { id: flow, version: "0.1.0" }, step: stepId, round: 1, inputs: { daily: "none", ...io.inputs }, reads: io.reads ?? {}, writes, comments: [], ...(io.left ? { left: io.left } : {}), dir: join(work, flow) };
+    const began = Date.now() - 5;
     const r = spawnSync(process.execPath, [join(MODULE, "flows", flow, "scripts", file)], { input: JSON.stringify(input), encoding: "utf8", cwd: work, timeout: 30_000,
       env: { PATH, HOME: home, LANG: "C", FLOW_MEMORY_HOME: memory, ALTA_SERVER: "http://127.0.0.1:1", ALTA_TOKEN: "t", ...io.env } });
+    // As the engine asks (server/flows/execute.mjs): a step that ends well wrote something new under each folder it names.
+    if (r.status === 0) for (const [n, dir] of Object.entries(writes)) expect(existsSync(dir) && readdirSync(dir, { recursive: true, withFileTypes: true }).some(e => e.isFile() && statSync(join(e.parentPath, e.name)).mtimeMs >= began), `${flow}/${stepId} wrote nothing new under ${n}`).toBe(true);
     const last = r.stdout.trim().split("\n").pop() ?? "";
     let note = "";
     try { note = JSON.parse(last).note; } catch { /* a failure: its reason */ }
@@ -1143,7 +1146,13 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
       expect(play("import-sources", "archive.mjs", "archive", { writes: ["archive"] }).code).toBe(0);
       put(join(memory, "state/voices.json"), { "*": { owner: ["Ada"] } });
       // Without a voice recorded, nothing is listened to and nothing waits.
-      expect(hear().note).toBe("The owner's voice is not recorded yet: nothing to listen for");
+      const none = hear();
+      expect(none.note).toBe("The owner's voice is not recorded yet: nothing to listen for");
+      expect(json(join(none.out.heard, "heard.json"))).toMatchObject({ heard: 0, why: "no-voice" });
+      // Nor without the module.
+      const bare = play("hear-voices", "hear.mjs", "hear", { writes: ["heard"], env: { PATH: "/usr/bin:/bin" } });
+      expect(bare.note).toBe("The module owner-voice is not installed: nothing is listened to");
+      expect(json(join(bare.out.heard, "heard.json"))).toMatchObject({ heard: 0, why: "no-module" });
       expect(existsSync(join(memory, "state/hearing.json"))).toBe(false);
       const two = records().find(r => r.title.includes("Two")), long = records().find(r => r.title.includes("Long"));
       // What a first reading kept, when only the label said who speaks.

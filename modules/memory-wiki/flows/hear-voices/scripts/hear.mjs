@@ -19,7 +19,12 @@ const started = Date.now();
 
 const state = readJsonOr(file, undefined) ?? { schema: "memory-wiki.hearing/1" };
 const keep = () => { state.at = now(); writeJson(file, state); };
-if (!voiceKept()?.takes && voiceKept()?.state !== "ready") done(tool("owner-voice") ? "The owner's voice is not recorded yet: nothing to listen for" : "The module owner-voice is not installed: nothing is listened to");
+// No voice to look for: the step says so and is done, with its answer written as at any run (a step that writes nothing fails).
+if (!voiceKept()?.takes && voiceKept()?.state !== "ready") {
+  const why = tool("owner-voice") ? "no-voice" : "no-module";
+  writeJson(join(out, "heard.json"), { heard: 0, why, at: now() });
+  done(why === "no-voice" ? "The owner's voice is not recorded yet: nothing to listen for" : "The module owner-voice is not installed: nothing is listened to");
+}
 
 const follow = Object.keys(readJsonOr(join(home, "state/follow.json"), {}).plaud ?? {});
 const all = sources(home).filter(s => hasSound(home, s, follow));
