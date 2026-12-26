@@ -571,10 +571,11 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   const plugin = pluginArg(arg, io.cwd);
   const c = plugin ? await addPlugin(plugin, s, io) : isFolderArg(arg, io.cwd) ? await copyLocal(arg, s, io) : undefined;
   if (typeof c === "number") return c;
-  // Refused before anything is recorded: the copy just made is taken back, so that the chart is read as before.
+  // Refused before anything is recorded, or an upgrade only looked at: the copy just made is taken back, so that the
+  // chart is read as before (left there, its higher version would be taken by the automatic updates of the server).
   const at = { recorded: false };
   let code = 1;
-  try { code = await installRead(arg, c?.id ?? arg, c?.digest, { ...o, verb, values: v.values }, s, sp, at, io); } finally { if (code !== 0 && !at.recorded) c?.undo(); }
+  try { code = await installRead(arg, c?.id ?? arg, c?.digest, { ...o, verb, values: v.values }, s, sp, at, io); } finally { if (!at.recorded && (code !== 0 || (o.upgrade && !o.yes))) c?.undo(); }
   return code;
 }
 
@@ -630,7 +631,7 @@ async function installRead(arg: string, id: string, copied: string | undefined, 
   if (!t.body.installable?.ok) return 1;
   const missing = ((t.body.plan?.install?.steps ?? []) as Json[]).filter(x => String(x.id).startsWith("requires-")).map(x => String(x.check?.id));
   if (missing.length) { io.err(`\n${id} requires ${missing.join(", ")}, not installed here: ${missing.map(m => `alta install ${m}`).join(", then ")}, first`); return 1; }
-  if (!o.yes) { io.out(`\n${copied ? "Nothing installed (only the copy above was made)" : "Nothing changed"}. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
+  if (!o.yes) { io.out(`\n${copied && !o.upgrade ? "Nothing installed (only the copy above was made)" : "Nothing changed"}. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
   at.recorded = true;   // no answer: it may be
   const a = await s.post("/api/charts/install", { id, values, ...need, ...sp, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
   at.recorded = a.status === 200;

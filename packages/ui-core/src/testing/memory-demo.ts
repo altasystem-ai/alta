@@ -1,12 +1,12 @@
 // The memory without a server (the static demo, the tests): the example space's invented one, from the same file a
 // server started with --demo answers from (content/demo/memory.demo.json), and its French twin. Each is read when it
 // is first asked for. Nothing talks to a server.
-import { memoryIndex, memoryMoments, memoryPage, type MemoryDocument } from "../../../../core/memory/memory";
+import { memoryIndex, memoryMoments, memoryPage, type Memory } from "../../../../core/memory/memory";
 import { AltaError } from "../client";
 import type { MemoryFlows, MemorySource } from "../flows/memory";
 import type { Text } from "../model";
 
-interface Demo { space: string; chart: string; title: Text; flows: MemoryFlows; memory: MemoryDocument }
+interface Demo { space: string; chart: string; title: Text; flows: MemoryFlows; memory: Memory }
 const FILES = {
   en: () => import("../../../../content/demo/memory.demo.json"),
   fr: () => import("../../../../content/demo/memory.fr.demo.json"),

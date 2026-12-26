@@ -1,28 +1,31 @@
-// The memory a chart keeps for its owner, as a page can show it (alta.memory/0.1, docs/standards/alta-memory-0.1.md,
-// RFC 0083). A chart whose flows read the owner's sources (conversations, recordings, notes) writes one document,
-// `memory/memory.json` in the folder of its instance: the pages of the memory (an idea, a project, a person, an
-// experience, a book) with their path moment by moment, what links them, the sources they come from, the sources
-// followed and the questions that wait. The server reads it for the page Memory of the app and gives it in two parts:
-// the index (every page without its path, what the graph and the timeline draw) and one page whole.
+// The memory of a space, as a page can show it (alta.memory/0.2, docs/standards/alta-memory-0.2.md, RFC 0084). The
+// memory itself is in GBrain, the brain of this machine: one source of it a space, whose pages (a person, a project, an
+// idea, an experience, a book, and the sources they come from) are Markdown files GBrain keeps. `brain.ts` reads them.
+// What GBrain does not hold (how far the reading is, the sources followed, the questions that wait) is one small
+// document the chart that writes the memory keeps, `memory/state.json` in the folder of its instance.
 //
-// This module is the format, pure: the names, the limits, the validator, the index and one page. It knows no chart.
+// This module is pure: the state's format and validator, the memory once read, and what the routes give of it (the
+// index, one page, some months). It knows no chart.
 
-export const MEMORY_SCHEMA = "alta.memory/0.1";
-/** The document, in the folder of a chart's instance. */
-export const MEMORY_FILE = "memory/memory.json";
+export const MEMORY_SCHEMA = "alta.memory/0.2";
+/** The state, in the folder of a chart's instance. */
+export const MEMORY_FILE = "memory/state.json";
+/** The id of a source of GBrain. */
+export const BRAIN_SOURCE = /^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/;
 /** The kinds of pages: a closed list, each with its colour and its word in the app. */
 export const MEMORY_KINDS = ["idea", "project", "person", "experience", "book"] as const;
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 /** Whose a project or a book is. */
 export const MEMORY_WHOSE = ["owner", "person", "other", "unknown"] as const;
 
-export const MAX_MEMORY_BYTES = 64 * 1024 * 1024;
+export const MAX_MEMORY_BYTES = 4 * 1024 * 1024;
 export const MAX_MEMORY_PAGES = 5000;
 export const MAX_MEMORY_LINKS = 40_000;
 export const MAX_MEMORY_MOMENTS = 2000;
 export const MAX_MEMORY_SOURCES = 50_000;
 export const MAX_MEMORY_QUESTIONS = 200;
 export const MAX_MEMORY_FOLLOWED = 16;
+export const MAX_MEMORY_KINDS = 40;
 /** The longest title, and the longest text (a synthesis, a quote), in characters. */
 export const MEMORY_TITLE_MAX = 200;
 export const MEMORY_TEXT_MAX = 4000;
@@ -31,7 +34,7 @@ export const MEMORY_TEXT_MAX = 4000;
 export interface MemoryMoment {
   /** YYYY-MM-DD. */
   date: string;
-  /** The id of a source of the document. */
+  /** The id of a source of the memory. */
   source: string;
   said: string;
   /** Words found in the source, as they were said. */
@@ -49,28 +52,37 @@ export interface MemoryPage {
   /** Where it is now, and how it changed: texts an AI wrote from the path. */
   today?: string; evolution?: string;
   whose?: MemoryWhose;
-  /** Its moments, oldest first, at least one. */
+  /** Its moments, oldest first. */
   path: MemoryMoment[];
+  /** The day it was written, for a page that has no moment. */
+  written?: string;
 }
 export interface MemorySource { id: string; kind: string; title: string }
 /** A source looked at on its own: whether it is on, the last look, the last arrival, what was taken and what waits. */
 export interface MemoryFollowed { id: string; title: string; on: boolean; looked?: string; arrived?: string; taken: number; waiting: number; problem?: string }
 export interface MemoryQuestion { statement: string; why?: string }
-export interface MemoryDocument {
+/** The document the chart keeps beside the brain. */
+export interface MemoryState {
   schema: typeof MEMORY_SCHEMA;
   /** When it was written (ISO 8601). */
   at: string;
-  /** The sources kept, and those already read. */
-  counts: { sources: number; read: number };
+  /** The source of GBrain that holds the memory of this space; left out until the first page is written. */
+  source?: string;
+  /** The sources kept, those already read, and those kept by kind. */
+  counts: { sources: number; read: number; kinds: [string, number][] };
   /** Nothing is read until the owner chooses how much: the sources that arrive are kept and wait. */
   stopped?: true;
-  sources: MemorySource[];
-  pages: MemoryPage[];
-  /** `[page id, page id, weight]`: how many sources speak of both. */
-  links: [string, string, number][];
   followed?: MemoryFollowed[];
   questions?: MemoryQuestion[];
 }
+/** What the brain holds of the memory, once read (`brain.ts`). */
+export interface MemoryPages {
+  sources: MemorySource[];
+  pages: MemoryPage[];
+  /** `[page id, page id, weight]`: how many sources speak of both, and one more when a page names the other. */
+  links: [string, string, number][];
+}
+export interface Memory extends Omit<MemoryState, "schema">, MemoryPages {}
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -84,25 +96,18 @@ const isText = (x: unknown): boolean => typeof x === "string" && x.length <= MEM
 
 type Field = [ok: (x: unknown) => boolean, what: string, optional?: true];
 const FIELDS = {
-  source: { id: [isId, "an id, one line"], kind: [lineOf(40), "one word"], title: [isTitle, `one line of 1 to ${MEMORY_TITLE_MAX} characters`] },
-  moment: { date: [isDay, "a day, YYYY-MM-DD"], source: [isId, "the id of a source"], said: [isText, "a text"], quote: [isText, "a text", true], who: [lineOf(80), "owner, or the label of a voice", true], change: [isText, "a text", true] },
-  whose: { is: [x => (MEMORY_WHOSE as readonly unknown[]).includes(x), MEMORY_WHOSE.join(", ")], person: [isTitle, "a name", true], sure: [x => typeof x === "boolean", "true or false"] },
-  page: {
-    id: [isId, "an id, one line"], kind: [x => (MEMORY_KINDS as readonly unknown[]).includes(x), MEMORY_KINDS.join(", ")], title: [isTitle, `one line of 1 to ${MEMORY_TITLE_MAX} characters`],
-    about: [isText, "a text", true], today: [isText, "a text", true], evolution: [isText, "a text", true], whose: [isObj, "{ is, person?, sure }", true],
-    path: [x => Array.isArray(x) && x.length > 0 && x.length <= MAX_MEMORY_MOMENTS, `a list of 1 to ${MAX_MEMORY_MOMENTS} moments`],
-  },
   followed: {
     id: [isId, "an id, one line"], title: [isTitle, "one line"], on: [x => typeof x === "boolean", "true or false"], looked: [isTime, "an ISO date", true], arrived: [isTime, "an ISO date", true],
     taken: [isCount, "a count"], waiting: [isCount, "a count"], problem: [isText, "a text", true],
   },
   question: { statement: [isText, "a text"], why: [isText, "a text", true] },
-  counts: { sources: [isCount, "a count"], read: [isCount, "a count"] },
+  counts: {
+    sources: [isCount, "a count"], read: [isCount, "a count"],
+    kinds: [x => Array.isArray(x) && x.length <= MAX_MEMORY_KINDS && x.every(k => Array.isArray(k) && k.length === 2 && lineOf(40)(k[0]) && isCount(k[1])), `a list of ${MAX_MEMORY_KINDS} [kind, count] at most`],
+  },
   document: {
-    schema: [() => true, ""], at: [isTime, "an ISO date"], counts: [isObj, "{ sources, read }"], stopped: [x => x === true, "true, or left out", true],
-    sources: [x => Array.isArray(x) && x.length <= MAX_MEMORY_SOURCES, `a list of ${MAX_MEMORY_SOURCES} sources at most`],
-    pages: [x => Array.isArray(x) && x.length <= MAX_MEMORY_PAGES, `a list of ${MAX_MEMORY_PAGES} pages at most`],
-    links: [x => Array.isArray(x) && x.length <= MAX_MEMORY_LINKS, `a list of ${MAX_MEMORY_LINKS} links at most`],
+    schema: [() => true, ""], at: [isTime, "an ISO date"], source: [x => typeof x === "string" && BRAIN_SOURCE.test(x), "the id of a source of GBrain", true],
+    counts: [isObj, "{ sources, read, kinds }"], stopped: [x => x === true, "true, or left out", true],
     followed: [x => Array.isArray(x) && x.length <= MAX_MEMORY_FOLLOWED, `a list of ${MAX_MEMORY_FOLLOWED} followed sources at most`, true],
     questions: [x => Array.isArray(x) && x.length <= MAX_MEMORY_QUESTIONS, `a list of ${MAX_MEMORY_QUESTIONS} questions at most`, true],
   },
@@ -111,9 +116,9 @@ const FIELDS = {
 /** The most problems said: a document written by a program breaks a rule everywhere at once. */
 const MOST = 50;
 
-/** The problems of a memory document (empty: it is one). Rules `memory.schema`, `memory.field`, `memory.ref`. */
+/** The problems of the state of a memory (empty: it is one). Rules `memory.schema`, `memory.field`, `memory.ref`. */
 export function checkMemory(input: unknown): string[] {
-  if (!isObj(input)) return ["memory: a memory is a JSON object (memory.schema)"];
+  if (!isObj(input)) return ["memory: the state of a memory is a JSON object (memory.schema)"];
   if (input.schema !== MEMORY_SCHEMA) return [`schema: schema must be ${MEMORY_SCHEMA} (memory.schema)`];
   const p: string[] = [];
   const say = (field: string, msg: string, rule = "field") => { if (p.length < MOST) p.push(`${field}: ${msg} (memory.${rule})`); };
@@ -128,34 +133,13 @@ export function checkMemory(input: unknown): string[] {
   const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
   fields(input, FIELDS.document, "");
   if (isObj(input.counts)) fields(input.counts, FIELDS.counts, "counts");
-  const ids = (rows: unknown[], of: Record<string, Field>, name: string) => {
-    const seen = new Set<unknown>();
-    rows.forEach((x, i) => {
-      if (!fields(x, of, `${name}[${i}]`)) return;
-      if (seen.has(x.id)) say(`${name}[${i}].id`, `${String(x.id)} is used twice`, "ref");
-      seen.add(x.id);
-    });
-    return seen;
-  };
-  const sources = ids(list(input.sources), FIELDS.source, "sources");
-  const pages = ids(list(input.pages), FIELDS.page, "pages");
-  ids(list(input.followed), FIELDS.followed, "followed");
+  const seen = new Set<unknown>();
+  list(input.followed).forEach((x, i) => {
+    if (!fields(x, FIELDS.followed, `followed[${i}]`)) return;
+    if (seen.has(x.id)) say(`followed[${i}].id`, `${String(x.id)} is used twice`, "ref");
+    seen.add(x.id);
+  });
   list(input.questions).forEach((x, i) => fields(x, FIELDS.question, `questions[${i}]`));
-  list(input.pages).forEach((x, i) => {
-    if (!isObj(x)) return;
-    if (isObj(x.whose)) fields(x.whose, FIELDS.whose, `pages[${i}].whose`);
-    let before = "";
-    list(x.path).forEach((m, j) => {
-      const at = `pages[${i}].path[${j}]`;
-      if (!fields(m, FIELDS.moment, at)) return;
-      if (typeof m.source === "string" && !sources.has(m.source)) say(`${at}.source`, `${m.source} is not one of the sources`, "ref");
-      if (typeof m.date === "string") { if (m.date < before) say(`${at}.date`, "a path goes from the oldest moment to the newest"); before = m.date; }
-    });
-  });
-  list(input.links).forEach((l, i) => {
-    if (!Array.isArray(l) || l.length !== 3 || !Number.isFinite(l[2]) || l[2] <= 0) return say(`links[${i}]`, "[page id, page id, weight], the weight above 0");
-    for (const id of [l[0], l[1]]) if (!pages.has(id)) say(`links[${i}]`, `${String(id)} is not one of the pages`, "ref");
-  });
   return p;
 }
 
@@ -171,7 +155,7 @@ export interface MemoryIndexPage {
 }
 export interface MemoryIndex {
   at: string;
-  counts: { sources: number; read: number; /** The sources by kind, the most frequent first. */ kinds: [string, number][] };
+  counts: { sources: number; read: number; /** The sources kept by kind, the most frequent first. */ kinds: [string, number][] };
   /** Nothing is read until the owner chooses how much. */
   stopped?: true;
   pages: MemoryIndexPage[];
@@ -185,24 +169,23 @@ export interface MemoryPageWhole extends Omit<MemoryPage, "path"> {
   spoken: { owner: number; others: number; voices: string[] };
 }
 
-/** The index of a memory that passes `checkMemory`: the pages with the most moments first. */
-export function memoryIndex(m: MemoryDocument): MemoryIndex {
-  const kinds = new Map<string, number>();
-  for (const s of m.sources) kinds.set(s.kind, (kinds.get(s.kind) ?? 0) + 1);
-  const pages = m.pages.map(({ id, kind, title, about, today, whose, path }): MemoryIndexPage => {
+/** The index of a memory: the pages with the most moments first. */
+export function memoryIndex(m: Memory): MemoryIndex {
+  const pages = m.pages.map(({ id, kind, title, about, today, whose, path, written }): MemoryIndexPage => {
     // A row says something of its page even when nobody wrote what it is: where it is now, else its latest moment.
-    const says = (about ?? today ?? path.at(-1)!.said).slice(0, 400);
+    const says = (about ?? today ?? path.at(-1)?.said ?? "").slice(0, 400);
     const months = new Map<string, number>();
     for (const x of path) months.set(x.date.slice(0, 7), (months.get(x.date.slice(0, 7)) ?? 0) + 1);
-    return { id, kind, title, ...(says ? { about: says } : {}), ...(whose ? { whose } : {}), first: path[0].date, last: path.at(-1)!.date, moments: path.length, months: [...months] };
+    return { id, kind, title, ...(says ? { about: says } : {}), ...(whose ? { whose } : {}), first: path[0]?.date ?? written ?? m.at.slice(0, 10), last: path.at(-1)?.date ?? written ?? m.at.slice(0, 10), moments: path.length, months: [...months] };
   }).sort((a, b) => b.moments - a.moments || (a.id < b.id ? -1 : 1));
-  return { at: m.at, counts: { ...m.counts, kinds: [...kinds].sort((a, b) => b[1] - a[1]) }, ...(m.stopped ? { stopped: true as const } : {}), pages, links: m.links, followed: m.followed ?? [], questions: m.questions ?? [] };
+  return { at: m.at, counts: { ...m.counts, kinds: [...m.counts.kinds].sort((a, b) => b[1] - a[1]) }, ...(m.stopped ? { stopped: true as const } : {}), pages, links: m.links, followed: m.followed ?? [], questions: m.questions ?? [] };
 }
 
-/** One page of a memory that passes `checkMemory`, or undefined. */
-export function memoryPage(m: MemoryDocument, id: string): MemoryPageWhole | undefined {
-  const page = m.pages.find(x => x.id === id);
-  if (!page) return undefined;
+/** One page of a memory, or undefined. */
+export function memoryPage(m: Memory, id: string): MemoryPageWhole | undefined {
+  const found = m.pages.find(x => x.id === id);
+  if (!found) return undefined;
+  const { written: _, ...page } = found;
   const sources = new Map(m.sources.map(s => [s.id, s]));
   const quoted = page.path.filter(x => x.quote), owner = quoted.filter(x => x.who === "owner").length;
   return {
@@ -216,7 +199,7 @@ export interface MemoryLine extends Omit<MemoryMoment, "source" | "change"> { pa
 /** The most lines the timeline is given at once. */
 export const MAX_MEMORY_LINES = 300;
 /** The moments of a memory from one month to another (YYYY-MM, both included), oldest first. */
-export function memoryMoments(m: MemoryDocument, from: string, to: string): MemoryLine[] {
+export function memoryMoments(m: Memory, from: string, to: string): MemoryLine[] {
   const sources = new Map(m.sources.map(s => [s.id, s]));
   return m.pages.flatMap(p => p.path.filter(x => x.date.slice(0, 7) >= from && x.date.slice(0, 7) <= to).map(x => ({
     page: p.id, date: x.date, said: x.said, ...(x.quote ? { quote: x.quote } : {}), ...(x.who ? { who: x.who } : {}), source: sources.get(x.source)!,

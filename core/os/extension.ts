@@ -34,7 +34,7 @@ export type OsSection = OsDocumentsSection | OsFlowsSection | OsDecisionsSection
 /** One tab of the page of an instance. */
 export interface OsView { id: string; title: OsText; lead?: OsText; sections: OsSection[] }
 /**
- * The chart keeps the owner's memory (alta-memory-0.1): it writes the document the page Memory of the app shows, and
+ * The chart keeps the owner's memory (alta-memory-0.2): it writes the pages the page Memory of the app shows, and
  * these are the flows (its `flows`) the page starts: `import` reads a folder of sources, `follow` looks at the sources
  * on its own, `ask` puts what waits to the owner.
  */

@@ -26,7 +26,7 @@ export const OS_EXTENSION_DEFS: Record<string, Schema> = {
     properties: {
       $comment: d("A note for people; ignored and never shown.", { type: "string" }),
       views: d("The tabs, in order, after the common tab.", { type: "array", minItems: 1, maxItems: MAX_VIEWS, items: { $ref: "#/$defs/osView" } }),
-      memory: d("The chart keeps the owner's memory (docs/standards/alta-memory-0.1.md): the flows the page Memory starts.", obj({
+      memory: d("The chart keeps the owner's memory (docs/standards/alta-memory-0.2.md): the flows the page Memory starts.", obj({
         import: d("The flow that reads a folder of sources (the id of `flows/<id>`).", { type: "string", minLength: 1 }),
         follow: d("The flow that looks at the sources on its own.", { type: "string", minLength: 1 }),
         ask: ids("The flows that put what waits to the owner."),

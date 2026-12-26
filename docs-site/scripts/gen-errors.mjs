@@ -28,7 +28,7 @@ const STANDARDS = {
     os: { en: "The tabs of the page of an instance", fr: "Les onglets de la page d'une instance", page: "/reference/advanced/specs/alta-os-extension-0.1" },
     knowledge: { en: "The knowledge of a space", fr: "Ce que sait un espace", page: "/reference/advanced/specs/alta-knowledge-0.1" },
     dashboard: { en: "Dashboards made by agents", fr: "Tableaux de bord faits par les agents", page: "/reference/advanced/specs/alta-dashboard-0.1" },
-    memory: { en: "The memory a chart keeps", fr: "La mémoire tenue par un chart", page: "/reference/advanced/specs/alta-memory-0.1" },
+    memory: { en: "The memory a chart keeps", fr: "La mémoire tenue par un chart", page: "/reference/advanced/specs/alta-memory-0.2" },
     thread: { en: "Threads between agents", fr: "Échanges entre agents", page: "/reference/advanced/specs/alta-thread-0.1" },
   },
   world: {

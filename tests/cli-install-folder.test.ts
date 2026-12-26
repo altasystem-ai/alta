@@ -103,6 +103,13 @@ describe("alta install <folder>, through the server", () => {
 
   it("upgrade from the folder: the new version is copied again, the copy before goes to the archive", async () => {
     setChart(join(work, "morning-brief"), { version: "0.2.0" });
+    // Only looked at: no copy stays, or the automatic updates of the server would take it without a yes.
+    const look = await alta("upgrade", "./morning-brief", "--server", base);
+    expect(look.code, look.out + look.err).toBe(0);
+    expect(look.out).toMatch(/upgrade morning-brief: revision 1 \(0\.1\.0\) → revision 2 \(0\.2\.0\)/);
+    expect(look.out).toMatch(/Nothing changed\. Run it again with --yes to upgrade/);
+    expect(look.err).toMatch(/just made was taken back: the one before it is read again/);
+    expect(JSON.parse(readFileSync(join(local, "morning-brief", "chart.json"), "utf8")).version).toBe("0.1.0");
     const up = await alta("upgrade", "./morning-brief", "--server", base, "--yes");
     expect(up.code, up.out + up.err).toBe(0);
     expect(up.out).toMatch(/copied morning-brief 0\.2\.0 .*\(the copy before went to .*local-morning-brief\./);
