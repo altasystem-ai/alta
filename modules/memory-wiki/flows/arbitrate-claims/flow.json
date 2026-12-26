@@ -2,7 +2,7 @@
   "$comment": "A third model reads again the sources whose claims the first two readings do not agree on, and says of each such claim whether the source says it. A script chooses the sources within what the day may read and gives each one with its disputed claims alone, among claims both readings agreed on: neither the objection nor who said what; the arbiter reads each lot and judges what a claim affirms, not its words; a script keeps each verdict with the claim: agreed (the source says it, with better words beside it when the arbiter gave some) or rejected (two readings of three say the source does not say it), with what the source does say beside it when the arbiter gave it. A model that read or reviewed a claim counts for nothing here. Nothing is decided for the owner.",
   "schema": "alta.flow/0.1",
   "id": "arbitrate-claims",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "title": {
     "en": "Settle the disagreements of the memory with a third AI",
     "fr": "Trancher les désaccords de la mémoire avec une troisième IA"

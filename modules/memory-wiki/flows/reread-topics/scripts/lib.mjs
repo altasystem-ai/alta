@@ -841,9 +841,9 @@ export function spend(home, chars) {
 
 const WORDS = {
   en: { undated: "date of the file, not of what is said", byAgent: "Written by an AI from the path below. Only the quotes of the path are words that were said.",
-    whose: { owner: "The owner's own.", person: n => `Of ${n}, not the owner's.`, other: "Not the owner's.", unknown: "Whose it is is not known: nothing here is said to be the owner's.", reading: "Understood by an AI from the sources, not confirmed." } },
+    whose: { owner: "The owner's own.", person: n => `Of ${n}, not the owner's.`, other: "Not the owner's.", unknown: "Whose it is is not known. What is said about it here, by the owner or by anyone, does not make it theirs.", reading: "Understood by an AI from the sources, not confirmed." } },
   fr: { undated: "date du fichier, pas de ce qui est dit", byAgent: "Écrit par une IA à partir du cheminement ci-dessous. Seules les citations du cheminement sont des paroles dites.",
-    whose: { owner: "Au propriétaire.", person: n => `De ${n}, pas du propriétaire.`, other: "Pas au propriétaire.", unknown: "À qui c'est n'est pas connu : rien ici n'est dit comme étant au propriétaire.", reading: "Compris par une IA à partir des sources, non confirmé." } },
+    whose: { owner: "Au propriétaire.", person: n => `De ${n}, pas du propriétaire.`, other: "Pas au propriétaire.", unknown: "À qui c'est n'est pas connu. Ce qui en est dit ici, par le propriétaire ou par un autre, n'en fait pas le sien.", reading: "Compris par une IA à partir des sources, non confirmé." } },
 };
 const SOURCE_WORDS = { en: { chatgpt: "ChatGPT conversation", claude: "Claude conversation", audio: "Audio note", video: "Video", photo: "Photo of a note", note: "Note" },
   fr: { chatgpt: "Conversation ChatGPT", claude: "Conversation Claude", audio: "Note audio", video: "Vidéo", photo: "Photo de note", note: "Note" } };

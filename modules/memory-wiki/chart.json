@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -531,8 +531,8 @@
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
       },
       "changes": {
-        "en": "What the sources say is written in the brain as facts an agent receives: each one says who said it, and whether it was said, understood or contested.",
-        "fr": "Ce que disent les sources est écrit dans le cerveau comme des faits qu'un agent reçoit : chacun dit qui l'a dit, et s'il est dit, compris ou contesté."
+        "en": "A page whose owner is not known no longer reads as if it denied what the owner says on it.",
+        "fr": "Une page dont on ne sait pas à qui elle est ne semble plus contredire ce que le propriétaire y dit."
       }
     }
   }
