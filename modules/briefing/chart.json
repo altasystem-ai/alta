@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "briefing",
-  "version": "0.8.11",
+  "version": "0.8.12",
   "displayName": {
     "en": "Briefs",
     "fr": "Briefs"
@@ -1132,8 +1132,8 @@
         }
       ],
       "changes": {
-        "en": "Its file is written in the new, shorter format. What it does stays the same.",
-        "fr": "Son fichier est écrit dans le nouveau format, plus court. Ce qu'il fait ne change pas."
+        "en": "Its install and its update go to the end again: the two skills that write the briefs are found and copied.",
+        "fr": "Son installation et sa mise à jour vont de nouveau au bout : les deux skills qui écrivent les briefs sont trouvés et copiés."
       }
     }
   }
