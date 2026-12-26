@@ -364,7 +364,7 @@ describe("whose a project is: never the owner's by guess", () => {
     const p = run("import-sources", "publish.mjs", "publish", { writes: ["published"], reads: { pages: c.out.pages, synthesis: {} } });
     expect(p.code, p.last).toBe(0);
     const page = (id: string) => brainPages(memory, "en").find((x: any) => x.slug === `projects/${id}`)!.content;
-    expect(page("lumen")).toContain("*Whose it is is not known: nothing here is said to be the owner's.*");
+    expect(page("lumen")).toContain("*Whose it is is not known. What is said about it here, by the owner or by anyone, does not make it theirs.*");
     expect(page("atlas")).toContain("*The owner's own.*");
     expect(page("orion")).toContain("*Of Nadia, not the owner's. Understood by an AI from the sources, not confirmed.*");
     rmSync(home, { recursive: true, force: true });
