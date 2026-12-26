@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -492,8 +492,8 @@
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
       },
       "changes": {
-        "en": "The third AI no longer keeps a claim that says more than the source, even with a truer sentence beside it.",
-        "fr": "La troisième IA ne garde plus une affirmation qui dit plus que la source, même avec une phrase plus juste à côté."
+        "en": "What the readings keep of each source is written in the brain as takes: who holds each one, and how firmly.",
+        "fr": "Ce que les lectures gardent de chaque source est écrit dans le cerveau comme des avis : qui tient chacun, et avec quelle fermeté."
       }
     }
   }
