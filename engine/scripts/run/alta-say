@@ -135,8 +135,8 @@ def cmd_check(p):
 
 def local(args):
     """The voice of this machine: tts-synth.sh, whose words and exit code are the answer."""
-    synth = shutil.which("tts-synth.sh")
-    if not synth:
+    synth = Path.home() / ".local/bin/tts-synth.sh"   # where the module local-tts puts it
+    if not os.access(synth, os.X_OK):
         fail("the voice of this machine is not installed (tts-synth.sh)")
     r = subprocess.run([synth, *args], capture_output=True, text=True)
     said = (r.stdout.strip() or r.stderr.strip()).splitlines()
