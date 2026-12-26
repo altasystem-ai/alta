@@ -147,7 +147,8 @@ export class AltaRunHeader extends AltaElement {
     this.text(id, run.id);
     const bits = [started.textContent, durationWords(runDuration(run, now), lang), ...choices, run.engine ? this.t("flows.engine", { engine: engineTitle(run.engine, this.engines, lang) }) : ""].filter(Boolean);
     const rest = this.node("facts-rest", "span", null);
-    this.text(rest, ` · ${bits.slice(1).join(" · ")} · `);
+    // A "·" only between two facts: none after the last.
+    this.text(rest, ["", ...bits.slice(1), ...(run.title ? [""] : [])].join(" · "));
     this.kids(facts, [started, rest, run.title ? id : null]);
     this.kids(words, [title, facts]);
 

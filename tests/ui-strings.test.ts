@@ -21,6 +21,12 @@ describe("UI strings", () => {
   it("no internal name reaches a sentence", () => {
     for (const [k, v] of [...Object.entries(en), ...Object.entries(fr)]) expect(/\b(lot|WP\d|P\d{1,2}|TODO|gap)\b/.test(v), `${k}: ${v}`).toBe(false);
   });
+  it("a progress reads right whatever its count: no number before its noun", () => {
+    for (const k of ["flows.progress.label", "journey.progressLong", "rail.progressLong"] as const) {
+      expect(en[k], k).toMatch(/: \{done\} of \{total\}$/);
+      expect(fr[k], k).toMatch(/ : \{done\} sur \{total\}$/);
+    }
+  });
   it("t(): the language, then English key by key, then the key itself (said once)", () => {
     expect(t("rail.size.wide", undefined, "fr")).toBe("Large");
     expect(t("rail.size.wide", undefined, "fr-CA")).toBe("Large");
