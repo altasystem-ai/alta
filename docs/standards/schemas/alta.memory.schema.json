@@ -1,17 +1,22 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "alta.memory.schema.json",
-  "title": "alta.memory/0.1: the memory a chart keeps for its owner (memory/memory.json, in the folder of its instance)",
+  "title": "alta.memory/0.2: the state of the memory a chart keeps in GBrain (memory/state.json, in the folder of its instance)",
   "type": "object",
   "properties": {
     "schema": {
-      "const": "alta.memory/0.1",
-      "description": "The standard: `alta.memory/0.1`."
+      "const": "alta.memory/0.2",
+      "description": "The standard: `alta.memory/0.2`."
     },
     "at": {
       "type": "string",
       "format": "date-time",
       "description": "When it was written (ISO 8601)."
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$",
+      "description": "The id of the source of GBrain that holds the pages. Left out until the first page is written."
     },
     "counts": {
       "type": "object",
@@ -25,11 +30,33 @@
           "type": "integer",
           "minimum": 0,
           "description": "The sources already read."
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
+                "maxLength": 40
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "maxItems": 40,
+          "description": "The sources kept by kind, `[kind, how many]`, such as `[\"audio\", 12]`."
         }
       },
       "required": [
         "sources",
-        "read"
+        "read",
+        "kinds"
       ],
       "additionalProperties": false,
       "description": "How far the reading is."
@@ -37,199 +64,6 @@
     "stopped": {
       "const": true,
       "description": "`true`: nothing is read until the owner chooses how much. The sources that arrive are kept and wait."
-    },
-    "sources": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
-            "maxLength": 200,
-            "description": "Its id, unique in the document."
-          },
-          "kind": {
-            "type": "string",
-            "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
-            "maxLength": 40,
-            "description": "What it is, one word, such as `note`, `audio` or `chatgpt`."
-          },
-          "title": {
-            "type": "string",
-            "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
-            "maxLength": 200,
-            "description": "Its title, one line."
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "title"
-        ],
-        "additionalProperties": false
-      },
-      "maxItems": 50000,
-      "description": "Every source a path names, and the others kept."
-    },
-    "pages": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
-            "maxLength": 200,
-            "description": "Its id, unique in the document."
-          },
-          "kind": {
-            "enum": [
-              "idea",
-              "project",
-              "person",
-              "experience",
-              "book"
-            ],
-            "description": "`idea`, `project`, `person`, `experience` or `book`."
-          },
-          "title": {
-            "type": "string",
-            "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
-            "maxLength": 200,
-            "description": "Its title, one line."
-          },
-          "about": {
-            "type": "string",
-            "maxLength": 4000,
-            "description": "What it is, in a sentence."
-          },
-          "today": {
-            "type": "string",
-            "maxLength": 4000,
-            "description": "Where it is now, written by an AI from the path."
-          },
-          "evolution": {
-            "type": "string",
-            "maxLength": 4000,
-            "description": "How it changed, written by an AI from the path."
-          },
-          "whose": {
-            "type": "object",
-            "properties": {
-              "is": {
-                "enum": [
-                  "owner",
-                  "person",
-                  "other",
-                  "unknown"
-                ],
-                "description": "`owner`, `person` (then `person` names them), `other` (not the owner's, nobody named) or `unknown`."
-              },
-              "person": {
-                "type": "string",
-                "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
-                "maxLength": 200,
-                "description": "The person it belongs to."
-              },
-              "sure": {
-                "type": "boolean",
-                "description": "`false`: understood by a reader, not confirmed."
-              }
-            },
-            "required": [
-              "is",
-              "sure"
-            ],
-            "additionalProperties": false,
-            "description": "Whose a project or a book is."
-          },
-          "path": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "date": {
-                  "type": "string",
-                  "format": "date",
-                  "description": "The day, YYYY-MM-DD."
-                },
-                "source": {
-                  "type": "string",
-                  "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
-                  "maxLength": 200,
-                  "description": "The id of the source, one of `sources`."
-                },
-                "said": {
-                  "type": "string",
-                  "maxLength": 4000,
-                  "description": "What the source says of the page that day."
-                },
-                "quote": {
-                  "type": "string",
-                  "maxLength": 4000,
-                  "description": "Words found in the source, as they were said."
-                },
-                "who": {
-                  "type": "string",
-                  "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
-                  "maxLength": 80,
-                  "description": "Who says the quote: `owner`, or the label of the voice. Left out: not known."
-                },
-                "change": {
-                  "type": "string",
-                  "maxLength": 4000,
-                  "description": "What this moment changes."
-                }
-              },
-              "required": [
-                "date",
-                "source",
-                "said"
-              ],
-              "additionalProperties": false
-            },
-            "minItems": 1,
-            "maxItems": 2000,
-            "description": "Its moments, from the oldest to the newest, at least one."
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "title",
-          "path"
-        ],
-        "additionalProperties": false
-      },
-      "maxItems": 5000,
-      "description": "The pages: one per idea, project, person, experience and book."
-    },
-    "links": {
-      "type": "array",
-      "items": {
-        "type": "array",
-        "prefixItems": [
-          {
-            "type": "string",
-            "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
-            "maxLength": 200
-          },
-          {
-            "type": "string",
-            "pattern": "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$",
-            "maxLength": 200
-          },
-          {
-            "type": "number",
-            "exclusiveMinimum": 0
-          }
-        ],
-        "minItems": 3,
-        "maxItems": 3
-      },
-      "maxItems": 40000,
-      "description": "What links the pages: `[page id, page id, weight]`, the weight being how many sources speak of both."
     },
     "followed": {
       "type": "array",
@@ -318,10 +152,7 @@
   "required": [
     "schema",
     "at",
-    "counts",
-    "sources",
-    "pages",
-    "links"
+    "counts"
   ],
   "additionalProperties": false,
   "$defs": {
@@ -493,5 +324,5 @@
       "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere."
     }
   },
-  "description": "The memory a chart keeps for its owner: the file `memory/memory.json` in the folder of the chart's instance, written by the scripts of its flows and shown by the page Memory of the app."
+  "description": "The state of the memory a chart keeps in GBrain: the file `memory/state.json` in the folder of the chart's instance, written by the scripts of its flows. It holds what the brain does not."
 }
