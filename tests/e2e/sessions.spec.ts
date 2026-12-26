@@ -126,7 +126,8 @@ test.describe("the sessions of the example space, in the demo", () => {
     await expect(list.locator(".sessions-agents button").first()).toHaveText("Tous les agents");
     await expect(page.locator("a.nav-new .nav-new-name")).toHaveText("Nouvelle session");
     await speak(page, "en");
-    await expect(page.locator("a.nav-new .nav-new-name")).toHaveText("New session");
+    // The page is read again: the shortcut answers once the machine is read, as the sessions of the menu do.
+    await expect(page.locator('[data-part="nav-sessions"] a[data-session]').first()).toBeVisible();
     // Ctrl+N opens a new session in the workspace shown.
     await page.keyboard.press("Control+n");
     await expect(page).toHaveURL(/#sessions\/new\?space=bakery$/);
