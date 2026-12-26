@@ -131,4 +131,4 @@ export { qrMatrix, qrSvgPath } from "./qr";
 export type { QrEcl } from "./qr";
 
 /** The package version: 0.MINOR follows the chart standard's 0.MINOR. */
-export const VERSION = "0.9.0";
+export const VERSION = "0.10.0";

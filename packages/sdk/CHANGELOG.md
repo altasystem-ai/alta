@@ -1,5 +1,14 @@
 # @altasystem/sdk
 
+## 0.16.0
+
+### Minor Changes
+
+- 53f1744: An agent may answer aloud: its field `voice` names a speech need (`"need:<id>"`), and the runtime capability `voice` says whether a runtime can do it. `transcription.connect` and the check `transcription` cover the words of a video as well as voice notes.
+- 296586a: The memory of a space is in GBrain (`alta.memory/0.2`, RFC 0084, replaces `alta.memory/0.1`): its pages are read as GBrain keeps them, and `alta lint` checks the state a chart writes beside them (`memory/state.json`: the source of GBrain, how far the reading is, the sources followed, the questions).
+- 2b60337: A chart that keeps a memory may name the flow that keeps a sentence the owner adds to a page (`extensions["alta.os"].memory.note`, inputs `page` and `said`); the page Memory starts it from an open page.
+- 055476a: A chart that keeps a memory may name the flow that settles a fact read in a source (`extensions["alta.os"].memory.settle`, inputs `page`, `row`, `decision` and `said`); the page Memory shows what waits on a page apart, and keeps, drops or corrects a line.
+
 ## 0.15.0
 
 ### Minor Changes
