@@ -259,7 +259,7 @@ export { DEMO_FLOWS, flowsDemo, runSummary } from "./flows-demo";
 export { DEMO_DECISIONS, DEMO_KNOWLEDGE, DEMO_PROJECTS, DEMO_SPACE, DEMO_THREADS, spacesDemo } from "./spaces-demo";
 export { knowledgeDemo } from "./spaces-knowledge-demo";
 export { decisionsDemo } from "./spaces-decisions-demo";
-export { spacesThreadsDemo } from "./spaces-threads-demo";
+export { instanceDemo } from "./instance-demo";
 export { DEMO_SESSIONS, sessionsDemo } from "./sessions-demo";
 export type { SessionsDemoOptions } from "./sessions-demo";
 export { activityDemo } from "./activity-demo";

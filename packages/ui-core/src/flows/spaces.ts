@@ -105,8 +105,6 @@ export interface DocumentView { header: Omit<DocumentHeader, "seal">; status: Do
 
 /** The threads of a space (`GET /api/threads?space=`), newest first, and the counts the engine gives. */
 export interface ThreadsList { threads: Thread[]; counts: { waiting: number; today: number; stopped: number; paused: boolean } }
-/** One thread and the words of its turns (`GET /api/threads/<id>`). */
-export interface ThreadView { thread: Thread; turns: { n: number; by: "from" | "to"; at: string; text: string }[] }
 
 /** Everything the pages of spaces read and the owner's gestures on a space. */
 export interface SpacesSource {
@@ -134,8 +132,6 @@ export interface SpacesSource {
   document(space: string, id: string): Promise<DocumentView>;
   /** `GET /api/threads?space=&state=&n=`. */
   threads(space: string, o?: { state?: "waiting" | "closed"; n?: number }): Promise<ThreadsList>;
-  /** `GET /api/threads/<id>`. */
-  thread(id: string): Promise<ThreadView>;
   /** `GET /api/spaces/<space>/projects`: the projects with their folder, for the owner's page only. */
   projects(space: string): Promise<Project[]>;
   /** `POST /api/spaces/<space>/projects { id, title, path }` (capability install): 409 ProjectPathTaken, 400 ProjectPathRefused. */
@@ -195,7 +191,6 @@ export function spacesSourceOver(transport: Transport, o: { token?: () => string
       .then(r => ({ rows: r.rows ?? [], total: r.total ?? (r.rows ?? []).length, ...(r.next !== undefined ? { next: r.next } : {}), choices: { kinds: r.choices?.kinds ?? [], by: r.choices?.by ?? [] }, titles: r.titles ?? { kinds: {}, charts: {}, agents: {}, blocks: {} } })),
     document: (space, id) => call<DocumentView>("GET", `/api/spaces/${enc(space)}/documents/${enc(id)}`),
     threads: (space, t = {}) => call<ThreadsList>("GET", `/api/threads${query({ space, state: t.state, n: t.n })}`),
-    thread: id => call<ThreadView>("GET", `/api/threads/${enc(id)}`),
     projects: space => call<{ projects: Project[] }>("GET", `/api/spaces/${enc(space)}/projects`).then(r => r.projects ?? []),
     addProject: (space, p) => call<{ project: Project }>("POST", `/api/spaces/${enc(space)}/projects`, { id: p.id, title: p.title, path: p.path }).then(r => r.project),
     renameProject: (space, project, title) => call<{ project: Project }>("POST", `/api/spaces/${enc(space)}/projects/${enc(project)}/title`, { title }).then(r => r.project),

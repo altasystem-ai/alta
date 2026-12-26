@@ -10,7 +10,7 @@ import type { DetailSetting } from "./charts";
 import type { FlowsIndex, FlowSummary } from "./flows";
 import type { Decision, Decisions, DocumentRow } from "./spaces";
 import type { ListedChart } from "./system";
-import { flowOfInstance } from "./spaces-threads";
+import { flowOfInstance } from "./instance";
 
 export type { OsSection, OsView };
 

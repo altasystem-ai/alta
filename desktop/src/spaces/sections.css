@@ -1,0 +1,44 @@
+/* The sections, tables and states the pages of a space share, and the page of one instance (InstancePage.tsx). */
+.spaces-section { margin: 0 0 10px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--aui-color-ink); }
+.spaces-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.spaces-table th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--aui-color-muted); padding: 8px 12px 8px 0; border-bottom: 1px solid var(--aui-color-ink); }
+.spaces-table td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--aui-color-line); vertical-align: top; }
+.spaces-table td:nth-child(4), .spaces-table td:nth-child(5) { white-space: nowrap; color: var(--aui-color-ink-soft); font-variant-numeric: tabular-nums; }
+.spaces-subject { display: block; color: var(--aui-color-ink); font-weight: 500; text-decoration: none; }
+a.spaces-subject:hover { text-decoration: underline; text-underline-offset: 3px; }
+.spaces-subject:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.spaces-kind { display: block; margin-top: 2px; font-size: 12.5px; color: var(--aui-color-muted); }
+.spaces-state { display: inline-block; padding: 2px 8px; font-size: 12px; border: 1px solid var(--aui-color-line-strong); white-space: nowrap; }
+.spaces-state[data-state="waiting"] { border-color: var(--aui-color-ink); }
+.spaces-state[data-state="done"] { background: var(--aui-color-ink); border-color: var(--aui-color-ink); color: var(--aui-color-canvas); }
+.spaces-state[data-state="failed"], .spaces-state[data-state="expired"], .spaces-state[data-state="refused"] { border-color: var(--aui-color-bad); color: var(--aui-color-bad); }
+
+/* The page of one instance */
+.instance-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.instance-head h1 { margin: 0; }
+.instance-line { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 10px 0 0; font-size: 14px; color: var(--aui-color-ink-soft); }
+.instance-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 44px; margin-top: 32px; align-items: start; }
+@media (max-width: 960px) { .instance-grid { grid-template-columns: minmax(0, 1fr); } }
+.instance-col { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.instance-section > p { margin: 0; font-size: 14px; color: var(--aui-color-ink-soft); }
+.instance-section > :not(h2) + * { margin-top: 12px; }
+.instance-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--aui-color-ink); }
+.instance-rows > li { display: flex; gap: 14px; align-items: baseline; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--aui-color-line); font-size: 14px; }
+.instance-rows .instance-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.instance-rows .instance-main a { color: var(--aui-color-ink); font-weight: 500; text-decoration: none; }
+.instance-rows .instance-main a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.instance-rows .instance-main a:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.instance-threads-state { display: flex; align-items: baseline; gap: 14px; }
+.instance-threads-state button, .instance-rows button { white-space: nowrap; }
+.instance-small { font-size: 12.5px; color: var(--aui-color-muted); }
+.instance-side { font-size: 12.5px; color: var(--aui-color-muted); white-space: nowrap; }
+.instance-kind { margin: 14px 0 6px; font-size: 13px; font-weight: 500; }
+.instance-kind:first-of-type { margin-top: 0; }
+.instance-section dd > a[data-change] { margin-left: 8px; }
+.instance-section .spaces-rows > div { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+
+/* The tabs a chart declares on the page of its instance (alta-os-extension-0.1). */
+.instance-tabs { margin-top: 24px; }
+.instance-lead { margin: 20px 0 0; max-width: 70ch; }
+.instance-view-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 44px; margin-top: 28px; align-items: start; }
+@media (max-width: 960px) { .instance-view-sections { grid-template-columns: minmax(0, 1fr); } }

@@ -1,6 +1,6 @@
 // What every page and tab of a space receives from the shell (SpacesPage.tsx): the source of the routes, the space as
 // the list shows it, the machine's document as last read. A part written apart (the tabs Knowledge, Decisions and
-// Threads, the page of one instance, adding a chart) takes these props and nothing else from the shell, so that it
+// the page of one instance, adding a chart) takes these props and nothing else from the shell, so that it
 // never needs to edit App.tsx, chrome/pages.ts, chrome/Sidebar.tsx or i18n/strings.ts.
 import type { AltaClient, InstanceRow, ProjectRow, SpaceRow, SpacesSource, SystemDocument } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";

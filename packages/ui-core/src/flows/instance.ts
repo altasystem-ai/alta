@@ -1,12 +1,12 @@
-// The tab Threads of a space and the page of one instance, over the owner's server: what these two pages read beside
-// the SpacesSource (spaces.ts), and how they arrange it. Nothing here computes the machine's state: a thread's state,
+// The page of one instance of a space, over the owner's server: what it reads beside the SpacesSource (spaces.ts), and
+// how it arranges it. Nothing here computes the machine's state: a thread's state,
 // its result and its turns are the engine's (GET /api/threads, alta-thread-0.1 §8); an instance's flows are the
 // flows whose `space` and `chart` say so (GET /api/flows, alta-flow-0.1 §12); the documents it wrote are the rows
 // whose `by` is its chart (GET /api/spaces/<space>/documents?by=, alta-knowledge-0.1 §9); its values are its release's
 // (GET /api/charts?space= and /api/charts/history?id=&space=, alta-chart-extensions-0.2 §15); what waits for the owner is the
 // queue's (alta-decisions-0.1 §7). The functions below only filter, sort and group those answers.
 //
-//   spacesThreadsSource({ token })   the owner's server; spacesThreadsDemo() (testing/) without one.
+//   instanceSource({ token })   the owner's server; instanceDemo() (testing/) without one.
 import type { Thread } from "../../../../core/threads/thread";
 import type { ReleaseRecord } from "../../../../core/charts/catalog";
 import { DEFAULT_SPACE } from "../../../../core/spaces/space-id";
@@ -18,8 +18,8 @@ import type { KnowledgeTitles, Decision, Decisions, DocumentRow, InstanceRow, Th
 
 // ---------------------------------------------------------------- the routes
 
-/** The routes these two pages read or act on, beside the SpacesSource. */
-export interface SpacesThreadsSource {
+/** The routes the page of one instance reads or acts on, beside the SpacesSource. */
+export interface InstanceSource {
   /** `POST /api/threads/<id>/stop`: the thread closed as `stopped` (no capability; 403 in a demo). */
   stop(id: string): Promise<Thread>;
   /** `POST /api/threads/pause { space, paused }`: the threads of a space paused or moving again. */
@@ -35,13 +35,13 @@ export interface SpacesThreadsSource {
 
 const enc = encodeURIComponent;
 
-export function spacesThreadsSource(o: ClientOptions = {}): SpacesThreadsSource {
+export function instanceSource(o: ClientOptions = {}): InstanceSource {
   const token = () => (typeof o.token === "function" ? o.token() : o.token) ?? "";
-  return spacesThreadsSourceOver(fetchTransport(o), { token });
+  return instanceSourceOver(fetchTransport(o), { token });
 }
 
 /** The same over any transport. A refusal is an AltaError: the server's `error` as written. */
-export function spacesThreadsSourceOver(transport: Transport, o: { token?: () => string } = {}): SpacesThreadsSource {
+export function instanceSourceOver(transport: Transport, o: { token?: () => string } = {}): InstanceSource {
   const call = callerOver(transport, o);
   return {
     stop: id => call<{ thread: Thread }>("POST", `/api/threads/${enc(id)}/stop`, {}).then(r => r.thread),
@@ -64,7 +64,7 @@ export function sideOf(instances: readonly InstanceRow[], side: { chart: string;
   return { chart: side.chart, agent: side.agent, name: a?.title ?? side.agent };
 }
 
-/** The list of a space's threads as the tab shows it: the waiting ones first, then the closed; each newest first. */
+/** Threads in the order the page shows them: the waiting ones first, then the closed; each newest first. */
 export function threadsInOrder(threads: readonly Thread[]): Thread[] {
   const newest = (a: Thread, b: Thread) => (a.opened < b.opened ? 1 : a.opened > b.opened ? -1 : a.id < b.id ? 1 : -1);
   return [...threads.filter(t => t.state === "waiting").sort(newest), ...threads.filter(t => t.state !== "waiting").sort(newest)];
@@ -91,18 +91,6 @@ export const threadLine = (t: Thread): ThreadLine => ({
 /** The threads one instance takes part in, opener or receiver, in the order of the list. */
 export const threadsOfChart = (list: Pick<ThreadsList, "threads"> | null | undefined, chart: string): Thread[] =>
   threadsInOrder((list?.threads ?? []).filter(t => t.from.chart === chart || t.to.chart === chart));
-
-/** The `thread.result` document of a thread among rows (GET …/documents?thread=), or undefined. */
-export const resultDocument = (rows: readonly DocumentRow[], thread: string): DocumentRow | undefined =>
-  rows.find(r => r.kind === "thread.result" && r.thread === thread);
-
-/**
- * What the owner may do on the threads of a space, as the routes offer it: stop a waiting thread, pause the space's
- * threads or resume them. Nothing else: a page never opens, answers or moves a thread (alta-thread-0.1 §7).
- */
-export function threadGestures(counts: Pick<ThreadsList["counts"], "paused">, thread?: Pick<Thread, "state">): { stop: boolean; pause: boolean; resume: boolean } {
-  return { stop: thread?.state === "waiting", pause: !counts.paused, resume: counts.paused };
-}
 
 // ---------------------------------------------------------------- one instance
 

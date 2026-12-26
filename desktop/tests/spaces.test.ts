@@ -8,14 +8,13 @@ import { DEMO_DECISIONS, DEMO_PROJECTS, DEMO_SPACE, DEMO_SYSTEM, spacesDemo } fr
 import { t as shell } from "../src/spaces/strings";
 import { t as knowledge } from "../src/spaces/strings-knowledge";
 import { t as decisions } from "../src/spaces/strings-decisions";
-import { t as threads } from "../src/spaces/strings-threads";
 import { t as instance } from "../src/spaces/strings-instance";
 import { t as add } from "../src/spaces/strings-add";
 import { t as projects } from "../src/spaces/strings-projects";
 import { t as activity } from "../src/spaces/strings-activity";
 import { t as activityCap } from "../src/system/strings-activity-cap";
 
-const FILES = { shell, knowledge, decisions, threads, instance, add, projects, activity, activityCap };
+const FILES = { shell, knowledge, decisions, instance, add, projects, activity, activityCap };
 const W = (words: string) => `(?<![\\p{L}])(${words})(?![\\p{L}])`;
 const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e|Ajoute|Ajoutez|Choisis|Choisissez|Crée|Créez|Écris|Écrivez|Ouvre|Ouvrez|Retire|Retirez")}`, "u");
 
@@ -35,12 +34,6 @@ describe("the words of the pages of spaces", () => {
   it("fill their {names}", () => {
     expect(shell("fr", "row.many", { n: 3 })).toBe("3 décisions");
     expect(shell("en", "remove.title", { title: "Corner Bakery" })).toBe("Remove Corner Bakery");
-  });
-  it("the tab Threads, empty, says how a thread starts: an agent opens it, never the page", () => {
-    expect(threads("en", "empty")).toContain("A thread is opened by an agent");
-    expect(threads("en", "empty")).toContain("not opened from this page");
-    expect(threads("fr", "empty")).toContain("Un échange est ouvert par un agent");
-    expect(threads("fr", "empty")).toContain("ne s'ouvre pas depuis cette page");
   });
 });
 
@@ -112,7 +105,6 @@ describe("the demo's source", () => {
     expect((await s.decisions("bakery"))?.waiting).toEqual({ total: 2, spaces: { bakery: 2 } });
     expect((await s.threads("bakery")).threads.map(x => x.state)).toEqual(["waiting", "closed"]);
     const closed = (await s.threads("bakery", { state: "closed" })).threads[0];
-    expect((await s.thread(closed.id)).turns).toHaveLength(4);
     expect(Object.values((await s.profile("bakery")).blocks).map(b => b.state)).toEqual(expect.arrayContaining(["confirmed", "proposed", "empty"]));
     expect(await s.documents("bakery")).toHaveLength(8);
     expect((await s.documents("bakery", { thread: closed.id })).map(r => r.kind)).toEqual(["thread.result"]);

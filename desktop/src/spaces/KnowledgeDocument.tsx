@@ -70,7 +70,6 @@ export function KnowledgeDocument({ lang, doc, source, space, example, go, refre
         {h.about?.length ? <div><dt>{t(lang, "doc.about")}</dt><dd data-part="about">{h.about.map(k => blockTitle(k, view.titles, lang)).join(", ")}</dd></div> : null}
         {h.supersedes && <div><dt>{t(lang, "doc.supersedes")}</dt><dd data-part="supersedes">{ref(h.supersedes)}</dd></div>}
         {h.disputes && <div><dt>{t(lang, "doc.disputes")}</dt><dd data-part="disputes">{ref(h.disputes)}</dd></div>}
-        {h.thread && <div><dt>{t(lang, "doc.thread")}</dt><dd><a className="link" href={spacesHash({ view: "space", space: space.id, tab: "threads", thread: h.thread })}>{t(lang, "doc.threadOpen")}</a></dd></div>}
         {h.run && <div><dt>{t(lang, "doc.run")}</dt><dd>{h.run}</dd></div>}
         <div><dt>{t(lang, "doc.id")}</dt><dd className="kn-mono">{h.id}</dd></div>
         {h.file && <div><dt>{t(lang, "doc.file")}</dt><dd><button type="button" className="spaces-link" onClick={() => void saveFile(h.file!.slice(6))} disabled={busy || example}>{t(lang, "doc.fileSave")}</button> <span className="kn-muted kn-mono">{h.file.slice(6)}</span></dd></div>}

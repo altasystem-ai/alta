@@ -70,7 +70,7 @@
 .project-context-note { grid-column: 1 / -1; margin: 0 0 20px !important; }
 .project-context-col { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
 .project-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.project-section-head .threads-section { margin-bottom: 6px; }
+.project-section-head .spaces-section { margin-bottom: 6px; }
 .project-context .instance-section > .instance-small { margin: 0 0 12px; max-width: 60ch; }
 .project-instructions { margin: 0; padding: 16px 18px; border: 1px solid var(--aui-color-ink); background: var(--aui-color-surface); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.55; color: var(--aui-color-ink) !important; }
 .project-instructions-form { display: flex; flex-direction: column; gap: 12px; }

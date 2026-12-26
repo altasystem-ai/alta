@@ -110,7 +110,7 @@ export function ProjectOverview({ lang, source, sessions, space, project, agents
     <div className="project-overview" data-part="overview">
       <div className="project-overview-main">
         <section className="project-summary" data-part="context-summary" aria-label={t(lang, "over.context")}>
-          <h2 className="threads-section">{t(lang, "over.context")}</h2>
+          <h2 className="spaces-section">{t(lang, "over.context")}</h2>
           {context === undefined ? <p aria-busy="true">{t(lang, "ctx.reading")}</p>
             : !has ? <p className="spaces-muted">{t(lang, "over.contextNone")}</p>
             : (

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import type { AltaClient, ChartEdition, ChartPreferences } from "@altasystem/ui-core";
 import { sessionsHash } from "../chrome/pages";
 import { tr, type Lang } from "../i18n/strings";
-import "../spaces/threads.css";
+import "../spaces/sections.css";
 import "../spaces/projects.css";
 
 const MAX = 12_000;
@@ -68,7 +68,7 @@ export function Preferences({ client, chart, lang, agent }: { client: AltaClient
   return (
     <section className="instance-section chart-preferences" data-part="preferences" aria-label={tr(lang, "prefs.title")}>
       <div className="project-section-head">
-        <h2 className="threads-section">{tr(lang, "prefs.title")}</h2>
+        <h2 className="spaces-section">{tr(lang, "prefs.title")}</h2>
         {draft === undefined && <button type="button" className="spaces-link" data-part="edit" onClick={() => setDraft(text)}>{tr(lang, "prefs.edit")}</button>}
       </div>
       <p className="instance-small">{agent ? tr(lang, "prefs.lead", { agent }) : tr(lang, "prefs.leadPlain")}</p>
