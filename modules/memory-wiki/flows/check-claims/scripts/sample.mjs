@@ -14,17 +14,19 @@ const W = {
   en: { owner: "Attributed to the owner, in the owner's words", person: n => `Attributed to ${n}`, voice: v => `Said by the voice ${v}, whose name is not known`, unknown: "Said by a voice or a text whose author is not known",
     assistant: "Understood by an AI from the source: nobody said it in these words", accepted: "Proposed by an AI, accepted by the owner in these words", quote: "The words", source: "Source", kind: "Kept as",
     kinds: { decision: "a decision", commitment: "a commitment", preference: "a preference", belief: "an opinion", fact: "a fact", event: "an event", idea: "an idea" },
-    second: { agreed: "A second AI read the source again and agrees.", disputed: "A second AI read the source again and disputes it" } },
+    second: { agreed: "A second AI read the source again and agrees.", disputed: "A second AI read the source again and disputes it" },
+    third: { agreed: "Two AIs did not agree on it; a third read the source again and keeps it as written.", disputed: "Two AIs did not agree on it; a third read the source again and rejects it as written" }, other: "Another wording was proposed" },
   fr: { owner: "Attribué au propriétaire, avec ses mots", person: n => `Attribué à ${n}`, voice: v => `Dit par la voix ${v}, dont le nom n'est pas connu`, unknown: "Dit par une voix ou un texte dont l'auteur n'est pas connu",
     assistant: "Compris par une IA à partir de la source : personne ne l'a dit avec ces mots", accepted: "Proposé par une IA, accepté par le propriétaire avec ces mots", quote: "Les mots", source: "Source", kind: "Gardé comme",
     kinds: { decision: "une décision", commitment: "un engagement", preference: "une préférence", belief: "un avis", fact: "un fait", event: "un événement", idea: "une idée" },
-    second: { agreed: "Une seconde IA a relu la source et est d'accord.", disputed: "Une seconde IA a relu la source et le conteste" } },
+    second: { agreed: "Une seconde IA a relu la source et est d'accord.", disputed: "Une seconde IA a relu la source et le conteste" },
+    third: { agreed: "Deux IA n'étaient pas d'accord ; une troisième a relu la source et le garde tel quel.", disputed: "Deux IA n'étaient pas d'accord ; une troisième a relu la source et le rejette tel quel" }, other: "Une autre formulation a été proposée" },
 }[lang];
 
 const open = [];
 for (const f of claimFiles(home)) for (const c of f.claims) if (c.review !== "confirmed" && c.review !== "refuted") open.push(c);
 if (!open.length) fail("No claim waits for the owner's word.");
-const rank = c => (ownerDecision(c) ? 0 : c.review === "disputed" ? 1 : 2);
+const rank = c => (ownerDecision(c) ? 0 : c.review === "disputed" || c.review === "rejected" ? 1 : 2);
 open.sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id));
 
 const colon = lang === "fr" ? " :" : ":";
@@ -37,7 +39,9 @@ for (const c of open.slice(0, count)) {
   const lines = [`# ${line(c.text, 300)}`, "", `${who(c)}.`, "", `${W.kind} ${W.kinds[c.kind] ?? c.kind}.`, ""];
   if (c.quote) lines.push(`${W.quote}${colon}`, "", `> ${line(c.quote, 600)}`, "");
   if (c.accepts?.quote) lines.push(`> ${line(c.accepts.quote, 300)}`, "");
-  if (last) lines.push(last.verdict === "agreed" ? W.second.agreed : `${W.second.disputed}${last.note ? `: ${line(last.note, 300)}` : "."}`, "");
+  const said = last?.as === "third" ? W.third : W.second;
+  if (last) lines.push(last.verdict === "agreed" ? said.agreed : `${said.disputed}${last.note ? `${colon} ${line(last.note, 300)}` : "."}`, "");
+  if (c.proposed?.text) lines.push(`${W.other}${colon} ${line(c.proposed.text, 300)}`, "");
   lines.push(`${W.source}${colon} ${line(s?.title ?? c.source, 120)}${c.date ?? s?.created ? `, ${c.date ?? s.created}` : ""}`);
   const id = itemId(`c-${c.id}`);
   writeText(join(out, `${id}.md`), `${lines.join("\n").trim()}\n`);

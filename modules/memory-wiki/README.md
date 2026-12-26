@@ -121,31 +121,35 @@ the agent `memory-reviewer` and the flow `review-claims`, started by a person:
   that claim as `proposed`. `confirmed` and `refuted` stay the owner's words.
 - Coded and tried on the fakes; not yet played on a real machine.
 
+## A third reading
+
+The chart asks, as an option, for a third AI (the need `mind-third`, kept `apart` from `mind`). With it comes the
+agent `memory-arbiter` and the flow `arbitrate-claims`, started by a person:
+
+- `pick` takes the sources that hold a `disputed` claim no third reading looked at, the oldest first, within what the
+  day may read. Each one is given whole (of a long source, only the parts that hold such a claim), with each disputed
+  claim, the objection made to it and the other version when one was given, never who said which.
+- `arbitrate`: the arbiter reads each source and gives one verdict per claim: `agreed` (the claim stands as written),
+  or `disputed` with why, and `right`, the claim as it would stand, when there is one.
+- `settle` keeps each verdict with its claim (`reviews`, `as: "third"`): what two readings of three say is kept. The
+  claim becomes `agreed`, or `rejected` with the arbiter's version as `proposed`. A verdict by a model that read the
+  source or reviewed the claim counts for nothing, so the third AI must be another model than the first two.
+  `confirmed` and `refuted` stay the owner's words, and a claim the owner settled is not touched.
+- Played with real programs on a trial memory, the second reading disputed 28 claims of 162; read by hand, 10 of 20
+  were disputed rightly, 5 wrongly, 5 could be argued: a disputed claim needs this third word. The third reading
+  itself is coded and tried on the fakes; not yet played with a real model.
+
 ## The owner's word, and the measure
 
 The flow `check-claims`, started by a person, shows a few claims (10, 20 or 40) with their quote and the one they are
 attributed to: first what is kept as the owner's own decisions, commitments and preferences, then what a second
-reading disputed, then a fair sample of the rest.
+reading disputed or a third rejected, then a fair sample of the rest.
 
 - A claim kept is `confirmed`, a claim left is `refuted`. Only this flow writes these two words, and no later reading
   changes them. A claim settled is not shown again.
 - Each answer is a measured point. `state/measure.json` (`memory-wiki.measure/1`) counts, of the claims the owner
-  settled, how many were right (`asked`, `right`): for all, for the owner's decisions (`owner`), by what the second
-  reading had said (`agreed`, `disputed`, `unreviewed`), and by basis (`said`, `interpreted`).
-- The measure holds counts only, never a claim's words.
-- Coded and tried on the fakes; not yet played on a real machine.
-
-## The owner's word, and the measure
-
-The flow `check-claims`, started by a person, shows a few claims (10, 20 or 40) with their quote and the one they are
-attributed to: first what is kept as the owner's own decisions, commitments and preferences, then what a second
-reading disputed, then a fair sample of the rest.
-
-- A claim kept is `confirmed`, a claim left is `refuted`. Only this flow writes these two words, and no later reading
-  changes them. A claim settled is not shown again.
-- Each answer is a measured point. `state/measure.json` (`memory-wiki.measure/1`) counts, of the claims the owner
-  settled, how many were right (`asked`, `right`): for all, for the owner's decisions (`owner`), by what the second
-  reading had said (`agreed`, `disputed`, `unreviewed`), and by basis (`said`, `interpreted`).
+  settled, how many were right (`asked`, `right`): for all, for the owner's decisions (`owner`), by what the last
+  reading before the owner's word had said (`agreed`, `disputed`, `unreviewed`), and by basis (`said`, `interpreted`).
 - The measure holds counts only, never a claim's words.
 - Coded and tried on the fakes; not yet played on a real machine.
 

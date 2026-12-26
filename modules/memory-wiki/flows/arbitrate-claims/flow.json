@@ -1,0 +1,151 @@
+{
+  "$comment": "A third model reads again the sources whose claims the first two readings do not agree on, and says of each such claim whether the source says it. A script chooses the sources within what the day may read and gives each one with its disputed claims and the objection made, not who said which; the arbiter reads each lot; a script keeps each verdict with the claim: agreed (it stands as written) or rejected (two readings of three say the source does not say it), with the arbiter's version beside it when it gave one. A model that read or reviewed a claim counts for nothing here. Nothing is decided for the owner.",
+  "schema": "alta.flow/0.1",
+  "id": "arbitrate-claims",
+  "version": "0.1.0",
+  "title": {
+    "en": "Settle the disagreements of the memory with a third AI",
+    "fr": "Trancher les désaccords de la mémoire avec une troisième IA"
+  },
+  "summary": {
+    "en": "A third AI reads again the sources whose claims the first two do not agree on and says, for each of these claims, whether the source says it. What two of three say is kept: the claim is marked agreed, or rejected. The whole text of these sources is sent to the provider of that AI.",
+    "fr": "Une troisième IA relit les sources dont les deux premières ne s'accordent pas sur une affirmation et dit, pour chacune de ces affirmations, si la source le dit. Ce que deux sur trois disent est gardé : l'affirmation est marquée accordée, ou rejetée. Le texte entier de ces sources est envoyé au fournisseur de cette IA."
+  },
+  "chart": "memory-wiki",
+  "inputs": {
+    "daily": {
+      "kind": "choice",
+      "required": false,
+      "label": {
+        "en": "How much is read in a day",
+        "fr": "Combien est lu par jour"
+      },
+      "hint": {
+        "en": "Shared with the import: both count in the same day. Kept for the next time; nothing is read while never chosen.",
+        "fr": "Partagé avec l'import : les deux comptent dans le même jour. Gardé pour la fois suivante ; rien n'est lu tant que rien n'est choisi."
+      },
+      "choices": [
+        {
+          "id": "stop",
+          "label": {
+            "en": "Nothing: reading is stopped",
+            "fr": "Rien : la lecture est arrêtée"
+          }
+        },
+        {
+          "id": "h6",
+          "label": {
+            "en": "About 6 hours of recordings",
+            "fr": "Environ 6 heures d'enregistrements"
+          }
+        },
+        {
+          "id": "h20",
+          "label": {
+            "en": "About 20 hours of recordings",
+            "fr": "Environ 20 heures d'enregistrements"
+          }
+        },
+        {
+          "id": "h60",
+          "label": {
+            "en": "About 60 hours of recordings",
+            "fr": "Environ 60 heures d'enregistrements"
+          }
+        },
+        {
+          "id": "h100",
+          "label": {
+            "en": "About 100 hours of recordings",
+            "fr": "Environ 100 heures d'enregistrements"
+          }
+        },
+        {
+          "id": "h200",
+          "label": {
+            "en": "About 200 hours of recordings",
+            "fr": "Environ 200 heures d'enregistrements"
+          }
+        },
+        {
+          "id": "none",
+          "label": {
+            "en": "No limit",
+            "fr": "Sans limite"
+          }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "id": "pick",
+      "title": {
+        "en": "Choose what is read a third time",
+        "fr": "Choisir ce qui est lu une troisième fois"
+      },
+      "by": "script",
+      "run": "scripts/pick.mjs",
+      "writes": [
+        "lots"
+      ],
+      "spends": "none",
+      "timeout": "30m"
+    },
+    {
+      "id": "arbitrate",
+      "title": {
+        "en": "Read the disputed claims of the lot against their sources",
+        "fr": "Lire les affirmations contestées du lot face à leurs sources"
+      },
+      "by": "agent",
+      "agent": "memory-arbiter",
+      "brief": "briefs/arbitrate.md",
+      "after": [
+        "pick"
+      ],
+      "each": "lots",
+      "reads": [
+        "lots"
+      ],
+      "writes": [
+        "arbitrated"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write"
+      ],
+      "spends": "model",
+      "timeout": "1h",
+      "retry": {
+        "times": 2,
+        "wait": "2m"
+      }
+    },
+    {
+      "id": "settle",
+      "title": {
+        "en": "Keep what the third reading said",
+        "fr": "Garder ce que la troisième lecture a dit"
+      },
+      "by": "script",
+      "run": "scripts/settle.mjs",
+      "after": [
+        "arbitrate"
+      ],
+      "partial": true,
+      "reads": [
+        "lots",
+        "arbitrated"
+      ],
+      "writes": [
+        "settled"
+      ],
+      "spends": "none",
+      "timeout": "30m"
+    }
+  ],
+  "outputs": [
+    "settled"
+  ]
+}
