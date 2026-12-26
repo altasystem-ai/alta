@@ -3,7 +3,7 @@
 // the memory does not know yet are listed for the next step, the most spoken-of first, with the names that look alike.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BRIEF_VERSION, budget, OWNED_KINDS, addedClaims, addedMentions, focusOf, done, entities, extraction, extractionProblems, keptClaims, turnOfQuote, turnsOfSource, folder, line, locked, markdown, memoryHome, ownerVoices, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
+import { BRIEF_VERSION, budget, OWNED_KINDS, addedClaims, addedMentions, toldAbout, focusOf, done, entities, extraction, extractionProblems, keptClaims, turnOfQuote, turnsOfSource, folder, line, locked, markdown, memoryHome, ownerVoices, momentsOf, norm, now, questions, readJsonOr, rules, saveSource, sources, spend, step, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.mentions);
@@ -87,7 +87,7 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
     // Read again: every claim kept stays as it is, with what a second reading and the owner said of it; what is new
     // about the subjects is added, never what says a kept claim again.
     const old = kept0?.schema === "memory-wiki.claims/1" && Array.isArray(kept0.claims) ? kept0.claims : undefined;
-    const list = old ? [...old, ...addedClaims(old, found)] : found;
+    const list = old ? [...toldAbout(old, found), ...addedClaims(old, found)] : found;
     writeJson(join(home, "state/claims", `${id}.json`), { ...(old ? kept0 : { schema: "memory-wiki.claims/1", source: id, reader }), claims: list, at: now() });
     claimed += old ? list.length - old.length : list.length;
     record.state = "extracted";
