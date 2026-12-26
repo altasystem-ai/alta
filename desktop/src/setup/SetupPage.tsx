@@ -131,7 +131,7 @@ function Ready({ session, lang, made, go, rest, open }: { session: Session; lang
       setState(run.state === "ok" ? "" : "failed");
     } catch { setState("failed"); }
   }, [session, here]);
-  // The channels add up (RFC 0040): connecting one moves no agent, so the card opens System › Channels.
+  // The channels add up (RFC 0040): connecting one moves no agent, so the card opens Settings › Channels.
   const next = [
     ["telegram", "ready.phone", here ? "ready.phoneTelegram" : "ready.phoneLink", () => { location.hash = systemHash({ view: "channels" }); }],
     ["mac", "ready.system", "ready.systemLink", () => go("system")],

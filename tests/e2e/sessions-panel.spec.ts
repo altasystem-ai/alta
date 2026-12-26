@@ -179,7 +179,7 @@ test.describe("Home and the menu", () => {
     expect(errors).toEqual([]);
   });
 
-  test("the menu: Home and Dashboards, the projects, the sessions, then Configure, folded, open on its pages (in French)", async ({ page }) => {
+  test("the menu: Home and Dashboards, the projects, the sessions, then Settings, each part with its pages as tabs, nothing to scroll (in French)", async ({ page }) => {
     const errors = errorsOf(page);
     await page.addInitScript(() => sessionStorage.setItem("alta-os.lang", "fr"));
     await demo(page, "spaces/bakery");
@@ -189,31 +189,42 @@ test.describe("Home and the menu", () => {
     await expect(page.locator("#home .home-group h2")).toHaveText(["Attend une réponse 2", "Décisions 2", "En cours 1", "Activité récente"]);
     const nav = page.locator("aside.sidebar nav");
     await expect(nav.locator(".nav-new-name")).toHaveText("Nouvelle session");
-    await expect(nav.locator("> ul.nav a.nav-item")).toHaveText(["Accueil", "Tableaux de bord", "Automatisations", "Mémoire"]);
-    await expect(nav.locator('a.nav-item[href="#dashboards"]')).toBeVisible();
-    await expect(nav.locator(".nav-group-title")).toHaveText(["Projets", "Sessions"]);
-    // Configure, folded: the count of things to do of the machine's document.
-    const configure = nav.locator('[data-part="nav-configure"]');
-    const fold = configure.locator("button.nav-fold-button");
-    await expect(fold).toHaveText("Configurer");
-    await expect(fold).toHaveAttribute("aria-expanded", "false");
-    await expect(configure.locator("a.nav-item")).toHaveCount(0);
-    await expect(configure.locator(".nav-count")).toHaveAttribute("aria-label", "1 chose à faire");
-    await fold.click();
-    await expect(fold).toHaveAttribute("aria-expanded", "true");
-    await expect(configure.locator("ul#nav-configure > li > a.nav-item")).toHaveText(["Équipe", "Savoir", "Compétences", "Charts", "Flows", "Apps", "Système"]);
-    await fold.click();
-    await expect(configure.locator("a.nav-item")).toHaveCount(0);
-    // One of its pages shown: it is open, the page marked; back on Home it folds again.
-    await fold.click();
-    await configure.locator('a.nav-item[href="#spaces/bakery/skills"]').click();
+    await expect(nav.locator("a.nav-item")).toHaveText(["Accueil", "Tableaux de bord", "Automatisations", "Mémoire", "Équipe", "Réglages"]);
+    await expect(nav.locator(".nav-group-title")).toHaveText(["Projets ›", "Sessions ›"]);
+    // Settings: the count of things to do of the machine's document.
+    await expect(nav.locator('li:has(> a.nav-item[href="#system"]) .nav-count')).toHaveAttribute("aria-label", "1 chose à faire");
+    // The smallest window of the app, then a tall one: nothing scrolls or is cut, more of the lists shows with room.
+    const fits = () => page.evaluate(() => [".sidebar", ".sidebar > nav", ".nav-recent"].every(s => { const e = document.querySelector(s)!; return e.scrollHeight <= e.clientHeight; }));
+    const rows = nav.locator(".nav-row");
+    await page.setViewportSize({ width: 1180, height: 700 });
+    await expect(rows).toHaveCount(3);
+    expect(await fits()).toBe(true);
+    await page.setViewportSize({ width: 1560, height: 960 });
+    await expect.poll(() => rows.count()).toBeGreaterThan(5);
+    expect(await fits()).toBe(true);
+    // A part holds its pages as tabs, the one shown marked, kept when the page is read again.
+    const tabs = page.locator(".part-tabs a");
+    await nav.locator('a.nav-item[href="#spaces/bakery"]').click();
+    await expect(tabs).toHaveText(["Agents", "Compétences", "Ajouter"]);
+    await tabs.nth(1).click();
     await expect(page.locator('#space .space-body[data-tab="skills"]')).toBeVisible();
-    await expect(fold).toHaveAttribute("aria-expanded", "true");
-    await expect(configure.locator('a.nav-item[href="#spaces/bakery/skills"]')).toHaveAttribute("aria-current", "page");
+    await expect(tabs.nth(1)).toHaveAttribute("aria-current", "page");
     await page.reload();
-    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    await expect(tabs.nth(1)).toHaveAttribute("aria-current", "page");
+    await expect(nav.locator('a.nav-item[href="#spaces/bakery"]')).toHaveAttribute("aria-current", "true");
+    await nav.locator('a.nav-item[href="#automations"]').click();
+    await expect(tabs).toHaveText(["Programmées", "Flows"]);
+    await tabs.nth(1).click();
+    await expect(page.locator("#flows h1")).toBeVisible();
+    // Memory and the documents of the workspace: the same tabs on both.
+    await nav.locator('a.nav-item[href="#memory"]').click();
+    await expect(tabs.filter({ hasText: "Chronologie" })).toBeVisible();
+    const names = (await tabs.allTextContents()).map(x => x.replace(/\d+$/, ""));
+    await tabs.filter({ hasText: "Documents" }).click();
+    await expect(page.locator('#space .space-body[data-tab="knowledge"]')).toBeVisible();
+    await expect(tabs).toHaveText(names);
     await nav.locator('a.nav-item[href="#home"]').click();
-    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(".part-head")).toHaveCount(0);
     // The workspace shown stays at the foot.
     await expect(page.locator("aside.sidebar .ws-button")).toContainText("Corner Bakery");
     expect(errors).toEqual([]);

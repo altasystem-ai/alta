@@ -4,7 +4,7 @@
 // flows, its flows with their runs, its values), each linked where the page leads; an address naming a tab the chart
 // does not declare shows the common tab; the lead, whose chart declares no tab, shows no tab bar.
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -26,7 +26,7 @@ test.describe("the tabs of the page of an instance, on the demo machine", () => 
     await expect(page.locator('[role=tabpanel][data-tab="overview"] [data-part="waits"] [data-decision]')).toHaveCount(2);
     await expect(tabs(page).nth(3)).toHaveAttribute("href", "#spaces/bakery/agents/marketing-machine/ads");
 
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(tabs(page)).toHaveText(["Vue d'ensemble", "Contenus", "Référencement", "Publicité"]);
     await tabs(page).nth(2).click();
     await expect(page).toHaveURL(/#spaces\/bakery\/agents\/marketing-machine\/search$/);

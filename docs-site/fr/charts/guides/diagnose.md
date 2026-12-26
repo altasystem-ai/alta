@@ -52,7 +52,7 @@ Une connexion `Broken` explique le reste : un agent dont l'IA est déconnectée 
 alta status morning-brief --todo
 ```
 
-Chaque ligne est une étape à refaire, avec sa raison. Les mots entre parenthèses disent pourquoi la machine ne l'a pas faite seule : quelqu'un doit agir, ou cela coûte de l'argent. Dans l'app, la même liste est dans **Système**, page **Vue d'ensemble**, et **Reprendre** ouvre l'étape.
+Chaque ligne est une étape à refaire, avec sa raison. Les mots entre parenthèses disent pourquoi la machine ne l'a pas faite seule : quelqu'un doit agir, ou cela coûte de l'argent. Dans l'app, la même liste est dans **Réglages**, onglet **À faire**, et **Reprendre** ouvre l'étape.
 
 Les raisons forment une liste fermée, dans [États](/fr/charts/concepts/conditions).
 

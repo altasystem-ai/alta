@@ -90,7 +90,7 @@ openclaw agent --agent morning-brief --message "Who are you?"
 
 In the output of `alta status`, the line to read is the release's. When all is well, it says `morning-brief 0.1.0, revision 1: As wanted, Works`: the first words answer "is it as installed?", the last one "does it work?".
 
-The second command asks the agent a question through OpenClaw, the runtime the Setup installed. The app counts the new chart too: **System**, page **Overview**, under **What runs**.
+The second command asks the agent a question through OpenClaw, the runtime the Setup installed. The app counts the new chart too: **Settings**, tab **To do**, under **What runs**.
 
 </Step>
 

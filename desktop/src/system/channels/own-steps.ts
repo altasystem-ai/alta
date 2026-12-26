@@ -1,4 +1,4 @@
-// Where a channel plugs its own way in (System › Channels). The page (./ChannelPage) keeps what every channel shares: the
+// Where a channel plugs its own way in (Settings › Channels). The page (./ChannelPage) keeps what every channel shares: the
 // header, the notice when installing is off, "connected" and the default channel. A channel registers here, in code:
 //   OWN_STEPS   its steps, from nothing to connected and answering its owner, in place of ./ChannelSteps;
 //   OWN_AFTER   what it offers once it answers (Telegram: a group with a topic per agent), under "connected" and on the

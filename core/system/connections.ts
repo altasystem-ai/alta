@@ -143,7 +143,7 @@ const STATUS_ORDER: Record<ConnectionStatus, number> = { connected: 0, available
  *   machine holds: `connected`, set up by the `owner`, used by none; a channel's health is its proof's (`held`);
  * - a channel whose bot answers with nobody paired on it yet says what it `waits` for, bound or not;
  * - a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
- *   connect, a part of the machine to use (System › Machine);
+ *   connect, a part of the machine to use (Settings › This Mac);
  * - a provider that is the absence of a service (`none`) is never listed; one bound beside a provider of the same sign-in
  *   (Voyage AI ranks what it indexes) is said by that one's row;
  * - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;
@@ -199,7 +199,7 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
       const h = kind === "channel" ? input.held?.(p.id) : undefined;
       out.push({ ...base, directions: { can: [], uses: [] }, status: "connected", ...(h ? { health: h.health, ...(h.reason ? { reason: h.reason } : {}) } : {}), from: "owner", usedBy: [], ...acc });
     } else if (!input.carries || input.carries(p)) {
-      // Not used yet: an account to connect, a part of the machine to choose (System › Machine).
+      // Not used yet: an account to connect, a part of the machine to choose (Settings › This Mac).
       out.push({ ...base, directions: { can: [], uses: [] }, status: "available", usedBy: [], ...waits, ...acc });
     }
   }

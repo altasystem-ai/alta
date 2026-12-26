@@ -4,7 +4,7 @@
 // the instructions written, a file of the folder marked and taken out, an agent added. With the token, the page reads
 // the demo server's routes, which refuse the write and say so. Nothing is run anywhere.
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -58,10 +58,10 @@ test.describe("a project and its context, in the demo", () => {
     await expect(ctx).toBeVisible();
 
     // In French, the same parts.
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(tabs).toHaveText([/Vue d'ensemble/, /Sessions/, /Automatisations/, /Contexte/]);
     await expect(page.locator('li[data-file="docs/prices-2027.md"]')).toContainText("4,7 Ko");
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     expect(errors).toEqual([]);
   });
 

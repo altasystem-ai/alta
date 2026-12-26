@@ -52,7 +52,7 @@ A connection that is `Broken` explains the rest: an agent whose AI is signed out
 alta status morning-brief --todo
 ```
 
-Each line is one step to do again, with its reason. The words in parentheses say why the machine did not do it by itself: a person must act, or it costs money. In the app, the same list is on **System**, page **Overview**, and **Resume** opens the step.
+Each line is one step to do again, with its reason. The words in parentheses say why the machine did not do it by itself: a person must act, or it costs money. In the app, the same list is in **Settings**, tab **To do**, and **Resume** opens the step.
 
 The reasons are a closed list, in [Conditions](/charts/concepts/conditions).
 

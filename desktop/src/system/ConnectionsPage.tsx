@@ -1,4 +1,4 @@
-// System › Channels, Sources, Accounts: the machine's connections of one kind, drawn by the UI library's
+// Settings › Channels, Sources, Accounts: the machine's connections of one kind, drawn by the UI library's
 // <alta-connection-list> over the document the window read (alta.system/1 `connections`, RFC 0031). Here, only the
 // page's words around it and what an action opens: a connection's own page (connection-pages.ts) for the rows that
 // have one ("Connect", then "Manage"), a todo's step opens Setup on it (`#setup/<chart>/<step>`), a
@@ -81,7 +81,6 @@ export function ConnectionsPage({ view, lang, doc, catalog, action, signin }: {
   const own = (doc?.connections ?? []).filter(c => c.kind === CONNECTION_VIEWS[view] && c.status !== "soon" && connectionPageOf(c.id));
   return (
     <>
-      <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, `nav.system.${view}` as Key) })}</p>
       <div className="system-head">
         <h1>{tr(lang, `system.${view}.title` as Key)}</h1>
         {action}

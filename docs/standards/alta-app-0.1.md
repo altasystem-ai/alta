@@ -34,7 +34,7 @@ Alta OS's page. An app is never a second engine: it reads the machine and acts o
 | `requires` | `{ alta: string }` | optional: a range of versions of Alta OS, such as `>=0.1` (`app.version`) |
 | `view` | string | the page's entry, a path inside the folder to an `.html` file: `view/index.html` (`app.view`) |
 | `icon` | string | optional: a path inside the folder to an `.svg` file of at most 16 KB, drawn in the text's colour; absent, the app's first letter (`app.icon`) |
-| `nav` | list | 1 to 8 entries, shown under Apps in the left bar while the app is open, in this order (`app.nav`) |
+| `nav` | list | 1 to 8 entries, shown as tabs above the app while it is open, in this order (`app.nav`) |
 | `nav[].id` | string | `/^[a-z][a-z0-9-]{0,31}$/`, unique in the app |
 | `nav[].label` | `{ en, fr }` | 1 to 32 characters each |
 | `nav[].path` | string | the hash the entry opens in the app's page: `#` or `#<something>` |

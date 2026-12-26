@@ -1,4 +1,4 @@
-// The words of the cap of messages to the agents (ActivityCap.tsx, a section of System › Machine), in English and
+// The words of the cap of messages to the agents (ActivityCap.tsx, a section of Settings › This Mac), in English and
 // French with the same keys, nobody addressed (spaces/words.ts).
 import { wordsOf } from "../spaces/words";
 

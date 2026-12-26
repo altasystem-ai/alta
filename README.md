@@ -49,8 +49,8 @@ For a person who wants an agent on a Mac. It needs Apple silicon (M1 or later) a
    that runs on the Mac), its memory and its name. The last screen lists every program the install adds, and
    **Install** starts it.
 
-Once the agent runs, a check-up runs every 5 minutes: a part that stops is repaired or reported. The **Charts** page
-of the app lists what can be added next.
+Once the agent runs, a check-up runs every 5 minutes: a part that stops is repaired or reported. **Add**, in the part **Team**
+of the app, lists what can be added next.
 
 Every screen of the Setup, and what to do when macOS refuses to open the app:
 [Install Alta OS](https://docs.altasystem.ai/start/alta-os).

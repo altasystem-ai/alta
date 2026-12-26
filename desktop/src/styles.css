@@ -14,7 +14,7 @@ body {
 
 /* ---------------------------------------------------------------- sidebar */
 .sidebar {
-  display: flex; flex-direction: column; gap: 24px; padding: 20px 16px; min-height: 0;
+  display: flex; flex-direction: column; gap: 16px; padding: 20px 16px 16px; min-height: 0;
   background: var(--aui-color-surface); border-right: 1px solid var(--aui-color-line);
   /* The window's title bar is hidden (hiddenInset): the top of the sidebar drags the window. */
   -webkit-app-region: drag;
@@ -28,33 +28,19 @@ body {
   display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 8px;
   color: var(--aui-color-ink); text-decoration: none; border-left: 2px solid transparent;
 }
-.nav-item[aria-current="true"] { font-weight: 500; }
-.nav-item[aria-current="page"] { background: var(--aui-color-surface-2); border-left-color: var(--aui-color-ink); font-weight: 500; }
-.nav-item[aria-current="page"]:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.nav-item[aria-current] { background: var(--aui-color-surface-2); border-left-color: var(--aui-color-ink); font-weight: 500; }
+.nav-item[aria-current]:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
 .nav-item[aria-disabled="true"] { color: var(--aui-color-muted); opacity: .55; cursor: default; }
 .glyph { flex: none; }
 /* An app for Alta OS: its own icon (an SVG the server serves), else its first letter in a square. */
 .app-letter { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid currentColor; font-size: 11px; font-weight: 600; line-height: 1; }
 .app-icon { display: inline-block; width: 18px; height: 18px; background: currentColor; mask: no-repeat center / contain; -webkit-mask: no-repeat center / contain; }
 /* The app open, under Apps. */
-/* The two parts of the menu, what is used and what is set, apart; System open: its entry heads its pages. */
-.nav-sep { margin: 4px 8px; border: 0; border-top: 1px solid var(--aui-color-line); }
-.nav-parent { font-weight: 500; }
 .nav-count.nav-count-quiet { background: transparent; color: var(--aui-color-muted); border: 1px solid var(--aui-color-line); font-weight: 500; }
-.nav-subs .nav-count { top: 5px; }
-.nav-subs { margin-top: 2px; }
-.nav-sub { min-height: 32px; padding-left: 36px; font-size: 14px; }
-/* "New session", the projects and the sessions of the workspace shown. The menu scrolls when the window is short. */
-.sidebar > nav { display: flex; flex-direction: column; gap: 20px; flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px 2px; scrollbar-width: thin; }
-.sidebar > nav > .nav-sep { margin: 0 8px; flex: none; }
+/* The menu never scrolls: the projects and the sessions take what the parts leave, as many rows as fit (Sidebar.tsx). */
+.sidebar > nav { display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; }
 .sidebar > nav > * { flex: none; }
-/* "Configure", folded: what is installed and the machine. */
-.nav-fold { display: flex; flex-direction: column; gap: 2px; }
-.nav-fold-button { font: inherit; width: 100%; background: transparent; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer; text-align: left; }
-.nav-fold-button > span { flex: 1; }
-.nav-fold-mark { flex: none; color: var(--aui-color-muted); }
-.nav-fold.nav-with-count .nav-fold-mark { margin-right: 30px; }
-.nav-fold-button:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.sidebar > nav > .nav-recent { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
 .nav-new {
   display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; margin-top: 1px;
   border: 1px solid var(--aui-color-ink); color: var(--aui-color-ink); text-decoration: none;
@@ -62,29 +48,31 @@ body {
 .nav-new:hover, .nav-new[aria-current="page"] { background: var(--aui-color-surface-2); }
 .nav-new-name { flex: 1; font-weight: 500; }
 .nav-new-keys { font: inherit; font-size: 12px; color: var(--aui-color-muted); }
-.nav-group { display: flex; flex-direction: column; gap: 6px; }
-.nav-group-head { display: flex; align-items: center; min-height: 22px; padding: 0 4px 0 8px; }
-.nav-group-title { flex: 1; margin: 0; font-size: 11px; font-weight: 400; letter-spacing: .16em; text-transform: uppercase; color: var(--aui-color-muted); }
+.nav-group { flex: none; }
+.nav-group-head { display: flex; align-items: center; height: 26px; padding: 0 4px 0 8px; }
+.nav-group-title { flex: 1; margin: 0; font-size: 11px; font-weight: 400; letter-spacing: .16em; text-transform: uppercase; }
+.nav-group-title a { color: var(--aui-color-muted); text-decoration: none; }
+.nav-group-title a:hover, .nav-group-title a[aria-current] { color: var(--aui-color-ink); }
+.nav-group-title a[aria-current] { font-weight: 600; }
+.nav-group-title a:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.nav-rows { list-style: none; margin: 0; padding: 0; }
 .nav-group-count {
   display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 4px; box-sizing: border-box;
   background: var(--aui-color-ink); color: var(--aui-color-canvas); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .nav-group-add { display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--aui-color-ink-soft); }
 .nav-group-add:hover { color: var(--aui-color-ink); background: var(--aui-color-surface-2); }
-.nav-row { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 4px 8px 4px 12px; font-size: 14px; color: var(--aui-color-ink-soft); text-decoration: none; }
+.nav-row { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 8px; font-size: 14px; color: var(--aui-color-ink-soft); text-decoration: none; }
 .nav-row:hover { color: var(--aui-color-ink); }
 .nav-row[aria-current="page"] { color: var(--aui-color-ink); font-weight: 600; }
 .nav-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nav-more { gap: 4px; font-size: 13px; color: var(--aui-color-muted); }
 .nav-new:focus-visible, .nav-group-add:focus-visible, .nav-row:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
 /* The mark of a session's state: filled (waits for an answer), half (runs), hollow (neither). */
 .session-mark { flex: none; display: inline-block; width: 9px; height: 9px; box-sizing: border-box; border: 1.5px solid var(--aui-color-line-strong); }
 .session-mark[data-state="waiting"] { border-color: var(--aui-color-ink); background: var(--aui-color-ink); }
 .session-mark[data-state="running"] { border-color: var(--aui-color-ink); background: linear-gradient(90deg, var(--aui-color-ink) 50%, transparent 50%); }
-.sidebar-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px; }
-/* The Mac app's version and its updates, above the language. */
-.update-line, .update-card { margin-top: auto; margin-bottom: -12px; }
-.update-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 0 8px; font-size: 12px; color: var(--aui-color-muted); }
+.sidebar-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px; }
+/* The Mac app's updates, above the workspace shown. */
 .update-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-canvas); }
 .update-card p { margin: 0; }
 .update-title { font-weight: 500; font-size: 14px; line-height: 1.35; }
@@ -101,11 +89,8 @@ body {
 .update-link { font: inherit; font-size: 12px; padding: 0; cursor: pointer; background: none; border: 0; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .update-card .update-link { color: var(--aui-color-ink-soft); }
 .update-button:focus-visible, .update-link:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
-.update-line + .sidebar-foot, .update-card + .sidebar-foot { margin-top: 0; }
-/* The workspace shown, above the Mac app's updates and the language (WorkspacePicker.tsx): its button, and the list
-   it opens upward. */
-.ws { position: relative; margin-top: auto; margin-bottom: -12px; }
-.ws ~ .update-line, .ws ~ .update-card, .ws ~ .sidebar-foot { margin-top: 0; }
+/* The workspace shown, at the foot of the menu (WorkspacePicker.tsx): its button, and the list it opens upward. */
+.ws { position: relative; }
 .ws-button {
   width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; cursor: pointer; text-align: left;
   font: inherit; color: var(--aui-color-ink); background: var(--aui-color-canvas); border: 1px solid var(--aui-color-line-strong);
@@ -151,6 +136,21 @@ body {
 .lang button + button { border-left: 0; }
 .lang button[aria-pressed="true"] { background: var(--aui-color-ink); color: var(--aui-color-canvas); border-color: var(--aui-color-ink); }
 .lang button:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- the page shown, and the head of a part of the menu */
+.shell-page { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.shell-page > .main, .shell-page > .app-frame { flex: 1; min-height: 0; }
+.part-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 20px 32px 0; border-bottom: 1px solid var(--aui-color-line); -webkit-app-region: drag; }
+.part-head a { -webkit-app-region: no-drag; }
+.part-head ~ .main > .page { padding-top: 36px; }
+.part-name { margin: 0; font-family: var(--aui-font-display); font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
+.part-head .part-tabs a { padding: 9px 0; margin-bottom: -1px; }
+.part-tabs { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.part-tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 0; font-size: 14.5px; color: var(--aui-color-ink-soft); text-decoration: none; border-bottom: 2px solid transparent; }
+.part-tabs a:hover { color: var(--aui-color-ink); }
+.part-tabs a[aria-current] { color: var(--aui-color-ink); font-weight: 600; border-bottom-color: var(--aui-color-ink); }
+.part-tabs b { min-width: 18px; padding: 0 5px; font-size: 11.5px; line-height: 18px; text-align: center; font-weight: 600; background: var(--aui-color-ink); color: var(--aui-color-canvas); }
+.part-tabs a:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
 
 /* ---------------------------------------------------------------- an app's page, in a frame filling the content area */
 .app-frame { display: flex; min-width: 0; min-height: 0; }

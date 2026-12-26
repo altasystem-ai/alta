@@ -1,4 +1,4 @@
-/* System › Channels › Telegram (TelegramPage.tsx): the three steps of connecting Telegram. */
+/* Settings › Channels › Telegram (TelegramPage.tsx): the three steps of connecting Telegram. */
 .channels-steps { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
 .channels-panel { display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
 .channels-steps > li[data-state="now"] .channels-panel { border-color: var(--aui-color-ink); }

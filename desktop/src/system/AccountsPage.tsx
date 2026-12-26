@@ -1,4 +1,4 @@
-// System › Sources and System › Accounts: the list of the connections of the kind (ConnectionsPage), with the button
+// Settings › Sources and Settings › Accounts: the list of the connections of the kind (ConnectionsPage), with the button
 // that adds one (a drawer of those this machine can take: AddDrawer). An account is chosen model by model: Accounts
 // shows no defaults beside the list. Machine says the defaults of the machine's own parts (WhichDoesWhat), each with
 // its "Change": a default's opens the drawer that changes it for every agent that follows it (ChangeDrawer); an
@@ -93,7 +93,6 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
     <>
       {view === "accounts" ? (
         <>
-          <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "nav.system.accounts") })}</p>
           <div className="system-head"><h1>{tr(lang, "system.accounts.title")}</h1>{action}</div>
           <p className="lead">{tr(lang, "system.accounts.lead")}</p>
           <AccountsMaster lang={lang} doc={doc} catalog={catalog} selected={selected} signin={signin} run={r => setOpen({ drawer: "run", run: r, before: accountIds(doc, r.args.provider) })} />

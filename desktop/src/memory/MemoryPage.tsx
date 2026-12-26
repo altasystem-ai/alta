@@ -18,6 +18,7 @@ import { Questions } from "./Questions";
 import { MEMORY_POLL_MS, memorySourceOf } from "./source";
 import { ImportLine, Reading, Sources } from "./Sources";
 import { count, t, tn } from "./strings";
+import { MemoryTabs, memoryTabs } from "./tabs";
 import { Timeline } from "./Timeline";
 import { Voice, type OwnerVoice } from "./Voice";
 import "./memory.css";
@@ -80,7 +81,6 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
   const selected = over && route.id !== undefined && ready?.pages.some(p => p.id === route.id) ? route.id : undefined;
   const hrefOf = (p?: string) => memoryHash({ tab: over ? tab : "pages", ...(p !== undefined ? { id: p } : {}) });
   const toggle = (k: MemoryKind) => setHidden(was => { const next = new Set(was); if (!next.delete(k)) next.add(k); return next; });
-  const tabs: MemoryTab[] = [...(ready ? ["graph", "timeline", "pages"] as const : ["graph"] as const), ...(kept ? ["questions", "sources"] as const : []), "voice"];
   const voice = system.state === "ready" ? (system.doc as { ownerVoice?: OwnerVoice }).ownerVoice : undefined;
 
   const main = () => {
@@ -102,8 +102,8 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
     <main className="main memory" id="memory" data-view={tab} data-state={view?.state} data-dark={dark || undefined} data-open={selected ? "" : undefined} style={{ "--memory-head": `${head}px` } as CSSProperties}>
       <header className="memory-head" ref={header}>
         <h1>{t(lang, "title")}</h1>
-        <nav className="memory-tabs" aria-label={t(lang, "tabs")}>
-          {tabs.map(x => <a key={x} href={memoryHash({ tab: x })} aria-current={x === tab ? "page" : undefined}>{t(lang, `tab.${x}`)}{x === "questions" && asked > 0 && <b>{asked}</b>}</a>)}
+        <nav className="part-tabs" aria-label={t(lang, "tabs")}>
+          <MemoryTabs lang={lang} space={id} tabs={memoryTabs(view)} on={tab} asked={asked} />
         </nav>
         {ready && over && (
           <form className="memory-search" role="search" onSubmit={e => { e.preventDefault(); if (found?.[0]) location.hash = hrefOf(found[0].id); }}>

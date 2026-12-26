@@ -69,33 +69,34 @@ If macOS still refuses to open it, open **System Settings > Privacy & Security**
 
 A step that fails is tried again by itself three times, then waits with a **Try now** button. **Show the details** gives what each program wrote. The app can be quit during the install: it goes on from the same place the next time.
 
-At the end, the button **Say hello to**, followed by the agent's name, opens a conversation with the agent in the browser. On the same page, **Connect Telegram, WhatsApp, Slack or Discord** opens the page **Channels** of System, to write to the agent from a phone.
+At the end, the button **Say hello to**, followed by the agent's name, opens a conversation with the agent in the browser. On the same page, **Connect Telegram, WhatsApp, Slack or Discord** opens **Channels**, in Settings, to write to the agent from a phone.
 
 </Step>
 
-<Step title="Look at System" id="system">
+<Step title="Look at the menu and Settings" id="settings">
 
-While the Setup is not finished, the menu holds only **Setup**. Once it is, Setup leaves the menu and the window opens on **Home**: the sessions that wait for an answer, the decisions that wait, the sessions that run, the latest activity, and a field to start a session. The menu then lists **New session**, **Home**, **Dashboards**, **Automations** (what the agents do on their own, the time each one runs, as a list or over the days of a week, and a form to make one, in the workspace or in a project), the projects and the sessions of the workspace shown, then **Configure**, folded: **Team**, **Knowledge**, **Skills**, **Charts**, **Flows**, **Apps** and **System**, the settings of the Mac. The badge of Configure, then of System once Configure is open, counts what is left to do. **System** has five pages:
+While the Setup is not finished, the menu holds only **Setup**. Once it is, Setup leaves the menu and the window opens on **Home**: the sessions that wait for an answer, the decisions that wait, the sessions that run, the latest activity, and a field to start a session. The menu then lists **New session**, **Home**, **Dashboards**, **Automations** (what the agents do on their own, the time each one runs, as a list or over the days of a week, and a form to make one, in the workspace or in a project), **Memory**, **Team**, the most recent projects and sessions of the workspace shown, as many as the window has room for, and at the foot **Settings**, with a badge that counts what is left to do. Each part has its pages as tabs at the top: **Scheduled** and **Flows** in Automations, the documents of the workspace in Memory, **Agents**, **Skills** and **Add** (the charts) in Team. **Settings** has six:
 
 | Page | What it shows |
 | --- | --- |
-| Overview | What is left to do, each with a button that opens the Setup on that step; the four settings at a glance; how many agents, charts and objects run, with a link to every object. |
+| To do | What is left to do, each with a button that opens the Setup on that step; the four settings at a glance; how many agents, charts and objects run, with a link to every object. |
 | Channels | The messaging apps the agents are in (Telegram, WhatsApp, Slack, Discord), connected or available. The agents read the messages sent to them there, and answer. |
 | Sources | What the agents read and where they send what they make (mail and calendar, a tablet, a drive), with **Read** and **Send**. |
 | Accounts | The AIs the agents think, speak and listen with: on the left, those connected and those available; on the right, the one picked, with its accounts in their order of use. |
-| Machine | The version of Alta OS, the language, how the guard repairs and where it sends alerts, what the server may do, and the first install with a link to its steps. |
+| This Mac | The version of Alta OS and its updates, the language, how the guard repairs and where it sends alerts, what the server may do, and the first install with a link to its steps. |
+| Apps | The apps built on Alta OS, those to come, and how to [add one](#apps). |
 
 On Channels, Sources and Accounts, each row says its state, whether it was set at setup, by hand or brought by a chart, and which charts use it. A row that a chart brings opens that chart (**Manage**), or the drawer that adds it (**Connect**). **Add a source** and **Add an account** list what the Mac can still take, each with what adds it.
 
 An AI can hold several accounts, such as two Claude subscriptions. **Add another … account** adds one, and the arrows set the order. The agents use the first; when it reaches its limit, they switch to the next and the task goes on, then they come back to the first as soon as its limit resets. This needs a runtime that keeps several accounts: OpenClaw does, Hermes Agent does not.
 
-**Use** on a provider in **Add an account**, or **Change** on a line of **Which does what** on Machine (the parts of the Mac: a local model, a browser, a database), opens a drawer: the providers the Mac can take (those it cannot are greyed with why, the current one marked), then what changes: the agents that follow the default, those that keep their own, and where what they are asked now goes. One button applies the change; each of those agents then gets a new revision with the new provider, and a provider not connected yet is connected right after. The same from a terminal: `alta system bind mind gemini` shows the plan, `--yes` applies it. **Change** on an agent of **An agent on its own** opens that chart's own change. A source another chart still uses cannot be removed: its page says which charts use it.
+**Use** on a provider in **Add an account**, or **Change** on a line of **Which does what** on This Mac (the parts of the Mac: a local model, a browser, a database), opens a drawer: the providers the Mac can take (those it cannot are greyed with why, the current one marked), then what changes: the agents that follow the default, those that keep their own, and where what they are asked now goes. One button applies the change; each of those agents then gets a new revision with the new provider, and a provider not connected yet is connected right after. The same from a terminal: `alta system bind mind gemini` shows the plan, `--yes` applies it. **Change** on an agent of **An agent on its own** opens that chart's own change. A source another chart still uses cannot be removed: its page says which charts use it.
 
-**Charts** has three tabs: **Discover** (what can be added), **Added** (what is on the Mac, with its state) and **Updates** (a newer version waiting). Each card says what the chart uses: a ticked name is already connected in System, a dashed one is connected while adding the chart, then stays in System. The drawer that adds a chart says the same under **What it uses**, before its one button.
+**Add**, in Team, has three tabs: **Discover** (what can be added), **Added** (what is on the Mac, with its state) and **Updates** (a newer version waiting). Each card says what the chart uses: a ticked name is already connected in Settings, a dashed one is connected while adding the chart, then stays in Settings. The drawer that adds a chart says the same under **What it uses**, before its one button.
 
-**See everything, object by object** on the overview lists what runs on the Mac by kind: charts, agents, skills, automations, connections. Each row says its role, where it comes from, whether it is as installed (sync) and whether it works (health). A click opens the details on the right.
+**See everything, object by object** on To do lists what runs on the Mac by kind: charts, agents, skills, automations, connections. Each row says its role, where it comes from, whether it is as installed (sync) and whether it works (health). A click opens the details on the right.
 
-A chart you install with `alta install` appears here as a release. The **Flows** page lists the flows of the Mac and their runs. The **Apps** page lists the apps built on Alta OS, those to come, and how to [add one](#apps). **Alta Company**, the workspace of a team and its agents, is listed there under **Coming soon**, with a link to [its documentation](/company/).
+A chart you install with `alta install` appears here as a release. **Flows**, in Automations, lists the flows of the Mac and their runs. **Apps**, in Settings, lists the apps built on Alta OS, those to come, and how to [add one](#apps). **Alta Company**, the workspace of a team and its agents, is listed there under **Coming soon**, with a link to [its documentation](/company/).
 
 </Step>
 
@@ -147,7 +148,7 @@ npm run app -- --actions
 
 ## Add an app {#apps}
 
-An app for Alta OS adds pages of its own to the window, next to Charts, Flows and System. It reads the machine through Alta OS and acts on it with the same plan cards. An app is a folder:
+An app for Alta OS adds pages of its own to the window. It reads the machine through Alta OS and acts on it with the same plan cards. An app is a folder:
 
 ```text
 my-app/
@@ -168,7 +169,7 @@ Then, from the checkout, open Alta OS with the app:
 npm run app -- --app=my-app
 ```
 
-The app appears on the **Apps** page; a click opens its page in the window. `--app` can be given more than once. The built Mac app reads only the apps built into it.
+The app appears in Settings, on the **Apps** tab; a click opens its page in the window. `--app` can be given more than once. The built Mac app reads only the apps built into it.
 
 <NextSteps :items="[
   { title: 'Quickstart', text: 'A first chart in 5 minutes, with the CLI alone.', link: '/start/quickstart', kind: 'tutorial' },

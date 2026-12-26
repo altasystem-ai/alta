@@ -4,7 +4,7 @@
 // pages without a token (the demo's own source), where what is done is played in memory: a new automation in a
 // project, paused, run, changed and removed. In English and in French. Nothing is run anywhere.
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -90,7 +90,7 @@ test.describe("the automations of the example space, as the server answers them"
 
   test("in French", async ({ page }) => {
     await at(page, `t=${SERVERS.demo.token}`, "automations");
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     const list = page.locator('#automations[data-view="list"]');
     await expect(list.locator("h1")).toHaveText("Automatisations");
     await expect(list.locator('[data-group="look"] h2')).toContainText("À regarder");

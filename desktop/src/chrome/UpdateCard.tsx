@@ -1,4 +1,4 @@
-// The Mac app's updates, at the foot of the left bar: the version that runs, and when a newer one is published, a card
+// The Mac app's updates, at the foot of the left bar: when a newer version is published, a card
 // that downloads it, then replaces the app (which opens again on it). Nothing without a server or in the demo.
 import { useCallback, useEffect, useState } from "react";
 import { tr, type Lang } from "../i18n/strings";
@@ -26,16 +26,8 @@ export function UpdateCard({ lang, token }: { lang: Lang; token?: string }) {
   const notes = u.latest && (
     <a className="update-link" href={u.latest.url} target="_blank" rel="noreferrer">{tr(lang, "update.notes")}</a>
   );
-  if (u.state === "idle" || u.state === "checking") {
-    return (
-      <div className="update-line">
-        <span>{tr(lang, "update.version", { version: u.current })}</span>
-        {u.state === "checking"
-          ? <span className="update-muted">{tr(lang, "update.checking")}</span>
-          : <button type="button" className="update-link" onClick={() => void press("check")}>{u.checkedAt ? tr(lang, "update.upToDate") : tr(lang, "update.check")}</button>}
-      </div>
-    );
-  }
+  // Up to date: nothing in the menu. The version, and the way to look for a newer one, are in Settings, This Mac.
+  if (u.state === "idle" || u.state === "checking") return null;
   return (
     <section className="update-card" aria-live="polite" aria-label={tr(lang, "update.label")}>
       {u.state === "available" && <>

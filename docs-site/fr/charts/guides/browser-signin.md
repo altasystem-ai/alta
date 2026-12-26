@@ -92,7 +92,7 @@ alta template morning-brief
 (drawn from the CLI)
 ```
 
-Trois sections du plan sont montrées ici. Sous `needs`, la ligne du navigateur nomme les deux sites. Sous `network`, chaque site est un service en ligne, avec ce qui sort de la machine. Sous `sign-ins`, `need-browser-site-1` et `need-browser-site-2` sont les deux étapes que fait le propriétaire. Chacune lance `browser.signin` : une fenêtre du navigateur de l'agent s'ouvre sur le site, le propriétaire se connecte puis quitte la fenêtre, et le moteur lit ensuite, sans la valeur d'aucun cookie, que le profil garde une session pour le site et jusqu'à quand. Système › Sources liste chaque site avec son état et un bouton pour se reconnecter.
+Trois sections du plan sont montrées ici. Sous `needs`, la ligne du navigateur nomme les deux sites. Sous `network`, chaque site est un service en ligne, avec ce qui sort de la machine. Sous `sign-ins`, `need-browser-site-1` et `need-browser-site-2` sont les deux étapes que fait le propriétaire. Chacune lance `browser.signin` : une fenêtre du navigateur de l'agent s'ouvre sur le site, le propriétaire se connecte puis quitte la fenêtre, et le moteur lit ensuite, sans la valeur d'aucun cookie, que le profil garde une session pour le site et jusqu'à quand. Réglages › Sources liste chaque site avec son état et un bouton pour se reconnecter.
 
 Sur une machine hébergée, le navigateur de l'agent est celui du serveur du propriétaire, et le plan le dit :
 

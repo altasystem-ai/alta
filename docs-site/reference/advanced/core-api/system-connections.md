@@ -206,7 +206,7 @@ connected first, then the available, then those to come; providers in the table'
   machine holds: `connected`, set up by the `owner`, used by none; a channel's health is its proof's (`held`);
 - a channel whose bot answers with nobody paired on it yet says what it `waits` for, bound or not;
 - a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
-  connect, a part of the machine to use (System › Machine);
+  connect, a part of the machine to use (Settings › This Mac);
 - a provider that is the absence of a service (`none`) is never listed; one bound beside a provider of the same sign-in
   (Voyage AI ranks what it indexes) is said by that one's row;
 - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;

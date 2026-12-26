@@ -38,15 +38,14 @@ test("the app opens Alta OS, shows Alta World in its frame, locks both to its or
   await expect(page.locator("#home h1")).toBeVisible();
   await expect(page.locator('a.nav-item[href="#setup"]')).toHaveCount(0);
 
-  // the left bar opens the Apps page: Alta World is coming, Alta Company too, with how to add an app
-  await page.locator('[data-part="nav-configure"] button.nav-fold-button').click();
-  await page.locator('a.nav-item[href="#apps"]').click();
+  // Settings opens the Apps page: Alta World is coming, Alta Company too, with how to add an app
+  await page.locator('a.nav-item[href="#system"]').click();
+  await page.locator('.part-tabs a[href="#apps"]').click();
   await expect(page.locator('#apps .apps-card-soon[data-app="alta.world"]')).toBeVisible();
   await expect(page.locator('#apps .apps-card-soon[data-app="alta.company"]')).toBeVisible();
   await expect(page.locator("#apps .how-cmd")).toHaveCount(2);
-  // its page opens in a frame of the same origin, with the token, and the game runs; the left bar shows it under Apps
+  // its page opens in a frame of the same origin, with the token, and the game runs; its name heads it, with the way back to the apps
   await page.evaluate(() => { location.hash = "#app/alta.world"; });
-  const world = page.locator('a.nav-sub[href="#app/alta.world"]');
   const frame = page.frameLocator(".app-frame iframe");
   const src = new URL(await page.locator(".app-frame iframe").getAttribute("src") ?? "", url.origin);
   expect([src.origin, src.pathname]).toEqual([url.origin, "/apps/alta.world/"]);
@@ -61,7 +60,8 @@ test("the app opens Alta OS, shows Alta World in its frame, locks both to its or
     if (await go.isVisible()) await go.click({ timeout: 1500 }).catch(() => {});
     return false;
   }, { timeout: 30_000 }).toBe(true);
-  await expect(world).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".part-name")).toHaveText("Alta World");
+  await expect(page.locator('.part-tabs a[href="#apps"]')).toBeVisible();
 
   // nothing outside the origin: a request is cancelled, a navigation does not happen (last: Playwright then waits
   // for a navigation that never comes)

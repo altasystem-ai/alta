@@ -1,6 +1,6 @@
 // The ranking of the memory's search beside OpenAI (RFC 0066), in the setup of Alta OS on a small Mac: a switch under the
 // choice, off at the start; on, its key is asked right after OpenAI's; a refused key never blocks the way. Then the same
-// choice in System › Machine, once installed. Its own server and home, the fakes: nothing is sent to anyone.
+// choice in Settings › This Mac, once installed. Its own server and home, the fakes: nothing is sent to anyone.
 import { expect, test, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -109,7 +109,7 @@ test("a refused Voyage AI key: said, and the setup goes on without the ranking",
   expect(answers()).toMatchObject({ embeddings: "openai", rerank: "none" });
 });
 
-test("System › Machine: the ranking turned on, then off, the memory never indexed again", async ({ page }) => {
+test("Settings › This Mac: the ranking turned on, then off, the memory never indexed again", async ({ page }) => {
   await post("/api/charts/consent", { id: "alta-os" });
   for (const [need, provider] of [["mind", "claude"], ["channel", "inbox"], ["embeddings", "openai"]]) await post("/api/charts/answer", { id: "alta-os", need, provider });
   for (const [value, answer] of Object.entries({ name: "Nova", slug: "nova", "display-name": "Camille", language: "English", timezone: "Europe/Paris" })) await post("/api/charts/answer", { id: "alta-os", value, answer });

@@ -1,4 +1,4 @@
-// The machine's default mind changed from System › Accounts, on a server of its own (capability install, the fakes in
+// The machine's default mind changed from Settings › Accounts, on a server of its own (capability install, the fakes in
 // a temporary home, nothing of the developer's read): Alta OS Ready with Claude (each part's marker) and the morning
 // brief agreed to, not Ready yet. "Add an account", then "Use" on a provider for thinking, opens the drawer: the
 // providers this Mac can take, Claude marked current, then what changes (the two agents that follow, what leaves the machine, Claude
@@ -9,6 +9,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { speak } from "./fixtures";
 import { expect, test, type Page } from "@playwright/test";
 
 const ROOT = process.cwd(), FAKES = join(ROOT, "tests", "fakes");
@@ -70,7 +71,7 @@ const errorsOf = (page: Page) => {
   return errors;
 };
 
-test("System › Accounts: the default mind changed for every agent that follows it, in one agreement", async ({ page }) => {
+test("Settings › Accounts: the default mind changed for every agent that follows it, in one agreement", async ({ page }) => {
   test.setTimeout(90_000);
   const errors = errorsOf(page);
   await page.goto(`${srv!.base}/?t=e2e-default-token#system/accounts`);
@@ -78,7 +79,7 @@ test("System › Accounts: the default mind changed for every agent that follows
   await expect(addAccount).toBeVisible({ timeout: 20_000 });
 
   // French first: the drawer in its words, nothing changed.
-  await page.getByRole("button", { name: "FR", exact: true }).click();
+  await speak(page, "fr");
   await addAccount.click();
   await page.getByRole("dialog", { name: "Ajouter un compte" }).getByRole("button", { name: /^Utiliser ChatGPT pour/ }).click();
   const drawer = page.getByRole("dialog", { name: "Changer ce avec quoi les agents pensent" });
@@ -92,7 +93,7 @@ test("System › Accounts: the default mind changed for every agent that follows
   expect(answers().model).not.toBe("local");
 
   // English: the plan, then the agreement.
-  await page.getByRole("button", { name: "EN", exact: true }).click();
+  await speak(page, "en");
   await addAccount.click();
   await page.getByRole("dialog", { name: "Add an account" }).getByRole("button", { name: "Use ChatGPT for thinking" }).click();
   const d = page.getByRole("dialog", { name: "Change what the agents think with" });

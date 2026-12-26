@@ -14,12 +14,12 @@ describe("the guard around a page", () => {
     expect(en).toContain("Cannot read properties of undefined (reading &#x27;total&#x27;)");
     expect(en).toContain("Try again");
     expect(en).toContain('href="#system"');
-    expect(en).toContain("Back to System");
+    expect(en).toContain("Back to Settings");
     expect(en).toContain('role="alert"');
     const fr = renderToStaticMarkup(createElement(PageStopped, { lang: "fr", page: "Décisions", error: "x" }));
     expect(fr).toContain("La page Décisions s&#x27;est arrêtée sur une erreur");
     expect(fr).toContain("Réessayer");
-    expect(fr).toContain("Revenir à : Système");
+    expect(fr).toContain("Revenir à : Réglages");
   });
 
   it("keeps the error until the address changes", () => {

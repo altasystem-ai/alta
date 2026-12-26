@@ -11,7 +11,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 import { chartAt } from "../helpers/charts";
 
 const ROOT = process.cwd();
@@ -32,7 +32,7 @@ test.describe("on the demo machine", () => {
   test("the profile: each block with its state, who proposed and why, the document it comes from, a declined proposal", async ({ page }) => {
     const errors = errorsOf(page);
     await open(page, "#spaces/bakery/knowledge");
-    await expect(page.locator('a.nav-item[href="#spaces/bakery/knowledge"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.locator('.part-tabs a[href="#spaces/bakery/knowledge"]')).toHaveAttribute("aria-current", "page");
     await expect(block(page, "offer").locator('[data-part="state"]')).toHaveText("Confirmed");
     await expect(block(page, "offer").locator('[data-part="confirmed"]')).toContainText("Sourdough bread and pastries");
     const audience = block(page, "audience");
@@ -50,10 +50,10 @@ test.describe("on the demo machine", () => {
     await expect(page.locator(".kn-doc-title")).toHaveText("What the owner said about Sundays");
     // In French: the standard's words.
     await open(page, "#spaces/bakery/knowledge");
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(block(page, "audience").locator('[data-part="state"]')).toHaveText("Proposé");
     await expect(block(page, "audience").getByRole("button", { name: "Confirmer" })).toBeVisible();
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     expect(errors).toEqual([]);
   });
 

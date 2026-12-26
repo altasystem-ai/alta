@@ -80,7 +80,7 @@ Declare it in `chart.json`, with the files of its instructions and the tools it 
 
 An agent's id is its name on the whole machine, next to the agents of the other charts: pick ids of your own (`translator-a`, not `reviewer`).
 
-`needs.model` is the AI the owner chose in the Setup (Claude, ChatGPT or a local model), or since then in **System > Accounts** (Gemini and Antigravity too). The agents of a chart run on the machine's runtime; the tools of a subagent (`Read`, `Write`, `Bash`) become Alta's (`fs.read`, which every agent has unless it is denied, `fs.write`, `shell.run`): the list is in the [chart reference](/charts/reference). An agent thinks with that AI: a flow written for Claude gives the same work when the owner chose Claude in the Setup, and a small local model may not follow a long brief.
+`needs.model` is the AI the owner chose in the Setup (Claude, ChatGPT or a local model), or since then in **Settings > Accounts** (Gemini and Antigravity too). The agents of a chart run on the machine's runtime; the tools of a subagent (`Read`, `Write`, `Bash`) become Alta's (`fs.read`, which every agent has unless it is denied, `fs.write`, `shell.run`): the list is in the [chart reference](/charts/reference). An agent thinks with that AI: a flow written for Claude gives the same work when the owner chose Claude in the Setup, and a small local model may not follow a long brief.
 
 To put agents on different models, give each one a need of its own with a `strength` (`light`, `mid`, `strong` or `strongest`), and name it on the agent:
 

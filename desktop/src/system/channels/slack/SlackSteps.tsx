@@ -1,4 +1,4 @@
-// System › Channels › Slack, the steps (one action per screen): create the owner's own app, already filled (app.ts);
+// Settings › Channels › Slack, the steps (one action per screen): create the owner's own app, already filled (app.ts);
 // its app-level token; its installation and bot token; who talks with the agents. Then the connection starts by itself,
 // and a private channel per agent is made (SlackTalk).
 //

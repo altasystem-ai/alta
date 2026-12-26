@@ -1,4 +1,4 @@
-/* System › Channels › Slack (SlackSteps.tsx): one screen, one action. */
+/* Settings › Channels › Slack (SlackSteps.tsx): one screen, one action. */
 .slack-screen { max-width: 760px; margin-top: 28px; }
 .slack-screen h2 { margin: 0; font-size: 22px; font-weight: 600; }
 .slack-screen > p { max-width: 62ch; }

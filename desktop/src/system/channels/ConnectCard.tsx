@@ -1,4 +1,4 @@
-// A channel's own connection for the machine (System › Channels, RFC 0040): the card of the executor `channel.connect`
+// A channel's own connection for the machine (Settings › Channels, RFC 0040): the card of the executor `channel.connect`
 // itself (POST /api/runs/plan { executor, args }), the token typed in its secret field and sent with the agreement only
 // (server/lib/secrets.mjs), the run followed, and its proof; or the card of `channel.pair-approve`, the pairing code
 // typed in its text field (a plain argument, planned once it is typed). Nothing of an agent changes here: the channels

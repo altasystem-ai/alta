@@ -12,7 +12,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS, versionOf } from "./fixtures";
+import { SERVERS, versionOf, speak } from "./fixtures";
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
@@ -41,9 +41,9 @@ test.describe("on the demo machine", () => {
     await expect(page).toHaveURL(/#spaces\/bakery\/add\/marketing-machine$/);
     await expect(page.locator("#space-add h1")).toHaveText("Marketing");
     await expect(page.locator("#space-add alta-setup")).toHaveCount(0);
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(page.locator('[data-part="role"]')).toHaveText("Membre");
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     expect(errors).toEqual([]);
   });
 });
