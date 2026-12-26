@@ -172,7 +172,10 @@ describe("whose a project is: never the owner's by guess", () => {
     // A recording is a transcript from its first timed line: a note of one sentence, with a title and a description, keeps its voice.
     const short = "# A note\n\nA description of the note, written by the recorder.\nAnother line of it.\n\n[00:00] Ada Lovelace: I start the Atlas project today.\n";
     expect(lib.turnsOf(short, { ownerVoice: ["Ada Lovelace"], recording: true }).map((t: any) => [t.speaker, t.voice])).toEqual([["owner", "Ada Lovelace"]]);
-    expect(lib.turnsOf(short, { ownerVoice: ["Ada Lovelace"] }).map((t: any) => t.speaker)).toEqual(["unknown"]);
+    // The same when the record is a note: a followed recording arrives as one.
+    expect(lib.turnsOf(short, { ownerVoice: ["Ada Lovelace"] }).map((t: any) => [t.speaker, t.voice])).toEqual([["owner", "Ada Lovelace"]]);
+    // A text that only quotes a timed line among its own lines is no transcript.
+    expect(lib.turnsOf("# Notes\n\n[00:10] someone said this.\nThen a thought of mine.\nAnd another.\nAnd a last one.\n", { ownerVoice: ["Ada Lovelace"] }).map((t: any) => [t.speaker, t.at])).toEqual([["unknown", "1"]]);
     // An idea or a person is nobody's.
     expect(lib.whoseOf({ ...project, kind: "idea" }, [said("owner")])).toBeUndefined();
     // The owner's answer is above everything read.
