@@ -1,0 +1,59 @@
+{
+  "$comment": "Every hour, once the owner's voice is recorded, listens on this machine to the recordings of the archive nobody listened to yet, and keeps passage by passage whether the owner speaks. The sound of a Plaud recording is taken from the account, listened to and deleted. The import reads a recording after it was listened to.",
+  "schema": "alta.flow/0.1",
+  "id": "hear-voices",
+  "version": "0.1.0",
+  "title": {
+    "en": "Recognise the owner's voice in the recordings",
+    "fr": "Reconnaître la voix du propriétaire dans les enregistrements"
+  },
+  "summary": {
+    "en": "Listens to the recordings on this machine and says, passage by passage, whether the owner speaks. A doubtful passage is never given to the owner. No sound leaves the machine.",
+    "fr": "Écoute les enregistrements sur cette machine et dit, passage par passage, si le propriétaire parle. Un passage douteux ne lui est jamais attribué. Aucun son ne quitte la machine."
+  },
+  "chart": "memory-wiki",
+  "inputs": {},
+  "on": [
+    {
+      "schedule": "37 * * * *"
+    }
+  ],
+  "services": [
+    {
+      "$comment": "Plaud's own program gives the sound and the transcript of the owner's recordings, when the owner connected it (plaud login). Nothing is sent to Plaud.",
+      "id": "plaud",
+      "title": {
+        "en": "Plaud (the recordings of the account)",
+        "fr": "Plaud (les enregistrements du compte)"
+      },
+      "hosts": [
+        "api.plaud.ai"
+      ],
+      "data": [],
+      "spends": "none",
+      "limit": {
+        "atOnce": 1
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "hear",
+      "title": {
+        "en": "Listen to the recordings",
+        "fr": "Écouter les enregistrements"
+      },
+      "by": "script",
+      "run": "scripts/hear.mjs",
+      "service": "plaud",
+      "writes": [
+        "heard"
+      ],
+      "spends": "none",
+      "timeout": "3h"
+    }
+  ],
+  "outputs": [
+    "heard"
+  ]
+}

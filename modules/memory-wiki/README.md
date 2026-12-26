@@ -36,6 +36,7 @@ read:
 | `flows/transcribe-elevenlabs/` | started by a person who has an ElevenLabs key, before an import of the same folder: the recordings and videos are archived and put into words by ElevenLabs, each voice told apart. A flow of its own because a flow's secret is asked when a run starts: the import needs none |
 | `flows/compare-transcripts/` | started by a person with a few recordings (the Plaud account's transcripts of the same recordings are read when Plaud is connected; transcripts made elsewhere can be given too): each engine writes its text, and the agent marks them (words, names, voices told apart, times) and says which one to use for one voice and for several |
 | `flows/follow-sources/` | starts every hour (on Inngest), or by a person who chooses the sources to follow: the recordings of the Plaud account, the sessions of Claude Code on this machine; the inbox folder is always followed. What is new is written as a note in `inbox/` (`inbox/plaud/`, `inbox/claude-code/`) and the event `chart.memory-wiki.sources.arrived` starts `import-sources` on the inbox. Nothing is taken twice (`state/follow.json`). |
+| `flows/hear-voices/` | starts every hour (on Inngest); does nothing until the owner's voice is recorded. Listens on this machine to the recordings nobody listened to yet, keeps passage by passage whether the owner speaks (`state/heard/`), puts right what was read before, and the event `chart.memory-wiki.sources.arrived` starts `import-sources` |
 
 ## Who said what
 
@@ -50,12 +51,38 @@ the exact words, and where they are in the source. The scripts decide, not the a
   agreement (`accepts`).
 - In a recording a voice is the owner's only when `state/voices.json` says so: `{ "<source id>": { "owner": "<voice>" } }`
   for one recording, `{ "*": { "owner": ["<name>"] } }` for a name the owner gave their own voice. It is never guessed.
+  Once the recording was listened to, what its sound says goes before any name (below, Who speaks in a recording).
 - A note is the owner's words only when the import is told the owner wrote every note of the folder (the input
   `notes`); a photo of a handwritten page is. A text an AI wrote is never a source of the owner's words.
 - In a page, "Today" and "How it changed" are marked as written by an AI, and each quote of the path says whose words
   it is.
 - A long source is read whole, in parts.
 - Coded and tried on the fakes; not yet played on a real machine.
+
+## Who speaks in a recording
+
+The label of a transcript is not proof: on real recordings, one label held two persons, and the name of the owner
+covered passages of others. So the sound decides, with the module `owner-voice` (RFC 0082), on this machine only.
+
+- The owner records their voice once, with the microphone. The flow `hear-voices` then completes the voiceprint with
+  up to six recordings where the owner named their own voice, spread over time; a recording that does not agree with
+  what is known is refused, and tried again once more is known. Erasing the voiceprint stops this until the voice is recorded again.
+- Each recording is listened to once, 45 minutes of work an hour. The sound of a Plaud recording is taken from the
+  account, listened to and deleted. Plaud's own segments are judged, shorter than the lines of the text.
+- `state/heard/<source id>.json` (`memory-wiki.heard/1`): for each timed line, `at` and its `runs`, `[verdict, number of
+  characters]`, in the order of the words; no word, no sound, no voiceprint. A recording that cannot be listened to
+  has `why` instead of `lines`, and its labels count as before.
+- `owner`: the passage is the owner's. `other` and `unsure`: it is nobody's known, even under the owner's name. A
+  quote that runs over two verdicts is nobody's.
+- What was read before the listening is put right: the speaker of each quote, and an owner's project that rested on
+  words that are not theirs. A claim the owner settled is not touched.
+- A recording about to be listened to is read after it (24 hours at most without a run, and never when Plaud cannot be
+  reached). `state/hearing.json` says what waits and what stops it.
+- Played to the end on a real Mac in a trial memory, with 15 real recordings (12.5 hours) and one take: the voiceprint
+  completed from 6 of them, all 15 listened to in 7 minutes, a second run listening to nothing again. Of 137
+  passages given to the owner, two other models agreed on 129 and were unsure of 8; of 134 given to others, none sounded
+  like the owner to them. Nothing was checked by ear yet. Not played: a real microphone, the import started by the event, an
+  account of a thousand recordings.
 
 ## Whose a project or a book is
 
