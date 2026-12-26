@@ -82,6 +82,8 @@
 .memory-legend button:hover span { text-decoration: underline; text-underline-offset: 4px; }
 .memory-legend b { margin-left: auto; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--aui-color-muted); }
 .memory-legend button[aria-pressed="false"] { opacity: .42; }
+.memory-names { margin-top: 10px; }
+.memory-legend .memory-names svg { flex: none; margin-left: -2px; }
 .memory-replay { position: absolute; z-index: 2; left: 32px; right: 32px; bottom: 24px; display: flex; align-items: center; gap: 18px; }
 .memory[data-open] .memory-replay { right: 408px; }
 .memory-replay button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; cursor: pointer; background: var(--aui-color-ink); color: #05060b; }

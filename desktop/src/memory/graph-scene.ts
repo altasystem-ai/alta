@@ -24,6 +24,8 @@ export interface SceneNode {
   months: [number, number][];
 }
 export interface SceneState {
+  /** The names stay hidden, but for the point under the pointer. */
+  unnamed?: boolean;
   /** The kinds left out. */
   hidden: ReadonlySet<string>;
   /** The pages a search found: the others fade; undefined without a search. */
@@ -355,7 +357,7 @@ export class MemoryScene {
   private name(right: number, w: number, h: number): void {
     const picked = this.state.selected === undefined ? -1 : this.index.get(this.state.selected) ?? -1;
     const rank = (i: number) => (i === picked ? 1e6 : i === this.hover ? 1e5 : 0) + this.wantLight[i] * 100 + this.nodes[i].count;
-    const order = this.nodes.map((_, i) => i).filter(i => this.wantSize[i] > 0 && (this.wantLight[i] > 0.3 || i === this.hover)).sort((a, b) => rank(b) - rank(a)).slice(0, LABELS * 2);
+    const order = this.nodes.map((_, i) => i).filter(i => this.wantSize[i] > 0 && (i === this.hover || (!this.state.unnamed && this.wantLight[i] > 0.3))).sort((a, b) => rank(b) - rank(a)).slice(0, LABELS * 2);
     if (performance.now() - this.overAt > 400) {
       const at = this.host.getBoundingClientRect();
       this.overAt = performance.now();
