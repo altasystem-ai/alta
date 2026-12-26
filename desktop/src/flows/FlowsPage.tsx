@@ -46,7 +46,6 @@ export function FlowsPage({ session, lang, route, spaces }: { session: Session; 
   if (!route.flow) {
     view = (
       <div className="page page-wide flows-list">
-        <p className="eyebrow">{tr(lang, "nav.flows")}</p>
         <h1>{tr(lang, "flows.title")}</h1>
         <p className="lead">{tr(lang, "flows.lead")}</p>
         {notice}

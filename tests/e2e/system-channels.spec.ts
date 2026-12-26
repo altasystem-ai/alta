@@ -1,4 +1,4 @@
-// System › Channels (RFC 0040), from Alta OS's own page. On the demo server: the page of channels leads to each
+// Settings › Channels (RFC 0040), from Alta OS's own page. On the demo server: the page of channels leads to each
 // channel's own page; a connected channel opens on what is connected and on the machine's default channel. On a server
 // of its own (a temporary home, the fakes, the sandbox, the capability install): connecting Telegram, then Slack, then
 // WhatsApp moves no agent (the channels add up, the workspace's lead keeps its binding), and the default channel

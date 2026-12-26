@@ -3,7 +3,7 @@
 // space without a memory; then the owner's voice, recorded from a fake microphone, the machine's answers given by the
 // test (the demo server runs nothing). In English and in French.
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 
 test.use({
   launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
@@ -36,10 +36,10 @@ test("the menu opens the graph; a page is found, opened and followed; then the t
   await linked.click();
   expect(await page.evaluate(() => location.hash)).toBe(href);
 
-  await memory.locator('.memory-tabs a[href="#memory/timeline"]').click();
+  await memory.locator('.part-tabs a[href="#memory/timeline"]').click();
   await expect(memory).toHaveAttribute("data-view", "timeline");
   await memory.locator('input[type="search"]').fill("");
-  await memory.locator('.memory-tabs a[href="#memory/pages"]').click();
+  await memory.locator('.part-tabs a[href="#memory/pages"]').click();
   const rows = memory.locator('.memory-main a[href^="#memory/pages/"]');
   await expect(rows).toHaveCount(42);
   await memory.locator('.memory-chips button[data-kind="person"]').click();
@@ -53,7 +53,7 @@ test("the smallest window: the legend starts under the header; a quarter opened 
   const memory = page.locator("#memory"), box = async (s: string) => (await memory.locator(s).boundingBox())!;
   await expect(memory.locator(".memory-legend")).toBeVisible();
   await expect.poll(async () => { const s = await box(".memory-search input"); return (await box(".memory-legend")).y - s.y - s.height; }).toBeGreaterThan(0);
-  await memory.locator('.memory-tabs a[href="#memory/timeline"]').click();
+  await memory.locator('.part-tabs a[href="#memory/timeline"]').click();
   await expect(memory.locator(".memory-time thead abbr").first()).toContainText(/Q[1-4]/);
   await memory.locator(".memory-time td button").first().click();
   await expect(memory.locator('[data-part="quarter"] li').first()).toBeInViewport();
@@ -61,11 +61,11 @@ test("the smallest window: the legend starts under the header; a quarter opened 
 
 test("the questions and the sources, in French; a space without a memory says how to begin", async ({ page }) => {
   await at(page, "memory/questions");
-  await page.locator(".lang button", { hasText: "FR" }).click();
+  await speak(page, "fr");
   const memory = page.locator("#memory");
   await expect(memory.locator("h1")).toHaveText("Mémoire");
   await expect(memory.locator('a[aria-current="page"] b')).toHaveText("2");
-  await memory.locator('.memory-tabs a[href="#memory/sources"]').click();
+  await memory.locator('.part-tabs a[href="#memory/sources"]').click();
   await expect(memory.locator(".memory-main")).toContainText("488");
   await page.route("**/api/memory?*", r => r.fulfill({ json: { state: "none", offers: [{ chart: "memory-wiki", title: "Memory wiki" }] } }));
   await page.reload();

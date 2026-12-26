@@ -1,4 +1,4 @@
-/* System › Sources and Accounts: the title's button, the list, the defaults on Machine, and the drawers
+/* Settings › Sources and Accounts: the title's button, the list, the defaults on Machine, and the drawers
    (AccountsPage.tsx, AddDrawer.tsx, ChangeDrawer.tsx, Drawer.tsx). */
 .system-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .sys-which .system-kv-row { grid-template-columns: minmax(96px, 36%) 1fr auto; }

@@ -120,7 +120,6 @@ function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: Cha
   return (
     <main className="main charts" id="charts">
       <div className="page page-wide">
-        <p className="eyebrow">{tr(lang, "nav.charts")}</p>
         <h1>{agent ? tr(lang, "charts.title", { agent }) : tr(lang, "charts.titlePlain")}</h1>
         <p className="lead">{tr(lang, "charts.lead")}</p>
         <SpaceShown lang={lang} source={source} />
@@ -246,7 +245,6 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       {missing && <div className="page"><p className="notice" role="note">{tr(lang, "charts.missing")}</p></div>}
       {blocked && row && (
         <div className="page charts-done">
-          <p className="eyebrow">{tr(lang, "nav.charts")}</p>
           <h1>{name}</h1>
           <p className="notice" role="note">{row.off ? textOf(row.off as never, lang) : tr(lang, "charts.notYet")}</p>
           <p><a className="link" href={close}>{tr(lang, "charts.back")}</a></p>
@@ -254,7 +252,6 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       )}
       {phase === "done" && !into && (
         <div className="page charts-done">
-          <p className="eyebrow">{tr(lang, "nav.charts")}</p>
           <h1>{tr(lang, "charts.added", { chart: name })}</h1>
           <p className="lead">{tr(lang, "charts.addedLead")}</p>
           <p><a className="setup-button charts-open" href={chartsHash({ chart })}>{tr(lang, "charts.open")}</a></p>

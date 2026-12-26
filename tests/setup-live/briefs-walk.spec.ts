@@ -123,7 +123,7 @@ test.describe("Briefs, every way through its install", () => {
   test("audio on Telegram not connected, a voice to download", async ({ page }) => {
     await mac({ remarkable: true }); await open(page);
     await walk(page, "5-telegram-to-connect", [written(/reMarkable/), folder, when, audio("Telegram"),
-      // The steps of the channel's own page (System › Channels): the bot, its token, then the phone.
+      // The steps of the channel's own page (Settings › Channels): the bot, its token, then the phone.
       { title: "Connect Telegram", has: ["BotFather"], not: ["Details", "a few seconds"], do: async p => { await part(p, "channel-play").locator("[data-act=have-token]").click(); } },
       { title: "Connect Telegram", not: ["Details", "a few seconds"], do: async p => {
         file(".fake-openclaw-pairing.json", JSON.stringify({ telegram: [{ id: "4242", code: "ABCD1234" }] }));

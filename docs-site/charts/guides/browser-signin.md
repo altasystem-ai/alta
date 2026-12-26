@@ -92,7 +92,7 @@ alta template morning-brief
 (drawn from the CLI)
 ```
 
-Three sections of the plan are shown here. Under `needs`, the browser line names both sites. Under `network`, each site is an online service, with what leaves the machine. Under `sign-ins`, `need-browser-site-1` and `need-browser-site-2` are the two steps the owner does. Each runs `browser.signin`: a window of the agent's browser opens on the site, the owner signs in and quits the window, and the engine then reads, without any cookie's value, that the profile keeps a session for the site and until when. System › Sources lists each site with its state and a button to sign in again.
+Three sections of the plan are shown here. Under `needs`, the browser line names both sites. Under `network`, each site is an online service, with what leaves the machine. Under `sign-ins`, `need-browser-site-1` and `need-browser-site-2` are the two steps the owner does. Each runs `browser.signin`: a window of the agent's browser opens on the site, the owner signs in and quits the window, and the engine then reads, without any cookie's value, that the profile keeps a session for the site and until when. Settings › Sources lists each site with its state and a button to sign in again.
 
 On a hosted machine, the agent's browser is the one of the owner's server, and the plan says so:
 

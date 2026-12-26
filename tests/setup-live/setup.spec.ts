@@ -144,7 +144,7 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   await expect(page.getByRole("button", { name: "Opening…" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Say hello to Nova" })).toBeEnabled({ timeout: 30_000 });
   await expect(page.getByText("The conversation did not open")).toHaveCount(0);
-  // The phone card opens System › Channels: the channels add up, so it moves no agent (RFC 0040).
+  // The phone card opens Settings › Channels: the channels add up, so it moves no agent (RFC 0040).
   let changes = 0;
   await page.route("**/api/charts/change/plan", async r => { changes++; await r.continue(); });
   await expect(card("telegram")).toContainText("Connect Telegram, WhatsApp, Slack or Discord");

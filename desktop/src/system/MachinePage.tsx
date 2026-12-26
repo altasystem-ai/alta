@@ -1,4 +1,4 @@
-// System › Machine (#system/machine): Alta OS itself, only as the routes already say it. Its version and update state
+// Settings › This Mac (#system/machine): Alta OS itself, only as the routes already say it. Its version and update state
 // (GET /api/update, the Mac app's; "Check" asks the server to look), the system chart's release (the document), the
 // language of the pages (the switch the left bar has too), the guard's repair policy and alert channel (the document's
 // `repair` and `alert`, in the standard's words), what the server may do (the capabilities GET /api/game reports, each
@@ -92,7 +92,6 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
   const yes = (on: boolean) => tr(lang, on ? "system.machine.yes" : "system.machine.no");
   return (
     <>
-      <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "nav.system.machine") })}</p>
       <h1>{tr(lang, "system.machine.title")}</h1>
       <p className="lead">{tr(lang, "system.machine.lead")}</p>
       <div className="system-columns">

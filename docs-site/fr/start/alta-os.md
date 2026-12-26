@@ -69,33 +69,34 @@ Si macOS refuse quand même de l'ouvrir, ouvrir **Réglages Système > Confident
 
 Une étape qui échoue est relancée seule trois fois, puis attend avec un bouton **Réessayer maintenant**. **Voir le détail** donne ce que chaque programme a écrit. L'app peut être quittée pendant l'installation : elle reprend au même endroit la fois suivante.
 
-À la fin, le bouton **Dire bonjour à**, suivi du nom de l'agent, ouvre une conversation avec l'agent dans le navigateur. Sur la même page, **Relier Telegram, WhatsApp, Slack ou Discord** ouvre la page **Canaux** de Système, pour écrire à l'agent depuis un téléphone.
+À la fin, le bouton **Dire bonjour à**, suivi du nom de l'agent, ouvre une conversation avec l'agent dans le navigateur. Sur la même page, **Relier Telegram, WhatsApp, Slack ou Discord** ouvre **Canaux**, dans Réglages, pour écrire à l'agent depuis un téléphone.
 
 </Step>
 
-<Step title="Regarder Système" id="system">
+<Step title="Regarder le menu et les Réglages" id="settings">
 
-Tant que l'installation n'est pas finie, le menu ne contient qu'**Installation**. Une fois finie, Installation quitte le menu et la fenêtre s'ouvre sur **Accueil** : les sessions qui attendent une réponse, les décisions en attente, les sessions en cours, l'activité récente, et un champ pour démarrer une session. Le menu liste alors **Nouvelle session**, **Accueil**, **Tableaux de bord**, **Automatisations** (ce que les agents font seuls, l'heure où chacune tourne, en liste ou sur les jours d'une semaine, et un formulaire pour en créer une, dans l'espace de travail ou dans un projet), les projets et les sessions de l'espace de travail affiché, puis **Configurer**, replié : **Équipe**, **Savoir**, **Compétences**, **Charts**, **Flows**, **Apps** et **Système**, les réglages du Mac. La pastille de Configurer, puis celle de Système une fois Configurer ouvert, compte ce qui reste à faire. **Système** a cinq pages :
+Tant que l'installation n'est pas finie, le menu ne contient qu'**Installation**. Une fois finie, Installation quitte le menu et la fenêtre s'ouvre sur **Accueil** : les sessions qui attendent une réponse, les décisions en attente, les sessions en cours, l'activité récente, et un champ pour démarrer une session. Le menu liste alors **Nouvelle session**, **Accueil**, **Tableaux de bord**, **Automatisations** (ce que les agents font seuls, l'heure où chacune tourne, en liste ou sur les jours d'une semaine, et un formulaire pour en créer une, dans l'espace de travail ou dans un projet), **Mémoire**, **Équipe**, les projets et les sessions les plus récents de l'espace de travail affiché, autant que la fenêtre en laisse la place, et en bas **Réglages**, avec une pastille qui compte ce qui reste à faire. Chaque partie a ses pages en onglets, en haut : **Programmées** et **Flows** dans Automatisations, les documents de l'espace de travail dans Mémoire, **Agents**, **Compétences** et **Ajouter** (les charts) dans Équipe. **Réglages** en a six :
 
 | Page | Ce qu'elle montre |
 | --- | --- |
-| Vue d'ensemble | Ce qui reste à faire, chacun avec un bouton qui ouvre l'installation sur cette étape ; les quatre réglages d'un coup d'œil ; combien d'agents, de charts et d'objets tournent, avec un lien vers chaque objet. |
+| À faire | Ce qui reste à faire, chacun avec un bouton qui ouvre l'installation sur cette étape ; les quatre réglages d'un coup d'œil ; combien d'agents, de charts et d'objets tournent, avec un lien vers chaque objet. |
 | Canaux | Les messageries où sont les agents (Telegram, WhatsApp, Slack, Discord), connectées ou disponibles. Les agents y lisent les messages qui leur sont envoyés, et y répondent. |
 | Sources | Ce que les agents lisent et où ils envoient ce qu'ils produisent (courrier et agenda, une tablette, un disque), avec **Lire** et **Envoyer**. |
 | Comptes | Les IA avec lesquelles les agents pensent, parlent et écoutent : à gauche, celles qui sont connectées et celles qui sont disponibles ; à droite, celle qui est choisie, avec ses comptes dans leur ordre d'utilisation. |
-| Machine | La version d'Alta OS, la langue, comment la garde répare et où elle envoie les alertes, ce que le serveur a le droit de faire, et la première installation avec un lien vers ses étapes. |
+| Ce Mac | La version d'Alta OS et ses mises à jour, la langue, comment la garde répare et où elle envoie les alertes, ce que le serveur a le droit de faire, et la première installation avec un lien vers ses étapes. |
+| Apps | Les apps construites sur Alta OS, celles à venir, et comment [en ajouter une](#apps). |
 
 Sur Canaux, Sources et Comptes, chaque ligne dit son état, si elle a été réglée à l'installation, à la main ou apportée par un chart, et quels charts s'en servent. Une ligne qu'un chart apporte ouvre ce chart (**Gérer**), ou le tiroir qui l'ajoute (**Connecter**). **Ajouter une source** et **Ajouter un compte** listent ce que le Mac peut encore prendre, chacun avec ce qui l'ajoute.
 
 Une IA peut avoir plusieurs comptes, par exemple deux abonnements Claude. **Ajouter un autre compte …** en ajoute un, et les flèches règlent l'ordre. Les agents utilisent le premier ; quand il atteint sa limite, ils passent au suivant et la tâche continue, puis ils reviennent au premier dès que sa limite est levée. Il faut un runtime qui garde plusieurs comptes : OpenClaw le fait, Hermes Agent non.
 
-**Utiliser** sur un fournisseur dans **Ajouter un compte**, ou **Changer** sur une ligne de **Qui fait quoi** dans Machine (les parties du Mac : un modèle local, un navigateur, une base de données), ouvre un tiroir : les fournisseurs que le Mac peut prendre (ceux qu'il ne peut pas sont grisés avec la raison, l'actuel marqué), puis ce qui change : les agents qui suivent le choix par défaut, ceux qui gardent le leur, et où part désormais ce qui leur est demandé. Un seul bouton applique le changement ; chacun de ces agents reçoit alors une nouvelle révision avec le nouveau fournisseur, et un fournisseur pas encore connecté se connecte juste après. Même chose depuis un terminal : `alta system bind mind gemini` montre le plan, `--yes` l'applique. **Changer** sur un agent de **Un agent à part** ouvre le changement propre à son chart. Une source qu'un autre chart utilise encore ne peut pas être retirée : sa page dit quels charts s'en servent.
+**Utiliser** sur un fournisseur dans **Ajouter un compte**, ou **Changer** sur une ligne de **Qui fait quoi** dans Ce Mac (les parties du Mac : un modèle local, un navigateur, une base de données), ouvre un tiroir : les fournisseurs que le Mac peut prendre (ceux qu'il ne peut pas sont grisés avec la raison, l'actuel marqué), puis ce qui change : les agents qui suivent le choix par défaut, ceux qui gardent le leur, et où part désormais ce qui leur est demandé. Un seul bouton applique le changement ; chacun de ces agents reçoit alors une nouvelle révision avec le nouveau fournisseur, et un fournisseur pas encore connecté se connecte juste après. Même chose depuis un terminal : `alta system bind mind gemini` montre le plan, `--yes` l'applique. **Changer** sur un agent de **Un agent à part** ouvre le changement propre à son chart. Une source qu'un autre chart utilise encore ne peut pas être retirée : sa page dit quels charts s'en servent.
 
-**Charts** a trois onglets : **Découvrir** (ce qui peut s'ajouter), **Ajoutés** (ce qui est sur le Mac, avec son état) et **Mises à jour** (une version plus récente attend). Chaque carte dit ce que le chart utilise : un nom coché est déjà connecté dans Système, un nom en pointillés se connecte pendant l'ajout du chart, puis reste dans Système. Le tiroir qui ajoute un chart dit la même chose sous **Ce qu'il utilise**, avant son unique bouton.
+**Ajouter**, dans Équipe, a trois onglets : **Découvrir** (ce qui peut s'ajouter), **Ajoutés** (ce qui est sur le Mac, avec son état) et **Mises à jour** (une version plus récente attend). Chaque carte dit ce que le chart utilise : un nom coché est déjà connecté dans Réglages, un nom en pointillés se connecte pendant l'ajout du chart, puis reste dans Réglages. Le tiroir qui ajoute un chart dit la même chose sous **Ce qu'il utilise**, avant son unique bouton.
 
-**Tout voir, objet par objet** sur la vue d'ensemble liste ce qui tourne sur le Mac, par type : charts, agents, skills, automatisations, connexions. Chaque ligne dit son rôle, d'où elle vient, si elle est conforme (comme installée) et si elle fonctionne. Un clic ouvre le détail à droite.
+**Tout voir, objet par objet** sur À faire liste ce qui tourne sur le Mac, par type : charts, agents, skills, automatisations, connexions. Chaque ligne dit son rôle, d'où elle vient, si elle est conforme (comme installée) et si elle fonctionne. Un clic ouvre le détail à droite.
 
-Un chart installé avec `alta install` apparaît ici comme une release. La page **Flows** liste les flows du Mac et leurs runs. La page **Apps** liste les apps construites sur Alta OS, celles à venir, et comment [en ajouter une](#apps). **Alta Company**, l'espace de travail d'une équipe et de ses agents, y figure sous **Bientôt**, avec un lien vers [sa documentation](/company/fr/).
+Un chart installé avec `alta install` apparaît ici comme une release. **Flows**, dans Automatisations, liste les flows du Mac et leurs runs. **Apps**, dans Réglages, liste les apps construites sur Alta OS, celles à venir, et comment [en ajouter une](#apps). **Alta Company**, l'espace de travail d'une équipe et de ses agents, y figure sous **Bientôt**, avec un lien vers [sa documentation](/company/fr/).
 
 </Step>
 
@@ -147,7 +148,7 @@ npm run app -- --actions
 
 ## Ajouter une app {#apps}
 
-Une app pour Alta OS ajoute ses propres pages à la fenêtre, à côté de Charts, Flows et Système. Elle lit la machine par Alta OS et agit dessus avec les mêmes cartes de plan. Une app est un dossier :
+Une app pour Alta OS ajoute ses propres pages à la fenêtre. Elle lit la machine par Alta OS et agit dessus avec les mêmes cartes de plan. Une app est un dossier :
 
 ```text
 my-app/
@@ -168,7 +169,7 @@ Puis, depuis le dépôt, ouvrir Alta OS avec l'app :
 npm run app -- --app=my-app
 ```
 
-L'app apparaît sur la page **Apps** ; un clic ouvre sa page dans la fenêtre. `--app` peut être donné plusieurs fois. L'app Mac construite ne lit que les apps construites dedans.
+L'app apparaît dans Réglages, onglet **Apps** ; un clic ouvre sa page dans la fenêtre. `--app` peut être donné plusieurs fois. L'app Mac construite ne lit que les apps construites dedans.
 
 <NextSteps :items="[
   { title: 'Démarrage rapide', text: 'Un premier chart en 5 minutes, avec la CLI seule.', link: '/fr/start/quickstart', kind: 'tutorial' },

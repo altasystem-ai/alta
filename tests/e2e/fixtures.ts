@@ -229,3 +229,9 @@ export async function playGuide(page: Page, name = "Nova", maxTurns = 300): Prom
   await seenText();
   return out;
 }
+
+/** The page of Alta OS read again in another language, as this window keeps it (the switch is in Settings, This Mac). */
+export async function speak(page: Page, lang: "en" | "fr"): Promise<void> {
+  await page.evaluate(l => sessionStorage.setItem("alta-os.lang", l), lang);
+  await page.reload();
+}

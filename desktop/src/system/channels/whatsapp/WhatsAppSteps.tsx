@@ -1,4 +1,4 @@
-// Connecting WhatsApp (System › Channels, and an install), in place of the common steps (../own-steps): what to do on the
+// Connecting WhatsApp (Settings › Channels, and an install), in place of the common steps (../own-steps): what to do on the
 // phone and who may write to the agents, one button, then the QR code. The button is the agreement: the action starts by
 // itself (../ConnectCard `start`), its parts shown as they go (the plugin added once, the account closed to the contacts,
 // the code, the scan), the code renewed until it is scanned, the linked phone seen by itself.

@@ -20,14 +20,11 @@
 .memory :is(a, button, input):focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
 
 /* ---- header ---- */
-.memory-head { position: relative; z-index: 4; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 26px 32px 14px; -webkit-app-region: drag; }
+.memory-head { position: relative; z-index: 4; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 20px 32px 10px; -webkit-app-region: drag; }
 .memory-head > * { -webkit-app-region: no-drag; }
-.memory-head h1 { margin: 0; font-size: 30px; line-height: 1.1; }
-.memory-tabs { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-right: auto; }
-.memory-tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 0; font-size: 14.5px; color: var(--aui-color-ink-soft); text-decoration: none; border-bottom: 2px solid transparent; }
-.memory-tabs a:hover { color: var(--aui-color-ink); }
-.memory-tabs a[aria-current] { color: var(--aui-color-ink); font-weight: 600; border-bottom-color: var(--aui-color-ink); }
-.memory-tabs b { min-width: 18px; padding: 0 5px; font-size: 11.5px; line-height: 18px; text-align: center; font-weight: 600; background: var(--aui-color-ink); color: var(--aui-color-canvas); }
+/* The name of the part, as the head of any other part shows it (styles.css `.part-name`). */
+.memory-head h1 { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.memory-head .part-tabs { margin-right: auto; }
 .memory-search { position: relative; width: 250px; }
 .memory-search input { width: 100%; height: 38px; padding: 0 12px; font: inherit; font-size: 14px; color: var(--aui-color-ink); background: var(--aui-color-surface); border: 1px solid var(--aui-color-line-strong); border-radius: 0; }
 .memory-search input::placeholder { color: var(--aui-color-muted); opacity: 1; }

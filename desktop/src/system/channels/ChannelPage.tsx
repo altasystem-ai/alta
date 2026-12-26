@@ -1,4 +1,4 @@
-// System › Channels › Telegram, Slack, Discord, WhatsApp (RFC 0040): connecting a channel for the machine. The channels
+// Settings › Channels › Telegram, Slack, Discord, WhatsApp (RFC 0040): connecting a channel for the machine. The channels
 // add up: connecting one never moves an agent off another, every agent answers on each channel connected, and a reply
 // goes back to the channel the message was written on (the runtime's own routing). The machine's default channel (the
 // document's `defaults`, kind `channel`) is where an agent writes when nobody wrote to it first: an automation, a

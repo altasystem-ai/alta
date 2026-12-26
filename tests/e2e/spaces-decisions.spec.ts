@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
@@ -59,12 +59,12 @@ test.describe("on the demo machine", () => {
     await expect(page.locator('[data-part="notify-line"]')).toContainText("4 a day at most, none between 21:00 and 08:00, 2 h apart at least (sent today: 1).");
     await expect(page.locator('[data-part="agreements"]')).toContainText("No standing agreement.");
     // In French.
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(page.locator("#decisions h1")).toHaveText("Décisions");
     await expect(page.locator('[data-part="count"]')).toHaveText("3 décisions attendent.");
     await expect(pick.locator(".decisions-row-ask")).toHaveText("Choisir parmi 6");
     await expect(groups.nth(1).locator(".decisions-group-title")).toHaveText("Cette machine");
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     expect(errors).toEqual([]);
   });
 

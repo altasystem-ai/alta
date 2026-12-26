@@ -1,11 +1,11 @@
-// The words of connecting a channel in System › Channels (ChannelPage.tsx, ConnectedChannel.tsx), English and French, same keys,
+// The words of connecting a channel in Settings › Channels (ChannelPage.tsx, ConnectedChannel.tsx), English and French, same keys,
 // nobody addressed (the impersonal register: French instructions in the infinitive). Checked by
 // desktop/tests/channels.test.ts: the same keys in both languages, and words that address nobody.
 import { wordsOf } from "../../spaces/words";
 import type { Lang } from "../../i18n/strings";
 
 const EN = {
-  "ch.eyebrow": "System · Channels",
+  "ch.eyebrow": "Settings · Channels",
   "ch.off": "The server of Alta OS was started without the right to install: nothing is connected from here.",
   "ch.step": "Step {n} of {of}",
   "ch.already": "{name} is already connected on this machine.",
@@ -50,7 +50,7 @@ const EN = {
 };
 
 const FR: Record<keyof typeof EN, string> = {
-  "ch.eyebrow": "Système · Canaux",
+  "ch.eyebrow": "Réglages · Canaux",
   "ch.off": "Le serveur d'Alta OS a été démarré sans le droit d'installer : rien ne se connecte d'ici.",
   "ch.step": "Étape {n} sur {of}",
   "ch.already": "{name} est déjà connecté sur cette machine.",

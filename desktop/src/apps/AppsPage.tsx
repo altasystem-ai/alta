@@ -48,7 +48,6 @@ export function AppsPage({ lang, apps }: { lang: Lang; apps: App[] }) {
   return (
     <main className="main apps" id="apps">
       <div className="page page-wide">
-        <p className="eyebrow">{tr(lang, "nav.apps")}</p>
         <h1>{tr(lang, "apps.title")}</h1>
         <p className="lead">{tr(lang, "apps.lead")}</p>
 

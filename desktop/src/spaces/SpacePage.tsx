@@ -1,9 +1,10 @@
 // One space (`#spaces/<space>[/<tab>[/<item>]]`): its header (the view shown, the title its owner gave it, its state,
-// its lead) and the view. The views are listed in the left bar, for the workspace shown. Team is here (each instance with its role, its agents, its state, a link to its page, and "Add"); the
+// its lead) and the view. The views are tabs of a part of the menu (chrome/parts.ts). Team is here (each instance with its role, its agents, its state, a link to its page, and "Add"); the
 // others are their own files, each with the props of props.ts (the projects are a page of their own, ProjectsTab.tsx): KnowledgeTab.tsx (and KnowledgeDocument.tsx for a
 // document open), DecisionsTab.tsx. The decisions that wait are the queue's count, never the page's.
 import { statusWord, type InstanceRow } from "@altasystem/ui-core";
 import { spacesHash, type SpaceTab, type SpacesRoute } from "../chrome/pages";
+import { partOf } from "../chrome/parts";
 import { resumeHash } from "../system/resume";
 import { textIn, type Lang } from "../i18n/strings";
 import { t } from "./strings";
@@ -21,7 +22,8 @@ export function SpacePage(p: SpaceProps & { route: Extract<SpacesRoute, { view: 
   const lead = space.instances.find(i => i.lead);
   return (
     <Frame id="space">
-      <p className="eyebrow">{t(lang, `tab.${route.tab}` as const)}</p>
+      {/* Decisions and Activity open from Home, without the tabs of a part above them. */}
+      {partOf({ page: "spaces", spaces: route }) === undefined && <p className="eyebrow">{t(lang, `tab.${route.tab}` as const)}</p>}
       <header className="space-head" data-space={space.id}>
         <h1>{space.title}</h1>
         <p className="space-head-line">

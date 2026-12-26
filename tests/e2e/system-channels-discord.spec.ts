@@ -1,4 +1,4 @@
-// System › Channels › Discord, from the token to a channel per agent, on a server of its own (a temporary home, the
+// Settings › Channels › Discord, from the token to a channel per agent, on a server of its own (a temporary home, the
 // fakes, the sandbox) and a fake Discord (tests/fakes/discord). Three things to do: create the application, paste its
 // token, add the bot. The same on a real OpenClaw: scripts/ci/live-discord.mjs.
 import { spawn, type ChildProcess } from "node:child_process";

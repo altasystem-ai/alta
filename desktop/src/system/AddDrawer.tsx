@@ -1,4 +1,4 @@
-// System › Sources and Accounts: "Add a source", "Add an account". The drawer lists the connections of the kind this
+// Settings › Sources and Accounts: "Add a source", "Add an account". The drawer lists the connections of the kind this
 // machine does not use yet, as the document says them (`connections`, status available or soon), each with the one
 // action that exists for it, the accounts under what each one does (Thinking, Voice, ...): a connector chart's "Connect" opens the drawer that adds it (`#charts/<chart>/add`), a
 // todo's its step (`#setup/<chart>/<step>`), a provider of an account "Use" opens the change of that default

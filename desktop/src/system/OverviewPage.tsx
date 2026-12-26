@@ -1,4 +1,4 @@
-// System › Overview (#system): what waits for the owner, the four settings at a glance, and what runs. Everything is
+// Settings › To do (#system): what waits for the owner, the four settings at a glance, and what runs. Everything is
 // read as the machine's document says it (alta.system/1): its todos (each with the button that opens what is left to do,
 // resume.ts, as the list of every object does), its `connections` (Channels, Sources, Accounts), its
 // repair policy and its alert channel; the Mac app's version and its update state as GET /api/update says them. The
@@ -46,7 +46,6 @@ export function OverviewPage({ lang, doc, catalog, update, rest }: { lang: Lang;
   const alertProvider = doc.alert.provider ? textIn(doc.connections.find(c => c.provider === doc.alert.provider)?.title ?? doc.alert.provider, lang) : "";
   return (
     <>
-      <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "nav.system.overview") })}</p>
       <h1>{tr(lang, "system.overview.title")}</h1>
       <p className="lead">{tr(lang, "system.overview.lead")}</p>
 

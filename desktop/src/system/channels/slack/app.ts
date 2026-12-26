@@ -1,5 +1,5 @@
 // The Slack app of the owner's own workspace: what it is made of, and the addresses of Slack that make it, finish it
-// and open its conversation (System › Channels › Slack, SlackSteps.tsx).
+// and open its conversation (Settings › Channels › Slack, SlackSteps.tsx).
 //
 // Each person has their own app: Alta has none in common, so no message and no token passes by anyone else. Slack opens
 // its form already filled from a link that carries the manifest (docs.slack.dev/app-manifests/configuring-apps-with-app-manifests,

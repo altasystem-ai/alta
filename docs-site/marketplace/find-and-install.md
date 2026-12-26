@@ -29,7 +29,7 @@ The steps below use an example repository of three charts, `https://charts.examp
 | 4 | `alta pull sky-notes` | `alta pull note-keeper` |
 | 5 | `alta install sky-notes` | `alta install note-keeper` |
 
-Without the `alta` command, the page of the machine does steps 2 and 4 for every chart of the store: in Alta OS, **Charts**, then **Update the catalog**. It shows what it downloads and where it writes before anything happens, and adds no chart. The charts then appear in the catalog, each added with its own agreement.
+Without the `alta` command, the page of the machine does steps 2 and 4 for every chart of the store: in Alta OS, **Team**, tab **Add**, then **Update the catalog**. It shows what it downloads and where it writes before anything happens, and adds no chart. The charts then appear in the catalog, each added with its own agreement.
 
 A chart already added needs none of this: the machine reads the store by itself, a while after it starts and then every six hours, and the chart takes its new version. A version that asks for more than the one installed waits for a press on **Update** in the page of the chart.
 

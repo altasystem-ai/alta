@@ -90,7 +90,7 @@ openclaw agent --agent morning-brief --message "Who are you?"
 
 Dans la sortie de `alta status`, la ligne à lire est celle de la release. Quand tout va bien, elle dit `morning-brief 0.1.0, revision 1: As wanted, Works` : les premiers mots répondent à « est-il comme installé ? », le dernier à « est-ce qu'il marche ? ».
 
-La seconde commande pose une question à l'agent par OpenClaw, le runtime que l'installation d'Alta OS a posé. L'app compte aussi le nouveau chart : **Système**, page **Vue d'ensemble**, sous **Ce qui tourne**.
+La seconde commande pose une question à l'agent par OpenClaw, le runtime que l'installation d'Alta OS a posé. L'app compte aussi le nouveau chart : **Réglages**, onglet **À faire**, sous **Ce qui tourne**.
 
 </Step>
 

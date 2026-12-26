@@ -6,7 +6,7 @@
 // Props (props.ts SpaceProps, and): day, the owner's day shown, undefined for today.
 //   activity-source.ts reads the document (GET /api/activity?space=&day=); the page counts nothing: every number is the
 //   document's, the line that says the day is its `words`, an event's title is the catalog's. The cap is changed in
-//   System › Machine (MachinePage.tsx), never here.
+//   Settings › This Mac (MachinePage.tsx), never here.
 // Words: strings-activity.ts.
 import { useEffect, useState } from "react";
 import {

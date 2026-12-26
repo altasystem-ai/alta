@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 
 // A request still answered through a route when a test ends is no failure of the file.
 test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
@@ -49,10 +49,10 @@ test.describe("on the demo machine", () => {
     await expect(page.locator(".ws-manage")).toHaveAttribute("href", "#spaces");
     // In French.
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(page.locator("#spaces h1")).toHaveText("Espaces de travail");
     await expect(card(page, "bakery").locator('[data-part="waiting"]')).toHaveText("2 décisions");
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     expect(errors).toEqual([]);
   });
 
@@ -106,16 +106,16 @@ test.describe("on the demo machine", () => {
     await expect(page.locator(".ws-pop")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
-  test("one space on its tab Team: each instance with its role and a link to its page; its views in the left bar; Add", async ({ page }) => {
+  test("one space on its tab Team: each instance with its role and a link to its page; the tabs of the part; Add", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
     await card(page, "bakery").locator(".spaces-card-title a").click();
     await expect(page).toHaveURL(/#spaces\/bakery$/);
     await expect(page.locator("#space h1")).toHaveText("Corner Bakery");
-    // Configure is open on the views of the workspace opened: Team is the page shown. Home counts what waits in it.
+    // Team is the part shown, on its first tab. Home counts what waits in it.
     await expect(page.locator('a.nav-item[href="#spaces/bakery"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator('li:has(> a.nav-item[href="#home"]) .nav-count')).toHaveText("2");
-    await expect(page.locator("#space .eyebrow")).toHaveText("Team");
+    await expect(page.locator(".part-name")).toHaveText("Team");
     const lead = page.locator('.space-team-grid > li[data-chart="team-lead"]');
     await expect(lead.locator(".space-member-role")).toHaveText("Lead");
     await expect(lead.locator(".space-member-name")).toHaveText("Ada");
@@ -126,8 +126,8 @@ test.describe("on the demo machine", () => {
     await expect(page.locator("#space-instance")).toBeVisible();
     for (const tab of ["knowledge", "decisions", "skills"]) {
       await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/bakery/${tab}`);
-      // Decisions opens from Home: it is no entry of the left bar.
-      if (tab !== "decisions") await expect(page.locator(`a.nav-item[href="#spaces/bakery/${tab}"]`)).toHaveAttribute("aria-current", "page");
+      // Decisions opens from Home: it is a tab of no part.
+      if (tab !== "decisions") await expect(page.locator(`.part-tabs a[href="#spaces/bakery/${tab}"]`)).toHaveAttribute("aria-current", "page");
       await expect(page.locator(`.space-body[data-tab="${tab}"]`)).toBeVisible();
     }
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/nowhere`);

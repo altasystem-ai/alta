@@ -5,7 +5,7 @@
 // GET /api/system given one more release, `project` set): the instance and its state, the team's sections, the request
 // to change the model that is not a field. In English and in French. The demo server changes nothing.
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS, versionOf } from "./fixtures";
+import { SERVERS, versionOf, speak } from "./fixtures";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -19,11 +19,11 @@ test.describe("the projects of the example space", () => {
   test("the tab Projects: each project with its state; adding one, refused by the demo server", async ({ page }) => {
     const errors = errorsOf(page);
     await open(page, "spaces/bakery");
-    // The menu lists the projects of the workspace shown; "See all" opens the tab.
-    await expect(page.locator('[data-part="nav-projects"] .nav-group-title')).toHaveText("Projects");
+    // The menu lists the projects of the workspace shown; their title opens the tab.
+    await expect(page.locator('[data-part="nav-projects"] .nav-group-title')).toHaveText("Projects ›");
     await expect(page.locator('[data-part="nav-projects"] a[data-project]')).toHaveText(["Site", "App"]);
-    const entry = page.locator('a.nav-more[href="#spaces/bakery/projects"]');
-    await expect(entry).toHaveText("See all →");
+    const entry = page.locator('[data-part="nav-projects"] .nav-group-title a');
+    await expect(entry).toHaveText("Projects ›");
     await entry.click();
     await expect(page).toHaveURL(/#spaces\/bakery\/projects$/);
     await expect(entry).toHaveAttribute("aria-current", "page");
@@ -58,12 +58,12 @@ test.describe("the projects of the example space", () => {
     await expect(page.locator(".space-team-grid > li[data-chart]")).toHaveCount(2);
     // In French.
     await open(page, "spaces/bakery/projects");
-    await page.locator(".lang button", { hasText: "FR" }).click();
-    await expect(page.locator('[data-part="nav-projects"] .nav-group-title')).toHaveText("Projets");
-    await expect(entry).toHaveText("Tout voir →");
+    await speak(page, "fr");
+    await expect(page.locator('[data-part="nav-projects"] .nav-group-title')).toHaveText("Projets ›");
+    await expect(entry).toHaveText("Projets ›");
     await expect(page.locator('[data-part="add-project"]')).toHaveText("Nouveau projet");
     await expect(app.locator('[data-part="instances"]')).toHaveText("Rien d'installé pour l'instant");
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     expect(errors).toEqual([]);
   });
 
@@ -115,12 +115,12 @@ test.describe("the projects of the example space", () => {
     await expect(page.locator('[data-part="ask-form"] [data-part="refused"]')).toContainText("turned off");
     await page.locator('[data-part="ask-form"] button', { hasText: "Cancel" }).click();
     await expect(page.locator('[data-part="ask-form"]')).toHaveCount(0);
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(page.locator('[data-part="ask-team"]')).toHaveText("Demander à l'équipe");
     await expect(page.locator('[data-part="ask-model"]')).toHaveText("Demander à l'équipe de changer le modèle");
     await expect(page.locator('[data-part="team"] h2')).toHaveText("L'équipe dans le dossier");
     await expect(page.locator("#space-project .eyebrow a")).toHaveText("Projets de Corner Bakery");
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     // The team's tab still lists the space's own instances only.
     await open(page, "spaces/bakery");
     await expect(page.locator('.space-team-grid > li[data-chart="alta-architecture"]')).toHaveCount(0);

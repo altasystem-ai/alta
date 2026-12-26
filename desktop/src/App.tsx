@@ -6,6 +6,8 @@ import { configure } from "@altasystem/ui";
 import { DEFAULT_SPACE, waitingCount } from "@altasystem/ui-core";
 import { useCurrentSpace } from "./chrome/workspace";
 import { Sidebar } from "./chrome/Sidebar";
+import { PartHead } from "./chrome/PartHead";
+import type { Place } from "./chrome/parts";
 import { FirstSetup } from "./setup/SetupPage";
 import { restNow, type Rest } from "./setup/rest";
 import { ChartSetup } from "./setup/ChartSetup";
@@ -28,6 +30,7 @@ import { AutomationsPage } from "./automations/AutomationsPage";
 import { automationsSourceOf, useAutomationRows } from "./automations/source";
 import { t as automationsWords } from "./automations/strings";
 import { MemoryPage } from "./memory/MemoryPage";
+import { DocumentsTabs } from "./memory/tabs";
 import { automationFailed } from "@altasystem/ui-core";
 import {
   appRouteOf, automationsRouteOf, chartOf, chartsRouteOf, dashboardsRouteOf, decisionsRouteOf, flowsRouteOf, memoryRouteOf, pageOf, sessionsHash, sessionsRouteOf, spacesHash, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
@@ -52,7 +55,7 @@ export const startLang = (): Lang => (sessionStorage.getItem("alta-os.lang") as 
 
 /** The name of a page, in words, as the left bar says it (an app's page: its own title). */
 const PAGE_NAME: Record<Exclude<Page, "dashboards" | "automations">, Key> = {
-  setup: "nav.setup", home: "nav.home", system: "nav.system", charts: "nav.charts", flows: "nav.flows", spaces: "nav.spaces", sessions: "nav.sessions",
+  setup: "nav.setup", home: "nav.home", system: "nav.settings", charts: "nav.team", flows: "nav.flows", spaces: "nav.spaces", sessions: "nav.sessions",
   decisions: "nav.decisions", apps: "nav.apps", app: "nav.apps", memory: "nav.memory",
 };
 
@@ -152,14 +155,17 @@ export function App({ session }: { session: Session }) {
     if (open && /^#?(home)?$/.test(location.hash)) { checked.current = "#setup"; location.replace(`${location.pathname}${location.search}#setup`); }
     setSetupNow(was => ({ going, open: was.open || open, heard: was.heard || !!rest, ...(rest ? { rest } : {}) }));
   }, []);
+  const place: Place = { page, ...(page === "spaces" ? { spaces } : page === "charts" ? { charts } : page === "system" ? { system: systemRoute } : {}) };
   const motion = matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : undefined;
   return (
     <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
       <div className="shell">
-        <Sidebar setUp={setUp} rest={rest} lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token}
-          system={system} systemRoute={page === "system" ? systemRoute : undefined} spacesRoute={page === "spaces" ? spaces : undefined}
+        <Sidebar setUp={setUp} rest={rest} lang={lang} setLang={setLang} demo={session.demo} place={place} token={session.token} system={system}
           sessionsRoute={page === "sessions" ? sessionsRoute : undefined} sessions={sessionRows} automationsLook={automationsLook}
           spaceWaiting={queue ? (space: string) => waitingCount(queue, space) : undefined} />
+        <div className="shell-page">
+        {!first && !waits && <PartHead lang={lang} place={place} space={spaceId} todo={system.state === "ready" ? system.doc.todo.length : 0} app={app} nav={current?.nav}
+          memory={<DocumentsTabs session={session} lang={lang} space={spaceId} open={place.spaces?.view === "space" && place.spaces.doc !== undefined} />} />}
         <PageBoundary lang={lang} page={page === "app" && app ? app.name[lang] : page === "dashboards" ? dashboardsWords(lang, "title") : page === "automations" ? automationsWords(lang, "title") : tr(lang, PAGE_NAME[page])} at={hash}>
         {first ? null : waits ? <main className="main" aria-busy="true" />
           : page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
@@ -177,6 +183,7 @@ export function App({ session }: { session: Session }) {
           : chart ? <ChartSetup key={`${setupSpace ?? ""}/${chart}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} space={setupSpace} go={go} /> : null}
         </PageBoundary>
         {(first || behind) && <PageBoundary lang={lang} page={tr(lang, "nav.setup")} at="setup"><FirstSetup session={session} lang={lang} go={go} hidden={!first} onGoing={onSetup} /></PageBoundary>}
+        </div>
       </div>
     </alta-provider>
   );

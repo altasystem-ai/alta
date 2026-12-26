@@ -1,4 +1,4 @@
-// The channels of System › Channels: their name, their words' prefix (./strings) and, for one with no steps of its own
+// The channels of Settings › Channels: their name, their words' prefix (./strings) and, for one with no steps of its own
 // (./own-steps), its how-to steps, a link and the secret fields of its card.
 import type { ConnectInput } from "./ConnectCard";
 

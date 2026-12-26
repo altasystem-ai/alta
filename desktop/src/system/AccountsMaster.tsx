@@ -1,4 +1,4 @@
-// System › Accounts: the AIs on the left (connected, then available), the one picked on the right with its accounts in
+// Settings › Accounts: the AIs on the left (connected, then available), the one picked on the right with its accounts in
 // their order of use (RFC 0039 §1). Everything shown is the document's (alta.system/1 §3b `connections[].accounts`):
 // the order, each account's state, which one is in use. Adding, reconnecting, moving and removing an account each run
 // their executor (account.add, account.add with the account, account.order, account.remove) behind its plan card, in

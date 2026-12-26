@@ -1,4 +1,4 @@
-// The cap of messages to the agents, a section of System › Machine (alta-activity-0.1 §2): `[activity]` of
+// The cap of messages to the agents, a section of Settings › This Mac (alta-activity-0.1 §2): `[activity]` of
 // system.toml as GET /api/activity/cap says it, written with POST /api/activity/cap (the server checks it and keeps the
 // rest of the file). The demo shows the defaults and changes nothing.
 import { useEffect, useState } from "react";

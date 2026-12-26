@@ -5,7 +5,7 @@
 // the token, the page reads the server's routes: a runtime without session verbs gets one plain line.
 // Nothing is run anywhere: the demo source talks to no server.
 import { expect, test, type Page } from "@playwright/test";
-import { SERVERS } from "./fixtures";
+import { SERVERS, speak } from "./fixtures";
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -121,11 +121,11 @@ test.describe("the sessions of the example space, in the demo", () => {
     await list.locator(".sessions-agents button", { hasText: "All agents" }).click();
     await expect(list.locator(".sessions-row")).toHaveCount(2);
     // In French.
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(list.locator(".sessions-cols span")).toHaveText(["Sujet", "Agent", "Projet", "Activité"]);
     await expect(list.locator(".sessions-agents button").first()).toHaveText("Tous les agents");
     await expect(page.locator("a.nav-new .nav-new-name")).toHaveText("Nouvelle session");
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     // Ctrl+N opens a new session in the workspace shown.
     await page.keyboard.press("Control+n");
     await expect(page).toHaveURL(/#sessions\/new\?space=bakery$/);
@@ -180,10 +180,10 @@ test.describe("the sessions of the example space, in the demo", () => {
     await expect(ask.locator(".session-ask-title code")).toHaveText("Run git push origin fix/cart-vat");
     await expect(ask.locator("button")).toHaveText(["Allow", "Always allow", "Reject"]);
     await expect(ask.locator("p")).toHaveCount(1);
-    await page.locator(".lang button", { hasText: "FR" }).click();
+    await speak(page, "fr");
     await expect(ask.locator("button")).toHaveText(["Autoriser", "Toujours autoriser", "Refuser"]);
     await expect(one.locator('[data-part="state"]')).toHaveText("Attend une réponse");
-    await page.locator(".lang button", { hasText: "EN" }).click();
+    await speak(page, "en");
     // The mode.
     const mode = one.locator('[data-part="mode"]');
     await expect(mode.locator("> button")).toHaveText("Mode: Normal");
