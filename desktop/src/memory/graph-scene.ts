@@ -12,7 +12,7 @@ import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DynamicDrawUsage, LinearSRGBColorSpace, LineBasicMaterial, LineSegments, PerspectiveCamera, Points, Scene, ShaderMaterial, Vector3, WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { forceLink, forceManyBody, forceSimulation, forceX, forceY, forceZ, type Body, type Simulation } from "d3-force-3d";
+import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, forceZ, type Body, type Simulation } from "d3-force-3d";
 
 export interface SceneNode {
   id: string; title: string;
@@ -24,6 +24,8 @@ export interface SceneNode {
   months: [number, number][];
 }
 export interface SceneState {
+  /** The names stay hidden, but for the point under the pointer. */
+  unnamed?: boolean;
   /** The kinds left out. */
   hidden: ReadonlySet<string>;
   /** The pages a search found: the others fade; undefined without a search. */
@@ -155,6 +157,7 @@ export class MemoryScene {
     if (!o.scattered) {
       this.sim = forceSimulation(this.nodes, 3).stop().alphaDecay(0.018).velocityDecay(0.35)
         .force("link", forceLink(this.links as { source: number; target: number }[]).distance(((l: { weight: number }) => 62 - 5 * Math.min(7, l.weight)) as never))
+        .force("apart", forceCollide(26))
         .force("push", forceManyBody().strength(-95).distanceMax(700))
         .force("x", forceX(0).strength(0.06)).force("y", forceY(0).strength(0.1)).force("z", forceZ(0).strength(0.06));
       // forceLink replaces the ends of each link by the nodes: the drawing keeps the numbers.
@@ -354,7 +357,7 @@ export class MemoryScene {
   private name(right: number, w: number, h: number): void {
     const picked = this.state.selected === undefined ? -1 : this.index.get(this.state.selected) ?? -1;
     const rank = (i: number) => (i === picked ? 1e6 : i === this.hover ? 1e5 : 0) + this.wantLight[i] * 100 + this.nodes[i].count;
-    const order = this.nodes.map((_, i) => i).filter(i => this.wantSize[i] > 0 && (this.wantLight[i] > 0.3 || i === this.hover)).sort((a, b) => rank(b) - rank(a)).slice(0, LABELS * 2);
+    const order = this.nodes.map((_, i) => i).filter(i => this.wantSize[i] > 0 && (i === this.hover || (!this.state.unnamed && this.wantLight[i] > 0.3))).sort((a, b) => rank(b) - rank(a)).slice(0, LABELS * 2);
     if (performance.now() - this.overAt > 400) {
       const at = this.host.getBoundingClientRect();
       this.overAt = performance.now();
@@ -373,7 +376,7 @@ export class MemoryScene {
       const cx = (v.x + 1) / 2 * w, cy = (1 - v.y) / 2 * h;
       if (cx < 8 || cx > right - 8 || cy < 8 || cy > h - 8) continue;
       const reach = this.lights.size[i] * h / (2 * Math.tan(this.camera.fov * Math.PI / 360)) / depth / 2;
-      const px = i === picked ? 17 : Math.max(11, Math.min(15, 9.5 + Math.sqrt(x.count) * 1.1)), wide = Math.min(220, x.title.length * px * 0.55), away = Math.min(34, reach * 0.3) + 4, tall = px * 1.3;
+      const px = i === picked ? 17 : Math.max(11, Math.min(15, 9.5 + Math.sqrt(x.count) * 1.1)), whole = x.title.length * px * 0.55, wide = Math.min(220, whole), away = Math.min(34, reach * 0.3) + 4, tall = px * 1.3 * (whole > 220 ? 2 : 1);
       // Under its point, else over it: never on another name, on the legend, nor on another point.
       const boxAt = (top: number): Box => [cx - wide / 2 - 5, top - 1, cx + wide / 2 + 5, top + tall + 1];
       const free = (top: number) => { const b = boxAt(top); return !taken.some(o => crosses(b, o)) && !points.some(([n, o]) => n !== i && crosses(b, o)); };

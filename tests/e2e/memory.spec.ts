@@ -26,6 +26,17 @@ test("the menu opens the graph; a page is found, opened and followed; then the t
   await expect(memory.locator("h1")).toHaveText("Memory");
   await expect(memory.locator("canvas").first()).toBeVisible();
 
+  // The names can be hidden, and stay so when the page is opened again.
+  const named = memory.locator(".memory-label:not([hidden])"), names = memory.locator('[data-part="names"]');
+  await expect.poll(() => named.count()).toBeGreaterThan(5);
+  await names.click();
+  await expect.poll(() => named.count()).toBeLessThan(2);
+  await page.evaluate(() => { location.hash = "home"; });
+  await page.locator('nav a[href="#memory"]').click();
+  await expect(names).toHaveAttribute("aria-pressed", "false");
+  await names.click();
+  await expect.poll(() => named.count()).toBeGreaterThan(5);
+
   await memory.locator('input[type="search"]').fill("sourdough");
   await memory.locator('input[type="search"]').press("Enter");
   await expect(page).toHaveURL(/#memory\/graph\/sourdough$/);
@@ -87,7 +98,7 @@ test("the owner's voice: a refused reading says why, a good one counts, and the 
   let reading = 0;
   const run = (n: number) => ({ id: `r${n}`, executor: "owner-voice.learn", state: "ok", log: [], result: n === 1 ? { pass: false, seconds: 1, why: "short" } : { pass: true, seconds: 12 } });
   await page.route("**/api/runs", async r => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ json: { ...body, executors: [...(body.executors ?? []), { id: "owner-voice.learn", on: true }] } }); });
-  await page.route("**/api/system", async r => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), ownerVoice: { state: "none", takes: 0, seconds: 0, recordings: 0 } } }); });
+  await page.route("**/api/system", async r => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), ownerVoice: sent.length > 1 ? { state: "learning", takes: 1, seconds: 12, recordings: 0, at: "2026-12-26T09:00:00Z" } : { state: "none", takes: 0, seconds: 0, recordings: 0 } } }); });
   await page.route("**/api/runs/plan", r => r.fulfill({ json: { planId: `p${++reading}`, card: { title: "Voice", read: { en: `Words to read, number ${reading}.`, fr: `Texte à lire, numéro ${reading}.` }, capture: { kind: "audio", required: true, maxSeconds: 30 } } } }));
   await page.route("**/api/capture/*", r => { sent.push(Buffer.from(r.request().postDataJSON().audio, "base64").subarray(0, 4).toString()); return r.fulfill({ json: { recorded: { seconds: 2 } } }); });
   await page.route("**/api/runs/run", r => r.fulfill({ json: run(Number(r.request().postDataJSON().planId.slice(1))) }));
@@ -108,5 +119,14 @@ test("the owner's voice: a refused reading says why, a good one counts, and the 
   await expect(voice.locator('[role="status"]')).toHaveAttribute("data-good", "true");
   await expect(voice.locator("li[data-done]")).toHaveCount(1);
   expect(sent).toEqual(["RIFF", "RIFF"]);
+  // Erased, it is said at once, though the machine's document still has the voice; the readings start again.
+  await page.unroute("**/api/runs/run");
+  await page.route("**/api/runs/run", r => r.fulfill({ json: { id: "f1", executor: "owner-voice.forget", state: "ok", log: [], result: {} } }));
+  await voice.getByRole("button", { name: "Erase the voice" }).click();
+  await voice.getByRole("button", { name: "Erase for good" }).click();
+  await expect(voice.locator('[role="status"]')).toHaveText("Voice erased");
+  await expect(voice).toContainText("No voice recorded.");
+  await expect(voice.locator("li[data-done]")).toHaveCount(0);
+  await expect(voice.getByRole("button", { name: "Erase the voice" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

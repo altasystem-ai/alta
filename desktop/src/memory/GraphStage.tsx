@@ -9,6 +9,7 @@ import { KINDS, colorOf, monthNumber } from "./kinds";
 import { count, monthWords, t, tn } from "./strings";
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const UNNAMED = "alta-os.memory.unnamed";
 /** The replay lasts this long, whatever the years. */
 const REPLAY_MS = 18_000;
 
@@ -43,7 +44,9 @@ export function GraphStage({ lang, pages, links, hidden, toggle, found, selected
   const [first, last] = useMemo(() => [Math.min(...pages.map(p => monthNumber(p.first))), Math.max(...pages.map(p => monthNumber(p.last)))], [pages]);
   const [until, setUntil] = useState<number>();
   const [playing, setPlaying] = useState(false);
-  const state = useMemo((): SceneState => ({ hidden, found, selected, until, covered }), [hidden, found, selected, until, covered]);
+  const [unnamed, setUnnamed] = useState(() => { try { return localStorage.getItem(UNNAMED) === "1"; } catch { return false; } });
+  const names = () => { setUnnamed(!unnamed); try { if (unnamed) localStorage.removeItem(UNNAMED); else localStorage.setItem(UNNAMED, "1"); } catch { /* kept for this window only */ } };
+  const state = useMemo((): SceneState => ({ hidden, found, selected, until, covered, unnamed }), [hidden, found, selected, until, covered, unnamed]);
   const { host, failed } = useScene(nodes, links, state, pick);
   useEffect(() => {
     if (!playing) return;
@@ -68,6 +71,10 @@ export function GraphStage({ lang, pages, links, hidden, toggle, found, selected
             </button></li>
           );
         })}
+        <li className="memory-names"><button type="button" aria-pressed={!unnamed} data-part="names" onClick={names}>
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d={unnamed ? "M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z M2 14L14 2" : "M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z M8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"} fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
+          <span>{t(lang, "graph.names")}</span>
+        </button></li>
       </ul>
       {last > first && (
         <div className="memory-replay" data-part="replay">

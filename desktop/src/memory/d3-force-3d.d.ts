@@ -12,6 +12,7 @@ declare module "d3-force-3d" {
   }
   export function forceSimulation<N extends Body>(nodes: N[], dimensions?: 1 | 2 | 3): Simulation<N>;
   export function forceLink(links: { source: number; target: number }[]): LinkForce;
+  export function forceCollide(radius: number): Force;
   export function forceManyBody(): ManyBody;
   export function forceX(x?: number): Axis;
   export function forceY(y?: number): Axis;

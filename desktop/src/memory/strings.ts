@@ -17,6 +17,7 @@ const EN = {
 
   "graph": "The pages of the memory and what links them. The tab Pages lists the same pages.",
   "graph.no3d": "The graph needs 3D drawing, which this machine does not offer. Everything is in Pages.",
+  "graph.names": "Names",
   "play": "Replay the memory", "pause": "Pause", "when": "Date of the memory", "today": "Today", "pages.n": "{n} pages", "pages.n.one": "{n} page",
 
   "close": "Close", "about.first": "First mention", "about.last": "Last mention", "about.moments": "Moments",
@@ -43,7 +44,7 @@ const EN = {
   "empty.add": "Add the memory", "empty.read": "Reading: {read} of {n} sources", "empty.waits": "{n} sources kept, not read yet", "empty.waits.one": "{n} source kept, not read yet", "empty.readBut": "The pages appear at the end of the first import.",
   "empty.start": "Start the reading", "empty.voice": "Record my voice",
 
-  "voice.title": "Recognise my voice", "voice.lead": "Three short readings, and the recordings know who speaks.",
+  "voice.title": "Recognise my voice", "voice.lead": "No voice recorded. Three short readings, and the recordings know who speaks.", "voice.going": "Three short readings, and the recordings know who speaks.", "voice.erasing": "Erasing the voice…", "voice.erased": "Voice erased",
   "voice.take": "Reading {n} of {of}", "voice.read": "Read aloud", "voice.start": "Record", "voice.stop": "Stop", "voice.asking": "Waiting for the microphone…", "voice.sending": "Listening to the recording…",
   "voice.kept": "Reading kept", "voice.ready": "Voice recognised in the recordings", "voice.recordings": "Recognised in {n} recordings", "voice.recordings.one": "Recognised in {n} recording", "voice.more": "Add a reading", "voice.forget": "Erase the voice", "voice.forget.sure": "Erase for good", "voice.keep": "Keep",
   "voice.level": "Level", "voice.not": "The recordings do not say yet which voice is the owner's.", "voice.add": "Add voice recognition",
@@ -67,6 +68,7 @@ const FR: Record<MemoryKey, string> = {
 
   "graph": "Les pages de la mémoire et ce qui les relie. L'onglet Pages liste les mêmes pages.",
   "graph.no3d": "Le graphe demande un dessin en 3D que cette machine n'offre pas. Tout est dans Pages.",
+  "graph.names": "Noms",
   "play": "Rejouer la mémoire", "pause": "Pause", "when": "Date de la mémoire", "today": "Aujourd'hui", "pages.n": "{n} pages", "pages.n.one": "{n} page",
 
   "close": "Fermer", "about.first": "Première mention", "about.last": "Dernière mention", "about.moments": "Moments",
@@ -93,7 +95,7 @@ const FR: Record<MemoryKey, string> = {
   "empty.add": "Ajouter la mémoire", "empty.read": "Lecture : {read} sources sur {n}", "empty.waits": "{n} sources gardées, pas encore lues", "empty.waits.one": "{n} source gardée, pas encore lue", "empty.readBut": "Les pages apparaissent à la fin du premier import.",
   "empty.start": "Lancer la lecture", "empty.voice": "Enregistrer ma voix",
 
-  "voice.title": "Reconnaître ma voix", "voice.lead": "Trois lectures courtes, et les enregistrements savent qui parle.",
+  "voice.title": "Reconnaître ma voix", "voice.lead": "Aucune voix enregistrée. Trois lectures courtes, et les enregistrements savent qui parle.", "voice.going": "Trois lectures courtes, et les enregistrements savent qui parle.", "voice.erasing": "Effacement de la voix…", "voice.erased": "Voix effacée",
   "voice.take": "Lecture {n} sur {of}", "voice.read": "À lire à voix haute", "voice.start": "Enregistrer", "voice.stop": "Arrêter", "voice.asking": "En attente du micro…", "voice.sending": "Écoute de l'enregistrement…",
   "voice.kept": "Lecture gardée", "voice.ready": "Voix reconnue dans les enregistrements", "voice.recordings": "Reconnue dans {n} enregistrements", "voice.recordings.one": "Reconnue dans {n} enregistrement", "voice.more": "Ajouter une lecture", "voice.forget": "Effacer la voix", "voice.forget.sure": "Effacer pour de bon", "voice.keep": "Garder",
   "voice.level": "Niveau", "voice.not": "Les enregistrements ne disent pas encore quelle voix est celle du propriétaire.", "voice.add": "Ajouter la reconnaissance de la voix",
