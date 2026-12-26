@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -492,8 +492,8 @@
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
       },
       "changes": {
-        "en": "Each thing kept of a source is also written on the page of the person or the project it is about.",
-        "fr": "Chaque chose gardée d'une source est aussi écrite sur la page de la personne ou du projet dont elle parle."
+        "en": "The report of the takes says how many things kept are held by nobody, and how many takes the brain proposes by itself.",
+        "fr": "Le compte rendu des avis dit combien de choses gardées ne sont tenues par personne, et combien d'avis le cerveau propose de lui-même."
       }
     }
   }
