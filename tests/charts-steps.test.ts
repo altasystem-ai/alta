@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { chartProblems, partOrder, type Chart } from "../core/charts/chart";
 import { needStep, valueStep } from "../core/charts/plan";
 import { chartToQuests } from "../core/quests/from-chart";
-import { bind, ownerAnswer, ownerFromAnswers } from "../core/charts/needs";
+import { bind, needsOf, ownerAnswer, ownerFromAnswers } from "../core/charts/needs";
 import { expandChart } from "../core/charts/bindings";
 import { answerProblems, prefilled } from "../core/charts/values";
 import { checkFragment, checkProblems } from "../core/quests/standard";
@@ -165,6 +165,18 @@ describe("alta-os: the generated install of RFC 0003", () => {
     expect(prefilled(values, {})).toEqual({ hour: "07:30", note: "", lang: "English" });
     // What the machine says wins over the default.
     expect(prefilled(values, { answers: { language: "French" } })).toMatchObject({ lang: "French" });
+  });
+});
+
+describe("the need step says why in the chart's own words", () => {
+  // Asked, with nothing connected: an optional need is left out until ticked (rule 2).
+  const step = (need: { why?: object; optional?: boolean }) => needStep("x", { need: "mind", kind: "mind", candidates: ["claude", "codex"], optional: !!need.optional, ...(need.optional ? { status: "skip", rule: 2 } : { status: "ask", rule: 6, provider: "claude" }) } as never, true, needsOf({ needs: { mind: need } } as never))!;
+  it("its why when it has one; an optional need with none is said optional, never needed", () => {
+    const why = { en: "A second AI reads again.", fr: "Une seconde IA relit." };
+    expect(step({ why }).hint).toEqual(why);
+    expect(step({ why, optional: true }).hint).toEqual(why);
+    expect(step({ optional: true }).hint).toEqual({ en: "Optional: the chart works without it.", fr: "Facultatif : le chart fonctionne sans." });
+    expect(step({}).hint).toEqual({ en: "It needs a mind to think with.", fr: "Il a besoin d'un esprit pour penser." });
   });
 });
 

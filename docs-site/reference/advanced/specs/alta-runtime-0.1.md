@@ -638,6 +638,9 @@ RuntimeSession {
   title?: string                            the runtime's title, one line
   at?: ISO date                             its last activity
   cwd?: string                              its folder, absolute, when the runtime keeps one
+  work?: true                               opened by `send` with a `session` (a flow's step, a turn of a thread): the
+                                            agents' work, not a conversation with the owner. The server lists it only
+                                            while it waits for the owner or a page has it open
 }
 ```
 

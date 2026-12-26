@@ -5,7 +5,7 @@
 //     page saying how far it is;
 //   - while a line of the install goes on in the background (`setup.behind`): "Downloading" first, with its percentage;
 //   - once it is: "New session" (⌘N / Ctrl+N), Home (with the decisions that wait in the workspace shown,
-//     `waiting.spaces[<id>]` of GET /api/decisions) and Dashboards, the projects of the workspace shown (the document's,
+//     `waiting.spaces[<id>]` of GET /api/decisions), Dashboards, Automations and Memory, the projects of the workspace shown (the document's,
 //     "See all" and "+" open the tab Projects), its sessions (the rows of GET /api/sessions: those that wait and those
 //     that run first, as the server marks them, with how many wait; "See all" opens the Sessions page, "+" a new
 //     session), a line, and "Configure", folded: what is installed in the workspace (Team, Knowledge, Threads, Charts)
@@ -74,6 +74,8 @@ function Glyph({ name }: { name: string }) {
     "nav.dashboards": "M3 3h6v8H3z M11 3h6v4h-6z M11 9h6v8h-6z M3 13h6v4H3z",
     // A clock: what runs on its own, and when.
     "nav.automations": "M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M10 6v4l3 2",
+    // Four points and what links them: the memory.
+    "nav.memory": "M3 3h4v4H3z M13 5h4v4h-4z M4 13h4v4H4z M13 13h4v4h-4z M7 5l6 2 M5 7l1 6 M8 15h5 M15 9v4",
     // Three tiles and a plus: the apps, and room for one more.
     "nav.apps": "M3 3h6v6H3z M11 3h6v6h-6z M3 11h6v6H3z M14 11.5v5 M11.5 14h5",
   };
@@ -162,6 +164,9 @@ export function Sidebar({ setUp, rest, lang, setLang, demo, page, apps, current,
       <li className={automationsLook > 0 ? "nav-with-count" : undefined}>
         <a className="nav-item" aria-current={page === "automations" ? "page" : undefined} href="#automations"><Glyph name="nav.automations" /><span>{tr(lang, "nav.automations")}</span></a>
         {automationsLook > 0 && <span className="nav-count" role="note" aria-label={lookWords} title={lookWords}>{automationsLook}</span>}
+      </li>
+      <li>
+        <a className="nav-item" aria-current={page === "memory" ? "page" : undefined} href="#memory"><Glyph name="nav.memory" /><span>{tr(lang, "nav.memory")}</span></a>
       </li>
     </>
   );

@@ -31,7 +31,7 @@ import { canonicalJson } from "./catalog";
 import { riskLines, riskOf, type Risk } from "./risk";
 import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
 import { withAsked } from "./asked";
-import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, needRefOf, needsOf, NO_PROVIDER, provider, SIGNIN_BROWSER, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
+import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, NEED_WHY, needRefOf, needsOf, NO_PROVIDER, provider, SIGNIN_BROWSER, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
@@ -484,7 +484,9 @@ export function needStep(chartId: string, b: Binding, words = true, all: Readonl
   });
   // An optional need can be left unticked: "Not used" first while it is (recommended when asked), last once ticked.
   const choices = !b.optional ? providers : off ? [{ ...notUsed, ...(answered ? {} : { recommended: true }) }, ...providers] : [...providers, notUsed];
-  const why = (needsOf({ needs: { [b.need]: { kind: b.kind } } })[b.need]?.why ?? NEED_TITLE[b.kind]) as T2;
+  // The chart's own sentence; with none, an optional need is not said to be needed.
+  const own = (all[b.need] as { why?: T2 } | undefined)?.why;
+  const why = own && own !== NEED_WHY[b.kind] ? own : b.optional ? t("Optional: the chart works without it.", "Facultatif : le chart fonctionne sans.") : NEED_WHY[b.kind];
   const chosen = provider(b.provider);
   const more = words && (b.candidates.length > 1 || b.optional);
   const hint = off && answered

@@ -10,7 +10,7 @@ import { existsSync, readdirSync, readFileSync, statSync, utimesSync } from "nod
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { done, emit, folder, line, locked, memoryHome, now, plaud, readJsonOr, sha, spaceOf, step, transcribePlaud, writeJson, writeText } from "./lib.mjs";
-import { writeDashboard } from "./dashboard.mjs";
+import { writeView } from "./view.mjs";
 import { madeOn } from "./plaud-day.mjs";
 import { sessionDays } from "./sessions.mjs";
 
@@ -165,8 +165,8 @@ else if (total > 0 || result.dropped || owed) {
   said = e.ok ? "; the import was asked for" : `; the import was not asked for, it will be at the next look: ${e.error}`;
   if (e.ok !== !owed) await locked(home, async () => { const state = readJsonOr(file, undefined); if (state) { if (e.ok) delete state.owed; else state.owed = true; writeJson(file, state); } });
 }
-// The page of the memory says when the sources were last looked at: it is written again, when the memory has one.
-writeDashboard(input, home);
+// The app says when the sources were last looked at, and how many wait to be read.
+writeView(input, home);
 const problems = FOLLOWED.filter(id => result.sources[id].on && result.sources[id].problem).map(id => `${id}: ${result.sources[id].problem}`);
 writeJson(join(out, "followed.json"), { wrote: result.wrote, dropped: result.dropped, problems, at: now() });
 const on = FOLLOWED.filter(id => result.sources[id].on);

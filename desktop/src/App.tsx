@@ -27,12 +27,14 @@ import { t as dashboardsWords } from "./dashboards/strings";
 import { AutomationsPage } from "./automations/AutomationsPage";
 import { automationsSourceOf, useAutomationRows } from "./automations/source";
 import { t as automationsWords } from "./automations/strings";
+import { MemoryPage } from "./memory/MemoryPage";
 import { automationFailed } from "@altasystem/ui-core";
 import {
-  appRouteOf, automationsRouteOf, chartOf, chartsRouteOf, dashboardsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, sessionsHash, sessionsRouteOf, spacesHash, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
+  appRouteOf, automationsRouteOf, chartOf, chartsRouteOf, dashboardsRouteOf, decisionsRouteOf, flowsRouteOf, memoryRouteOf, pageOf, sessionsHash, sessionsRouteOf, spacesHash, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
   type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SessionsRoute, type SpacesRoute, type SystemRoute,
 } from "./chrome/pages";
 import { firstLang, tr, type Key, type Lang } from "./i18n/strings";
+import { noteAddress } from "./chrome/origin";
 import { PageBoundary } from "./chrome/PageBoundary";
 import type { Session } from "./journey/session";
 
@@ -51,7 +53,7 @@ export const startLang = (): Lang => (sessionStorage.getItem("alta-os.lang") as 
 /** The name of a page, in words, as the left bar says it (an app's page: its own title). */
 const PAGE_NAME: Record<Exclude<Page, "dashboards" | "automations">, Key> = {
   setup: "nav.setup", home: "nav.home", system: "nav.system", charts: "nav.charts", flows: "nav.flows", spaces: "nav.spaces", sessions: "nav.sessions",
-  decisions: "nav.decisions", apps: "nav.apps", app: "nav.apps",
+  decisions: "nav.decisions", apps: "nav.apps", app: "nav.apps", memory: "nav.memory",
 };
 
 export function App({ session }: { session: Session }) {
@@ -100,7 +102,8 @@ export function App({ session }: { session: Session }) {
     location.replace(`${location.pathname}${location.search}${home ? "#home" : "#system"}`);
   }, [decided, setUp, hash, home, bareSetup, behind, system]);
   useEffect(() => {
-    const on = () => {
+    const on = (e: HashChangeEvent) => {
+      noteAddress(e.oldURL, e.newURL);
       setPage(pageOf(location.hash)); setChart(chartOf(location.hash)); setStep(stepOf(location.hash)); setSetupSpace(setupSpaceOf(location.hash));
       setFlows(flowsRouteOf(location.hash) ?? { tab: "runs" });
       setCharts(chartsRouteOf(location.hash));
@@ -168,6 +171,7 @@ export function App({ session }: { session: Session }) {
           : page === "sessions" ? <SessionsPage lang={lang} source={sessionsSource} route={sessionsRoute} system={system} space={space} />
           : page === "dashboards" ? <DashboardsPage session={session} lang={lang} route={dashboardsRouteOf(hash) ?? {}} space={space} />
           : page === "automations" ? <AutomationsPage session={session} lang={lang} route={automationsRouteOf(hash) ?? { view: "list" }} system={system} space={space} />
+          : page === "memory" ? <MemoryPage session={session} lang={lang} route={memoryRouteOf(hash) ?? { tab: "graph" }} space={space} spaces={spacesSource} system={system} reload={reloadSystem} />
           : page === "decisions" ? <DecisionsPage lang={lang} source={spacesSource} route={decisions} example={spacesSource.mode() === "demo"} go={hash => { location.hash = hash; }} />
           : page === "apps" ? <AppsPage lang={lang} apps={apps} />
           : chart ? <ChartSetup key={`${setupSpace ?? ""}/${chart}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} space={setupSpace} go={go} /> : null}

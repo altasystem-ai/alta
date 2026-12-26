@@ -38,6 +38,9 @@ import { childEnv, program } from "./oc.mjs";
 export const ACP_ARGS = Object.freeze(["acp"]);
 const KEY = /^agent:([a-z][a-z0-9-]{0,63}):(.+)$/;
 
+/** A session the engine opened through `send`: a flow's step (`flow:<run>:…`, core/flows/run.ts sessionOf) or a turn of a thread. */
+const WORK_KEY = /^agent:[^:]+:(?:flow:|alta-thread-)/;
+
 /** The agent of a Gateway session key (pure), or undefined for a key that names none. */
 export const agentOfKey = key => KEY.exec(String(key ?? ""))?.[1];
 /** The key of a new session of an agent (pure but for the random part). */
@@ -46,7 +49,7 @@ export const newKey = agent => `agent:${agent}:alta-${randomUUID()}`;
 /** A row of `session/list` as the verb gives it (pure): RuntimeSession of alta-runtime §3.5, or null. */
 export function rowOf(s, spawnCwd = HOME) {
   if (!s || typeof s !== "object" || typeof s.sessionId !== "string" || !s.sessionId || s.sessionId.length > 300) return null;
-  return sessionRow({ id: s.sessionId, agent: agentOfKey(s.sessionId), title: s.title, updatedAt: s.updatedAt, cwd: s.cwd }, spawnCwd);
+  return sessionRow({ id: s.sessionId, agent: agentOfKey(s.sessionId), title: s.title, updatedAt: s.updatedAt, cwd: s.cwd, work: WORK_KEY.test(s.sessionId) }, spawnCwd);
 }
 
 /** A session with no title yet is announced with its key as title: that is no title (pure). */

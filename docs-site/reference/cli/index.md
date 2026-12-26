@@ -55,6 +55,7 @@ type: "index"
 | spaces | `alta.spaces/0.1` | `alta.spaces/0.1` |
 | thread | `alta.thread/0.1` | `alta.thread/0.1` |
 | dashboard | `alta.dashboard/0.1` | `alta.dashboard/0.1` |
+| memory | `alta.memory/0.1` | `alta.memory/0.1` |
 | app | `alta.app/0.1` | `alta.app/0.1` |
 | profile | `alta.profile/0.1` | `alta.profile/0.1` |
 | document | `alta.document/0.1` | `alta.document/0.1` |
