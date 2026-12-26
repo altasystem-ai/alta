@@ -5,7 +5,8 @@ Code: `core/memory/brain.ts` (one page of GBrain read, the pages put together), 
 on the server `server/memory/store.mjs` (finding and reading it), `server/memory/index.mjs`, the routes
 `server/routes/memory.mjs`; the client `packages/ui-core/src/flows/memory.ts`; the page `desktop/src/memory/`. Tests:
 `tests/memory.test.ts`, `desktop/tests/memory.test.ts`, `tests/e2e/memory.spec.ts`. Proposal: RFC 0084
-(`rfcs/0084-the-memory-is-in-gbrain.md`).
+(`rfcs/0084-the-memory-is-in-gbrain.md`); the other names, the facts and the sentence the owner adds: RFC 0085
+(`rfcs/0085-a-sentence-added-to-a-page.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
