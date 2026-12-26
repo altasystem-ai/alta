@@ -189,7 +189,7 @@ test.describe("Home and the menu", () => {
     await expect(page.locator("#home .home-group h2")).toHaveText(["Attend une réponse 2", "Décisions 2", "En cours 1", "Activité récente"]);
     const nav = page.locator("aside.sidebar nav");
     await expect(nav.locator(".nav-new-name")).toHaveText("Nouvelle session");
-    await expect(nav.locator("> ul.nav a.nav-item")).toHaveText(["Accueil", "Tableaux de bord", "Automatisations"]);
+    await expect(nav.locator("> ul.nav a.nav-item")).toHaveText(["Accueil", "Tableaux de bord", "Automatisations", "Mémoire"]);
     await expect(nav.locator('a.nav-item[href="#dashboards"]')).toBeVisible();
     await expect(nav.locator(".nav-group-title")).toHaveText(["Projets", "Sessions"]);
     // Configure, folded: the count of things to do of the machine's document.

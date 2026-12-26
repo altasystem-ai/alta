@@ -1,5 +1,5 @@
 // Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): the tabs the page of an instance of the
-// chart shows beside its common tab, under `extensions["alta.os"]`. The protocol checks only the envelope
+// chart shows beside its common tab, and the memory it keeps for its owner, under `extensions["alta.os"]`. The protocol checks only the envelope
 // (core/charts/extensions.ts); this file says what is inside and checks it against the chart: each tab (a view) is an
 // id, a title, an optional lead and sections of a closed list of kinds, each naming only ids the chart declares (the
 // kinds of documents it writes, its flows, its values). No free text beyond the titles, no address, no script, no
@@ -33,11 +33,18 @@ export type OsSection = OsDocumentsSection | OsFlowsSection | OsDecisionsSection
 
 /** One tab of the page of an instance. */
 export interface OsView { id: string; title: OsText; lead?: OsText; sections: OsSection[] }
-/** `extensions["alta.os"]` of a chart. */
-export interface OsExtension { views: OsView[] }
+/**
+ * The chart keeps the owner's memory (alta-memory-0.1): it writes the document the page Memory of the app shows, and
+ * these are the flows (its `flows`) the page starts: `import` reads a folder of sources, `follow` looks at the sources
+ * on its own, `ask` puts what waits to the owner.
+ */
+export interface OsMemory { import: string; follow?: string; ask?: string[] }
+/** `extensions["alta.os"]` of a chart: tabs of its page, or the memory it keeps, or both. */
+export interface OsExtension { views?: OsView[]; memory?: OsMemory }
 
 /** The fields of the extension, of a view, and of each kind of section: closed. */
-export const OS_EXTENSION_KEYS = ["$comment", "views"] as const;
+export const OS_EXTENSION_KEYS = ["$comment", "views", "memory"] as const
+export const OS_MEMORY_KEYS = ["import", "follow", "ask"] as const;
 export const OS_VIEW_KEYS = ["id", "title", "lead", "sections"] as const;
 /** The list each kind of section names, and what its ids must be in the chart. */
 export const OS_SECTION_LIST: Record<OsSectionKind, "kinds" | "flows" | "values"> = { documents: "kinds", flows: "flows", decisions: "flows", values: "values" };
@@ -62,12 +69,26 @@ const flowIds = (c: Record<string, unknown>): string[] =>
 const writtenKinds = (c: Record<string, unknown>): string[] =>
   (isObj(c.knowledge) && Array.isArray(c.knowledge.writes) ? c.knowledge.writes : []).flatMap(w => (isObj(w) && typeof w.kind === "string" ? [w.kind] : []));
 
+/** The problems of `memory`: each flow named is one the chart ships. */
+function memoryProblems(m: unknown, flows: string[], say: (rule: string, field: string, msg: string) => void): void {
+  if (!isObj(m)) return say("os.memory", "memory", "the flows of the memory: { \"import\", \"follow\"?, \"ask\"? }");
+  for (const k of Object.keys(m)) if (!(OS_MEMORY_KEYS as readonly string[]).includes(k)) say("os.memory", `memory.${k}`, `unknown key ${k}; memory accepts ${OS_MEMORY_KEYS.join(", ")}`);
+  if (typeof m.import !== "string") say("os.memory", "memory.import", "the flow that reads a folder of sources");
+  if (m.follow !== undefined && typeof m.follow !== "string") say("os.memory", "memory.follow", "the flow that looks at the sources on its own");
+  const ask = m.ask;
+  if (ask !== undefined && (!Array.isArray(ask) || !ask.length || ask.length > MAX_SECTION_IDS || ask.some(x => typeof x !== "string") || new Set(ask).size !== ask.length)) say("os.memory", "memory.ask", `a list of 1 to ${MAX_SECTION_IDS} flows, each once`);
+  for (const [k, ids] of [["import", [m.import]], ["follow", [m.follow]], ["ask", Array.isArray(ask) ? ask : []]] as const)
+    for (const id of ids) if (typeof id === "string" && !flows.includes(id)) say("os.flow", `memory.${k}`, `${id} is not one of its flows (flows)${flows.length ? `: ${flows.join(", ")}` : ": it declares none"}`);
+}
+
 /** The problems of `extensions["alta.os"]` (rules `os.*`), each with its field under the extension. */
 export function osProblems(x: Record<string, unknown>, chart: Record<string, unknown>): ExtensionProblem[] {
   const F = extensionField(OS_EXTENSION_ID);
   const out: ExtensionProblem[] = [];
   const say = (rule: string, field: string, msg: string) => out.push({ rule, field: field ? `${F}.${field}` : F, msg });
-  for (const k of Object.keys(x)) if (!(OS_EXTENSION_KEYS as readonly string[]).includes(k)) say("os.extension", k, `unknown key ${k}; this object accepts views`);
+  for (const k of Object.keys(x)) if (!(OS_EXTENSION_KEYS as readonly string[]).includes(k)) say("os.extension", k, `unknown key ${k}; this object accepts views, memory`);
+  if (x.memory !== undefined) memoryProblems(x.memory, flowIds(chart), say);
+  if (x.views === undefined && x.memory !== undefined) return out;
   const views = x.views;
   if (!Array.isArray(views) || !views.length || views.length > MAX_VIEWS) { say("os.extension", "views", `a list of 1 to ${MAX_VIEWS} views: [{ "id", "title", "sections" }]`); if (!Array.isArray(views)) return out; }
 
@@ -120,15 +141,14 @@ export const OS_EXTENSION: ExtensionValidator = {
 };
 registerExtension(OS_EXTENSION);
 
-/**
- * The views a chart declares for the page of its instances, once checked: undefined when it declares none, or when
- * its extension breaks a rule (a reader never draws a view that `alta lint` refuses). What the server serves
- * (GET /api/charts, `views`).
- */
-export function osViewsOf(c: unknown): OsView[] | undefined {
+/** The extension of a chart, once checked: undefined when it has none, or when it breaks a rule (what `alta lint` refuses is never drawn). */
+function checkedOf(c: unknown): OsExtension | undefined {
   if (!isObj(c) || !isObj(c.extensions)) return undefined;
   const x = c.extensions[OS_EXTENSION_ID];
-  if (!isObj(x)) return undefined;
-  if (osProblems(x, c).some(p => p.level !== "warning")) return undefined;
-  return (x.views as OsView[]).map(v => structuredClone(v));
+  if (!isObj(x) || osProblems(x, c).some(p => p.level !== "warning")) return undefined;
+  return structuredClone(x) as OsExtension;
 }
+/** The views a chart declares for the page of its instances (GET /api/charts, `views`), or undefined. */
+export const osViewsOf = (c: unknown): OsView[] | undefined => checkedOf(c)?.views;
+/** The memory a chart keeps (GET /api/memory), or undefined. */
+export const osMemoryOf = (c: unknown): OsMemory | undefined => checkedOf(c)?.memory;

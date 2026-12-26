@@ -10,11 +10,13 @@ import { applyAnswer, questionKey } from "./answers.mjs";
 
 /** How many questions about whose a page is wait at a time: a short list. */
 const WHOSE_AT_ONCE = 10;
+/** From a day to another, in words; one day once. */
+const daysWords = (a, b, locale, to) => { const w = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); return a === b ? w(a) : `${w(a)} ${to} ${w(b)}`; };
 const WHOSE_WORDS = {
   en: { statement: (t, k) => `« ${t} » is ${k === "book" ? "a book" : "a project"} of the owner of this memory`,
-    why: (n, a, b, mine, voices, person) => `${n} moments, ${a} → ${b}. ${mine ? `${mine} quote the owner's own words` : "None quotes words known as the owner's"}${voices.length ? `; voices: ${voices.join(", ")}` : ""}. ${person ? `Read in the sources: it is ${person}'s. ` : ""}Kept: the page is the owner's. Left: it is not${person ? `, it is ${person}'s` : ""}.` },
+    why: (n, a, b, mine, voices, person) => `${n} ${n === 1 ? "moment" : "moments"}, ${daysWords(a, b, "en-GB", "to")}. ${mine ? `${mine} ${mine === 1 ? "quotes" : "quote"} the owner's own words` : "None quotes words known as the owner's"}${voices.length ? `; voices: ${voices.join(", ")}` : ""}.${person ? ` Read in the sources: it is ${person}'s.` : ""}` },
   fr: { statement: (t, k) => `« ${t} » est ${k === "book" ? "un livre" : "un projet"} du propriétaire de cette mémoire`,
-    why: (n, a, b, mine, voices, person) => `${n} moments, ${a} → ${b}. ${mine ? `${mine} citent les paroles du propriétaire` : "Aucun ne cite des paroles connues comme celles du propriétaire"}${voices.length ? ` ; voix : ${voices.join(", ")}` : ""}. ${person ? `Lu dans les sources : c'est à ${person}. ` : ""}Gardé : la page est au propriétaire. Laissé : elle ne l'est pas${person ? `, elle est à ${person}` : ""}.` },
+    why: (n, a, b, mine, voices, person) => `${n} ${n === 1 ? "moment" : "moments"}, ${daysWords(a, b, "fr-FR", "à")}. ${mine ? `${mine} ${mine === 1 ? "cite" : "citent"} les paroles du propriétaire` : "Aucune parole connue comme celle du propriétaire"}${voices.length ? ` ; voix : ${voices.join(", ")}` : ""}.${person ? ` Lu dans les sources : c'est à ${person}.` : ""}` },
 };
 
 const input = step();

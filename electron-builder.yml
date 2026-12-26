@@ -76,7 +76,7 @@ mac:
   gatekeeperAssess: false
   minimumSystemVersion: "13.0"
   extendInfo:
-    NSMicrophoneUsageDescription: "A setup card can record a voice for a few seconds, after a press on its button. The sound stays on this Mac."
+    NSMicrophoneUsageDescription: "A setup card and the page Memory record a voice, up to 30 seconds, after a press on their button. The sound stays on this Mac."
     NSAppleEventsUsageDescription: "Alta asks another app to do something only when you agreed to a step that needs it (for example, quit an app so it can restart)."
 # Where releases go: GitHub Releases of the public repository, as a draft the owner reviews and publishes by hand.
 # Nothing is ever published from a local `npm run dist` (scripts/dist-mac.mjs passes --publish never); the owner
