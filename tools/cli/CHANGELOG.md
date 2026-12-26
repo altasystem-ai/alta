@@ -1,5 +1,12 @@
 # @altasystem/cli
 
+## 0.16.0
+
+### Patch Changes
+
+- d8f72a6: Adding a module says what goes on for that module only (its files, then the last checks), no longer the task boards and the automations of the others. While a program installs without a word, the bar goes on with the time, and the time left goes down to "less than a minute". The button that adds a chart names the agent from the start.
+- 0799c68: `alta upgrade <folder>` without `--yes` only shows the plan: the copy of the folder it reads is taken back, so an automatic update no longer installs that version without a yes.
+
 ## 0.15.0
 
 ### Patch Changes
