@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -129,8 +129,8 @@
             "id": "plaud",
             "name": "Plaud",
             "purpose": {
-              "en": "Reads the transcripts Plaud already made of the owner's recordings, with Plaud's own program, when the owner connected it. Nothing is sent to Plaud.",
-              "fr": "Lit les transcriptions que Plaud a déjà faites des enregistrements du propriétaire, avec le programme de Plaud, quand le propriétaire l'a connecté. Rien n'est envoyé à Plaud."
+              "en": "Reads the transcripts Plaud already made of the owner's recordings and, once the owner's voice is recorded, their sound, to recognise it on this machine; with Plaud's own program, when the owner connected it. Nothing is sent to Plaud.",
+              "fr": "Lit les transcriptions que Plaud a déjà faites des enregistrements du propriétaire et, une fois la voix du propriétaire enregistrée, leur son, pour la reconnaître sur cette machine ; avec le programme de Plaud, quand le propriétaire l'a connecté. Rien n'est envoyé à Plaud."
             },
             "homepage": "https://www.plaud.ai",
             "hosts": [
@@ -222,7 +222,8 @@
         "flows/follow-sources",
         "flows/review-claims",
         "flows/check-claims",
-        "flows/reread-topics"
+        "flows/reread-topics",
+        "flows/hear-voices"
       ],
       "needs": {
         "model-second": {
@@ -329,6 +330,24 @@
           "last": true
         },
         {
+          "id": "flow-hear-voices",
+          "do": "flow.add",
+          "args": {
+            "flow": "hear-voices"
+          },
+          "requires": [
+            "agent-archivist"
+          ],
+          "undo": "auto",
+          "proof": [
+            {
+              "type": "flow",
+              "id": "hear-voices"
+            }
+          ],
+          "last": true
+        },
+        {
           "id": "flow-check-claims",
           "do": "flow.add",
           "args": {
@@ -405,8 +424,8 @@
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
       },
       "changes": {
-        "en": "A project or a book someone speaks of in a recording is no longer shown as the owner's: a page is the owner's only by the owner's own words or answer, and the doubtful ones are asked in a short list.",
-        "fr": "Un projet ou un livre dont quelqu'un parle dans un enregistrement n'est plus présenté comme celui du propriétaire : une page n'est au propriétaire que par ses propres paroles ou sa réponse, et les cas douteux sont demandés dans une courte liste."
+        "en": "The recordings are listened to on this machine: a passage is the owner's only when it is their voice, whatever name the transcript gives it. It starts once the voice is recorded.",
+        "fr": "Les enregistrements sont écoutés sur cette machine : un passage n'est au propriétaire que si c'est sa voix, quel que soit le nom donné par la transcription. Cela commence une fois la voix enregistrée."
       }
     }
   }

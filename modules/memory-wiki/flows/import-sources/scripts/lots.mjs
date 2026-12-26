@@ -5,7 +5,7 @@
 // a run: the other sources wait for the next one.
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { budget, claims, done, entities, extOf, folder, memoryHome, momentsOf, partsOf, readJsonOr, run, sources, step, tool, writeJson, writeText } from "./lib.mjs";
+import { awaitsHearing, budget, claims, done, entities, extOf, folder, memoryHome, momentsOf, partsOf, readJsonOr, run, sources, step, tool, writeJson, writeText } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.lots);
@@ -18,7 +18,9 @@ let left = today.left;
 
 // What was never read comes first; a source marked to be read again for a subject (`reread`) comes after.
 const again = s => (s.reread && s.text ? 1 : 0);
-const pending = sources(home).filter(s => s.state !== "extracted" && (s.text || s.kind === "photo")).sort((a, b) => again(a) - again(b) || a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
+// A recording about to be listened to (the flow hear-voices) is read once it is known who speaks in it.
+const unheard = awaitsHearing(home), every = sources(home).filter(s => s.state !== "extracted" && (s.text || s.kind === "photo"));
+const pending = every.filter(s => !unheard(s)).sort((a, b) => again(a) - again(b) || a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
 const texts = pending.filter(s => s.text), photos = pending.filter(s => !s.text && s.kind === "photo");
 
 const lots = [];
@@ -73,4 +75,4 @@ const taken = new Set(kept.flatMap(l => l.sources.map(x => x.of ?? x.id))).size;
 // The day's count is kept when a reading comes back (gather): a lot the model could not read costs nothing of the day.
 const given = kept.reduce((n, l) => n + (l.chars || l.sources.length * PHOTO_CHARS), 0);
 const stopped = Number.isFinite(today.limit) && today.spent + given >= today.limit;
-done(`${items.length} lots, ${taken} sources${pending.length > taken ? `; ${pending.length - taken} wait for ${stopped ? "another day (what a day may read is reached)" : "the next run"}` : ""}`);
+done(`${items.length} lots, ${taken} sources${pending.length > taken ? `; ${pending.length - taken} wait for ${stopped ? "another day (what a day may read is reached)" : "the next run"}` : ""}${every.length > pending.length ? `; ${every.length - pending.length} wait to be listened to` : ""}`);
