@@ -12,7 +12,8 @@ Code: [`core/memory/brain.ts`](/reference/advanced/core-api/memory-brain) (one p
 on the server [`server/memory/store.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/memory/store.mjs) (finding and reading it), [`server/memory/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/memory/index.mjs), the routes
 [`server/routes/memory.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/memory.mjs); the client `packages/ui-core/src/flows/memory.ts`; the page `desktop/src/memory/`. Tests:
 [`tests/memory.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/memory.test.ts), `desktop/tests/memory.test.ts`, [`tests/e2e/memory.spec.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/e2e/memory.spec.ts). Proposal: RFC 0084
-(`rfcs/0084-the-memory-is-in-gbrain.md`).
+(`rfcs/0084-the-memory-is-in-gbrain.md`); the other names, the facts and the sentence the owner adds: RFC 0085
+(`rfcs/0085-a-sentence-added-to-a-page.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -28,8 +29,12 @@ A chart says that it keeps a memory, and which of its flows do what, in `extensi
 ([alta-os-extension-0.1](alta-os-extension-0.1) §1a):
 
 ```json
-"extensions": { "alta.os": { "memory": { "import": "import-sources", "follow": "follow-sources", "ask": ["answer-questions"] } } }
+"extensions": { "alta.os": { "memory": { "import": "import-sources", "follow": "follow-sources", "ask": ["answer-questions"], "note": "note-page" } } }
 ```
+
+`note` is the flow that keeps what the owner adds to a page from the screen: it is started with two text inputs, `page`
+(the id of the page) and `said` (the sentence), and writes it in GBrain as the owner's own words (`gbrain remember`,
+source `user_said`). The page then shows it among its facts.
 
 The memory of a space is the one of the first chart (by id) installed in it that declares one.
 
@@ -140,4 +145,5 @@ example space's ([`content/demo/memory.demo.json`](https://github.com/altasystem
 
 `#memory` in the menu of Alta OS: the graph (a point a page, a link a thread, the replay month by month), the timeline
 by quarter, the list, each with one page open beside it; the questions, answered in place when a flow of `ask` put
-them; the sources, the state of the last import, and the start of `import` and `follow`; the owner's voice.
+them; the sources, the state of the last import, and the start of `import` and `follow`; the owner's voice. On an open page, a field adds a sentence
+to it when the chart names a `note` flow and the server may start flows.

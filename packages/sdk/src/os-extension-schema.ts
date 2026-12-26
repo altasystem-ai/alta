@@ -30,6 +30,7 @@ export const OS_EXTENSION_DEFS: Record<string, Schema> = {
         import: d("The flow that reads a folder of sources (the id of `flows/<id>`).", { type: "string", minLength: 1 }),
         follow: d("The flow that looks at the sources on its own.", { type: "string", minLength: 1 }),
         ask: ids("The flows that put what waits to the owner."),
+        note: d("The flow that keeps a sentence the owner adds to a page; its inputs are `page` (the id of the page) and `said` (the sentence).", { type: "string", minLength: 1 }),
       }, ["import"])),
     },
     anyOf: [{ required: ["views"] }, { required: ["memory"] }],

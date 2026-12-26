@@ -66,6 +66,27 @@ test("the menu opens the graph; a page is found, opened and followed; then the t
   expect(errors).toEqual([]);
 });
 
+test("a sentence added to a page: the chart's flow is started with the page and the sentence, and the page shows it, added by hand", async ({ page }) => {
+  const errors = errorsOf(page), started: any[] = [];
+  // The demo server starts nothing: the test gives the answers of a machine whose chart names a flow for it.
+  await page.route("**/api/flows", async r => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ json: { ...body, demo: false, can: { ...body.can, write: true }, flows: [...body.flows, { ...body.flows[0], id: "note-page", key: "bakery--note-page", runs: { running: 0, asking: 0 } }] } }); });
+  await page.route("**/api/memory?*", async r => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ json: { ...body, flows: { ...body.flows, note: "note-page" } } }); });
+  await page.route("**/api/flows/bakery--note-page/runs", async r => { started.push(r.request().postDataJSON()); await r.fulfill({ status: 201, json: { run: { id: "run-1", flow: { id: "note-page", version: "0.1.0" }, state: "running", startedAt: "2026-12-26T09:00:00Z", progress: { done: 0, total: 1 }, asking: 0 } } }); });
+  await page.route("**/api/flows/runs/run-1", r => r.fulfill({ json: { summary: { id: "run-1", flow: { id: "note-page", version: "0.1.0" }, state: "done", startedAt: "2026-12-26T09:00:00Z", progress: { done: 1, total: 1 }, asking: 0 } } }));
+  await page.route("**/api/memory/page?*", async r => { const res = await r.fetch(), body = await res.json(); await r.fulfill({ json: { page: { ...body.page, facts: [...started.map(s => ({ said: s.inputs.said, by: "owner" })), ...(body.page.facts ?? [])] } } }); });
+  await at(page, "#memory/pages/odile");
+  const fiche = page.locator(".memory-fiche"), add = fiche.locator('[data-part="add"]');
+  await expect(add.locator("button")).toBeDisabled();
+  await add.locator("input").fill("  Odile is the baker's aunt ");
+  await add.locator("button").click();
+  await expect(fiche.locator('[data-part="known"] li')).toHaveCount(1);
+  await expect(fiche.locator('[data-part="known"] li')).toContainText("Odile is the baker's aunt");
+  await expect(fiche.locator('[data-part="known"] li')).toContainText("Added by hand");
+  expect(started).toEqual([{ inputs: { page: "odile", said: "Odile is the baker's aunt" } }]);
+  await expect(add.locator("input")).toHaveValue("");
+  expect(errors).toEqual([]);
+});
+
 test("the smallest window: the legend starts under the header; a quarter opened comes into the window", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 700 });
   await at(page, "memory");

@@ -36,6 +36,7 @@ read:
 | `flows/compare-transcripts/` | started by a person with a few recordings (the Plaud account's transcripts of the same recordings are read when Plaud is connected; transcripts made elsewhere can be given too): each engine writes its text, and the agent marks them (words, names, voices told apart, times) and says which one to use for one voice and for several |
 | `flows/follow-sources/` | starts every hour (on Inngest), or by a person who chooses the sources to follow: the recordings of the Plaud account, the sessions of Claude Code on this machine; the inbox folder is always followed. What is new is written as a note in `inbox/` (`inbox/plaud/`, `inbox/claude-code/`) and the event `chart.memory-wiki.sources.arrived` starts `import-sources` on the inbox. Nothing is taken twice (`state/follow.json`). |
 | `flows/hear-voices/` | starts every hour (on Inngest); does nothing until the owner's voice is recorded. Listens on this machine to the recordings nobody listened to yet, keeps passage by passage whether the owner speaks (`state/heard/`), puts right what was read before, and the event `chart.memory-wiki.sources.arrived` starts `import-sources` |
+| `flows/note-page/` | started from the page Memory with a page and a sentence the owner adds to it (who a person is, what a project is). Keeps the sentence in the brain as the owner's own words (`gbrain remember`, `user_said`), in the table of facts of that page. No model, nothing leaves the machine |
 
 ## Who said what
 

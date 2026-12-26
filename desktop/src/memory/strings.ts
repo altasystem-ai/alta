@@ -23,7 +23,7 @@ const EN = {
   "close": "Close", "about.first": "First mention", "about.last": "Last mention", "about.moments": "Moments",
   "about.whose": "Whose", "whose.owner": "The owner's", "whose.person": "{person}'s", "whose.other": "Someone else's", "whose.unknown": "Not known", "whose.unsure": "to confirm",
   "about.voices": "Voices", "voices.owner": "the owner ({n})", "voices.unknown": "not identified",
-  "names": "Other names:", "known": "What is known", "known.owner": "Added by hand", "known.brain": "Understood by an AI",
+  "names": "Other names:", "known": "What is known", "known.owner": "Added by hand", "known.brain": "Understood by an AI", "add": "Add", "add.going": "Saving…", "add.label": "A sentence to add to this page", "add.hint": "Add a detail, in one sentence", "add.failed": "The sentence was not kept. {error}",
   "now": "Today", "evolution": "How it changed", "path": "The path", "path.more": "{n} more moments", "path.more.one": "{n} more moment", "links": "Linked", "links.more": "{n} more", "links.more.one": "{n} more", "reading": "Reading…",
   "changes": "What changes",
 
@@ -75,7 +75,7 @@ const FR: Record<MemoryKey, string> = {
   "close": "Fermer", "about.first": "Première mention", "about.last": "Dernière mention", "about.moments": "Moments",
   "about.whose": "À qui", "whose.owner": "Au propriétaire", "whose.person": "À {person}", "whose.other": "À quelqu'un d'autre", "whose.unknown": "Non établi", "whose.unsure": "à confirmer",
   "about.voices": "Voix", "voices.owner": "propriétaire ({n})", "voices.unknown": "non identifiées",
-  "names": "Autres noms :", "known": "Ce qui est établi", "known.owner": "Ajouté à la main", "known.brain": "Compris par une IA",
+  "names": "Autres noms :", "known": "Ce qui est établi", "known.owner": "Ajouté à la main", "known.brain": "Compris par une IA", "add": "Ajouter", "add.going": "Enregistrement…", "add.label": "Une phrase à ajouter à cette page", "add.hint": "Ajouter une précision, en une phrase", "add.failed": "La phrase n'a pas été gardée. {error}",
   "now": "Aujourd'hui", "evolution": "Comment cela a évolué", "path": "Cheminement", "path.more": "{n} autres moments", "path.more.one": "{n} autre moment", "links": "Liens", "links.more": "{n} autres", "links.more.one": "{n} autre", "reading": "Lecture…",
   "changes": "Ce qui change",
 

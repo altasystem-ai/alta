@@ -1,6 +1,6 @@
 // One page of the memory: what it is, its other names, whose, what is known of it and who said so, where it is now, how it changed, its path moment by moment with the
 // source of each, and what is linked to it. The same beside the graph, the timeline and the list.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AltaError, type MemoryIndex, type MemoryPageWhole, type MemorySource } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import { colorOf, linkedTo } from "./kinds";
@@ -8,20 +8,30 @@ import { count, dayWords, t, tn, unnamed, wordOr } from "./strings";
 
 const FIRST = 12;
 
-export function Fiche({ lang, source, space, index, id, hrefOf }: {
+export function Fiche({ lang, source, space, index, id, hrefOf, note }: {
   lang: Lang; source: MemorySource; space: string; index: Pick<MemoryIndex, "at" | "pages" | "links">; id: string;
   /** The address of another page, or of the view without one. */
   hrefOf(id?: string): string;
+  /** Keeps a sentence added to a page; left out where nothing can be written. */
+  note?(page: string, said: string): Promise<void>;
 }) {
   const [page, setPage] = useState<MemoryPageWhole>();
   const [error, setError] = useState<unknown>();
   const [all, setAll] = useState({ path: false, links: false });
-  useEffect(() => { setPage(undefined); setAll({ path: false, links: false }); }, [id]);
+  const [said, setSaid] = useState(""), [adding, setAdding] = useState<"going" | { failed: string }>(), [added, setAdded] = useState(0);
+  useEffect(() => { setPage(undefined); setAll({ path: false, links: false }); setSaid(""); setAdding(undefined); }, [id]);
   useEffect(() => {
     let gone = false;
     source.page(space, id).then(p => { if (!gone) { setPage(p); setError(undefined); } }, e => { if (!gone) setError(e); });
     return () => { gone = true; };
-  }, [source, space, id, index.at]);
+  }, [source, space, id, index.at, added]);
+  const add = (e: FormEvent) => {
+    e.preventDefault();
+    const words = said.trim();
+    if (!note || !words || adding === "going") return;
+    setAdding("going");
+    note(id, words).then(() => { setSaid(""); setAdding(undefined); setAdded(n => n + 1); }, err => setAdding({ failed: err instanceof AltaError ? err.code : err instanceof Error ? err.message : String(err) }));
+  };
   const row = index.pages.find(p => p.id === id), linked = linkedTo(id, index.pages, index.links);
   const w = row?.whose, who = page?.spoken;
   const voices = who && [...(who.owner ? [t(lang, "voices.owner", { n: count(who.owner, lang) })] : []), ...who.voices.filter(v => !unnamed(v)), ...(who.others && (!who.voices.length || who.voices.some(unnamed)) ? [t(lang, "voices.unknown")] : [])];
@@ -45,12 +55,21 @@ export function Fiche({ lang, source, space, index, id, hrefOf }: {
       )}
       {error !== undefined && !page && <p className="notice" role="alert">{t(lang, "failed", { error: error instanceof AltaError ? error.code : String(error) })}</p>}
       {!page && error === undefined && <p className="memory-muted" aria-busy="true">{t(lang, "reading")}</p>}
-      {!!page?.facts?.length && (
+      {page && (!!page.facts?.length || note) && (
         <section data-part="known">
           <h3>{t(lang, "known")}</h3>
-          <ul className="memory-known">
-            {page.facts.map((f, i) => <li key={i} data-by={f.by}><span>{f.said}</span><small>{t(lang, `known.${f.by}`)}{f.since && ` · ${dayWords(f.since, lang)}`}</small></li>)}
-          </ul>
+          {!!page.facts?.length && (
+            <ul className="memory-known">
+              {page.facts.map((f, i) => <li key={i} data-by={f.by}><span>{f.said}</span><small>{t(lang, `known.${f.by}`)}{f.since && ` · ${dayWords(f.since, lang)}`}</small></li>)}
+            </ul>
+          )}
+          {note && (
+            <form className="memory-add" data-part="add" onSubmit={add}>
+              <input type="text" value={said} maxLength={500} placeholder={t(lang, "add.hint")} aria-label={t(lang, "add.label")} disabled={adding === "going"} onChange={e => setSaid(e.target.value)} />
+              <button type="submit" className="memory-button" disabled={!said.trim() || adding === "going"}>{t(lang, adding === "going" ? "add.going" : "add")}</button>
+              {typeof adding === "object" && <p className="notice" role="alert">{t(lang, "add.failed", { error: adding.failed })}</p>}
+            </form>
+          )}
         </section>
       )}
       {page?.today && <section><h3>{t(lang, "now")}</h3><p>{page.today}</p></section>}

@@ -56,6 +56,10 @@
 .memory-known li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--aui-color-line); }
 .memory-known small { font-size: 12.5px; color: var(--aui-color-muted); }
 .memory-known li[data-by="owner"] small { color: var(--aui-color-ink-soft); }
+.memory-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.memory-add input { flex: 1 1 180px; min-height: 38px; padding: 0 12px; font: inherit; font-size: 14px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-canvas); color: var(--aui-color-ink); }
+.memory-add button:disabled { opacity: 0.5; cursor: default; }
+.memory-add .notice { flex-basis: 100%; margin: 0; }
 .memory-facts { margin: 16px 0 0; }
 .memory-facts div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--aui-color-line); }
 .memory-facts dt { color: var(--aui-color-muted); }

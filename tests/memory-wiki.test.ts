@@ -26,7 +26,7 @@ import { chartAt } from "./helpers/charts";
 
 const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/memory-wiki");
-const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims", "check-claims", "reread-topics", "hear-voices", "arbitrate-claims", "settle-take"];
+const FLOWS = ["import-sources", "answer-questions", "compare-transcripts", "transcribe-elevenlabs", "follow-sources", "review-claims", "check-claims", "reread-topics", "hear-voices", "arbitrate-claims", "settle-take", "note-page"];
 const chart = () => chartAt(join(MODULE, "chart.json")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
 const script = (flow: string, name: string) => readFileSync(join(MODULE, "flows", flow, "scripts", name), "utf8");
@@ -1086,6 +1086,22 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     expect(json(join(home, ".local/share/alta/spaces/default/charts/memory-wiki/memory/state.json")).source).toBe("alta-memory");
     expect(readFileSync(join(memory, "brain/ideas/back-pain.md"), "utf8")).toBe(page);
     // A second time: nothing changed, nothing is written; the source is there and the default is chosen, both are left.
+    expect(brain().note).toBe("in the source alta-memory of the brain: 0 pages written, 7 unchanged");
+    // What the owner adds to a page from the screen: kept by gbrain as the owner's own words, in the table of facts of that page, and read back.
+    const note = (inputs: Record<string, string>) => play("note-page", "remember.mjs", "remember", { writes: ["noted"], inputs });
+    const noted = note({ page: "media/books/the-book", said: "  A gift from\nNadia | in 2021  " });
+    expect(noted.code, noted.last + noted.err).toBe(0);
+    expect(noted.note).toBe("kept on the page media/books/the-book of the brain, as the owner's own words");
+    expect((brainPage("media/books/the-book", readFileSync(join(memory, "brain/media/books/the-book.md"), "utf8")) as any).page.facts).toEqual([{ said: "A gift from Nadia | in 2021", by: "owner" }]);
+    expect(note({ page: "media/books/the-book", said: "A second one." }).code).toBe(0);
+    expect((brainPage("media/books/the-book", readFileSync(join(memory, "brain/media/books/the-book.md"), "utf8")) as any).page.facts).toHaveLength(2);
+    // Nothing is kept without a sentence, with one too long, on a page the memory did not write, or on the page of a source.
+    expect(note({ page: "media/books/the-book", said: " " }).last).toBe("No sentence was given: nothing was kept.");
+    expect(note({ page: "media/books/the-book", said: "x".repeat(501) }).last).toBe("The sentence is longer than 500 characters: nothing was kept.");
+    expect(note({ page: "people/nobody", said: "A sentence." }).last).toBe("people/nobody is not a page of the memory: nothing was kept.");
+    const aSource = Object.keys(held).find(k => k.startsWith("sources/"))!;
+    expect(note({ page: aSource, said: "A sentence." }).last).toBe(`${aSource} is not a page of the memory: nothing was kept.`);
+    // The page written again keeps them.
     expect(brain().note).toBe("in the source alta-memory of the brain: 0 pages written, 7 unchanged");
     // What the brain and the owner added to a page (its tables of facts and of takes) stays when the page is written again.
     const pagesFile = join(home, ".gbrain-fake-pages.json"), all = json(pagesFile);

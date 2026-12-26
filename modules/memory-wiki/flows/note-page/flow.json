@@ -1,0 +1,21 @@
+{
+  "$comment": "What the owner adds to a page of the memory, in one sentence (who a person is for them, what a project is): kept in the brain of the machine as the owner's own words, on that page. Started from the page Memory, with the page and the sentence. Nothing is read by a model and nothing leaves the machine.",
+  "schema": "alta.flow/0.1",
+  "id": "note-page",
+  "version": "0.1.0",
+  "title": { "en": "Add a sentence to a page of the memory", "fr": "Ajouter une phrase à une page de la mémoire" },
+  "summary": {
+    "en": "Keeps a sentence the owner says of a page (who a person is, what a project is) in the brain of the machine, as the owner's own words. The page then shows it among what is known, marked as added by hand.",
+    "fr": "Garde une phrase que le propriétaire dit d'une page (qui est une personne, ce qu'est un projet) dans le cerveau de la machine, comme ses propres mots. La page la montre ensuite parmi ce qui est établi, marquée comme ajoutée à la main."
+  },
+  "chart": "memory-wiki",
+  "inputs": {
+    "page": { "kind": "text", "label": { "en": "The page", "fr": "La page" }, "hint": { "en": "The id of the page in the brain, such as people/nadia-ferrand.", "fr": "L'identifiant de la page dans le cerveau, par exemple people/nadia-ferrand." } },
+    "said": { "kind": "text", "label": { "en": "The sentence to keep", "fr": "La phrase à garder" }, "hint": { "en": "One sentence, 500 characters at most.", "fr": "Une phrase, 500 caractères au plus." } }
+  },
+  "steps": [
+    { "id": "remember", "title": { "en": "Keep it in the brain of the machine", "fr": "Garder dans le cerveau de la machine" }, "by": "script", "run": "scripts/remember.mjs",
+      "reads": ["page", "said"], "writes": ["noted"], "spends": "none", "timeout": "10m" }
+  ],
+  "outputs": ["noted"]
+}
