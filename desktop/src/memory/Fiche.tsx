@@ -1,4 +1,4 @@
-// One page of the memory: what it is, whose, where it is now, how it changed, its path moment by moment with the
+// One page of the memory: what it is, its other names, whose, what is known of it and who said so, where it is now, how it changed, its path moment by moment with the
 // source of each, and what is linked to it. The same beside the graph, the timeline and the list.
 import { useEffect, useState } from "react";
 import { AltaError, type MemoryIndex, type MemoryPageWhole, type MemorySource } from "@altasystem/ui-core";
@@ -33,6 +33,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf }: {
           <p className="memory-kind"><i style={{ background: colorOf(row.kind), color: colorOf(row.kind) }} aria-hidden="true" />{t(lang, `one.${row.kind}`)}</p>
           <h2>{row.title}</h2>
           {page?.about && <p className="memory-about">{page.about}</p>}
+          {!!page?.names?.length && <p className="memory-names" data-part="names">{t(lang, "names")} <span>{page.names.join(", ")}</span></p>}
           <dl className="memory-facts">
             <div><dt>{t(lang, "about.first")}</dt><dd>{dayWords(row.first, lang)}</dd></div>
             <div><dt>{t(lang, "about.last")}</dt><dd>{dayWords(row.last, lang)}</dd></div>
@@ -44,6 +45,14 @@ export function Fiche({ lang, source, space, index, id, hrefOf }: {
       )}
       {error !== undefined && !page && <p className="notice" role="alert">{t(lang, "failed", { error: error instanceof AltaError ? error.code : String(error) })}</p>}
       {!page && error === undefined && <p className="memory-muted" aria-busy="true">{t(lang, "reading")}</p>}
+      {!!page?.facts?.length && (
+        <section data-part="known">
+          <h3>{t(lang, "known")}</h3>
+          <ul className="memory-known">
+            {page.facts.map((f, i) => <li key={i} data-by={f.by}><span>{f.said}</span><small>{t(lang, `known.${f.by}`)}{f.since && ` · ${dayWords(f.since, lang)}`}</small></li>)}
+          </ul>
+        </section>
+      )}
       {page?.today && <section><h3>{t(lang, "now")}</h3><p>{page.today}</p></section>}
       {page?.evolution && <section><h3>{t(lang, "evolution")}</h3><p>{page.evolution}</p></section>}
       {page && (
