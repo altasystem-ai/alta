@@ -314,6 +314,13 @@ test("the page of a chart says what is left to do on it, and resumes it", async 
   await expect(row).toContainText("Link the tablet");
   await row.getByRole("link", { name: "Resume: Link the tablet" }).click();
   await expect(page).toHaveURL(/#setup\/briefing\/ready-1$/);
+  // One step: its title and its button in the page, with no page title, list or "0 of 1" over it, and no panel to open.
+  const step = page.locator("#setup alta-journey");
+  await expect(step.getByRole("heading")).toHaveText("Check Briefs (1 of 2)");
+  await expect(step.getByRole("button", { name: "Check now" })).toBeVisible();
+  await expect(page.locator("#setup h1")).toHaveCount(0);
+  await expect(step.locator('> [data-part="list"], > [data-part="header"], alta-quest-rail')).toHaveCount(0);
+  await expect(page.locator("#setup .eyebrow")).toHaveText("Charts / Briefs");
   // Another chart, with nothing left to do: no list.
   await open(page, "#charts/google");
   await expect(page.locator("#charts .charts-detail alta-chart-detail")).toBeVisible();

@@ -167,21 +167,21 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     if (sub && sub.type !== "all") return checkFix(sub, { ...r, detail: m![2] });
   }
   const name = word(c.name ?? c.id ?? c.tool);
-  if (r.reason === "not-installed") return fx(`${name || "The program"} is not installed on this machine. Run the install step above again,`, `${name || "Le programme"} n'est pas installé sur cette machine. Relancer l'étape d'installation au-dessus,`);
+  if (r.reason === "not-installed") return fx(`${name || "The program"} is not installed on this machine. Run the install step again,`, `${name || "Le programme"} n'est pas installé sur cette machine. Relancer l'étape d'installation,`);
   switch (c.type) {
-    case "bin": return fx(`${name} is not installed on this machine. Run the install step above again,`, `${name} n'est pas installé sur cette machine. Relancer l'étape d'installation au-dessus,`);
-    case "module": return fx(`The ${name} module is not running. Run its install step above again,`, `Le module ${name} ne tourne pas. Relancer son étape d'installation au-dessus,`);
-    case "part": return fx("This part of the install is not applied yet. Run its step above again,", "Cette partie de l'installation n'est pas encore appliquée. Relancer son étape au-dessus,");
-    case "instructions": return fx("The main agent's instructions lack some of Alta's rules. The guard puts them back by itself; a section edited by hand or broken markers are fixed by hand, or with the agents step above,", "Les consignes de l'agent principal n'ont pas toutes les règles d'Alta. La garde les remet d'elle-même ; une section modifiée à la main ou des balises cassées se corrigent à la main, ou avec l'étape des agents au-dessus,");
+    case "bin": return fx(`${name} is not installed on this machine. Run the install step again,`, `${name} n'est pas installé sur cette machine. Relancer l'étape d'installation,`);
+    case "module": return fx(`The ${name} module is not running. Run its install step again,`, `Le module ${name} ne tourne pas. Relancer son étape d'installation,`);
+    case "part": return fx("This part of the install is not applied yet. Run its step again,", "Cette partie de l'installation n'est pas encore appliquée. Relancer son étape,");
+    case "instructions": return fx("The main agent's instructions lack some of Alta's rules. The guard puts them back by itself; a section edited by hand or broken markers are fixed by hand, or with the agents step,", "Les consignes de l'agent principal n'ont pas toutes les règles d'Alta. La garde les remet d'elle-même ; une section modifiée à la main ou des balises cassées se corrigent à la main, ou avec l'étape des agents,");
     case "skill": return c.agent !== undefined
       ? fx(`The agent ${word(c.agent)} does not have the ${name} skill yet. Run the step that creates the agent again,`, `L'agent ${word(c.agent)} n'a pas encore la compétence ${name}. Relancer l'étape qui crée l'agent,`)
-      : fx(`The assistant does not have the ${name} skill yet. Run the install step above again,`, `L'assistant n'a pas encore la compétence ${name}. Relancer l'étape d'installation au-dessus,`);
+      : fx(`The assistant does not have the ${name} skill yet. Run the install step again,`, `L'assistant n'a pas encore la compétence ${name}. Relancer l'étape d'installation,`);
     case "mcp": return fx(`The MCP server ${String(c.server ?? "")} is not connected to the runtime. Run the step that connects it again,`, `Le serveur MCP ${String(c.server ?? "")} n'est pas branché au runtime. Relancer l'étape qui le branche,`);
     case "alta-mcp": return fx("Alta's tools are not connected for this chart. Run the step that connects them again,", "Les outils d'Alta ne sont pas branchés pour ce chart. Relancer l'étape qui les branche,");
     case "project": return fx("The project's folder is missing, or is not a git work tree any more. Put it back where it was registered (or register it again),", "Le dossier du projet manque, ou n'est plus un dépôt git. Le remettre là où il a été enregistré (ou l'enregistrer à nouveau),");
     case "project-kit": return fx("The kit is not in place in the project's folder, or its files are not consistent. Run the step that installs it again,", "Le kit n'est pas en place dans le dossier du projet, ou ses fichiers ne sont pas cohérents. Relancer l'étape qui l'installe,");
     case "flow": return fx(`The flow ${name} is not on this machine, or its files changed since they were approved. Run the step that adds it again,`, `Le flow ${name} n'est pas sur cette machine, ou ses fichiers ont changé depuis leur approbation. Relancer l'étape qui l'ajoute,`);
-    case "flow-secret": return fx("This password or key is not given yet. Type it in its step above,", "Ce mot de passe ou cette clé n'est pas encore donné. Le taper dans son étape au-dessus,");
+    case "flow-secret": return fx("This password or key is not given yet. Type it in its step,", "Ce mot de passe ou cette clé n'est pas encore donné. Le taper dans son étape,");
     case "database": return fx("The database does not answer, or does not let Alta in. Run the step that sets it up again,", "La base de données ne répond pas, ou ne laisse pas entrer Alta. Relancer l'étape qui la met en place,");
     case "memory": return fx("The memory is not complete: its program, its data or one of its models is missing. Run the step that sets it up again,", "La mémoire n'est pas complète : son programme, ses données ou un de ses modèles manque. Relancer l'étape qui la met en place,");
     case "agent": return fx(`The ${name} agent is not in the assistant yet. Run the step that creates it again,`, `L'agent ${name} n'est pas encore dans l'assistant. Relancer l'étape qui le crée,`);
@@ -191,30 +191,30 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
         return fx("The account is connected, but sending mail is not allowed yet. Do the step that allows it again,", "Le compte est branché, mais l'envoi de mails n'est pas encore autorisé. Refaire l'étape qui l'autorise,");
       if (scope && /connected/.test(r.detail) && !/no .*account/.test(r.detail))
         return fx(`The account is connected, but ${scope.en} did not answer. Do the account's connection step again and allow ${scope.en},`, `Le compte est branché, mais ${scope.fr} n'a pas répondu. Refaire l'étape de connexion du compte en autorisant ${scope.fr},`);
-      return fx("No account is connected yet. Do the account's connection step above again,", "Aucun compte n'est encore branché. Refaire l'étape de connexion du compte au-dessus,");
+      return fx("No account is connected yet. Do the account's connection step again,", "Aucun compte n'est encore branché. Refaire l'étape de connexion du compte,");
     }
-    case "signin": return fx("Not signed in yet. Do the sign-in step above again,", "Pas encore connecté. Refaire l'étape de connexion au-dessus,");
+    case "signin": return fx("Not signed in yet. Do the sign-in step again,", "Pas encore connecté. Refaire l'étape de connexion,");
     case "model": return fx("The assistant does not think with the chosen AI yet. Do the step that connects it again,", "L'assistant ne pense pas encore avec l'IA choisie. Refaire l'étape qui la branche,");
-    case "service": return { en: "The service does not answer. It may still be starting: check again in a minute. If it stays so, run the install step above again.", fr: "Le service ne répond pas. Il démarre peut-être encore : vérifier à nouveau dans une minute. Si ça dure, relancer l'étape d'installation au-dessus." };
-    case "automation": return { en: "The automation is off, or has not run yet. Turn it on with its step above; its first run can wait until its next scheduled time.", fr: "L'automatisation est éteinte, ou n'a pas encore tourné. L'allumer avec son étape au-dessus ; son premier passage peut attendre son prochain horaire." };
-    case "file": return fx("A file the install writes is missing. Run the install step above again,", "Un fichier que l'installation écrit manque. Relancer l'étape d'installation au-dessus,");
+    case "service": return { en: "The service does not answer. It may still be starting: check again in a minute. If it stays so, run the install step again.", fr: "Le service ne répond pas. Il démarre peut-être encore : vérifier à nouveau dans une minute. Si ça dure, relancer l'étape d'installation." };
+    case "automation": return { en: "The automation is off, or has not run yet. Turn it on with its step; its first run can wait until its next scheduled time.", fr: "L'automatisation est éteinte, ou n'a pas encore tourné. L'allumer avec son étape ; son premier passage peut attendre son prochain horaire." };
+    case "file": return fx("A file the install writes is missing. Run the install step again,", "Un fichier que l'installation écrit manque. Relancer l'étape d'installation,");
     case "chart":
       // A value or a need of an installed chart: answered in its own step, not by installing anything.
-      if (c.value !== undefined) return fx("This answer is not given yet. Give it in its step above,", "Cette réponse n'est pas encore donnée. La donner dans son étape au-dessus,");
-      if (c.need !== undefined) return fx("This choice is not made yet. Make it in its step above,", "Ce choix n'est pas encore fait. Le faire dans son étape au-dessus,");
-      if (c.undone !== undefined) return fx("This step of the removal has not run yet. Run it with its step above,", "Cette étape du retrait n'a pas encore tourné. La lancer avec son étape au-dessus,");
+      if (c.value !== undefined) return fx("This answer is not given yet. Give it in its step,", "Cette réponse n'est pas encore donnée. La donner dans son étape,");
+      if (c.need !== undefined) return fx("This choice is not made yet. Make it in its step,", "Ce choix n'est pas encore fait. Le faire dans son étape,");
+      if (c.undone !== undefined) return fx("This step of the removal has not run yet. Run it with its step,", "Cette étape du retrait n'a pas encore tourné. La lancer avec son étape,");
       return fx(`${name || "A chart"} is not installed yet. Install it first,`, `${name || "Un chart"} n'est pas encore installé. L'installer d'abord,`);
     case "backup":
-      if (c.restoreTested === true) return fx("The restore test has not passed yet. Run it with its step above,", "Le test de restauration n'est pas encore passé. Le lancer avec son étape au-dessus,");
-      return fx("No recent backup yet. Run a backup with its step above,", "Pas de sauvegarde récente. En lancer une avec son étape au-dessus,");
+      if (c.restoreTested === true) return fx("The restore test has not passed yet. Run it with its step,", "Le test de restauration n'est pas encore passé. Le lancer avec son étape,");
+      return fx("No recent backup yet. Run a backup with its step,", "Pas de sauvegarde récente. En lancer une avec son étape,");
     case "automations": return c.state === "allowed"
-      ? fx("A new version of Alta's agents needs one more command. It waits for an agreement: run the agents step above again,", "Une nouvelle version des agents d'Alta a besoin d'une commande de plus. Elle attend un accord : relancer l'étape des agents au-dessus,")
+      ? fx("A new version of Alta's agents needs one more command. It waits for an agreement: run the agents step again,", "Une nouvelle version des agents d'Alta a besoin d'une commande de plus. Elle attend un accord : relancer l'étape des agents,")
       : fx("Some of Alta's automations have the text of an earlier version. The guard updates them by itself,", "Des automatisations d'Alta ont le texte d'une version précédente. La garde les met à jour toute seule,");
     case "disk": return fx("The disk is almost full, and programs stop when they can write nothing. Empty the bin or remove large files,", "Le disque est presque plein, et les programmes s'arrêtent quand ils ne peuvent plus écrire. Vider la corbeille ou retirer de gros fichiers,");
-    case "browser": return fx("The agent's browser keeps no session for this site, or it ended. Sign in again with its step above,", "Le navigateur de l'agent ne garde pas de session pour ce site, ou elle a pris fin. Se reconnecter avec son étape au-dessus,");
-    case "channel": return fx("The channel is not connected yet. Do its connection step above again,", "Le canal n'est pas encore branché. Refaire son étape de connexion au-dessus,");
+    case "browser": return fx("The agent's browser keeps no session for this site, or it ended. Sign in again with its step,", "Le navigateur de l'agent ne garde pas de session pour ce site, ou elle a pris fin. Se reconnecter avec son étape,");
+    case "channel": return fx("The channel is not connected yet. Do its connection step again,", "Le canal n'est pas encore branché. Refaire son étape de connexion,");
     case "permission": return fx("The permission is not given yet. Allow it in System Settings, Privacy & Security,", "L'autorisation n'est pas encore donnée. L'accorder dans Réglages Système, Confidentialité et sécurité,");
-    default: return fx("Not in place yet. Do the step above again,", "Pas encore en place. Refaire l'étape au-dessus,");
+    default: return fx("Not in place yet. Do the step again,", "Pas encore en place. Refaire l'étape,");
   }
 }
 

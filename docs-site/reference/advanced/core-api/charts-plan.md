@@ -23,7 +23,7 @@ function projectCheck<K extends { type?: unknown }>(space: string | undefined, p
 
 ### `readyTitle` <Badge type="info" text="const" />
 
-The title of the step `ready-<n>`: the chart's title, then which proof it is when the chart has several.
+The title of the step `ready-<n>`: what it does (check the chart), then which check it is when there are several.
 
 ```ts
 const readyTitle = (title: { en: string; fr: string }, n: number, of: number) => …

@@ -291,8 +291,6 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 
 /* ---------------------------------------------------------------- the journey (the library's element) */
 .journey { margin-top: 32px; }
-/* The step panel sits over the right edge (SetupPage measures it): the page leaves it its room. */
-#setup { padding-inline-end: var(--alta-panel, 0px); }
 
 /* ---------------------------------------------------------------- the Flows screen (the library's elements, React Flow) */
 .flows-block { margin-top: 32px; }
