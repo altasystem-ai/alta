@@ -206,6 +206,8 @@ class Pieces(unittest.TestCase):
     def test_a_long_answer_by_hand_loses_no_word(self):
         t = ch.by_hand("**Œuvre** « ça » — l’été…\n\n- un 🎉 mot"); self.assertEqual(t, 'Œuvre "ça" - l\'été...\n\nun  mot'); long = " ".join(f"mot{n}" for n in range(500))
         rows = ch.rows_of(long); self.assertEqual(" ".join(rows), long); rm, left, first = ch.write_rows(ch.blank_page(), rows, ch.TOP); self.assertTrue(left and first)
+    def test_a_sign_never_begins_a_line_by_hand(self):
+        for n in range(40, 60): self.assertFalse([l for l in ch.rows_of("m" * n + " bonjour : " * 8 + "ça va ?") if l[0] in ":?"])
     def test_words_of_openclaw(self):
         self.assertEqual(ch.spoken('log\n{"status":"ok","result":{"payloads":[{"text":"a"},{"text":"b"}]}}'), ("a\n\nb", False)); self.assertTrue(ch.spoken('{"status":"error"}')[1]); self.assertTrue(ch.spoken("")[1])
     def test_own_name(self):

@@ -349,7 +349,9 @@ def rows_of(text):
     for para in [p for p in text.split("\n") if p.strip()]:
         if out: out.append(None)
         cur = ""
-        for w in para.split():
+        for w in re.sub(r"(?<=\S)\s+(?=[:;?!](?:\s|$))", "\u00a0", para).split(" "):      # a colon never begins a line
+            w = w.replace("\u00a0", " ")
+            if not w: continue
             t = f"{cur} {w}" if cur else w
             if cur and LEFT + width(t) > RIGHT: out.append(cur); cur = w
             else: cur = t
