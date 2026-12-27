@@ -7,10 +7,10 @@
 //   pr.path               a path under charts/ or sources/ that is not charts/<id>/… or sources/<id>.json
 //   pr.both               a chart both kept here (charts/<id>/) and pointed at (sources/<id>.json)
 //   pr.delete             a chart or a pointer removed (a chart is withdrawn through moderation.json, never deleted)
-//   pr.chart              no readable chart.json (for a pointer: no checkout of it at its commit)
+//   pr.chart              no readable chart.json or plugin.json (for a pointer: no checkout of it at its commit)
 //   pr.base-unread        a pointer whose version of the base branch cannot be fetched any more, changed by its publisher:
 //                         nothing says its version moved up, so a moderator looks at it
-//   pr.id                 chart.json's name differs from its folder or file name
+//   pr.id                 its name (in chart.json, or in plugin.json for a plugin alone) differs from its folder or file name
 //   pr.reserved-id        a new chart or publisher id with a reserved prefix or name
 //   pr.taken              a new chart id that moderation.json already knows (ids stay reserved after a withdrawal)
 //   pr.owner              a change to a chart whose owner is someone else
@@ -23,10 +23,11 @@
 //   pr.version            a chart whose files changed but whose version did not move up
 //   pr.changes            a new version of a listed chart that does not say what changed, in English and in French
 //                         (the index build refuses it after the merge)
-//   pr.shareable          a chart that is not "privacy": "shareable" (a chart of content and a pack have none)
+//   pr.shareable          a chart that is not "privacy": "shareable" (a chart of content, a pack and a plugin alone have none)
 //   pr.origin             a chart that says it is of another origin than community
 //   pr.official           a chart of an official publisher (Alta) that is not a pointer to modules/<id> of Alta's own
-//                         repository, does not say "origin": "alta", or is proposed by someone who is not a moderator
+//                         repository (modules/<chart>/plugins/<id> for a plugin alone), a chart that does not say
+//                         "origin": "alta" there, or one proposed by someone who is not a moderator
 //   pr.bundle-member      a bundle (a pack, "kind": "bundle") whose member is not a chart of this repository, is
 //                         withdrawn, is another bundle, or has no version in the range the bundle gives
 // Moderators (the logins on CODEOWNERS' /publishers/ line, and --moderators) may change the repository's own files
@@ -45,6 +46,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, lstatSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { readChart } from "./read-chart.mjs";
 
 export const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
 export const PUBLISHER_ID = /^[a-z0-9][a-z0-9-]{1,38}$/;
@@ -63,7 +65,8 @@ const ENGINE = "ai.altasystem.engine", STORE = "ai.altasystem.store";
 /** What an extension of a chart says (alta.chart/0.2, extensions). */
 const extension = (chart, id) => chart?.extensions?.[id] ?? {};
 /** Whether a chart says what its version changed, in English and in French. */
-export const saysChanges = (chart) => { const c = extension(chart, STORE).changes; return ["en", "fr"].every((l) => typeof c?.[l] === "string" && c[l].trim() !== ""); };
+export const saysChanges = (chart) => bothTexts(extension(chart, STORE).changes);
+export const bothTexts = (c) => ["en", "fr"].every((l) => typeof c?.[l] === "string" && c[l].trim() !== "");
 const reserved = (id) => RESERVED_NAMES.includes(id) || RESERVED_PREFIXES.some((p) => id.startsWith(p));
 
 /** Every file under a folder, as posix paths, without version control, dependencies and CI output. */
@@ -207,7 +210,7 @@ export function checkPr({ base, head, author, checkouts, baseCheckouts, moderato
     const line = owners.find((o) => o.pattern === `/charts/${id}/` || o.pattern === `/sources/${id}.json`);
     const ownerLogins = new Set(logins(line?.owners ?? []));
     const baseDir = inBase.charts ? join(base, "charts", id) : baseCheckouts ? join(baseCheckouts, id) : undefined;
-    const baseChart = baseDir ? readJson(join(baseDir, "chart.json")) : undefined;
+    const baseChart = baseDir ? readChart(baseDir) : undefined;
     const basePub = baseChart ? publisherOf(baseChart) : undefined;
     if (basePub) { const g = basePublisher(basePub)?.github; if (typeof g === "string") ownerLogins.add(g.toLowerCase()); }
     if (existed && !baseChart && !moderator) say(where, "pr.base-unread", `the version listed now cannot be read, so nothing says this one comes after it: a moderator makes the change`);
@@ -216,15 +219,15 @@ export function checkPr({ base, head, author, checkouts, baseCheckouts, moderato
       else if (!ownerLogins.has(who)) say(where, "pr.owner", `${id} belongs to another publisher; only its publisher or a moderator changes it`);
     }
     const dir = inHead.charts ? join(head, "charts", id) : checkouts ? join(checkouts, id) : undefined;
-    const chart = dir ? readJson(join(dir, "chart.json")) : undefined;
+    const chart = dir ? readChart(dir) : undefined;
     // Alta's own chart: its publisher is official, which only a moderator can write in publishers/<id>.json.
     const official = !!chart && headPublisher(publisherOf(chart))?.tier === "official";
     if (!existed) {
       if (!official && reserved(id)) say(where, "pr.reserved-id", `${id} is reserved (${RESERVED_PREFIXES.join(", ")} and a few names)`);
       if (known.has(id)) say(where, "pr.taken", `${id} was listed before; an id stays reserved after a withdrawal`);
     }
-    if (!chart) { say(where, "pr.chart", inHead.charts ? "no readable chart.json" : "no checkout of the pointer at its commit (tools/checkout-sources.mjs)"); continue; }
-    if (chart.name !== id) say(where, "pr.id", `chart.json says ${JSON.stringify(chart.name)}, the ${inHead.charts ? "folder" : "file"} says ${id}`);
+    if (!chart) { say(where, "pr.chart", inHead.charts ? "no readable chart.json or plugin.json" : "no checkout of the pointer at its commit (tools/checkout-sources.mjs)"); continue; }
+    if (chart.name !== id) say(where, "pr.id", `${chart.plugin ? "plugin.json" : "chart.json"} says ${JSON.stringify(chart.name)}, the ${inHead.charts ? "folder" : "file"} says ${id}`);
     const pub = publisherOf(chart);
     const pubFile = headPublisher(pub);
     if (!pub || !pubFile) say(where, "pr.publisher-unknown", `its publisher ${pub || "(none)"} has no file publishers/${pub || "<id>"}.json`);
@@ -233,26 +236,28 @@ export function checkPr({ base, head, author, checkouts, baseCheckouts, moderato
     if (baseChart && typeof chart.version === "string" && typeof baseChart.version === "string" && compareVersions(chart.version, baseChart.version) <= 0) {
       say(where, "pr.version", `its files changed but its version did not move up from ${baseChart.version}: a published version never changes`);
     }
-    if (baseChart && !saysChanges(chart)) say(where, "pr.changes", `version ${chart.version} does not say what changed: "changes": { "en": "…", "fr": "…" } in extensions["${STORE}"]`);
+    // A plugin alone has no field for it: its pointer says what changed.
+    const ptr = inHead.sources ? readJson(join(head, "sources", `${id}.json`)) : undefined;
+    if (baseChart && !(chart.plugin ? bothTexts(ptr?.changes) : saysChanges(chart))) say(where, "pr.changes", `version ${chart.version} does not say what changed: "changes": { "en": "…", "fr": "…" } in ${chart.plugin ? `sources/${id}.json` : `extensions["${STORE}"]`}`);
     if (baseModeration[`${id}@${chart.version}`] && (!baseChart || baseChart.version !== chart.version)) {
       say(where, "pr.version", `${id}@${chart.version} was already reviewed: a published version never changes`);
     }
     const engine = extension(chart, ENGINE);
     if (official) {
-      const ptr = inHead.sources ? readJson(join(head, "sources", `${id}.json`)) : undefined;
       if (!moderator) say(where, "pr.official", "only a moderator lists a chart of Alta");
-      if (ptr?.git !== ALTA_GIT || ptr?.path !== `modules/${id}`) say(where, "pr.official", `a chart of Alta is a pointer to modules/${id} of ${ALTA_GIT} (tools/point-alta.mjs writes it)`);
-      if (engine.origin !== "alta") say(where, "pr.official", `a chart of Alta says "origin": "alta" in extensions["${ENGINE}"]`);
+      const placed = chart.plugin ? new RegExp(`^modules/[a-z0-9-]+/plugins/${id}$`).test(ptr?.path ?? "") : ptr?.path === `modules/${id}`;
+      if (ptr?.git !== ALTA_GIT || !placed) say(where, "pr.official", `${chart.plugin ? "a plugin" : "a chart"} of Alta is a pointer to ${chart.plugin ? `modules/<chart>/plugins/${id}` : `modules/${id}`} of ${ALTA_GIT} (tools/point-alta.mjs writes it)`);
+      if (!chart.plugin && engine.origin !== "alta") say(where, "pr.official", `a chart of Alta says "origin": "alta" in extensions["${ENGINE}"]`);
     } else {
-      if ((engine.kind === undefined || PRIVACY_KINDS.includes(engine.kind)) && extension(chart, STORE).privacy !== "shareable") say(where, "pr.shareable", `a chart in a public repository says "privacy": "shareable" in extensions["${STORE}"], so that the privacy check reads its files`);
+      if (!chart.plugin && (engine.kind === undefined || PRIVACY_KINDS.includes(engine.kind)) && extension(chart, STORE).privacy !== "shareable") say(where, "pr.shareable", `a chart in a public repository says "privacy": "shareable" in extensions["${STORE}"], so that the privacy check reads its files`);
       if (engine.origin !== undefined && engine.origin !== "community") say(where, "pr.origin", "a chart here never says it is of another origin (the badge comes from the review)");
     }
     if (engine.kind === "bundle") for (const m of Array.isArray(engine.requires?.charts) ? engine.requires.charts : []) {
       const mid = String(m?.id ?? "");
-      const mc = readJson(join(head, "charts", mid, "chart.json")) ?? (checkouts && existsSync(join(head, "sources", `${mid}.json`)) ? readJson(join(checkouts, mid, "chart.json")) : undefined);
+      const mc = readChart(join(head, "charts", mid)) ?? (checkouts && existsSync(join(head, "sources", `${mid}.json`)) ? readChart(join(checkouts, mid)) : undefined);
       const listed = mc || existsSync(join(head, "sources", `${mid}.json`));
       if (!listed) say(where, "pr.bundle-member", `${mid} is not a chart of this repository: a bundle lists published charts only`);
-      else if (Object.entries(baseModeration).some(([k, v]) => k.split("@")[0] === mid && v?.status === "withdrawn")) say(where, "pr.bundle-member", `${mid} was withdrawn`);
+      else if (Object.entries(baseModeration).some(([k, v]) => v?.withdrawn && (mc ? k === `${mid}@${mc.version}` : k.split("@")[0] === mid))) say(where, "pr.bundle-member", `${mid} was withdrawn`);
       else if (extension(mc, ENGINE).kind === "bundle") say(where, "pr.bundle-member", `${mid} is a bundle: a bundle never lists another`);
       else if (mc && typeof m.version === "string" && !inRange(mc.version, m.version)) say(where, "pr.bundle-member", `${mid} is at ${mc.version} here, outside ${m.version}`);
     }
