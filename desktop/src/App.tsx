@@ -33,7 +33,7 @@ import { MemoryPage } from "./memory/MemoryPage";
 import { DocumentsTabs } from "./memory/tabs";
 import { automationFailed } from "@altasystem/ui-core";
 import {
-  appRouteOf, automationsRouteOf, chartOf, chartsRouteOf, dashboardsRouteOf, decisionsRouteOf, flowsRouteOf, memoryRouteOf, pageOf, sessionsHash, sessionsRouteOf, spacesHash, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
+  appRouteOf, automationsRouteOf, chartOf, chartsRouteOf, dashboardsRouteOf, decisionsRouteOf, flowsRouteOf, memoryRouteOf, noPage, pageOf, sessionsHash, sessionsRouteOf, spacesHash, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
   type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SessionsRoute, type SpacesRoute, type SystemRoute,
 } from "./chrome/pages";
 import { firstLang, tr, type Key, type Lang } from "./i18n/strings";
@@ -94,7 +94,7 @@ export function App({ session }: { session: Session }) {
   const setUp = session.demo || setupNow.open || (system.state === "ready" && system.doc.setup.done);
   const behind = setupNow.going || (system.state === "ready" && !session.demo && !!system.doc.setup.behind);
   const rest = restNow(behind, setUp, setupNow.heard, setupNow.rest);
-  const home = hash === "" || hash === "#";
+  const home = noPage(hash);
   const bareSetup = /^#setup\/?$/.test(hash);
   const checked = useRef<string | null>(null);
   useEffect(() => {
