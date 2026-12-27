@@ -85,6 +85,33 @@ describe("the SDK carries core/ as it is", () => {
   });
 });
 
+describe("what a quest file gets wrong without breaking: warnings", () => {
+  const step = { id: "done", kind: "manual", human: "judge", title: { en: "Done", fr: "Fait" } };
+  const quest = { id: "one", uid: "core.t.one", act: 1, giver: "daemon", title: { en: "One", fr: "Un" }, requires: ["core.wake", "core.mind", "core.t.two"], reward: { xp: 10, skills: ["core.t"] }, steps: [step] };
+  const pack = (q: object) => ({ schema: "alta.quests/0.3", branch: "core", skills: [{ id: "core.t", title: { en: "T", fr: "T" } }], quests: [{ ...quest, ...q }, { ...quest, id: "two", uid: "core.t.two", requires: null }] });
+  const said = (r: any) => r.warnings.filter((w: any) => w.rule.startsWith("quest.")).map((w: any) => [w.rule, w.field]);
+  it("a pack that names what exists has none, and neither has the repository's own game", () => {
+    const r = sdk.validate(pack({}), env);
+    expect([r.problems, said(r)]).toEqual([[], []]);
+    expect(said(sdk.validate(game, { ...env, gameAround: game }))).toEqual([]);
+  });
+  it("a requires, a giver, an act, a skill and a field that do not exist are each located", () => {
+    const r = sdk.validate(pack({ requires: ["core.wak"], giver: "wizard", act: 99, titel: {}, reward: { xp: 10, skills: ["core.nope"] }, steps: [{ ...step, hnt: "x", host: "local" }] }), env);
+    expect(r.ok).toBe(true);
+    expect(said(r).sort()).toEqual([
+      ["quest.requires", "quests[0].requires"], ["quest.unknown-field", "quests[0].steps[0].hnt"], ["quest.unknown-field", "quests[0].titel"],
+      ["quest.unknown-name", "quests[0].act"], ["quest.unknown-name", "quests[0].giver"], ["quest.unknown-name", "quests[0].reward.skills"],
+    ]);
+  });
+  it("a branch checked alone may require a quest of the game it joins", () =>
+    expect(said(sdk.validate({ schema: "alta.game/0.3", langs: ["en"], branches: [{ id: "x", version: "1", title: null, acts: [], skills: [], quests: [{ ...quest, uid: "x.one", reward: { xp: 10 } }] }] }))).toEqual([]));
+  it("the quests of a chart are read the same way", () => {
+    const chart = json(join(ROOT, "examples/chart-data/evening-pack/chart.json"));
+    chart.extensions["alta.world"].quests.quests[0].requires = ["nope"];
+    expect(said(sdk.validate(chart, env))).toContainEqual(["quest.requires", `extensions["alta.world"].quests.quests[0].requires`]);
+  });
+});
+
 describe("skeletons (scaffold)", () => {
   for (const genre of sdk.GENRES) it(`${genre}: valid as written, by the validators and by its schema`, () => {
     const docs = docsOf(genre);

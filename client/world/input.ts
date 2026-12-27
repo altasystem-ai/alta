@@ -23,19 +23,21 @@ function interact(p: Placed) {
   else openPanel({ type: "inspect", id: e.id });
 }
 
+/** Whether the focus is on a control of the page (a button of the quest panel, a link): Enter is then its own. */
+const onControl = (e: KeyboardEvent) => !!(e.target as HTMLElement | null)?.closest?.("button, summary, a, [role=button], [role=radio], [role=tab]");
+
 addEventListener("keydown", e => {
   if (typing() || e.metaKey || e.ctrlKey) return;
   if (!$("intro").hidden) { if (e.key === "Enter" || e.key === " " || e.key === "Escape") closeIntro(); return; }
   if (guideOn()) {
-    // A control of the guide's card (a choice, Details, a button) answers Enter itself; elsewhere Enter means Continue.
-    const t = e.target as HTMLElement | null;
-    if (e.key === "Enter" && !(t && t.closest?.("#guide") && t.matches?.("button, summary, input, a, [role=radio]"))) { e.preventDefault(); guideNext(); }
+    // A control (of the guide's card, of the quest panel) answers Enter itself; elsewhere Enter means Continue.
+    if (e.key === "Enter" && !onControl(e)) { e.preventDefault(); guideNext(); }
     return;
   }
   const k = e.key.toLowerCase();
   keys.add(k);
   if (["w", "a", "s", "d", "z", "q", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) S.target = null;
-  if (k === "e" || k === "enter") { const f = nearest(); if (f) interact(f); }
+  if (k === "e" || (k === "enter" && !onControl(e))) { const f = nearest(); if (f) interact(f); }
   else if (k === "escape") { if (S.win) closeWindow(); else closePanel(); }
   else if (k === "l") slot("quests");
   else if (k === "c") slot("character");

@@ -1,4 +1,4 @@
-By default, this chart makes two briefs. In the morning: the weather, the agenda, the mail that matters, what is left to do, the focus, a few AI news, then a page to write on by hand (one question and a journal). In the evening: the day in a few lines, yes or no questions for the night, tomorrow, a thought, then scores out of 10 and a journal to fill by hand. They are A5 pages for a tablet; when an audio brief was chosen, the same brief is read aloud. Its hours, its folder and its voice are chosen elsewhere, on the chart's page.
+By default, this chart makes two briefs. In the morning: the weather, the agenda, the mail that matters, what is left to do, the focus, a few AI news, then a page to write on by hand (one question and a journal). In the evening: the day in a few lines, yes or no questions for the night, tomorrow, a thought, then scores out of 10 and a journal to fill by hand. They are A5 pages for a tablet; when an audio brief was chosen, the same brief is read aloud. Its folder and its voice are chosen elsewhere, on the chart's page.
 
 What to learn from the owner, one thing at a time, and never what they already said:
 

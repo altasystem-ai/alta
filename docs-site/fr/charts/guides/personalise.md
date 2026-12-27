@@ -51,6 +51,8 @@ alta lint reading-digest
 
 Ce que dit le propriétaire est gardé dans un seul fichier, les **préférences** du chart : `~/.local/share/alta/preferences/reading-digest.md`. L'agent écrit un brouillon, et Alta le vérifie après sa réponse : il est gardé, ou rendu à l'agent avec ce qui ne va pas. Chaque automatisation du chart reçoit la consigne de suivre ce fichier d'abord : son prompt n'a pas à changer. Retirer toute question qui demande la même chose : deux sources finissent par dire deux choses.
 
+Garder la question qui fixe l'heure (`"schedule": { "daily": "$at" }`). Une autre heure peut aussi être demandée dans la conversation : Alta change en même temps la réponse à cette question et l'automatisation.
+
 Un chart qui fait une page, un message ou un texte à dire déclare aussi ses rubriques, pour que le propriétaire puisse en ajouter, en retirer et les déplacer : [Ce que fait un chart](/fr/charts/guides/output).
 
 </Step>

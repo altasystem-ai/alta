@@ -51,7 +51,7 @@
         "services": [
           {
             "id": "news-sites",
-            "name": "News sites",
+            "name": "example.com",
             "phase": [
               "run"
             ],

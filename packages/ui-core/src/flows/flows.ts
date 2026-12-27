@@ -79,6 +79,8 @@ export interface RunSummary {
   asking: number;
   /** Instances answered, whose answer the engine has not taken yet (it is stopped, or busy). */
   held?: number;
+  /** Why an instance failed that will be tried again: the run goes on, and waits for that. */
+  again?: string;
 }
 export interface AskingRow {
   run: string; runTitle?: string; flow: string; flowTitle: FlowsText; key: string; step: string; item?: string;
@@ -88,6 +90,8 @@ export interface AskingRow {
   /** The space of the run's instance; absent: default or the machine. */
   space?: string;
 }
+/** A flow read, as the routes name it: its key, `<space>--<id>` in a space other than default (flowKeyOf for a run's). */
+export const flowKeyIn = (d: { summary: Pick<FlowSummary, "id" | "key"> }): string => d.summary.key ?? d.summary.id;
 /** The flow of a row that waits as the routes name it: its key, `<space>--<id>`, in a space other than default. */
 export const askingFlow = (a: Pick<AskingRow, "flow" | "space">): string => (a.space && a.space !== "default" ? `${a.space}--${a.flow}` : a.flow);
 export interface FlowDetail {

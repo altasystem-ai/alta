@@ -99,6 +99,11 @@ const QUEST_RULES: Rule[] = [
   [/^(\S+): a \w+ quest needs an origin/, (m, c) => ({ field: join(subjectPath(c, m[1]), "origin"), rule: "quest.origin" })],
   [/^(\S+): a repair quest is proven by an entity check/, (m, c) => ({ field: join(subjectPath(c, m[1]), "steps"), rule: "quest.repair-proof" })],
   [/^(\S+): a personal quest gives at most/, (m, c) => ({ field: join(subjectPath(c, m[1]), "reward.xp"), rule: "quest.personal-xp" })],
+  [/^(\S+): (giver|act) \S+: /, (m, c) => ({ field: join(subjectPath(c, m[1]), m[2]), rule: "quest.unknown-name" })],
+  [/^(\S+): skill \S+: no branch/, (m, c) => ({ field: join(subjectPath(c, m[1]), "reward.skills"), rule: "quest.unknown-name" })],
+  [/^(\S+): requires (\S+): no quest/, (m, c) => ({ field: join(subjectPath(c, m[1]), "requires"), rule: "quest.requires" })],
+  [/^([^\s/:]+)\/([^\s:]+): unknown field (\S+):/, (m, c) => ({ field: join(stepPath(c, m[1], m[2]), key(m[3])), rule: "quest.unknown-field" })],
+  [/^(\S+): unknown field (\S+):/, (m, c) => ({ field: join(subjectPath(c, m[1]), key(m[2])), rule: "quest.unknown-field" })],
   [/^(\S+): already in the game/, (m, c) => ({ field: join(subjectPath(c, m[1]), "uid"), rule: "quest.uid-taken" })],
   [/^(\S+): (support[\w.-]*)/, (m, c) => supportRule(join(subjectPath(c, m[1]), m[2]), m[0])],
 ];

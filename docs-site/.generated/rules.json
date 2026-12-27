@@ -2010,6 +2010,21 @@
   "summary": "This quest `uid` is already used by the game."
  },
  {
+  "id": "quest.requires",
+  "space": "world",
+  "summary": "A quest asks for another one, or for a skill, that the game does not have: it stays locked."
+ },
+ {
+  "id": "quest.unknown-name",
+  "space": "world",
+  "summary": "A quest names a giver, an act or a skill that does not exist."
+ },
+ {
+  "id": "quest.unknown-field",
+  "space": "world",
+  "summary": "A quest or a step has a field the format does not know: it is ignored."
+ },
+ {
   "id": "quest.type",
   "space": "world",
   "summary": "The quest `type` is not one the game knows."

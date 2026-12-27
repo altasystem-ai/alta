@@ -2,11 +2,12 @@
 // and the install both keep the answer given before. The page's own modules, a client that keeps what it is sent.
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/, "");
 
-test("Back from an answer being changed gives the answer before back", async ({ page }) => {
+/** The add of the agent, up to its list. `window.kept`: what the machine keeps, by need. */
+async function toTheList(page: Page) {
   await page.route("**/__guide.json", r => r.fulfill({ path: join(ROOT, "desktop/setup/journey.json"), contentType: "application/json" }));
   await page.goto("/?page=tokens&fonts=off");
   await expect(page.locator("html[data-ready]")).toHaveCount(1);
@@ -28,14 +29,21 @@ test("Back from an answer being changed gives the answer before back", async ({ 
     const s = Object.assign(document.createElement("alta-setup"), { client, lang: "en", shipped: ["alta-os"], adding: true, onboarding: guide }) as HTMLElement & { begin(): void };
     s.addEventListener("alta-setup-change", e => { if ((e as CustomEvent).detail.phase === "start") s.begin(); });
     document.body.replaceChildren(s);
+    Object.assign(window, { kept: release.picked });
   }, ROOT);
-  const part = (x: string) => page.locator(`alta-setup [data-part="${x}"]`);
+  const part = partOf(page);
   for (let i = 0; i < 12 && !(await part("install").count()); i++) {
     await page.waitForTimeout(250);
     for (const f of await part("field-input").all()) if (!(await f.inputValue())) await f.fill("Nova");
     if (await part("next").count()) await part("next").click();
   }
   await expect(part("install")).toBeVisible();
+}
+const partOf = (page: Page) => (x: string) => page.locator(`alta-setup [data-part="${x}"]`);
+
+test("Back from an answer being changed gives the answer before back", async ({ page }) => {
+  await toTheList(page);
+  const part = partOf(page);
   const mind = page.locator('alta-setup [data-part="uses"] li').filter({ hasText: "Which AI" });
   const before = await mind.innerText();
   await mind.locator('[data-part="change"]').click();
@@ -43,4 +51,27 @@ test("Back from an answer being changed gives the answer before back", async ({ 
   await part("back").click();
   await expect(part("install")).toBeVisible();
   expect(await mind.innerText()).toBe(before);
+  // Changed once more: the card marked is the answer given back.
+  await mind.locator('[data-part="change"]').click();
+  await expect(part("choice").nth(0)).toHaveAttribute("aria-checked", "true");
+});
+
+test("Back from the sign-in a changed answer brought: the answer before is kept on the machine too", async ({ page }) => {
+  await toTheList(page);
+  const part = partOf(page), kept = () => page.evaluate(() => (window as unknown as { kept: Record<string, string> }).kept.embeddings);
+  const before = await kept(), memory = page.locator('alta-setup [data-part="uses"] li').filter({ hasText: "Choose its memory" });
+  expect(before).not.toBe("openai");
+  const said = await memory.innerText();
+  await memory.locator('[data-part="change"]').click();
+  await page.locator('alta-setup [data-choice="openai"]').click();
+  await part("next").click();
+  await expect(part("title")).toHaveText("Connect OpenAI");
+  expect(await kept()).toBe("openai");
+  // To the question, then to the list.
+  await part("back").click();
+  await expect(part("title")).toHaveText("Choose its memory");
+  await part("back").click();
+  await expect(part("install")).toBeVisible();
+  expect(await memory.innerText()).toBe(said);
+  await expect.poll(kept).toBe(before);
 });

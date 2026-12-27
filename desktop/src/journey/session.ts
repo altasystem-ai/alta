@@ -80,8 +80,11 @@ export function missingRequires(game: unknown, chart: string, space?: string, le
   return out;
 }
 
-/** The same, read on the machine now: the quests of what is missing are served once asked for. */
-export async function requiresFirst(client: Pick<AltaClient, "game">, source: Pick<SystemSource, "system">, chart: string, space?: string): Promise<string[]> {
+/**
+ * The same, read on the machine now: the quests of what is missing are served once asked for. The space is always said
+ * (undefined: the machine's, or the space `default`): the quest read without it is another instance's.
+ */
+export async function requiresFirst(client: Pick<AltaClient, "game">, source: Pick<SystemSource, "system">, chart: string, space: string | undefined): Promise<string[]> {
   const left = leftToInstall(await source.system().catch(() => null), space);
   let first: string[] = [];
   for (let i = 0; i < 4; i++) {

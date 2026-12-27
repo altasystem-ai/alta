@@ -26,23 +26,24 @@ boundaries and assets are in [SECURITY-MODEL.md](SECURITY-MODEL.md). "Today" mea
   owner's yes and the server capability.
 - **Does not**: an agent with a broad tool set (allowed by the owner on a first-party chart) can still run what its
   tools allow; that is OpenClaw's policy.
-- **Planned**: computed risk level shown on the consent step.
+- **Also today**: the plan shows the risk level computed from what the chart asks, with its reasons
+  (`core/charts/risk.ts`).
 
 ### T2. A chart asks for more in an update
 
 - **Stops it today**: widening detection; a widening needs the consent screen again and is never applied by a repair
   or a background update; repairs run alone only under a grant scoped to the chart, the repair and the digest of
   its declaration.
-- **Planned**: anti-downgrade (an older version replaces a newer one only on an explicit rollback); pinning a
-  release.
+- **Also today**: a release can be pinned (`alta chart pin`); it is then never upgraded.
+- **Planned**: anti-downgrade (an older version replaces a newer one only on an explicit rollback).
 
 ### T3. A swapped chart (compromised account, index host, or network)
 
 - **Stops it today**: a community chart pins `source` to a full commit and the tree digest; the catalog has a
-  digest per chart; a remote catalog is signed.
+  digest per chart; a remote index is signed, and an unsigned one is refused unless the owner asked for it; a
+  publisher's attestation is checked by `alta verify`, and a signature by a revoked key is refused.
 - **Does not**: a compromised publisher account can publish a new, correctly pinned version.
-- **Planned**: publisher attestations signed with the publisher's key and checked by `alta verify`; signed index;
-  revoked keys listed in the index; a new version is a widening if it asks for more (T2).
+- **Planned**: the attestation checked at install, without a command of its own.
 
 ### T4. Prompt injection through the chart's text files
 
@@ -50,9 +51,10 @@ boundaries and assets are in [SECURITY-MODEL.md](SECURITY-MODEL.md). "Today" mea
   the permissions, not the prose.
 - **Does not**: the text can steer the agent within those permissions, including towards hosts the chart did not
   declare. This is the largest remaining surface.
-- **Planned**: catalogue audit of the text files (hidden Unicode, encoded blobs, shell pipelines, "ignore your
-  rules" patterns, undeclared hosts, mentions of credential stores, summary vs content mismatch), with a status
-  that blocks install while pending or failed. An audit is a signal, not a boundary.
+- **Also today**: the public charts repository audits the text files (`registry/tools/audit-text.mjs`: hidden Unicode,
+  encoded blobs, shell pipelines, "ignore your rules" patterns, undeclared hosts, mentions of credential stores), with a
+  status that blocks install while pending or failed. An audit is a signal, not a boundary.
+- **Planned**: a check of the summary against the content.
 
 ### T5. Data leaves the machine without the owner knowing
 
@@ -80,29 +82,30 @@ boundaries and assets are in [SECURITY-MODEL.md](SECURITY-MODEL.md). "Today" mea
 
 ### T8. A pull request weakens the repository
 
-- **Stops it today**: tests run against fakes in a sandbox that refuses real programs and the real home.
-- **Planned**: CI with read-only tokens and no secrets on pull requests; no pull request code under
-  `pull_request_target`; third-party actions pinned to a commit; a second maintainer for security-sensitive paths
-  (executors, sign-ins, server HTTP and secrets, engine installer and hooks, CI files, the lock file, the fakes);
-  CLA; workflow linting; dependency review.
+- **Stops it today**: tests run against fakes in a sandbox that refuses real programs and the real home; CI has a
+  read-only token and no secret on pull requests; no pull request code runs under `pull_request_target`; third-party
+  actions are pinned to a commit; workflows are linted (actionlint, zizmor); dependencies are reviewed; the CLA is asked.
+- **Planned**: a second maintainer required for security-sensitive paths (`.github/security-paths.yml`: executors,
+  sign-ins, server HTTP and secrets, engine installer and hooks, CI files, the lock file, the fakes). The check
+  `security-approvals` exists; no branch rule requires it yet.
 
 ### T9. A malicious chart reaches the catalogue
 
-- **Planned**: lint in strict mode, digest recomputation from the pinned commit, a file-type gate (text, allowed
-  images, JSON only; no executable bit, archive or binary), text heuristics, a network-off install test, human
-  moderation for the "Verified" badge, withdrawal within one working day, and machines told at the next
+- **Stops it today** (`registry/tools/`): lint in strict mode, digest recomputation from the pinned commit, a file-type
+  gate (text, allowed images, JSON only; no executable bit, archive or binary), text heuristics.
+- **Planned**: a network-off install test, human moderation for the "Verified" badge, withdrawal within one working day, and machines told at the next
   `alta repo update` (never uninstalled remotely). See [MARKETPLACE-MODERATION.md](MARKETPLACE-MODERATION.md).
 
 ## STRIDE: installing a third-party chart
 
 | Threat | Example | Today | Planned |
 |---|---|---|---|
-| **S**poofing | a chart claims to be from a known publisher, or uses a confusable id | publisher is free text; ids are first come, first served | publisher keys in the index, signed publish attestations, reserved id prefixes, "Verified" only after a human check |
-| **T**ampering | the archive or the index is changed in transit or at the host | pinned commit and tree digest; signed remote catalog | signed index, attestations checked by `alta verify` |
-| **R**epudiation | a publisher denies publishing a malicious version | git history of the source | signed publish attestation per version; withdrawn versions stay listed |
+| **S**poofing | a chart claims to be from a known publisher, or uses a confusable id | ids are first come, first served; the index has the publishers and their keys | signed publish attestations for every version, reserved id prefixes, "Verified" only after a human check |
+| **T**ampering | the archive or the index is changed in transit or at the host | pinned commit and tree digest; signed index; attestations checked by `alta verify` | the attestation checked at install |
+| **R**epudiation | a publisher denies publishing a malicious version | git history of the source; withdrawn versions stay listed; a publisher may sign (`alta attest`) | a signed publish attestation for every version |
 | **I**nformation disclosure | the agent sends files or messages to an undeclared host | secrets kept out of logs, URLs and the cloud; consent step shows permissions | `external.data` on the consent step; locality floor; network-off test; hosted egress allow-list |
 | **D**enial of service | a chart fills the disk or loops a model call | `resources` declared; alive proofs may not use the network | resource limits from the declaration on hosted machines |
-| **E**levation of privilege | a chart gets an exec allow-list, a floor tool, or a capability it did not show | closed lists, floors, capabilities equal executors, consent, widening | computed risk level; audit status blocks install |
+| **E**levation of privilege | a chart gets an exec allow-list, a floor tool, or a capability it did not show | closed lists, floors, capabilities equal executors, consent, widening, computed risk level; audit status blocks install | |
 
 ## Out of scope
 

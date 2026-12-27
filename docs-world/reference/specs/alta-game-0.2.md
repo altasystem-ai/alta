@@ -7,7 +7,7 @@ type: "reference"
 
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-game-0.2.md"><code>docs/standards/alta-game-0.2.md</code></a> · <code>npm run docs:gen</code></p>
 
-Code: [`core/quests/standard.ts`](/reference/core-api/quests-standard). Tests: [`tests/quest-cycles.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/quest-cycles.test.ts), `tests/quests.test.ts`. The current version is
+Code: [`core/quests/standard.ts`](/reference/core-api/quests-standard). Tests: [`tests/quest-cycles.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/quest-cycles.test.ts), [`tests/quest-types.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/quest-types.test.ts). The current version is
 [alta.game/0.3](alta-game-0.3), which reads 0.2 files as they are and adds inputs, secrets, `human` and `provenBy`.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
@@ -57,7 +57,8 @@ gives `{ key, endsAt }`.
 - `record(ctx, ev, { campaign? })` returns `{ save, gained[] }`: writes `Save.log` for what was accomplished (the
   only XP source of non-campaign quests). `turnIn(ctx, view)` closes a repeatable round. Both are pure.
 - `Save` v2: `ticked`, `answers`, `log`, `incidents`, `tasks`, `seen` (`upgradeSave`; server: `cleanSave` v2).
-- Checks resolved by the core from what the client holds (`CORE_CHECKS`): `answer`, `entity { id, state[] }`,
+- Checks resolved by the core from what the client holds (`RENDERER_CHECKS`: the protocol's `answer` and `host`, and
+  those the game registers in [`core/world/checks.ts`](/reference/core-api/world-checks)): `answer`, `entity { id, state[] }`,
   `world { kind, state[], min?, max? }`, `mission`, `seen { key }` (a scene watched or skipped: `Save.seen`;
   `"trailer"` is the trailer of any world), and `item { id }` when `ctx.items` is given. Checks the server runs
   include `signin { tool }` (the player is signed in to that tool) and `model { mind: claude | codex |
@@ -90,8 +91,9 @@ A generated quest that leaves the game keeps the xp it won: `evaluate()` adds th
 `checkGame(g)` refuses: unknown type; daily without `reset`; bad `at`; `repeat` outside repeatable; repair or
 personal without `origin`; `run` naming an executor outside the closed list or one that does not accept the step's
 OS; `run.args` outside the executor's declared arguments; a `signin`, `model` or `seen` check without its `tool`, `mind` or `key`;
-a `PerOS` table with an unknown OS; bad `support`; duplicate uids. An unknown `requires` is not refused: the quest
-stays locked. Generated branch ids
+a `PerOS` table with an unknown OS; bad `support`; duplicate uids. An unknown `requires` is not refused (the quest
+stays locked), nor is a field the format does not know (it is ignored): `alta lint` warns about both (`quest.requires`,
+`quest.unknown-field`), and about a `giver`, an `act` or a skill earned that does not exist (`quest.unknown-name`). Generated branch ids
 (`_repair`, `_system`, `_personal`, and any id starting with `_` from a client source) are reserved.
 
 It also refuses an unknown `host` on a step or a choice; an `off` without `why` in English and French, or with an

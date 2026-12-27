@@ -218,7 +218,9 @@ const whenOf = (w: unknown): When | undefined => …
 
 The times an automation runs between `from` (included) and `to` (excluded), ISO, in order, `max` at most. `zone`:
 the zone a cron with no `tz` is read in (the machine's). An interval is counted from `anchor` (its next run, when the
-runtime gives one), else it has no time to say. What cannot be read gives none.
+runtime gives one), else it has no time to say. What cannot be read gives none. On the day of a clock change, a cron
+of one time a day still runs once, as the runtimes do: the first of the two times when the hour comes twice, the
+first minute after the jump when the hour is skipped.
 
 ```ts
 function times(when: When | undefined, from: Date, to: Date, { zone, anchor, max = MAX_TIMES }: { zone?: string; anchor?: string; max?: number } = {}): string[]

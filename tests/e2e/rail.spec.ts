@@ -137,3 +137,27 @@ for (const [lang, said] of [["en", "Step 2 of 11"], ["fr", "Étape 2 sur 11"]] a
     await expect(page.locator('#rail [data-part="step-count"]')).toHaveText(said);
   });
 }
+
+test("Enter on a button of the panel presses it, in the guide and after it, and does nothing else", async ({ page, request }) => {
+  /** Puts the focus on the first button of the panel that shows, presses Enter; the clicks it got. */
+  const enter = async () => {
+    await expect(page.locator("#rail button:visible").first()).toBeVisible();
+    await page.locator("#rail button:visible").first().evaluate((b: HTMLElement) => {
+      (window as any).__clicks = 0;
+      b.addEventListener("click", e => { (window as any).__clicks++; e.stopImmediatePropagation(); }, { capture: true });
+      b.focus();
+    });
+    await page.keyboard.press("Enter");
+    return page.evaluate(() => (window as any).__clicks);
+  };
+  await api(request, "demo", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "wake" }, seen: { "trailer:space": true } });
+  await openGame(page, "demo", "nointro&guide");
+  await expect(page.locator("#guide")).toBeVisible();
+  await page.evaluate(() => (document.querySelector("#rail") as any).open("chain"));
+  expect(await enter()).toBe(1);
+  await api(request, "demo", "POST", "/api/save", { v: 2, lang: "en", introSeen: true, onb: { at: "next", done: true }, seen: { "trailer:space": true } });
+  await openGame(page, "demo", "nointro");
+  await expect(page.locator("#guide")).toBeHidden();
+  expect(await enter()).toBe(1);
+  await expect(page.locator("#panel")).toBeHidden();
+});

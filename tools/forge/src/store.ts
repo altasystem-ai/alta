@@ -32,7 +32,9 @@ export function createStore(dir: string) {
   function read(id: string, env: ForgeEnv): Stored | null {
     const d = folder(id);
     if (!existsSync(join(d, "state.json"))) return null;
-    const st = readJson(join(d, "state.json")) as StateFile;
+    let st: StateFile;
+    // A state file that cannot be read hides its world only, never the others.
+    try { st = readJson(join(d, "state.json")); } catch { return null; }
     const get = (name: string) => (existsSync(join(d, name)) ? readJson(join(d, name)) : undefined);
     let pack: UniversePack, variants: Partial<Record<Axis, unknown>> = {};
     try {

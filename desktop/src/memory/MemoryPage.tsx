@@ -114,7 +114,7 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
     if (view.state === "none") return <Empty lang={lang} add={view.offers.map(o => ({ href: spacesHash({ view: "add", space: id, chart: o.chart }) }))[0]?.href} />;
     if (tab === "questions") return <Questions lang={lang} spaces={spaces} space={space} chart={view.chart} ask={view.flows.ask ?? []} questions={view.questions ?? []} queue={queue} flows={flows} importing={importing} open={route.id} start={setStarting} changed={changed} />;
     if (tab === "sources") return <Sources lang={lang} counts={view.counts} stopped={stopped} followed={view.followed ?? []} importing={importing} startImport={startImport} startFollow={startFollow} />;
-    if (view.state === "empty") return <Empty lang={lang} counts={view.counts} stopped={stopped} start={startImport}><ImportLine lang={lang} flow={importing} /></Empty>;
+    if (view.state === "empty") return <Empty lang={lang} counts={view.counts} stopped={stopped} start={importing && importing.runs.running + importing.runs.asking > 0 ? undefined : startImport}><ImportLine lang={lang} flow={importing} /></Empty>;
     if (tab === "timeline") return <Timeline lang={lang} source={source} space={id} pages={found ?? pages} query={query.trim()} at={view.at} hrefOf={hrefOf} selected={selected} />;
     if (tab === "pages") return <PagesList lang={lang} pages={found ?? pages} query={query.trim()} hrefOf={hrefOf} selected={selected} />;
     return <GraphStage lang={lang} pages={view.pages} links={view.links} hidden={hidden} toggle={toggle} found={foundIds} selected={selected} pick={pick} covered={selected ? FICHE : 0} />;

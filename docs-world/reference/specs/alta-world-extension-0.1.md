@@ -8,7 +8,7 @@ type: "reference"
 <p class="generated-note">Generated from <a href="https://github.com/altasystem-ai/alta/blob/main/docs/standards/alta-world-extension-0.1.md"><code>docs/standards/alta-world-extension-0.1.md</code></a> · <code>npm run docs:gen</code></p>
 
 Code: [`core/world/extension.ts`](/reference/core-api/world-extension) (the fields, the validator, `worldOf`), [`core/quests/from-chart.ts`](/reference/core-api/quests-from-chart) (how the game renders
-a chart's install plan), `packages/sdk/src/world-extension-schema.ts` (its JSON Schema,
+a chart's install plan), `packages/sdk/src/world/extension-schema.ts` (its JSON Schema,
 `schemas/alta.world-extension.schema.json`, a schema of its own: alta.chart's schema names no app). Tests:
 [`tests/chart-extensions.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/chart-extensions.test.ts), [`tests/examples.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/examples.test.ts), [`tests/sdk.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/sdk.test.ts).
 

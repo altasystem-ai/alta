@@ -14,7 +14,7 @@ test("flow list: what waits for an answer, then the flows; a row opens its flow"
   const list = page.locator("alta-flow-list");
   await expect(list).toHaveAttribute("data-state", "ready");
   await expect(list.locator('[data-part="asking-row"]')).toHaveCount(7);
-  await expect(list.locator('[data-part="row"]')).toHaveCount(10);
+  await expect(list.locator('[data-part="row"]')).toHaveCount(8);
   await expect(list.locator('[data-part="note"]')).toHaveAttribute("data-note", "demo");
   await list.locator('[data-part="row"]').first().click();
   await expect(said(page)).toContainText('alta-flow-open {"flow":"course-localization"}');
@@ -155,4 +155,75 @@ test("flow step: a long line of code scrolls sideways inside the panel, never pa
   expect(m.right).toBeLessThanOrEqual(m.edge);
   expect(m.scroll).toBeGreaterThan(m.client);
   expect(m.left).toBeGreaterThan(0);
+});
+
+test("a flow of a space is named by its key: Start, its runs, the way back from a run", async ({ page }) => {
+  await open(page, "view=flow&flow=bakery--seo-audit");
+  const header = page.locator("alta-flow-header");
+  await expect(header).toHaveAttribute("data-state", "ready");
+  await header.locator('[data-part="action"]').click();
+  await expect(said(page)).toContainText('alta-flow-start {"flow":"bakery--seo-audit"}');
+  await page.locator('alta-run-list [data-part="row"]').first().click();
+  await expect(said(page)).toContainText('alta-run-open {"run":"wk51-bakery-seo","flow":"bakery--seo-audit"}');
+  await open(page, "view=run&run=wk51-bakery-seo&step=choose");
+  await expect(page.locator("alta-run-header")).toHaveAttribute("data-state", "ready");
+  await page.locator('alta-run-header [data-part="crumb"]').nth(1).click();
+  await expect(said(page)).toContainText('alta-flow-open {"flow":"bakery--seo-audit"}');
+  // A pick is not answered with files: the page opens it where its items are.
+  const form = page.locator('alta-flow-step [data-part="answer"]');
+  await expect(form).toHaveAttribute("data-ask", "pick");
+  await expect(form.locator('input[type="file"]')).toHaveCount(0);
+  await form.locator('[data-part="pick-open"]').click();
+  await expect(said(page)).toContainText('alta-flow-pick {"run":"wk51-bakery-seo","key":"choose"}');
+});
+
+test("flow step: what was typed for one item is not in the answer to another", async ({ page }) => {
+  await open(page, "view=run&run=20261207-distance&step=client-review&item=en");
+  const form = page.locator('alta-flow-step [data-part="answer"]');
+  await form.locator('[data-part="decide"][data-value="no"]').click();
+  await form.locator("textarea").fill("The English title is wrong.");
+  await page.locator('alta-flow-step [data-part="tab"]').nth(1).click();
+  await expect(form).toHaveAttribute("data-key", "client-review@nl-be");
+  await form.locator('[data-part="decide"][data-value="no"]').click();
+  await expect(form.locator("textarea")).toHaveValue("");
+});
+
+test("flow step: a file written again by another round is read again", async ({ page }) => {
+  await open(page, "view=run&run=20261208-incend&step=text-review&item=de");
+  const step = page.locator("alta-flow-step");
+  await expect(step.locator('[data-part="file"]').first()).toBeVisible();
+  await step.evaluate((el: any) => {
+    const read = el.source.runFile;
+    (window as any).reads = 0;
+    el.source.runFile = (...a: unknown[]) => { (window as any).reads++; return read(...a); };
+  });
+  const reads = () => page.evaluate(() => (window as any).reads);
+  await step.locator('[data-part="file"]').first().click();
+  await expect.poll(reads).toBe(1);
+  // Read again as it was: the file is not.
+  const again = (ended?: string) => step.evaluate((el: any, at?: string) => {
+    const d = structuredClone(el.runDetail);
+    if (at) for (const x of Object.values(d.run.steps) as any[]) if (x.endedAt) x.endedAt = at;
+    el.runDetail = d;
+  }, ended);
+  await again();
+  await page.waitForTimeout(200);
+  expect(await reads()).toBe(1);
+  await again("2026-12-08T23:00:00.000Z");
+  await expect.poll(reads).toBe(2);
+});
+
+test("flow start: what is approved is the folder as it was shown", async ({ page }) => {
+  await open(page, "view=start&flow=translate-review");
+  const start = page.locator("alta-flow-start");
+  await expect(start).toHaveAttribute("data-state", "ready");
+  const shown = await start.evaluate((el: any) => el.source.digests("translate-review"));
+  await start.evaluate((el: any) => {
+    // The folder changes after it was shown.
+    el.source.digests = async () => ({ "scripts/other.mjs": "0" });
+    el.source.approve = async (_id: string, files: unknown) => { (window as any).approved = files; throw Object.assign(new Error("stop"), { status: 500, code: "stop" }); };
+  });
+  for (const f of await start.locator('[data-part="field"]').all()) if (!(await f.inputValue())) await f.fill("x");
+  await start.locator('[data-part="submit"]').click();
+  await expect.poll(() => page.evaluate(() => (window as any).approved)).toEqual(shown);
 });

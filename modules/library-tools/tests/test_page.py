@@ -131,7 +131,10 @@ class Page(unittest.TestCase):
     def test_an_address_of_the_local_network_is_not_opened(self):
         self.assertEqual(run(self.env, "page", "http://example.org/", "--slug", "x")[0], 1)
         self.assertEqual(run(self.env, "page", "https://127.0.0.1/", "--slug", "x")[0], 1)
-        with mock.patch("socket.getaddrinfo", lambda *a, **k: [(0, 0, 0, "", ("192.168.1.4", 443))]):
+        # The machine is online, whatever the one that runs this test is: only the name leads to the local network.
+        with mock.patch("socket.getaddrinfo", lambda *a, **k: [(0, 0, 0, "", ("192.168.1.4", 443))]), \
+                mock.patch.dict(os.environ, {"https_proxy": "", "HTTPS_PROXY": ""}), \
+                mock.patch("socket.create_connection"):
             code, out = run(self.env, "page", "https://router.example.org/", "--slug", "x")
         self.assertEqual(code, 2, out); self.assertIn("not one of the public web", out)
 

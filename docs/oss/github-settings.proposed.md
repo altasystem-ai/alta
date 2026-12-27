@@ -1,7 +1,8 @@
-# GitHub settings (proposed, not applied)
+# GitHub settings (proposed)
 
-Settings the contribution flow ([CONTRIBUTION-FLOW.md](CONTRIBUTION-FLOW.md)) expects. None of them is applied: the
-owner applies them, by hand or with the API, when the repository opens. Rulesets are in
+Settings the contribution flow ([CONTRIBUTION-FLOW.md](CONTRIBUTION-FLOW.md)) expects. As of
+2026-12-27 the repository is public, merges are squashed and merged branches are deleted; none of the rulesets is applied. The
+owner applies the rest, by hand or with the API. Rulesets are in
 [github-rulesets.proposed.json](github-rulesets.proposed.json), one object per ruleset, each in the shape of the
 "create a repository ruleset" REST endpoint (`POST /repos/{owner}/{repo}/rulesets`).
 
@@ -38,7 +39,7 @@ Note: a required check that is skipped counts as passed. While the repository is
 | Require actions to be pinned to a full-length commit SHA | on | Already true of every workflow; the setting makes it a rule for future ones. |
 | Workflow permissions (default `GITHUB_TOKEN`) | read repository contents | Each workflow asks for more where needed. |
 | Allow GitHub Actions to create and approve pull requests | on for create (the "Version packages" pull request), never approve | The version job opens a pull request. |
-| Fork pull request workflows from outside collaborators | require approval for first-time contributors | A maintainer looks before a stranger's first workflow run. |
+| Fork pull request workflows from outside collaborators | require approval for all external contributors | A maintainer reads the workflow diff before any outside run: one of the lanes has a self-hosted Mac. |
 | Send write tokens or secrets to fork pull request workflows | off | The core of fork safety. |
 
 ## Variables and secrets (names only)
