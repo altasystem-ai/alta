@@ -343,6 +343,8 @@ def partner(folder):
     api.write(70, "robins_bot", "8 yes", topic=40)
     code, out = bot("read")
     check("named by a reply, another bot takes its place", ": 7 no\n" in out and "8 yes" not in out, out)
+    api.write(7, "renamed", "Brief: the accountant comes on the 8th", topic=40)
+    check("a word for the owner is marked as one, an answer is not", bot("read")[1].count("FOR THE OWNER: Brief: the accountant") == 1 and bot("read")[1].count("FOR THE OWNER") == 1)
     check("an answer is still there at the next reading", "1 yes" in bot("read")[1])
     check("a refusal of Telegram is said without the token", (setattr(api, "refuse", 403), bot("send", str(letter)))[1][0] == 4 and TOKEN not in bot("send", str(letter))[1])
     api.refuse = None
