@@ -7,8 +7,8 @@
 //   pr.path               a path under charts/ or sources/ that is not charts/<id>/… or sources/<id>.json
 //   pr.both               a chart both kept here (charts/<id>/) and pointed at (sources/<id>.json)
 //   pr.delete             a chart or a pointer removed (a chart is withdrawn through moderation.json, never deleted)
-//   pr.chart              no readable chart.json (for a pointer: no checkout of it at its commit)
-//   pr.id                 chart.json's name differs from its folder or file name
+//   pr.chart              no readable chart.json or plugin.json (for a pointer: no checkout of it at its commit)
+//   pr.id                 its name (in chart.json, or in plugin.json for a plugin alone) differs from its folder or file name
 //   pr.reserved-id        a new chart or publisher id with a reserved prefix or name
 //   pr.taken              a new chart id that moderation.json already knows (ids stay reserved after a withdrawal)
 //   pr.owner              a change to a chart whose owner is someone else
@@ -19,7 +19,7 @@
 //   pr.publisher-file     a publisher file added for someone else, with a tier other than community, or whose id,
 //                         login or tier is changed by its publisher
 //   pr.version            a chart whose files changed but whose version did not move up
-//   pr.shareable          a chart that is not "privacy": "shareable" (a chart of content has none)
+//   pr.shareable          a chart that is not "privacy": "shareable" (a chart of content and a plugin alone have none)
 //   pr.origin             a chart that says it is of another origin than community
 // Moderators (the logins on CODEOWNERS' /publishers/ line, and --moderators) may change the repository's own files
 // and act for a publisher; nobody may touch what CI generates.
@@ -37,6 +37,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, lstatSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { readChart } from "./read-chart.mjs";
 
 export const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
 export const PUBLISHER_ID = /^[a-z0-9][a-z0-9-]{1,38}$/;
@@ -176,7 +177,7 @@ export function checkPr({ base, head, author, checkouts, baseCheckouts, moderato
     const line = owners.find((o) => o.pattern === `/charts/${id}/` || o.pattern === `/sources/${id}.json`);
     const ownerLogins = new Set(logins(line?.owners ?? []));
     const baseDir = inBase.charts ? join(base, "charts", id) : baseCheckouts ? join(baseCheckouts, id) : undefined;
-    const baseChart = baseDir ? readJson(join(baseDir, "chart.json")) : undefined;
+    const baseChart = baseDir ? readChart(baseDir) : undefined;
     const basePub = baseChart ? publisherOf(baseChart) : undefined;
     if (basePub) { const g = basePublisher(basePub)?.github; if (typeof g === "string") ownerLogins.add(g.toLowerCase()); }
     if (existed && !moderator) {
@@ -188,9 +189,9 @@ export function checkPr({ base, head, author, checkouts, baseCheckouts, moderato
       if (known.has(id)) say(where, "pr.taken", `${id} was listed before; an id stays reserved after a withdrawal`);
     }
     const dir = inHead.charts ? join(head, "charts", id) : checkouts ? join(checkouts, id) : undefined;
-    const chart = dir ? readJson(join(dir, "chart.json")) : undefined;
-    if (!chart) { say(where, "pr.chart", inHead.charts ? "no readable chart.json" : "no checkout of the pointer at its commit (tools/checkout-sources.mjs)"); continue; }
-    if (chart.name !== id) say(where, "pr.id", `chart.json says ${JSON.stringify(chart.name)}, the ${inHead.charts ? "folder" : "file"} says ${id}`);
+    const chart = dir ? readChart(dir) : undefined;
+    if (!chart) { say(where, "pr.chart", inHead.charts ? "no readable chart.json or plugin.json" : "no checkout of the pointer at its commit (tools/checkout-sources.mjs)"); continue; }
+    if (chart.name !== id) say(where, "pr.id", `${chart.plugin ? "plugin.json" : "chart.json"} says ${JSON.stringify(chart.name)}, the ${inHead.charts ? "folder" : "file"} says ${id}`);
     const pub = publisherOf(chart);
     const pubFile = headPublisher(pub);
     if (!pub || !pubFile) say(where, "pr.publisher-unknown", `its publisher ${pub || "(none)"} has no file publishers/${pub || "<id>"}.json`);
@@ -203,7 +204,7 @@ export function checkPr({ base, head, author, checkouts, baseCheckouts, moderato
       say(where, "pr.version", `${id}@${chart.version} was already reviewed: a published version never changes`);
     }
     const engine = extension(chart, ENGINE);
-    if ((engine.kind === undefined || PRIVACY_KINDS.includes(engine.kind)) && extension(chart, STORE).privacy !== "shareable") say(where, "pr.shareable", `a chart in a public repository says "privacy": "shareable" in extensions["${STORE}"], so that the privacy check reads its files`);
+    if (!chart.plugin && (engine.kind === undefined || PRIVACY_KINDS.includes(engine.kind)) && extension(chart, STORE).privacy !== "shareable") say(where, "pr.shareable", `a chart in a public repository says "privacy": "shareable" in extensions["${STORE}"], so that the privacy check reads its files`);
     if (engine.origin !== undefined && engine.origin !== "community") say(where, "pr.origin", `a chart here never says it is of another origin (the badge comes from the review)`);
     charts.push({ id, where, dir, version: chart.version, publisher: pub, kinds: [...kinds] });
   }

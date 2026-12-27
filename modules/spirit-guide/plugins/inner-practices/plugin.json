@@ -3,7 +3,7 @@
   "name": "inner-practices",
   "version": "1.0.0",
   "description": "The inner practices, day by day: meditation, yoga, qigong, Joe Dispenza's work, a daily routine, and the cycles of the moon with their dates.",
-  "author": { "name": "Alta System" },
+  "author": { "name": "Alta" },
   "license": "FSL-1.1-ALv2",
   "keywords": ["meditation", "yoga", "qigong", "moon", "routine"],
   "extensions": {

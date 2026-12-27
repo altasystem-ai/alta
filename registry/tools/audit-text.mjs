@@ -27,6 +27,7 @@ import { join, relative, resolve, sep, basename, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // The providers a need may take (core/charts/needs.ts): their hosts count as declared for a chart with that need.
+import { readChart } from "./read-chart.mjs";
 import * as N from "./needs.mjs";   // generated from core/charts/needs.ts (scripts/registry-needs.mjs)
 
 export const RULES = {
@@ -59,6 +60,8 @@ const IMAGE_MAGIC = {
 const ARCHIVE_EXT = /\.(zip|tar|tgz|gz|bz2|xz|zst|7z|rar|jar|dmg|pkg|deb|rpm|whl|crx|xpi|asar)$/i;
 // Hosts every chart may name in its text: the reserved example names (RFC 2606, RFC 6761).
 const EXAMPLE_HOST = /(^|\.)(example\.(com|org|net)|example|invalid|test|localhost)$/;
+// The address of the Agent Plugins schemas, which that standard asks each plugin.json and mcp.json to write in "$schema".
+const PLUGIN_SCHEMA = /"\$schema":\s*"https:\/\/agent-plugins\.org\/schemas\/[0-9.]+\/(plugin|mcp)\.schema\.json"/g;
 
 const PATTERNS = [
   ["hidden-unicode", /[‪-‮⁦-⁩‎‏؜]|\uDB40[\uDC00-\uDC7F]/],
@@ -139,7 +142,7 @@ export function auditFolder(dir) {
         const t = rule === "zero-width" && i > 0 ? " " + text : text; // a BOM is only allowed at the very start
         if (re.test(t) && !seen.has(`${rule}:${i}`)) { seen.add(`${rule}:${i}`); add(e.rel, rule, i + 1); }
       }
-      for (const m of text.matchAll(URL_RE)) {
+      for (const m of text.replace(PLUGIN_SCHEMA, "").matchAll(URL_RE)) {
         if (!hostCovered(m[1], declared) && !seen.has(`host:${i}`)) { seen.add(`host:${i}`); add(e.rel, "undeclared-host", i + 1); }
       }
     });
@@ -183,9 +186,8 @@ export function completeModeration(repo, { checkouts, now } = {}) {
   const at = now ?? new Date().toISOString().replace(/\.\d+Z$/, "Z");
   const written = [];
   for (const c of repoCharts(repo, checkouts)) {
-    if (!c.dir || !existsSync(join(c.dir, "chart.json"))) continue;
-    let chart;
-    try { chart = JSON.parse(readFileSync(join(c.dir, "chart.json"), "utf8")); } catch { continue; }
+    const chart = c.dir ? readChart(c.dir) : undefined;
+    if (!chart) continue;
     const key = `${c.id}@${chart.version}`;
     if (moderation[key]?.audit) continue;
     const r = auditFolder(c.dir);
