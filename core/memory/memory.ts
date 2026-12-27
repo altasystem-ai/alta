@@ -68,7 +68,10 @@ export interface MemoryPage {
   /** The day it was written, for a page that has no moment. */
   written?: string;
 }
-export interface MemorySource { id: string; kind: string; title: string }
+/** `text`: its page in the brain holds what it says, which the routes give (`MemorySourceText`). */
+export interface MemorySource { id: string; kind: string; title: string; text?: true }
+/** What a source says, as its page in the brain holds it; `cut` when only its beginning is given. */
+export interface MemorySourceText extends Omit<MemorySource, "text"> { says: string; cut?: true }
 /** A source looked at on its own: whether it is on, the last look, the last arrival, what was taken and what waits. */
 export interface MemoryFollowed { id: string; title: string; on: boolean; looked?: string; arrived?: string; taken: number; waiting: number; problem?: string }
 export interface MemoryQuestion { statement: string; why?: string }
@@ -203,6 +206,12 @@ export function memoryPage(m: Memory, id: string): MemoryPageWhole | undefined {
     ...page, path: page.path.map(x => ({ ...x, source: sources.get(x.source)! })),
     spoken: { owner, others: quoted.length - owner, voices: [...new Set(quoted.flatMap(x => (x.who && x.who !== "owner" ? [x.who] : [])))].slice(0, 6) },
   };
+}
+
+/** What a source says, from texts kept by its id (the example's memory), or undefined. */
+export function memorySaid(m: Memory, says: Record<string, string>, id: string): MemorySourceText | undefined {
+  const s = m.sources.find(x => x.id === id);
+  return s && Object.hasOwn(says, id) ? { id, kind: s.kind, title: s.title, says: says[id] } : undefined;
 }
 
 /** A moment with the page it is on: a line of the timeline. */

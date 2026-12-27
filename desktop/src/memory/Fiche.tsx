@@ -8,6 +8,7 @@ export type Decision = "keep" | "drop" | "correct";
 type MemoryFact = NonNullable<MemoryPageWhole["facts"]>[number];
 import type { Lang } from "../i18n/strings";
 import { colorOf, linkedTo } from "./kinds";
+import { Said } from "./Said";
 import { count, dayWords, t, tn, unnamed, wordOr } from "./strings";
 
 const FIRST = 12;
@@ -31,6 +32,9 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: 
     source.page(space, id).then(p => { if (!gone) { setPage(p); setError(undefined); } }, e => { if (!gone) setError(e); });
     return () => { gone = true; };
   }, [source, space, id, index.at, added]);
+  // The moment whose source is read, in the place of the page.
+  const [reading, setReading] = useState<MemoryPageWhole["path"][number]>();
+  useEffect(() => { setReading(undefined); }, [id]);
   // One line is settled at a time: the row that is going or that failed, and the one being corrected with its words.
   const [settling, setSettling] = useState<{ row: number; failed?: string }>(), [fixing, setFixing] = useState<{ row: number; said: string }>();
   useEffect(() => { setSettling(undefined); setFixing(undefined); }, [id]);
@@ -77,6 +81,8 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: 
   return (
     <aside className="memory-fiche" data-page={id} aria-label={row?.title}>
       <a className="memory-fiche-close" href={hrefOf()} aria-label={t(lang, "close")}>×</a>
+      {reading && <Said lang={lang} source={source} space={space} of={reading.source} date={reading.date} quote={reading.quote} back={() => setReading(undefined)} />}
+      <div hidden={!!reading}>
       {row && (
         <>
           <p className="memory-kind"><i style={{ background: colorOf(row.kind), color: colorOf(row.kind) }} aria-hidden="true" />{t(lang, `one.${row.kind}`)}</p>
@@ -121,7 +127,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: 
           <ol className="memory-path">
             {(all.path ? page.path : page.path.slice(0, FIRST)).map((m, i) => (
               <li key={i}>
-                <p className="memory-when">{dayWords(m.date, lang)} · <span title={m.source.title}>{wordOr(lang, "one", m.source.kind)}</span></p>
+                <p className="memory-when">{dayWords(m.date, lang)} · {m.source.text ? <button type="button" className="memory-link" data-part="source" title={m.source.title} onClick={() => setReading(m)}>{wordOr(lang, "one", m.source.kind)}</button> : <span title={m.source.title}>{wordOr(lang, "one", m.source.kind)}</span>}</p>
                 <p>{m.said}</p>
                 {m.quote && <blockquote>« {m.quote} »{m.who && m.who !== "owner" && !unnamed(m.who) && <cite>{m.who}</cite>}</blockquote>}
                 {m.change && <p className="memory-change"><b>{t(lang, "changes")}</b> {m.change}</p>}
@@ -142,6 +148,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: 
           {!all.links && linked.length > 8 && <button type="button" className="memory-link" onClick={() => setAll(a => ({ ...a, links: true }))}>{tn(lang, "links.more", linked.length - 8)}</button>}
         </section>
       )}
+      </div>
     </aside>
   );
 }

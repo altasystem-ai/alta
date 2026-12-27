@@ -8,11 +8,11 @@ import { count, dayWords, t } from "./strings";
 const SORTS = ["moments", "last", "title"] as const;
 const STEP = 100;
 
-export function PagesList({ lang, pages, hrefOf, selected }: { lang: Lang; pages: MemoryIndexPage[]; hrefOf(id?: string): string; selected?: string }) {
+export function PagesList({ lang, pages, hrefOf, selected, query }: { lang: Lang; pages: MemoryIndexPage[]; hrefOf(id?: string): string; selected?: string; /** What is searched for, when something is. */ query?: string }) {
   const [sort, setSort] = useState<(typeof SORTS)[number]>("moments");
   const [most, setMost] = useState(STEP);
   const rows = useMemo(() => (sort === "moments" ? pages : [...pages].sort((a, b) => (sort === "title" ? a.title.localeCompare(b.title, lang) : b.last.localeCompare(a.last)))), [pages, sort, lang]);
-  if (!pages.length) return <p className="memory-muted">{t(lang, "none.kind")}</p>;
+  if (!pages.length) return <p className="memory-muted">{query ? t(lang, "none.found", { query }) : t(lang, "none.kind")}</p>;
   return (
     <div className="memory-pages" data-part="pages">
       <div className="memory-sort" role="group" aria-label={t(lang, "sort")}>{SORTS.map(s => <button key={s} type="button" aria-pressed={s === sort} onClick={() => setSort(s)}>{t(lang, `sort.${s}`)}</button>)}</div>
