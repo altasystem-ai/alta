@@ -20,10 +20,11 @@ const KEYS = ["own-note", "main-note"];
 const put = (version: string, text: string) => {
   mkdirSync(join(FOLDER, "agents/writer"), { recursive: true });
   writeFileSync(join(FOLDER, "agents/writer/SOUL.md"), "# Writer\n");
+  writeFileSync(join(FOLDER, "note.md"), text);
   writeShape(FOLDER, { id, version, kind: "module", title: T("Two notes"), summary: T("Two notes a day."), author: "someone", license: "MIT", price: "free", origin: "community", privacy: "personal", locality: "local",
     support: { platforms: [{ os: "macos" }] }, capabilities: ["install"], space: { scope: "space" },
     agents: [{ id: "writer", name: T("Writer"), files: ["SOUL.md"], model: { id: "ollama/qwen3:8b" }, permissions: { tools: { allow: ["fs.read"], deny: ["shell.run"] } } }],
-    automations: KEYS.map((key, i) => ({ key, agent: i ? "main" : "writer", title: T(key), schedule: { cron: "0 8 * * *", tz: "owner" }, spends: "none", message: { text } })),
+    automations: KEYS.map((key, i) => ({ key, agent: i ? "main" : "writer", title: T(key), schedule: { cron: "0 8 * * *", tz: "owner" }, spends: "none", message: "note.md" })),
     parts: [{ id: "writer", do: "agent.create", args: { agent: "writer" }, undo: "archive", proof: [{ type: "agent", id: "writer" }] },
       ...KEYS.map(key => ({ id: key, do: "automation.enable", args: { key }, undo: "auto", proof: [{ type: "automation", key, enabled: true }] }))],
     proofs: { ready: KEYS.map(key => ({ type: "automation", key, enabled: true })) } });
