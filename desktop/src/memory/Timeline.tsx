@@ -8,8 +8,8 @@ import { dayWords, monthWords, t, tn, wordOr } from "./strings";
 
 const ROWS = 24;
 
-export function Timeline({ lang, source, space, pages, at, hrefOf, selected }: {
-  lang: Lang; source: MemorySource; space: string; pages: MemoryIndexPage[]; /** When the memory was written. */ at: string; hrefOf(id?: string): string; selected?: string;
+export function Timeline({ lang, source, space, pages, at, hrefOf, selected, query }: {
+  lang: Lang; source: MemorySource; space: string; pages: MemoryIndexPage[]; /** When the memory was written. */ at: string; hrefOf(id?: string): string; selected?: string; /** What is searched for, when something is. */ query?: string;
 }) {
   const [rows, setRows] = useState(ROWS);
   const [open, setOpen] = useState<number>();
@@ -30,7 +30,7 @@ export function Timeline({ lang, source, space, pages, at, hrefOf, selected }: {
   const words = (q: number) => t(lang, "timeline.of", { from: monthWords(q, lang, "short"), to: monthWords(q + 2, lang, "short") });
   const titles = new Map(pages.map(p => [p.id, p]));
   const lines = moments?.filter(m => titles.has(m.page));
-  if (!pages.length) return <p className="memory-muted">{t(lang, "none.kind")}</p>;
+  if (!pages.length) return <p className="memory-muted">{query ? t(lang, "none.found", { query }) : t(lang, "none.kind")}</p>;
   return (
     <div className="memory-timeline" data-part="timeline">
       <div className="memory-time-scroll">

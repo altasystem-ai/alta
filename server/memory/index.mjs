@@ -12,11 +12,12 @@ export const DEMO_MEMORY = join(ROOT, "content/demo/memory.demo.json");
 
 /** The demo's memory: the example's document in the example's space, no memory and one chart that keeps one elsewhere. */
 export function demoMemory(file = DEMO_MEMORY) {
-  const { space, chart, title, flows, memory } = JSON.parse(readFileSync(file, "utf8"));
+  const { space, chart, title, flows, memory, says } = JSON.parse(readFileSync(file, "utf8"));
   const index = M.memoryIndex(memory);
   return {
     index: s => (s === space ? { state: "ready", chart, title, flows, ...index } : { state: "none", offers: [{ chart, title }] }),
     page: (s, id) => (s === space && M.memoryPage(memory, id)) || null,
+    source: (s, id) => (s === space && M.memorySaid(memory, says, id)) || null,
     moments: (s, from, to) => (s === space ? M.memoryMoments(memory, from, to) : []),
   };
 }

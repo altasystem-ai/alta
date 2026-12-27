@@ -97,7 +97,7 @@ export { DASHBOARD_SANDBOX, dashboardFrameSrc, dashboardPlaces, dashboardsIn, da
 export type { DashboardRow, DashboardsSource } from "./flows/dashboards";
 // The memory a chart of a space keeps for its owner (alta-memory-0.2): its index, one page, the moments of some months.
 export { memorySource, memorySourceOver } from "./flows/memory";
-export type { MemoryFlows, MemoryFollowed, MemoryIndex, MemoryIndexPage, MemoryKind, MemoryLine, MemoryPageWhole, MemoryQuestion, MemorySource, MemorySourceOf, MemoryView, MemoryWhose } from "./flows/memory";
+export type { MemoryFlows, MemoryFollowed, MemoryIndex, MemoryIndexPage, MemoryKind, MemoryLine, MemoryPageWhole, MemoryQuestion, MemorySource, MemorySourceOf, MemorySourceText, MemoryView, MemoryWhose } from "./flows/memory";
 // The microphone of the page: a recording for a plan card, as the server takes it.
 export { MAX_RECORDING_BYTES, MAX_RECORDING_SECONDS, recordVoice, toWav, type Recording, type RecordingStop } from "./microphone";
 // The automations of a space: what its agents do on their own and when, their runs, the times of a week.

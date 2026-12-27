@@ -135,11 +135,14 @@ function moments(body: string, own: string): { path: MemoryMoment[]; loose: Memo
 /** The first paragraph of a text that is words: no title, table, list or comment, and no note. */
 const first = (s: string) => s.split(/\n\s*\n/).map(p => p.trim()).find(p => p && !/^([#|<>]|[-*+] )/.test(p) && !NOTE.test(p));
 
+/** What the page of a source says: its text, without its frontmatter nor the table of facts GBrain keeps under it. */
+export const brainSourceSays = (text: string): string => frontmatter(text).body.replace(new RegExp(`(?:^|\\n)(?:## [^\\n]*\\n\\s*)?${FACTS.source}`), "\n").trim();
+
 /** One page of GBrain, by its slug and its Markdown; undefined when it is neither a page of the memory nor a source. */
 export function brainPage(slug: string, text: string): (BrainPage & { loose?: MemorySource[] }) | undefined {
   const { fields: f, body } = frontmatter(text);
   const title = oneLine(f.title ?? "", MEMORY_TITLE_MAX) || slug.split("/").at(-1)!;
-  if (f.alta_kind === "source" || (!f.alta_kind && f.type === "source")) return { source: { id: slug, kind: oneLine(f.kind ?? "", 40) || "note", title } };
+  if (f.alta_kind === "source" || (!f.alta_kind && f.type === "source")) return { source: { id: slug, kind: oneLine(f.kind ?? "", 40) || "note", title, text: true } };
   const kind = (MEMORY_KINDS as readonly string[]).includes(f.alta_kind) ? f.alta_kind as MemoryKind : f.type === "media" && f.subtype === "book" ? "book" : f.alta_kind ? undefined : BY_TYPE[f.type];
   if (!kind) return undefined;
   const top = body.split(/^<!--\s*timeline\s*-->/im)[0], said = section(top, BRAIN_SUMMARY), evolution = section(top, BRAIN_EVOLUTION);
