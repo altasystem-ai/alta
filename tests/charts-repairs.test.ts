@@ -93,6 +93,15 @@ describe("decideRepair: every row of the table", () => {
     const all = incident({ attempts: { "restart-ollama": { count: 3, last: T0 }, "need-ollama-pull": { count: 3, last: T0 } } });
     expect(decideRepair(all, c, both, none, state(), T0 + 600_000)).toEqual({ do: "give-up", reason: "RepairGaveUp", condition: "Drifted" });
   });
+  it("later (RFC 0088): the attempts used up, one more every 6 hours, under the same limits", () => {
+    const H = 3600_000, used = (count: number, last: number) => incident({ attempts: { "restart-ollama": { count, last } } });
+    expect(decideRepair(used(3, T0), chart, G, none, state(), T0 + 6 * H - 1)).toMatchObject({ do: "give-up" });
+    expect(decideRepair(used(3, T0), chart, G, none, state(), T0 + 6 * H)).toMatchObject({ do: "run", repair: { id: "restart-ollama" }, attempt: 4 });
+    expect(decideRepair(used(4, T0 + 6 * H), chart, G, none, state(), T0 + 6 * H + 600_000)).toMatchObject({ do: "give-up" });
+    expect(decideRepair(used(4, T0 + 6 * H), chart, G, none, state(), T0 + 12 * H)).toMatchObject({ do: "run", attempt: 5 });
+    expect(decideRepair(used(3, T0), chart, G, none, state({ paused: true }), T0 + 6 * H)).toMatchObject({ do: "ask", reason: "paused" });
+    expect(decideRepair(used(3, T0), chart, G, none, state({ busy: "job" }), T0 + 6 * H)).toMatchObject({ do: "wait", reason: "busy" });
+  });
   it("daily cap: 6 runs of one repair in 24 h, then it is asked", () => {
     const runs = Array.from({ length: 6 }, (_, k) => ({ at: T0 - k * 3_600_000, chart: "alta-os", repair: "restart-ollama", kind: "service.restart" as const }));
     expect(decideRepair(incident(), chart, G, { ...none, runs }, state(), T0 + 1)).toMatchObject({ do: "ask", reason: "daily-cap" });
