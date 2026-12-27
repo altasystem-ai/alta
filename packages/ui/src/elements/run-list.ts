@@ -5,7 +5,7 @@
 //
 //   el.source = flowsDemo(); flow="course-localization"     or el.runs = [...RunSummary]
 import {
-  durationWords, fullDate, runDuration, stateWord, whenWords, type FlowsEngine, type FlowsSource, type RunSummary,
+  durationWords, flowKeyOf, fullDate, runDuration, stateWord, whenWords, type FlowsEngine, type FlowsSource, type RunSummary,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { MARKS, engineTitle, paint } from "./flows-common";
@@ -14,6 +14,7 @@ export const RUN_LIST_STATES = ["loading", "ready", "empty", "error"] as const;
 type State = (typeof RUN_LIST_STATES)[number];
 const COLUMNS = ["state", "run", "started", "duration", "progress", "waiting", "engine"] as const;
 const AGAIN = 10_000;
+const moving = (runs: RunSummary[] | undefined) => !!runs?.some(r => r.state === "running" || r.state === "asking");
 
 export class AltaRunList extends AltaElement {
   static component = "run-list";
@@ -48,10 +49,11 @@ export class AltaRunList extends AltaElement {
       if (index) this.engines = index.engines;
       this._runs = runs;
       this.state = runs.length ? "ready" : "empty";
-      if (this.connected && runs.some(r => r.state === "running" || r.state === "asking")) this.timer = setTimeout(() => void this.refresh(), AGAIN);
+      if (this.connected && moving(runs)) this.timer = setTimeout(() => void this.refresh(), AGAIN);
     } catch {
       if (n !== this.loads) return;
       this.state = "error";
+      if (this.connected && moving(this._runs)) this.timer = setTimeout(() => void this.refresh(), AGAIN);
     }
     this.requestRender();
   }
@@ -88,7 +90,7 @@ export class AltaRunList extends AltaElement {
     const k = (p: string) => { const key = `r:${p}:${r.id}`; keep.add(key); return key; };
     const now = this.now ?? Date.now();
     const li = this.node(k("li"), "li", "row-item");
-    const b = this.button(k("b"), "row", () => this.emit("alta-run-open", { run: r.id, flow: r.flow.id }));
+    const b = this.button(k("b"), "row", () => this.emit("alta-run-open", { run: r.id, flow: flowKeyOf(r.flow.id, r.space) }));
     this.data("run", r.id, b);
     this.data("state", r.state, b);
     this.data("selected", this.getAttribute("selected") === r.id, b);

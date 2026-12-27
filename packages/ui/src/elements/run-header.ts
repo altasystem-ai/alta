@@ -7,7 +7,7 @@
 //
 //   el.source = flowsDemo(); run="rn-cours-incendie-0412"      or el.detail = RunDetail (and el.canWrite)
 import {
-  durationWords, fullDate, itemLabel, pollEvery, runDuration, stateWord, textIn,
+  RUN_POLL, durationWords, flowKeyOf, fullDate, itemLabel, pollEvery, runDuration, stateWord, textIn,
   type FlowsEngine, type FlowsSource, type RunDetail,
 } from "../../../ui-core/src/index";
 import { AltaError } from "../../../ui-core/src/client";
@@ -66,6 +66,8 @@ export class AltaRunHeader extends AltaElement {
       if (n !== this.loads) return;
       this.gone = (e as AltaError).status === 404;
       this.state = "error";
+      // A run that moves is read again by itself once the server answers.
+      if (!this.gone && this.connected && this._detail && pollEvery(this._detail.run.state)) this.timer = setTimeout(() => void this.refresh(), RUN_POLL.asking);
     }
     this.requestRender();
   }
@@ -102,7 +104,7 @@ export class AltaRunHeader extends AltaElement {
     const sep2 = this.node("sep2", "span", "crumb-sep", { "aria-hidden": "true" });
     this.text(sep1, "/"); this.text(sep2, "/");
     // A button's click is wired once, at its first render (maybe before the run is read): it reads the run when clicked.
-    const flow = this.button("flow", "crumb", () => { const now = this._detail; if (now) this.emit("alta-flow-open", { flow: now.flow.id }); });
+    const flow = this.button("flow", "crumb", () => { const now = this._detail; if (now) this.emit("alta-flow-open", { flow: flowKeyOf(now.flow.id, now.summary.space) }); });
     this.data("variant", "link", flow);
     this.text(flow, d ? textIn(d.flow.title, lang) : "");
     const here = this.node("here", "span", "crumb-here", { "aria-current": "page" });
