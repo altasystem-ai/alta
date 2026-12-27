@@ -40,7 +40,7 @@ One thing comes back without a declared repair. Under `auto`, when a skill or an
 2. The first allowed repair of the proof's list (safe under `auto`, granted under `ask`) runs at once. If the proof still fails, it runs again after 1 minute at least, then after 5 more minutes at least: the guard decides at its rounds, every five minutes.
 3. Then the next repair of the list, the same way.
 4. The proof passes: the incident closes. Only the proof decides, never the program's exit code.
-5. Nothing left to try: the guard gives up. The journal says `gave-up`, the proof is shown degraded with the reason `RepairGaveUp`, and the owner is asked once. Nothing more is tried in that incident, unless the owner asks for it with `alta repairs again <chart> <repair>`.
+5. Nothing left to try: the guard gives up. The journal says `gave-up`, the proof is shown degraded with the reason `RepairGaveUp`, and the owner is asked once. Then each repair is tried once more every 6 hours, as long as the proof fails: the owner may be away, and what stood in the way may have gone. The owner can also ask for it at once with `alta repairs again <chart> <repair>`.
 
 Three limits stop automatic repairs until the owner looks:
 

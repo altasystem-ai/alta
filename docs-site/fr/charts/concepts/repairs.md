@@ -40,7 +40,7 @@ Une chose revient sans réparation déclarée. Avec `auto`, quand un skill ou un
 2. La première réparation permise de la liste de la preuve (sûre avec `auto`, couverte par un accord avec `ask`) tourne tout de suite. Si la preuve échoue encore, elle tourne à nouveau après 1 minute au moins, puis après 5 minutes de plus au moins : la garde décide à ses passages, toutes les cinq minutes.
 3. Puis la réparation suivante de la liste, de la même façon.
 4. La preuve passe : l'incident se ferme. Seule la preuve décide, jamais le code de sortie du programme.
-5. Plus rien à essayer : la garde abandonne. Le journal dit `gave-up`, la preuve est montrée dégradée avec la raison `RepairGaveUp`, et la question est posée une fois au propriétaire. Rien d'autre n'est essayé pendant cet incident, sauf si le propriétaire le demande avec `alta repairs again <chart> <repair>`.
+5. Plus rien à essayer : la garde abandonne. Le journal dit `gave-up`, la preuve est montrée dégradée avec la raison `RepairGaveUp`, et la question est posée une fois au propriétaire. Ensuite chaque réparation est essayée une fois de plus toutes les 6 heures, tant que la preuve échoue : le propriétaire est peut-être absent, et ce qui gênait a pu disparaître. Le propriétaire peut aussi la demander tout de suite avec `alta repairs again <chart> <repair>`.
 
 Trois limites arrêtent les réparations automatiques jusqu'à ce que le propriétaire regarde :
 

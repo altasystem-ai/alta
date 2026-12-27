@@ -97,12 +97,12 @@ describe("telling", () => {
     const gave = ledger().filter(l => l.result === "gave-up" && l.proof === "ollama-up");
     expect(gave).toHaveLength(1);
     const allGave = ledger().filter(l => l.result === "gave-up").length;
-    const stops = sent.filter(s => /automatic repair stopped/.test(s));
+    const stops = sent.filter(s => /after the repairs tried/.test(s));
     expect(stops).toHaveLength(allGave);
-    expect(stops[0]).toMatch(/A person must look\./);
+    expect(stops[0]).toMatch(/tried again every 6 hours; a person should look\./);
     expect(ledger().filter(l => l.result === "told" && l.about === "stop" && l.proof === "ollama-up")).toHaveLength(1);
     await round(T + 30 * M);
-    expect(sent.filter(s => /automatic repair stopped/.test(s))).toHaveLength(allGave);
+    expect(sent.filter(s => /after the repairs tried/.test(s))).toHaveLength(allGave);
   });
 
   it("a success is not sent at once; lastRepair is the object's last repair line", async () => {
