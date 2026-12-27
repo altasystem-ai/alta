@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "briefing",
-  "version": "0.8.15",
+  "version": "0.8.17",
   "displayName": {
     "en": "Briefs",
     "fr": "Briefs"
@@ -96,6 +96,58 @@
       "when": {
         "evening": true
       }
+    },
+    "away-from": {
+      "ask": {
+        "en": "First day away, with nothing from outside",
+        "fr": "Premier jour d'absence, sans rien de l'extérieur"
+      },
+      "type": "text",
+      "hint": {
+        "en": "A date, as 2027-01-31. Empty: no time away.",
+        "fr": "Une date, comme 2027-01-31. Vide : pas d'absence."
+      },
+      "default": "",
+      "optional": true
+    },
+    "away-until": {
+      "ask": {
+        "en": "Last day away",
+        "fr": "Dernier jour d'absence"
+      },
+      "type": "text",
+      "hint": {
+        "en": "A date, as 2027-02-09, included. The usual briefs come back the day after.",
+        "fr": "Une date, comme 2027-02-09, comprise. Les briefs habituels reviennent le lendemain."
+      },
+      "default": "",
+      "optional": true
+    },
+    "partner-name": {
+      "ask": {
+        "en": "Who handles the business meanwhile",
+        "fr": "Qui s'occupe de l'entreprise pendant ce temps"
+      },
+      "type": "text",
+      "hint": {
+        "en": "A first name. Empty: nobody is written to.",
+        "fr": "Un prénom. Vide : personne ne reçoit de message."
+      },
+      "default": "",
+      "optional": true
+    },
+    "partner-telegram": {
+      "ask": {
+        "en": "Their Telegram username",
+        "fr": "Son identifiant Telegram"
+      },
+      "type": "text",
+      "hint": {
+        "en": "One message in the evening, on business matters only, in a Telegram group shared with them. The bot of that group is connected with partner.py connect.",
+        "fr": "Un message le soir, sur les sujets de l'entreprise seulement, dans un groupe Telegram partagé avec cette personne. Le bot de ce groupe se connecte avec partner.py connect."
+      },
+      "default": "",
+      "optional": true
     },
     "audio-channel": {
       "ask": {
@@ -345,6 +397,27 @@
             "required": false
           },
           {
+            "id": "partner-bot",
+            "name": "Telegram",
+            "purpose": {
+              "en": "While the owner is away, one message in the evening to the person who handles the business, in the group they share, when one is named.",
+              "fr": "Pendant une absence, un message le soir à la personne qui s'occupe de l'entreprise, dans leur groupe commun, quand il y en a une."
+            },
+            "homepage": "https://telegram.org",
+            "hosts": [
+              "api.telegram.org"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "data": [
+              "messages",
+              "identifiers"
+            ],
+            "required": false
+          },
+          {
             "id": "remarkable-cloud",
             "name": "reMarkable",
             "purpose": {
@@ -561,6 +634,20 @@
           ]
         },
         {
+          "id": "away",
+          "title": {
+            "en": "Time away",
+            "fr": "Absence"
+          },
+          "values": [
+            "away-from",
+            "away-until",
+            "partner-name",
+            "partner-telegram"
+          ],
+          "advanced": true
+        },
+        {
           "id": "advanced",
           "title": {
             "en": "Advanced settings",
@@ -660,6 +747,9 @@
           "files": {
             "collect_morning": "briefing-collect.sh",
             "collect_bedtime": "bedtime-collect.sh",
+            "collect_away": "away-collect.sh",
+            "away_rule": "away-rule.md",
+            "partner": "partner.py",
             "annotation_watch": "briefing-annot-watch.sh",
             "news": "ai-news.py",
             "plaud": "plaud-recent.py",
@@ -794,6 +884,18 @@
         },
         "sunrise-node": {
           "pattern": "^[0-9A-Za-z_.:-]{0,128}$"
+        },
+        "away-from": {
+          "pattern": "^$|^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "away-until": {
+          "pattern": "^$|^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "partner-name": {
+          "pattern": "^[^\\n\"<>]{0,40}$"
+        },
+        "partner-telegram": {
+          "pattern": "^$|^@?[A-Za-z][A-Za-z0-9_]{3,31}$"
         }
       },
       "parts": [
@@ -891,6 +993,15 @@
             },
             "ask": "The mail that needs an answer or a decision. text: who (the name only) and what they want; note: what to do. flag: a security alert or something due today.",
             "max": 7
+          },
+          "outside": {
+            "type": "list",
+            "title": {
+              "en": "What cannot wait",
+              "fr": "Ce qui ne peut pas attendre"
+            },
+            "ask": "Only what the rule of the inputs lets through: what the owner would regret, a month from now, not to have known while away. text: who, and what happened, in one calm sentence; note: the one thing to do, or that nothing is to be done now. A part marked NOT_READ is said in one line. Nothing of the kind: leave the section out.",
+            "max": 3
           },
           "people": {
             "type": "list",
@@ -1076,6 +1187,23 @@
               },
               "journal"
             ]
+          },
+          "away": {
+            "title": {
+              "en": "Morning brief",
+              "fr": "Brief du matin"
+            },
+            "sections": [
+              "intention",
+              "routine",
+              "principles",
+              "outside",
+              {
+                "id": "question",
+                "page": true
+              },
+              "journal"
+            ]
           }
         },
         "cut": [
@@ -1131,8 +1259,8 @@
         }
       ],
       "changes": {
-        "en": "The voice of the audio brief is now the one every agent uses.",
-        "fr": "La voix du brief audio est maintenant celle que tous les agents utilisent."
+        "en": "During a time away, the business goes to the person named for it, in a shared Telegram group, and their answer says whether the owner must be told.",
+        "fr": "Pendant une absence, les sujets de l'entreprise vont à la personne choisie, dans un groupe Telegram commun, et sa réponse dit s'il faut prévenir."
       }
     }
   }
