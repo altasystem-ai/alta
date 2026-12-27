@@ -213,6 +213,7 @@ export default {
         entry.chat = chat;
         if (token && a.owner) {
           const r = await ownerGroup({ token, me: me.result, owner: a.owner, known: [chat], signal });
+          if (r.silent) return { ok: false, error: "Telegram did not answer: try again in a moment" };
           const left = missing(groupTodo(r.group?.chat === chat ? r.group : null, me.result, { topics }));
           if (left) return { ok: false, error: left.en, fix: left };
         }

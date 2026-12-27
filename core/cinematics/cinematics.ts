@@ -1,4 +1,4 @@
-// The cinematics standard (alta.cinematics/0.1, PLAN-V2 §2.3): trailers of a world, quest intros and outros, a scene
+// The cinematics standard (alta.cinematics/0.1): trailers of a world, quest intros and outros, a scene
 // by quest type, a scene by store item. One file per world (universes/<id>/cinematics.json) and a neutral fallback
 // (content/cinematics.json). A scene plays, in this order: its video when it can be read, else its page (same origin,
 // in a frame), else its shots (played by the game's engine), else its recap as a narrated card. "Skip" always shows

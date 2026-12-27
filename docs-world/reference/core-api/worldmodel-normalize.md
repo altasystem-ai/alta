@@ -24,7 +24,7 @@ function roleOf(agent: unknown): AgentRole | undefined
 
 ### `normalize` <Badge type="info" text="function" />
 
-`extra`: entities that come from another real source than the map (the store's catalog, lot S1): each keeps its own
+`extra`: entities that come from another real source than the map (the store's catalog): each keeps its own
 provenance; one with the id of a map entity is left out (the map wins).
 
 ```ts

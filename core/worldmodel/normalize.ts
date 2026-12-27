@@ -46,7 +46,7 @@ function balance(control: Json | undefined): Balance {
 }
 
 /**
- * `extra`: entities that come from another real source than the map (the store's catalog, lot S1): each keeps its own
+ * `extra`: entities that come from another real source than the map (the store's catalog): each keeps its own
  * provenance; one with the id of a map entity is left out (the map wins).
  */
 export function normalize(map: Json, opts: { demo?: boolean; extra?: Entity[] } = {}): WorldState {
@@ -128,7 +128,7 @@ export function normalize(map: Json, opts: { demo?: boolean; extra?: Entity[] } 
     entities.push({ id: `peer:${p.slug ?? p.name}`, kind: "peer", name: String(p.name ?? p.slug), state: "declared", prov: "declared", src: src(p.src) });
   }
 
-  // Nothing is invented here: the shop entity comes from the real catalog, through `extra` (lot S1).
+  // Nothing is invented here: the shop entity comes from the real catalog, through `extra`.
   const ids = new Set(entities.map(e => e.id));
   for (const e of opts.extra ?? []) if (!ids.has(e.id)) { ids.add(e.id); entities.push(e); }
 

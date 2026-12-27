@@ -106,7 +106,7 @@ function mission(id: string, branch: string) {
 
 function onboarding() {
   return {
-    schema: "alta.onboarding/0.2", narrator: "daemon",
+    schema: "alta.onboarding/0.3", narrator: "daemon",
     beats: [
       { id: "hello", kind: "say", say: [L("Hello. Replace these lines with your guide's voice.", "Bonjour. Remplace ces lignes par la voix de ton guide."), L("Each beat is one moment of the tutorial.", "Chaque temps est un moment du tutoriel.")] },
       { id: "get", kind: "quest", quest: "core.get", auto: "app-open", say: L("You brought it home: the proof is that you read me.", "Tu l'as ramené chez toi : la preuve, tu me lis."), done: L("Done.", "Fait.") },

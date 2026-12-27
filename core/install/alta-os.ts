@@ -1,7 +1,7 @@
 // The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and
-// the cloud image (its Dockerfile runs the same script): plan §3.7 and decision P2. Interface only in P0b: the script
-// itself lives in the engine (lot A), the Mac side calls it through `setup.alta-plan|apply|check` (D1, D2), the
-// cloud image through its build (H1). Both read and check its JSON with the functions below.
+// the cloud image (its Dockerfile runs the same script). Interface only: the script
+// itself lives in the engine, the Mac side calls it through `setup.alta-plan|apply|check`, the
+// cloud image through its build. Both read and check its JSON with the functions below.
 //
 // Command line, the same everywhere:
 //   install.sh <part> plan  [--target macos|docker] --json     what would be done, writes nothing

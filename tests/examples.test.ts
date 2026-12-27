@@ -20,6 +20,7 @@ import { readChartFolder } from "../packages/sdk/src/node";
 import { checkMissionRequest, missionsByKey, type Mission } from "../core/missions/missions";
 import { EXECUTOR_IDS } from "../core/runs/executors";
 import { ENTITY_KINDS, type WorldState } from "../core/worldmodel/types";
+import { check } from "../tools/cli/src/check";
 import { chartAt } from "./helpers/charts";
 
 const ROOT = join(__dirname, "..");
@@ -208,6 +209,14 @@ describe("examples/mission", () => {
 });
 
 // ---------------------------------------------------------------- charts the store shows
+
+describe("alta lint examples", () => {
+  it("says no error: each example passes the check its author would run", async () => {
+    const r = await check([EX], { cwd: ROOT });
+    expect(r.files.length).toBeGreaterThan(50);
+    expect(r.files.flatMap(f => f.problems.map(p => `${f.path}: ${JSON.stringify(p)}`))).toEqual([]);
+  }, 60_000);
+});
 
 describe("examples/chart-* the store shows (alta.chart/0.2, alta.catalog/0.2)", () => {
   for (const [name, dir, chart] of [["chart-data/evening-pack (Alta, data only)", "chart-data/evening-pack", evening], ["chart-community/reading-log (from git)", "chart-community/reading-log", community], ["chart-agent/teaser-editor (Alta agent)", "chart-agent/teaser-editor", videoEditor]] as const)

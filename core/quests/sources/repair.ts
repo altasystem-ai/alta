@@ -1,4 +1,4 @@
-// Repair quests generated from the map (PLAN-V2 §2.1, lot Q2): an entity of a repairable kind in `error` or
+// Repair quests generated from the map: an entity of a repairable kind in `error` or
 // `degraded` opens one repair quest, proven by the map itself (check `entity`, never declarable). `incomplete` opens
 // none in v1: it is missing configuration, already covered by the campaign.
 //
@@ -12,7 +12,7 @@ import { XP } from "../standard";
 import { generatedBranch, recentlySolved, same, sayOwn, slug, stillOpen, type Say } from "./common";
 
 export const REPAIR_BRANCH = "_repair";
-/** Kinds that can be repaired (PLAN-V2 §2.1). */
+/** Kinds that can be repaired. */
 export const REPAIRABLE: readonly EntityKind[] = ["module", "automation", "agent", "account", "device", "interface"];
 /** States that open a repair. */
 export const BROKEN: readonly EntityState[] = ["error", "degraded"];

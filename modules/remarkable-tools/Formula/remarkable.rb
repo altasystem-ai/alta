@@ -2,14 +2,16 @@
 #   brew install --HEAD remarkable
 class Remarkable < Formula
   desc "reMarkable cloud toolkit: watcher, annotation pull, redraws, write queue, allowlisted sender"
-  homepage "https://gitlab.com/alta-system/packages/remarkable"
-  head "https://gitlab.com/alta-system/packages/remarkable.git", branch: "main"
+  homepage "https://github.com/altasystem-ai/alta/tree/main/modules/remarkable-tools"
+  head "https://github.com/altasystem-ai/alta.git", branch: "main"
   license "Apache-2.0"
 
   def install
     cmds = %w[rm-deliver rm-watch.py rm-pull-annotations.py rm-redraw.py rm-append-lines.py
               rm-write-queue.py rm-new-notebook.py rm-send.py]
-    libexec.install cmds, "config", "scripts"
+    cd "modules/remarkable-tools" do
+      libexec.install cmds, "hershey.json", "config", "scripts"
+    end
     cmds.each { |c| bin.install_symlink libexec/c }
   end
 

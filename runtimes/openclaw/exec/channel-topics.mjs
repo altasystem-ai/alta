@@ -78,6 +78,7 @@ async function look(a, token, signal) {
   const others = new Set(Object.entries(groupMap()).filter(([g, e]) => g !== OWN && isObj(e)).map(([, e]) => String(e.chat)));
   const known = [...new Set([mine()?.chat, ...Object.keys(cfg)].filter(c => typeof c === "string" && /^-[1-9][0-9]{4,20}$/.test(c) && !others.has(c)))];
   const found = await ownerGroup({ token, me: me.result, owner: a.owner, known, skip: others, signal });
+  if (found.silent) return { stop: say("Telegram did not answer: try again in a moment.", "Telegram n'a pas répondu : réessayer dans un instant.") };
   if (!found.ok) return { stop: say("OpenClaw did not answer: start it, then try again.", "OpenClaw n'a pas répondu : le démarrer, puis réessayer.") };
   const g = found.group, conf = g ? cfg[g.chat] : undefined;
   return { agents, group: g, cfg: conf, topics: g ? topicsOf(conf, g.chat) : {}, todo: groupTodo(g, me.result, { topics: true }) };

@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const root = pjoin(dirname(fileURLToPath(import.meta.url)), "..");
 const approvals = JSON.parse(readFileSync(pjoin(root, "exec-approvals.json"), "utf8"));
 
-const REPO = "/Users/x/alta_system/{{OWNER_SLUG}}-system/{{OWNER_OS_REPO}}";
+const REPO = "/Users/x/alta_system/example-os/core";
 const ENGINE = "/Users/x/alta_system/alta-os/engine";
 const WORKFLOWS = "/Users/x/alta_system/alta-os/modules";
 // alta-bootstrap fills {{os_repo}}, {{engine}} and {{workflows}} with absolute paths before the entries reach the approvals store
@@ -136,7 +136,7 @@ test("each entry is bound to its own checkout (merge, abort and revert never cro
 
 test("any other cwd is denied by every merge-gate entry (worktree, engine subfolder, prefix, sibling, relative, tilde, no -C)", () => {
   for (const repo of [
-    "/Users/x/.local/share/worktrees/{{OWNER_OS_REPO}}/some-branch",
+    "/Users/x/.local/share/worktrees/core/some-branch",
     "/Users/x/.local/share/worktrees/engine/some-branch",
     `${ENGINE}/tools`, `${ENGINE}-old`, `${ENGINE}/`, `${ENGINE}/..`, `${REPO}/..`, `${REPO}x`,
     "/Users/x/alta_system/alta-os", "/tmp/engine", "engine", ".", "~/alta_system/alta-os/engine",
