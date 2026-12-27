@@ -28,7 +28,6 @@ below is what the snapshot had to fix: the private files it names are not in thi
 
 - `docs/shots/*.png`: screenshots of a real machine; at least one shows a personal account name. Replace them with
   demo-state captures (`./play.sh --demo`) or keep them private.
-- `docs/guides/**`: internal French author guides; check they say nothing the docs site does not already say.
 - `docs/SIGNING.md`: names the signing setup of the desktop app; check it holds no identifier that should stay
   private.
 - Every `README.md` under `modules/`, `engine/` and `agents/`: written for the team.

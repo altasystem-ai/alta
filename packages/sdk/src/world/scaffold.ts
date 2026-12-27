@@ -184,7 +184,7 @@ export function scaffold(genre: Genre, opts: ScaffoldOptions): ScaffoldFile[] {
     case "mission": return [{ path: "mission.json", content: json(mission(opts.id, branch)) }];
     case "onboarding": return [{ path: "onboarding.json", content: json(onboarding()) }];
     case "cinematics": return [{ path: "cinematics.json", content: json(cinematics()) }];
-    // A pack as a folder (the layout of universes/<id>/ plus art.json, docs/guides/univers.md); one object for the
+    // A pack as a folder (the layout of universes/<id>/ plus art.json, docs-world/guides/universes/create.md); one object for the
     // validator (assemblePack).
     case "universe": return Object.entries(splitPack(universe(opts.id) as unknown as UniversePack)).map(([path, v]) => ({ path, content: json(v) }));
     // A content chart: data for the game in its `alta.world` extension, quests or a universe pack.
