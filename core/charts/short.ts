@@ -4,6 +4,7 @@
 // Pure: the caller gives the folder's texts (`server/lib/chart-file.mjs`, `packages/sdk/src/node.ts`). The plugins stay
 // as they are: core/plugins/expand.ts turns them into skills and servers afterwards.
 
+import { extensionShapeProblems } from "./extension-shape";
 import { withAsked } from "./asked";
 import { TOOL_IDS } from "../runtimes/tools";
 import { EXECUTORS } from "../runs/executors";
@@ -166,7 +167,7 @@ export function shortProblems(c: Json, folder?: ShortFolder): ShortProblem[] {
   });
 
   const plugins = folder?.plugins ?? (isObj(c.plugins) ? Object.keys(c.plugins) : []);
-  table(c.plugins, "plugins", "plugin", (k, p, at) => { if (folder && !plugins.includes(k)) say(at, `there is no plugin in plugins/${k}/ (a folder with a plugin.json)`); when(p.when, `${at}.when`); });
+  table(c.plugins, "plugins", "plugin", (k, p, at) => { if (folder && !plugins.includes(k)) say(at, `there is no plugin in plugins/${k}/ (a folder with a plugin.json)`); if (p.versions !== undefined) object(p.versions, `${at}.versions`, `{ "npm:<package>": "1.2.3" }`); when(p.when, `${at}.when`); });
 
   if (c.agent !== undefined && c.agents !== undefined) say("agents", "agent, or agents when they have names of their own, not both");
   const own: string[] = [], given = new Set<string>();
@@ -224,6 +225,7 @@ export function shortProblems(c: Json, folder?: ShortFolder): ShortProblem[] {
   });
 
   if (c.extensions !== undefined && object(c.extensions, "extensions", `{ "<name>": { … } }`)) for (const [k, v] of Object.entries(c.extensions)) { if (!EXTENSION.test(k)) say(`extensions.${k}`, "a domain written backwards: com.example.name"); object(v, `extensions.${k}`, "an object"); }
+  if (isObj(c.extensions)) out.push(...extensionShapeProblems(c.extensions));
   if (c.requires !== undefined && !(Array.isArray(c.requires) && c.requires.every(k => EXTENSION.test(String(k))))) say("requires", "a list of names of extensions");
   else for (const k of list(c.requires as string[] | undefined)) if (!KNOWN_EXTENSIONS.includes(k)) say("requires", `this chart cannot work without ${k}, which Alta OS does not know`);
   if (!own.length && !plugins.length && !Object.keys(autos).length && !isObj(c.extensions)) say("", "a chart holds a plugin, an agent or an automation");

@@ -34,7 +34,7 @@ export default {
   validate(a) {
     const p = [];
     for (const k of Object.keys(a ?? {})) if (k !== "path" && k !== "value") p.push(`unknown argument ${k}`);
-    if (typeof a?.path !== "string" || CREDENTIAL.test(a.path)) p.push("this setting cannot be changed by the game");
+    if (typeof a?.path !== "string" || CREDENTIAL.test(a.path)) p.push("this setting cannot be changed by Alta");
     else if (!Object.hasOwn(PATHS, a.path)) p.push(`path must be one of ${Object.keys(PATHS).join(", ")}`);
     else if (typeof a.value !== "string" || a.value.length > 500 || valueOf(a) === undefined) p.push(`value of ${a.path} must be ${PATHS[a.path].hint}`);
     return p;
@@ -61,7 +61,7 @@ export default {
       reversible: true,
       dryRun: probe?.dryRun ?? null,
       ...(same ? { already: true } : {}),
-      undo: { how: "auto", command: shown(undo), text: say("The game puts the value before back.", "Le jeu remet la valeur d'avant.") },
+      undo: { how: "auto", command: shown(undo), text: say("Alta puts the value before back.", "Alta remet la valeur d'avant.") },
       ...(probe?.dryRun && !probe.dryRun.ok ? { blocked: say(`OpenClaw refuses this value: ${probe.dryRun.error}`, `OpenClaw refuse cette valeur : ${probe.dryRun.error}`) } : {}),
     };
   },

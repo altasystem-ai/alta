@@ -8,7 +8,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { validate, explain, detect, formatProblem, ruleInfo, ruleUrl, type Env, type Kind, type Problem } from "../../../packages/sdk/src/index";
 import { CHART_SCHEMA, fromShort, shortFolderOf, shortOf } from "../../../core/charts/short";
-import { pluginDigests, readChartFolder } from "../../../packages/sdk/src/node";
+import { enter, pluginDigests, readChartFolder, statOf } from "../../../packages/sdk/src/node";
 import { jsonFiles, readJson, real, repoCharts, repoRoot } from "./repo";
 import { runsOn } from "./runtime";
 import { parseDocument, DOCUMENT_SCHEMA } from "../../../core/knowledge/document";
@@ -19,16 +19,18 @@ import { requirableBlocks } from "../../../core/charts/knowledge";
  * `.md` files of a folder `knowledge/` (its `documents/`), which start with a header.
  */
 function documentFiles(path: string): string[] {
-  const st = statSync(path, { throwIfNoEntry: false });
+  const st = statOf(path);
   if (!st) return [];
   if (st.isFile()) return path.endsWith(".md") ? [path] : [];
   const out: string[] = [];
-  const walk = (d: string, inside: boolean) => {
+  const walk = (d: string, inside: boolean, before: readonly string[] = []) => {
+    const open = enter(d, before);
+    if (!open) return;
     for (const name of readdirSync(d).sort()) {
       if (name === "node_modules" || name === "dist" || name.startsWith(".") || name.startsWith("_")) continue;
       const p = join(d, name);
-      const s = statSync(p, { throwIfNoEntry: false });
-      if (s?.isDirectory()) walk(p, inside || name === "knowledge");
+      const s = statOf(p);
+      if (s?.isDirectory()) walk(p, inside || name === "knowledge", open);
       else if (inside && s?.isFile() && name.endsWith(".md")) out.push(p);
     }
   };
@@ -180,7 +182,15 @@ export async function check(paths: string[], opts: CheckOptions = {}): Promise<C
     if (d.kind === "app") {
       // An app is its folder: the page and the icon its manifest names (links followed, as the server reads them).
       const dir = dirname(d.path), sizes: Record<string, number> = {};
-      const walk = (x: string) => { for (const e of readdirSync(x)) { if (e === "node_modules" || e === ".git") continue; const a = join(x, e); let st; try { st = statSync(a); } catch { continue; } if (st.isDirectory()) walk(a); else if (st.isFile()) sizes[relative(dir, a).split("\\").join("/")] = st.size; } };
+      const walk = (x: string, before: readonly string[] = []) => {
+        const open = enter(x, before);
+        if (open) for (const e of readdirSync(x)) {
+          if (e === "node_modules" || e === ".git") continue;
+          const a = join(x, e), st = statOf(a);
+          if (st?.isDirectory()) walk(a, open);
+          else if (st?.isFile()) sizes[relative(dir, a).split("\\").join("/")] = st.size;
+        }
+      };
       walk(dir);
       env.appFiles = sizes;
     }

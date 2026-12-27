@@ -7,7 +7,7 @@ import {
   POLL, RUN_STATES, activity, activityPhrase, agreementState, createRunStore, failLines, planCardState, planProblems, progressState, runMachine, runNow,
   type RunE, type RunPhase, type RunS,
 } from "../packages/ui-core/src/flows/run";
-import { BASE_CARD, createFakeClient } from "../packages/ui-core/src/testing/fake-client";
+import { BASE_CARD, createFakeClient, type Scenario } from "../packages/ui-core/src/testing/fake-client";
 import type { Plan, RunView } from "../packages/ui-core/src/client";
 import { manualClock } from "./helpers/ui-clock";
 
@@ -208,7 +208,7 @@ describe("run flow: the transition table", () => {
 });
 
 /** Plays a scenario until the flow rests (or the clock has run long enough). */
-async function play(name: string, events: (s: RunS) => RunE | null, o: { proof?: "word"; ms?: number } = {}) {
+async function play(name: string | Scenario, events: (s: RunS) => RunE | null, o: { proof?: "word"; ms?: number } = {}) {
   const clock = manualClock();
   const client = createFakeClient(name, { page: "http://127.0.0.1/" });
   const store = createRunStore({ client, target, auto: true, proof: o.proof, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout });
@@ -270,6 +270,10 @@ describe("run flow: the fake client's scenarios end to end", () => {
     const lost = await play("job-lost", agreeWhenReady);
     expect(lost.seen.slice(-2)).toEqual(["lost", "done"]);
   });
+  it("the server away for a while during a run: the run is followed again when it answers, never taken for lost", async () => {
+    const r = await play({ views: (n, id) => (n < 1 ? v("running", { id }) : n < 6 ? { status: 503, json: { error: "restarting" } } : v("ok", { id, result: { ok: true } })), proofs: ["pass"] }, agreeWhenReady);
+    expect(r.seen).toEqual(["planning", "planned", "agreeing", "running", "proving", "done"]);
+  });
   it("a Terminal window, a system dialog", async () => {
     const w = await play("window", agreeWhenReady);
     expect(w.seen).toContain("waiting");
@@ -310,6 +314,8 @@ describe("the activity sentence", () => {
     const raw = "OK    H2 power         pmset -c sleep 0";
     expect(activity({ state: "running", log: [{ msg: raw }] } as unknown as RunView)).toBe("Pmset -c sleep 0");
     expect(activity({ state: "running", log: [] } as unknown as RunView)).toBe("");
+    // A program's line is English: a French page says its own words instead.
+    expect(activity({ state: "running", log: [{ msg: raw }] } as unknown as RunView, "fr")).toBe("");
   });
   it("a known activity is a phrase of the reader's language, with the program's own percentage", () => {
     const at = (msg: string) => activityPhrase({ state: "running", log: [{ msg }] } as unknown as RunView);

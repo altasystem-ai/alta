@@ -486,9 +486,20 @@ test("a module that installs in silence: the bar goes on with the time, the word
   writeFileSync(join(home, ".local/state/alta/steps/agents.json"), JSON.stringify({ status: "ok" }));
   // The page reads the agent's name late: the button waits for no second reading.
   await page.route(u => u.pathname === "/api/game" && !u.searchParams.has("install"), async r => { await new Promise(ok => setTimeout(ok, 2500)); await r.continue().catch(() => {}); });
+  // The catalog says "Add", the same before and after that name is read.
+  await page.goto(`${base}/?t=${token}#charts`);
+  const card = page.locator('alta-chart-catalog [data-part="add"]').first();
+  await expect(card).toHaveText("Add", { timeout: 30_000 });
+  await page.waitForTimeout(3000);
+  await expect(card).toHaveText("Add");
+  // What is installed is slow to read, as during an install: the page says what it opens meanwhile.
+  await page.route(u => u.pathname === "/api/game" && u.searchParams.has("install"), async r => { await new Promise(ok => setTimeout(ok, 1500)); await r.continue().catch(() => {}); }, { times: 1 });
   await page.goto(`${base}/?t=${token}#charts/owner-voice/add`);
+  await expect(page.locator(".charts-opening h1")).toHaveText("Voice recognition");
+  await expect(page.locator(".charts-opening")).toContainText("Reading…");
   const add = setup(page).getByRole("button", { name: /^Add/ });
   await expect(add).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".charts-opening")).toHaveCount(0);
   await expect(add).toHaveText("Add to Nova");
   await page.waitForTimeout(3000);
   await expect(add).toHaveText("Add to Nova");

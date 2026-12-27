@@ -181,6 +181,21 @@ test("the smallest window: the legend starts under the header; a quarter opened 
   await expect(memory.locator('[data-part="quarter"] li').first()).toBeInViewport();
 });
 
+test("two questions that count the same are told apart: what each asks, and since when", async ({ page }) => {
+  await page.route(/\/api\/decisions(\?|$)/, async r => {
+    const res = await r.fetch(), body = await res.json();
+    const ask = (run: string, since: string) => ({ id: `step:${run}:ask`, kind: "step", space: "bakery", chart: "memory-wiki", title: { en: "Keep the statements that are true", fr: "Garder les affirmations vraies" }, ask: "pick", count: 1, since, reminded: 0, ref: { run, flow: "answer-questions", key: "ask" } });
+    await r.fulfill({ json: { ...body, open: [ask("wk51-bakery-se1", "2026-12-24T09:00:00Z"), ask("wk51-bakery-se2", "2026-12-26T18:30:00Z")], waiting: { total: 2, spaces: { bakery: 2 } } } });
+  });
+  await at(page, "memory/questions");
+  const rows = page.locator('#memory .memory-asks a');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("1 statement to confirm");
+  await expect(rows.first()).toContainText(/Keep the statements that are true · 24 Dec 2026, \d\d:\d\d/);
+  await expect(rows.nth(1)).toContainText("26 Dec 2026");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("the questions and the sources, in French; a space without a memory says how to begin", async ({ page }) => {
   await at(page, "memory/questions");
   await speak(page, "fr");
@@ -189,10 +204,27 @@ test("the questions and the sources, in French; a space without a memory says ho
   await expect(memory.locator('a[aria-current="page"] b')).toHaveText("2");
   await memory.locator('.part-tabs a[href="#memory/sources"]').click();
   await expect(memory.locator(".memory-main")).toContainText("488");
+  // A first import that goes on, one of its steps to be tried again: why is said, and the reading is not offered a second time.
+  let running = 1;
+  await page.route("**/api/flows", async r => {
+    const res = await r.fetch(), body = await res.json();
+    const last = { id: "run-i", flow: { id: "import-x", version: "0.1.0" }, state: running ? "running" : "done", startedAt: "2026-12-26T09:00:00Z", progress: { done: 11, total: 13 }, asking: 0, ...(running ? { again: "The brain does not answer." } : {}) };
+    await r.fulfill({ json: { ...body, demo: false, can: { ...body.can, write: true }, flows: [{ ...body.flows[0], id: "import-x", key: "bakery--import-x", runs: { running, asking: 0, failed: 0 }, last }] } });
+  });
+  await page.route("**/api/memory?*", r => r.fulfill({ json: { state: "empty", chart: "memory-wiki", title: "Memory wiki", flows: { import: "import-x" }, at: "2026-12-26T09:00:00Z", counts: { sources: 8, read: 0, kinds: [] }, pages: [], links: [], followed: [], questions: [] } }));
+  await page.reload();
+  await page.evaluate(() => { location.hash = "memory"; });
+  const empty = memory.locator('[data-part="empty"]');
+  await expect(empty.locator('[data-part="run"]')).toContainText("Import en cours : 11 étapes sur 13. Une étape n'a pas pu finir et sera réessayée : The brain does not answer.");
+  await expect(empty.getByRole("button", { name: "Lancer la lecture" })).toHaveCount(0);
+  running = 0;
+  await expect(empty.getByRole("button", { name: "Lancer la lecture" })).toBeVisible({ timeout: 10_000 });
+  await page.unroute("**/api/memory?*");
   await page.route("**/api/memory?*", r => r.fulfill({ json: { state: "none", offers: [{ chart: "memory-wiki", title: "Memory wiki" }] } }));
   await page.reload();
   await page.evaluate(() => { location.hash = "memory"; });
   await expect(memory.locator('[data-part="empty"] a[href*="memory-wiki"]')).toBeVisible();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("without the module that knows the voice, the page leads to adding it", async ({ page }) => {

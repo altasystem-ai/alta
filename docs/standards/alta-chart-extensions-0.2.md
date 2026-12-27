@@ -596,8 +596,9 @@ and transcription have no feature in this version.
 question in the chart's own words, at its own place. Each choice is `none`, or a provider of the kind by its id or by
 the engine's word for it (`telegram`; `local` and `openai` for a voice), with every `features` of the need. Each
 provider brings its sign-ins, its online service (`need-<provider>`) and the chart that puts it on the machine from
-its row, held by the answer that names it (`when`); what the chart writes itself under the same id stays. The first
-sign-in says the provider's sentence, then the need's `why`. The answer is a value: read as `$audio-channel`, tested by
+its row, held by the answer that names it (`when`); what the chart writes itself under the same id stays. Two needs may
+name one provider, each by its own value: the second brings its own under `<id>-<need>`, and the same sign-in is asked
+once. The first sign-in says the provider's sentence, then the need's `why`. The answer is a value: read as `$audio-channel`, tested by
 `when: { "value": … }`. Nothing is bound: the owner's default is neither read nor changed, no need step is made, and
 `need:<id>` names no need. A channel, a voice, a transcription or embeddings only; `accept`, `prefer`, `default`,
 `reuse`, `optional`, `model`, `tier` and `sites` are refused with it (`chart.need-from`). Code: `core/charts/asked.ts`.
@@ -849,7 +850,7 @@ model the machine is set on comes first when it is one of that provider (alta-ru
 | `codex` | `openai/gpt-6-luna` | `openai/gpt-6-astra` | `openai/gpt-6.1-sol` | `openai/gpt-6.2-sol` |
 | `gemini` | `google/gemini-3.5-flash-lite` | `google/gemini-3.8-flash` | `google/gemini-4-argon` | `google/gemini-4-argon` |
 | `antigravity` | `acp-antigravity/gemini-4-hydrogen` | `acp-antigravity/gemini-4-neon` | `acp-antigravity/gemini-4-neon` | `acp-antigravity/gemini-4-carbon` |
-| `local` | none: a model on the machine is one model, every tier is that model |
+| `local` | none: a model on the machine is one model, every tier is that model | none | none | none |
 
 `gemini` is a mind for the agents of a chart. The runtime's own default mind, the one the system chart `alta-os`
 binds through the engine's install, stays `claude`, `codex` or `local` in this version: its mind need writes
@@ -1123,15 +1124,19 @@ section 4b). A runtime id that is not in the registry is `chart.runtime`.
 `=`, and the shorthands `^1.2.3` (same major) and `~1.2.3` (same minor). No `||`, no `*`, no `x` (`chart.range`).
 Pre-release versions only match a range that names a pre-release of the same `MAJOR.MINOR.PATCH`.
 
-Resolution (`resolve(chart, installed, catalog)`, pure):
+What an install and a removal do with it:
 
 1. One version of a chart id is installed at a time in each space, and one in the machine scope (section 3b). No side
    by side in one space.
-2. An installed version that satisfies the range is kept. Otherwise the highest version of the catalog that satisfies
-   it is proposed, as its own install, first.
+2. An installed version that satisfies the range is kept. When the chart is not installed, or its version is outside
+   the range, the plan starts with the step "Install … first": `alta install` names that chart, exits 1 and changes
+   nothing. The owner installs it, as its own install.
 3. A cycle is refused (`chart.requires-cycle`). A chart that requires itself is refused.
-4. A range no version satisfies gives the condition `Blocked`, reason `RequiresMissing`, naming the chart.
-5. Removing a chart another installed chart requires is refused until that one is removed.
+4. A bundle whose member is not in the catalog, or has no version there in its range, is greyed: condition `Blocked`,
+   reason `RequiresMissing`, naming the member (section 3).
+5. The removal of a connector that installed charts use is refused (`InUse`), and so is the removal of the only chart
+   that holds a role another one requires (`RoleNeeded`) and of an agent that was given a plugin installed alone
+   (`HasPlugins`). The answer names what to remove first. Any other chart is removed on its own.
 
 ## 8. Capabilities and permissions
 
@@ -1166,7 +1171,7 @@ permissions: {
 - The **floor** is the column Floor of the Alta tools (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`,
   `computer.use`), never a manifest's: never in `allow` of a community chart (`chart.tools-floor`).
 - A new version that adds a capability, a tool, an exec entry, a channel, a sign-in or a repair is a **widening**
-  (so is a new online service, below, a new MCP server or another source for one (section 10a), a new block, read or kind of `knowledge` (`knowledge block <key>`, `knowledge read <id>`, `knowledge kind <kind>`; a wider `max` is not one), and a new need, an `accept` that grows or a model pinned to another provider:
+  (so is a new online service, below, a new MCP server, or another source, argument, header or variable for one (section 10a), a new block, read or kind of `knowledge` (`knowledge block <key>`, `knowledge read <id>`, `knowledge kind <kind>`; a wider `max` is not one), and a new need, an `accept` that grows or a model pinned to another provider:
   `need <id>`, `need <id>:<provider>`). A sign-in is compared by what it connects (its executor and its tool, channel or
   connector), never by its id. A repair (§13) is compared by its id, its kind and its target (its `args`),
   never by its kind alone: a second `service.restart` on another service, or a repair that now points at another
@@ -1665,8 +1670,8 @@ asks in its own words and skips what it already knows. No render mark is replace
 
 **The preferences.** What the owner wants is one file of theirs, `~/.local/share/alta/preferences/<chart id>.md`, or
 `~/.local/share/alta/preferences/<space>/<chart id>.md` for an instance of a space other than `default`. Absent or empty,
-the defaults apply. It is the only source: a chart declares no value for what the conversation settles. It has two parts,
-each optional:
+the defaults apply. It is the only source: a chart declares no value for what the conversation settles, but the hours
+(below). It has two parts, each optional:
 
 - a **head** between two `---` lines, a JSON object (which is YAML too): the choices within the chart's `output` (section
   9b). Checked by the engine, read by the engine only;
@@ -1681,7 +1686,16 @@ nothing has changed. A draft that is kept is told with its sections, its languag
 what it left out. At most four drafts are answered between two texts of the owner; when the last does not hold, the agent tells the owner that nothing changed. What an agent says it did is no proof, and it
 needs no other tool than its files.
 
-Anywhere else (another conversation, a channel), an agent does the same with two commands:
+**The hours.** When an automation runs is an answer of the chart, a value of kind `time` its `schedule` reads (`daily:
+"$at"`), and stays one. In its conversation the owner may ask for another hour. The draft then holds `answers` in its head,
+`{ "answers": { "at": "21:00" } }`, on the 24-hour clock. The engine takes it out of the draft, writes the hour in the automation of the
+runtime and records it in a new revision of the release (reason `change`): the chart's page, its automation and each
+later update say the same hour. An automation that is off stays off. A draft that holds `answers` alone leaves the preferences as they
+are. The agent is told the hours it may change, and never to change them with a tool of the runtime. An hour that a part, or a file of an agent, reads
+too is not one of them: it changes with an upgrade. Nor is any hour on a runtime whose adapter does not answer
+`automation.list` and `automation.write`.
+
+Anywhere else (another conversation, a channel), an agent does the same with two commands, but for the hours:
 
 ```
 alta-output show <chart> [--space <id>]            what is kept, what may be changed, where the draft goes and how it is written
@@ -2865,7 +2879,8 @@ changed runs its install step again: its check `module` fails until then.
 under `local` would be read instead; `alta install <folder>` stops before copying when it would not.
 
 `alta chart inspect <id | folder>` reads a chart without installing it, from a folder, the folders this machine
-installs from, the charts `alta pull` kept, or a cached index (`alta.index/0.1`): its fields, its computed risk level
+installs from (a chart Alta OS carries: the version the rule above picks), the charts `alta pull` kept, or a cached
+index (`alta.index/0.1`): its fields, its computed risk level
 and reasons (§8), its files and their sha256 (`--files`), one text file (`--file`), and its versions (`--versions`:
 the index's, the kept copies, the installed revision). Read only, no network.
 

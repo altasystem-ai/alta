@@ -197,6 +197,8 @@ function onMainFor(c, scope) {
   if (r) return Array.isArray(r.main) ? r.main : [];
   return SP.onMainAgents(c, spaceCharts(scope, c.id));
 }
+/** An agent's name for people, from its name in the runtime; that one when nothing here names it. */
+const agentTitle = name => (name === SP.MAIN_AGENT ? { ...SP.MAIN_TITLE } : hostAgents().find(a => a.name === name)?.title ?? name);
 /** Why a plugin installed alone stays with the agent it was given to. */
 const movedPlugin = (id, had, has) => `${id} was given to the agent ${had}: remove it, then add it again for ${has}`;
 /**
@@ -357,6 +359,8 @@ export function catalog(host, space, demo) {
       ...(onMain.length ? { onMain } : {}),
       // Asked when it is added though it has a default: which agent gets it, on a machine of several.
       ...(!r && !demo && several() && X.pluginAlone(c) ? { ask: [X.GUEST_VALUE] } : {}),
+      // The agent that has it, by the name its owner knows.
+      ...(r && !demo && X.pluginAlone(c) ? { valueNames: { [X.GUEST_VALUE]: agentTitle(SP.hostOf(SP.guestAgents(c)[0], r.values)) } } : {}),
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, setup, host) } : {}), agents: catalogAgents(c, r?.values),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
       ...L.listingOf(c, host, setup, { charts, installed: everywhere }),
@@ -1020,7 +1024,10 @@ const spaceOf = scope => (scope === MACHINE ? null : spaceOfScope(scope));
  * (RFC 0023 §9). Nothing for the machine scope.
  */
 function spacePlanOptions(c, scope, bindings) {
-  if (scope === MACHINE) { const onMain = onMainFor(c, scope); return onMain.length ? { onMain } : {}; }
+  if (scope === MACHINE) {
+    const onMain = onMainFor(c, scope);
+    return { ...(onMain.length ? { onMain } : {}), ...(X.pluginAlone(c) ? { agentNames: Object.fromEntries(hostAgents().flatMap(a => (a.title?.en && a.title?.fr ? [[a.name, a.title]] : []))) } : {}) };
+  }
   // A project instance (RFC 0029 §3): its space and project; it has no agent, so it talks to no one.
   if (isProjectScope(scope)) return scopeFields(scope);
   const held = OWN.sharedHeld(c, otherReleases(c.id, scope, { before: true }));
@@ -1168,6 +1175,34 @@ export async function update({ id, space, version, revision }, host, { drivable 
   const { at, r, c } = newerOf(id, space);
   if (version !== c.version || revision !== (r.revision ?? 1)) throw err(409, `${id} changed meanwhile: look at the update again`, { reason: "Stale" });
   return admit({ id, ...keptFor(r, c), ...at }, host, { drivable, driven: true });
+}
+
+/**
+ * The hours of an installed chart changed in the conversation that personalises it (server/charts/hours.mjs, alta-chart
+ * §9a): `next`, the release its new revision would be, for the caller to write its automations with; then `write()`
+ * records it (reason `change`: same version, files and bindings). `autos`: the keys of the automations it changes.
+ * @param {string} id @param {string} scope @param {Record<string, string>} hours
+ */
+export function hoursChange(id, scope, hours) {
+  const r = release(id, scope), c = releaseChart(r);
+  if (!r || r.removing || c?.id !== id) throw err(409, `${id} is not installed here`, { reason: "NotInstalled" });
+  const p = Object.entries(hours).flatMap(([v, x]) => V.answerProblems(c.values, v, x));
+  if (p.length) throw err(400, p.join("; "), { problems: p });
+  const no = K.revisionRefusal(r, r.version, "change");
+  if (no) throw err(409, no.detail, { reason: no.refusal });
+  if (r.updating || Object.values(r.conditions ?? {}).some(x => x?.state === "Running")) throw err(409, `${id} is being installed or updated now`, { reason: "NotReady" });
+  const values = Object.entries(hours).reduce((all, [v, x]) => V.afterAnswer(c.values, all, v, x), r.values ?? {});
+  const autos = rewrittenAutomations(r, c, releaseFolder(r), values);
+  return {
+    autos, next: { ...r, values, revision: (r.revision ?? 1) + 1 },
+    write() {
+      const now = unmoved(id, scope, r);
+      // No step runs again: what was seen of its parts still holds.
+      const { replaced: _p, from: _f, installedAt: _i, revision: _v, valuesDigest: _d, labels: _l, ...keep } = now;
+      const labels = carriedLabels(now, c, undefined, autos);
+      return record(id, scope, now, { ...keep, ...(labels ? { labels } : {}), values, reason: "change" });
+    },
+  };
 }
 
 /** The updates the server drives and has not finished: { id, space, rewrite } of each (`updating` in its release). */

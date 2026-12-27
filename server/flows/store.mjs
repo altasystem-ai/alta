@@ -203,6 +203,11 @@ export function prepareRun(id, flowFolder, flow, inputs) {
   }
   try { return fillRun(id, dir, flowFolder, flow, inputs); } catch (e) { for (const d of [dir, ledgerDir(id)]) rmSync(d, { recursive: true, force: true }); throw e; }
 }
+/** Removes what was prepared for a run that never started: its folder with no run in it. A run that started is kept. */
+export function dropUnstarted(id) {
+  if (existsSync(join(ledgerDir(id), "run.json"))) return;
+  for (const d of [runDir(id), ledgerDir(id)]) rmSync(d, { recursive: true, force: true });
+}
 /**
  * Copies files into a folder, each under its own name; two files given together with one name (photos of two phones)
  * are both kept, the second as `name-2.ext`. A disk may not tell upper case from lower case, so neither does this.

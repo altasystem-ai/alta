@@ -453,7 +453,7 @@ def missing_end(text):
 
 
 def message_text(edition, kept, date):
-    lines, colon = [f"*{edition['title']}*, {date}"], " :" if edition["language"] == "fr" else ":"
+    lines, colon = [f"*{edition['title']}*, {date}"], " :" if edition["language"][:2] == "fr" else ":"
     for s, d in shown(kept, "message"):
         d = plain(d, r"*\1*")
         lines += ["", f"*{s['title']}*"]

@@ -485,7 +485,7 @@ async function giveWork(a, { signal, log, keep } = {}) {
   if (failed) return { ok: false, error: failed };
   for (const au of a.automations ?? []) {
     const argv = cronArgs("main", au);
-    if (!argv) { log?.(`automation ${au.key}: its schedule is not created by the game`); continue; }
+    if (!argv) { log?.(`automation ${au.key}: its schedule is not created by Alta`); continue; }
     const r = await oc(argv, { signal, timeout: 60000 });
     if (!r.ok) return { ok: false, error: why(r, `the automation ${au.key} was not created`) };
     log?.(`automation ${au.key} created for the main agent, off`);
@@ -533,8 +533,8 @@ async function takeWork(a, { signal, log } = {}) {
 function givenCard(a, give) {
   const skills = give ? skillsOf(a).map(k => k.id) : skillIdsOf(a);
   const autos = give ? (a.automations ?? []).map(x => x?.key).filter(Boolean) : keysOf(a);
-  const host = isHost(a), who = host ? { en: `the agent ${a.agent}`, fr: `l'agent ${a.agent}` } : { en: "the main agent", fr: "l'agent principal" };
-  const The = { en: `T${who.en.slice(1)}`, fr: `L${who.fr.slice(1)}` }, of = host ? `de l'agent ${a.agent}` : "de l'agent principal";
+  const host = isHost(a), called = l => a.host?.name?.[l] ?? a.agent, who = host ? { en: `the agent ${called("en")}`, fr: `l'agent ${called("fr")}` } : { en: "the main agent", fr: "l'agent principal" };
+  const The = { en: `T${who.en.slice(1)}`, fr: `L${who.fr.slice(1)}` }, of = host ? `de l'agent ${called("fr")}` : "de l'agent principal";
   const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
   const listEn = `${n(skills.length, "skill", "skills")}${autos.length ? ` and ${n(autos.length, "automation", "automations")}` : ""}${host ? " and its tools" : ""}`;
   const listFr = `${n(skills.length, "compétence", "compétences")}${autos.length ? ` et ${n(autos.length, "automatisation", "automatisations")}` : ""}${host ? " et ses outils" : ""}`;
@@ -644,7 +644,7 @@ const create = {
     }
     for (const au of a.automations ?? []) {
       const argv = cronArgs(a.agent, au);
-      if (!argv) { log?.(`automation ${au.key}: its schedule is not created by the game`); continue; }
+      if (!argv) { log?.(`automation ${au.key}: its schedule is not created by Alta`); continue; }
       const r = await oc(argv, { signal, timeout: 60000 });
       if (!r.ok) return { ok: false, error: why(r, `the automation ${au.key} was not created`) };
       log?.(`automation ${au.key} created, off`);

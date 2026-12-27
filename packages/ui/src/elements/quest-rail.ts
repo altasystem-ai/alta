@@ -106,6 +106,8 @@ export class AltaQuestRail extends AltaElement {
     }
     this.offRail?.();
     this.offRail = this.rail.subscribe(s => { this.saved(s); this.requestRender(); });
+    // Taken out of the page and put back (moved): its chain is followed again.
+    if (this.chainEl) { this.offChain?.(); this.offChain = this.chainEl.chainStore.subscribe(() => this.requestRender()); }
     // Sheet under 720 px: the viewport, or the parent's width when the rail sits inside a page (placement=inline).
     this.mq = matchMedia(`(max-width: ${RAIL.sheetBelow - 0.02}px)`);
     this.mq.addEventListener("change", this.onLayout);

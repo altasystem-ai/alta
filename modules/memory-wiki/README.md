@@ -177,6 +177,8 @@ most a subject, within a quarter of what a day may read. A source is marked once
   a kept one again (the same sentence, or quoted words inside a quote already kept or holding one) is left out, and so
   is a claim with no quote found in the source; the reader is given the claims already kept (`kept`) and asked not to
   say them again. A claim kept before is never changed, with what a second reading and the owner said of it.
+- A conversation that went on and is imported again is read whole, and kept the same way: what was kept of it stays, and
+  only what is new is added.
 - A second reading takes such a source again for the added claims only.
 - A source that was itself read again does not make a subject move: one look does not start the next.
 - Played with a real model on a trial memory (0.6.4): the sources chosen were the right ones and nothing kept was

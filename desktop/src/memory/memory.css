@@ -169,6 +169,7 @@
 .memory-asks li > *, .memory-starts li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 14px 0; color: var(--aui-color-ink); text-decoration: none; border-bottom: 1px solid var(--aui-color-line); }
 .memory-asks li > div { flex-direction: column; align-items: flex-start; }
 .memory-asks a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.memory-asks a small { display: block; margin-top: 2px; }
 .memory-asks b { font-weight: 500; font-size: 14px; }
 .memory-asks small, .memory-starts small { font-size: 13.5px; color: var(--aui-color-muted); }
 .memory-run { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 0; }

@@ -348,7 +348,12 @@ describe("an answer its engine has not taken yet", () => {
     const again = (await get(`/api/flows/runs/${run}`)).body.summary;
     expect(again.asking).toBe(1);
     expect(again.held).toBeUndefined();
-    writeFileSync(file, JSON.stringify({ ...kept, state: "cancelled", endedAt: kept.startedAt }));
+    // A step that failed and begins again later: why is in the summary, until the run ends.
+    const wait = { ...kept, engine: "inngest", state: "running", steps: { ...kept.steps, choose: { ...kept.steps.choose, state: "waiting", tries: 1, error: "The brain does not answer." } } };
+    writeFileSync(file, JSON.stringify(wait));
+    expect((await get(`/api/flows/runs/${run}`)).body.summary).toMatchObject({ state: "running", again: "The brain does not answer." });
+    writeFileSync(file, JSON.stringify({ ...wait, state: "cancelled", endedAt: kept.startedAt }));
+    expect((await get(`/api/flows/runs/${run}`)).body.summary.again).toBeUndefined();
   });
 });
 

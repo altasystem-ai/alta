@@ -32,6 +32,8 @@ export abstract class AltaElement extends HTMLElement {
   store?: Store<any, any>;
 
   protected nodes = new Map<string, HTMLElement>();
+  /** What a press of each kept button does, as the last render said it. */
+  private presses = new WeakMap<HTMLButtonElement, (e: MouseEvent) => void>();
   protected slots = new Map<string, Node[]>();
   /** Children the page put in that are not slots: kept after the element's own tree. */
   protected extra: Node[] = [];
@@ -183,11 +185,11 @@ export abstract class AltaElement extends HTMLElement {
     const s = v === true ? "" : v;
     if (on.dataset[key] !== s) on.dataset[key] = s;
   }
-  /** A button kept by key; its click handler is set once. */
+  /** A button kept by key: a press runs the handler of the last render, so it acts on what is shown now. */
   protected button(key: string, part: string, onClick: (e: MouseEvent) => void): HTMLButtonElement {
-    const fresh = !this.nodes.has(key);
     const b = this.node(key, "button", part);
-    if (fresh) { b.type = "button"; b.addEventListener("click", onClick); }
+    if (!this.presses.has(b)) { b.type = "button"; b.addEventListener("click", e => this.presses.get(b)?.(e)); }
+    this.presses.set(b, onClick);
     return b;
   }
 

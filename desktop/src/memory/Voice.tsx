@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AltaError, recordVoice, textIn, type AltaClient, type Plan, type Recording, type RunView } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
+import { runEnded } from "../spaces/follow-run";
 import { t, tn, type MemoryKey } from "./strings";
 
 export const LEARN = "owner-voice.learn";
@@ -16,12 +17,12 @@ export interface OwnerVoice { state: "absent" | "none" | "learning" | "ready"; t
 type Said = { good: boolean; words: string };
 type Step = "idle" | "asking" | "recording" | "sending" | "erasing";
 
-/** Follows a run to its end. */
-async function ended(client: AltaClient, run: RunView): Promise<RunView> {
-  let r = run;
-  while (r.state === "running") { await new Promise(ok => setTimeout(ok, 400)); r = await client.run(r.id); }
-  return r;
-}
+const POLL_MS = 400;
+/** Why a run that ended did not do it, in the words it gives. */
+const notDone = (r: RunView, lang: Lang) => {
+  const words = (r.result as { message?: Parameters<typeof textIn>[0] } | undefined)?.message;
+  return new Error(r.result?.error ?? (words ? textIn(words, lang) : r.log?.at(-1)?.msg ?? r.state));
+};
 
 export function Voice({ lang, client, voice: told, add, changed }: { lang: Lang; client: AltaClient; voice?: OwnerVoice; /** Where the module that knows the voice is added. */ add: string; changed(): void }) {
   // The machine's document is read again a little after the voice is erased: until then, erased is what is shown.
@@ -55,9 +56,9 @@ export function Voice({ lang, client, voice: told, add, changed }: { lang: Lang;
     setStep("sending");
     try {
       await client.attach(plan.planId, got.wav);
-      const r = await ended(client, await client.agree(plan.planId, { executor: LEARN }));
+      const r = await runEnded(client, await client.agree(plan.planId, { executor: LEARN }), POLL_MS);
       const why = (r.result as { why?: string } | undefined)?.why;
-      if (r.state !== "ok") throw new Error(r.result?.error ?? r.log?.at(-1)?.msg ?? r.state);
+      if (r.state !== "ok") throw notDone(r, lang);
       if (r.result?.pass) { setKept(takes + 1); setMore(false); setSaid({ good: true, words: t(lang, "voice.kept") }); changed(); }
       else setSaid({ good: false, words: why === "short" || why === "noise" || why === "voices" ? t(lang, `voice.why.${why}` as MemoryKey) : t(lang, "voice.why.unreadable") });
       next();
@@ -65,8 +66,8 @@ export function Voice({ lang, client, voice: told, add, changed }: { lang: Lang;
   };
   const forget = async () => {
     setErasing(false); setSaid(undefined); setStep("erasing");
-    try { const p = await client.plan({ executor: FORGET }); const r = await ended(client, await client.agree(p.planId, { executor: FORGET }));
-      if (r.state !== "ok") throw new Error(r.result?.error ?? r.log?.at(-1)?.msg ?? r.state);
+    try { const p = await client.plan({ executor: FORGET }); const r = await runEnded(client, await client.agree(p.planId, { executor: FORGET }), POLL_MS);
+      if (r.state !== "ok") throw notDone(r, lang);
       setKept(0); setErased(true); setMore(false); setSaid({ good: true, words: t(lang, "voice.erased") }); next(); changed();
     } catch (e) { wrong(e); } finally { setStep("idle"); }
   };

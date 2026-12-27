@@ -1644,6 +1644,22 @@ describe("the subjects that moved: older sources that name them are read again, 
     // Marked once for a subject, and a source read again does not make a subject move.
     const second = stepOf(home, work, "reread-topics", "pick.mjs", "pick2", { writes: ["picked"] });
     expect(second.note).toMatch(/^0 subjects moved, 0 older sources/);
+
+    // The source went on (a conversation exported again) and is read whole: what was kept stays with the owner's word
+    // and its fact, the same words add nothing, the new ones are added.
+    const file = join(memory, "state/claims/note-old1.json"), held = json(file), fact = { page: "projects/atlas", id: "7", text: "x", kind: "event", provenance: "p" };
+    put(file, { ...held, claims: [{ ...held.claims[0], fact }, held.claims[1]] });
+    put(join(memory, "raw/note/2023/note-old1.md"), `${old}[00:20] Speaker 1: The boat is sold.\n`);
+    const { reread: _r, ...grown } = rec();
+    put(join(memory, "raw/note/2023/note-old1.json"), { ...grown, state: "texted" });
+    const more = stepOf(home, work, "import-sources", "lots.mjs", "lots2", { writes: ["lots"] });
+    put(join(work, "agent2/lot-001/extract.json"), { reader: { model: "first model-1" }, sources: [{ id: "note-old1", summary: "The chapter, and the boat.", mentions: [{ name: "Boat", kind: "project", said: "It is sold.", quote: "The boat is sold" }],
+      claims: [{ text: "The chapter was read by Marc.", kind: "event", speaker: "unknown", basis: "stated", quote: "Marc read the chapter" }, { text: "The boat is sold.", kind: "event", speaker: "unknown", basis: "stated", quote: "The boat is sold" }] }] });
+    const went = stepOf(home, work, "import-sources", "gather.mjs", "gather2", { writes: ["mentions"], reads: { lots: more.out.lots, extracted: { "lot-001": join(work, "agent2/lot-001") } } });
+    expect(went.code, went.last).toBe(0);
+    expect(json(file).claims.map((c: any) => [c.text, c.review, c.fact?.id ?? ""])).toEqual([["Marc read the chapter.", "confirmed", "7"], ["The Atlas launch moves to May.", "none", ""], ["The boat is sold.", "none", ""]]);
+    const whole = json(join(memory, "state/extractions/note-old1.json"));
+    expect([whole.summary, whole.mentions.map((m: any) => m.name)]).toEqual(["The chapter, and the boat.", ["Marc", "Atlas", "Boat"]]);
     rmSync(home, { recursive: true, force: true });
   });
 });

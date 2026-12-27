@@ -34,7 +34,7 @@
 //     label with no `space` is the release of that chart in `default` or the machine scope).
 
 import type { Observe, ObservedAgent, ObservedAutomation, ObservedSkill, Owner } from "../runtimes/observe";
-import type { Compared, LastRun, OutsideKind, OutsideObject, Reason, SyncStatus } from "./document";
+import { OUTSIDE_ID_MAX, type Compared, type LastRun, type OutsideKind, type OutsideObject, type Reason, type SyncStatus } from "./document";
 import { DEFAULT_SPACE } from "../spaces/space-id";
 import { MAIN_AGENT } from "../spaces/spaces";
 
@@ -256,7 +256,9 @@ export function outsideObjects(seen: Observe | undefined, claimed: ReadonlySet<s
     if (entries === "unknown") continue;
     for (const e of entries) {
       if (e.owner || !presentOf(kind, e) || claimed.has(keyOf(kind, e))) continue;
-      const id = nameOf(kind, e);
+      // Its name is the owner's to choose: cut to what the document takes, and left out when it is blank.
+      const id = nameOf(kind, e).slice(0, OUTSIDE_ID_MAX);
+      if (!id.trim()) continue;
       if (!out.has(`${kind}\0${id}`)) out.set(`${kind}\0${id}`, { kind, id });
     }
   }

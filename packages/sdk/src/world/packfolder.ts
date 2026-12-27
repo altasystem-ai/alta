@@ -1,5 +1,5 @@
 // A universe pack written as a folder (GAPS G16): the layout of universes/<id>/ plus art.json, the one the guide
-// docs/guides/univers.md teaches and examples/universe uses. checkPack reads one object; `assemblePack` makes it from
+// docs-world/guides/universes/create.md teaches and examples/universe uses. checkPack reads one object; `assemblePack` makes it from
 // the files, and `packFileOf` says in which file a field of the pack lives. Pure: the caller reads the files.
 
 import type { UniversePack } from "../../../../core/universe/pack";

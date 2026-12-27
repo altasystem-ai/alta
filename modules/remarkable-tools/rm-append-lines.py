@@ -22,7 +22,7 @@ Accents: é è ê à ç ô ù î ï œ etc. are composed from the base glyph + a
 Pen: Fineliner (uniform width; renders in colour on the tablet and in rmc, unlike Ballpoint)
 Prints PREVIEW <png>, BACKUP <rmdoc>, then DRY_RUN or UPLOADED/VERIFIED, or ABORT <reason> (exit 2).
 """
-import sys, os, io, json, glob, zipfile, tempfile, subprocess, datetime, shutil, argparse, statistics, fcntl, time
+import sys, os, io, json, glob, zipfile, tempfile, subprocess, datetime, shutil, argparse, statistics, fcntl, time, atexit
 import logging; logging.disable(logging.WARNING)
 import warnings; warnings.filterwarnings("ignore")
 from packaging.version import Version
@@ -295,7 +295,7 @@ def main():
     now = datetime.datetime.now()
     bdir = os.path.join(data_dir(), "backups", f"{now:%Y-%m-%d}")
     os.makedirs(bdir, exist_ok=True)
-    tmp = tempfile.mkdtemp(prefix="rmappend-")
+    tmp = tempfile.mkdtemp(prefix="rmappend-"); atexit.register(shutil.rmtree, tmp, True)   # the notebook does not stay there
 
     os.makedirs(os.path.expanduser("~/.local/share/rm-watch"), exist_ok=True)
     lockf = open(os.path.expanduser("~/.local/share/rm-watch/redraw.lock"), "a")   # shared with rm-redraw uploads

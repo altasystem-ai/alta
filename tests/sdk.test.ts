@@ -3,7 +3,8 @@
 // no network, no runtime dependency.
 import { createHash } from "node:crypto";
 import { MAIN_NAME_PATTERN } from "../core/runs/executors";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -81,6 +82,33 @@ describe("the SDK carries core/ as it is", () => {
     expect(sdk.validate(game).problems).toEqual([]);
     const ob = ["content/onboarding.json", "universes/claw/onboarding.json", "universes/space/onboarding.json"];
     for (const f of ob) expect(sdk.validate(json(join(ROOT, f)), env).problems, f).toEqual([]);
+  });
+});
+
+describe("what a quest file gets wrong without breaking: warnings", () => {
+  const step = { id: "done", kind: "manual", human: "judge", title: { en: "Done", fr: "Fait" } };
+  const quest = { id: "one", uid: "core.t.one", act: 1, giver: "daemon", title: { en: "One", fr: "Un" }, requires: ["core.wake", "core.mind", "core.t.two"], reward: { xp: 10, skills: ["core.t"] }, steps: [step] };
+  const pack = (q: object) => ({ schema: "alta.quests/0.3", branch: "core", skills: [{ id: "core.t", title: { en: "T", fr: "T" } }], quests: [{ ...quest, ...q }, { ...quest, id: "two", uid: "core.t.two", requires: null }] });
+  const said = (r: any) => r.warnings.filter((w: any) => w.rule.startsWith("quest.")).map((w: any) => [w.rule, w.field]);
+  it("a pack that names what exists has none, and neither has the repository's own game", () => {
+    const r = sdk.validate(pack({}), env);
+    expect([r.problems, said(r)]).toEqual([[], []]);
+    expect(said(sdk.validate(game, { ...env, gameAround: game }))).toEqual([]);
+  });
+  it("a requires, a giver, an act, a skill and a field that do not exist are each located", () => {
+    const r = sdk.validate(pack({ requires: ["core.wak"], giver: "wizard", act: 99, titel: {}, reward: { xp: 10, skills: ["core.nope"] }, steps: [{ ...step, hnt: "x", host: "local" }] }), env);
+    expect(r.ok).toBe(true);
+    expect(said(r).sort()).toEqual([
+      ["quest.requires", "quests[0].requires"], ["quest.unknown-field", "quests[0].steps[0].hnt"], ["quest.unknown-field", "quests[0].titel"],
+      ["quest.unknown-name", "quests[0].act"], ["quest.unknown-name", "quests[0].giver"], ["quest.unknown-name", "quests[0].reward.skills"],
+    ]);
+  });
+  it("a branch checked alone may require a quest of the game it joins", () =>
+    expect(said(sdk.validate({ schema: "alta.game/0.3", langs: ["en"], branches: [{ id: "x", version: "1", title: null, acts: [], skills: [], quests: [{ ...quest, uid: "x.one", reward: { xp: 10 } }] }] }))).toEqual([]));
+  it("the quests of a chart are read the same way", () => {
+    const chart = json(join(ROOT, "examples/chart-data/evening-pack/chart.json"));
+    chart.extensions["alta.world"].quests.quests[0].requires = ["nope"];
+    expect(said(sdk.validate(chart, env))).toContainEqual(["quest.requires", `extensions["alta.world"].quests.quests[0].requires`]);
   });
 });
 
@@ -311,7 +339,16 @@ describe("the package", () => {
     expect(built.validate(docOf("quest-pack"), { game }).ok).toBe(true);
     for (const e of ["index", "world/index"]) expect(existsSync(join(dist, "types", "packages", "sdk", "src", `${e}.d.ts`)), e).toBe(true);
     for (const e of ["index.js", "world.js"]) expect(readFileSync(join(dist, e), "utf8"), e).not.toMatch(/^import .* from "(?!\.)/m);
-  }, 60000);
+    // An author's TypeScript project finds the types, whichever way it resolves modules.
+    const work = mkdtempSync(join(tmpdir(), "alta-sdk-types-"));
+    mkdirSync(join(work, "node_modules", "@altasystem"), { recursive: true });
+    symlinkSync(join(ROOT, "packages", "sdk"), join(work, "node_modules", "@altasystem", "sdk"));
+    writeFileSync(join(work, "author.mts"), `import { checkChart } from "@altasystem/sdk";\nimport { checkGame } from "@altasystem/sdk/world";\nimport { readChart } from "@altasystem/sdk/node";\nexport const said: string[] = [...checkChart(readChart(".")), ...checkGame({} as never)];\n`);
+    for (const [module, moduleResolution] of [["nodenext", "nodenext"], ["esnext", "bundler"]]) {
+      const r = spawnSync(process.execPath, [join(ROOT, "node_modules/typescript/bin/tsc"), "--noEmit", "--strict", "--preserveSymlinks", "--target", "es2023", "--module", module, "--moduleResolution", moduleResolution, "author.mts"], { cwd: work, encoding: "utf8" });
+      expect(r.stdout + r.stderr, moduleResolution).toBe("");
+    }
+  }, 120000);
 });
 
 describe("alta.quests/0.3 in the SDK: inputs, secrets, human, provenBy", () => {

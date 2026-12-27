@@ -94,6 +94,19 @@ describe("the group of a space", () => {
     expect((await call("bind", a, "apply")).ok).toBe(true);
     expect(config().bindings.some((b: any) => b.agentId === "lune--lead" && b.match.peer.id === chat)).toBe(true);
   });
+  it("another chat given for the group: the topics of the former one are not reused", async () => {
+    keep();
+    const [old, now] = [ready("Before"), ready("After")];
+    const step = (chat: string) => bind({ group: "lune--moved", agent: "lune--lead", topic: "new", name: "Ada", chat });
+    expect((await call("bind", step(old), "apply")).ok).toBe(true);
+    expect((await call("bind", step(now), "check")).ok).toBe(false);
+    const made = () => T.state.calls.filter((c: any) => c.method === "createForumTopic").length, before = made();
+    const r = await call("bind", step(now), "apply");
+    expect(r).toMatchObject({ ok: true, chat: now });
+    expect(made()).toBe(before + 1);
+    expect(groups()["lune--moved"]).toMatchObject({ chat: now, topics: { "lune--lead": r.topic } });
+    expect(config()[`channels.telegram.groups.${now}.topics.${r.topic}.agentId`]).toBe("lune--lead");
+  });
   it("an undo takes back only its own route: the ones other agents got since stay", async () => {
     keep();
     writeFileSync(join(home, ".fake-openclaw-config.json"), "{}");

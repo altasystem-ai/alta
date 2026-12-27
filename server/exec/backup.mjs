@@ -16,11 +16,12 @@
 // standard input, which stores them in the Keychain (security -i, never argv) and writes r2.yaml. Without them, the
 // card of r2 stays blocked until the owner sets them himself.
 //
-// Nothing is ever erased: an existing override is left as it is. The results carry no path, bucket or key.
+// Nothing on a disk is ever erased. The override says the disk of the last card: another disk chosen takes its place (the
+// backups already on the first disk stay there). One written by hand is left as it is, and the card says so. The results carry no path, bucket or key.
 // Proof: `backup { maxAgeHours: 26 }`, `backup { restoreTested: true }`.
 
-import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { bin } from "../lib/bins.mjs";
 import { HOME } from "../lib/paths.mjs";
@@ -36,7 +37,16 @@ export const program = () => { const p = bin("alta-backup"); return p.includes("
 /** The volume name of a `/Volumes/<name>/…` target. */
 export const volumeOf = target => (typeof target === "string" && target.startsWith("/Volumes/") ? target.split("/")[2] || null : null);
 /** The machine override of local-disk: YAML, the name as a JSON string (valid YAML, no quoting surprise). */
-export const localDiskYaml = volume => `# Written by Alta (backup.init): the disk that holds the backup.\ntarget:\n  volume_name: ${JSON.stringify(volume)}\n`;
+const OURS = "# Written by Alta (backup.init): the disk that holds the backup.\n";
+export const localDiskYaml = volume => `${OURS}target:\n  volume_name: ${JSON.stringify(volume)}\n`;
+
+/** The local disk's override on this machine: { volume } as Alta wrote it, { volume: null } written by hand, or null. */
+function diskKept() {
+  let text;
+  try { text = readFileSync(join(OVERRIDES(), "local-disk.yaml"), "utf8"); } catch { return null; }
+  const name = text.startsWith(OURS) ? /^ {2}volume_name: (".*")$/m.exec(text)?.[1] : undefined;
+  try { return { volume: name ? String(JSON.parse(name)) : null }; } catch { return { volume: null }; }
+}
 
 const R2_KEYS = { key_id: "access_key_id", key: "secret_access_key" };
 const plainKey = c => (c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || [0x2b, 0x2f, 0x3d, 0x5f, 0x2e, 0x2d].includes(c);
@@ -129,6 +139,7 @@ const make = id => ({
       // restic itself (pkg.install restic): a missing prerequisite the card offers to install first.
       ...(program() && !restic ? { missing: true } : {}),
       override: existsSync(join(OVERRIDES(), `${a.connector}.yaml`)),
+      ...(a.connector === "local-disk" ? { disk: diskKept() } : {}),
     };
   },
   plan(a, probe) {
@@ -144,7 +155,15 @@ const make = id => ({
       });
     }
     else if (a.connector === "r2" && !probe.override) card.blocked = t("The R2 bucket and its keys are not set on this machine yet (~/.config/alta/backup/r2.yaml and the Keychain): they have to be set first, or the backup goes to a disk instead.", "Le bucket R2 et ses clés ne sont pas encore posés sur cette machine (~/.config/alta/backup/r2.yaml et le Trousseau) : ils doivent d'abord être posés, ou la sauvegarde va sur un disque à la place.");
-    else if (id === "backup.init" && a.connector === "local-disk" && probe.override) card.note = t("This Mac already says which disk to use: that choice is kept.", "Ce Mac dit déjà quel disque utiliser : ce choix est gardé.");
+    else if (id === "backup.init" && a.connector === "local-disk" && probe.disk) {
+      const now = probe.disk.volume, next = volumeOf(a.target);
+      if (now === null) {
+        // Written by hand: the disk it names is the one used, never the one asked.
+        card.body = t("A password for the backups is made in this Mac's Keychain (never shown here). Then a folder for the encrypted backups is created on the disk that local-disk.yaml names. Nothing on the disk is erased.",
+          "Un mot de passe pour les sauvegardes est créé dans le Trousseau de ce Mac (jamais montré ici). Puis un dossier pour les sauvegardes chiffrées est créé sur le disque que nomme local-disk.yaml. Rien n'est effacé sur le disque.");
+        card.note = t("~/.config/alta/backup/local-disk.yaml was written by hand: the disk it names is kept.", "~/.config/alta/backup/local-disk.yaml a été écrit à la main : le disque qu'il nomme est gardé.");
+      } else if (now !== next) card.note = t(`The backups go to the disk ${next} from now on. Those already on ${now} stay there.`, `Les sauvegardes vont désormais sur le disque ${next}. Celles déjà faites sur ${now} y restent.`);
+    }
     return card;
   },
   async run(a, ctx) {
@@ -165,10 +184,12 @@ const make = id => ({
       const pw = await ab(["password-init"], { signal, log, timeoutMs: 60_000 });
       if (!pw.ok) return pw;
       if (a.connector === "local-disk") {
-        const file = join(OVERRIDES(), "local-disk.yaml");
-        if (!existsSync(file)) {
+        const kept = diskKept(), volume = volumeOf(a.target);
+        if (!kept || (kept.volume !== null && kept.volume !== volume)) {
+          const file = join(OVERRIDES(), "local-disk.yaml"), tmp = `${file}.${process.pid}.tmp`;
           await mkdir(OVERRIDES(), { recursive: true, mode: 0o700 });
-          await writeFile(file, localDiskYaml(volumeOf(a.target)), { mode: 0o600, flag: "wx" });
+          await writeFile(tmp, localDiskYaml(volume), { mode: 0o600 });
+          await rename(tmp, file);
           log?.("the backup disk is recorded");
         }
       }

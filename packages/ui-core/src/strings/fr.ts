@@ -752,6 +752,7 @@ export const fr: Record<StringKey, string> = {
   "flows.answer.text": "Réponse",
   "flows.answer.files": "Fichiers",
   "flows.answer.send": "Envoyer",
+  "flows.answer.openPick": "Voir ce qu'il y a à choisir",
   "flows.answer.sending": "Envoi…",
   "flows.answer.uploading": "Envoi de {name}…",
   "flows.answer.sent": "Réponse envoyée.",
@@ -789,8 +790,7 @@ export const fr: Record<StringKey, string> = {
   "charts.seeSystem": "Tout voir dans Réglages",
   "charts.repaired": "Réparé seul",
   "charts.suggested": "Suggéré",
-  "charts.suggestedFor": "Suggéré pour {agent}",
-  "charts.add": "Ajouter à {agent}",
+  "charts.add": "Ajouter",
   "charts.filter": "Filtrer par catégorie",
   "charts.all": "Tout · {n}",
   "charts.search": "Rechercher",
@@ -865,5 +865,4 @@ export const fr: Record<StringKey, string> = {
   "charts.lately.rollback": "Revenu à la version {version}",
   "charts.lately.repair": "Réparé seul",
   "charts.lately.empty": "Rien pour l'instant.",
-  "charts.addPlain": "Ajouter",
 };

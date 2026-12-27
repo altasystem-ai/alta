@@ -1,0 +1,25 @@
+# Cloudflare Pages headers of registry.altasystem.ai: a new index is seen within five minutes, and any page may
+# read the index and the archives.
+# The page (index.html) runs one inline script and one inline style, allowed by their sha256 below and nothing else:
+# it reads /index.json from this site only. A change to the page's <script> or <style> changes its hash: run
+# `node tools/check-pages.mjs --write` in the same change, or the page shows nothing.
+/
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-XNZNR6xVspD5qCXsL1YGL5gS4/9UrX7Uge8ywVIoab8='; style-src 'sha256-60N+JBMZMHGwxk5MAXGMJ7EtAKVD3Azd8bdBZbi4IIQ='; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Cache-Control: public, max-age=300
+/index.html
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-XNZNR6xVspD5qCXsL1YGL5gS4/9UrX7Uge8ywVIoab8='; style-src 'sha256-60N+JBMZMHGwxk5MAXGMJ7EtAKVD3Azd8bdBZbi4IIQ='; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Cache-Control: public, max-age=300
+/index.json
+  Cache-Control: public, max-age=300
+  Access-Control-Allow-Origin: *
+/index.json.sig
+  Cache-Control: public, max-age=300
+  Access-Control-Allow-Origin: *
+/archives/*
+  Access-Control-Allow-Origin: *
