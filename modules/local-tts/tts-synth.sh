@@ -65,7 +65,8 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/tts-synth.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 if [[ -z "$LANG_CODE" ]]; then
-  spoken="$(/usr/bin/python3 -I - "$IN" <<'PY'
+  # Through a file: the bash of macOS (3.2) does not read a here-document inside "$( )" when it holds a quote.
+  /usr/bin/python3 -I - "$IN" > "$WORK/spoken" <<'PY'
 import re, sys, pathlib
 text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").lower()
 # A script says its language; the others are told by their commonest words. Too few of them, or two languages that come
@@ -84,7 +85,7 @@ words = re.findall(r"[^\W\d_]+", text)
 score = sorted(((sum(w in set(v.split()) for w in words), k) for k, v in WORDS.items()), reverse=True)
 if score[0][0] >= 2 and score[0][0] * 4 >= score[1][0] * 5: print(score[0][1])
 PY
-)"
+  spoken="$(cat "$WORK/spoken")"
   if [[ -n "$spoken" ]]; then
     LANG_CODE="$(cfg "languages.$spoken.lang_code")"; ref="$(cfg "languages.$spoken.ref_audio")"
     # A reference voice given by a flag or the environment stays.
