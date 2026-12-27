@@ -15,7 +15,8 @@ person is known by their username (partner_telegram) the first time, when they a
 id alone. What anybody else writes, or writes elsewhere, is dropped and never shown.
 They may answer through a bot of theirs, once they said themselves in the topic that it is: "my bot is @name_bot" ("mon bot"), or
 those words in reply to one of its messages. That bot is then known by its numeric id, and only its numbered yes or no is kept.
-No other bot is read. Telegram gives a bot the messages of others when the owner turned on Bot-to-Bot Communication Mode for it
+No other bot is read. A message of theirs that starts with "brief" is a word for the owner: the next morning brief shows it.
+Telegram gives a bot the messages of others when the owner turned on Bot-to-Bot Communication Mode for it
 in BotFather and it is an administrator of the group.
 Telegram keeps a message for a day: `read` runs morning and evening, and keeps the person's in inbox.jsonl.
 
@@ -37,11 +38,14 @@ MAC = sys.platform == "darwin"
 STORE = os.environ.get("ALTA_PLATFORM_SECURITY") or ("/usr/bin/security" if MAC else shutil.which("secret-tool") or "secret-tool")
 MAX = 4000        # Telegram takes 4096 characters a message
 HELLO = ("La connexion est faite. Pendant cette absence, les sujets de l'entreprise arrivent dans ce sujet, le soir au plus. "
-         "Quand une ligne demande s'il faut prévenir, répondre par son numéro et oui ou non.\n\n"
+         "Quand une ligne demande s'il faut prévenir, répondre par son numéro et oui ou non. "
+         "Un message qui commence par « brief : » est montré tel quel dans le prochain brief du matin.\n\n"
          "The connection is made. During this absence, the matters of the business come in this topic, in the evening at most. "
-         "When a line asks whether to tell, answer with its number and yes or no.")
+         "When a line asks whether to tell, answer with its number and yes or no. "
+         "A message that starts with \"brief:\" is shown as it is in the next morning brief.")
 
 
+FOR_OWNER = re.compile(r"\s*brief\b", re.I)
 OWN_BOT = re.compile(r"\b(?:my|mon) (?:own )?bot\b", re.I)
 BOT_NAME = re.compile(r"@([A-Za-z][A-Za-z0-9_]{1,28}bot)\b", re.I)
 VERDICT = re.compile(r"(?<!\d)(\d{1,2})\s*[).:,=-]*\s*(yes|no|oui|non)\b", re.I)
@@ -253,6 +257,7 @@ def read(_):
     lines = [x for x in lines if x["at"] >= since]
     for x in lines:
         about = f" (about: {' '.join(x['to'].split())})" if x["to"] else ""
+        about += " FOR THE OWNER" if FOR_OWNER.match(x["text"]) else ""
         print(f"- {dt.datetime.fromtimestamp(x['at']):%Y-%m-%d %H:%M}{about}: {' '.join(x['text'].split())}")
     if not lines:
         print("none")
