@@ -505,6 +505,7 @@ def print_page(program, source, pdf):
     """The number of pages of the PDF made from an HTML file."""
     profile = tempfile.mkdtemp(prefix="alta-output-")   # never the owner's own browser profile
     argv = [program, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-background-networking", "--disable-component-update",
+            "--use-mock-keychain",   # a page to print needs no secret: macOS never asks about the keychain
             "--disable-extensions", "--disable-sync", f"--user-data-dir={profile}", "--no-pdf-header-footer", f"--print-to-pdf={pdf}"]
     if hasattr(os, "geteuid") and os.geteuid() == 0:
         argv.append("--no-sandbox")   # Chromium starts for root no other way

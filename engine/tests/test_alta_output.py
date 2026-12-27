@@ -34,6 +34,8 @@ OUTPUT = {
 # One page for each 6 items of the document it prints.
 BROWSER = """#!/usr/bin/env python3
 import sys, urllib.parse
+if "--use-mock-keychain" not in sys.argv:
+    sys.exit(3)   # on a Mac the browser would open a window about the keychain
 src = open([a for a in sys.argv if a.startswith("file://")][0][7:], encoding="utf-8").read()
 out = [a for a in sys.argv if a.startswith("--print-to-pdf=")][0].split("=", 1)[1]
 n = max(1, -(-src.count("<li>") // 6))
