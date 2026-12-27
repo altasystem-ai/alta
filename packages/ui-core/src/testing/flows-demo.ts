@@ -34,11 +34,14 @@ export const DEMO_FLOWS: Flow[] = Object.values(DOC.flows).map(d => d.flow);
 const TERMINAL = ["done", "failed", "cancelled"];
 const iso = (ms: number) => new Date(ms).toISOString();
 
+/** The space of a run, other than default. */
+const spaceOf = (r: Run): string | undefined => { const s = (r as Run & { space?: string }).space; return s && s !== "default" ? s : undefined; };
 /** One run in a list (server/flows/views.mjs `runSummary`). */
 export function runSummary(run: Run): RunSummary {
   const all = Object.values(run.steps);
   return {
-    id: run.id, ...(run.title ? { title: run.title } : {}), flow: { id: run.flow.id, version: run.flow.version }, state: run.state,
+    id: run.id, ...(run.title ? { title: run.title } : {}), flow: { id: run.flow.id, version: run.flow.version },
+    ...(spaceOf(run) ? { space: spaceOf(run) } : {}), state: run.state,
     ...(run.engine ? { engine: run.engine } : {}), ...(run.error ? { error: run.error } : {}), startedAt: run.startedAt, ...(run.endedAt ? { endedAt: run.endedAt } : {}),
     progress: { done: all.filter(x => x.state === "done" || x.state === "skipped").length, total: all.length },
     asking: TERMINAL.includes(run.state) ? 0 : all.filter(x => x.state === "asking").length,
@@ -68,7 +71,7 @@ export function flowsDemo(o: FlowsDemoOptions = {}): FlowsSource {
   const detailOf = (id: string) => { if (!ids.includes(id)) throw new AltaError(404, `no flow ${id} on this machine`); return DOC.flows[id]; };
   const runOf = (id: string) => { const r = runs.get(id); if (!r) throw new AltaError(404, `no run ${id}`); return r; };
   // A flow of a space is kept under its key, `<space>--<id>` (alta-flow-0.1 §12), and so are its runs counted.
-  const keyOfRun = (r: Run) => { const sp = (r as Run & { space?: string }).space; return sp ? `${sp}--${r.flow.id}` : r.flow.id; };
+  const keyOfRun = (r: Run) => { const sp = spaceOf(r); return sp ? `${sp}--${r.flow.id}` : r.flow.id; };
   const mine = (flow: string) => [...runs.values()].filter(d => keyOfRun(d.run) === flow).map(d => runSummary(d.run));
 
   const summary = (id: string): FlowSummary => {
@@ -116,7 +119,7 @@ export function flowsDemo(o: FlowsDemoOptions = {}): FlowsSource {
       if (!v) throw new AltaError(404, `no file ${path} in the flow`);
       return v;
     }),
-    runs: flow => wait(() => newestFirst([...runs.values()].filter(d => !flow || d.run.flow.id === flow).map(d => runSummary(d.run)))),
+    runs: flow => wait(() => newestFirst([...runs.values()].filter(d => !flow || keyOfRun(d.run) === flow).map(d => runSummary(d.run)))),
     run: id => wait((): RunDetail => { const d = runOf(id); return { ...d, summary: runSummary(d.run) }; }),
     runFile: (id, path) => wait((): FileView => {
       runOf(id);

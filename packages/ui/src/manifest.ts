@@ -395,7 +395,7 @@ export const MANIFEST: ComponentEntry[] = [
       "instance:key": [], "instance:state": ["waiting", "running", "asking", "done", "skipped", "failed", "stopped"], "mark:state": ["waiting", "running", "asking", "done", "skipped", "failed", "stopped"],
       "answer:ask": ["review", "text", "files"], "file-chosen:empty": [""], "files:files": ["read", "written"], "answer:key": [], "decide:value": ["yes", "no"], "decide:selected": [""], "approval:approved": [""],
     },
-    events: ["alta-flow-answer", "alta-flow-step-close", "alta-flow-step-item"],
+    events: ["alta-flow-answer", "alta-flow-pick", "alta-flow-step-close", "alta-flow-step-item"],
     parts: [
       "head", "eyebrow", "close", "title", "loading", "error", "facts", "fact-label", "fact-value", "code", "code-head", "code-label", "code-path", "approval",
       "code-view", "code-text-block", "code-line", "code-num", "code-text", "file-note", "inputs", "section-title", "tabs", "tab", "tab-word", "tab-state",

@@ -813,13 +813,14 @@ graph element.
 - `alta-flow-step`: the panel of one step. Without a run: who does it, repeated for each item, after, reads, writes,
   on failure, time limit, service and cost, then its code or brief with line numbers and whether it is approved. With a
   run: a tab per item with its state, the facts above, the comments, the files read and written (a click shows one),
-  and the answer form when it asks (yes/no with a note, a text, or files). Attributes `flow`, `step` (`@start` for what
+  and the answer form when it asks (yes/no with a note, a text, or files; a pick has a button that asks the page to
+  open it where its items are shown). Attributes `flow`, `step` (`@start` for what
   the person gives), `run`, `item`; props `source`, `detail`, `runDetail`, `canWrite`, `close()`; Escape closes.
   States `closed | loading | ready | error`. Events `alta-flow-step-close`, `alta-flow-step-item { item }`,
-  `alta-flow-answer { run, key, summary }`.
+  `alta-flow-answer { run, key, summary }`, `alta-flow-pick { run, key }`.
 - `alta-flow-start`: the start form from the flow's `inputs` (files, text, choices), a title, the engine; the files to
   approve first, each readable. Files are sent first (`upload`: their paths are the inputs). A 409 is said in words and
-  reads the flow again: not approved yet, the folder changed since it was shown (the new list, to read and approve
+  reads the flow again (what is approved is the folder as it was shown): not approved yet, the folder changed since it was shown (the new list, to read and approve
   again), the engine not available; a 400 lists the server's problems. Attribute `flow`; prop `source`. States `loading | ready |
   starting | blocked | readonly | error`. Events `alta-run-open { run, flow }`, `alta-flow-start-cancel`.
 

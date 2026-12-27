@@ -768,6 +768,7 @@ export const en = {
   "flows.answer.text": "Answer",
   "flows.answer.files": "Files",
   "flows.answer.send": "Send",
+  "flows.answer.openPick": "See what there is to choose",
   "flows.answer.sending": "Sending…",
   "flows.answer.uploading": "Sending {name}…",
   "flows.answer.sent": "Answer sent.",

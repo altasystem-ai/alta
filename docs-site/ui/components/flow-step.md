@@ -46,6 +46,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 - <span id="event-alta-flow-answer"></span>`alta-flow-answer`
+- <span id="event-alta-flow-pick"></span>`alta-flow-pick`
 - <span id="event-alta-flow-step-close"></span>`alta-flow-step-close`
 - <span id="event-alta-flow-step-item"></span>`alta-flow-step-item`
 
