@@ -51,6 +51,7 @@ esac
 STUB
 printf '#!/bin/sh\necho Linger=yes\n' > "$TMP/loginctl"
 chmod +x "$TMP/launchctl" "$TMP/systemctl" "$TMP/loginctl"
+export ALTA_BOOTSTRAP_OPENCLAW="$TMP/no-openclaw" # never the real one of this machine
 export ALTA_BOOTSTRAP_LAUNCHCTL="$TMP/launchctl" ALTA_PLATFORM_SYSTEMCTL="$TMP/systemctl" ALTA_PLATFORM_LOGINCTL="$TMP/loginctl"
 # Where this platform keeps the rendered plist (~/Library/LaunchAgents on macOS, ~/.config/alta/launchagents on Linux).
 PLIST="$(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import alta_platform as P; print(P.user_services_dir())' \

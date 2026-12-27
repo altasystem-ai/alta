@@ -3128,16 +3128,17 @@ def service_text(path, text):
 
 
 def service_in_use(label):
-    """Why the service must not be stopped now (one of its rounds or an automation runs), or None."""
+    """(why the service must not be stopped now, whether waiting can help): one of its rounds or an automation runs.
+    (None, False) when it can be."""
     if P.service_round(label):
-        return "it is in the middle of a round"
+        return "it is in the middle of a round", True
     if not shutil.which(oc_bin()):
-        return None
+        return None, False
     jobs, err = list_jobs()
     if jobs is None:
-        return f"cannot tell whether an automation runs ({err})"
+        return f"cannot tell whether an automation runs ({err})", False
     busy = [str(j.get("name") or j.get("id")) for j in jobs if ((j.get("state") or {}).get("runningAtMs") or 0) > 0]
-    return "an automation runs: " + ", ".join(busy[:3]) if busy else None
+    return ("an automation runs: " + ", ".join(busy[:3]), True) if busy else (None, False)
 
 
 def service_replace(w, label, dst, text):
@@ -3145,11 +3146,12 @@ def service_replace(w, label, dst, text):
     archive the old file, stop the service, write the new file and load it. One that was not loaded, or that the owner
     paused, stays so. When the new one does not load, the old one is put back."""
     deadline = time.time() + float(os.environ.get("ALTA_SERVICE_QUIET_WAIT") or 300)
-    while True:
-        why = service_in_use(label)
+    loaded = P.service_status(label)
+    while loaded:   # one that is not loaded stops nothing
+        why, passes = service_in_use(label)
         if not why:
             break
-        if time.time() >= deadline:
+        if not passes or time.time() >= deadline:
             R.line("WARN", w, f"{label} keeps its old settings for now: {why}; run this again later")
             return "ok"
         time.sleep(min(5, max(0.1, deadline - time.time())))
@@ -3158,7 +3160,6 @@ def service_replace(w, label, dst, text):
     os.makedirs(os.path.dirname(arch), exist_ok=True)
     shutil.copyfile(dst, arch)
     os.chmod(arch, 0o600)
-    loaded = P.service_status(label)
     if loaded:
         P.service_unload(label)
         if P.service_status(label):
