@@ -354,7 +354,13 @@ else. So each fact says in its own words who said it, and whether it was said, u
 - What the owner refuted is not only taken away. The text of a page (its summary, its timeline) and the text of a
   source may still say it, and an agent reads them. So the fact says it is false, and the page it is about and the
   page of its source say it before their text, under `## Said false by the owner` (the flows `settle-fact` and
-  `check-claims` write the pages again before the facts). A row that is not an active
+  `check-claims` write the pages again before the facts).
+- The text of the page is then written again without it. What the owner said is false about a page is part of what
+  its synthesis was written from: a new word makes the synthesis due, and the agent that writes it is given the
+  sentences (`false` in the page's file) and told never to write them as true. A refuted claim counts for the page
+  it is `about`; one that names no page counts for the pages its source speaks of. `settle-fact` does it in the same
+  run, for the pages its word changes (steps `synthesize` and `publish`, before `brain`); a word given elsewhere
+  (`check-claims`) is taken at the next import. A row that is not an active
   fact, or a fact no claim of the memory gave (an agent's, the owner's own), is refused and nothing is changed.
 - Without gbrain, or before a page is in the brain, the step writes nothing and does not fail: the claims are kept.
   The claims of a source that has no page in the brain are counted in the note and in `facts.json` (`absent`,
