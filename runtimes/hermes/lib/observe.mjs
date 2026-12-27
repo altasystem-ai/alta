@@ -32,7 +32,7 @@ const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
 export { ownerOf };
 /** The problem of an `owner` field of an input, or null (absent is not a problem: nothing is labelled). */
 export const ownerProblem = o => (o === undefined || ownerOf(o) ? null : "owner: { chart, revision, space?, project? } of the release");
-const same = (a, b) => !!a && !!b && a.chart === b.chart && a.revision === b.revision && a.space === b.space && a.project === b.project;
+const same = (a, b) => !!a && !!b && ["chart", "revision", "space", "project"].every(k => a[k] === b[k]);
 
 /** The labels of one profile (`main`: the default profile). */
 export function labelsOf(agent) {

@@ -68,6 +68,16 @@ export class AltaAgreement extends AltaElement {
 
   protected render() { if (this.mode === "consent") this.renderConsent(); else this.renderPlan(); }
 
+  /** Says, once, that the action was agreed or refused. */
+  private say(state: string, s: RunS | undefined) {
+    if (state === this.lastState) return;
+    this.lastState = state;
+    if (state === "agreed" && s?.run) this.emit("alta-agreed", { runId: s.run.id });
+    if (state === "refused") this.emit("alta-refused", { code: s?.refusal ?? "other" });
+  }
+  /** Called by the plan card before it takes this button out: a run that began is said while the button is in the page. */
+  leave() { const s = this.run; if (s && this.isConnected) this.say(agreementState(s), s); }
+
   private renderPlan() {
     const s = this.run;
     const empty = this.emptySecret();
@@ -75,11 +85,7 @@ export class AltaAgreement extends AltaElement {
     let state = s ? agreementState(s, !!empty || bad > 0 || this.hasAttribute("invalid")) : "idle";
     if (this.hasAttribute("disabled") && (state === "ready" || state === "invalid")) state = "disabled";
     this.setState(state);
-    if (state !== this.lastState) {
-      if (state === "agreed" && s?.run) this.emit("alta-agreed", { runId: s.run.id });
-      if (state === "refused") this.emit("alta-refused", { code: s?.refusal ?? "other" });
-      this.lastState = state;
-    }
+    this.say(state, s);
 
     // The `way` attribute: the way the action agrees to (a sign-in switched to the tool's own window: "terminal").
     const action = this.button("action", "action", () => this.agree(this.getAttribute("way") ?? undefined));

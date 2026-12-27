@@ -107,6 +107,16 @@ describe("one topic per agent in the owner's group", () => {
     expect(card.items.find((i: any) => i.name === "later").done).toBeUndefined();
     expect(agents.byId["agent.create"].run).toBeTypeOf("function");
   });
+  it("Telegram that does not answer is not a bot out of the group: it is said, and no other group is looked for", async () => {
+    for (const method of ["getChatMember", "getChat"]) {
+      T.state.down = [method];
+      const card = await plan();
+      expect(card.blocked.en, method).toMatch(/^Telegram did not answer/);
+      expect(card.todo, method).toBeUndefined();
+    }
+    T.state.down = [];
+    expect((await plan()).blocked).toBeUndefined();
+  });
   it("undo: the group leaves OpenClaw, the topics are used again by the next run", async () => {
     const before = Object.keys(T.state.chats[chat].topics).length;
     let kept: any;

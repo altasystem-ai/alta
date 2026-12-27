@@ -13,6 +13,7 @@ import { expandChart } from "../core/charts/bindings";
 import { chartToQuests } from "../core/quests/from-chart";
 import { observeConformance } from "../core/runtimes/observe";
 import { chartAt } from "./helpers/charts";
+import { threadsIsolation } from "../tools/cli/src/runtime";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests", "fakes", "hermes");
@@ -684,10 +685,12 @@ describe("observe and the owner label (alta-runtime §3.2)", () => {
     expect(hermesCalls()).toEqual([]);
     expect(await call("agent.render", input({ owner: up }), "check")).toEqual({ ok: true });
     expect((await observe()).agents[1]).toEqual({ agent: "brief", owner: up, present: true });
-    // the instance of a space keeps its space: read back, it is that instance's own
-    const there = { ...up, space: "atelier" };
-    expect(await call("agent.render", input({ owner: there }), "apply")).toEqual({ ok: true });
-    expect((await observe()).agents[1]).toEqual({ agent: "brief", owner: there, present: true });
+    // the space and the project of the instance are part of the label (alta-runtime §3.2)
+    const inSpace = { ...up, space: "studio", project: "launch" };
+    expect(await call("agent.render", input({ owner: inSpace }), "check")).toEqual({ ok: false });
+    expect(await call("agent.render", input({ owner: inSpace }), "apply")).toEqual({ ok: true });
+    expect((await observe()).agents[1]).toEqual({ agent: "brief", owner: inSpace, present: true });
+    expect(await call("agent.render", input({ owner: { ...up, project: "launch" } }), "validate")).toEqual([expect.stringMatching(/^owner:/)]);
     expect(await call("agent.render", input({ owner: up }), "apply")).toEqual({ ok: true });
     // an input with no owner labels nothing and keeps what is there
     expect(await call("agent.render", input(), "apply")).toEqual({ ok: true });
@@ -783,5 +786,19 @@ describe("observe and the owner label (alta-runtime §3.2)", () => {
     }
     expect(lines.length).toBeGreaterThan(0);
     expect(observeConformance(await observe(), await observe(), lines)).toEqual([]);
+  });
+});
+
+describe("the live conformance: two instances of one space", () => {
+  it("each agent reaches its own instance's Alta server, never the other's, and nothing stays after", async () => {
+    installed();
+    const lines: string[] = [];
+    const dir = join(ROOT, "runtimes", "conformance");
+    await threadsIsolation((verb, i, m, ctx) => call(verb, i, m, ctx), true, dir, JSON.parse(readFileSync(join(dir, "expect.json"), "utf8")), (_c, what, ok, detail) => lines.push(`${ok ? "ok" : "FAIL"} ${what}: ${detail}`));
+    expect(lines.filter(l => l.startsWith("FAIL"))).toEqual([]);
+    expect(lines.filter(l => /own server: pass/.test(l)).length).toBe(2);
+    expect(lines.filter(l => /'s server: fail/.test(l)).length).toBe(2);
+    expect(cfg(HH).mcp_servers ?? {}).toEqual({});
+    expect(existsSync(join(HH, "alta-mcp.json")) ? JSON.parse(readFileSync(join(HH, "alta-mcp.json"), "utf8")) : {}).toEqual({});
   });
 });
