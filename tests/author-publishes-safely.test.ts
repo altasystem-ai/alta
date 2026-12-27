@@ -1,15 +1,15 @@
 // What an author or a charts repository gives away: no file of secrets, no token of the git address, no signature that
 // breaks what it signs, no version listed without its archive. Temporary folders and repositories, no network.
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-ignore: plain ESM script
 import { checkPr } from "../registry/tools/check-pr.mjs";
-// @ts-ignore: plain ESM script
-import { keepArchives } from "../registry/tools/keep-archives.mjs";
 import { SECRET_FILE } from "../core/charts/chart";
 import { buildIndex } from "../tools/cli/src/index-build";
 import { formatPublish, publish } from "../tools/cli/src/publish";
@@ -101,9 +101,19 @@ describe("a charts repository", () => {
     writeFileSync(f, JSON.stringify({ ...c, version: "9.0.0", extensions: { ...c.extensions, "ai.altasystem.store": { ...c.extensions?.["ai.altasystem.store"], changes: { en: "n", fr: "n" } } } })); moderate({});
     const old = (await build("s3", join(d, "prev.json"))).find(x => x.version === v)!;
     expect(old.withdrawn).toBeUndefined();
-    const served = (body: Buffer) => async () => new Response(new Uint8Array(body));
-    expect(await keepArchives(join(d, "s3"), at, served(Buffer.from("other")))).toHaveLength(1);
-    expect(await keepArchives(join(d, "s3"), at, served(readFileSync(join(d, "s1/archives", `note-keeper-${v}.alta.tar`))))).toEqual([]);
+    // tools/keep-archives.mjs, as index.yml runs it: the archive served now is taken only with the digest the index lists.
+    const keep = async (body: Buffer) => {
+      const server = createServer((_, res) => res.end(body)).listen(0, "127.0.0.1");
+      await new Promise(r => server.once("listening", r));
+      const index = readFileSync(join(d, "s3/index.json"), "utf8").replaceAll(at, `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+      writeFileSync(join(d, "s3/local.json"), index);
+      try {
+        return await new Promise<string>((ok, no) => execFile(process.execPath, [join(REG, "tools/keep-archives.mjs"), "--index", join(d, "s3/local.json"), "--repo", join(d, "r"), "--alta", "/nonexistent"],
+          { env: { PATH: process.env.PATH } }, (e, out) => (e ? no(e) : ok(out))));
+      } finally { server.close(); }
+    };
+    expect(await keep(Buffer.from("other"))).toContain("0 archives kept, 1 found nowhere");
+    expect(await keep(readFileSync(join(d, "s1/archives", `note-keeper-${v}.alta.tar`)))).toContain("1 archive kept, 0 found nowhere");
     for (const n of [`note-keeper-${v}.alta.tar`, "note-keeper-9.0.0.alta.tar"]) expect(readdirSync(join(d, "s3/archives"))).toContain(n);
   });
 });

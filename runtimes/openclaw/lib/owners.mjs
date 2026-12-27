@@ -26,11 +26,10 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runtimeHome } from "../../lib/home.mjs";
+import { ownerOf } from "../../lib/owner.mjs";
 import { manifest } from "./manifest.mjs";
 import { ocJson } from "./oc.mjs";
 
-const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
-const SPACE_ID = /^[a-z][a-z0-9-]{1,31}$/;
 /** A runtime's own name for an object (core/runtimes/observe.ts OBJECT_NAME). */
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$/;
@@ -44,18 +43,7 @@ export function labelsFile() {
   return { path: join(h.home, FILE), shown: `${h.shown}/${FILE}` };
 }
 
-/** A well-formed owner label { chart, revision, space?, project? }, or null. */
-export function ownerOf(x) {
-  if (!x || typeof x !== "object" || Array.isArray(x)) return null;
-  if (Object.keys(x).some(k => k !== "chart" && k !== "revision" && k !== "space" && k !== "project")) return null;
-  if (typeof x.chart !== "string" || !CHART_ID.test(x.chart)) return null;
-  if (!Number.isInteger(x.revision) || x.revision < 1) return null;
-  // The space of an instance (RFC 0020 §5): a label without it is the machine scope's or default's.
-  if (x.space !== undefined && (typeof x.space !== "string" || !SPACE_ID.test(x.space))) return null;
-  // The project of a project instance (RFC 0047), always with its space.
-  if (x.project !== undefined && (typeof x.project !== "string" || !SPACE_ID.test(x.project) || x.space === undefined)) return null;
-  return { chart: x.chart, revision: x.revision, ...(x.space !== undefined ? { space: x.space } : {}), ...(x.project !== undefined ? { project: x.project } : {}) };
-}
+export { ownerOf };
 
 /** The labels kept: an object of the three kinds; null when the file is there but cannot be read as labels. */
 export const readLabels = () => read();

@@ -233,10 +233,15 @@ test.describe("on a machine of its own", () => {
     await expect(ideas.first()).toHaveText("Main agent");
     await ideas.nth(1).click();
     await drawer.locator('[data-part="next"]').click();
+    // The agent is the one picked: the button names no other.
+    await expect(drawer.locator('[data-part="install"]')).toHaveText("Add", { timeout: 20_000 });
     await drawer.locator('[data-part="install"]').click();
     await expect(page.locator("#charts")).toContainText("is added", { timeout: 90_000 });
     const kept = JSON.parse(readFileSync(join(home, ".local/state/alta/charts/people/release.json"), "utf8"));
     expect(kept.values["to-agent"]).toMatch(/^atelier--/);
+    await page.goto(`${BASE}/?t=${TOKEN}#charts/people`);
+    await expect(page.locator("#charts")).toContainText("The agent that gets it", { timeout: 20_000 });
+    await expect(page.locator("#charts")).not.toContainText("atelier--");
     expect(errors).toEqual([]);
   });
 

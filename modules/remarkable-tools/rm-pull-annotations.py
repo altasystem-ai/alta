@@ -4,7 +4,7 @@ Download a document from the reMarkable cloud, overlay handwritten strokes on th
 write <outdir>/annotated.pdf and one PNG per annotated page (page-N.png) for the agent to read. Pages are those of the
 tablet: one deleted there is left out, one added there is a blank sheet, the others are the PDF pages they show.
 Prints: ANNOTATED <n> pages | NONE (no strokes synced yet)."""
-import sys, os, subprocess, zipfile, json, glob, tempfile
+import sys, os, subprocess, zipfile, json, glob, tempfile, shutil, atexit
 import warnings; warnings.filterwarnings('ignore')
 import pymupdf as fitz
 def find_rmapi():   # rmapi: config "rmapi" key, else PATH, else the XDG user bin dir
@@ -21,7 +21,7 @@ def find_rmapi():   # rmapi: config "rmapi" key, else PATH, else the XDG user bi
     return _s.which("rmapi") or (xdg if os.access(xdg, os.X_OK) else "rmapi")
 src, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
 rmapi = find_rmapi(); rmc = os.path.expanduser("~/.local/share/rmc-venv/bin/rmc")
-tmp = tempfile.mkdtemp(prefix="rmpull-")
+tmp = tempfile.mkdtemp(prefix="rmpull-"); atexit.register(shutil.rmtree, tmp, True)   # the notebook does not stay there
 subprocess.run([rmapi, "get", src], cwd=tmp, check=True, capture_output=True)
 z = glob.glob(os.path.join(tmp, "*.rmdoc")) + glob.glob(os.path.join(tmp, "*.zip"))
 zipfile.ZipFile(z[0]).extractall(tmp)

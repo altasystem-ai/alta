@@ -91,10 +91,10 @@ const TODO_WORDS = {
   todo: t("a step is to be done", "une étape est à faire"),
 };
 
-/** The words of one chart's things: its title, a proof's, a repair's (null when the chart is gone or has none). */
-export function chartWords(chartId, lookup = installedChart) {
+/** The words of one chart's things, as its instance in `space` has them: its title, a proof's, a repair's (null when the chart is gone or has none). */
+export function chartWords(chartId, space, lookup = installedChart) {
   let c = null;
-  try { c = lookup(chartId)?.chart ?? null; } catch { /* an unknown chart: no chart */ }
+  try { c = lookup(chartId, space)?.chart ?? null; } catch { /* an unknown chart: no chart */ }
   const title = isText(c?.title) ? c.title : null;
   return {
     chart: title,
@@ -143,7 +143,7 @@ export function lineKind(l) {
 }
 
 /** One line in words, in English and French. `words`: chartWords of its chart; `zone`: the owner's time zone. */
-export function lineText(l, words = chartWords(l.chart), zone = ownerZone()) {
+export function lineText(l, words = chartWords(l.chart, l.space), zone = ownerZone()) {
   const what = words.proof(l.proof) ?? words.chart ?? t(String(l.chart), String(l.chart));
   const name = words.chart && words.proof(l.proof) ? t(`${words.chart.en} · ${what.en}`, `${words.chart.fr} · ${what.fr}`) : what;
   const done = (KIND_WORDS[l.kind] ?? words.repair(l.repair) ?? t("repaired", "réparé"));
@@ -181,13 +181,13 @@ function covers(told, l) {
 export function inbox(lines, { max = 50, words = chartWords, zone = ownerZone() } = {}) {
   const told = lines.filter(l => l.result === "told");
   const cache = new Map();
-  const w = c => { if (!cache.has(c)) cache.set(c, words(c)); return cache.get(c); };
+  const w = l => { const k = `${l.space ?? ""}/${l.chart}`; if (!cache.has(k)) cache.set(k, words(l.chart, l.space)); return cache.get(k); };
   const out = [];
   for (const l of lines) {
     const kind = lineKind(l);
     if (!kind) continue;
     out.push({ at: l.at, kind, chart: l.chart, ...(l.proof ? { proof: l.proof } : {}), ...(l.object ? { object: l.object } : {}), result: l.result,
-      text: lineText(l, w(l.chart), zone), new: !told.some(x => covers(x, l)) });
+      text: lineText(l, w(l), zone), new: !told.some(x => covers(x, l)) });
   }
   return out.reverse().slice(0, max);
 }
@@ -226,7 +226,7 @@ export function channelSender() {
 export function summaryText(fixed, lang, { words = chartWords, zone = ownerZone() } = {}) {
   const n = fixed.length;
   const head = lang === "fr" ? `Réparations automatiques depuis le dernier résumé : ${n} réussie${n > 1 ? "s" : ""}.` : `Automatic repairs since the last summary: ${n} succeeded.`;
-  const rows = fixed.slice(-MAX_SUMMARY_LINES).map(l => `- ${lineText(l, words(l.chart), zone)[lang]}`);
+  const rows = fixed.slice(-MAX_SUMMARY_LINES).map(l => `- ${lineText(l, words(l.chart, l.space), zone)[lang]}`);
   const more = n > MAX_SUMMARY_LINES ? [lang === "fr" ? `(et ${n - MAX_SUMMARY_LINES} de plus, dans Alta)` : `(and ${n - MAX_SUMMARY_LINES} more, in Alta)`] : [];
   return [head, ...rows, ...more].join("\n");
 }
@@ -255,12 +255,12 @@ export async function tellRound({ now = Date.now(), guard = {}, send = channelSe
     const inc = guard?.proofs?.[SP.guardKey(l.space, l.chart, l.proof)]?.incident;
     const key = l.result === "paused" ? `pause@${l.at}` : `${SP.guardKey(l.space, l.chart, l.proof)}@${inc?.openedAt ?? ms(l.at)}:${kind}`;
     if (st.sent[key] || st.pending.some(p => p.key === key)) continue;
-    st.pending.push({ key, about: kind, line: { at: l.at, chart: l.chart, proof: l.proof, object: l.object, target: l.target, result: l.result, reason: l.reason, class: l.class, repair: l.repair, kind: l.kind, outdated: l.outdated } });
+    st.pending.push({ key, about: kind, line: { at: l.at, chart: l.chart, space: l.space, proof: l.proof, object: l.object, target: l.target, result: l.result, reason: l.reason, class: l.class, repair: l.repair, kind: l.kind, outdated: l.outdated } });
   }
   const stillPending = [];
   for (const p of st.pending) {
     if (now - ms(p.line.at) > PENDING_MS) continue;
-    const r = send ? await send(lineText(p.line, words(p.line.chart), zone)[lang]) : { ok: false, none: true };
+    const r = send ? await send(lineText(p.line, words(p.line.chart, p.line.space), zone)[lang]) : { ok: false, none: true };
     if (r?.ok) {
       st.sent[p.key] = now;
       G.ledger({ marker: "TOLD", result: "told", where: r.where ?? "channel", about: p.about, upTo: p.line.at, chart: p.line.chart,

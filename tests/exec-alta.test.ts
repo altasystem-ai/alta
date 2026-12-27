@@ -24,6 +24,7 @@ const { runCheck } = await import("../server/checks/index.mjs" as any);
 const account = await import("../server/checks/account.mjs" as any);
 const { NO_CLIENT } = await import("../server/exec/connector-connect.mjs" as any);
 const backupCheck = await import("../server/checks/backup.mjs" as any);
+const { localDiskYaml } = await import("../server/exec/backup.mjs" as any);
 const setupAlta = (await import("../server/exec/setup-alta.mjs" as any)).default;
 const { view: viewOf } = await import("../server/exec/setup-alta.mjs" as any);
 const { mapNeed, NEEDS } = await import("../server/exec/alta.mjs" as any);
@@ -449,6 +450,23 @@ describe("backups: backup.init, backup.run, backup.restore-test and the backup c
     expect(JSON.stringify(rt.run.result)).not.toMatch(/Volumes/);
     expect((await check({ type: "backup", restoreTested: true })).status).toBe("pass");
     expect(calls(home).filter(c => c.bin === "alta-backup").map(c => c.argv.join(" "))).toEqual(expect.arrayContaining(["password-init", "init local-disk", "dump", "backup local-disk", "restore-test local-disk"]));
+  });
+  it("another disk chosen: the backups go there, and the card says it; an override written by hand is kept, and said", async () => {
+    const yaml = join(home, ".config", "alta", "backup", "local-disk.yaml"), a = { connector: "local-disk", target: `/Volumes/${volume}` };
+    writeFileSync(yaml, localDiskYaml("Old Disk"));
+    const card = (await engine.plan("backup.init", a)).card;
+    expect(card.body.en).toContain(volume);
+    expect(card.note.en).toContain("Old Disk");
+    expect((await play("backup.init", a)).run.state).toBe("ok");
+    expect(readFileSync(yaml, "utf8")).toBe(localDiskYaml(volume));
+    expect((await engine.plan("backup.init", a)).card.note).toBeUndefined();
+    const own = "target:\n  volume_uuid: 1234\n";
+    writeFileSync(yaml, own);
+    const hand = (await engine.plan("backup.init", a)).card;
+    expect(hand.body.en).not.toContain(volume);
+    expect(hand.note.en).toContain("by hand");
+    await play("backup.init", a);
+    expect(readFileSync(yaml, "utf8")).toBe(own);
   });
   it("the verdict, from the module's JSON (one target, or several)", () => {
     const row = (age: number | null, rt: [string | null, boolean | null] = [null, null]) => ({ ok: true, connector: "local-disk", verb: "status", details: { last_snapshot_age_h: age, last_restore_test: rt } });

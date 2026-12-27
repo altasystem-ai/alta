@@ -1,19 +1,23 @@
 name: Submit a chart
-description: Ask for a chart to be listed when you cannot open a pull request yourself. A pull request is faster (PUBLISHING.md).
+description: Ask a moderator to list a chart when you cannot open a pull request yourself. The usual way is a pull request (PUBLISHING.md).
 title: "Submit: "
 labels: ["submission", "needs-moderator"]
 body:
   - type: markdown
     attributes:
       value: |
-        The usual way is a pull request that adds sources/<id>.json or charts/<id>/ (PUBLISHING.md). Use this form
-        when you cannot: a moderator opens the pull request for you, and the same checks run on it.
-        Your chart must pass `alta lint --strict` and say `"privacy": "shareable"` if it is an agent, team, module,
-        package or skill chart.
+        The usual way is a pull request that adds `sources/<id>.json` or `charts/<id>/`: [PUBLISHING.md](https://github.com/altasystem-ai/registry/blob/main/PUBLISHING.md). Use this form when you cannot open one: a moderator opens the pull request for you, and the same checks run on it.
+
+        Before you send:
+
+        - the chart passes `alta lint --strict <chart folder>`: its last line says `0 errors, 0 warnings`;
+        - it says `"privacy": "shareable"` in `extensions["ai.altasystem.store"]`, unless it is a pack or a chart of content;
+        - it is committed and pushed to a public git repository of yours. `alta publish <chart folder>` then prints the git address, the commit, the folder and the tree digest this form asks for.
   - type: input
     id: chart
     attributes:
       label: Chart id
+      description: The name in chart.json. The chart's folder is named after it.
       placeholder: evening-walk
     validations:
       required: true
@@ -21,6 +25,7 @@ body:
     id: version
     attributes:
       label: Version
+      description: The version of chart.json.
       placeholder: 1.0.0
     validations:
       required: true
@@ -28,6 +33,7 @@ body:
     id: git
     attributes:
       label: Git address of your repository (https)
+      description: A public repository, with no user name or password in the address. It is "git" in what alta publish prints.
       placeholder: https://github.com/you/evening-walk
     validations:
       required: true
@@ -35,26 +41,26 @@ body:
     id: commit
     attributes:
       label: Full commit (40 hex characters)
-      description: The commit the chart is pinned to. Not a branch or a tag.
+      description: The commit the chart is pinned to, "commit" in what alta publish prints. Not a branch, a tag or a short commit.
     validations:
       required: true
   - type: input
     id: path
     attributes:
       label: Folder of the chart in that repository
-      description: Leave empty if chart.json is at the root.
+      description: It is "path" in what alta publish prints. Leave empty if chart.json is at the root.
   - type: input
     id: digest
     attributes:
       label: Tree digest (sha256)
-      description: What `alta package <folder>` prints as the tree digest.
+      description: It is "sha256" in what alta publish prints, 64 hex characters.
     validations:
       required: true
   - type: input
     id: publisher
     attributes:
       label: Publisher id
-      description: Your id in publishers/. New publishers get one with their first chart.
+      description: Your id in publishers/, made from the author's name of your chart (Quiet Lab gives quiet-lab). New publishers get one with their first chart, in lower-case letters, digits and dashes, 2 to 39 characters.
       placeholder: your-name
     validations:
       required: true

@@ -48,6 +48,13 @@ git push -q origin feat/x 2>/dev/null; expect 0 $? "A5 new clean branch passes"
 git checkout -q -b feat/y main
 git push -q origin feat/y 2>/dev/null; expect 1 $? "A6 new branch built on the private commit is refused"
 
+# A name git quotes (an accent): the same refusals
+git checkout -q -b feat/z "$before"
+mkdir -p private && echo "fake" > "private/été.md" && git add -f "private/été.md"
+git commit -qm "try private, accent" 2>/dev/null; expect 1 $? "A7 pre-commit refuses a private/ file with an accent in its name"
+git commit -q --no-verify -m "accent via --no-verify" 2>/dev/null; git rm -q --cached "private/été.md"; git commit -q --no-verify -m "untrack it"
+git push -q origin feat/z 2>/dev/null; expect 1 $? "A8 pre-push refuses a history that carried one"
+
 KW="$T/fake-keywords.txt"
 printf '# fake list for the self-test\nzebrafakeword\n' > "$KW"
 export ALTA_PRIVACY_KEYWORDS="$KW"
@@ -83,6 +90,16 @@ expect 1 "$(st --engine-paths "$layout"$'\nmail fake.person@example.org')" "B4 -
 expect 1 "$(st --engine-paths "$layout zebrafakeword")" "B5 --engine-paths: a keyword is still refused"
 expect 1 "$(st --engine-paths "data_collection/ zebrafakeword in ~/.openclaw/workspace/memory/zebrafakeword.md")" "B6 a keyword inside an allowlisted-looking path is still refused"
 [[ "$(stc --engine-paths "$layout data_collection/journal/")" == *"instance path"* ]] && ok "B7 one real path among allowlisted ones is flagged" || bad "B7 real path hidden by allowlisted neighbours"
+
+# ---------------------------------------------------------------- C. the commit guard of an agent's repository
+git init -q -b main "$T/agent"; cd "$T/agent"
+staged() { git add -A; zsh "$SC" >/dev/null 2>&1; echo $?; }   # the guard on what is staged, then nothing is left
+clean()  { git rm -rqf --cached . ; rm -rf -- "$T/agent"/*(N); }
+echo "clean text" > note.md;                              expect 0 "$(staged)" "C1 clean content passes"; clean
+mkdir memory; echo "fake" > "memory/été.md";              expect 1 "$(staged)" "C2 an instance path with an accent in its name is refused"
+git -c core.hooksPath=/dev/null commit -qm "in the tree"; zsh "$SC" --scan-tree "$T/agent" >/dev/null 2>&1; expect 1 $? "C3 and by --scan-tree"; clean
+echo "+999 12 34 56 78" > note.md;                        expect 1 "$(staged)" "C4 a line that begins with a phone number is read"; clean
+git config color.ui always; echo "+999 12 34 56 78" > note.md; expect 1 "$(staged)" "C5 also with git's colours always on"; clean
 cd /
 echo "guard-selftest: shell checks $pass passed, $failn failed"
 (( failn == 0 ))

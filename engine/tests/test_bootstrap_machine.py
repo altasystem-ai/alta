@@ -1225,6 +1225,9 @@ t("H1 without ALTA_COMPUTER_NAME keeps the name; H4 skipped with SKIP_GUI_APPS=1
 c.run('print("SLUG=" + M.host_slug("Marie\'s Mac 2"))')
 t("host name slug: lower case, spaces to dashes, nothing else kept (as install.sh's tr did)", "SLUG=maries-mac-2\n" in c.out, c.show())
 
+c.run('print("SLUG=[" + M.host_slug("机器") + "][" + M.host_slug("机器 2 -") + "]")')
+t("host name slug: nothing for a name with no letter a-z, and never a dash at an end", "SLUG=[][2]\n" in c.out, c.show())
+
 # ====================================================================== H1-H6 and R5 on Linux (ALTA_PLATFORM_OS=linux, apt)
 L_LOG = 'echo "$(basename "$0") $*" >> "$HOME/linux.calls"\n'
 c = Case("hlinux")

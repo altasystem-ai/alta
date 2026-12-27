@@ -1,19 +1,19 @@
 name: Report a chart
-description: A chart of this repository does harm, lies about what it does, or breaks a rule. Read by a moderator within one working day.
+description: A chart of this repository does harm, lies about what it does, or breaks a rule. A moderator reads every report within one working day.
 title: "Report: "
 labels: ["report", "needs-moderator"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you. A moderator reads every report within one working day (MODERATION.md).
-        Do not paste secrets, tokens or personal data. If the chart can take over a machine or leak data and you
-        would rather not say how in public, use "Report a security problem privately" instead: it stays private.
+        A moderator reads every report within one working day. Harmful content is withdrawn first and discussed after. What happens next is in [MODERATION.md](https://github.com/altasystem-ai/registry/blob/main/MODERATION.md#reports-and-withdrawal).
+
+        This issue is public. Do not paste secrets, tokens or personal data. If the chart can take over a machine or leak data and you would rather not say how in public, use "Report a security problem privately" instead: only moderators read it.
   - type: input
     id: chart
     attributes:
       label: Chart id
-      description: As alta search or the game shows it.
+      description: As alta search, the store or an app shows it.
       placeholder: evening-walk
     validations:
       required: true
@@ -21,7 +21,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Leave empty if every version is concerned.
+      description: The version you saw it in. Leave empty if every version is concerned.
       placeholder: 1.0.0
   - type: dropdown
     id: reason
@@ -29,11 +29,13 @@ body:
       label: What is wrong
       options:
         - It does something harmful or hidden (malware, data sent away, instructions to ignore the owner)
-        - It uses the network or a service it does not declare
+        - It talks to an online service it does not declare, or its locality is not true
         - It holds personal data or a secret
         - It pretends to be someone else, or uses a name or mark it has no right to
         - Its licence or its content is not the publisher's to share
+        - It asks for more than it needs to do what its summary says
         - It does not work as its summary says
+        - It is my chart and I ask for it to be deprecated, renamed or withdrawn
         - Something else
     validations:
       required: true
@@ -41,7 +43,7 @@ body:
     id: details
     attributes:
       label: What you saw
-      description: Which file, which step, what happened. Describe it; quoting a harmful instruction in full is not needed.
+      description: Which file and line, or which step of the install, and what happened. Describe it; quoting a harmful instruction in full is not needed.
     validations:
       required: true
   - type: checkboxes

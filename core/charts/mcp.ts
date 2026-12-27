@@ -338,7 +338,10 @@ export function mcpNet(c: { mcp?: unknown }): McpNetUse[] {
   });
 }
 
-/** What a new version adds to the servers (a widening, alta-chart §8): a server, another source, a secret, a header or variable. */
+/**
+ * What a new version adds to the servers (a widening, alta-chart §8): a server, another source, other arguments (a folder
+ * it may read), a secret, a header or variable, or another value of one (an address a key is sent to).
+ */
 export function mcpWidenings(old: { mcp?: unknown }, next: { mcp?: unknown }): string[] {
   const out: string[] = [];
   const o = mcpOf(old);
@@ -348,7 +351,12 @@ export function mcpWidenings(old: { mcp?: unknown }, next: { mcp?: unknown }): s
     if (!p) { out.push(`mcp ${id}`); continue; }
     if (mcpSource(p) !== mcpSource(s)) out.push(`mcp ${id}:${mcpSource(s)}`);
     for (const k of Object.keys(isObj(s.secrets) ? s.secrets : {})) if (!Object.hasOwn(isObj(p.secrets) ? p.secrets : {}, k)) out.push(`mcp ${id} secret ${k}`);
-    for (const key of ["env", "headers"] as const) for (const k of Object.keys(isObj(s[key]) ? s[key]! : {})) if (!Object.hasOwn(isObj(p[key]) ? p[key]! : {}, k)) out.push(`mcp ${id} ${key} ${k}`);
+    // A program of a plugin has its arguments in its source.
+    if (mcpWay(s) !== "program" && JSON.stringify(p.args ?? []) !== JSON.stringify(s.args ?? [])) out.push(`mcp ${id} args`);
+    for (const key of ["env", "headers"] as const) {
+      const was: Record<string, unknown> = isObj(p[key]) ? p[key]! : {};
+      for (const [k, v] of Object.entries(isObj(s[key]) ? s[key]! : {})) if (!Object.hasOwn(was, k) || was[k] !== v) out.push(`mcp ${id} ${key} ${k}`);
+    }
     const pt = Array.isArray(p.tools) ? p.tools : undefined, st = Array.isArray(s.tools) ? s.tools : undefined;
     if (pt && (!st || st.some(t => !pt.includes(t)))) out.push(`mcp ${id} tools`);
   }

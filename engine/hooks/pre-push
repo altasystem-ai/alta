@@ -18,10 +18,9 @@ while read -r lref lsha rref rsha; do
   fi
   commits=$(git rev-list "${range[@]}" 2>/dev/null) || { refuse "cannot list commits for $lref (fails closed)"; continue; }
   for c in ${(f)commits}; do
-    paths=$(git diff-tree --no-commit-id --name-only -r --root -m "$c" 2>/dev/null) \
+    hit=$(git diff-tree --no-commit-id --name-only -r --root -m "$c" -- private 2>/dev/null) \
       || { refuse "cannot read commit ${c:0:12} (fails closed)"; continue; }
-    hit=$(print -r -- "$paths" | grep -E '^private(/|$)' | head -3)
-    [[ -n "$hit" ]] && refuse "commit ${c:0:12} on $lref touches private/: ${(f)hit}"
+    [[ -n "$hit" ]] && refuse "commit ${c:0:12} on $lref touches private/: ${(@)${(f)hit}[1,3]}"
   done
   tip=$(git ls-tree -r --name-only "$lsha" -- private 2>/dev/null | head -3)
   [[ -n "$tip" ]] && refuse "tip of $lref tracks files under private/: ${(f)tip}"

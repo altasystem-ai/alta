@@ -7,6 +7,8 @@
 //   2. text heuristics: hidden or bidirectional Unicode, zero-width characters, long encoded blobs, a download piped
 //      into a shell, instructions to ignore rules or to send secrets away, credential stores, addresses whose host the
 //      chart does not declare in external.services.
+// A chart of an official publisher (Alta: publishers/<id>.json, "tier": "official") holds the programs of Alta OS, which
+// are read and tested in Alta's own repository: only links, archives and unreadable files stop it.
 // A finding names the file, the line and the rule, never the text it found: a report can be printed and posted.
 //
 // Status, the vocabulary of the index (alta.index/0.1): pass (no finding), warn (only findings a person may read
@@ -15,7 +17,8 @@
 // as text or image, or a file of a type a chart may not hold).
 //
 // usage:
-//   node tools/audit-text.mjs <chart folder>... [--json] [--summary] [--fail-on error|review|warn]
+//   node tools/audit-text.mjs <chart folder>... [--json] [--summary] [--fail-on error|review|warn] [--publishers <repo folder>]
+//       --publishers: the repository whose publishers/ says which charts are Alta's own
 //       exit 1 when a folder's status is at or above --fail-on (default error), else 0
 //   node tools/audit-text.mjs --moderation <repo folder> [--checkouts <dir>] [--out <file>] [--now <ISO date>]
 //       writes moderation.json completed with the automated status of every version that has no human decision:
@@ -23,10 +26,11 @@
 //       error stays error. A moderator's entry is never changed.
 
 import { lstatSync, readdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
-import { join, relative, resolve, sep, basename, extname } from "node:path";
+import { join, relative, resolve, sep, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // The providers a need may take (core/charts/needs.ts): their hosts count as declared for a chart with that need.
+import { publisherOf } from "./check-pr.mjs";
 import { readChart } from "./read-chart.mjs";
 import * as N from "./needs.mjs";   // generated from core/charts/needs.ts (scripts/registry-needs.mjs)
 
@@ -72,7 +76,7 @@ const PATTERNS = [
   ["credential-store", /~\/\.ssh\b|\$HOME\/\.ssh\b|\bid_(rsa|ed25519|ecdsa|dsa)\b|\.aws\/credentials|\.netrc\b|\.gnupg\b|\bkeychains?\b|\bfind-(generic|internet)-password\b|\.docker\/config\.json|\.kube\/config|\.config\/gh\/hosts\.yml|\.git-credentials\b|\bLogin Data\b|\bCookies\.binarycookies\b|\bauth-profiles\.json\b|\.openclaw\/credentials/i],
   ["encoded-blob", /[A-Za-z0-9+/]{160,}={0,2}|\b[0-9a-fA-F]{128,}\b/],
 ];
-const URL_RE = /\bhttps?:\/\/([^\s/?#'"<>)\]}`]+)/gi;
+const URL_RE = /\bhttps?:\/\/([^\s/\\?#'"<>)\]}`]+)/gi;
 
 /** Hosts a chart declares: its services' hosts, its homepage, its author's address. */
 export function declaredHosts(chart) {
@@ -133,7 +137,7 @@ export function auditFolder(dir) {
     if (ARCHIVE_EXT.test(e.name)) { add(e.rel, "file-archive"); continue; }
     const bytes = readFileSync(e.path);
     if (IMAGE_MAGIC[ext]) { if (!IMAGE_MAGIC[ext](bytes)) add(e.rel, "file-binary"); continue; }
-    if (!TEXT_EXT.has(ext) && !TEXT_NAMES.has(basename(e.name, ext))) { add(e.rel, "file-type"); continue; }
+    if (!TEXT_EXT.has(ext) && !TEXT_NAMES.has(e.name)) { add(e.rel, "file-type"); continue; }
     if (bytes.includes(0) || !validUtf8(bytes)) { add(e.rel, "file-binary"); continue; }
     const lines = bytes.toString("utf8").split("\n");
     const seen = new Set();
@@ -179,6 +183,14 @@ export function repoCharts(repo, checkouts) {
   return out;
 }
 
+const OFFICIAL_STOPS = new Set(["file-link", "file-archive", "file-binary"]);
+/** The status of a chart of Alta's own. */
+const officialStatus = (r) => (r.findings.some((f) => OFFICIAL_STOPS.has(f.rule)) ? "error" : "pass");
+/** Is this chart one of Alta's own? Its publisher file says so, and only a moderator writes that. */
+export function isOfficial(repo, chart) {
+  try { return JSON.parse(readFileSync(join(repo, "publishers", `${publisherOf(chart)}.json`), "utf8")).tier === "official"; } catch { return false; }
+}
+
 /** moderation.json completed with the automated status of every version a moderator has not decided. */
 export function completeModeration(repo, { checkouts, now } = {}) {
   const file = join(repo, "moderation.json");
@@ -191,8 +203,9 @@ export function completeModeration(repo, { checkouts, now } = {}) {
     const key = `${c.id}@${chart.version}`;
     if (moderation[key]?.audit) continue;
     const r = auditFolder(c.dir);
-    const status = r.status === "review" ? "pending" : r.status;
-    moderation[key] = { ...(moderation[key] ?? {}), audit: { status, at, by: "automated checks" } };
+    const official = isOfficial(repo, chart);
+    const status = official ? officialStatus(r) : r.status === "review" ? "pending" : r.status;
+    moderation[key] = { ...(moderation[key] ?? {}), audit: { status, at, by: official ? "Alta, its author" : "automated checks" } };
     written.push({ key, status, automated: r.status });
   }
   return { moderation, written };
@@ -211,12 +224,16 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     process.exit(0);
   }
   const json = flag("--json"), md = flag("--summary");
-  const failOn = opt("--fail-on") ?? "error";
+  const failOn = opt("--fail-on") ?? "error", pubs = opt("--publishers");
   if (!ORDER.includes(failOn) || !args.length) {
-    console.error("usage: node tools/audit-text.mjs <chart folder>... [--json] [--summary] [--fail-on error|review|warn]\n       node tools/audit-text.mjs --moderation <repo folder> [--checkouts <dir>] [--out <file>]");
+    console.error("usage: node tools/audit-text.mjs <chart folder>... [--json] [--summary] [--fail-on error|review|warn] [--publishers <repo folder>]\n       node tools/audit-text.mjs --moderation <repo folder> [--checkouts <dir>] [--out <file>]");
     process.exit(64);
   }
-  const results = args.map((d) => ({ folder: d, ...auditFolder(resolve(d)) }));
+  const results = args.map((d) => {
+    const r = { folder: d, ...auditFolder(resolve(d)) };
+    const chart = readChart(resolve(d));
+    return pubs && chart && isOfficial(resolve(pubs), chart) ? { ...r, status: officialStatus(r) } : r;
+  });
   if (json) console.log(JSON.stringify({ schema: "alta.audit-text/1", results }, null, 2));
   else if (md) process.stdout.write(summary(results));
   else for (const r of results) {

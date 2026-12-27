@@ -63,7 +63,7 @@ It also reads the space's `offer`, `audience` and `voice` for the words of title
   Only filters present in ffmpeg 6.1 and later are used.
 - The words come from the chart `local-transcription` (`whisper-cli` and its model); without it, rushes are indexed
   without words, and a cut list can still be rendered, without subtitles. Once it is installed, the next runs read
-  those rushes again and add their words.
+  those rushes again and add their words. A transcription that failed is tried three times.
 - There is no standard place for a space's media files yet: the videos are kept in the instance's folder, and the
   event gives their absolute path.
 - The flows start on schedules and events, which needs Inngest (module `flows-inngest`).
