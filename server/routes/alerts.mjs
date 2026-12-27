@@ -15,22 +15,17 @@ import { join } from "node:path";
 import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { ROOT } from "../lib/paths.mjs";
-import { choose, correct, M, machineAlerts, view, viewOf, writeAlerts } from "../alerts/alerts.mjs";
+import { choose, correct, machineAlerts, V, view, writeAlerts } from "../alerts/alerts.mjs";
 
 export const DEMO_ALERTS = join(ROOT, "content/demo/alerts.demo.json");
 
-/** The demo's view, in one language: its week, its messages, at its own time. */
-export function demoView(lang = "en", file = DEMO_ALERTS) {
-  const d = JSON.parse(readFileSync(file, "utf8")), l = lang === "fr" ? "fr" : "en";
-  const messages = d.messages.map((m, i) => ({ id: `demo-${i}`, ...m, text: m.text[l] }));
-  return viewOf({ file: { ...M.alertsDefault(l), week: d.week }, own: true, problems: [], messages, channel: d.channel, now: Date.parse(d.now), tz: d.tz, lang: l });
-}
+const demo = lang => V.demoView(JSON.parse(readFileSync(DEMO_ALERTS, "utf8")), lang === "fr" ? "fr" : "en");
+const now = async () => view(Date.now(), { silent: (await machineAlerts()).silent() });
 
 const done = async (res, problems) => {
   if (problems.length) return send(res, 400, { error: "bad input", problems });
-  const a = await machineAlerts();
-  void a.round();   // the runtime holds the new mode at once
-  return send(res, 200, view());
+  void (await machineAlerts()).round();   // the runtime holds the new mode at once
+  return send(res, 200, await now());
 };
 const isObject = b => !!b && typeof b === "object" && !Array.isArray(b);
 const post = (path, f) => ({ method: "POST", path, handler: async (req, res) => {
@@ -40,7 +35,7 @@ const post = (path, f) => ({ method: "POST", path, handler: async (req, res) => 
 } });
 
 export default [
-  { method: "GET", path: "/api/alerts", handler: (req, res, url) => send(res, 200, DEMO ? demoView(url.searchParams.get("lang") ?? "en") : view()) },
+  { method: "GET", path: "/api/alerts", handler: async (req, res, url) => send(res, 200, DEMO ? demo(url.searchParams.get("lang")) : await now()) },
   post("/api/alerts", (res, b) => done(res, writeAlerts(b.file))),
   post("/api/alerts/mode", (res, b) => done(res, b.mode === null || typeof b.mode === "string" ? choose({ mode: b.mode, until: b.until }) : ["mode: the id of a mode, or null for the week"])),
   post("/api/alerts/rule", (res, b) => done(res, correct(b))),

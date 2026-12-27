@@ -211,7 +211,7 @@ const CLI_PAGES = readdirSync(fileURLToPath(new URL("../reference/cli/", import.
  *  command page this list does not name yet follows them, by name. */
 const CLI_ORDER = [
   "chart", "lint", "template", "package", "schemas",
-  "install", "upgrade", "rollback", "uninstall", "status", "repairs", "flow", "space", "project", "knowledge", "decisions", "agreements", "alerts", "system",
+  "install", "upgrade", "rollback", "uninstall", "status", "repairs", "flow", "space", "project", "knowledge", "decisions", "alerts", "agreements", "system",
   "repo", "search", "pull", "publish", "verify", "attest",
   "runtime", "telemetry",
 ];

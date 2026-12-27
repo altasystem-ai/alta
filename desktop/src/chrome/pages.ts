@@ -98,25 +98,31 @@ export function flowsHash(r: Partial<FlowsRoute>): string {
 
 /**
  * What `#system…` opens: System's overview (`#system`), one of its pages (`#system/channels`, `…/sources`,
- * `…/accounts`, `…/machine`), or what runs object by object (`#system/objects`, the library's list). Under a page of
+ * `…/accounts`, `…/machine`; `#system/notifications` with, under it, `…/messages`, `…/week`, `…/new`, `…/mode/<id>`), or what runs object by object (`#system/objects`, the library's list). Under a page of
  * connections, `#system/<page>/<connection id>[/<more>…]` is reserved for one connection's own page: the id is the
  * document's (`provider/telegram`, `chart/google`, `chart/google@bakery`, `sites/bakery`: two segments), the segments
  * after it are that page's own (`tail`). The System frame picks the component (desktop/src/system/connection-pages.ts).
  */
-export const SYSTEM_VIEWS = ["overview", "channels", "sources", "accounts", "machine", "objects"] as const;
+export const SYSTEM_VIEWS = ["overview", "channels", "notifications", "sources", "accounts", "machine", "objects"] as const;
 export type SystemView = (typeof SYSTEM_VIEWS)[number];
 /** The pages of System that list connections, with the kind of connection each lists (alta.system/1 §3b). */
 export const CONNECTION_VIEWS = { channels: "channel", sources: "source", accounts: "account" } as const;
 export type ConnectionView = keyof typeof CONNECTION_VIEWS;
 export interface SystemRoute { view: SystemView; connection?: string; tail?: string[] }
-const SYSTEM = /^#system(?:\/(channels|sources|accounts|machine|objects)(?:\/(.*?))?)?\/?$/;
+const SYSTEM = /^#system(?:\/(channels|notifications|sources|accounts|machine|objects)(?:\/(.*?))?)?\/?$/;
 /** A connection's id, as alta.system/1 writes it (core/system/connections.ts CONNECTION_ID). */
 const CONNECTION_ID = /^(?:provider\/[a-z][a-z0-9-]{0,31}|chart\/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?|sites\/[a-z][a-z0-9-]{1,31})$/;
+/** The pages under Notifications: the messages, the week, a new mode, one mode. */
+const NOTIFICATIONS = /^(?:messages|week|new|mode\/([a-z][a-z0-9-]{0,40}))$/;
 /** The system route of a hash; undefined when the hash is not a system one. A system hash this page does not know: the overview. */
 export function systemRouteOf(hash: string): SystemRoute | undefined {
   const m = SYSTEM.exec(hash);
   if (!m) return pageOf(hash) === "system" ? { view: "overview" } : undefined;
   const view = (m[1] ?? "overview") as SystemView;
+  if (view === "notifications" && m[2]) {
+    const t = NOTIFICATIONS.exec(m[2]);
+    return { view, ...(t ? { tail: t[1] ? ["mode", t[1]] : [m[2]] } : {}) };
+  }
   if (!m[2] || !(view in CONNECTION_VIEWS)) return { view };
   const segs = m[2].split("/").map(x => dec(x));
   if (segs.some(x => x === undefined || x === "")) return { view };
@@ -129,6 +135,7 @@ export function systemRouteOf(hash: string): SystemRoute | undefined {
 export function systemHash(r: SystemRoute = { view: "overview" }): string {
   if (r.view === "overview") return "#system";
   const base = `#system/${r.view}`;
+  if (r.view === "notifications") return [base, ...(r.tail ?? [])].join("/");
   if (!r.connection || !(r.view in CONNECTION_VIEWS)) return base;
   return `${base}/${r.connection}${r.tail?.length ? `/${r.tail.map(encodeURIComponent).join("/")}` : ""}`;
 }

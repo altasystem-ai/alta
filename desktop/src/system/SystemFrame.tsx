@@ -1,5 +1,5 @@
 // System: the settings of the machine, on one route each (desktop/src/chrome/pages.ts systemRouteOf): the overview
-// (#system), Channels, Sources, Accounts (#system/<channels|sources|accounts>), Machine (#system/machine), and what runs
+// (#system), Channels, Sources, Accounts (#system/<channels|sources|accounts>), Notifications (#system/notifications, desktop/src/alerts/), Machine (#system/machine), and what runs
 // object by object (#system/objects). A connection's own page (#system/<page>/<connection id>…) is the one
 // connection-pages.ts registers for it, else its row alone with the way back.
 //
@@ -11,6 +11,8 @@ import { CONNECTION_VIEWS, systemHash, type SystemRoute } from "../chrome/pages"
 import { pressUpdate, readUpdate, type Update } from "../chrome/update";
 import { tr, type Key, type Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
+import { NotificationsPage } from "../alerts/NotificationsPage";
+import { alertsSourceOf } from "../alerts/source";
 import { SourcesOrAccounts } from "./AccountsPage";
 import { connectionPageOf } from "./connection-pages";
 import { ConnectionsPage } from "./ConnectionsPage";
@@ -41,7 +43,8 @@ export function SystemFrame({ session, lang, setLang, route, system, source, rel
 
   const doc: SystemDocument | undefined = system.state === "ready" ? system.doc : undefined;
   let body: React.ReactNode;
-  if (route.view === "objects") body = <ObjectsPage session={session} lang={lang} go={go} />;
+  if (route.view === "notifications") body = <NotificationsPage lang={lang} source={alertsSourceOf(session)} tail={route.tail} doc={doc} />;
+  else if (route.view === "objects") body = <ObjectsPage session={session} lang={lang} go={go} />;
   else if (system.state === "loading") body = <p className="system-quiet" role="status">{tr(lang, "system.loading")}</p>;
   else if (system.state === "error") body = <><p className="system-error" role="alert">{tr(lang, "system.error")}</p><button type="button" className="system-button" onClick={reload}>{tr(lang, "system.retry")}</button></>;
   else if (route.view === "accounts") body = <SourcesOrAccounts view="accounts" lang={lang} doc={doc ?? null} catalog={catalog} source={source} reload={reload} client={session.client} selected={route.connection} />;

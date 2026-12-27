@@ -9,7 +9,7 @@
 //     `waiting.spaces[<id>]` of GET /api/decisions), Dashboards, Automations (with those that failed), Memory and Team;
 //     the projects of the workspace shown (the document's) and its sessions (the rows of GET /api/sessions: those that
 //     wait and those that run first, as the server marks them, with how many wait), each with "+"; then, at the foot,
-//     Settings with the count of what is left to do (`todo.length`), and the workspace shown.
+//     Settings with the count of what is left to do (`todo.length`), the alert mode of now, and the workspace shown.
 // A part that holds several pages lists them as tabs at the top of each (parts.ts, PartHead.tsx). Decisions and
 // Activity open from Home. Setup is then no longer in the menu: a step to do again opens from Settings. While the
 // document cannot be read at all (the server does not answer), every part is listed, those of a workspace for
@@ -22,6 +22,8 @@ import { partOf, type Part, type Place } from "./parts";
 import type { SystemDoc } from "../system/source";
 import { setupOnly } from "../system/source";
 import { restWords, type Rest } from "../setup/rest";
+import { ModePicker } from "../alerts/ModePicker";
+import type { AlertsSource } from "../alerts/source";
 import { UpdateCard } from "./UpdateCard";
 import { WorkspacePicker } from "./WorkspacePicker";
 import { useCurrentSpace } from "./workspace";
@@ -79,7 +81,7 @@ function Glyph({ name }: { name: string }) {
 const isRoot = (part: Part, { page, spaces: r, system }: Place): boolean =>
   part === "team" ? page === "spaces" && r?.view === "space" && r.tab === "team" : part === "settings" ? page === "system" && system?.view === "overview" : page === part;
 
-export function Sidebar({ setUp, rest, lang, setLang, demo, place, token, system, sessionsRoute, sessions, spaceWaiting, automationsLook = 0 }: {
+export function Sidebar({ setUp, rest, lang, setLang, demo, place, token, system, sessionsRoute, sessions, spaceWaiting, automationsLook = 0, alerts }: {
   /** The first setup is over: the whole menu. */ setUp: boolean; /** What still installs in the background. */ rest?: Rest; lang: Lang; setLang(l: Lang): void; demo: boolean;
   /** Where the window is. */ place: Place; token?: string;
   /** The machine's document, as the window read it. */
@@ -90,6 +92,8 @@ export function Sidebar({ setUp, rest, lang, setLang, demo, place, token, system
   sessions?: readonly SessionRow[];
   /** How many automations of the workspace shown failed the last time they ran. */
   automationsLook?: number;
+  /** The owner's alert modes. */
+  alerts: AlertsSource;
   /** The decisions that wait in one space; undefined without a queue. */
   spaceWaiting?: (space: string) => number | undefined;
 }) {
@@ -209,6 +213,7 @@ export function Sidebar({ setUp, rest, lang, setLang, demo, place, token, system
         )}
       </nav>
       {!demo && <UpdateCard lang={lang} token={token} />}
+      {!first && system.state === "ready" && <ModePicker lang={lang} source={alerts} />}
       {!first && doc && space && <WorkspacePicker lang={lang} spaces={doc.spaces} current={space} waiting={spaceWaiting} />}
       {(demo || first || page === "setup") && (
         <div className="sidebar-foot">

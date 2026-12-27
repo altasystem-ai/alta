@@ -22,11 +22,12 @@ import { channelSender, ownerLang, ownerZone } from "../charts/tell.mjs";
 import { readJson, writePrivate } from "../decisions/store.mjs";
 import { change, heardPath, M, messages, note, planPath, readAlerts, trim, writeAlerts } from "./store.mjs";
 
-const W = await core("alerts/words.ts");
-export { M, W, readAlerts, writeAlerts };
+const W = await core("alerts/words.ts"), V = await core("alerts/view.ts");
+const { said, waits } = V;
+export { M, V, readAlerts, writeAlerts };
 
 export const PLAN = "alta.alert-plan/0.1";
-const PLAN_DAYS = 7, DAY_MS = 86_400_000;
+const PLAN_DAYS = 7;
 /** A judgment tried this many times without an answer is a doubt; an alert that could not leave is tried again this long. */
 const TRIES = 3, JUDGE_MS = 60_000, RETRY_MS = 60_000, GIVE_UP_MS = 6 * 3600_000;
 const CHANNELS = ["telegram", "discord"], MAX_PAGES = 20;
@@ -58,9 +59,6 @@ export function planOf(file, now, { tz = zone(), home = HOME } = {}) {
   return { segments: canRing(home) ? M.planAhead(file, from, PLAN_DAYS, tz) : [], owner };
 }
 
-/** A message as the words need it. */
-const said = m => ({ source: m.source, name: (m.from ?? []).find(f => f !== m.agent) ?? m.agent, text: m.text, at: m.at, first: m.first === true });
-const waits = m => m.alert === "brief" && !m.briefed;
 
 /**
  * @param {{
@@ -153,33 +151,16 @@ export function createAlerts({ runtime, send, home = HOME, now = Date.now, tz = 
   const round = () => (turn ??= once().catch(e => ({ error: String(e?.message ?? e) })).finally(() => { turn = null; }));
   /** The judgments under way, then what they decided: for a process that ends (the guard job) and the tests. */
   const settled = async () => { await round(); await judging; ring(); };
-  return { round, settled, brief };
+  /** The channels where a message can leave without a sound, on this runtime. */
+  const silent = () => (can("alerts.set") ? CHANNELS : []);
+  return { round, settled, brief, silent };
 }
 
 /** What a page shows: the modes, the one of now, the next brief, and the messages since the last brief. */
-export function view(now = Date.now(), { home = HOME, tz = zone(), lang: l = lang() } = {}) {
+export function view(now = Date.now(), { home = HOME, tz = zone(), lang: l = lang(), silent = [] } = {}) {
   const alert = readAlert(home);
-  return viewOf({ ...readAlerts(home, l), messages: messages(home), channel: alert.problem ? null : alert.channel, now, tz, lang: l });
+  return V.viewOf({ ...readAlerts(home, l), messages: messages(home), silent, channel: alert.problem ? null : alert.channel, now, tz, lang: l });
 }
-/** The same, from what was read. `at`: the time it is of. */
-export function viewOf({ file, own, problems, messages: all, channel, now, tz, lang: l }) {
-  const mode = M.modeAt(file, now, tz), last = all.reduce((b, m) => (m.briefed && m.briefed > b ? m.briefed : b), "");
-  // Since the last brief, and at least the owner's day: what was read this morning is still there to be corrected.
-  const from = Math.min(last ? Date.parse(last) : now, M.instantOf(M.localAt(now, tz).day, 0, tz));
-  const hold = M.planAhead(file, now, 8, tz)[0], next = M.nextBrief(file, now, tz);
-  return {
-    at: new Date(now).toISOString(), tz, file, own, problems,
-    now: { mode: mode.id, title: mode.title, all: mode.interrupt === "all", ...(hold && Date.parse(hold.to) - now < 8 * DAY_MS ? { until: hold.to } : {}), chosen: !!file.now && (!file.now.until || now < Date.parse(file.now.until)) },
-    ...(next ? { nextBrief: next } : {}), ...(last ? { lastBrief: last } : {}),
-    channel,
-    waiting: all.filter(waits).length,
-    messages: all.filter(m => waits(m) || Date.parse(m.at) >= from).reverse().slice(0, 200).map(m => ({
-      id: m.id, at: m.at, source: m.source, who: W.whoSaid(said(m), l), title: W.titleOf(m.text), alert: m.alert, ...(m.channel ? { channel: m.channel } : {}),
-      ...(m.why ? { why: m.why } : {}), ...(m.rule ? { rule: m.rule } : {}), ...(m.mode ? { mode: m.mode } : {}), ...(m.briefed ? { briefed: m.briefed } : {}),
-    })),
-  };
-}
-
 /** Chooses a mode by hand (`until`: an ISO time; absent: until changed; `mode` null: back to the week). Problems when it cannot. */
 export function choose({ mode, until }, home = HOME) {
   const { file, problems } = readAlerts(home, lang());

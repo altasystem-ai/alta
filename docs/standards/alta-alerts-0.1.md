@@ -1,7 +1,7 @@
 # alta.alerts/0.1: when a message alerts the owner
 
 Code: `core/alerts/modes.ts` (`alertsProblems`, `modeAt`, `nextBrief`, `briefDue`, `decide`, `settle`, `planAhead`),
-`core/alerts/words.ts` (the question, the alert, the brief), `server/alerts/`, `server/routes/alerts.mjs`; in a runtime, the
+`core/alerts/words.ts` (the question, the alert, the brief), `core/alerts/view.ts`, `server/alerts/`, `server/routes/alerts.mjs`; in a runtime, the
 verbs `alerts.set`, `alerts` and `judge` ([alta-runtime-0.1](alta-runtime-0.1.md) §3.11). Tests: `tests/alerts-*.test.ts`.
 Proposal: RFC 0095 (`rfcs/0095-alert-modes.md`).
 
@@ -93,7 +93,7 @@ no silent sending (WhatsApp, Slack). What the machine says itself follows the sa
 ## 6. The API and the command line
 
 ```
-GET  /api/alerts                        { at, tz, file, own, problems, now, nextBrief?, lastBrief?, channel, waiting, messages }
+GET  /api/alerts                        { at, tz, file, own, problems, now, nextBrief?, lastBrief?, channel, silent, waiting, messages }
 POST /api/alerts { file }               writes the whole file; 400 { problems } when it is not one
 POST /api/alerts/mode { mode, until? }  a mode by hand; `mode` null: back to the week
 POST /api/alerts/rule { id, alert }     a judgment corrected: from now on the sender of that message always alerts (true), or
@@ -102,7 +102,7 @@ POST /api/alerts/brief                  the brief now: { count, sent }
 ```
 
 `now`: `{ mode, title, all, until?, chosen }`: `all` when everything alerts, `chosen` when it was chosen by hand. `own`: the owner has a
-file. `channel`: the alert channel, or null. `messages`: those of the owner's day, those since the last brief and those that wait, the
+file. `channel`: the alert channel, or null. `silent`: the channels of the runtime where a message can leave without a sound. `messages`: those of the owner's day, those since the last brief and those that wait, the
 newest first, 200 at most: `{ id, at, source, who, title, alert, why?, rule?, mode?, channel?, briefed? }`; `alert` is `new`
 while it is judged. The four POST answer the new view, except the brief.
 

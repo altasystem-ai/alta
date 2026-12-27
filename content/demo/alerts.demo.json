@@ -2,6 +2,7 @@
   "now": "2026-12-14T10:40:00.000Z",
   "tz": "UTC",
   "channel": "telegram-bot",
+  "silent": ["telegram", "discord"],
   "week": [{ "days": [1, 2, 3, 4, 5], "from": "08:00", "to": "18:00", "mode": "deep-focus" }],
   "messages": [
     { "at": "2026-12-14T07:20:00.000Z", "source": "agent", "agent": "ada", "from": ["ada", "Ada"], "channel": "telegram", "text": { "en": "The flour order is confirmed", "fr": "La commande de farine est confirmée" }, "alert": "brief", "why": "judged-no", "mode": "deep-focus", "briefed": "2026-12-14T08:00:00.000Z" },

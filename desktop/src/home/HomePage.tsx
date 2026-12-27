@@ -9,6 +9,8 @@ import {
   agentTitle, eventTitle, fullDate, homeSessions, queueView, spaceAgents, spacesView, waitingCount,
   type Activity, type Decisions, type SessionRow, type SessionsSource, type SpacesSource, type SystemSpace,
 } from "@altasystem/ui-core";
+import { HomeBrief } from "../alerts/HomeBrief";
+import type { AlertsSource } from "../alerts/source";
 import { sessionsHash, spacesHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
 import { MarkdownLine } from "../sessions/Markdown";
@@ -41,7 +43,7 @@ function useDoing(source: SessionsSource, rows: readonly SessionRow[]): Record<s
   return doing;
 }
 
-export function HomePage({ lang, sessions, spaces, system, space, rows, queue }: {
+export function HomePage({ lang, sessions, spaces, system, space, rows, queue, alerts }: {
   lang: Lang; sessions: SessionsSource; spaces: SpacesSource;
   /** The machine's document, as the window read it. */
   system: SystemDoc;
@@ -51,6 +53,8 @@ export function HomePage({ lang, sessions, spaces, system, space, rows, queue }:
   rows?: readonly SessionRow[];
   /** The queue of decisions, as the window read it. */
   queue?: Decisions | null;
+  /** The owner's alert modes: what waits for the next brief. */
+  alerts: AlertsSource;
 }) {
   const doc = system.state === "ready" ? system.doc : undefined;
   const row = useMemo(() => (doc && space ? spacesView(doc).spaces.find(s => s.id === space.id) : undefined), [doc, space]);
@@ -125,6 +129,7 @@ export function HomePage({ lang, sessions, spaces, system, space, rows, queue }:
             )}
           </div>
           <div className="home-column">
+            <HomeBrief lang={lang} source={alerts} seeAll={t(lang, "home.seeAll")} />
             <section className="home-group" data-part="running" aria-labelledby="home-running">
               {head("home-running", t(lang, "home.running"), rows ? groups.running.length : undefined)}
               {groups.running.length ? <ul className="home-rows">{groups.running.map(sessionRow)}</ul> : rows && <p className="home-none">{t(lang, "home.running.none")}</p>}
