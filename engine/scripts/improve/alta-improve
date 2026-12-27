@@ -24,6 +24,7 @@ collect   Records what happened on day D (default today, local time) as signals,
             install_new/_gone alta-inventory.sh NEW/GONE lines (replaces the Deployment playbook watcher's trigger)
             idea_new          `- [ ]` lines added to architect/inbox/ideas.md since the last run (first run: lines
                               dated D or D-1)
+          A day begins where the collect of the day before stopped reading: its late evening is not lost.
           Writes <state>/<D>/signals.jsonl and signals.md, updates <state>/seen.json. Exit 0 always (a broken source
           is a WARN line). --json prints one object: {"date", "signals": <undecided>, "new": <undecided first seen
           on D>, "total": <all>, "warns": [...]}. The daily trigger fires only when signals > 0.
@@ -525,6 +526,11 @@ def collect(date, as_json):
     seen_p = os.path.join(STATE, "seen.json")
     seen = read_json(seen_p, {})
     meta = seen.pop("_meta", {})
+    # The pass runs in the evening: what came after the one of the day before belongs to this one.
+    read_to = meta.get("read_to") or {}
+    ctx.t0 = min(ctx.t0, read_to.get(days_before(date, 1), ctx.t0))
+    ctx.t1 = max(ctx.t0, min(now_ts(), ctx.t1))
+    meta["read_to"] = {d: t for d, t in read_to.items() if d >= days_before(date, 7)} | {date: ctx.t1}
     sigs = []
     for fn in (src_reviewer, src_pulse, src_board, src_questions, src_inventory, src_exec_audit):
         try:

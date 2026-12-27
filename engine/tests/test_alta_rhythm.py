@@ -273,6 +273,14 @@ catch (e) { console.log(JSON.stringify({error: String(e.message)})); }
         self.assertIn("no-skill rhythm-planning", r["state"]["last"])
         self.assertFalse(self.fire([], {}, 1796800000000)["fire"])
 
+    def test_an_event_after_a_clock_change_is_given_at_its_own_hour(self):
+        env = dict(os.environ, HOME=tempfile.gettempdir(), TZ="Europe/Paris")
+        env.pop("ALTA_LIFECYCLE_CONFIG", None)
+        p = subprocess.run([sys.executable, CLI, "next", "--days", "200", "--at", "1798700000", "--json"], capture_output=True,
+                           text=True, env=env, timeout=60)
+        june = [e["at"] for e in json.loads(p.stdout) if e["at"].startswith("2027-06")]
+        self.assertTrue(june and all(a.endswith("+02:00") for a in june), june)
+
     def test_unreadable_output_is_an_error(self):
         p = subprocess.run(["node", self.harness, TRIGGER, "no json here", "{}", "1796800000000"],
                            capture_output=True, text=True, timeout=60)
