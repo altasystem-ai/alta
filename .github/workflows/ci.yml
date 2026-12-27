@@ -246,7 +246,8 @@ jobs:
       - run: google-chrome --version
       - run: npm run build
       # The Electron shell test (tests/e2e/shell.spec.ts) opens a window: on Linux it needs a display, a virtual one here.
-      - run: xvfb-run --auto-servernum npx playwright test --trace off --project demo --project write --project setup --shard=${{ matrix.shard }}/4
+      # The components' tests (ui, flows) compare no picture here: the baselines are taken on a Mac, with its fonts.
+      - run: xvfb-run --auto-servernum npx playwright test --trace off --ignore-snapshots --project demo --project write --project setup --project ui --project flows --shard=${{ matrix.shard }}/4
 
   secrets:
     name: secrets
