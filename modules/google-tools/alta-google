@@ -4,6 +4,7 @@ and, when the owner asks for them, Search Console and Google Analytics (GA4), re
 
   alta-google connect [--email ADDR] [--client FILE] [--write] [--search-console] [--analytics] [--send]
                       [--json] [--timeout S]
+  alta-google client  [--json]                            whether Google's sign-in has an OAuth client to use; writes nothing
   alta-google status  [--live] [--json]
   alta-google disconnect [--json]
   alta-google mail    [--query Q] [--max N] [--json]      read-only, for scripts (the briefing)
@@ -37,7 +38,7 @@ Exit: 0 ok, 1 failed, 2 bad usage, 3 not connected, 4 connected without that ser
 import argparse, datetime, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
-VERSION = "0.2.10"
+VERSION = "0.2.11"
 HERE = Path(__file__).resolve().parent
 CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "alta" / "google"
 G = "https://www.googleapis.com/auth/"
@@ -137,27 +138,50 @@ def load_client(explicit=None):
 CLIENT_URL = os.environ.get("ALTA_GOOGLE_CLIENT_URL", "https://os.altasystem.ai/api/google-client")
 
 
-def fetch_client():
-    """A fresh Mac has no client: fetch Alta's Desktop client once (https only) into <config>/client.json (600)."""
+def online_client():
+    """-> Alta's Desktop client as its address gives it ({"installed": {...}}, https only), or None."""
     import urllib.request
     if not CLIENT_URL.startswith(("https://", "file:")):
         return None
     try:
-        with urllib.request.urlopen(CLIENT_URL, timeout=20) as r:
+        # A name of its own: hosts often refuse the default one of Python.
+        q = urllib.request.Request(CLIENT_URL, headers={"User-Agent": "alta-google/" + VERSION})
+        with urllib.request.urlopen(q, timeout=20) as r:
             d = json.loads(r.read(64 * 1024))
     except (OSError, ValueError):
         return None
     if not (isinstance(d, dict) and isinstance(d.get("installed"), dict) and d["installed"].get("client_id")):
         return None
-    write_private(CONF / "client.json", {"installed": d["installed"]})
+    return {"installed": d["installed"]}
+
+
+def fetch_client():
+    """A fresh Mac has no client: fetch Alta's Desktop client once into <config>/client.json (600)."""
+    d = online_client()
+    if not d:
+        return None
+    write_private(CONF / "client.json", d)
     return CONF / "client.json"
+
+
+def gog_has_client():
+    have = gog(["auth", "credentials", "list", "--json"])
+    return bool(have.get("clients")) if isinstance(have, dict) else False
+
+
+def client_source():
+    """Where connect would take its OAuth client from: "gog", "file", "online", or None. Reads only."""
+    if gog_has_client():
+        return "gog"
+    if load_client():
+        return "file"
+    return "online" if online_client() else None
 
 
 def ensure_client(explicit=None):
     """gog needs an OAuth client once: give it the owner's (or the bundled) client when it has none, or with --client.
     The JSON goes through stdin, never through the process list."""
-    have = gog(["auth", "credentials", "list", "--json"])
-    has = bool(have.get("clients")) if isinstance(have, dict) else False
+    has = gog_has_client()
     if has and not explicit:
         return
     p = load_client(explicit)
@@ -482,6 +506,7 @@ def main(argv):
     c.add_argument("--search-console", action="store_true"); c.add_argument("--analytics", action="store_true")
     c.add_argument("--send", action="store_true")
     c.add_argument("--json", action="store_true"); c.add_argument("--timeout", type=int, default=300)
+    cl = sub.add_parser("client"); cl.add_argument("--json", action="store_true")
     st = sub.add_parser("status"); st.add_argument("--live", action="store_true"); st.add_argument("--json", action="store_true")
     d = sub.add_parser("disconnect"); d.add_argument("--json", action="store_true")
     m = sub.add_parser("mail"); m.add_argument("--query", default="is:unread newer_than:2d"); m.add_argument("--max", type=int, default=8)
@@ -505,6 +530,10 @@ def main(argv):
     try:
         if o.cmd == "connect":
             return connect(o)
+        if o.cmd == "client":
+            src = client_source()
+            emit(o, {"ready": bool(src), "from": src}, f"client: {src or 'none'}")
+            return 0 if src else 1
         if o.cmd == "status":
             s = status_dict(live=o.live)
             sv = ", ".join(k for k, v in s["services"].items() if v) or "none"
