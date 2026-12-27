@@ -107,9 +107,36 @@
             "description": "How many are seen and not taken yet."
           },
           "problem": {
-            "type": "string",
-            "maxLength": 4000,
-            "description": "Why the last look failed."
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 4000
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "maxLength": 4000,
+                    "description": "In English."
+                  },
+                  "fr": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "maxLength": 4000,
+                    "description": "In French."
+                  }
+                },
+                "required": [
+                  "en",
+                  "fr"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "Why the last look failed: in English and in French, or one text when the words are the same in both."
           }
         },
         "required": [

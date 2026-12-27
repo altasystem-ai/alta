@@ -7,6 +7,8 @@
 // This module is pure: the state's format and validator, the memory once read, and what the routes give of it (the
 // index, one page, some months). It knows no chart.
 
+import { readSaid, saidIn, type Said } from "../flows/said";
+
 export const MEMORY_SCHEMA = "alta.memory/0.2";
 /** The state, in the folder of a chart's instance. */
 export const MEMORY_FILE = "memory/state.json";
@@ -73,7 +75,7 @@ export interface MemorySource { id: string; kind: string; title: string; text?: 
 /** What a source says, as its page in the brain holds it; `cut` when only its beginning is given. */
 export interface MemorySourceText extends Omit<MemorySource, "text"> { says: string; cut?: true }
 /** A source looked at on its own: whether it is on, the last look, the last arrival, what was taken and what waits. */
-export interface MemoryFollowed { id: string; title: string; on: boolean; looked?: string; arrived?: string; taken: number; waiting: number; problem?: string }
+export interface MemoryFollowed { id: string; title: string; on: boolean; looked?: string; arrived?: string; taken: number; waiting: number; problem?: Said }
 export interface MemoryQuestion { statement: string; why?: string }
 /** The document the chart keeps beside the brain. */
 export interface MemoryState {
@@ -107,12 +109,13 @@ const isCount = (x: unknown): boolean => Number.isSafeInteger(x) && (x as number
 const lineOf = (max: number) => (x: unknown): boolean => typeof x === "string" && !!x.trim() && x.length <= max && !/[\u0000-\u001f\u007f]/.test(x);
 const isId = lineOf(200), isTitle = lineOf(MEMORY_TITLE_MAX);
 const isText = (x: unknown): boolean => typeof x === "string" && x.length <= MEMORY_TEXT_MAX;
+const isSaid = (x: unknown): boolean => { const said = readSaid(x); return said !== undefined && isText(saidIn(said, "en")) && isText(saidIn(said, "fr")); };
 
 type Field = [ok: (x: unknown) => boolean, what: string, optional?: true];
 const FIELDS = {
   followed: {
     id: [isId, "an id, one line"], title: [isTitle, "one line"], on: [x => typeof x === "boolean", "true or false"], looked: [isTime, "an ISO date", true], arrived: [isTime, "an ISO date", true],
-    taken: [isCount, "a count"], waiting: [isCount, "a count"], problem: [isText, "a text", true],
+    taken: [isCount, "a count"], waiting: [isCount, "a count"], problem: [isSaid, "a text, or { en, fr }", true],
   },
   question: { statement: [isText, "a text"], why: [isText, "a text", true] },
   counts: {

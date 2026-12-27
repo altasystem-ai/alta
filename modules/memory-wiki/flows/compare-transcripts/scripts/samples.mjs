@@ -16,17 +16,20 @@ const given = new Map([input.reads.transcripts ?? []].flat().map(p => [stem(p), 
 
 const account = engine === "plaud" ? plaudRecordings() : undefined;
 const results = [];
+let whyNot;
 for (const file of samples) {
   const name = stem(file), started = Date.now();
   let t;
-  if (engine === "given") t = given.has(name) ? { text: readFileSync(given.get(name), "utf8").trim(), speakers: 0 } : { why: "no transcript with this sample's name was given" };
+  if (engine === "given") t = given.has(name) ? { text: readFileSync(given.get(name), "utf8").trim(), speakers: 0 } : { why: { en: "no transcript with this sample's name was given", fr: "aucune transcription du nom de cet échantillon n'a été donnée" } };
   else if (engine === "elevenlabs") t = await transcribeElevenLabs(file, out, name);
-  else if (engine === "plaud") { const there = account.why ? undefined : plaudMatch(account.recordings, name, lengthOf(file)); t = account.why ? { why: account.why } : there ? transcribePlaud(there) : { why: "the Plaud account has no recording with this sample's name and length" }; }
+  else if (engine === "plaud") { const there = account.why ? undefined : plaudMatch(account.recordings, name, lengthOf(file)); t = account.why ? { why: account.why } : there ? transcribePlaud(there) : { why: { en: "the Plaud account has no recording with this sample's name and length", fr: "le compte Plaud n'a pas d'enregistrement de ce nom et de cette durée" } }; }
   else t = transcribeLocal(file, out, name);
+  if (!t.text) t.why ??= { en: "no word was heard", fr: "aucune parole entendue" };
   const seconds = Math.round((Date.now() - started) / 1000);
-  writeText(join(out, `${name}.md`), t.text ? `${t.text}\n` : `(not transcribed: ${t.why})\n`);
-  results.push({ sample: name, ok: !!t.text, ...(t.text ? { characters: t.text.length, voices: t.speakers, seconds } : { why: t.why }) });
+  writeText(join(out, `${name}.md`), t.text ? `${t.text}\n` : `(not transcribed: ${t.why.en})\n`);
+  results.push({ sample: name, ok: !!t.text, ...(t.text ? { characters: t.text.length, voices: t.speakers, seconds } : { why: t.why.en }) });
+  if (!t.text) whyNot ??= t.why;
 }
 writeJson(join(out, "results.json"), { engine, results });
 const ok = results.filter(r => r.ok).length;
-done(`${engine}: ${ok} of ${results.length} samples transcribed${ok < results.length ? ` (${results.find(r => !r.ok).why})` : ""}`);
+done(`${engine}: ${ok} of ${results.length} samples transcribed${whyNot ? ` (${whyNot.en})` : ""}`, `${engine} : ${ok} échantillons transcrits sur ${results.length}${whyNot ? ` (${whyNot.fr})` : ""}`);

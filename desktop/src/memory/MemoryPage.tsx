@@ -3,7 +3,7 @@
 // owner's voice. Before the first page, how to fill it and how far the reading is. Everything comes from the
 // server's routes: this page computes no state, and starts only flows the chart names for it.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { AltaError, flowKeyOf, sectionDecisions, textIn, type FlowsIndex, type MemoryKind, type MemoryView, type SpacesSource, type SystemSpace } from "@altasystem/ui-core";
+import { AltaError, flowKeyOf, saidIn, sectionDecisions, textIn, type FlowsIndex, type MemoryKind, type MemoryView, type SpacesSource, type SystemSpace } from "@altasystem/ui-core";
 import { chartsHash, memoryHash, spacesHash, type MemoryRoute, type MemoryTab } from "../chrome/pages";
 import { StartDialog, flowsSourceOf } from "../flows/FlowsPage";
 import type { Lang } from "../i18n/strings";
@@ -90,7 +90,7 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
         const summary = await flowsSource.run(run.id).then(r => r.summary, e => { if (e instanceof AltaError && e.status === 404) throw e; });
         if (!summary) continue;
         if (summary.state === "done") return;
-        if (summary.state !== "running") throw new Error(summary.error ?? summary.state);
+        if (summary.state !== "running") throw new Error(summary.error ? saidIn(summary.error, lang) : summary.state);
       }
       throw new Error("timeout");
     } : undefined;

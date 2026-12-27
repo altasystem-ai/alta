@@ -18,6 +18,6 @@ const reason = async (body: string) => {
 it("the standard error first, else what the script said last, else how it ended", async () => {
   expect(await reason(`console.log("looking\\nmacOS does not give access."); process.exit(1);`)).toBe("macOS does not give access.");
   expect(await reason(`console.log("looking"); console.error("no network"); process.exit(1);`)).toBe("no network");
-  expect(await reason(`process.exit(3);`)).toBe("scripts/s.mjs exited with 3");
+  expect(await reason(`process.exit(3);`)).toEqual({ en: "scripts/s.mjs exited with 3", fr: "scripts/s.mjs s'est arrêté avec le code 3" });
   expect(await reason(`console.log("done");`)).toBeUndefined();
 });

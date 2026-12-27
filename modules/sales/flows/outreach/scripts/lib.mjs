@@ -12,15 +12,18 @@ export function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(v
 export function folder(path) { mkdirSync(path, { recursive: true }); return path; }
 export const tryJson = file => { try { return readJson(file); } catch { return null; } };
 
-/** Ends the step with a failure, its reason on the last line. */
-export function fail(why) {
-  process.stdout.write(`${why}\n`);
+/** Words in the two languages; one text is the same in both (a name, what a program answered). 300 characters each. */
+const both = (en, fr = en) => (typeof en === "object" ? both(en.en, en.fr) : { en: String(en).slice(0, 300), fr: String(fr).slice(0, 300) });
+
+/** Ends the step with a failure, its reason on the last line, in English and in French. */
+export function fail(en, fr) {
+  process.stdout.write(`${JSON.stringify({ error: both(en, fr) })}\n`);
   process.exit(1);
 }
 
-/** Ends the step with a short note shown to people. */
-export function done(note) {
-  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\n`);
+/** Ends the step with a short note shown to people, in English and in French. */
+export function done(en, fr) {
+  process.stdout.write(`${JSON.stringify({ note: both(en, fr) })}\n`);
   process.exit(0);
 }
 
@@ -54,7 +57,8 @@ export const daysSince = (iso, now = Date.now()) => (now - new Date(iso).getTime
 
 /** Why no follow-up may leave now, or null: without the replies of the last day, one could reach a person who answered. */
 export const repliesUnread = h => (h.read && daysSince(h.read) <= 1 ? null
-  : h.read ? "the replies were not read in the last 24 hours" : "the replies were never read");
+  : h.read ? { en: "the replies were not read in the last 24 hours", fr: "les réponses n'ont pas été lues depuis 24 heures" }
+  : { en: "the replies were never read", fr: "les réponses n'ont jamais été lues" });
 
 /**
  * The history of this chart's work in the space, read from the runs beside this one (same folder of runs, same space,

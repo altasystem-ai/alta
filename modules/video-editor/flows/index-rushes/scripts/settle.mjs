@@ -20,4 +20,5 @@ for (const { id, name } of indexed) {
   if (unrecorded) writeJson(file, rec);
 }
 writeJson(join(out, "settled.json"), { recorded: indexed.length - left.length, left });
-done(`${indexed.length - left.length} rushes recorded${left.length ? `, ${left.length} wait for the next run` : ""}`);
+const n = indexed.length - left.length;
+done(`${n} rushes recorded${left.length ? `, ${left.length} wait for the next run` : ""}`, `${n} rushes enregistrés${left.length ? `, ${left.length} attendent la prochaine exécution` : ""}`);

@@ -15,13 +15,13 @@ const out = folder(input.writes.facts);
 const home = memoryHome(input);
 const MAX_WRITES = 400, BATCH = 20;
 
-const finish = (note, r = {}) => { writeJson(join(out, "facts.json"), r); done(note); };
+const finish = (en, fr, r = {}) => { writeJson(join(out, "facts.json"), r); done(en, fr); };
 const gbrain = tool("gbrain");
-if (!gbrain) finish("gbrain is not installed on this machine: no fact was written in its brain; the claims are kept in the memory");
+if (!gbrain) finish("gbrain is not installed on this machine: no fact was written in its brain; the claims are kept in the memory", "gbrain n'est pas installé sur cette machine : aucun fait n'a été écrit dans son cerveau ; les affirmations sont gardées dans la mémoire");
 const source = brainSource(spaceOf(input));
 const inBrain = readJsonOr(join(home, "state/brain.json"), undefined);
 const pages = inBrain?.schema === "memory-wiki.brain/1" && inBrain.source === source && inBrain.pages ? inBrain.pages : {};
-if (!Object.keys(pages).length) finish("no page of the memory is in the brain yet: no fact was written");
+if (!Object.keys(pages).length) finish("no page of the memory is in the brain yet: no fact was written", "aucune page de la mémoire n'est encore dans le cerveau : aucun fait n'a été écrit");
 const lang = languageOf(input);
 
 // The page a name leads to, when the memory has one in the brain: of a person (named in a fact's provenance), of
@@ -103,4 +103,5 @@ for (const id of [...records.keys()].sort()) {
 }
 
 const r = { source, added, replaced, forgotten, same, none, unheld, absent, pageless, waiting, failed: failed.slice(0, 200) };
-finish(`in the source ${source} of the brain: ${added} facts added, ${replaced} written again, ${forgotten} forgotten, ${same} unchanged; ${none} claims give no fact${unheld ? ` (${unheld} said by a voice nobody named)` : ""}${absent ? `; ${absent} claims of ${pageless} sources that have no page in the brain are not written` : ""}${waiting ? `; ${waiting} wait for the next run` : ""}${failed.length ? `; ${failed.length} refused (${failed[0]})` : ""}`, r);
+finish(`in the source ${source} of the brain: ${added} facts added, ${replaced} written again, ${forgotten} forgotten, ${same} unchanged; ${none} claims give no fact${unheld ? ` (${unheld} said by a voice nobody named)` : ""}${absent ? `; ${absent} claims of ${pageless} sources that have no page in the brain are not written` : ""}${waiting ? `; ${waiting} wait for the next run` : ""}${failed.length ? `; ${failed.length} refused (${failed[0]})` : ""}`,
+  `dans la source ${source} du cerveau : ${added} faits ajoutés, ${replaced} réécrits, ${forgotten} oubliés, ${same} inchangés ; ${none} affirmations ne donnent aucun fait${unheld ? ` (${unheld} dites par une voix que personne n'a nommée)` : ""}${absent ? ` ; ${absent} affirmations de ${pageless} sources sans page dans le cerveau ne sont pas écrites` : ""}${waiting ? ` ; ${waiting} attendent la prochaine exécution` : ""}${failed.length ? ` ; ${failed.length} refusés (${failed[0]})` : ""}`, r);

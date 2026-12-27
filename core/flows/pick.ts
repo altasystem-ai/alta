@@ -56,7 +56,7 @@ export function readItems(doc: unknown): PickItem[] | null {
 }
 
 /** The error of the step instance that wrote no valid `items.json` under `name`: the owner is never asked to choose among nothing. */
-export const itemsError = (instance: string, name: string) => `${instance} wrote no valid ${ITEMS_FILE} under ${name}`;
+export const itemsError = (instance: string, name: string) => ({ en: `${instance} wrote no valid ${ITEMS_FILE} under ${name}`, fr: `${instance} n'a pas écrit de ${ITEMS_FILE} valide sous ${name}` });
 
 /** How many may be kept, with the defaults: min 0, max all the items. */
 export function pickBounds(step: Pick<FlowStep, "pick">, count: number): { min: number; max: number } {
@@ -94,20 +94,15 @@ export function pickedOf(items: readonly PickItem[], answer: PickAnswer): Picked
 }
 
 /**
- * The outcome of a valid answer (given to `settle`): done, with a note of how many were kept. With a verdict, keeping
+ * The outcome of a valid answer (given to `settle`): done, with how many were kept (`picked`) and a note that says so. With a verdict, keeping
  * one or more is a yes and keeping none a no, which sends the work back with the comment.
  */
 export function pickOutcome(step: Pick<FlowStep, "verdict">, items: readonly PickItem[], answer: PickAnswer): Outcome & { ok: true } {
   const kept = pickedOf(items, answer);
-  const note = pickNote(kept.picked.length, items.length);
-  if (!step.verdict) return { ok: true, note, ...(kept.comment ? { comment: kept.comment } : {}) };
-  return { ok: true, verdict: kept.picked.length ? "yes" : "no", note, ...(kept.comment ? { comment: kept.comment } : {}) };
+  const picked = kept.picked.length, note = pickNote(picked, items.length);
+  if (!step.verdict) return { ok: true, note, picked, ...(kept.comment ? { comment: kept.comment } : {}) };
+  return { ok: true, verdict: picked ? "yes" : "no", note, picked, ...(kept.comment ? { comment: kept.comment } : {}) };
 }
 
-/** The note a pick leaves on its step instance: "<kept> of <proposed> kept". */
-export const pickNote = (kept: number, of: number) => `${kept} of ${of} kept`;
-/** How many items a pick kept, read back from its note (the fact `picked` of `person.answered`); undefined for another note. */
-export function keptOf(note: unknown): number | undefined {
-  const m = typeof note === "string" ? /^(\d{1,2}) of \d{1,2} kept$/.exec(note) : null;
-  return m ? Number(m[1]) : undefined;
-}
+/** The note a pick leaves on its step instance. */
+export const pickNote = (kept: number, of: number) => ({ en: `${kept} of ${of} kept`, fr: `${kept} sur ${of} gardé${kept > 1 ? "s" : ""}` });

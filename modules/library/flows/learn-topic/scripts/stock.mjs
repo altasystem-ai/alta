@@ -17,4 +17,4 @@ for (const file of input.reads.copies ?? []) {
   if (!files.some(f => f.name === name)) files.push({ name, kept });
 }
 writeJson(join(out, "stocked.json"), { files });
-done(`${files.length} files in the library's inbox`);
+done(`${files.length} files in the library's inbox`, `${files.length} fichiers dans la boîte de réception de la bibliothèque`);

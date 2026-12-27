@@ -9,7 +9,7 @@ import { done, fail, fileIn, folder, readJson, step, writeJson } from "./lib.mjs
 
 const input = step();
 const out = folder(input.writes.hooks);
-const videos = (readJson(fileIn(input.reads.videos, "videos.json") ?? fail("videos.json is missing.")).videos ?? []).filter(v => v.file).slice(0, 20);
+const videos = (readJson(fileIn(input.reads.videos, "videos.json") ?? fail("videos.json is missing.", "videos.json manque.")).videos ?? []).filter(v => v.file).slice(0, 20);
 const HOME = process.env.HOME ?? "";
 const MODEL = join(HOME, ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
 
@@ -22,10 +22,13 @@ function program(name) {
   return null;
 }
 const ffmpeg = program("ffmpeg"), whisper = program("whisper-cli");
-const missing = [!ffmpeg && "ffmpeg", !whisper && "whisper-cli", !existsSync(MODEL) && "the whisper model (module local-transcription)"].filter(Boolean);
+const missing = [
+  !ffmpeg && { en: "ffmpeg", fr: "ffmpeg" }, !whisper && { en: "whisper-cli", fr: "whisper-cli" },
+  !existsSync(MODEL) && { en: "the whisper model (module local-transcription)", fr: "le modèle whisper (module local-transcription)" },
+].filter(Boolean);
 if (missing.length) {
-  writeJson(join(out, "hooks.json"), { available: false, why: `not on this machine: ${missing.join(", ")}`, hooks: [] });
-  done(`hooks not transcribed: ${missing.join(", ")} missing`);
+  writeJson(join(out, "hooks.json"), { available: false, why: `not on this machine: ${missing.map(m => m.en).join(", ")}`, hooks: [] });
+  done(`hooks not transcribed: ${missing.map(m => m.en).join(", ")} missing`, `accroches non transcrites : il manque ${missing.map(m => m.fr).join(", ")}`);
 }
 const tmp = mkdtempSync(join(tmpdir(), "alta-hooks-"));
 const hooks = [];
@@ -41,4 +44,4 @@ try {
   }
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 writeJson(join(out, "hooks.json"), { available: true, hooks });
-done(`${hooks.filter(h => h.words !== undefined).length} hooks transcribed of ${videos.length} videos`);
+done(`${hooks.filter(h => h.words !== undefined).length} hooks transcribed of ${videos.length} videos`, `${hooks.filter(h => h.words !== undefined).length} accroches transcrites sur ${videos.length} vidéos`);

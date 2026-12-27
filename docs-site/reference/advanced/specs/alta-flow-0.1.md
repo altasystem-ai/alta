@@ -130,7 +130,7 @@ for a chart block. A flow with `requires` names its `chart`; a step's `requires`
 (`flow.requires`). A flow whose requirement does not hold does not start: a person's start is refused with one line
 per block ("Waits for the block offer to be confirmed." / « Attend que le bloc offer soit confirmé. »); a start by an
 event or a time starts nothing and says why in the server's log of triggers. A step whose requirement does not hold
-when it would start is `asking` (§6) with `note: "block:<key>"`, and starts once the block holds. Every engine reads
+when it would start is `asking` (§6) with `block: "<key>"`, and starts once the block holds. Every engine reads
 the profile through the same pure function, `blocksHold` ([`core/knowledge/profile.ts`](/reference/advanced/core-api/knowledge-profile)).
 
 ```json
@@ -287,7 +287,7 @@ reads names and writes names; the engine never looks inside what they write.
   said in `error`, and the run is stopped like any other.
 - **A failure holds back only what waits for it.** An instance that fails for good leaves the steps after it waiting;
   everything else goes on: the other items, the other branches, and the people asked still answer. The run's `error`
-  names the first failure at once; the run becomes `failed` when nothing else runs, can start or waits for a person.
+  is the first failure, at once, and `failedStep` the instance it comes from; the run becomes `failed` when nothing else runs, can start or waits for a person.
   With `each: "languages"`, one language that fails never stops the others.
 - **A join that goes on without what failed (`partial`, RFC 0061).** A step after every item waits for all of them, so
   one item that fails for good holds it back. With `"partial": true` the join starts once every item is done or lost
@@ -379,8 +379,8 @@ An earlier try of this step was cut short, not by the work. What it wrote is sti
 Left out, because one of their steps failed (go on without them, and say so): - <item>: <why>      a `partial` join
 This step is done again. What was said about the earlier rounds: - round <n>, <instance>: <comment>
 This work was done again. What this step asked in the earlier rounds: - round <n>: <comment>      a step with `verdict`
-End your answer with one line of JSON: {"verdict":"yes"} … | {"note":"…"}
-When this work cannot or must not be done, do none of it and end with this line instead: {"refused":"why"}.
+End your answer with one line of JSON: {"verdict":"yes"} … | {"note":{"en":"…","fr":"…"}}
+When this work cannot or must not be done, do none of it and end with this line instead: {"refused":{"en":"…","fr":"…"}}.
 ```
 
 Each folder a step reads comes with the files in it when the message is sent: relative names, sorted, dot files left
@@ -447,21 +447,34 @@ Its environment holds `PATH`, `HOME`, `LANG`, `ALTA_FLOW_RUN`, `ALTA_FLOW_STEP`,
 the secret of its service when it has one, and the engine's variables named `FLOW_*` (the flow's own settings, never a
 secret): nothing else of the engine's environment. Exit 0 is success; its last line
 may be the outcome (§5.3). Its output is kept in `logs/` of the run. Any other exit is a failure, and
-its reason, which people read, is the end of its standard error, else the last line of its output.
+its reason, which people read, is the last line of its output when it is `{"error": Said}` (§5.3), else the end of its
+standard error, else that last line as it is.
 
 ### 5.3 The outcome
 
-The last line of an agent's answer or a script's output: `{"verdict": "yes" | "no", "comment": "…", "note": "…"}`. An object written over several lines, or inside a code fence, at the end of the answer is read the same way.
+The last line of an agent's answer or a script's output: `{"verdict": "yes" | "no", "comment": "…", "note": Said}`. An object written over several lines, or inside a code fence, at the end of the answer is read the same way.
 A step with a verdict must give one, else it failed; any other step may give a short `note` shown to people.
+
+**What people read (`Said`, RFC 0096).** A `note`, a `refused` and an `error` are shown to people in their language, so
+each is `{ "en": "…", "fr": "…" }`, both given. One string is for words that are the same in both: a name, a path, an
+address, what a program or a service answered. Anything else (one language alone, an empty text) is no note. The rules
+are `readSaid`, `saidIn`, `mapSaid` and `cutSaid` of [`core/flows/said.ts`](/reference/advanced/core-api/flows-said); an agent, an event and a log read the
+English. A `comment` is said to the step that does the work again: it is one string, in the language of who wrote it.
+
+```json
+{ "note": { "en": "14 pages read", "fr": "14 pages lues" } }
+{ "error": { "en": "The query names no town.", "fr": "La requête ne nomme aucune ville." } }
+```
+
 An agent's or a script's step that names `writes` must leave in each of them a file written since it began, else it
 failed (`the step wrote nothing new under <name>`): a step is never done with nothing in it. A step sent back finds
 its last round's files in place, to start from them; leaving them untouched is not doing the work again.
 
 **A refusal.** A step that will not do its work (it is not allowed to, the request is not its own to carry out) ends
-with `{"refused": "why"}` instead. The step fails at once with that reason and `refused: true`, and is never tried
+with `{"refused": Said}` instead. The step fails at once with that reason and `refused: true`, and is never tried
 again, whatever its `retry`: asking again does not change a no. Its `error` is that reason (an agent's
-refusal adds `(whole answer: logs/<file>)`, the agent's full answer kept in the run's `logs/`, §7), the run's is
-`<instance> refused: <why>`, and the event `agent.refused` says it (alta-event-0.1 §2).
+refusal adds `(whole answer: logs/<file>)`, the agent's full answer kept in the run's `logs/`, §7), the run's is the
+same, with the instance in `failedStep` (a log says `<instance> refused: <why>`, `runError`), and the event `agent.refused` says it (alta-event-0.1 §2).
 
 ### 5.4 A human step
 
@@ -471,8 +484,8 @@ files, copied into the step's first `writes` folder. `text`: the person writes a
 each `{ id, title, file? }`, the grammar of a list, §4); the step writes `picked.json` (`{ picked, left, comment? }`) in its first `writes` folder,
 and a step after it reads that folder like any other. A missing or malformed `items.json` fails the step that wrote it
 (`<step instance> wrote no valid items.json under <name>`): both engines check it when that step says it is done
-([`server/flows/execute.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/execute.mjs)), and the step's note says how many were kept (`<kept> of <proposed> kept`, `pickNote`),
-which `person.answered` carries as `picked`. With a `verdict`, keeping nothing is a no, with a comment:
+([`server/flows/execute.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/execute.mjs)), and the step's `picked` says how many were kept, as its note does (`pickNote`);
+`person.answered` carries it. With a `verdict`, keeping nothing is a no, with a comment:
 the step `back` runs again. The rules are `itemsProblems`, `pickProblem`, `pickedOf` and `pickOutcome`
 ([alta-decisions-0.1](alta-decisions-0.1) §2).
 
@@ -498,12 +511,16 @@ Run {
   cause?: { event, id, depth, events? }  the event that started it, when no person did (§3.1); events: how many, in a batch
   space?: SpaceId                        the space of the instance whose flow it is (RFC 0020 §7, alta-spaces-0.1); its
                                          events carry it; absent: the machine scope
-  error?, startedAt, endedAt?
+  error?: Said, failedStep?              why it failed, and the step instance that comes from (absent when no step
+                                         failed: the engine stopped, a skill was not kept)
+  startedAt, endedAt?
 }
 StepRun {
   step, item?, state: "waiting" | "running" | "asking" | "done" | "skipped" | "failed"
   round, tries, attempt                  attempt: how many times it began; an engine names each attempt by it
-  comments: { round, from, text, at }[], verdict?, note?, error?, startedAt?, endedAt?
+  comments: { round, from, text, at }[], verdict?, note?: Said, error?: Said, startedAt?, endedAt?
+  block?: string                         asking: held until this block of its space holds (`requires.blocks`, §3)
+  picked?: number                        a `pick`: how many items the person kept (§5.4)
   until?: string                         waiting for the agents' account, cap or service (§4)
   cutAt?: string                         when the first try of the round cut short that way began: what it wrote since
                                          is kept (§4)
@@ -819,7 +836,7 @@ FlowSummary { id, version, title, summary?, key?, space?, chart?, steps, by: { a
                                                    key: `<space>--<id>`, its id in these routes, for a flow of a space
                                                    other than default; space: that space; chart: the flow's `chart`
                                                    (with space, the instance whose flow it is)
-RunSummary  { id, title?, flow: { id, version }, space?, state, engine?, error?, startedAt, endedAt?,
+RunSummary  { id, title?, flow: { id, version }, space?, state, engine?, error?: Said, failedStep?, startedAt, endedAt?,
               progress: { done, total }            instances done or skipped / all instances
               asking,                              instances waiting for a person; space: the run's, a space other
                                                    than default (its flow's key is `<space>--<flow.id>`)

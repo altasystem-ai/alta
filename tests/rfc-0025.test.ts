@@ -109,7 +109,7 @@ console.log(JSON.stringify({ note: "written" }));
   it("delivered: a done run lists what was kept, or fails with the reason", () => {
     const run = { state: "done", steps: {} } as unknown as Run;
     expect(delivered(run, [{ name: "made", ok: true, slug: "posture", revision: 3 }], "t").skills).toEqual([{ name: "made", skill: "posture", revision: 3 }]);
-    expect(delivered(run, [{ name: "made", ok: false, error: "no SKILL.md in the folder" }], "t")).toMatchObject({ state: "failed", error: "the skill made was not kept: no SKILL.md in the folder" });
+    expect(delivered(run, [{ name: "made", ok: false, error: "no SKILL.md in the folder" }], "t")).toMatchObject({ state: "failed", error: { en: "the skill made was not kept: no SKILL.md in the folder" } });
     expect(delivered({ ...run, state: "running" } as Run, [{ name: "made", ok: false, error: "x" }], "t").state).toBe("running");
   });
   it("on the local engine: the run ends done with the skill in the store; a folder that is not a skill fails the run", async () => {
@@ -121,7 +121,7 @@ console.log(JSON.stringify({ note: "written" }));
     expect(readFileSync(join(store.revisionDir("posture", 1), "SKILL.md"), "utf8")).toContain("name: posture");
     const bad = engine.start({ folder, inputs: { name: "bad" }, id: "20261214-badskill" });
     await engine.idle(bad.id);
-    expect(engine.get(bad.id)).toMatchObject({ state: "failed", error: expect.stringMatching(/^the skill made was not kept: .*front matter/) });
+    expect(engine.get(bad.id)).toMatchObject({ state: "failed", error: { en: expect.stringMatching(/^the skill made was not kept: .*front matter/) } });
     expect(engine.get(bad.id).steps.write.state).toBe("done");
   });
 });

@@ -287,7 +287,7 @@ export async function answerStep(id, key, a, by) {
     const r = typeof key === "string" ? run.steps[key] : undefined;
     if (!r) return { status: 400, body: { error: "bad input", problems: [`key: an instance of the run (${Object.keys(run.steps).slice(0, 4).join(", ")}…)`] } };
     if (r.state !== "asking" || ["done", "failed", "cancelled"].includes(run.state)) return { status: 409, body: { error: `${key} is ${r.state}, not waiting for an answer` } };
-    if (R.heldForBlocks(r)) return { status: 409, body: { error: `${key} waits for blocks of its space, not for an answer`, reason: "BlocksWaiting", note: r.note } };
+    if (R.heldForBlocks(r)) return { status: 409, body: { error: `${key} waits for blocks of its space, not for an answer`, reason: "BlocksWaiting", block: r.block } };
     const step = flow.steps.find(s => s.id === r.step);
     const answer = prepareAnswer({ flow, run, key, dir: runDir(id), answer: a, by });
     const problem = answerProblem(step, answer);

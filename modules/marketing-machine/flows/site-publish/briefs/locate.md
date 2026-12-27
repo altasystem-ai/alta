@@ -19,4 +19,4 @@ Then write `target/items.json`, the one item the owner keeps to publish, or leav
 ```
 
 Copy only what the block says; never guess an id. When the block names no Lovable project, write nothing and end
-with `{"refused":"The block site names no Lovable project."}`. Otherwise end with `{"note":"<the project id>"}`.
+with `{"refused":{"en":"The block site names no Lovable project.","fr":"Le bloc site ne nomme aucun projet Lovable."}}`. Otherwise end with `{"note":"<the project id>"}`.

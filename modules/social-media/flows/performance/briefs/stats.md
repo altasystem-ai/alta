@@ -8,8 +8,8 @@ watch time or completion when shown, likes, comments, shares, and the followers 
 
 This step types nothing and changes nothing: never like, follow, comment, reply, boost a post or open a message. On a
 screen that asks to sign in, to pay, or anything the skill does not describe, stop and end with
-`{"refused":"<the screen, in a few words>"}`.
+`{"refused":{"en":"<the screen, in a few words>","fr":"<the same in French>"}}`.
 
 Write the folder of this step: `stats.json`, `{ "account": "<handle>", "read": "<date>", "posts": [ { "link"?,
 "posted"?, "views", "watch"?, "likes"?, "comments"?, "shares"? } ], "followers"? }`, only figures the screens
-showed. End with `{"note":"<n> posts read"}`.
+showed. End with `{"note":{"en":"<n> posts read","fr":"<n> publications lues"}}`.

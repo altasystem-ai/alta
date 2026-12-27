@@ -37,6 +37,9 @@ import { keyOf, ledgerDir, loadEngineRef, loadRun, newRunId, runDir, runFlow, sa
 import { SCHEDULE, startFromEvent } from "../../server/flows/triggers.mjs";
 import { scoreVerdict } from "./score.mjs";
 import { waitingBlocks } from "../../server/knowledge/requires.mjs";
+import { core } from "../../server/lib/core.mjs";
+
+const { saidEn } = await core("flows/said.ts");
 
 export const START = "alta/flow.start";
 export const ANSWER = "alta/flow.answer";
@@ -73,8 +76,8 @@ export function blockStates(flow, run, ready) {
   for (const k of Object.keys(run.steps).filter(x => R.heldForBlocks(run.steps[x]))) {
     const waiting = waitingBlocks(flow.chart, R.stepRequires(flow, k, run), { space: run.space });
     // Released once every block holds; held again when the first block it waits for is another one (its note).
-    if (!waiting.length || run.steps[k].note !== `block:${waiting[0]}`) release.push(k);
-    if (waiting.length && run.steps[k].note !== `block:${waiting[0]}`) hold[k] = waiting;
+    if (!waiting.length || run.steps[k].block !== waiting[0]) release.push(k);
+    if (waiting.length && run.steps[k].block !== waiting[0]) hold[k] = waiting;
   }
   for (const k of ready) {
     const req = R.stepRequires(flow, k, run);
@@ -259,7 +262,7 @@ export function handler({ agents, services = {}, failed } = {}) {
     else await loop();
     // A run that failed is a function that failed, so that Inngest's own interface says so (`failed` makes the error
     // Inngest does not try again; the run file already says why).
-    if (run.state === "failed" && failed) throw failed(run.error ?? "the run failed");
+    if (run.state === "failed" && failed) throw failed(run.error ? saidEn(R.runError(run)) : "the run failed");
     return { run: id, state: run.state, ...(run.error ? { error: run.error } : {}) };
   };
 }

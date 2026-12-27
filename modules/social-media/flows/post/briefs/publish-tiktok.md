@@ -14,8 +14,8 @@ from the home screen, check the account shown is the item's, pick that video, ty
 says (the AI-made label when `aiMade` is true), and post.
 
 Stop at once, with nothing posted, on any screen the skill does not describe (a sign-in, a password, a code, an
-update, a survey, another account than the item's): end with `{"refused":"<the screen, in a few words>"}`. Never
+update, a survey, another account than the item's): end with `{"refused":{"en":"<the screen, in a few words>","fr":"<the same in French>"}}`. Never
 like, follow, comment, send a message, buy or change a setting of the account.
 
 Once posted, write `posted-tiktok/post.json`: `{ "posted": true, "account": "<handle>", "at": "<the time>" }`, and
-end with `{"note":"posted on TikTok as <handle>"}`.
+end with `{"note":{"en":"posted on TikTok as <handle>","fr":"publié sur TikTok par <handle>"}}`.

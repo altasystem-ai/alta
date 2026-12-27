@@ -71,20 +71,22 @@ export const readJson = file => JSON.parse(readFileSync(file, "utf8"));
 export function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`); }
 export function folder(path) { mkdirSync(path, { recursive: true }); return path; }
 
-/** The last line a step prints is its outcome: a short note shown to people. */
-export const done = note => { console.log(JSON.stringify({ note: String(note).slice(0, 300) })); };
-/** The step failed: one line that says why, and a non-zero exit. */
-export function fail(why) { console.error(why); process.exit(1); }
+/** Words in the two languages; one text is the same in both (a name, what a program answered). 300 characters each. */
+const both = (en, fr = en) => (typeof en === "object" ? both(en.en, en.fr) : { en: String(en).slice(0, 300), fr: String(fr).slice(0, 300) });
+/** The last line a step prints is its outcome: a short note shown to people, in English and in French. */
+export const done = (en, fr) => { console.log(JSON.stringify({ note: both(en, fr) })); };
+/** The step failed: a last line that says why, in English and in French, and a non-zero exit. */
+export function fail(en, fr) { console.log(JSON.stringify({ error: both(en, fr) })); process.exit(1); }
 
 /** The owner's folder of books (the input `folder`), as its real path. Fails when it is not a folder that can be read. */
 export function ownFolder(words) {
   const said = String(words ?? "").trim(), path = said === "~" || said.startsWith("~/") ? join(homedir(), said.slice(1)) : said;
-  if (!isAbsolute(path)) fail(`the folder of books is given by its full path: ${said}`);
+  if (!isAbsolute(path)) fail(`the folder of books is given by its full path: ${said}`, `le dossier des livres se donne par son chemin complet : ${said}`);
   try {
     const real = realpathSync(path);
     if (statSync(real).isDirectory()) return real;
   } catch { /* said below */ }
-  fail(`no folder ${said} on this machine`);
+  fail(`no folder ${said} on this machine`, `pas de dossier ${said} sur cette machine`);
 }
 
 /**

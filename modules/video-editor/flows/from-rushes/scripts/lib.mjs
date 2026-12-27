@@ -17,15 +17,18 @@ export function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(v
 export function folder(path) { mkdirSync(path, { recursive: true }); return path; }
 export const sha = s => createHash("sha256").update(String(s)).digest("hex");
 
-/** Ends the step with a failure, its reason on the last line. */
-export function fail(why) {
-  process.stdout.write(`${why}\n`);
+/** Words in the two languages; one text is the same in both (a name, what a program answered). 300 characters each. */
+const both = (en, fr = en) => (typeof en === "object" ? both(en.en, en.fr) : { en: String(en).slice(0, 300), fr: String(fr).slice(0, 300) });
+
+/** Ends the step with a failure, its reason on the last line, in English and in French. */
+export function fail(en, fr) {
+  process.stdout.write(`${JSON.stringify({ error: both(en, fr) })}\n`);
   process.exit(1);
 }
 
-/** Ends the step with a short note shown to people. */
-export function done(note) {
-  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\n`);
+/** Ends the step with a short note shown to people, in English and in French. */
+export function done(en, fr) {
+  process.stdout.write(`${JSON.stringify({ note: both(en, fr) })}\n`);
   process.exit(0);
 }
 
@@ -69,7 +72,7 @@ export function run(bin, args, { timeout = 30 * 60_000, cwd } = {}) {
 /** ffmpeg and ffprobe, or the step fails saying what is missing. */
 export function ffmpegTools() {
   const ffmpeg = tool("ffmpeg"), ffprobe = tool("ffprobe");
-  if (!ffmpeg || !ffprobe) fail(`${!ffmpeg ? "ffmpeg" : "ffprobe"} is not installed on this machine (Homebrew: brew install ffmpeg-full).`);
+  if (!ffmpeg || !ffprobe) fail(`${!ffmpeg ? "ffmpeg" : "ffprobe"} is not installed on this machine (Homebrew: brew install ffmpeg-full).`, `${!ffmpeg ? "ffmpeg" : "ffprobe"} n'est pas installé sur cette machine (Homebrew : brew install ffmpeg-full).`);
   return { ffmpeg, ffprobe };
 }
 
@@ -83,7 +86,7 @@ export function missingFilters(ffmpeg, names) {
 /** Fails the step when ffmpeg lacks a filter the render needs. */
 export function needFilters(ffmpeg, names) {
   const missing = missingFilters(ffmpeg, names);
-  if (missing.length) fail(`This ffmpeg has no filter ${missing.join(", ")}: install an ffmpeg built with libass and freetype (Homebrew: brew install ffmpeg-full).`);
+  if (missing.length) fail(`This ffmpeg has no filter ${missing.join(", ")}: install an ffmpeg built with libass and freetype (Homebrew: brew install ffmpeg-full).`, `Ce ffmpeg n'a pas le filtre ${missing.join(", ")} : installer un ffmpeg avec libass et freetype (Homebrew : brew install ffmpeg-full).`);
 }
 
 /** What ffprobe says of a media file: duration, displayed size, rotation, frame rate, audio. Undefined when it is not one. */
@@ -118,7 +121,7 @@ export const round = (x, p = 3) => Math.round(x * 10 ** p) / 10 ** p;
 /** The run's space: the step's `space`, else ALTA_SPACE, else default. */
 export function spaceOf(input) {
   const s = input?.space ?? process.env.ALTA_SPACE ?? "default";
-  if (typeof s !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(s)) fail(`Not a space id: ${s}`);
+  if (typeof s !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(s)) fail(`Not a space id: ${s}`, `Pas un identifiant d'espace : ${s}`);
   return s;
 }
 
@@ -136,21 +139,22 @@ export function instanceHome(input) {
  * reason.
  */
 export function ownerFolder(raw, what) {
-  if (typeof raw !== "string" || !raw.trim()) return { why: `The block names no ${what}.` };
+  const no = (en, fr) => ({ why: { en, fr } });
+  if (typeof raw !== "string" || !raw.trim()) return no(`The block names no ${what.en}.`, `Le bloc ne nomme pas de ${what.fr}.`);
   const given = raw.trim().replace(/^~(?=\/|$)/, homedir());
-  if (!isAbsolute(given)) return { why: `The ${what} must be an absolute path: ${given}` };
+  if (!isAbsolute(given)) return no(`The ${what.en} must be an absolute path: ${given}`, `Le ${what.fr} doit être un chemin absolu : ${given}`);
   let real;
-  try { real = realpathSync(given); } catch { return { why: `The ${what} does not exist (an external drive not plugged in?): ${given}` }; }
-  if (!statSync(real).isDirectory()) return { why: `The ${what} is not a folder: ${given}` };
+  try { real = realpathSync(given); } catch { return no(`The ${what.en} does not exist (an external drive not plugged in?): ${given}`, `Le ${what.fr} n'existe pas (un disque externe non branché ?) : ${given}`); }
+  if (!statSync(real).isDirectory()) return no(`The ${what.en} is not a folder: ${given}`, `Le ${what.fr} n'est pas un dossier : ${given}`);
   const home = realpathSync(homedir());
   const rel = relative(home, real);
   const inHome = rel && !rel.startsWith("..") && !isAbsolute(rel);
   if (inHome) {
-    if (rel.split(sep)[0].startsWith(".")) return { why: `The ${what} is in a hidden folder of the home: ${given}` };
+    if (rel.split(sep)[0].startsWith(".")) return no(`The ${what.en} is in a hidden folder of the home: ${given}`, `Le ${what.fr} est dans un dossier caché du dossier personnel : ${given}`);
     return { path: real };
   }
   if (/^\/(Volumes|media|mnt|run\/media)\/[^/]+/.test(real)) return { path: real };
-  return { why: `The ${what} must be inside the home folder or on an external drive: ${given}` };
+  return no(`The ${what.en} must be inside the home folder or on an external drive: ${given}`, `Le ${what.fr} doit être dans le dossier personnel ou sur un disque externe : ${given}`);
 }
 
 /** A path inside a folder (no way out), or undefined. */
@@ -207,31 +211,31 @@ export const DEFAULT_COLORS = { primary: "#111111", secondary: "#F2C14E", text: 
  * Returns { rushes?, music?, colors, font?, fontName, duration } or fails the step.
  */
 export function settingsOf(dir, need) {
-  const file = fileIn(dir, "settings.json") ?? fail("settings.json is missing: the step locate wrote nothing.");
+  const file = fileIn(dir, "settings.json") ?? fail("settings.json is missing: the step locate wrote nothing.", "settings.json manque : l'étape locate n'a rien écrit.");
   let s;
-  try { s = readJson(file); } catch { fail("settings.json is not JSON."); }
+  try { s = readJson(file); } catch { fail("settings.json is not JSON.", "settings.json n'est pas du JSON."); }
   const out = { colors: { ...DEFAULT_COLORS }, fontName: "Arial", duration: 30 };
   if (need === "rushes" || s.rushes !== undefined) {
-    const r = ownerFolder(s.rushes, "rushes folder");
+    const r = ownerFolder(s.rushes, { en: "rushes folder", fr: "dossier des rushes" });
     if (r.why) { if (need === "rushes") fail(r.why); }
     else out.rushes = r.path;
   }
   if (s.music !== undefined && s.music !== null && s.music !== "") {
-    const m = ownerFolder(s.music, "music folder");
+    const m = ownerFolder(s.music, { en: "music folder", fr: "dossier des musiques" });
     if (m.path) out.music = m.path;
   }
   for (const k of ["primary", "secondary", "text"]) {
     const c = s.colors?.[k];
-    if (c !== undefined) { if (!HEX.test(String(c))) fail(`The colour ${k} is not #RRGGBB: ${c}`); out.colors[k] = String(c).toUpperCase(); }
+    if (c !== undefined) { if (!HEX.test(String(c))) fail(`The colour ${k} is not #RRGGBB: ${c}`, `La couleur ${k} n'est pas de la forme #RRGGBB : ${c}`); out.colors[k] = String(c).toUpperCase(); }
   }
   if (typeof s.fontName === "string" && /^[\w .-]{1,60}$/.test(s.fontName.trim())) out.fontName = s.fontName.trim();
   if (s.font !== undefined && s.font !== null && s.font !== "") {
     const f = String(s.font).replace(/^~(?=\/|$)/, homedir());
-    if (!isAbsolute(f) || !["ttf", "otf", "ttc"].includes(extOf(f)) || !existsSync(f)) fail(`The font file is not a .ttf, .otf or .ttc file that exists: ${s.font}`);
+    if (!isAbsolute(f) || !["ttf", "otf", "ttc"].includes(extOf(f)) || !existsSync(f)) fail(`The font file is not a .ttf, .otf or .ttc file that exists: ${s.font}`, `Le fichier de police n'est pas un fichier .ttf, .otf ou .ttc qui existe : ${s.font}`);
     out.font = f;
   }
   const d = Number(s.duration);
-  if (s.duration !== undefined) { if (!Number.isFinite(d) || d < 3 || d > 180) fail(`The duration must be 3 to 180 seconds: ${s.duration}`); out.duration = d; }
+  if (s.duration !== undefined) { if (!Number.isFinite(d) || d < 3 || d > 180) fail(`The duration must be 3 to 180 seconds: ${s.duration}`, `La durée doit être de 3 à 180 secondes : ${s.duration}`); out.duration = d; }
   return out;
 }
 
@@ -243,7 +247,7 @@ export function fontFile(settings) {
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
     "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
   ];
-  return candidates.find(f => existsSync(f)) ?? fail("No font to draw text with: name a font file in the block brand.");
+  return candidates.find(f => existsSync(f)) ?? fail("No font to draw text with: name a font file in the block brand.", "Aucune police pour écrire le texte : nommer un fichier de police dans le bloc brand.");
 }
 
 /** #RRGGBB as ffmpeg writes a colour (0xRRGGBB). */
@@ -257,13 +261,13 @@ export const ENCODE = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-p
 /** The loudness of the networks: -14 LUFS, true peak -1.5 dB. */
 export const LOUDNORM = "loudnorm=I=-14:TP=-1.5:LRA=11";
 
-/** Checks a rendered video: 1080x1920, its duration near the expected one, with sound. A reason, or undefined. */
+/** Checks a rendered video: 1080x1920, its duration near the expected one, with sound. A reason in the two languages, or undefined. */
 export function renderedProblem(ffprobe, file, expected) {
   const p = probe(ffprobe, file);
-  if (!p) return "the render wrote no readable video";
-  if (p.width !== 1080 || p.height !== 1920) return `the render is ${p.width}x${p.height}, not 1080x1920`;
-  if (!p.audio) return "the render has no sound track";
-  if (Math.abs(p.duration - expected) > 0.25) return `the render lasts ${p.duration} s, not ${round(expected, 2)} s`;
+  if (!p) return { en: "the render wrote no readable video", fr: "le rendu n'a écrit aucune vidéo lisible" };
+  if (p.width !== 1080 || p.height !== 1920) return { en: `the render is ${p.width}x${p.height}, not 1080x1920`, fr: `le rendu fait ${p.width}x${p.height}, pas 1080x1920` };
+  if (!p.audio) return { en: "the render has no sound track", fr: "le rendu n'a pas de piste son" };
+  if (Math.abs(p.duration - expected) > 0.25) return { en: `the render lasts ${p.duration} s, not ${round(expected, 2)} s`, fr: `le rendu dure ${p.duration} s, pas ${round(expected, 2)} s` };
   return undefined;
 }
 
@@ -284,13 +288,16 @@ function server() {
   return undefined;
 }
 
+/** An event that could not be said: `error` for the files of the run, `said` for the people, in the two languages. */
+const unsaid = (en, fr) => ({ error: en, said: { en, fr } });
+
 /**
  * Says a chart's event: `POST /api/events`, the token in a header, never in the address. Returns { ok, id? , error? };
  * never throws. Facts only: a path, a number, an id, never a text of the work.
  */
 export async function emit(name, data, { id, space } = {}) {
   const s = server();
-  if (!s) return { ok: false, error: "no server of this machine is running" };
+  if (!s) return { ok: false, ...unsaid("no server of this machine is running", "aucun serveur de cette machine ne tourne") };
   try {
     const r = await fetch(`${s.url}/api/events`, {
       method: "POST", signal: AbortSignal.timeout(30_000),
@@ -300,9 +307,10 @@ export async function emit(name, data, { id, space } = {}) {
     let body = {};
     try { body = await r.json(); } catch { /* none */ }
     if (r.status === 201) return { ok: true, id: body.event?.id };
-    return { ok: false, error: `the server answered ${r.status}${body.error ? `: ${String(body.error).slice(0, 160)}` : ""}${body.problems ? ` (${body.problems.join("; ").slice(0, 200)})` : ""}` };
+    const answer = `${r.status}${body.error ? `: ${String(body.error).slice(0, 160)}` : ""}${body.problems ? ` (${body.problems.join("; ").slice(0, 200)})` : ""}`;
+    return { ok: false, ...unsaid(`the server answered ${answer}`, `le serveur a répondu ${answer}`) };
   } catch (e) {
-    return { ok: false, error: `the server of this machine does not answer (${e.name})` };
+    return { ok: false, ...unsaid(`the server of this machine does not answer (${e.name})`, `le serveur de cette machine ne répond pas (${e.name})`) };
   }
 }
 

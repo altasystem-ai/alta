@@ -146,6 +146,6 @@ writeJson(join(out, "gather.json"), { kept, refused: refused.slice(0, 200), unqu
 // The agent that groups the names is asked only when there are names to place and reading is not stopped.
 writeJson(join(out, "items.json"), { items: names.length && budget(home).choice !== "stop" ? [{ id: "names", title: `${names.length} new names`, file: "names.json" }] : [] });
 writeJson(join(out, "all-names.json"), { names: names.map(({ key, name, kind, count }) => ({ key, name, kind, count })) });
-done(`${kept} sources read${refused.length ? `, ${refused.length} readings refused` : ""}${unquoted ? `, ${unquoted} quotes not in their source left out` : ""}, ${claimed} claims kept with their origin, ${names.length} new names`);
+done(`${kept} sources read${refused.length ? `, ${refused.length} readings refused` : ""}${unquoted ? `, ${unquoted} quotes not in their source left out` : ""}, ${claimed} claims kept with their origin, ${names.length} new names`, `${kept} sources lues${refused.length ? `, ${refused.length} lectures refusées` : ""}${unquoted ? `, ${unquoted} citations absentes de leur source laissées de côté` : ""}, ${claimed} affirmations gardées avec leur origine, ${names.length} nouveaux noms`);
 // `norm` is how a name is compared everywhere in this chart.
 void norm;

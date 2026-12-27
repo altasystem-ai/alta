@@ -29,5 +29,5 @@ Write `draft/draft.json`:
 - Only the accounts the video fits: a thread that names networks limits them to those.
 
 On a round sent back, read the owner's comment and change what it asks. When the block names no account, write
-nothing and end with `{"refused":"The block social-media/accounts names no account."}`. Otherwise end with
-`{"note":"<n> accounts at <hour>"}`.
+nothing and end with `{"refused":{"en":"The block social-media/accounts names no account.","fr":"Le bloc social-media/accounts ne nomme aucun compte."}}`. Otherwise end with
+`{"note":{"en":"<n> accounts at <hour>","fr":"<n> comptes à <hour>"}}`.

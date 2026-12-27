@@ -15,4 +15,4 @@ Read `sales/targets` and `offer` with `knowledge.read`. Write `query/query.json`
 - `avoid`: the sites of the companies the block says never to write to.
 - `roles`, `signals`: what the block says to look for on a site.
 
-End with `{"note":"<the tags and areas, in one line>"}`.
+End with `{"note":{"en":"<the tags and areas, in one line>","fr":"<the same in French>"}}`.

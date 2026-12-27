@@ -130,11 +130,13 @@ export function capCheck(events: readonly ActivityEvent[], { space, agent, now, 
 }
 
 /** What the engine says when it holds a message back (the error of a step, the reason a thread stopped). */
-export function cappedText(agent: string, c: Extract<CapCheck, { ok: false }>, space?: string): string {
-  const where = space ? `the space ${space}` : "the machine";
+export function cappedText(agent: string, c: Extract<CapCheck, { ok: false }>, space?: string): { en: string; fr: string } {
+  const where = space ? { en: `the space ${space}`, fr: `l'espace de travail ${space}` } : { en: "the machine", fr: "la machine" };
   return c.over === "agent"
-    ? `${agent} reached its cap of ${c.cap} messages today in ${where}; the cap is [activity] per_agent of system.toml`
-    : `${where} reached its cap of ${c.cap} messages today; the cap is [activity] per_space of system.toml`;
+    ? { en: `${agent} reached its cap of ${c.cap} messages today in ${where.en}; the cap is [activity] per_agent of system.toml`,
+        fr: `${agent} a atteint son plafond de ${c.cap} messages aujourd'hui dans ${where.fr} ; le plafond est [activity] per_agent de system.toml` }
+    : { en: `${where.en} reached its cap of ${c.cap} messages today; the cap is [activity] per_space of system.toml`,
+        fr: `${where.fr} a atteint son plafond de ${c.cap} messages aujourd'hui ; le plafond est [activity] per_space de system.toml` };
 }
 
 // ---------------------------------------------------------------- the document
