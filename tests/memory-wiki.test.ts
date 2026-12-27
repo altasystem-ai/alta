@@ -57,6 +57,8 @@ describe("the chart passes alta lint --strict", () => {
   it("each flow carries the same copy of the shared scripts (a flow is copied alone onto the machine)", () => {
     for (const f of FLOWS) expect(script(f, "lib.mjs"), f).toBe(script("import-sources", "lib.mjs"));
     for (const n of ["answers.mjs", "publish.mjs", "brain.mjs", "view.mjs"]) expect(script("answer-questions", n), n).toBe(script("import-sources", n));
+    // Where the owner says a claim is false, the pages are written again before the facts: they say it before their text.
+    for (const f of ["check-claims", "settle-fact"]) for (const n of ["brain.mjs", "view.mjs"]) expect(script(f, n), `${f} ${n}`).toBe(script("import-sources", n));
     for (const f of ["answer-questions", "review-claims", "arbitrate-claims", "check-claims", "settle-fact"]) expect(script(f, "facts.mjs"), f).toBe(script("import-sources", "facts.mjs"));
     expect(script("follow-sources", "view.mjs")).toBe(script("import-sources", "view.mjs"));
     for (const n of ["access.mjs", "archive.mjs", "exports.mjs", "transcribe.mjs"]) expect(script("transcribe-elevenlabs", n), n).toBe(script("import-sources", n));
@@ -412,8 +414,11 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
     // While two readings disagree the fact says it first, and is a belief.
     expect(factOf(c({ review: "disputed" }), src)).toEqual({ text: "Contested, two readings disagree: The owner said: The boat is sold.", kind: "belief", provenance: `${src} · owner · contested`, origin: "tool_output" });
     expect(factOf(c({ basis: "interpreted", review: "disputed" }), src).provenance).toBe(`${src} · none · contested`);
-    // Rejected by two readings of three, refuted by the owner: nothing.
-    expect([factOf(c({ review: "rejected", proposed: { by: "m", text: "x", kind: "idea" } }), src), factOf(c({ review: "refuted" }), src)]).toEqual([undefined, undefined]);
+    // Rejected by two readings of three: nothing. Refuted by the owner: the owner's word that it is false, whatever
+    // the claim was, since the text of a page or of a source may still say it.
+    expect(factOf(c({ review: "rejected", proposed: { by: "m", text: "x", kind: "idea" } }), src)).toBeUndefined();
+    expect(factOf(c({ review: "refuted", kind: "decision" }), src)).toEqual({ text: `The owner said this is false: ${c().text}`, kind: "fact", provenance: "user_said", origin: "user_said" });
+    expect(factOf(c({ review: "refuted" }), src, undefined, "fr")?.text).toBe(`Le propriétaire a dit que ceci est faux : ${c().text}`);
     // The owner's word: confirmed, or said again in the owner's own words.
     expect(factOf(c({ review: "confirmed", basis: "interpreted", speaker: "assistant" }), src)).toEqual({ text: "The owner confirmed: The boat is sold.", kind: "commitment", provenance: "user_said", origin: "user_said" });
     expect(factOf(c({ review: "confirmed", corrected: { from: "x", at: "t" } }), src).text).toBe("The owner said: The boat is sold.");
@@ -489,36 +494,37 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
     keep([{ ...kept[0], review: "disputed" }, { ...kept[1], review: "rejected", proposed: { by: "Third Model 3", text: "Selling the car in March is considered.", kind: "idea" } }, { ...kept[2], review: "refuted" }, { ...kept[3], speaker: "person", person: "Nadia" }, kept[4]]);
     const second = run("arbitrate-claims", "second");
     expect(second.code, second.last).toBe(0);
-    expect(second.note).toBe("in the source alta-memory of the brain: 1 facts added, 1 written again, 2 forgotten, 1 unchanged; 0 claims give no fact");
+    expect(second.note).toBe("in the source alta-memory of the brain: 1 facts added, 2 written again, 1 forgotten, 1 unchanged; 0 claims give no fact");
     // Contested: said first, and a belief. The old row is struck and says by which.
     expect(rows(orion)[0]).toMatch(/^\| 1 \| ~~The owner said: A call to the bank \\\| on Monday\.~~ \| commitment .* \| superseded by #3 \|$/);
     expect(rows(orion)[2]).toBe("| 3 | Contested, two readings disagree: The owner said: A call to the bank \\| on Monday. | belief | 1.0 | world | medium | 2024-06-01 |  | sources/note/2024/note-aaaa · owner · contested |  |");
-    // Rejected, refuted: forgotten. A person with no page is named in the words.
-    expect(rows(slug).map(l => l.split(" | ").slice(1, 2)[0])).toEqual(["~~The owner said: The car is sold in March.~~", "~~The owner said: The garden is done.~~", "Nadia said: Somebody is tired."]);
+    // Rejected: forgotten. Refuted: the owner's word that it is false takes its place. A person with no page is named in the words.
+    expect(rows(slug).map(l => l.split(" | ").slice(1, 2)[0])).toEqual(["~~The owner said: The car is sold in March.~~", "~~The owner said: The garden is done.~~", "The owner said this is false: The garden is done.", "Nadia said: Somebody is tired."]);
+    expect(rows(slug)[2]).toMatch(/\| fact \| .* \| user_said \|/);
     expect(rows(slug)[0]).toContain("forgotten: memory withdrawn");
-    expect(rows(slug)[2]).toContain("sources/note/2024/note-aaaa · none · said");
-    expect(facts()).toEqual([`${orion}#5`, "", "", `${slug}#6`, `${orion}#4`]);
+    expect(rows(slug)[3]).toContain("sources/note/2024/note-aaaa · none · said");
+    expect(facts()).toEqual([`${orion}#5`, "", `${slug}#6`, `${slug}#7`, `${orion}#4`]);
     // The text and the reviews of a claim are not touched by the writing of its fact.
     expect(json(file).claims.map((c: any) => [c.id, c.review])).toEqual([["a", "disputed"], ["b", "rejected"], ["c", "refuted"], ["d", "none"], ["e", "none"]]);
-    expect(run("review-claims", "last").note).toBe("in the source alta-memory of the brain: 0 facts added, 0 written again, 0 forgotten, 3 unchanged; 2 claims give no fact");
+    expect(run("review-claims", "last").note).toBe("in the source alta-memory of the brain: 0 facts added, 0 written again, 0 forgotten, 4 unchanged; 1 claims give no fact");
 
     // A fact of the page that no reading wrote (an agent's, the owner's own) is left as it is.
     spawnSync(process.execPath, [join(ROOT, "tests/fakes/bin/gbrain"), "call", "remember", JSON.stringify({ fact: "Orion is a boat.", entity: orion, provenance: "an agent", source_id: "alta-memory" })], { env: env(dirname(process.execPath)) });
-    expect(run("import-sources", "stranger").note).toMatch(/: 0 facts added, 0 written again, 0 forgotten, 3 unchanged;/);
+    expect(run("import-sources", "stranger").note).toMatch(/: 0 facts added, 0 written again, 0 forgotten, 4 unchanged;/);
     expect(rows(orion).at(-1)).toContain("| 4 | Orion is a boat. |");
 
     // The claims of a source that has no page in the brain are not written, and the note says how many.
     put(join(memory, "raw/note/2024/note-cccc.md"), text);
     put(join(memory, "raw/note/2024/note-cccc.json"), { schema: "memory-wiki.source/1", id: "note-cccc", kind: "note", title: "Another walk", created: "2024-06-02", dated: "source", text: "raw/note/2024/note-cccc.md", chars: text.length, state: "extracted", author: "owner" });
     put(join(memory, "state/claims/note-cccc.json"), { schema: "memory-wiki.claims/1", source: "note-cccc", claims: [{ ...claim("f", "The garden is done.", "fact"), source: "note-cccc" }] });
-    expect(run("import-sources", "pageless").note).toBe("in the source alta-memory of the brain: 0 facts added, 0 written again, 0 forgotten, 3 unchanged; 2 claims give no fact; 1 claims of 1 sources that have no page in the brain are not written");
+    expect(run("import-sources", "pageless").note).toBe("in the source alta-memory of the brain: 0 facts added, 0 written again, 0 forgotten, 4 unchanged; 1 claims give no fact; 1 claims of 1 sources that have no page in the brain are not written");
     rmSync(join(memory, "state/claims/note-cccc.json"));
 
     // A claim that is now about a page of the brain moves there: forgotten on the page of its source, added on the other.
     keep(json(file).claims.map((c: any) => (c.id === "d" ? { ...c, about: "Orion" } : c)));
-    expect(run("review-claims", "moved").note).toMatch(/: 1 facts added, 0 written again, 1 forgotten, 2 unchanged;/);
+    expect(run("review-claims", "moved").note).toMatch(/: 1 facts added, 0 written again, 1 forgotten, 3 unchanged;/);
     expect(rows(orion).at(-1)).toContain("| 5 | Nadia said: Somebody is tired. |");
-    expect(rows(slug)[2]).toContain("~~Nadia said: Somebody is tired.~~");
+    expect(rows(slug)[3]).toContain("~~Nadia said: Somebody is tired.~~");
 
     // The owner's word on one fact, by its page and its row (the flow settle-fact): the register first, then the brain.
     // A row that is not there, a row struck, a fact no claim gave, a decision that is none, words missing: refused,
@@ -536,19 +542,23 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
     expect(settle("fix", { page: orion, row: "3", decision: "correct", said: "The bank is called on Tuesday." }).last).toContain("row 3 of projects/orion: kept in the owner's words");
     const fixed = json(file).claims[0];
     expect([fixed.text, fixed.review, fixed.corrected.from, fixed.reviews.at(-1).verdict]).toEqual(["The bank is called on Tuesday.", "confirmed", "A call to the bank | on Monday.", "corrected"]);
-    expect(run("settle-fact", "fixed").note).toMatch(/: 0 facts added, 1 written again, 0 forgotten, 2 unchanged;/);
+    expect(run("settle-fact", "fixed").note).toMatch(/: 0 facts added, 1 written again, 0 forgotten, 3 unchanged;/);
     expect(rows(orion).at(-1)).toBe("| 6 | The owner said: The bank is called on Tuesday. | commitment | 1.0 | world | medium | 2024-06-01 |  | user_said |  |");
     expect(rows(orion)[2]).toContain("~~Contested, two readings disagree:");
     // A claim the owner had to say again was not right as written: the measure counts it asked, not right.
     expect(json(join(memory, "state/measure.json")).all).toEqual({ asked: 2, right: 0 });
-    // Kept: what was understood becomes the owner's confirmed word. Left out: forgotten.
+    // Kept: what was understood becomes the owner's confirmed word. Left out: the owner's word that it is false.
     expect(settle("keep", { page: orion, row: "2", decision: "keep" }).last).toContain("row 2 of projects/orion: kept as true");
-    expect(settle("drop", { page: orion, row: "5", decision: "drop" }).last).toContain("row 5 of projects/orion: left out");
-    expect(run("settle-fact", "settled").note).toMatch(/: 0 facts added, 1 written again, 1 forgotten, 1 unchanged;/);
-    expect(rows(orion).at(-1)).toBe("| 7 | The owner confirmed: The owner likes walks. | preference | 1.0 | world | medium | 2024-06-01 |  | user_said |  |");
+    expect(settle("drop", { page: orion, row: "5", decision: "drop" }).last).toContain("row 5 of projects/orion: said false");
+    expect(run("settle-fact", "settled").note).toMatch(/: 0 facts added, 2 written again, 0 forgotten, 2 unchanged;/);
+    expect(rows(orion).join("\n")).toContain("| The owner said this is false: Somebody is tired. | fact |");
+    expect(rows(orion).at(-1)).toBe("| 8 | The owner confirmed: The owner likes walks. | preference | 1.0 | world | medium | 2024-06-01 |  | user_said |  |");
     expect(rows(orion)[4]).toContain("~~Nadia said: Somebody is tired.~~");
     expect(json(file).claims.map((c: any) => c.review)).toEqual(["confirmed", "rejected", "refuted", "refuted", "confirmed"]);
-    expect(run("settle-fact", "quiet").note).toMatch(/: 0 facts added, 0 written again, 0 forgotten, 2 unchanged; 3 claims give no fact$/);
+    expect(run("settle-fact", "quiet").note).toMatch(/: 0 facts added, 0 written again, 0 forgotten, 4 unchanged; 1 claims give no fact$/);
+    // What the owner said is false stays so: neither kept (it would be told as true) nor left out (the text would say
+    // it again with nothing against it).
+    for (const decision of ["keep", "drop"]) expect(settle("again", { page: orion, row: "7", decision }).last).toMatch(/the owner said this is false: only words to keep in its place change it/);
     rmSync(home, { recursive: true, force: true });
   });
 });
@@ -1195,6 +1205,19 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const written = new Map(brainPages(memory, "en").map((x: any) => [x.slug, x.content]));
     expect(written.get("ideas/elan-os-method")).toContain("- **2023-08-16**");
     expect(written.get("projects/elan-os-system")).toContain("- **2025-03-02**");
+    // What the owner said is false is said before the text of the page it is about and of its source, in the words
+    // of the memory: the text may still say it, and an agent reads the text.
+    const of = /\[\[(sources\/[^\]]+)\]\]/.exec(written.get("ideas/elan-os-method"))![1], sid = of.split("/").pop()!;
+    put(join(memory, "state/claims", `${sid}.json`), { schema: "memory-wiki.claims/1", source: sid, claims: [
+      { id: "x1", source: sid, text: "The method is sold to a publisher.", kind: "decision", speaker: "assistant", basis: "interpreted", review: "refuted", about: entities["elan-os-method"].title },
+      { id: "x2", source: sid, text: "The method has ten steps.", kind: "fact", speaker: "owner", basis: "stated", review: "refuted" },
+      { id: "x3", source: sid, text: "The method is taught.", kind: "fact", speaker: "owner", basis: "stated", review: "none", about: entities["elan-os-method"].title }] });
+    const said = new Map<string, string>(brainPages(memory, "fr").map((x: any) => [x.slug, x.content]));
+    expect(said.get("ideas/elan-os-method")).toContain("## Said false by the owner\n\n- Le propriétaire a dit que ceci est faux : The method is sold to a publisher.\n\n");
+    expect(said.get("ideas/elan-os-method")).not.toContain("ten steps");
+    expect(said.get(of)).toMatch(/^---\n[\s\S]*?\n---\n\n## Said false by the owner\n\n- Le propriétaire a dit que ceci est faux : The method is sold to a publisher\.\n- Le propriétaire a dit que ceci est faux : The method has ten steps\.\n\n## The source, as it was said\n\n/);
+    expect(said.get("projects/elan-os-system")).not.toContain("Said false");
+    rmSync(join(memory, "state/claims", `${sid}.json`));
     expect(play("answer-questions", "collect.mjs", "collect", { writes: ["questions"] }).last).toBe("No question waits for an answer.");
   });
 

@@ -2,7 +2,7 @@
 // refuted (drop), or kept in the owner's own words (correct). The fact is named by its page and its row in the table
 // of facts of that page; the row is read in the brain, and the claim is found by the words of the fact, which the
 // register keeps. Only the register of the memory is written here; the step that follows writes the brain (the fact
-// is written again as confirmed or in the owner's words, or forgotten). A row that is not an active fact, or a fact
+// is written again as confirmed or in the owner's words, or as the owner's word that it is false). A row that is not an active fact, or a fact
 // no claim of the memory gave (an agent's, the owner's own), is refused, and nothing is changed.
 import { join } from "node:path";
 import { brainSource, done, fail, factRows, folder, locked, measureOf, memoryHome, now, run, settleFact, spaceOf, step, tool, writeJson } from "./lib.mjs";
@@ -32,4 +32,4 @@ const r = await locked(home, () => {
 });
 if (r.problem) fail(`Nothing is changed: ${r.problem}.`);
 writeJson(join(out, "word.json"), { page, row: Number(row), decision, ...r });
-done(`row ${row} of ${page}: ${decision === "keep" ? "kept as true" : decision === "drop" ? "left out" : "kept in the owner's words"}`);
+done(`row ${row} of ${page}: ${decision === "keep" ? "kept as true" : decision === "drop" ? "said false" : "kept in the owner's words"}`);

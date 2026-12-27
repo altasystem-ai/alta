@@ -4,6 +4,14 @@ import { useEffect, useState, type FormEvent } from "react";
 import { AltaError, type MemoryIndex, type MemoryPageWhole, type MemorySource } from "@altasystem/ui-core";
 
 /** What is decided of a line of a page. */
+/**
+ * The claim of a fact read in a source, without the words that say who speaks: what the owner corrects is the claim.
+ * A fact of the memory says who speaks before its claim, up to a colon ("Understood by an AI from a source, said by
+ * no one: …"), and a contested one says so before that.
+ */
+const LEAD = /^[^:]{3,80}\s?:\s+/;
+export const claimOf = (f: MemoryFact): string => { const once = f.said.replace(LEAD, ""); return (f.contested ? once.replace(LEAD, "") : once) || f.said; };
+
 export type Decision = "keep" | "drop" | "correct";
 type MemoryFact = NonNullable<MemoryPageWhole["facts"]>[number];
 import type { Lang } from "../i18n/strings";
@@ -59,7 +67,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: 
           <p className="memory-settle" data-part="settle">
             {f.open && <button type="button" className="memory-link" disabled={busy} onClick={() => decide(f.row!, "keep")}>{t(lang, "settle.keep")}</button>}
             <button type="button" className="memory-link" disabled={busy} onClick={() => decide(f.row!, "drop")}>{t(lang, "settle.drop")}</button>
-            <button type="button" className="memory-link" disabled={busy} onClick={() => setFixing({ row: f.row!, said: f.said })}>{t(lang, "settle.correct")}</button>
+            <button type="button" className="memory-link" disabled={busy} onClick={() => setFixing({ row: f.row!, said: claimOf(f) })}>{t(lang, "settle.correct")}</button>
             {going && <em>{t(lang, "add.going")}</em>}
           </p>
         ))}

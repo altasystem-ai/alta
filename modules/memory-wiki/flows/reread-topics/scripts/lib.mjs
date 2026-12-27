@@ -691,6 +691,9 @@ export function settleFact(home, { page, text, decision, said }, at) {
     const i = f.claims.findIndex(c => c.fact?.page === page && norm(c.fact.text) === norm(text));
     if (i < 0) continue;
     const c = f.claims[i], word = decision === "keep" ? "confirmed" : decision === "drop" ? "refuted" : "corrected";
+    // What the owner said is false stays so: only the owner's own words in its place change it. Kept, it would be
+    // told as true; left out, the text of the page would say it again with nothing against it.
+    if (c.review === "refuted" && decision !== "correct") return { problem: "the owner said this is false: only words to keep in its place change it" };
     const next = { ...c, ...(decision === "correct" ? { text: words, corrected: { from: c.corrected?.from ?? c.text, at } } : {}),
       review: decision === "drop" ? "refuted" : "confirmed", reviews: [...(c.reviews ?? []), { by: "owner", verdict: word, at }] };
     writeJson(join(home, "state/claims", `${f.id}.json`), { ...f.file, claims: f.claims.map((x, j) => j === i ? next : x) });
@@ -900,14 +903,15 @@ export function brainSource(space) {
 // brain receives the words of a fact before anything else: so each fact says in its own words who said it, and
 // whether it was said, understood by a reader, or contested. The register stays the fine record (the quote, who
 // read, who reviewed) and the only place that knows which fact is which claim. Nobody is given words by guess: what a
-// voice nobody named said is not written, nor what two readings of three rejected, nor what the owner refuted.
+// voice nobody named said is not written, nor what two readings of three rejected. What the owner refuted is written
+// as the owner's word that it is false: the text of a page or of a source may still say it, and an agent reads both.
 
 /** The seven kinds of a claim in the five of a fact of the brain. What a reader understood is always a belief. */
 export const FACT_KIND = { fact: "fact", event: "event", decision: "commitment", commitment: "commitment", preference: "preference", belief: "belief", idea: "belief" };
 /** How a fact says who speaks, in the language of the memory. */
 const SAYS = {
-  en: { owner: "The owner said: ", person: n => `${n} said: `, understood: "Understood by an AI from a source, said by no one: ", contested: "Contested, two readings disagree: ", confirmed: "The owner confirmed: " },
-  fr: { owner: "Le propriétaire a dit : ", person: n => `${n} a dit : `, understood: "Compris par une IA à partir d'une source, dit par personne : ", contested: "Contesté, deux lectures ne s'accordent pas : ", confirmed: "Le propriétaire a confirmé : " },
+  en: { owner: "The owner said: ", person: n => `${n} said: `, understood: "Understood by an AI from a source, said by no one: ", contested: "Contested, two readings disagree: ", confirmed: "The owner confirmed: ", refuted: "The owner said this is false: " },
+  fr: { owner: "Le propriétaire a dit : ", person: n => `${n} a dit : `, understood: "Compris par une IA à partir d'une source, dit par personne : ", contested: "Contesté, deux lectures ne s'accordent pas : ", confirmed: "Le propriétaire a confirmé : ", refuted: "Le propriétaire a dit que ceci est faux : " },
 };
 /** What the owner typed or confirmed: the only facts whose provenance is this word alone. */
 export const OWNER_SAID = "user_said";
@@ -922,12 +926,14 @@ export const OWNER_SAID = "user_said";
  * - provenance: `<source> · <owner | people/<slug> | none> · <said | understood | contested>`; `user_said` alone once
  *   the owner confirmed or corrected.
  * - kind: what was understood, or is contested, is a belief, whatever the reader called it.
- * - none: refuted by the owner, rejected by two readings of three, said by a voice nobody named, an AI's own words
+ * - refuted by the owner: the owner's word that it is false ("the owner said this is false"), `user_said`, a fact.
+ * - none: rejected by two readings of three, said by a voice nobody named, an AI's own words
  *   the owner did not accept.
  */
 export function factOf(c, source, personSlug = () => undefined, lang = "en") {
   const says = SAYS[lang] ?? SAYS.en, kind = FACT_KIND[c.kind], words = line(c.text, 400);
-  if (!kind || !words || c.review === "refuted" || c.review === "rejected") return undefined;
+  if (!kind || !words || c.review === "rejected") return undefined;
+  if (c.review === "refuted") return { text: `${says.refuted}${words}`, kind: "fact", provenance: OWNER_SAID, origin: "user_said" };
   if (c.review === "confirmed") return { text: `${c.corrected ? says.owner : says.confirmed}${words}`, kind, provenance: OWNER_SAID, origin: "user_said" };
   const stated = c.basis === "stated";
   const owner = stated && (c.speaker === "owner" || (c.speaker === "assistant" && Boolean(c.accepts)));
@@ -960,6 +966,7 @@ function header(meta) {
  * sources that feed a page (their text, as it was said: `origin: "tool_output"`), then the pages. Nothing is read
  * from the brain and nothing is written.
  */
+const FALSE_HEADING = "## Said false by the owner", SOURCE_TEXT_HEADING = "## The source, as it was said";
 export function brainPages(home, lang) {
   const w = WORDS[lang], sw = SOURCE_WORDS[lang];
   const all = entities(home), { moments } = momentsOf(home, all);
@@ -967,20 +974,32 @@ export function brainPages(home, lang) {
   const paged = Object.values(all).filter(e => hasPage(e, moments[e.id] ?? [])).sort((a, b) => a.id.localeCompare(b.id));
   const out = [], fed = new Set();
   for (const e of paged) for (const m of moments[e.id]) if (records.has(m.source)) fed.add(m.source);
+  // What the owner said is false, on the page of its source and on the page it is about: said before the text, which
+  // may still say it.
+  const names = nameIndex(all), falseOn = new Map(), says = SAYS[lang] ?? SAYS.en;
+  const isFalse = (key, words) => { if (!falseOn.has(key)) falseOn.set(key, []); if (!falseOn.get(key).includes(words) && falseOn.get(key).length < 50) falseOn.get(key).push(words); };
+  for (const f of claimFiles(home)) for (const c of f.claims) {
+    if (c.review !== "refuted" || !line(c.text, 400)) continue;
+    isFalse(`source:${f.id}`, line(c.text, 400));
+    const e = c.about ? all[names.get(norm(c.about))] : undefined;
+    if (e) isFalse(`page:${e.id}`, line(c.text, 400));
+  }
+  const falseLines = key => (falseOn.get(key) ?? []).map(t => `- ${says.refuted}${plain(t, 400)}`);
   for (const id of [...fed].sort()) {
     const s = records.get(id);
     let text = "";
     try { text = readFileSync(join(home, s.text ?? s.file), "utf8").replace(/^---\n[\s\S]*?\n---\n/, ""); } catch { /* a photo, a sound: its page says what it is */ }
     out.push({ slug: sourceSlug(s), kind: "source", title: s.title, origin: "tool_output",
-      content: `${header({ type: "source", title: line(s.title, 200) || s.id, alta_kind: "source", facts_backstop: false, kind: s.kind, date: s.created, dated: s.dated, raw: s.text ?? s.file })}\n${text.trim() || sw[s.kind]}\n` });
+      content: `${header({ type: "source", title: line(s.title, 200) || s.id, alta_kind: "source", facts_backstop: false, kind: s.kind, date: s.created, dated: s.dated, raw: s.text ?? s.file })}\n${falseLines(`source:${id}`).length ? `${FALSE_HEADING}\n\n${falseLines(`source:${id}`).join("\n")}\n\n${SOURCE_TEXT_HEADING}\n\n` : ""}${text.trim() || sw[s.kind]}\n` });
   }
   for (const e of paged) {
     const list = moments[e.id], syn = synthesis(home, e.id), mine = whoseOf(e, list);
-    const names = [...new Set((e.names ?? []).filter(n => n && n !== norm(e.title)))].slice(0, 20);
-    const parts = [header({ type: BRAIN_TYPE[e.kind], subtype: BRAIN_SUBTYPE[e.kind], title: line(e.title, 200), aliases: names, alta_kind: e.kind, facts_backstop: false,
+    const aliases = [...new Set((e.names ?? []).filter(n => n && n !== norm(e.title)))].slice(0, 20);
+    const parts = [header({ type: BRAIN_TYPE[e.kind], subtype: BRAIN_SUBTYPE[e.kind], title: line(e.title, 200), aliases, alta_kind: e.kind, facts_backstop: false,
       ...(mine ? { whose: mine.is, whose_person: mine.person ? line(mine.person, 80) : undefined, whose_by: mine.by } : {}) }), ""];
     if (e.about) parts.push(plain(e.about, 400), "");
     if (mine) parts.push(`*${mine.is === "person" ? w.whose.person(plain(mine.person, 80)) : w.whose[mine.is]}${mine.by === "reading" && mine.is !== "unknown" ? ` ${w.whose.reading}` : ""}*`, "");
+    if (falseLines(`page:${e.id}`).length) parts.push(FALSE_HEADING, "", ...falseLines(`page:${e.id}`), "");
     if (syn) {
       parts.push("## Executive Summary", "", `*${w.byAgent}*`, "", inert(syn.today.trim()), "");
       if (syn.evolution?.trim()) parts.push("## How it changed", "", inert(syn.evolution.trim()), "");
@@ -1000,7 +1019,7 @@ export function brainPages(home, lang) {
 
 const FENCES = ["facts", "takes"];
 /** The headings this script writes above the timeline, and the one of the table of facts. */
-const OURS = new Set(["executive summary", "how it changed", "facts"]);
+const OURS = new Set(["executive summary", "how it changed", "facts", "said false by the owner", "the source, as it was said"]);
 const MOMENT = /^- \*\*(\d{4}-\d{2}-\d{2})\*\*/;
 /** The moments of a text of timeline: `[{ date, text, ours }]`, each a line and the indented lines under it. `ours`: its source is a page of a source of the memory. */
 function momentsIn(text) {

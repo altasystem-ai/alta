@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.18.3",
+  "version": "0.19.0",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -532,8 +532,8 @@
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
       },
       "changes": {
-        "en": "The question about which claims are true is asked again: the run stopped before it.",
-        "fr": "La question sur les affirmations vraies est de nouveau posée : l'exécution s'arrêtait avant."
+        "en": "A fact left out no longer comes back in an agent's answers: the memory says it is false, on the page and on its source.",
+        "fr": "Un fait écarté ne revient plus dans les réponses d'un agent : la mémoire dit qu'il est faux, sur la page et sur sa source."
       }
     }
   }
