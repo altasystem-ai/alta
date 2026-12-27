@@ -118,6 +118,12 @@ t("units: StartCalendarInterval -> oneshot service + timer (OnCalendar per entry
   "OnCalendar=*-*-* 07:30:00" in timer and "OnCalendar=Mon *-*-* 09:00:00" in timer and "Persistent=true" in timer
   and "WantedBy=timers.target" in timer and "Type=oneshot" in svc and '"echo 100%%"' in svc
   and "[Install]" not in svc, (timer, svc))
+sh = {"Label": "ai.alta.sh", "ProgramArguments": ["/bin/sh", "-c", 'run; rc=$?; echo "$(date +%F) $rc"\nexit'],
+      "EnvironmentVariables": {"RATE": "50%", "PRICE": "$5"}}
+svc = P.systemd_units(sh).get("ai.alta.sh.service", "")
+t("units: a shell line reaches the shell as written: $, %, quotes and ends of line are systemd's until they are escaped",
+  'ExecStart=/bin/sh -c "run; rc=$$?; echo \\"$$(date +%%F) $$rc\\"\\nexit"' in svc
+  and 'Environment="RATE=50%%"' in svc and 'Environment="PRICE=$5"' in svc, svc)
 u = P.systemd_units({"Label": "ai.alta.poll", "Program": "/usr/local/bin/poll", "StartInterval": 300})
 t("units: StartInterval -> OnUnitActiveSec timer", "OnUnitActiveSec=300s" in u.get("ai.alta.poll.timer", ""), u)
 

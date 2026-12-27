@@ -24,6 +24,7 @@ Exit 0 done, 1 refused, 2 usage or no such chart. System /usr/bin/python3 (3.9),
 import datetime
 import json
 import os
+import re
 import shlex
 import shutil
 import sys
@@ -36,6 +37,7 @@ import alta_output as O  # noqa: E402
 
 HOME = os.path.expanduser("~")
 RUN_SECONDS = 6 * 3600   # a `make` this long after its `start` is another run
+CHART_ID = re.compile(r"^[a-z][a-z0-9-]{1,40}$")   # core/charts/catalog.ts says the same
 LANGUAGES = {"french": "fr", "english": "en"}
 
 
@@ -66,7 +68,7 @@ def short(path):
 
 class Chart:
     def __init__(self, cid, space, folder):
-        if not O.ID.match(cid.split("/")[-1]) or (space and not O.ID.match(space)):
+        if not CHART_ID.match(cid) or (space and not O.ID.match(space)):
             fail(f"{cid}: not a chart's id")
         self.id, self.named = cid, space if space and space != "default" else None
         record = {}

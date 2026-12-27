@@ -121,6 +121,18 @@ describe("conversations (session.*) through `hermes acp`", () => {
     } finally { if (page === undefined) delete process.env.FAKE_HERMES_ACP_PAGE; else process.env.FAKE_HERMES_ACP_PAGE = page; }
   });
 
+  it("a program that could not list is not kept: the next list starts another one", async () => {
+    const s = await call("session.new", { agent: "main", cwd: HOME }, "apply", ctx());
+    await call("session.prompt", { session: s.session, text: "hello" });
+    await call("session.close", { session: s.session });
+    SS.closeAll();
+    const page = process.env.FAKE_HERMES_ACP_PAGE;
+    process.env.FAKE_HERMES_ACP_PAGE = "0";   // the fake fails on a page of none, and answers the next request all the same
+    try { expect(await call("session.list")).toHaveProperty("code"); }
+    finally { if (page === undefined) delete process.env.FAKE_HERMES_ACP_PAGE; else process.env.FAKE_HERMES_ACP_PAGE = page; }
+    expect((await call("session.list")).sessions.map((x: any) => x.id)).toContain(s.session);
+  });
+
   it("a turn is cancelled; an unknown conversation and an id of another runtime are refused", async () => {
     const s = await call("session.new", { agent: "main", cwd: HOME }, "apply", ctx());
     const turn = call("session.prompt", { session: s.session, text: "slow" });

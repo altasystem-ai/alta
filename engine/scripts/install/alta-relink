@@ -196,7 +196,7 @@ def selftest():
         p = os.path.join(repo, rel)
         os.makedirs(os.path.dirname(p), exist_ok=True)
         open(p, "w").write("#!/bin/sh\n")
-        os.chmod(p, 0o644 if rel.endswith((".toml", ".py")) and "lib/" in rel or rel.endswith(".toml") else 0o755)
+        os.chmod(p, 0o644 if rel.startswith("lib/") or rel.endswith(".json") else 0o755)
     os.makedirs(ld)
     os.symlink(os.path.join(repo, "bin", "x-act"), os.path.join(ld, "x-act"))        # old path, dangling
     os.symlink(os.path.join(repo, "scripts", "y.py"), os.path.join(ld, "y.py"))      # old flat scripts/
