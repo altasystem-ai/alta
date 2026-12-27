@@ -8,7 +8,7 @@ Usage:
                                      brief in the agent's daily notes
 
 start prints `ALREADY ...` and nothing else when today's brief is there: nothing is written or sent then. Else it prints
-the inputs (briefing-collect.sh or bedtime-collect.sh, for the sections the owner keeps) and what the agent remembers: its
+the inputs (briefing-collect.sh, bedtime-collect.sh or away-collect.sh, for the sections the owner keeps) and what the agent remembers: its
 MEMORY.md and its notes of yesterday and today, which a scheduled run is not given by itself.
 
 What to write, and in which file, is said by `alta-output start briefing <edition>`, on the line `WRITE`.
@@ -24,6 +24,10 @@ Exit 0: every part is done. 1: one failed. 2: usage, or nothing is written yet.
 The owner's choices (`alta-hook param briefing <name>`): delivery_target, journal_folder, timezone, audio (none, local,
 openai, elevenlabs: the voice), audio_channel (none, telegram, whatsapp, slack, discord), tts_respell. What a brief holds is
 in their preferences, read by alta-output.
+
+While the owner is away (away_from and away_until, both days included), the morning brief is the edition `away`: nothing
+from outside but what cannot wait (away-collect.sh), with no audio, and there is no evening brief. The usual briefs come back by
+themselves the day after.
 
 The audio goes to the owner alone: the person paired on the channel (~/.local/state/alta/paired.json) or, on WhatsApp,
 the linked number itself. An address is never printed.
@@ -101,6 +105,15 @@ def param(name, default=""):
     return out.strip() or default
 
 
+def is_away(day):
+    """Is the owner away on that day? Both dates are needed: with one alone, or one that is no date, the briefs are the usual ones."""
+    try:
+        first, last = (dt.date.fromisoformat(param(name)) for name in ("away_from", "away_until"))
+    except ValueError:
+        return False
+    return first <= day <= last
+
+
 def today():
     name = param("timezone")
     if name:
@@ -127,6 +140,9 @@ class Brief:
         self.channel = param("audio_channel", "none")
         # The voice is asked with a channel only: without one there is none to read.
         self.voice = param("audio", "local") if self.channel in CHANNELS else None
+        self.away = is_away(self.date)
+        if self.away:
+            self.collect, self.edition, self.channel, self.voice = "away-collect.sh", "away", "none", None
 
     def day(self):
         """The day of the brief: the one it was started on, even when it is finished after midnight."""
@@ -172,6 +188,9 @@ def tail(path, limit=MEMORY_MAX):
 
 
 def start(b):
+    if b.away and b.kind == "bedtime":
+        print("ALREADY the owner is away: no evening brief. Write nothing, send nothing.")
+        return 0
     if b.done().get("written") or b.on_tablet():
         print(f"ALREADY {b.title}: today's brief is there. Write nothing, send nothing.")
         return 0
@@ -190,6 +209,9 @@ def start(b):
     print(f"WRITE {OUTPUT} start briefing {b.edition}")
     print(f"THEN {Path(sys.argv[0]).absolute()} finish {b.kind}\n")
     print(tail(path, 60000) if path else f"# Inputs\nThe inputs could not be gathered ({(err.strip().splitlines() or ['no reason given'])[-1][:200]}): say so in the brief.")
+    if b.away:
+        # What the agent remembers is work and news: it stays out, whatever the edition asks.
+        return 0
     notes = [("MEMORY.md", WORKSPACE / "MEMORY.md")] + [(f"Notes of {d}", WORKSPACE / "memory" / f"{d}.md") for d in (b.date - dt.timedelta(days=1), b.date)]
     for name, p in notes:
         text = tail(p)
@@ -416,6 +438,9 @@ def note(b, page, written, said):
 
 
 def finish(b):
+    if b.away and b.kind == "bedtime":
+        print("WRITTEN NONE the owner is away: no evening brief")
+        return 0
     os.umask(0o077)
     b.dir.mkdir(parents=True, exist_ok=True)
     page = made(b)

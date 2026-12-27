@@ -84,8 +84,8 @@ class Machine:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"sections": sections}))
 
-    def brief(self, what):
-        r = subprocess.run([sys.executable, "-I", str(self.module / "brief.py"), what, "morning"], env=self.env, capture_output=True, text=True, timeout=120)
+    def brief(self, what, kind="morning"):
+        r = subprocess.run([sys.executable, "-I", str(self.module / "brief.py"), what, kind], env=self.env, capture_output=True, text=True, timeout=120)
         return r.returncode, r.stdout + r.stderr
 
     def calls(self, name, verb):
@@ -203,7 +203,27 @@ def midnight(folder):
     check("the brief of the day after is made", "ALREADY" not in out and m.dir.exists(), out)
 
 
-for scene in (page, sections, refused, tablet, audio, unconfirmed, midnight):
+def away(folder):
+    day = dt.date.today()
+    dates = {"away_from": str(day), "away_until": str(day + dt.timedelta(days=2))}
+    m = Machine(Path(folder) / "alone", audio_channel="telegram", audio="openai", **dates)
+    (m.module / "away-collect.sh").write_text('print -r -- "from outside" > $HOME/inputs.md; print -r -- $HOME/inputs.md\n')
+    memory = m.home / ".openclaw/workspace/MEMORY.md"
+    memory.parent.mkdir(parents=True)
+    memory.write_text("the work in progress")
+    code, out = m.brief("start")
+    check("away, the morning is the edition made for it", code == 0 and "start briefing away" in out and "from outside" in out, out)
+    check("and what the agent remembers of the work stays out", "the work in progress" not in out, out)
+    code, out = m.brief("start", "bedtime")
+    check("away, there is no evening brief", code == 0 and out.startswith("ALREADY") and "WRITE " not in out, out)
+
+    m = Machine(Path(folder) / "back", away_from=str(day - dt.timedelta(days=3)), away_until=str(day - dt.timedelta(days=1)))
+    check("the day after, the usual brief is back by itself", "start briefing morning" in m.brief("start")[1])
+    m = Machine(Path(folder) / "half", away_from=str(day))
+    check("one date alone is no time away", "start briefing morning" in m.brief("start")[1])
+
+
+for scene in (page, sections, refused, tablet, audio, unconfirmed, midnight, away):
     with tempfile.TemporaryDirectory(prefix="brief-selftest-") as home:
         scene(home)
 sys.exit(1 if FAILED else 0)

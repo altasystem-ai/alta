@@ -15,6 +15,8 @@ What the brief holds, its order, its length, its title, its language and its ton
 - Tasks: `openclaw workboard list --json`, cards labelled `wait:<owner>` (blocked or review), urgent first. Read the board, never memory.
 - Optional tools, for the section `people`, each skipped when its `~/.local/bin` command is missing: run the `social-watch` skill first when it is installed (Facebook, Instagram and X read in the bound browser), then `people-digest.py --print-brief`.
 
+- Edition `away` in the line `WRITE`: the owner is away and wants nothing from outside. Only the inputs count: no recall, no workboard, no social network, no news of the work in any section. Read each mail and message with the exception of the section `outside` in mind, and open the whole of those that may be serious with the Gmail tool. Answer nobody, send nothing, and tell nothing by another way.
+
 ## 2. Write
 - One JSON object, in the file named, with the sections asked and nothing else. Facts from the inputs only: a section with nothing true to say is left out.
 - In a list, the lines that carry an hour follow each other in time: tomorrow at 01:00 comes before tomorrow at 06:39.
