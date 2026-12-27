@@ -1,5 +1,17 @@
 # @altasystem/ui-core
 
+## 0.11.1
+
+### Patch Changes
+
+- 9c4623c: The pages of a flow of a space other than `default` start it, list its runs and open its files: they name it by its key (`<space>--<id>`). "Approve and start" approves the folder as it was shown, not as it is when the button is pressed. A file of a run written again by another round is read again, what was typed for one item is not kept for the next one, and a pick has a button that opens it (`alta-flow-pick`) in place of a file field. A run that could not be read once is read again by itself.
+- 73441ee: After `alta rollback`, the version left is not installed again by the automatic updates: a newer version is, or the owner's own update. The catalog and the page of the chart say it (`update: "left"`).
+- 85638b1: A run whose reads fail for a while (the server restarts, the network is away) is followed again when the server answers; only a run the server says it does not know is taken for lost.
+- abb46a6: A sign-in asked for again just after its link expired starts over once the expired run has stopped, instead of being lost.
+- eb41b32: The graph of a run shows a step done once per item as waiting until the list of its items is written. It read as skipped before the run reached it.
+- c33bf28: The type declarations are found under `"moduleResolution": "nodenext"` too: their relative imports carry their extension.
+- 71d003d: The times of an automation that runs once a day: once on the days the clock changes too, as the runtimes run it (the first of the two when the hour comes twice, the jump when the hour is skipped).
+
 ## 0.11.0
 
 ### Minor Changes

@@ -8,6 +8,19 @@ description: "What changed for authors in the standards, the SDK, the CLI, the M
 
 What changed for authors in the standards, the SDK, the CLI, the MCP and the docs, newest first. From 0.4.0 on, a version is what `@altasystem/cli` and `@altasystem/sdk` published on npm under that number; `alta help` prints the version installed on its first line. The changes of an app built on the engine are in that app's docs.
 
+## 0.18.0
+
+### Fixed
+
+- `alta chart inspect <id>` shows the version an install takes: the newer one pulled from Alta's registry, not the older one the app carries.
+- `alta lint` names a field of the wrong type (a number where a list goes, an empty entry) where it is written, in the extensions Alta OS reads as in the core, instead of stopping on an exception. A folder with a link that loops is read once. An archive that is not one is refused.
+- The state of a memory (`alta.memory/0.2`) says why the last look at a source failed in English and in French: `followed[].problem` is `{ "en": "…", "fr": "…" }`, or one text when the words are the same in both.
+- What a step of a flow says (its note, its refusal, why it failed) is in English and in French: `{"note":{"en":"…","fr":"…"}}`, and `{"error":{"en":"…","fr":"…"}}` for a script that fails. The page of a run shows the reader's language.
+- A plugin listed alone says its title, its description and its categories in English and French (`extensions["ai.altasystem"]`), and a library shows it even without a category.
+- After `alta rollback`, the version left is not installed again by the automatic updates: a newer version is, or the owner's own update. The catalog and the page of the chart say it (`update: "left"`).
+- The runtime contract gives the name for people of the agent that gets a plugin (`host.name`).
+- The type declarations are found under `"moduleResolution": "nodenext"` too: their relative imports carry their extension.
+
 ## 0.17.0
 
 ### Added and changed
