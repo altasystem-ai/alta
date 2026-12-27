@@ -171,7 +171,7 @@ const setup = (id: string, hosted = false, os: OS[] = ["macos"]): ExecutorInfo =
 /** Packages `pkg.install` knows (the formula of each lives in its file, server/exec/pkg-install.mjs). */
 export const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli", "plaud"] as const;
 /** The modules a step may install: the module charts of modules/ (modules/<id>/chart.json, kind module; tests/charts.test.ts keeps the two equal). */
-export const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "owner-voice", "flows-inngest", "library", "email"] as const;
+export const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "owner-voice", "remarkable-channel", "flows-inngest", "library", "email"] as const;
 /** The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
  *  with "-" (an argument of the runtime's command, never read as an option). */
 export const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";

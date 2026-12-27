@@ -1,0 +1,184 @@
+{
+  "schema": "alta.chart/0.2",
+  "name": "remarkable-channel",
+  "version": "0.1.0",
+  "displayName": {
+    "en": "Write to the agents on the reMarkable",
+    "fr": "Écrire aux agents sur la reMarkable"
+  },
+  "description": {
+    "en": "A page written by hand on the tablet goes to an agent, and its answer comes back on the tablet.",
+    "fr": "Une page écrite à la main sur la tablette part à un agent, et sa réponse revient sur la tablette."
+  },
+  "author": {
+    "name": "Alta"
+  },
+  "license": "FSL-1.1-ALv2",
+  "requires": [
+    "ai.altasystem.engine"
+  ],
+  "extensions": {
+    "ai.altasystem.engine": {
+      "origin": "alta",
+      "support": {
+        "platforms": [
+          {
+            "os": "macos"
+          }
+        ],
+        "notes": {
+          "macos": {
+            "en": "Tested on macOS (Apple silicon) only. Needs a paired reMarkable.",
+            "fr": "Testé sur macOS (Apple silicon) seulement. Il faut une reMarkable appairée."
+          }
+        }
+      },
+      "external": {
+        "services": [
+          {
+            "id": "remarkable-cloud",
+            "name": "reMarkable",
+            "purpose": {
+              "en": "Brings the pages of the channel's folder to this Mac and sends the answers to the tablet, through its cloud.",
+              "fr": "Apporte les pages du dossier du canal sur ce Mac et envoie les réponses sur la tablette, par son cloud."
+            },
+            "homepage": "https://my.remarkable.com",
+            "hosts": [
+              "my.remarkable.com",
+              "*.cloud.remarkable.com",
+              "*.cloud.remarkable.engineering"
+            ],
+            "phase": [
+              "run"
+            ],
+            "account": "free",
+            "data": [
+              "files",
+              "identifiers"
+            ]
+          },
+          {
+            "id": "pypi",
+            "name": "PyPI",
+            "purpose": {
+              "en": "Downloads the programs that read and draw the pages, once.",
+              "fr": "Télécharge une fois les programmes qui lisent et dessinent les pages."
+            },
+            "hosts": [
+              "pypi.org",
+              "files.pythonhosted.org"
+            ],
+            "phase": [
+              "install"
+            ]
+          }
+        ]
+      },
+      "requires": {
+        "charts": [
+          {
+            "id": "alta-os",
+            "version": ">=0.5.0"
+          },
+          {
+            "id": "remarkable",
+            "version": ">=0.3.0"
+          }
+        ]
+      },
+      "package": {
+        "type": "alta-module",
+        "scripts": {
+          "macos": {
+            "install": "scripts/install.sh",
+            "check": "scripts/check.sh",
+            "selftest": "tests/selftest.sh",
+            "checkArgs": [
+              "--install-only"
+            ]
+          }
+        },
+        "module": {
+          "packages": {
+            "remarkable-tools": {
+              "version": ">=0.2, <0.3",
+              "via": "rmapi and its config, ~/.config/remarkable/config.json"
+            }
+          },
+          "files": {
+            "command": "remarkable-channel"
+          },
+          "requires": {
+            "bins": [
+              {
+                "name": "rmapi",
+                "how": "paired once by the module remarkable"
+              },
+              {
+                "name": "uv",
+                "how": "brew install uv (the Alta installer installs it)"
+              }
+            ],
+            "devices": [
+              {
+                "name": "remarkable",
+                "how": "reMarkable tablet with cloud sync"
+              }
+            ],
+            "accounts": []
+          }
+        }
+      },
+      "parts": [
+        {
+          "id": "install",
+          "do": "workflow.install",
+          "args": {
+            "id": "remarkable-channel"
+          },
+          "undo": "command",
+          "proof": [
+            {
+              "type": "module",
+              "id": "remarkable-channel"
+            }
+          ]
+        }
+      ],
+      "proofs": {
+        "ready": [
+          {
+            "type": "module",
+            "id": "remarkable-channel"
+          }
+        ]
+      },
+      "locality": "cloud",
+      "services": [
+        {
+          "id": "remarkable-channel",
+          "label": {
+            "macos": "ai.altasystem.remarkable-channel"
+          }
+        }
+      ]
+    },
+    "ai.altasystem.store": {
+      "categories": [
+        "writing",
+        "assistant"
+      ],
+      "why": {
+        "en": "Ideas come away from screens. Written by hand in the folder of an agent, they get an answer on the same tablet a few minutes later, and the conversation goes on with the pen.",
+        "fr": "Les idées viennent loin des écrans. Écrites à la main dans le dossier d'un agent, elles reçoivent une réponse sur la même tablette quelques minutes plus tard, et la conversation continue au stylo."
+      },
+      "changes": {
+        "en": "First version: a folder per agent, a name after an @, a first line that sets the agent.",
+        "fr": "Première version : un dossier par agent, un nom après un @, une première ligne qui fixe l'agent."
+      },
+      "connects": {
+        "kind": "channel"
+      }
+    }
+  }
+}

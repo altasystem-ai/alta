@@ -1,0 +1,577 @@
+#!/usr/bin/env -S ${HOME}/.local/share/rmc-venv/bin/python
+"""remarkable-channel: write to the agents by hand on the reMarkable, read their answers on it.
+
+One folder of the tablet is the channel (default /Alta), with one subfolder per agent. A page written in a subfolder goes
+to that agent; a page written directly in the channel's folder goes to the main agent. Nothing outside it is ever
+downloaded. `@name` on the page sends that message to another agent; a first line `Agent: name` sets the agent of the
+whole notebook. The answer comes back as a new document in the same folder, with ruled pages at its end: what is written
+there goes on with the same agent. The notebooks of the owner are never written to.
+
+usage: remarkable-channel tick        one round (the LaunchAgent runs it every minute): see what changed, answer
+       remarkable-channel status      what is waiting, what was answered, the last error (JSON, no network, no page text)
+       remarkable-channel folders     create the folders on the tablet now
+
+When is a page finished? When nothing new has reached the cloud from its document for `quiet_seconds` (default 90): the tablet
+sends a page when the document is closed. More ink later is a new message, answered on its own.
+
+Everything is kept on disk at each step (~/.local/share/remarkable-channel, mode 700): a round cut by a power cut, a lost
+connection or a restart goes on where it stopped, and an answer already written is never asked twice. A step that fails is
+tried again after 1, 2, 5, 10, then every 20 minutes, for as long as it takes.
+
+Config: the key "channel" of ~/.config/remarkable/config.json, all optional:
+  {"folder": "/Alta", "quiet_seconds": 90, "agents": ["ideation"]}
+`agents`: the agents that get a folder; without it, all of them but the main one and the four that keep the machine (operator,
+reviewer, guardian, architect). Any agent can be named with @ or the first line.
+"""
+import datetime, difflib, fcntl, glob, hashlib, html, io, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, uuid, zipfile
+
+HOME = os.path.expanduser("~")
+STATE_DIR = os.environ.get("RM_CHANNEL_STATE") or os.path.join(HOME, ".local/share/remarkable-channel")
+CONFIG = os.path.join(HOME, ".config/remarkable/config.json")
+CACHE = os.environ.get("RM_TREE_CACHE") or os.path.join(HOME, "Library/Caches/rmapi/tree.cache")
+RMC = os.path.join(os.path.dirname(sys.executable), "rmc")
+BACKOFF = (60, 120, 300, 600, 1200)
+MAIN = "main"
+CORE = ("operator", "reviewer", "guardian", "architect")      # they work for the machine: no folder, but @name reaches them
+TURN_SECONDS = 900
+
+
+class Retry(Exception):
+    """This step did not work now: try it again later."""
+
+
+def log(*words):
+    print(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), *words, flush=True)
+
+
+def load(path, default):
+    try:
+        with open(path, encoding="utf-8") as f: return json.load(f)
+    except (OSError, ValueError): return default
+
+
+def save(path, value):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(value, f, ensure_ascii=False, indent=1); f.flush(); os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def config():
+    c = load(CONFIG, {}); ch = c.get("channel") if isinstance(c.get("channel"), dict) else {}
+    folder = "/" + str(ch.get("folder") or "Alta").strip("/")
+    agents = ch.get("agents") if isinstance(ch.get("agents"), list) else None
+    return {"folder": folder, "quiet": int(ch.get("quiet_seconds", 90)), "agents": agents, "rmapi": c.get("rmapi")}
+
+
+def find_bin(name, given=None):
+    if isinstance(given, str) and given: return os.path.expanduser(given)
+    for p in (shutil.which(name), os.path.join(HOME, ".local/bin", name), f"/opt/homebrew/bin/{name}", f"/usr/local/bin/{name}"):
+        if p and os.access(p, os.X_OK): return p
+    return name
+
+
+def language():
+    l = str(load(os.path.join(HOME, ".config/alta/onboarding.json"), {}).get("language", "")).lower()
+    return "fr" if l.startswith("fr") else "en"
+
+
+WORDS = {
+    "en": {"answer": "Answer", "read": "Read on the page", "go_on": "To go on, write below.", "late": "Not answered yet",
+           "late_text": "The page was received, but the answer could not be made yet. It will be tried again on its own; nothing to do or to write again."},
+    "fr": {"answer": "Réponse", "read": "Lu sur la page", "go_on": "Pour continuer, écrire ci-dessous.", "late": "Réponse en attente",
+           "late_text": "La page est bien arrivée, mais la réponse n'a pas encore pu être faite. Un nouvel essai se fait tout seul : rien à faire, rien à réécrire."},
+}
+
+
+def plain(s):
+    """Lower case, no accent, only letters and digits: how a name written by hand is compared."""
+    s = unicodedata.normalize("NFD", s.lower())
+    return re.sub(r"[^a-z0-9]", "", "".join(c for c in s if unicodedata.category(c) != "Mn"))
+
+
+# ---- the tablet's cloud, through rmapi
+
+class Cloud:
+    def __init__(self, cfg): self.bin = find_bin("rmapi", cfg["rmapi"])
+
+    def run(self, *args, cwd=None, timeout=180):
+        try: r = subprocess.run([self.bin, "-ni", *args], cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        except (OSError, subprocess.TimeoutExpired) as e: raise Retry(f"rmapi {args[0]}: {e.__class__.__name__}")
+        if r.returncode: raise Retry(f"rmapi {args[0]}: {' '.join((r.stderr or r.stdout).split())[-200:]}")
+        return r.stdout
+
+    def tree(self):
+        """{id: {name, parent, folder, pages: {page id: hash}}}. One small call when nothing changed: rmapi keeps the tree on
+        disk with the name, the folder and the hash of every page, so no document is downloaded to know what changed."""
+        self.run("ls", "/")
+        try:
+            with open(CACHE, encoding="utf-8") as f: docs = json.load(f).get("Docs") or []
+        except (OSError, ValueError) as e: raise Retry(f"the tree of rmapi does not read: {e.__class__.__name__}")
+        out = {}
+        for d in docs:
+            m = d.get("Metadata") or {}
+            if not d.get("DocumentID") or m.get("deleted") or m.get("type") not in ("CollectionType", "DocumentType"): continue
+            pages = {f["DocumentID"].rsplit("/", 1)[1][:-3]: f["Hash"] for f in d.get("Files") or []
+                     if f.get("DocumentID", "").endswith(".rm") and "/" in f["DocumentID"]}
+            out[d["DocumentID"]] = {"name": m.get("visibleName") or "", "parent": m.get("parent") or "",
+                                    "folder": m["type"] == "CollectionType", "pages": pages}
+        return out
+
+    def fetch(self, path, doc_id):
+        tmp = tempfile.mkdtemp(prefix="rmchannel-")
+        try:
+            self.run("get", path, cwd=tmp)
+            got = [p for p in glob.glob(os.path.join(glob.escape(tmp), "*")) if p.endswith((".rmdoc", ".zip"))]
+            if len(got) != 1: raise Retry("the document did not download")
+            with open(got[0], "rb") as f: data = f.read()
+        finally: shutil.rmtree(tmp, ignore_errors=True)
+        names = zipfile.ZipFile(io.BytesIO(data)).namelist()
+        if f"{doc_id}.content" not in names: raise Retry("another document has the same name in this folder: rename one of them")
+        return data
+
+
+def folder_id(tree, path):
+    at = ""
+    for part in [p for p in path.split("/") if p]:
+        at = next((i for i, d in tree.items() if d["folder"] and d["parent"] == at and d["name"] == part), None)
+        if at is None: return None
+    return at
+
+
+def path_of(tree, doc_id):
+    parts = []
+    while doc_id:
+        d = tree.get(doc_id)
+        if d is None or len(parts) > 50: return None     # in the trash, or a parent that is not there
+        parts.append(d["name"]); doc_id = d["parent"]
+    return "/" + "/".join(reversed(parts))
+
+
+def inside(tree, root):
+    """{document id: [folder names under the channel's folder]}: the only documents this program ever looks at."""
+    out = {}
+    for i, d in tree.items():
+        if d["folder"]: continue
+        names, at = [], d["parent"]
+        while at and at != root and at in tree and len(names) < 50: names.append(tree[at]["name"]); at = tree[at]["parent"]
+        if at == root: out[i] = list(reversed(names))
+    return out
+
+
+# ---- the agents, through OpenClaw
+
+class Agents:
+    def __init__(self): self.bin = find_bin("openclaw")
+
+    def env(self):
+        e = dict(os.environ)
+        e["PATH"] = ":".join([os.path.join(HOME, ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", e.get("PATH", "/usr/bin:/bin")])
+        return e
+
+    def list(self):
+        try: r = subprocess.run([self.bin, "agents", "list", "--json"], capture_output=True, text=True, timeout=60, env=self.env())
+        except (OSError, subprocess.TimeoutExpired) as e: raise Retry(f"openclaw agents list: {e.__class__.__name__}")
+        try: rows = json.loads(r.stdout[r.stdout.index("["):])
+        except ValueError: raise Retry("openclaw agents list did not answer")
+        out = []
+        for a in rows:
+            if not isinstance(a, dict) or not a.get("id"): continue
+            name = a.get("identityName") or a.get("name") or a["id"]
+            if isinstance(a.get("workspace"), str): name = own_name(a["workspace"]) or name
+            out.append({"id": a["id"], "name": name})
+        return out
+
+    def ask(self, agent, session, text):
+        cmd = [self.bin, "agent", "--agent", agent, "--session-key", session, "--timeout", str(TURN_SECONDS), "--message-file", "-", "--json"]
+        try: r = subprocess.run(cmd, input=text, capture_output=True, text=True, timeout=TURN_SECONDS + 60, env=self.env())
+        except (OSError, subprocess.TimeoutExpired) as e: raise Retry(f"the agent {agent} did not answer: {e.__class__.__name__}")
+        said, bad = spoken(r.stdout)
+        if r.returncode or bad or not said:
+            why = said if bad else (r.stderr.strip().splitlines() or [""])[-1]
+            raise Retry(f"the agent {agent} did not answer: {' '.join(why.split())[:200]}")
+        return said
+
+
+def own_name(workspace):
+    """The name in the agent's own IDENTITY.md ("- **Name:** Echo", or on the line under it): the main agent often has it
+    there only. OpenClaw's hint "_(pick something you like)_" is no name."""
+    try:
+        with open(os.path.join(os.path.expanduser(workspace), "IDENTITY.md"), encoding="utf-8") as f: text = f.read()
+    except (OSError, ValueError): return None
+    m = re.search(r"^\s*(?:[-*+]\s+)?(?:\*\*Name:\*\*|\*\*Name\*\*:|Name:)[ \t]*(?:\n[ \t]+)?([^\n]*)", text, re.M | re.I)
+    name = m[1].strip().strip("_*").strip() if m else ""
+    return None if not name or name[0] in "(<-" or name.lower() == MAIN else name[:40]
+
+
+def spoken(stdout):
+    """(the agent's words, is it an error) in what `openclaw agent --json` prints."""
+    try: j = json.loads(stdout[stdout.index("{"):])
+    except ValueError: return "", True
+    res = j.get("result") if isinstance(j.get("result"), dict) else j
+    rows = [p for p in res.get("payloads") or [] if isinstance(p, dict) and isinstance(p.get("text"), str) and p["text"].strip()]
+    bad = j.get("status") == "error" or bool(rows and all(p.get("isError") for p in rows))
+    return "\n\n".join(p["text"].strip() for p in rows if bad or not p.get("isError")), bad
+
+
+def find_agent(name, agents):
+    """The agent a handwritten name means, or None: its id or its name, whatever the accents, one or two letters misread."""
+    want = plain(name)
+    if not want: return None
+    names = {}
+    for a in agents:
+        for n in (a["id"], a["name"], a["id"].split("--")[-1]): names.setdefault(plain(n), a["id"])
+    if want in names: return names[want]
+    near = difflib.get_close_matches(want, [n for n in names if len(n) > 3], n=1, cutoff=0.75) if len(want) > 3 else []
+    return names[near[0]] if near else None
+
+
+HEADER = re.compile(r"^\W*agent\s*[:=]\s*@?(.+?)\W*$", re.I)
+MENTION = re.compile(r"(?:^|[\s(])@\s?([^\W_][\w-]*(?:\s[^\W_][\w-]*)?)")
+
+
+def route(text, agents, notebook, folder):
+    """(the agent of this message, the agent the first lines set for the notebook or None)."""
+    header = None
+    for line in [l for l in text.splitlines() if l.strip()][:3]:
+        m = HEADER.match(line.strip())
+        if m: header = find_agent(m[1], agents); break
+    for m in MENTION.finditer(text):        # "@spirit guide" before "@spirit"
+        named = find_agent(m[1], agents) or find_agent(m[1].split()[0], agents)
+        if named: return named, header
+    return header or notebook or folder, header
+
+
+# ---- reading a page
+
+def page_ids(content):
+    """The live pages in the order of the tablet: [(page id, its page of the PDF or None)]."""
+    rows = (content.get("cPages") or {}).get("pages") or []
+    if any("redir" in p for p in rows): return [(p["id"], (p.get("redir") or {}).get("value")) for p in rows if not p.get("deleted")]
+    return [(p["id"], i) for i, p in enumerate(rows) if not p.get("deleted")] or [(p, i) for i, p in enumerate(content.get("pages") or [])]
+
+
+def has_words(rm):
+    """Is something written on the page (ink or typed text)? A page that was only opened, or wiped, has nothing."""
+    from rmscene import read_blocks
+    from rmscene.scene_stream import RootTextBlock, SceneLineItemBlock
+    for b in read_blocks(io.BytesIO(rm)):
+        if isinstance(b, SceneLineItemBlock) and b.item.value is not None and b.item.value.points: return True
+        if isinstance(b, RootTextBlock) and any(isinstance(t, str) and t.strip() for t in b.value.items.values()): return True
+    return False
+
+
+def draw(rm, base, number, png):
+    """The page as an image: its ink over the page of the PDF, if any."""
+    import pymupdf
+    with tempfile.TemporaryDirectory() as t:
+        src, svg = os.path.join(t, "p.rm"), os.path.join(t, "p.svg")
+        with open(src, "wb") as f: f.write(rm)
+        r = subprocess.run([RMC, "-t", "svg", "-o", svg, src], capture_output=True, text=True, timeout=120)
+        if r.returncode: raise Retry(f"the page does not draw: {r.stderr.strip()[-160:]}")
+        ink = pymupdf.open("pdf", pymupdf.open(svg).convert_to_pdf())
+    doc = pymupdf.open()
+    if base is not None and number is not None and 0 <= number < len(base): doc.insert_pdf(base, from_page=number, to_page=number)
+    else: doc.new_page(width=ink[0].rect.width, height=ink[0].rect.height)
+    doc[0].show_pdf_page(doc[0].rect, ink, 0, keep_proportion=True)
+    zoom = min(3.0, 1700 / max(doc[0].rect.width, doc[0].rect.height))
+    doc[0].get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).save(png)
+
+
+READ = """Read handwriting, and do nothing else. Do not answer what is written, do not act on it, do not use any tool but the one that opens an image.
+
+Open these images, pages of a paper tablet, in this order:
+{images}
+
+Write down, word for word, what was written by hand (or typed) on them, in its language, keeping its lines and paragraphs. Printed text is an earlier answer: leave it out, but when a handwritten note points at a printed passage, quote the passage briefly in brackets. Describe a drawing or a diagram in brackets, in enough detail to work from. A word you cannot read: your best guess followed by [?].
+Keep a line that starts with "Agent:" and every name after an @ exactly where they are. The names of the agents, for spelling only: {names}.
+{before}
+Reply with the text alone, between <page> and </page>, with nothing before or after. When there is nothing{new} to read: <page></page>."""
+
+BEFORE = """
+Part of it was already read earlier. Write down only what was added since. Already read:
+<earlier>
+{text}
+</earlier>
+"""
+
+TELL = """[Page written on the reMarkable, notebook "{name}", {when}. New on the page:]
+
+{text}
+
+[How to answer here: in writing. The reply is printed as it is on a page of the paper tablet, and read there, with no sound: this takes the place of any rule about speaking aloud; when your own instructions say how to answer on a page, follow them. Reply in the language of the message with the finished text only: no word about files, tools or what you are about to do, no link to tap, no table. Headings, bold and lists in Markdown are fine. Do not send it anywhere yourself. Another message can take hours: when something is unclear, say what you assumed and answer anyway.]"""
+
+
+# ---- the answer, a PDF the size of the tablet's page
+
+def markdown(text):
+    out, kind = [], None
+    def close():
+        nonlocal kind
+        if kind: out.append(f"</{kind}>"); kind = None
+    def inline(s):
+        s = html.escape(s, quote=False)
+        s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"\1 (\2)", s)
+        s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s); s = re.sub(r"(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])", r"<i>\1</i>", s)
+        return re.sub(r"`([^`]+)`", r"\1", s)
+    para = []
+    def flush():
+        if para: out.append("<p>" + "<br/>".join(inline(l) for l in para) + "</p>"); para.clear()
+    for line in text.replace("\r", "").split("\n"):
+        s = line.strip()
+        h, li, no = re.match(r"#{1,6}\s+(.*)", s), re.match(r"[-*•]\s+(.*)", s), re.match(r"\d+[.)]\s+(.*)", s)
+        if not s or re.fullmatch(r"([-*_])\1{2,}", s):
+            flush()
+            if s: close()
+        elif h: flush(); close(); out.append(f"<h2>{inline(h[1])}</h2>")
+        elif li or no:
+            flush(); want = "ul" if li else "ol"
+            if kind != want: close(); out.append(f"<{want}>"); kind = want
+            out.append(f"<li>{inline((li or no)[1])}</li>")
+        else: close(); para.append(s)
+    flush(); close()
+    return "".join(out)
+
+
+def answer_pdf(path, words, title, agent, when, read, reply):
+    import pymupdf
+    W, H, M = 445, 594, 40              # 3:4, the page of every reMarkable
+    css = ("body{font-family:serif;font-size:13.5px;line-height:1.4;color:#000} h1{font-family:sans-serif;font-size:17px;margin:0 0 2px 0}"
+           "h2{font-family:sans-serif;font-size:14.5px;margin:12px 0 4px 0} p{margin:0 0 8px 0} li{margin:0 0 4px 0}"
+           ".s{font-family:sans-serif;font-size:9.5px;color:#444;margin:0 0 10px 0}")
+    seen = " ".join(read.split()); seen = seen[:280].rsplit(" ", 1)[0] + "…" if len(seen) > 280 else seen
+    e = lambda s: html.escape(s, quote=False)
+    body = f"<h1>{e(agent)}</h1><p class='s'>{e(title)} · {e(when)}</p>" + (f"<p class='s'>{e(words['read'])} : « {e(seen)} »</p>" if seen else "") + markdown(reply)
+    # a letter the page's fonts do not have (an emoji) would print as an empty box
+    body = "".join(c for c in body if ord(c) < 0x1F000 and unicodedata.category(c) not in ("Cs", "Co", "Cn") and c not in "\ufe0f\u200d")
+    buf = io.BytesIO(); writer = pymupdf.DocumentWriter(buf); story = pymupdf.Story(html=body, user_css=css); more = 1; n = 0; last = 0
+    while more:
+        dev = writer.begin_page(pymupdf.Rect(0, 0, W, H)); more, filled = story.place(pymupdf.Rect(M, M, W - M, H - M)); story.draw(dev); writer.end_page()
+        last = filled[3]; n += 1
+        if n > 60: break
+    writer.close()
+    doc = pymupdf.open("pdf", buf.getvalue())
+    def rules(page, top):
+        y = top + 26
+        while y < H - 24: page.draw_line((M, y), (W - M, y), color=(.72, .72, .72), width=.5); y += 26
+    if last + 60 < H - M:               # the rest of the last page is for writing too
+        doc[-1].insert_text((M, last + 24), words["go_on"], fontsize=9, fontname="helv", color=(.3, .3, .3)); rules(doc[-1], last + 24)
+    for _ in range(2): rules(doc.new_page(width=W, height=H), 24)
+    doc.save(path)
+
+
+# ---- one round
+
+class Channel:
+    def __init__(self, cfg=None, cloud=None, agents=None, now=time.time):
+        self.cfg = cfg or config(); self.cloud = cloud or Cloud(self.cfg); self.oc = agents or Agents(); self.now = now
+        os.makedirs(os.path.join(STATE_DIR, "jobs"), mode=0o700, exist_ok=True); os.chmod(STATE_DIR, 0o700)
+        self.file = os.path.join(STATE_DIR, "state.json")
+        self.s = load(self.file, None)
+        if self.s is None:
+            if os.path.exists(self.file): raise SystemExit("the state file does not read: " + self.file)
+            self.s = {"docs": {}, "answers": {}, "folders": {}, "agents": [], "agents_at": 0, "started": False}
+        self.words = WORDS[language()]
+
+    def keep(self): save(self.file, self.s)
+
+    def know_agents(self):
+        if self.s["agents"] and self.now() - self.s["agents_at"] < 600: return
+        try: self.s["agents"] = self.oc.list(); self.s["agents_at"] = self.now()
+        except Retry as e:
+            if not self.s["agents"]: raise
+            log("WARN", e)          # the last list still serves
+
+    def with_folder(self):
+        given = self.cfg["agents"]
+        return [a for a in self.s["agents"] if a["id"] != MAIN and (a["id"] in given if given is not None else a["id"] not in CORE)]
+
+    def folders(self, tree):
+        """The channel's folder and one per agent. An agent's folder is made once: renamed or deleted on the tablet, it stays so."""
+        root = folder_id(tree, self.cfg["folder"])
+        if root is None:
+            at = ""
+            for part in self.cfg["folder"].strip("/").split("/"):
+                at += "/" + part
+                if folder_id(tree, at) is None: self.cloud.run("mkdir", at); log("OK folder", at)
+            tree = self.cloud.tree(); root = folder_id(tree, self.cfg["folder"])
+            if root is None: raise Retry("the channel's folder was not created")
+        made = False
+        for a in self.with_folder():
+            f = self.s["folders"].get(a["id"])
+            if f: continue
+            name = a["name"].replace("/", " ").strip() or a["id"]; path = f"{self.cfg['folder']}/{name}"
+            if folder_id(tree, path) is None: self.cloud.run("mkdir", path); tree = self.cloud.tree(); log("OK folder of", a["id"])
+            fid = folder_id(tree, path)
+            if fid is None: raise Retry(f"the folder of {a['id']} was not created")
+            self.s["folders"][a["id"]] = fid; made = True
+        if made: self.keep()
+        return tree, root
+
+    def agent_of_folder(self, tree, doc_id):
+        owners = {fid: a for a, fid in self.s["folders"].items()}; known = {a["id"] for a in self.s["agents"]}
+        at = tree[doc_id]["parent"]
+        while at in tree:
+            if owners.get(at) in known: return owners[at]
+            named = find_agent(tree[at]["name"], self.s["agents"]) if at not in owners else None
+            if named and folder_id(tree, self.cfg["folder"]) != at: return named      # a folder the owner made with an agent's name
+            at = tree[at]["parent"]
+        return MAIN
+
+    def look(self, tree, root):
+        """Notes what changed; a document quiet for long enough becomes a job."""
+        docs = inside(tree, root); first = not self.s["started"]
+        for i in docs:
+            pages = tree[i]["pages"]; d = self.s["docs"].setdefault(i, {"seen": {}, "text": {}, "agent": None, "wait": None})
+            if first: d["seen"] = dict(pages); continue      # what was there before the channel is not a message
+            if os.path.exists(os.path.join(STATE_DIR, "jobs", i + ".json")): continue    # its answer first
+            new = {p: h for p, h in pages.items() if d["seen"].get(p) != h}
+            if not new: d["wait"] = None; continue
+            sig = hashlib.sha256(json.dumps(sorted(pages.items())).encode()).hexdigest()
+            if not d["wait"] or d["wait"]["sig"] != sig: d["wait"] = {"sig": sig, "at": self.now()}; continue
+            if self.now() - d["wait"]["at"] < self.cfg["quiet"]: continue
+            save(self.job_file(i), {"doc": i, "id": uuid.uuid4().hex[:12], "at": self.now(), "tries": 0, "next": 0, "step": "read"})
+            d["wait"] = None; log("OK a message in", i)
+        self.s["started"] = True; self.keep()
+
+    def job_file(self, doc_id): return os.path.join(STATE_DIR, "jobs", doc_id + ".json")
+
+    def jobs(self, tree):
+        for f in sorted(glob.glob(os.path.join(STATE_DIR, "jobs", "*.json")), key=os.path.getmtime):
+            j = load(f, None)
+            if j is None or j["next"] > self.now(): continue
+            try: self.work(j, tree, f); os.remove(f)
+            except Retry as e:
+                self.failed(j, f, str(e), tree)
+            except Exception as e:      # one page that breaks must not stop the others
+                self.failed(j, f, f"{e.__class__.__name__}: {e}", tree)
+
+    def failed(self, j, f, why, tree):
+        j["tries"] += 1; j["next"] = self.now() + BACKOFF[min(j["tries"], len(BACKOFF)) - 1]; j["error"] = why[:300]
+        self.s["error"] = {"at": self.now(), "why": why[:300]}; self.keep(); log("WARN", j["doc"], j["step"], why[:300])
+        if j["tries"] >= 4 and not j.get("told") and j["step"] != "send":       # about 20 minutes: say it on the tablet, once
+            try:
+                self.put(tree, j["doc"], self.title(f"{self.words['late']} {stamp(j['at'])} - {self.root(j['doc'], tree)[1]}"), self.words["late"], "", self.words["late_text"], MAIN); j["told"] = True
+            except Exception as e: log("WARN could not say it on the tablet:", e)
+        save(f, j)
+
+    def root(self, doc_id, tree):
+        """(the notebook the conversation began in, its name): an answer written on goes on with the same conversation."""
+        a = self.s["answers"].get(doc_id)
+        return (a["root"], a["name"]) if a else (doc_id, tree[doc_id]["name"] if doc_id in tree else "")
+
+    def work(self, j, tree, f):
+        i = j["doc"]; d = self.s["docs"][i]
+        if i not in tree or path_of(tree, i) is None:
+            if j["step"] == "read": log("OK gone before it was read", i); return
+        if j["step"] == "read":
+            self.read(j, tree, d)
+            save(f, j)
+            if j["step"] == "read": self.see(j, d); return               # nothing written: a page opened, or wiped
+        if j["step"] == "ask":
+            root, name = self.root(i, tree)
+            names = {a["id"]: a["name"] for a in self.s["agents"]}
+            j["reply"] = self.oc.ask(j["agent"], f"remarkable-{root}", TELL.format(name=name, when=when(j["at"]), text=j["text"]))
+            j["title"] = self.title(f"{self.words['answer']} {stamp(self.now())} - {name}"); j["name"] = names.get(j["agent"], j["agent"]); j["step"] = "send"; save(f, j)
+        if j["step"] == "send":
+            new = self.put(tree, i, j["title"], j["name"], j["text"], j["reply"], j["agent"])
+            log("OK answered by", j["agent"], "in", new)
+        self.see(j, d)
+
+    def see(self, j, d):
+        d["seen"].update(j["pages"]); d["text"].update(j.get("texts", {})); self.s["last"] = self.now(); self.s.pop("error", None); self.keep()
+
+    def read(self, j, tree, d):
+        import pymupdf
+        i = j["doc"]; z = zipfile.ZipFile(io.BytesIO(self.cloud.fetch(path_of(tree, i), i))); names = set(z.namelist())
+        pages = page_ids(json.loads(z.read(f"{i}.content")))
+        base = pymupdf.open("pdf", z.read(f"{i}.pdf")) if f"{i}.pdf" in names else None
+        j["pages"] = {}; images = []; earlier = []; out = tempfile.mkdtemp(prefix=j["id"], dir=self.media())
+        try:
+            for n, (pid, number) in enumerate(pages):
+                m = f"{i}/{pid}.rm"
+                if m not in names: continue
+                rm = z.read(m); h = hashlib.sha256(rm).hexdigest()
+                if d["seen"].get(pid) == h: continue
+                j["pages"][pid] = h
+                if not has_words(rm): continue
+                png = os.path.join(out, f"page-{n + 1}.png"); draw(rm, base, number, png); images.append((pid, png))
+                if d["text"].get(pid): earlier.append(d["text"][pid])
+            if not images: return
+            ask = READ.format(images="\n".join(p for _, p in images), names=", ".join(a["name"] for a in self.s["agents"]),
+                              before=BEFORE.format(text="\n\n".join(earlier)) if earlier else "", new=" new" if earlier else "")
+            said = self.oc.ask(MAIN, f"remarkable-read-{j['id']}-{j['tries']}", ask)
+        finally: shutil.rmtree(out, ignore_errors=True)
+        m = re.search(r"<page>(.*)</page>", said, re.S)
+        if not m: raise Retry("the page was not read")
+        text = m[1].strip()
+        if not text: return
+        # each page keeps what was read of it so far, so that more ink on it is told apart later
+        j["texts"] = {pid: "\n".join(t for t in (d["text"].get(pid), text) if t) for pid, _ in images}
+        said_by = (self.s["answers"].get(i) or {}).get("agent")
+        j["agent"], header = route(text, self.s["agents"], said_by or d.get("agent"), self.agent_of_folder(tree, i))
+        if header: d["agent"] = header
+        j["text"] = text; j["step"] = "ask"
+
+    def media(self):
+        """Where the agents may open an image."""
+        p = os.environ.get("RM_CHANNEL_MEDIA") or "/tmp/openclaw"; os.makedirs(p, mode=0o700, exist_ok=True); return p
+
+    def title(self, wanted):
+        """A name no answer has yet: the name is how a send that was cut is found again."""
+        base = re.sub(r"[/\\:.]+", " ", wanted).strip()[:110]; taken = {a["title"] for a in self.s["answers"].values()}
+        return next(t for n in range(1, 10000) for t in [base if n == 1 else f"{base} ({n})"] if t not in taken)
+
+    def put(self, tree, doc_id, title, agent_name, text, reply, agent):
+        """A new document next to the page it answers. Sent once: a send that was cut is looked for before it is done again."""
+        root, name = self.root(doc_id, tree)
+        now = self.cloud.tree()
+        parent = now[doc_id]["parent"] if doc_id in now and path_of(now, doc_id) is not None else folder_id(now, self.cfg["folder"])
+        where = path_of(now, parent) if parent else None
+        if where is None: raise Retry("the channel's folder is not on the tablet")
+        find = lambda t: next((k for k, v in t.items() if not v["folder"] and v["parent"] == parent and v["name"] == title), None)
+        new = find(now)
+        if new is None:
+            with tempfile.TemporaryDirectory() as t:
+                pdf = os.path.join(t, title + ".pdf"); answer_pdf(pdf, self.words, name, agent_name, when(self.now()), text, reply)
+                self.cloud.run("put", pdf, where, timeout=300)
+            new = find(self.cloud.tree())
+            if new is None: raise Retry("the answer did not reach the tablet's cloud")
+        self.s["answers"][new] = {"root": root, "name": name, "agent": agent, "title": title}; self.s["docs"].setdefault(new, {"seen": {}, "text": {}, "agent": None, "wait": None}); self.keep()
+        return new
+
+    def tick(self):
+        self.know_agents()
+        tree, root = self.folders(self.cloud.tree())
+        self.look(tree, root); self.jobs(tree)
+        self.s["ok"] = self.now(); self.keep()
+
+
+def stamp(t): return datetime.datetime.fromtimestamp(t).strftime("%d-%m %Hh%M")
+def when(t): return datetime.datetime.fromtimestamp(t).strftime("%d/%m/%Y %H:%M")
+
+
+def status():
+    s = load(os.path.join(STATE_DIR, "state.json"), {}); jobs = [load(f, {}) for f in glob.glob(os.path.join(STATE_DIR, "jobs", "*.json"))]
+    iso = lambda t: datetime.datetime.fromtimestamp(t).isoformat(timespec="seconds") if t else None
+    return {"last_round": iso(s.get("ok")), "last_answer": iso(s.get("last")), "folders": sorted(s.get("folders", {})), "answers": len(s.get("answers", {})),
+            "waiting": [{"doc": j.get("doc"), "step": j.get("step"), "tries": j.get("tries"), "error": j.get("error")} for j in jobs],
+            "error": (s.get("error") or {}).get("why")}
+
+
+def main(argv):
+    if argv == ["status"]: print(json.dumps(status(), ensure_ascii=False, indent=1)); return 0
+    if argv not in (["tick"], ["folders"]): print(__doc__); return 0 if argv in (["-h"], ["--help"]) else 2
+    os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
+    lock = open(os.path.join(STATE_DIR, "lock"), "w")
+    try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError: print("another round is running"); return 0
+    try:
+        c = Channel()
+        if argv == ["folders"]: c.know_agents(); c.folders(c.cloud.tree()); print("OK", ", ".join(sorted(c.s["folders"])) or "(main only)")
+        else: c.tick()
+    except Retry as e: log("WARN", e); return 1       # no network, or the cloud did not answer: the next round tries again
+    return 0
+
+
+if __name__ == "__main__": sys.exit(main(sys.argv[1:]))
