@@ -34,6 +34,7 @@ export function NotificationsPage({ lang, source, tail, doc }: { lang: Lang; sou
       {body !== null && tail && <p className="system-back"><a href={at()}>← {t(lang, "back")}</a></p>}
       {view.problems.length > 0 && <p className="notice" role="alert">{t(lang, "broken", { problems: view.problems.join("; ") })}</p>}
       {!view.channel && <p className="notice" role="note">{t(lang, "noChannel")}</p>}
+      {view.judge?.ok === false && <p className="notice" role="alert" data-part="no-judge">{t(lang, "noJudge", { error: view.judge.error ?? "" })}</p>}
       {source.demo && <p className="system-quiet system-note">{t(lang, "example")}</p>}
       {body}
     </>

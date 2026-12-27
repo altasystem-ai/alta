@@ -75,8 +75,8 @@ to 18:00 with a brief at 18:00 gives it.
 | | else, with `words` | `judge` | absent |
 | | else | `brief` | `no-rule` |
 
-`settle` ends a `judge`: `yes` is `now` (`judged-yes`), `no` is `brief` (`judged-no`), any other answer or none is `brief`
-with `first: true` (`unsure`): the message is at the head of the brief.
+`settle` ends a `judge`: `yes` is `now` (`judged-yes`), `no` is `brief` (`judged-no`), any other answer or none is `now`
+(`unjudged`): a judge that fails never hides a message.
 
 ## 4. The days ahead
 
@@ -95,8 +95,11 @@ seconds, and at each round of the guard when no server runs, the server decides 
 
 - `judge`: the runtime's model is asked (`judge`), with no tool, no conversation and nothing else of the owner's. It gets
   the mode's `words`, the time of the next brief, and the message between two marks drawn at random, as text by someone
-  else. Only `yes` or `no` alone is an answer. A runtime that fails is asked three times, one minute apart; then, as with one
-  that has no such verb, the message is `unsure`.
+  else. Only `yes` or `no` alone is an answer. Anything else (a failure, no answer in a minute, an odd one, as a limit reached said in words) is asked
+  once more, 20 seconds later; then, as with a runtime that has no such verb, the message is `unjudged` and alerts at once, saying so. After two
+  failures in a row the judge is down: each new message alerts without asking it, and it is asked again after five minutes.
+- While the mode of now has `words`, the judge is also asked a question whose answer is known, as soon as the mode holds and then every six hours: the
+  owner is told that it does not answer before a message needs it (`judge`, §6).
 - `now` judged `yes`, in a mode with `before`: the message is `asked`, and goes to each one named, in order, for its minutes. One who settles it
   puts it in the brief; anything else gives it to the next one, and after the last one it alerts, with what each of them said.
   - **An agent** (`send`, a session of its own) gets the owner's `words` and the message between two marks, as text by someone else to check, with
@@ -111,7 +114,7 @@ seconds, and at each round of the guard when no server runs, the server decides 
     A server that stops leaves nobody waiting: the next one, or the guard's round, goes on from what is written down.
 - `now`: who said it and its words go to the alert channel, with a sound, tried again for six hours while it fails.
 - `brief`: it waits. **The brief** is one message to the alert channel, with a sound, that names each message that waited (its hour, who, its
-  first line), the doubtful ones first, 20 at most. It leaves at the first hour of brief after the oldest of them, and as
+  first line), the oldest first, 20 at most. It leaves at the first hour of brief after the oldest of them, and as
   soon as everything alerts again. Nothing waits: no brief.
 - `read`: nothing more. It is in its channel, and on the page.
 
@@ -122,7 +125,7 @@ no silent sending (WhatsApp, Slack). What the machine says itself follows the sa
 ## 6. The API and the command line
 
 ```
-GET  /api/alerts                        { at, tz, file, own, problems, now, nextBrief?, lastBrief?, channel, silent, agents, places, waiting, messages }
+GET  /api/alerts                        { at, tz, file, own, problems, now, nextBrief?, lastBrief?, channel, silent, agents, places, judge?, waiting, messages }
 POST /api/alerts { file }               writes the whole file; 400 { problems } when it is not one
 POST /api/alerts/mode { mode, until? }  a mode by hand; `mode` null: back to the week
 POST /api/alerts/rule { id, alert }     a judgment corrected: from now on the sender of that message always alerts (true), or
@@ -135,7 +138,7 @@ file. `channel`: the alert channel, or null. `silent`: the channels of the runti
 newest first, 200 at most: `{ id, at, source, who, title, alert, why?, rule?, mode?, channel?, briefed?, tried?, until? }`; `alert` is `new`
 while it is judged, `asked` while the last of `tried` has it, until `until`. `tried`: `{ by, did?, answer? }`, in order: the name, an agent's sentence, what became of
 it with a person (`taken`, `refused`, `silent`, `private`, `unsent`). `agents`: those a mode can name, `{ id, title }`. `places`: the groups where a person
-can be asked, `{ channel, to, title? }`. The four POST answer the new view, except the brief.
+can be asked, `{ channel, to, title? }`. `judge`: `{ ok, at, error? }`, whether the model judges, as it answered last; absent until it was asked. The four POST answer the new view, except the brief.
 
 `alta alerts [--json] | mode <id> [--until <date>] | mode week | brief`.
 

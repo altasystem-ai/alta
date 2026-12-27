@@ -5,7 +5,8 @@
 import type { Source } from "./modes";
 
 /** What the question and the lines of a brief need of a message. */
-export interface Said { source: Source; name?: string; text: string; at: string; first?: boolean;
+export interface Said { source: Source; name?: string; text: string; at: string;
+  /** It alerts because no model could judge it. */ unjudged?: boolean;
   /** Who was asked before the alert, in order. */ tried?: Tried[] }
 /** One who was asked: an agent with what it says it did, or why the owner must act; a person with what became of it. */
 export interface Tried { by: string; did?: string; answer?: Answer }
@@ -49,6 +50,8 @@ export function judgeText(words: string, m: Said, nextBrief: string | undefined,
     "Answer with one word: yes if what it says is what may interrupt in the owner's words, no otherwise.",
   ].join("\n\n");
 }
+/** The question that tells whether a model judges at all: it has one answer, yes. */
+export const PROBE = "Is seven an odd number? Answer with one word: yes or no.";
 /** The answer read strictly: one word, else nothing. */
 export function verdictOf(reply: unknown): "yes" | "no" | undefined {
   const m = typeof reply === "string" ? /^[\s"'*.`]*(yes|no)[\s"'*.!`]*$/i.exec(reply) : null;
@@ -110,13 +113,14 @@ export function askText(leaving: string, minutes: number, lang: Lang): { text: s
   };
 }
 
-/** The alert of a message already in its channel: who, and its words. */
-export const alertText = (m: Said, lang: Lang): string => body(m, lang);
+const UNJUDGED: Record<Lang, string> = { en: "Not judged: the model does not answer. In doubt, it alerts.", fr: "Non jugé : le modèle ne répond pas. Dans le doute, le message alerte." };
+/** The alert of a message already in its channel: who, its words, and that it could not be judged. */
+export const alertText = (m: Said, lang: Lang): string => `${body(m, lang)}${m.unjudged ? `\n\n${UNJUDGED[lang]}` : ""}`;
 
 const clock = (at: string, tz?: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...(tz ? { timeZone: tz } : {}) }).format(new Date(at));
-/** What waited, one line per message: the doubtful ones first, then the oldest; the count of those left out. */
+/** What waited, one line per message, the oldest first; the count of those left out. */
 export function briefText(items: readonly Said[], lang: Lang, tz?: string): string {
-  const all = [...items].sort((a, b) => Number(!!b.first) - Number(!!a.first) || Date.parse(a.at) - Date.parse(b.at));
+  const all = [...items].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const n = all.length, colon = lang === "fr" ? " : " : ": ";
   const lines = all.slice(0, MAX_LINES).map(m => `• ${clock(m.at, tz)} · ${whoSaid(m, lang)}${colon}${titleOf(m.text, 120)}${notes(m, lang).map((x, i, all) => `\n   ${i === all.length - 1 ? "✓" : "·"} ${x}`).join("")}`);
   const more = n > MAX_LINES ? [lang === "fr" ? `Et ${n - MAX_LINES} de plus, dans Alta.` : `And ${n - MAX_LINES} more, in Alta.`] : [];

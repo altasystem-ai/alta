@@ -9,6 +9,8 @@
 //                                                  service is configured, and `local/whisper-cli` is configured once
 //                                                  OpenClaw's `tools.media.models` names a program with the audio
 //                                                  capability (the fake `config` keeps it)
+//   infer model run --prompt-stdin --json         FAKE_INFER_SAYS as the model's answer; without it, no key for Claude, as
+//                                                  OpenClaw 2026.12.18 answers when its agents use Claude Code's sign-in
 import { existsSync, statSync } from "node:fs";
 import { values } from "./config.mjs";
 
@@ -21,6 +23,11 @@ const LOCAL_ONLY = env => [
 ];
 
 export default async ({ argv, env }) => {
+  if (argv[0] === "model" && argv[1] === "run") {
+    if (env.FAKE_INFER_SAYS) return { code: 0, stdout: JSON.stringify({ ok: true, capability: "model.run", transport: "gateway", outputs: [{ text: env.FAKE_INFER_SAYS }] }, null, 2) + "\n" };
+    const message = env.FAKE_INFER_FAILS ?? `Auth lookup failed for provider "anthropic": No API key found for provider "anthropic". Auth store: ${env.HOME}/.openclaw/agents/main/agent/openclaw-agent.sqlite. Configure an API key (openclaw models auth paste-api-key --provider anthropic).`;
+    return { code: 1, stdout: JSON.stringify({ ok: false, error: { type: "cli_error", message } }, null, 2) + "\n", stderr: `${message}\n` };
+  }
   if (argv[0] === "audio" && argv[1] === "providers") return { code: 0, stdout: (env.FAKE_INFER_PROVIDERS ?? JSON.stringify(LOCAL_ONLY(env), null, 2)) + "\n" };
   if (argv[0] === "audio" && argv[1] === "transcribe") {
     const file = opt(argv, "--file");

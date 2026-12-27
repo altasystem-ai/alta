@@ -245,7 +245,7 @@ interface AlertMessage { source: Source; /** The sender's id and name. */ from?:
 Why a message alerted or not. A closed list: the words are the page's.
 
 ```ts
-type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "handled" | "taken" | "unsure" | "no-rule";
+type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "handled" | "taken" | "unjudged" | "no-rule";
 ```
 
 ### `Decision` <Badge type="info" text="interface" />
@@ -259,8 +259,6 @@ interface Decision {
   mode: string;
   /** The rule that decided. */
   rule?: Rule;
-  /** At the head of the brief: nobody could tell whether it was urgent. */
-  first?: true;
 }
 ```
 
@@ -282,7 +280,7 @@ function decide(a: Alerts, m: AlertMessage, ms: number, tz?: string): Decision
 
 ### `settle` <Badge type="info" text="function" />
 
-A decision once the words were judged: yes alerts, no waits, anything else (no answer, an odd one) is first in the brief.
+A decision once the words were judged: no waits, yes alerts, and so does anything else (no answer, an odd one): a judge that fails never hides a message.
 
 ```ts
 function settle(d: Decision, verdict: unknown): Decision

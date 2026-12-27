@@ -8,7 +8,7 @@ import { titleOf, whoSaid, type Answer, type Said, type Tried } from "./words";
 export interface Logged {
   id: string; at: string; source: Source; from?: string[]; agent?: string; channel?: string; text: string;
   /** `new` while it is not decided, `asked` while the last of `tried` tries to settle it before it alerts. */
-  alert: "new" | "asked" | "now" | "brief" | "read"; why?: Why; rule?: Rule; mode?: string; first?: boolean;
+  alert: "new" | "asked" | "now" | "brief" | "read"; why?: Why; rule?: Rule; mode?: string;
   /** When it alerted, and when a brief gave it. */
   rang?: string; briefed?: string;
   /** Who was asked before the alert, in order: an agent (its runtime name) with what it said of it, or a person (their id) with
@@ -20,6 +20,8 @@ export interface AlertAgent { id: string; title: { en: string; fr: string } | st
 export interface AlertRow { id: string; at: string; source: Source; who: string; title: string; alert: Logged["alert"]; channel?: string; why?: Why; rule?: Rule; mode?: string; briefed?: string; tried?: Tried[]; until?: string }
 /** A group of a channel where someone else than the owner can answer. */
 export interface AlertPlace { channel: "telegram"; to: string; title?: string }
+/** Whether the model answers, since when, and what it said when it does not. */
+export interface Judge { ok: boolean; at: string; error?: string }
 export interface AlertsView {
   at: string; tz: string; file: Alerts;
   /** The owner has a file; what is wrong with it (it is then not used). */
@@ -30,6 +32,9 @@ export interface AlertsView {
   channel: string | null;
   /** The channels where a message can leave without a sound. */
   silent: string[];
+  /** Does the runtime's model judge the messages (alta-alerts-0.1 §5): what it answered last, with why when it does not. Absent
+   *  until it was asked: a mode without words asks nothing. */
+  judge?: Judge;
   /** The agents a mode can ask before it alerts; empty when this server may ask none. */
   agents: AlertAgent[];
   /** Where a person can be asked; empty when this runtime cannot ask one. */
@@ -47,14 +52,14 @@ const triedOf = (m: Logged, agents: readonly AlertAgent[], people: readonly Pers
 }));
 /** A message as the words need it: its sender's name, when it has another one than its id. */
 export const said = (m: Logged, agents: readonly AlertAgent[] = [], people: readonly Person[] = [], lang: "en" | "fr" = "en"): Said => ({
-  source: m.source, name: (m.from ?? []).find(f => f !== m.agent) ?? m.agent, text: m.text, at: m.at, first: m.first === true,
+  source: m.source, name: (m.from ?? []).find(f => f !== m.agent) ?? m.agent, text: m.text, at: m.at, ...(m.why === "unjudged" ? { unjudged: true } : {}),
   ...(m.tried ? { tried: triedOf(m, agents, people, lang) } : {}),
 });
 /** Does it wait for a brief. */
 export const waits = (m: Logged): boolean => m.alert === "brief" && !m.briefed;
 
-export interface ToView { file: Alerts; own: boolean; problems: string[]; messages: readonly Logged[]; channel: string | null; silent: string[]; agents?: AlertAgent[]; places?: AlertPlace[]; now: number; tz: string; lang: "en" | "fr" }
-export function viewOf({ file, own, problems, messages, channel, silent, agents = [], places = [], now, tz, lang }: ToView): AlertsView {
+export interface ToView { file: Alerts; own: boolean; problems: string[]; messages: readonly Logged[]; channel: string | null; silent: string[]; agents?: AlertAgent[]; places?: AlertPlace[]; judge?: Judge; now: number; tz: string; lang: "en" | "fr" }
+export function viewOf({ file, own, problems, messages, channel, silent, agents = [], places = [], judge, now, tz, lang }: ToView): AlertsView {
   const mode = modeAt(file, now, tz), last = messages.reduce((b, m) => (m.briefed && m.briefed > b ? m.briefed : b), "");
   // Since the last brief, and at least the owner's day: what was read this morning is still there to be corrected.
   const from = Math.min(last ? Date.parse(last) : now, instantOf(localAt(now, tz).day, 0, tz));
@@ -63,7 +68,7 @@ export function viewOf({ file, own, problems, messages, channel, silent, agents 
     at: new Date(now).toISOString(), tz, file, own, problems,
     now: { mode: mode.id, title: mode.title, all: mode.interrupt === "all", ...(hold && Date.parse(hold.to) - now < 8 * DAY_MS ? { until: hold.to } : {}), chosen: !!file.now && (!file.now.until || now < Date.parse(file.now.until)) },
     ...(next ? { nextBrief: next } : {}), ...(last ? { lastBrief: last } : {}),
-    channel, silent, agents, places,
+    channel, silent, agents, places, ...(judge ? { judge } : {}),
     waiting: messages.filter(waits).length,
     messages: messages.filter(m => waits(m) || m.alert === "asked" || Date.parse(m.at) >= from).reverse().slice(0, MAX_ROWS).map(m => ({
       id: m.id, at: m.at, source: m.source, who: whoSaid(said(m), lang), title: titleOf(m.text), alert: m.alert, ...(m.channel ? { channel: m.channel } : {}),

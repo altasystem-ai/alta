@@ -40,9 +40,9 @@ describe("the pages", () => {
     show({ ...view("fr"), channel: null });
     expect(page(undefined, "fr")).toContain("Pas encore de canal d&#x27;alerte");
   });
-  it("Home lists what waits, the doubtful first; nothing when nothing waits", () => {
+  it("Home lists what waits; nothing when nothing waits", () => {
     const html = () => words(renderToStaticMarkup(createElement(HomeBrief, { lang: "en", source, seeAll: "See all" })));
-    expect(html()).toMatch(/In the brief of 12:00 4 .*Choose the headline of the ad Iris · First in the brief/);
+    expect(html()).toMatch(/In the brief of 12:00 4 .*The three pictures of the week are ready Iris · Without an alert/);
     show({ ...view(), messages: [] });
     expect(html()).toBe("");
   });

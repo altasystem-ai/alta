@@ -37,8 +37,9 @@ message is there to be read). One file on the owner's machine, `~/.config/alta/a
 The whole format is on its page, [alta-alerts-0.1](../docs/standards/alta-alerts-0.1.md).
 
 1. **Exact rules first, then the owner's words.** `always` alerts, `never` leaves the message to be read. What no rule
-   names is judged against `words` by the main agent's model, asked with no tool and no conversation, which answers yes or no. No answer, or an odd one, puts the message first
-   in the next brief.
+   names is judged against `words` by the main agent's model, asked with no tool and no conversation, which answers yes or no. Without a clear answer,
+   asked twice, the message alerts, and says that it was not judged: a model that fails never leaves a silence behind. A mode with words is checked as soon as
+   it holds, so that the owner knows of a judge that does not answer before a message needs it.
 2. **Silence is the channel's.** A message that does not alert is sent with the channel's own silent sending. A channel
    without one alerts at each message, and the page says so.
 3. **The runtime holds the plan alone.** The engine gives it the modes of the days ahead. After the last of them, every message

@@ -23,6 +23,8 @@
 //                                 one that says "crash" prints nothing and exits 1; "max-turns" ends as error_max_turns.
 //                                 The size of stdin and the working directory go in the journal, never stdin itself.
 //   claude -p … "… the single word OK"   "OK"; with .fake-claude-refused (a payment past due), its refusal, exit 1
+//   claude -p … --safe-mode …     a question with no tool (runtimes/openclaw/lib/judge.mjs), read on stdin: one word, from
+//                                 .fake-claude-says (default "yes"); with .fake-claude-refused, its refusal, exit 1
 //   codex login status            exit 0 when $ALTA_USER_HOME/.fake-codex-login exists, else 1
 //   codex login                   creates that file
 //   codex login --device-auth     prints https://auth.openai.com/codex/device and the code ABCD-12345 (with colours),
@@ -93,6 +95,12 @@ async function claudeHeadless(argv) {
     process.exit(1);
   }
   const request = await readStdin();
+  if (argv.includes("--safe-mode")) {
+    logCall("claude-judge", argv, { bytes: Buffer.byteLength(request), cwd: process.cwd(), given: Object.keys(process.env).filter(k => /^(ANTHROPIC|CLAUDE)/.test(k)) });
+    if (has(".fake-claude-refused")) { out("You've hit your session limit · resets 3am\n"); process.exit(1); }
+    out(`${has(".fake-claude-says") ? readFileSync(home(".fake-claude-says"), "utf8").trim() : "yes"}\n`);
+    process.exit(0);
+  }
   logCall("claude-stdin", [], { bytes: Buffer.byteLength(request), cwd: process.cwd(), flags: argv.filter(a => a.startsWith("--")), session: Object.keys(process.env).filter(k => /^(CLAUDECODE|CLAUDE_CODE_)/.test(k)) });
   if (!request.trim()) { err("Error: Input must be provided either through stdin or as a prompt argument when using --print\n"); process.exit(1); }
   if (/crash/.test(request)) { err("fake claude: crashed\n"); process.exit(1); }

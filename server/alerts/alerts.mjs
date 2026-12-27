@@ -34,8 +34,10 @@ export const PLAN = "alta.alert-plan/0.1";
 const PLAN_DAYS = 7;
 /** How many messages agents may hold at once: one more alerts at once. */
 const MAX_ASKED = 5;
-/** A judgment tried this many times without an answer is a doubt; an alert that could not leave is tried again this long. */
-const TRIES = 3, JUDGE_MS = 60_000, RETRY_MS = 60_000, GIVE_UP_MS = 6 * 3600_000;
+/** A judgment without an answer is asked once more, a little later; an alert that could not leave is tried again this long. */
+const TRIES = 2, JUDGE_MS = 60_000, AGAIN_MS = 20_000, RETRY_MS = 60_000, GIVE_UP_MS = 6 * 3600_000;
+/** A judge that failed twice in a row is down, and not asked for each message: again after this long. One that answers is checked this often. */
+const DOWN_MS = 5 * 60_000, CHECK_MS = 6 * 3600_000;
 const CHANNELS = ["telegram", "discord"], MAX_PAGES = 20;
 const mark = () => `==${randomBytes(6).toString("hex")}==`;
 
@@ -75,7 +77,7 @@ export function planOf(file, now, { tz = zone(), home = HOME, rings = true } = {
  * }} deps
  */
 export function createAlerts({ runtime, send, ask = () => null, agents = () => [], places = () => [], home = HOME, now = Date.now, tz = zone, lang: language = lang }) {
-  let given = "", turn = null, judging = null;
+  let given = "", turn = null, judging = null, fails = 0, health = /** @type {{ ok: boolean, at: number, error?: string } | null} */ (null);
   const moves = new Map();   // message id → its way to the next one asked, under way
   const tries = new Map(), later = new Map();   // message id → judgments without an answer; when what could not leave is tried again
   const can = verb => { const id = runtime.machine(); return id && runtime.answers(id, verb) ? id : null; };
@@ -102,12 +104,22 @@ export function createAlerts({ runtime, send, ask = () => null, agents = () => [
     }
   }
 
-  /** The runtime's model on a question: "yes", "no", or undefined when it gave neither. */
+  /** The runtime's model on a question: "yes", "no", or undefined when it gave neither (no answer, an odd one: a limit reached is said in words). */
   async function judged(text) {
     const id = can("judge");
-    if (!id) return { ok: true };
-    const r = await runtime.call(id, "judge", { text, timeoutMs: JUDGE_MS });
-    return typeof r?.reply === "string" ? { ok: true, verdict: W.verdictOf(r.reply) } : { ok: false };
+    let r;
+    try { r = id ? await runtime.call(id, "judge", { text, timeoutMs: JUDGE_MS }) : { error: "this runtime judges no message" }; } catch (e) { r = { error: String(e?.message ?? e) }; }
+    const verdict = W.verdictOf(r?.reply);
+    fails = verdict ? 0 : id ? fails + 1 : TRIES;
+    if (verdict) health = { ok: true, at: now() };
+    else if (fails >= TRIES) health = { ok: false, at: now(), error: String(r?.error ?? `an answer that is neither yes nor no: ${String(r?.reply ?? "").slice(0, 100)}`).slice(0, 300) };
+    return verdict;
+  }
+  const down = () => health?.ok === false && now() - health.at < DOWN_MS;
+  /** A mode that counts on words needs a model that answers: asked when none was yet, then now and then, so that the page says it before a message comes. */
+  async function check() {
+    const { interrupt } = M.modeAt(file(), now(), tz());
+    if (typeof interrupt === "object" && interrupt.words && !down() && !(health?.ok && !fails && now() - health.at < CHECK_MS)) await judged(W.PROBE);
   }
 
   const stands = id => messages(home).find(x => x.id === id);
@@ -156,7 +168,7 @@ export function createAlerts({ runtime, send, ask = () => null, agents = () => [
     const id = can("alerts.ask"), at = (m.tried ?? []).length, keep = more => change(m.id, { tried: [...(m.tried ?? []), { person: s.person, ...more }] }, home);
     if (!id || !p) return false;
     const leaving = W.passedOn(said(m, agents(), [], language()), language());
-    if ((await judged(W.shareText(p.share, leaving, mark()))).verdict !== "yes") { keep({ answer: "private" }); return false; }
+    if ((await judged(W.shareText(p.share, leaving, mark()))) !== "yes") { keep({ answer: "private" }); return false; }
     const end = until(s);
     // Written before it leaves: an answer may come at once.
     change(m.id, { alert: "asked", tried: [...(m.tried ?? []), { person: s.person }], until: end }, home);
@@ -186,9 +198,11 @@ export function createAlerts({ runtime, send, ask = () => null, agents = () => [
     let d = M.decide(f, m, at, tz());
     if (d.alert === "judge") {
       const words = f.modes.find(x => x.id === d.mode)?.interrupt?.words ?? "";
-      const j = await judged(W.judgeText(words, said(m), M.nextBrief(f, now(), tz()), mark())), n = (tries.get(m.id) ?? 0) + 1;
-      if (!j.ok && n < TRIES) { tries.set(m.id, n); later.set(m.id, now() + RETRY_MS); return; }
-      d = M.settle(d, j.verdict);
+      const again = tries.has(m.id), ask = again || !down();
+      const verdict = ask ? await judged(W.judgeText(words, said(m), M.nextBrief(f, now(), tz()), mark())) : undefined, n = (tries.get(m.id) ?? 0) + 1;
+      // This process ends, or no model judges here: nothing would ask again.
+      if (!verdict && ask && n < TRIES && !alone && can("judge")) { tries.set(m.id, n); later.set(m.id, now() + AGAIN_MS); return; }
+      d = M.settle(d, verdict);
     }
     tries.delete(m.id);
     later.delete(m.id);
@@ -196,11 +210,12 @@ export function createAlerts({ runtime, send, ask = () => null, agents = () => [
       change(m.id, { why: "judged-yes", mode: d.mode }, home);
       return move(m.id);
     }
-    change(m.id, { alert: d.alert, why: d.why, mode: d.mode, ...(d.rule ? { rule: d.rule } : {}), ...(d.first ? { first: true } : {}) }, home);
+    change(m.id, { alert: d.alert, why: d.why, mode: d.mode, ...(d.rule ? { rule: d.rule } : {}) }, home);
   }
   /** The judgments, one at a time, behind the rounds: a slow answer never holds the plan or a brief. */
   async function judgeAll(alone) {
-    for (const m of messages(home)) if (m.alert === "new" && now() >= (later.get(m.id) ?? 0)) await settle(m, alone);
+    for (const m of messages(home)) if (m.alert === "new" && now() >= (later.get(m.id) ?? 0)) { await settle(m, alone); ring(); }
+    if (!alone) await check();
   }
 
   const told = m => said(m, m.tried ? agents() : [], file().people, language());
@@ -241,14 +256,16 @@ export function createAlerts({ runtime, send, ask = () => null, agents = () => [
   const settled = async ({ alone = false } = {}) => { await round(alone); await judging; await Promise.all(moves.values()); ring(); };
   /** The channels where a message can leave without a sound, on this runtime. */
   const silent = () => (can("alerts.set") ? CHANNELS : []);
+  /** Whether the model judges, as it answered last (alta-alerts-0.1 §6); undefined while nothing asked it. */
+  const judge = () => (health ? { ...health, at: new Date(health.at).toISOString() } : undefined);
   /** Can anything ring: the engine's own sender is there. */
   const rings = () => send() !== null;
-  return { round, settled, brief, silent, rings, agents: () => (ask() ? agents() : []), places: () => (can("alerts.ask") && can("judge") ? places() : []) };
+  return { round, settled, brief, silent, rings, judge, agents: () => (ask() ? agents() : []), places: () => (can("alerts.ask") && can("judge") ? places() : []) };
 }
 
 /** What a page shows: the modes, the one of now, the next brief, and the messages since the last brief. */
-export function view(now = Date.now(), { home = HOME, tz = zone(), lang: l = lang(), silent = [], rings = true, agents = [], places = [] } = {}) {
-  return V.viewOf({ ...readAlerts(home, l), messages: messages(home), silent, agents, places, channel: rings ? channelOf(home) : null, now, tz, lang: l });
+export function view(now = Date.now(), { home = HOME, tz = zone(), lang: l = lang(), silent = [], rings = true, agents = [], places = [], judge = undefined } = {}) {
+  return V.viewOf({ ...readAlerts(home, l), messages: messages(home), silent, agents, places, judge, channel: rings ? channelOf(home) : null, now, tz, lang: l });
 }
 /** Chooses a mode by hand (`until`: an ISO time; absent: until changed; `mode` null: back to the week). Problems when it cannot. */
 export function choose({ mode, until }, home = HOME) {
