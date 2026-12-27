@@ -24,7 +24,7 @@ const RUNTIME_IDS = MANIFESTS.map(m => m.id);
 const setup = (id, hosted = false, os = ["macos"]) => ({ id, file: `${id.replace(".", "-")}.mjs`, cap: "setup", os, hosted, writes: true, lot: "D2" });
 
 const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli", "plaud"];
-const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "owner-voice", "flows-inngest", "library", "email"];
+const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "owner-voice", "remarkable-channel", "flows-inngest", "library", "email"];
 /** The name of the runtime's main agent (core/runs/executors.ts MAIN_NAME_PATTERN). */
 const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
 const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"];

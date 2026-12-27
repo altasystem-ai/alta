@@ -107,7 +107,7 @@ Installs a workflow of the module index (`alta-step modules apply --with <id>`).
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | yes |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `remarkable-channel`, `flows-inngest`, `library`, `email` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted · **Progress** yes
 
@@ -121,7 +121,7 @@ Downloads the files a module needs with its own `download` script, and nothing e
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | yes |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `remarkable-channel`, `flows-inngest`, `library`, `email` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted · **Progress** yes
 
@@ -135,7 +135,7 @@ Takes a module off the machine when its chart is removed: the commands it linked
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `flows-inngest`, `library`, `email` | yes |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `owner-voice`, `remarkable-channel`, `flows-inngest`, `library`, `email` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 

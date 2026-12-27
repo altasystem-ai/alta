@@ -1,4 +1,4 @@
-# RFC 0088: The settings of a Mac that restarts alone (`mac.open-pane`, `mac.updates`)
+# RFC 0089: The settings of a Mac that restarts alone (`mac.open-pane`, `mac.updates`)
 
 | | |
 |---|---|

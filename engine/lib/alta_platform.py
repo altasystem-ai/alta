@@ -350,6 +350,24 @@ def service_status(label):
     return rc == 0
 
 
+def service_round(label):
+    """True while LABEL, a job that starts at set times, is doing one of its rounds. False for a service that always runs."""
+    import plistlib
+    plist = os.path.join(user_services_dir(), label + ".plist")
+    try:
+        with open(plist, "rb") as f:
+            if plistlib.load(f).get("KeepAlive"):
+                return False
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return False
+    return _service_working(label)
+
+
+def _service_working(label):
+    rc, out, _ = run([launchctl_bin(), "print", f"gui/{os.getuid()}/{label}"], timeout=30)
+    return rc == 0 and bool(re.search(r"^\s*state = running\s*$", out, re.M))
+
+
 def user_services_dir():
     """Where the user's service definitions (LaunchAgent plists) are written: ~/Library/LaunchAgents."""
     return os.path.join(os.path.expanduser("~"), "Library", "LaunchAgents")
@@ -811,6 +829,10 @@ if NAME == "linux":
 
     def service_status(label):
         return run([_systemctl(), "--user", "is-active", "--quiet", _unit(label)], timeout=30)[0] == 0
+
+    def _service_working(label):
+        rc, out, _ = run([_systemctl(), "--user", "show", "-p", "ActiveState", label + ".service"], timeout=30)
+        return rc == 0 and out.strip() in ("ActiveState=active", "ActiveState=activating")
 
     def service_bootstrap(plist_path):
         try:

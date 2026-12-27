@@ -1,4 +1,4 @@
-// Executor mac.updates { versions }: whether macOS installs its new versions by itself (RFC 0088).
+// Executor mac.updates { versions }: whether macOS installs its new versions by itself (RFC 0089).
 //
 //   held   a new version waits for a person: the Mac no longer restarts alone for it
 //   auto   macOS fetches and installs its new versions by itself, as it can on a new Mac

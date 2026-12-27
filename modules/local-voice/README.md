@@ -12,6 +12,10 @@ Three ways to make the voice, the three choices of the quest "Give me a voice":
 | A voice you describe | `local-voice design "a warm, calm voice, a little deep, speaking slowly"` | design (3.1 GB, downloaded only by `scripts/install.sh --with-design`) |
 | A voice you clone | `local-voice clone recording.m4a` (the recording says the sentence from `local-voice sentence`) | base |
 
+A ready-made voice speaks every language: `local-voice preset` also records its reference sentence in English, French,
+Spanish, German, Italian and Portuguese, and each text is said with the one of its own language. A voice you describe or
+clone has one reference, in the language it was made in: its accent stays when it speaks another.
+
 Whichever way, the result is the same: a short **reference clip** and its exact words (`~/.local/share/alta/voice/`).
 Every line is then spoken by the base model in that voice, so the Daemon always sounds the same:
 

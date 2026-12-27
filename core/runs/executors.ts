@@ -171,7 +171,7 @@ const setup = (id: string, hosted = false, os: OS[] = ["macos"]): ExecutorInfo =
 /** Packages `pkg.install` knows (the formula of each lives in its file, server/exec/pkg-install.mjs). */
 export const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli", "plaud"] as const;
 /** The modules a step may install: the module charts of modules/ (modules/<id>/chart.json, kind module; tests/charts.test.ts keeps the two equal). */
-export const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "owner-voice", "flows-inngest", "library", "email"] as const;
+export const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "owner-voice", "remarkable-channel", "flows-inngest", "library", "email"] as const;
 /** The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
  *  with "-" (an argument of the runtime's command, never read as an option). */
 export const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
@@ -330,7 +330,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN } } },
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { pane: PANES } },
-  // Whether macOS installs its new versions by itself (RFC 0088): the administrator's password is typed in macOS's own window.
+  // Whether macOS installs its new versions by itself (RFC 0089): the administrator's password is typed in macOS's own window.
   { id: "mac.updates", cap: "setup", os: ["macos"], hosted: false, writes: true, needs: ["gui", "sudo"], undo: "command", secret: { via: ["tool"] }, args: { versions: ["auto", "held"] } },
   { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   // Telegram and Discord: the bot token typed in the card (standard input), or for Telegram in a Terminal window; Slack:

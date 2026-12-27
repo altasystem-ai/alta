@@ -2398,13 +2398,14 @@ and the owner granted it. Under `auto`, a list with no `safe` repair is asked wi
 | Settle | after a run, wait the kind's settle time (30 s; `instructions.restore` and `runtime.link`: 5 s; `runtime.rollback`: 60 s; `model.pull`: until its job ends), then read the proof again |
 | Backoff | the three attempts of a repair: at once, 1 minute later, 5 minutes after that |
 | Attempts | 3 per repair and per incident, then the next repair, then `give-up` |
+| Later | after `give-up`, one more attempt of each repair 6 hours after its last one, as long as the incident is open (RFC 0088): the owner may be away, and what stood in the way may have gone. The other rules hold |
 | Daily cap | 6 runs per repair id and per instance (its space and chart, RFC 0020) per 24 h; `runtime.settings` and `disk.clean`: 3; `runtime.rollback`: 2; `automation.rerun`: 1 |
 | Flapping | 3 incidents of the same proof of one instance in 24 h: automatic repair of that proof stops until the owner looks; an update due (above) is not counted |
 | Circuit breaker | 20 automatic runs on the machine in 24 h: `paused` is set, the owner is told |
 | Grace | an incident opens after 2 failures in a row; an update due (above), at the first |
 | Never while | an apply holds the engine's lock (`~/.local/state/alta/bootstrap/lock`), a job runs (`~/.local/state/alta/jobs`; one whose server process is gone runs no more), or `paused`: wait 60 s. A run the owner has open in an app is not seen by the separate guard process |
 | Success | only the proof passing again; the run's own exit code proves nothing |
-| Give up | `gave-up` in the ledger, reason `RepairGaveUp`; the owner is asked; no further automatic attempt in that incident. The release's condition is not written yet: the ledger is the record |
+| Give up | `gave-up` in the ledger, reason `RepairGaveUp`; the owner is asked, once per incident; then one attempt every 6 hours (Later). The release's condition is not written yet: the ledger is the record |
 | A stop | giving up, flapping, the circuit breaker or the pause: the proof's object in the machine's document is `degraded` with the reason `RepairGaveUp`, `RepairFlapping` or `RepairsPaused` (the guard's state keeps it on the incident as `stop`) until the proof passes or a repair runs again |
 
 **Trying again.** The owner asks for a repair the guard stopped (given up, flapping, its daily cap) with

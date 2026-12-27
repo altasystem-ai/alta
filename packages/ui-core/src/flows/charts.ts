@@ -122,7 +122,7 @@ export function cardLine(c: ListedChart): CardLine {
   if (c.signins?.length) return { key: "signins", n: c.signins.length, name: c.signins[0].tool ?? c.signins[0].id };
   const disk = c.resources?.disk !== undefined ? parseBytes(c.resources.disk) : null;
   if (disk) return { key: "size", bytes: disk };
-  const online = c.services?.find(s => s.required !== false);
+  const online = c.services?.find(s => s.required !== false && !s.when);
   if (online) return { key: "service", name: online.name };
   return { key: "local" };
 }
