@@ -3,13 +3,13 @@
 // same code, so one of them there would take the whole catalogue with it).
 import { mkdtempSync, cpSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { unpack, validate } from "../packages/sdk/src/index";
 import { packDir, readChart, readChartFolder } from "../packages/sdk/src/node";
 import { check } from "../tools/cli/src/check";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+const ROOT = resolve(__dirname, "..");
 const tmp = mkdtempSync(join(tmpdir(), "alta-shapes-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 const EXAMPLE = join(ROOT, "examples/chart-agent/teaser-editor");
