@@ -252,7 +252,7 @@ export const briefDue = (a: Alerts, oldest: number, now: number, tz?: string): b
 
 export interface AlertMessage { source: Source; /** The sender's id and name. */ from?: string[]; text?: string }
 /** Why a message alerted or not. A closed list: the words are the page's. */
-export type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "handled" | "taken" | "unsure" | "no-rule";
+export type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "handled" | "taken" | "unjudged" | "no-rule";
 export interface Decision {
   /** Alert now, at the next brief, never (it is there to be read), or ask for a judgment of the owner's words. */
   alert: "now" | "brief" | "read" | "judge";
@@ -261,8 +261,6 @@ export interface Decision {
   mode: string;
   /** The rule that decided. */
   rule?: Rule;
-  /** At the head of the brief: nobody could tell whether it was urgent. */
-  first?: true;
 }
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 /** Does a rule match: each key it gives. */
@@ -283,12 +281,11 @@ export function decide(a: Alerts, m: AlertMessage, ms: number, tz?: string): Dec
   if (no) return { alert: "read", why: "never", mode: mode.id, rule: no };
   return c.words ? { alert: "judge", mode: mode.id } : { alert: "brief", why: "no-rule", mode: mode.id };
 }
-/** A decision once the words were judged: yes alerts, no waits, anything else (no answer, an odd one) is first in the brief. */
+/** A decision once the words were judged: no waits, yes alerts, and so does anything else (no answer, an odd one): a judge that fails never hides a message. */
 export function settle(d: Decision, verdict: unknown): Decision {
   if (d.alert !== "judge") return d;
-  if (verdict === "yes") return { alert: "now", why: "judged-yes", mode: d.mode };
   if (verdict === "no") return { alert: "brief", why: "judged-no", mode: d.mode };
-  return { alert: "brief", why: "unsure", mode: d.mode, first: true };
+  return { alert: "now", why: verdict === "yes" ? "judged-yes" : "unjudged", mode: d.mode };
 }
 
 // ---------------------------------------------------------------- the days ahead

@@ -586,7 +586,7 @@ describe("a failed program's last words", () => {
 
 describe("Claude Code's environment", () => {
   it("keeps what reaches the model, never the engine's other secrets", async () => {
-    const { claudeEnv } = await import("../server/flows/doers.mjs" as any);
+    const { claudeEnv } = await import("../server/lib/claude-env.mjs" as any);
     const env = claudeEnv({ PATH: "/bin", HOME: "/h", ANTHROPIC_API_KEY: "k", CLAUDE_CODE_OAUTH_TOKEN: "t", HTTPS_PROXY: "http://p",
       HEYGEN_API_KEY: "secret", GITHUB_TOKEN: "gh", AWS_SECRET_ACCESS_KEY: "aws", LC_ALL: "C", MY_VAR: "x", ALTA_FLOW_AGENT_ENV: "MY_VAR" });
     expect(Object.keys(env).sort()).toEqual(["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "HOME", "HTTPS_PROXY", "LC_ALL", "MY_VAR", "PATH"]);

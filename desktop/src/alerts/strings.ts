@@ -11,6 +11,7 @@ const EN = {
   "again": "Try again",
   "broken": "The file alerts.json is not valid and is not used: every message alerts. {problems}",
   "noChannel": "No alert channel yet: every message alerts where it is written. One is chosen in Settings, Channels.",
+  "noJudge": "No model judges the messages now: each one that no exact rule names alerts. {error}",
   "refused": "Not saved: {problems}",
   "until": "Until {when}.", "nextBrief": "Next brief {when}.", "noBrief": "No brief: nothing waits.",
   "briefAt": "Next brief at {when}", "allAlerts": "Everything alerts",
@@ -48,11 +49,11 @@ const EN = {
   "messages.empty": "Nothing here since then.",
   "group.now": "Alerted", "group.next": "In the brief of {when}", "group.nextNone": "In the next brief", "group.read": "To read only", "group.new": "Being judged", "group.given": "Already in a brief",
   "act.alert": "Alert next time", "act.stop": "No longer alert", "act.done": "Noted in the rules of {mode}.",
-  "home": "In the brief of {when}", "home.doubt": "First in the brief", "home.quiet": "Without an alert",
+  "home": "In the brief of {when}", "home.quiet": "Without an alert",
   "why.mode-all": "Everything alerts in this mode.", "why.mode-none": "Nothing interrupts this mode.",
   "why.always": "Rule “always”: {rule}.", "why.never": "Rule “never”: {rule}.",
   "why.judged-yes": "Judged among what matters in this mode.", "why.judged-no": "Judged able to wait for the brief.",
-  "why.unsure": "In doubt: first in the brief.", "why.no-rule": "No rule names it.", "why.new": "Being judged.",
+  "why.unjudged": "Not judged: the model did not answer. In doubt, it alerted.", "why.no-rule": "No rule names it.", "why.new": "Being judged.",
   "group.asked": "With an agent or a person", "why.asked": "With {by}. Alerts at {when} if it is not settled.", "why.handled": "Settled before the alert.", "why.taken": "Taken care of before the alert.", "did": "{by}: {did}", "home.handled": "Settled", "home.taken": "Taken care of",
 };
 const FR: Record<keyof typeof EN, string> = {
@@ -64,6 +65,7 @@ const FR: Record<keyof typeof EN, string> = {
   "again": "Réessayer",
   "broken": "Le fichier alerts.json n'est pas valide et n'est pas utilisé : chaque message alerte. {problems}",
   "noChannel": "Pas encore de canal d'alerte : chaque message alerte là où il est écrit. Il se choisit dans Réglages, Canaux.",
+  "noJudge": "Aucun modèle ne juge les messages en ce moment : chacun alerte, sauf si une règle exacte le nomme. {error}",
   "refused": "Non enregistré : {problems}",
   "until": "Jusqu'à {when}.", "nextBrief": "Prochain brief : {when}.", "noBrief": "Pas de brief : rien n'attend.",
   "briefAt": "Prochain brief : {when}", "allAlerts": "Tout alerte",
@@ -101,11 +103,11 @@ const FR: Record<keyof typeof EN, string> = {
   "messages.empty": "Rien ici depuis.",
   "group.now": "Alerte donnée", "group.next": "Au brief de {when}", "group.nextNone": "Au prochain brief", "group.read": "À lire seulement", "group.new": "En cours de jugement", "group.given": "Déjà dans un brief",
   "act.alert": "Alerter la prochaine fois", "act.stop": "Ne plus alerter", "act.done": "Noté dans les règles de {mode}.",
-  "home": "Au brief de {when}", "home.doubt": "En tête du brief", "home.quiet": "Sans alerte",
+  "home": "Au brief de {when}", "home.quiet": "Sans alerte",
   "why.mode-all": "Tout alerte dans ce mode.", "why.mode-none": "Rien n'interrompt ce mode.",
   "why.always": "Règle « toujours » : {rule}.", "why.never": "Règle « jamais » : {rule}.",
   "why.judged-yes": "Jugé parmi ce qui compte dans ce mode.", "why.judged-no": "Jugé capable d'attendre le brief.",
-  "why.unsure": "Doute : placé en tête du brief.", "why.no-rule": "Aucune règle ne le nomme.", "why.new": "En cours de jugement.",
+  "why.unjudged": "Non jugé : le modèle n'a pas répondu. Dans le doute, le message a alerté.", "why.no-rule": "Aucune règle ne le nomme.", "why.new": "En cours de jugement.",
   "group.asked": "Chez un agent ou une personne", "why.asked": "Chez {by}. Alerte à {when} si ce n'est pas réglé.", "why.handled": "Réglé avant l'alerte.", "why.taken": "Pris en charge avant l'alerte.", "did": "{by} : {did}", "home.handled": "Réglé", "home.taken": "Pris en charge",
 };
 export type Key = keyof typeof EN;

@@ -1047,7 +1047,7 @@ writes; these verbs let its message leave without a sound. Called by the server 
 |---|---|---|
 | `alerts.set` | `{ plan: { segments: { from, to, mode, interrupt }[], owner: { <channel>: <address> } } }`: the modes of the days ahead (alta-alerts-0.1 §4), and where the owner reads each channel | `{}` |
 | `alerts` | `{ after? }` (the `seq` of the last one read) | `{ quiet: { seq, at, agent, from: string[], source: "agent" \| "automation", channel, text }[], answers: { seq, at, id, answer }[], last }`, oldest first, 500 at most: what left without a sound, and what the people asked answered (`alerts.ask`); `from`, its names: the automation's first, then the agent's id and name. `"unknown"`: the runtime was never linked |
-| `judge` | `{ text, timeoutMs? }` (16000 characters at most, on the program's standard input, never in argv; one minute when absent, three at most) | `{ reply }`, 2000 characters at most, or `{ error, code }`: one answer of the main agent's model, with no tool, no conversation and none of the agent's files |
+| `judge` | `{ text, timeoutMs? }` (16000 characters at most, on the program's standard input, never in argv; one minute when absent, three at most) | `{ reply }`, 2000 characters at most, or `{ error, code }`: one answer of the main agent's model, with no tool, no conversation and none of the agent's files. When that model runs by the sign-in of another program and the runtime cannot ask it so, that program is asked, by the same sign-in and with the same limits; never a service the agents do not use |
 | `alerts.ask` | `{ id, channel, to, text, answers: { id, label, after }[], until, late }`: a message for a person who may take care of it, in a group, with its answers as buttons; `after`, what the message says once that one is given; `late`, after `until` | `{}` once it is sent, or `{ error, code }` |
 | `alerts.places` | `{ owner: { <channel>: <address> } }` | `{ places: { channel, to, title? }[] }`: the groups where somebody else than the owner may answer |
 
@@ -1062,7 +1062,8 @@ writes; these verbs let its message leave without a sound. Called by the server 
 - `alerts.set` and `alerts` read and write files, and run no program; `judge` costs a model call. No word of a message is ever in argv.
 
 **OpenClaw.** The plugin `alta-link` (§3.7), on Telegram and Discord: `before_tool_call` on `message` adds OpenClaw's own `silent`; `message_sending`
-sends what an automation announces with the channel's adapter and `silent`, then stops OpenClaw's. Its files: `alerts.json` and `quiet.jsonl` (1 MB, one older file kept), mode 600. `judge` is `openclaw infer model run --agent main --gateway --prompt-stdin --json`.
+sends what an automation announces with the channel's adapter and `silent`, then stops OpenClaw's. Its files: `alerts.json` and `quiet.jsonl` (1 MB, one older file kept), mode 600. `judge` is `openclaw infer model run --agent main --gateway --prompt-stdin --json`;
+when OpenClaw has no key for Claude (its agents think through Claude Code's sign-in), it is `claude -p` with that sign-in, `--safe-mode --restricted --strict-mcp-config --no-session-persistence` and no tool.
 `alerts.ask`, on Telegram: the message in `asks/<id>.json`, then `openclaw gateway call alta-link.ask` with its id; the plugin sends it with `presentation` buttons, and takes the tap
 (`registerInteractiveHandler`, namespace `alta`). OpenClaw gives it one only from a sender the group allows, which is why `alerts.places` lists the groups that allow another one than the owner.
 

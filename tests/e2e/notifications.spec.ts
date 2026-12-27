@@ -25,7 +25,7 @@ test.describe("on the demo machine", () => {
     const row = page.locator('[data-part="mode"]');
     await expect(row.locator(".ws-name")).toHaveText("Deep focus");
     await expect(page.locator('[data-part="brief"] .home-row')).toHaveCount(3);
-    await expect(page.locator('[data-part="brief"] .home-row').first()).toContainText("Choose the headline of the ad");   // the doubtful one first
+    await expect(page.locator('[data-part="brief"] .home-row').first()).toContainText("The three pictures of the week are ready");
     await page.locator('[data-part="brief"] .home-all').click();
     await expect(page).toHaveURL(/#system\/notifications\/messages$/);
     const paid = page.locator(".nm-item", { hasText: "Online payment no longer answers" });

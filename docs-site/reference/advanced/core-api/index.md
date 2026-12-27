@@ -15,8 +15,8 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/agents/draft.ts`](./agents-draft) | 27 | An agent made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0062). |
 | [`core/agents/match.ts`](./agents-match) | 2 | The agents and the skills of a machine closest to what its owner says (docs/standards/alta-agent-draft-0.1.md §3). |
 | [`core/alerts/modes.ts`](./alerts-modes) | 36 | The owner's alert modes (docs/standards/alta-alerts-0.1.md): |
-| [`core/alerts/view.ts`](./alerts-view) | 12 | What a page and `alta alerts` show of the owner's alert modes (docs/standards/alta-alerts-0.1.md §6): |
-| [`core/alerts/words.ts`](./alerts-words) | 18 | The words around the alert modes (docs/standards/alta-alerts-0.1.md §5, §6): |
+| [`core/alerts/view.ts`](./alerts-view) | 13 | What a page and `alta alerts` show of the owner's alert modes (docs/standards/alta-alerts-0.1.md §6): |
+| [`core/alerts/words.ts`](./alerts-words) | 19 | The words around the alert modes (docs/standards/alta-alerts-0.1.md §5, §6): |
 | [`core/apps/app.ts`](./apps-app) | 14 | alta.app/0.1: |
 | [`core/automations/automation.ts`](./automations-automation) | 31 | Automations (RFC "Automations": |
 | [`core/automations/cron.ts`](./automations-cron) | 4 | The five fields of a cron expression (minute, hour, day of the month, month, day of the week) and the name of a time zone, read the same way for an automation of the runtime (automation.ts) and for a flow's `schedule` (core/flows/flow.ts). |

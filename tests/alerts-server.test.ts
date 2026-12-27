@@ -7,12 +7,12 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { alertsDefault, alertsProblems, briefDue, type Alerts } from "../core/alerts/modes";
-import { alertText, briefText, handledOf, handleText, judgeText, shareText, titleOf, verdictOf } from "../core/alerts/words";
+import { alertText, briefText, handledOf, handleText, judgeText, PROBE, shareText, titleOf, verdictOf } from "../core/alerts/words";
 
 Object.assign(process.env, sandboxEnv());
 const S = await import("../server/alerts/alerts.mjs" as any), store = await import("../server/alerts/store.mjs" as any);
 
-let home: string, at: number, rung: { text: string; quiet: boolean }[], plans: any[], quiet: any[], replies: (string | null)[], asked: string[], channelUp: boolean;
+let home: string, at: number, rung: { text: string; quiet: boolean }[], plans: any[], quiet: any[], replies: (string | null)[], asked: string[], channelUp: boolean, judge: boolean, probes: number;
 const T = (h: number, m = 0) => Date.UTC(2026, 0, 6, h, m);
 const file: Alerts = { schema: "alta.alerts/0.1", mode: "normal", week: [{ days: [1, 2, 3, 4, 5], from: "08:00", to: "18:00", mode: "focus" }],
   modes: [{ id: "normal", title: "Normal", briefs: [], interrupt: "all" }, { id: "focus", title: "Focus", briefs: ["12:00", "18:00"], interrupt: { words: "Nobody can pay.", never: [{ source: "guard" }] } }] };
@@ -22,6 +22,7 @@ const machine = (verbs = ["alerts", "alerts.set", "judge"], more: any = {}) => S
   call: async (_: string, v: string, i: any) => {
     if (v === "alerts.set") { plans.push(i.plan); return {}; }
     if (v === "alerts") { const q = quiet.filter(x => x.seq > i.after); return { quiet: q, last: q.at(-1)?.seq ?? i.after }; }
+    if (i.text === PROBE) { probes++; return judge ? { reply: "Yes." } : { error: "No API key" }; }
     asked.push(i.text);
     const r = replies.shift();
     return typeof r === "string" ? { reply: r } : { error: "down", code: "RuntimeRefused" };
@@ -34,7 +35,7 @@ beforeEach(() => {
   mkdirSync(join(home, ".config/alta"), { recursive: true });
   alertJson();
   expect(store.writeAlerts(file, home)).toEqual([]);
-  at = T(9); rung = []; plans = []; quiet = []; replies = []; asked = []; channelUp = true;
+  at = T(9); rung = []; plans = []; quiet = []; replies = []; asked = []; channelUp = true; judge = true; probes = 0;
 });
 afterEach(() => rmSync(home, { recursive: true, force: true }));
 
@@ -56,8 +57,8 @@ describe("the words", () => {
     expect(titleOf("[Orders]")).toBe("[Orders]");
     expect(titleOf("x".repeat(200))).toHaveLength(160);
     expect(alertText({ source: "agent", name: "Ada", text: "Hi", at: "" }, "fr")).toBe("Ada : Hi");
-    const one = (h: number, text: string, first = false) => ({ source: "agent" as const, name: "Ada", text, at: new Date(T(h)).toISOString(), first });
-    expect(briefText([one(9, "A"), one(8, "B"), one(10, "C", true)], "en", "UTC")).toBe("Brief: 3 messages without an alert\n\n• 10:00 · Ada: C\n• 08:00 · Ada: B\n• 09:00 · Ada: A");
+    const one = (h: number, text: string) => ({ source: "agent" as const, name: "Ada", text, at: new Date(T(h)).toISOString() });
+    expect(briefText([one(9, "A"), one(8, "B")], "en", "UTC")).toBe("Brief: 2 messages without an alert\n\n• 08:00 · Ada: B\n• 09:00 · Ada: A");
     expect(briefText(Array.from({ length: 25 }, () => one(9, "A")), "fr", "UTC")).toContain("Et 5 de plus, dans Alta.");
   });
   it("a brief is due once an hour has passed since the oldest, or when everything alerts again", () => {
@@ -129,6 +130,7 @@ describe("a person after the agent", () => {
       machine: () => "fake", answers: (_: string, v: string) => verbs.includes(v),
       call: async (_: string, v: string, i: any) => {
         if (v === "alerts.ask") { if (!up) return { error: "down" }; sent.push(i); return {}; }
+        if (v === "judge" && i.text === PROBE) return { reply: "yes" };
         if (v === "judge") { asked.push(i.text); const r = replies.shift(); return r ? { reply: r } : { error: "down" }; }
         if (v === "alerts") { const all = [...quiet, ...answers].filter(x => x.seq > i.after).sort((a, b) => a.seq - b.seq); return { quiet: all.filter(x => !x.answer), answers: all.filter(x => x.answer), last: all.at(-1)?.seq ?? i.after }; }
         return {};
@@ -207,28 +209,56 @@ describe("a round", () => {
     await machine().settled();
     expect(plans[0].segments).toEqual([]);
   });
-  it("alerts what is judged so, keeps the rest for the brief, the doubtful first, and tells each once", async () => {
-    said(1, 9, "Payments are down"); said(2, 9, "Three pictures"); said(3, 9, "Odd"); said(4, 9, "Repaired", { source: "guard", agent: undefined, from: ["Alta"] });
-    replies = ["yes", "no", "It depends"];
+  it("alerts what is judged so, keeps the rest for the brief, and tells each once", async () => {
+    said(1, 9, "Payments are down"); said(2, 9, "Three pictures"); said(3, 9, "Four pictures"); said(4, 9, "Repaired", { source: "guard", agent: undefined, from: ["Alta"] });
+    replies = ["yes", "no", "no"];
     const a = machine();
     await a.settled(); await a.settled();
     expect(asked).toHaveLength(3);
     expect(rung).toEqual([{ text: "Ada: Payments are down", quiet: false }]);
     expect(S.view(at, { home, tz: "UTC", lang: "en" }).messages.map((m: any) => [m.title, m.alert, m.why])).toEqual(expect.arrayContaining([
-      ["Payments are down", "now", "judged-yes"], ["Three pictures", "brief", "judged-no"], ["Odd", "brief", "unsure"], ["Repaired", "read", "never"]]));
+      ["Payments are down", "now", "judged-yes"], ["Three pictures", "brief", "judged-no"], ["Four pictures", "brief", "judged-no"], ["Repaired", "read", "never"]]));
     at = T(12, 1);
     await a.settled(); await a.settled();
-    expect(rung.slice(1)).toEqual([{ text: "Brief: 2 messages without an alert\n\n• 09:00 · Ada: Odd\n• 09:00 · Ada: Three pictures", quiet: false }]);
+    expect(rung.slice(1)).toEqual([{ text: "Brief: 2 messages without an alert\n\n• 09:00 · Ada: Three pictures\n• 09:00 · Ada: Four pictures", quiet: false }]);
   });
-  it("a runtime that does not answer is asked again, then the message is a doubt; one without the verb is a doubt at once", async () => {
-    said(1, 9, "A"); replies = [null, null, null];
+  it("a judge that fails never hides a message: asked once more, then it rings and says why; the next ones ring at once", async () => {
+    said(1, 9, "A"); judge = false; replies = [null, null];
+    const a = machine(), row = () => S.view(at, { home, tz: "UTC", judge: a.judge() });
+    await a.settled();
+    expect(rung).toEqual([]);
+    at += 21_000; await a.settled();
+    expect(asked).toHaveLength(2);
+    expect(rung.map(r => r.text)).toEqual(["Ada: A\n\nNot judged: the model does not answer. In doubt, it alerts."]);
+    expect(row()).toMatchObject({ messages: [{ alert: "now", why: "unjudged" }], judge: { ok: false } });
+    said(2, 9, "B"); await a.settled();
+    expect(asked).toHaveLength(2);
+    expect(rung).toHaveLength(2);
+    judge = true; at += 5 * 60_000; await a.settled();   // asked again after a while: it answers, and judges
+    said(3, 9, "C"); replies = ["no"]; await a.settled();
+    expect(row()).toMatchObject({ messages: [{ alert: "brief", why: "judged-no" }, {}, {}], judge: { ok: true } });
+    expect(rung).toHaveLength(2);
+  });
+  it("an answer that is neither yes nor no, a runtime without the verb and a process that ends ring too", async () => {
+    said(1, 9, "A"); replies = ["You've hit your session limit", "You've hit your session limit"];
     const a = machine();
-    for (let i = 0; i < 4; i++) { await a.settled(); at += 61_000; }
+    await a.settled(); at += 21_000; await a.settled();
+    expect(rung).toHaveLength(1);
+    said(2, 9, "B"); await machine(["alerts", "alerts.set"]).settled();
+    expect(rung).toHaveLength(2);
+    said(3, 9, "C"); replies = [null]; await machine().settled({ alone: true });
+    expect(rung).toHaveLength(3);
     expect(asked).toHaveLength(3);
-    expect(S.view(at, { home, tz: "UTC" }).messages[0]).toMatchObject({ alert: "brief", why: "unsure" });
-    said(2, 9, "B");
-    await machine(["alerts", "alerts.set"]).settled();
-    expect(asked).toHaveLength(3);
+  });
+  it("a mode with words is checked before a message comes, and the view says when no model judges", async () => {
+    judge = false;
+    const a = machine(), told = () => S.view(at, { home, tz: "UTC", judge: a.judge() }).judge;
+    await a.settled(); expect(told()).toBeUndefined();
+    await a.settled(); expect(told()).toEqual({ ok: false, at: new Date(at).toISOString(), error: "No API key" });
+    await a.settled(); expect(probes).toBe(2);
+    judge = true; at += 5 * 60_000; await a.settled(); expect(told()).toMatchObject({ ok: true });
+    await a.settled(); expect(probes).toBe(3);
+    at = T(20); probes = 0; await machine().settled(); expect(probes, "a mode without words asks nothing").toBe(0);
   });
   it("an alert and a brief that could not leave are tried again", async () => {
     said(1, 9, "Payments are down"); said(2, 9, "Pictures"); replies = ["yes", "no"]; channelUp = false;

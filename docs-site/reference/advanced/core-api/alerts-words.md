@@ -19,7 +19,8 @@ The words around the alert modes (docs/standards/alta-alerts-0.1.md §5, §6): t
 What the question and the lines of a brief need of a message.
 
 ```ts
-interface Said { source: Source; name?: string; text: string; at: string; first?: boolean;
+interface Said { source: Source; name?: string; text: string; at: string;
+  /** It alerts because no model could judge it. */ unjudged?: boolean;
   /** Who was asked before the alert, in order. */ tried?: Tried[] }
 ```
 
@@ -88,6 +89,14 @@ message cannot close its own), as text by someone else.
 function judgeText(words: string, m: Said, nextBrief: string | undefined, mark: string): string
 ```
 
+### `PROBE` <Badge type="info" text="const" />
+
+The question that tells whether a model judges at all: it has one answer, yes.
+
+```ts
+const PROBE = "Is seven an odd number? Answer with one word: yes or no."
+```
+
 ### `verdictOf` <Badge type="info" text="function" />
 
 The answer read strictly: one word, else nothing.
@@ -139,7 +148,7 @@ function askText(leaving: string, minutes: number, lang: Lang): { text: string; 
 
 ### `alertText` <Badge type="info" text="const" />
 
-The alert of a message already in its channel: who, and its words.
+The alert of a message already in its channel: who, its words, and that it could not be judged.
 
 ```ts
 const alertText = (m: Said, lang: Lang): string => …
@@ -147,7 +156,7 @@ const alertText = (m: Said, lang: Lang): string => …
 
 ### `briefText` <Badge type="info" text="function" />
 
-What waited, one line per message: the doubtful ones first, then the oldest; the count of those left out.
+What waited, one line per message, the oldest first; the count of those left out.
 
 ```ts
 function briefText(items: readonly Said[], lang: Lang, tz?: string): string

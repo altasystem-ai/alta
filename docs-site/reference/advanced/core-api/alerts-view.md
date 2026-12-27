@@ -22,7 +22,7 @@ A message of the log, as the server keeps it.
 interface Logged {
   id: string; at: string; source: Source; from?: string[]; agent?: string; channel?: string; text: string;
   /** `new` while it is not decided, `asked` while the last of `tried` tries to settle it before it alerts. */
-  alert: "new" | "asked" | "now" | "brief" | "read"; why?: Why; rule?: Rule; mode?: string; first?: boolean;
+  alert: "new" | "asked" | "now" | "brief" | "read"; why?: Why; rule?: Rule; mode?: string;
   /** When it alerted, and when a brief gave it. */
   rang?: string; briefed?: string;
   /** Who was asked before the alert, in order: an agent (its runtime name) with what it said of it, or a person (their id) with
@@ -53,6 +53,14 @@ A group of a channel where someone else than the owner can answer.
 interface AlertPlace { channel: "telegram"; to: string; title?: string }
 ```
 
+### `Judge` <Badge type="info" text="interface" />
+
+Whether the model answers, since when, and what it said when it does not.
+
+```ts
+interface Judge { ok: boolean; at: string; error?: string }
+```
+
 ### `AlertsView` <Badge type="info" text="interface" />
 
 ```ts
@@ -66,6 +74,9 @@ interface AlertsView {
   channel: string | null;
   /** The channels where a message can leave without a sound. */
   silent: string[];
+  /** Does the runtime's model judge the messages (alta-alerts-0.1 §5): what it answered last, with why when it does not. Absent
+   *  until it was asked: a mode without words asks nothing. */
+  judge?: Judge;
   /** The agents a mode can ask before it alerts; empty when this server may ask none. */
   agents: AlertAgent[];
   /** Where a person can be asked; empty when this runtime cannot ask one. */
@@ -102,13 +113,13 @@ const waits = (m: Logged): boolean => …
 ### `ToView` <Badge type="info" text="interface" />
 
 ```ts
-interface ToView { file: Alerts; own: boolean; problems: string[]; messages: readonly Logged[]; channel: string | null; silent: string[]; agents?: AlertAgent[]; places?: AlertPlace[]; now: number; tz: string; lang: "en" | "fr" }
+interface ToView { file: Alerts; own: boolean; problems: string[]; messages: readonly Logged[]; channel: string | null; silent: string[]; agents?: AlertAgent[]; places?: AlertPlace[]; judge?: Judge; now: number; tz: string; lang: "en" | "fr" }
 ```
 
 ### `viewOf` <Badge type="info" text="function" />
 
 ```ts
-function viewOf({ file, own, problems, messages, channel, silent, agents = [], places = [], now, tz, lang }: ToView): AlertsView
+function viewOf({ file, own, problems, messages, channel, silent, agents = [], places = [], judge, now, tz, lang }: ToView): AlertsView
 ```
 
 ### `AlertsDemo` <Badge type="info" text="interface" />

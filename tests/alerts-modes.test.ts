@@ -79,11 +79,11 @@ describe("a message", () => {
     expect(say({ source: "guard", from: ["bank"], text: "réparé" }).alert).toBe("now");
   });
   it("is judged by the owner's words, never by the word URGENT", () => { expect(say({ source: "agent", text: "URGENT: a partnership" })).toEqual({ alert: "judge", mode: "focus" }); });
-  it("a judgment that did not come puts it first in the brief", () => {
+  it("a judgment that did not come alerts", () => {
     const d = say({ source: "agent" });
     expect(settle(d, "yes")).toMatchObject({ alert: "now", why: "judged-yes" });
     expect(settle(d, "no")).toEqual({ alert: "brief", why: "judged-no", mode: "focus" });
-    for (const odd of [undefined, null, "maybe", { yes: true }]) expect(settle(d, odd)).toMatchObject({ alert: "brief", why: "unsure", first: true });
+    for (const odd of [undefined, null, "maybe", { yes: true }]) expect(settle(d, odd)).toEqual({ alert: "now", why: "unjudged", mode: "focus" });
   });
 });
 
