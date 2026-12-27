@@ -856,7 +856,7 @@ model the machine is set on comes first when it is one of that provider (alta-ru
 | `codex` | `openai/gpt-6-luna` | `openai/gpt-6-astra` | `openai/gpt-6.1-sol` | `openai/gpt-6.2-sol` |
 | `gemini` | `google/gemini-3.5-flash-lite` | `google/gemini-3.8-flash` | `google/gemini-4-argon` | `google/gemini-4-argon` |
 | `antigravity` | `acp-antigravity/gemini-4-hydrogen` | `acp-antigravity/gemini-4-neon` | `acp-antigravity/gemini-4-neon` | `acp-antigravity/gemini-4-carbon` |
-| `local` | none: a model on the machine is one model, every tier is that model |
+| `local` | none: a model on the machine is one model, every tier is that model | none | none | none |
 
 `gemini` is a mind for the agents of a chart. The runtime's own default mind, the one the system chart `alta-os`
 binds through the engine's install, stays `claude`, `codex` or `local` in this version: its mind need writes

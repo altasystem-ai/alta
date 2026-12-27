@@ -1,6 +1,6 @@
 # alta.game/0.2: quests, types and cycles
 
-Code: `core/quests/standard.ts`. Tests: `tests/quest-cycles.test.ts`, `tests/quests.test.ts`. The current version is
+Code: `core/quests/standard.ts`. Tests: `tests/quest-cycles.test.ts`, `tests/quest-types.test.ts`. The current version is
 [alta.game/0.3](alta-game-0.3.md), which reads 0.2 files as they are and adds inputs, secrets, `human` and `provenBy`.
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project and is announced in the changelog.
@@ -50,7 +50,8 @@ gives `{ key, endsAt }`.
 - `record(ctx, ev, { campaign? })` returns `{ save, gained[] }`: writes `Save.log` for what was accomplished (the
   only XP source of non-campaign quests). `turnIn(ctx, view)` closes a repeatable round. Both are pure.
 - `Save` v2: `ticked`, `answers`, `log`, `incidents`, `tasks`, `seen` (`upgradeSave`; server: `cleanSave` v2).
-- Checks resolved by the core from what the client holds (`CORE_CHECKS`): `answer`, `entity { id, state[] }`,
+- Checks resolved by the core from what the client holds (`RENDERER_CHECKS`: the protocol's `answer` and `host`, and
+  those the game registers in `core/world/checks.ts`): `answer`, `entity { id, state[] }`,
   `world { kind, state[], min?, max? }`, `mission`, `seen { key }` (a scene watched or skipped: `Save.seen`;
   `"trailer"` is the trailer of any world), and `item { id }` when `ctx.items` is given. Checks the server runs
   include `signin { tool }` (the player is signed in to that tool) and `model { mind: claude | codex |

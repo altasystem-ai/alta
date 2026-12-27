@@ -19,7 +19,7 @@ Conventions for every entry:
 | 3 | PlanCard | `alta-plan-card` | a part's `plan` (the executor's `PlanCard`) | yes |
 | 4 | Agreement | `alta-agreement` | the owner's yes on a plan; the consent step ("What this asks for") | yes |
 | 5 | RunProgress | `alta-run-progress` | a part's `apply`, and its job | yes |
-| 6 | ProofBadge | `alta-proof-badge` | `parts[].proof`, `proofs.installed|ready|alive`, `signins.*.proof` | yes |
+| 6 | ProofBadge | `alta-proof-badge` | `parts[].proof`, `proofs.installed`, `proofs.ready`, `proofs.alive`, `signins.*.proof` | yes |
 | 7 | SignIn | `alta-signin` | `signins.<id>` (`use`, `args.tool`, `args.flow`) | yes |
 | 8 | SecretField | `alta-secret-field` | a secret input of an executor; never a chart value | yes |
 | 9 | ChoiceGroup + ResourceGate | `alta-choice-group`, `alta-resource-gate` | `values.<id>` of kind `choice`, `Choice.resources`, `Choice.off` | yes |

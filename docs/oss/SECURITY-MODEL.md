@@ -59,15 +59,15 @@ chart file ──▶ validator ──▶ consent ──▶ executor ──▶ pr
 - Test sandbox: with `ALTA_SANDBOX=1` the server refuses to start on the real home folder and refuses to run any
   program that is not one of the fakes of `tests/fakes/`.
 
-## Catalogues (designed, not built yet)
+## Charts repositories
 
-- A chart in a catalogue is identified by its id, version, pinned commit and tree digest. The machine recomputes the
+- A chart in a repository is identified by its id, version, pinned commit and tree digest. The machine recomputes the
   digest; a mismatch refuses the install.
-- A remote index is signed; an unsigned one is refused unless the owner added the repository with an explicit
-  "insecure" flag, which warns on every use.
-- Publishers sign what they publish, moderators sign reviews (attestations: DSSE envelopes, Ed25519), and
-  `alta verify` checks them offline.
-- Install is blocked while an audit is pending, failed, or found the chart malicious.
+- A remote index is signed; an unsigned one is refused unless the owner added the repository with
+  `--insecure-unsigned`.
+- Publishers can sign what they publish (attestations: DSSE envelopes, Ed25519, `alta attest`), and `alta verify`
+  checks them offline. A signature by a revoked key is refused.
+- Install is blocked while an audit is pending, failed, or found the chart malicious, and when the version is withdrawn.
 
 See [MARKETPLACE-MODERATION.md](MARKETPLACE-MODERATION.md).
 
