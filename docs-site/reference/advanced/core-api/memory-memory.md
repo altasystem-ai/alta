@@ -191,8 +191,18 @@ interface MemoryPage {
 
 ### `MemorySource` <Badge type="info" text="interface" />
 
+`text`: its page in the brain holds what it says, which the routes give (`MemorySourceText`).
+
 ```ts
-interface MemorySource { id: string; kind: string; title: string }
+interface MemorySource { id: string; kind: string; title: string; text?: true }
+```
+
+### `MemorySourceText` <Badge type="info" text="interface" />
+
+What a source says, as its page in the brain holds it; `cut` when only its beginning is given.
+
+```ts
+interface MemorySourceText extends Omit<MemorySource, "text"> { says: string; cut?: true }
 ```
 
 ### `MemoryFollowed` <Badge type="info" text="interface" />
@@ -310,6 +320,14 @@ One page of a memory, or undefined.
 
 ```ts
 function memoryPage(m: Memory, id: string): MemoryPageWhole | undefined
+```
+
+### `memorySaid` <Badge type="info" text="function" />
+
+What a source says, from texts kept by its id (the example's memory), or undefined.
+
+```ts
+function memorySaid(m: Memory, says: Record<string, string>, id: string): MemorySourceText | undefined
 ```
 
 ### `MemoryLine` <Badge type="info" text="interface" />

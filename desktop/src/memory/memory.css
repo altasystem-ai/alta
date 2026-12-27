@@ -78,6 +78,11 @@
 .memory-path li:last-child { padding-bottom: 4px; }
 .memory-when { font-size: 12.5px; color: var(--aui-color-muted); }
 .memory-path blockquote { margin: 6px 0 0; font-family: var(--aui-font-voice); font-style: italic; font-size: 16px; line-height: 1.4; }
+.memory-when .memory-link { padding: 0; }
+.memory-said h2 { margin-top: 2px; font-size: 21px; }
+.memory-said .memory-when { margin-top: 14px; }
+.memory-said-text { margin-top: 14px; white-space: pre-wrap; line-height: 1.55; }
+.memory-said mark { color: var(--aui-color-canvas); background: var(--aui-color-ink); padding: 0 2px; }
 .memory-path cite { display: block; font-family: var(--aui-font-body); font-style: normal; font-size: 12.5px; color: var(--aui-color-muted); }
 .memory-change { margin-top: 6px !important; font-size: 13.5px; color: var(--aui-color-ink-soft); }
 .memory-links { list-style: none; margin: 0; padding: 0; }

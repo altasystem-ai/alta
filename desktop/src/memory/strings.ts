@@ -29,7 +29,7 @@ const EN = {
 
   "timeline.of": "{from} to {to}", "timeline.quarter": "Q{n}", "timeline.moments": "{n} moments", "timeline.moments.one": "{n} moment", "timeline.cell": "{title}, {quarter}: {n}", "more": "Show more",
   "col.page": "Page", "col.moments": "Moments", "col.when": "Period", "sort": "Sort", "sort.moments": "Most present", "sort.last": "Most recent", "sort.title": "A to Z",
-  "none.kind": "No page of these kinds.",
+  "none.kind": "No page of these kinds.", "none.found": "No page found for “{query}”.", "said.back": "Back to the page", "said.cut": "The text goes on: only its beginning is shown.",
 
   "questions.title": "To confirm", "questions.none": "Nothing to confirm.", "questions.start": "Answer", "questions.back": "Questions",
   "questions.n": "{n} statements to confirm", "questions.n.one": "{n} statement to confirm", "questions.going": "Under way", "questions.held": "Answers kept, taken as soon as the engine runs again", "questions.coming": "Starts by itself in a moment", "questions.failed": "The last answers were not all written. {why}",
@@ -81,7 +81,7 @@ const FR: Record<MemoryKey, string> = {
 
   "timeline.of": "{from} à {to}", "timeline.quarter": "T{n}", "timeline.moments": "{n} moments", "timeline.moments.one": "{n} moment", "timeline.cell": "{title}, {quarter} : {n}", "more": "Afficher plus",
   "col.page": "Page", "col.moments": "Moments", "col.when": "Période", "sort": "Trier", "sort.moments": "Les plus présentes", "sort.last": "Les plus récentes", "sort.title": "De A à Z",
-  "none.kind": "Aucune page de ces types.",
+  "none.kind": "Aucune page de ces types.", "none.found": "Aucune page trouvée pour « {query} ».", "said.back": "Retour à la page", "said.cut": "Le texte continue : seul son début est montré.",
 
   "questions.title": "À confirmer", "questions.none": "Rien à confirmer.", "questions.start": "Répondre", "questions.back": "Questions",
   "questions.n": "{n} affirmations à confirmer", "questions.n.one": "{n} affirmation à confirmer", "questions.going": "En cours", "questions.held": "Réponses gardées, prises dès que le moteur tourne à nouveau", "questions.coming": "Démarre de soi-même dans un instant", "questions.failed": "Les dernières réponses n'ont pas toutes été écrites. {why}",

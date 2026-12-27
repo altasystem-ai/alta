@@ -8,6 +8,7 @@
 //   createMemory(deps)     the store over what the server lends it: tests give their own; index.mjs wires the real ones
 //     index(space)         { state: "none", offers } | { state: "empty" | "ready" | "broken", chart, title, flows, … }
 //     page(space, id)      one page whole, or null
+//     source(space, id)    what a source of the memory says, or null
 //     moments(space, a, b) the moments of the months a to b, or []
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { lstat, open, readdir, realpath } from "node:fs/promises";
@@ -133,6 +134,15 @@ export function createMemory({ chartsOf, offersOf, instanceOf, folderOf, now = D
       return { state: m?.pages.length ? "ready" : "empty", ...head, ...(m ? M.memoryIndex(m) : {}) };
     },
     async page(space, id) { const m = await memoryOf(space, true).catch(() => null); return (m && M.memoryPage(m, id)) ?? null; },
+    async source(space, id) {
+      const m = await memoryOf(space, true).catch(() => null), s = m?.sources.find(x => x.id === id && x.text);
+      if (!s) return null;
+      // Only a file the last look found: its name is never taken from what was asked.
+      const rel = `${s.id}.md`, root = await realpath(await folder(m.source));
+      if (!brains.get(m.source)?.kept?.has(rel) || !(await lstat(join(root, rel)).catch(() => null))?.isFile()) return null;
+      const raw = await head(join(root, rel), PAGE_BYTES + 1), cut = Buffer.byteLength(raw) > PAGE_BYTES;
+      return { id: s.id, kind: s.kind, title: s.title, says: B.brainSourceSays(raw), ...(cut ? { cut: true } : {}) };
+    },
     async moments(space, from, to) { const m = await memoryOf(space, true).catch(() => null); return m ? M.memoryMoments(m, from, to) : []; },
   };
 }
