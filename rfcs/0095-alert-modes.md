@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | draft |
-| Format | `alta.alerts/0.1` (new), `alta.runtime/0.1` (three verbs, `alerts.set`, `alerts` and `judge`), `alta.decisions/0.1` (`quiet` goes away) |
+| Format | `alta.alerts/0.1` (new), `alta.runtime/0.1` (five verbs, `alerts.set`, `alerts`, `judge`, `alerts.ask` and `alerts.places`), `alta.decisions/0.1` (`quiet` goes away) |
 | Issue | none (asked by an owner) |
 | Authors | the maintainers |
 
@@ -46,7 +46,10 @@ The whole format is on its page, [alta-alerts-0.1](../docs/standards/alta-alerts
 4. **A reply to the owner alerts always.** The owner is there and waits for it.
 5. **An agent may try first.** A mode can name one, and its minutes (`before`): what the words let through goes to it before it
    alerts. Settled, it is in the brief with what was done; if not, it alerts. The time is a limit the agent cannot move.
-6. **The brief takes what waited**, at the hours of the mode.
+6. **Then a person.** After the agent, or alone, a mode can name someone: a group of a channel where they may already answer, and the owner's words on what may be
+   passed on to them. Before anything leaves, the model is asked whether all of it may; a doubt keeps it private and the owner is alerted. The person answers with a
+   button: they take it, and it waits for the brief; if not, or without an answer in time, it alerts.
+7. **The brief takes what waited**, at the hours of the mode.
 
 The quiet hours of the decisions (`[notify] quiet`) are replaced by the modes; `per_day` and `gap` stay.
 
@@ -56,7 +59,7 @@ None of `alta lint`: the file is the owner's, never an author's. A chart cannot 
 
 ## Compatibility
 
-A new file and three verbs a runtime may leave out. `quiet` in `[notify]` is no longer read.
+A new file and five verbs a runtime may leave out. `quiet` in `[notify]` is no longer read.
 Without a file, a message about decisions alerts at any hour, as the agents' messages do: a mode for the night says otherwise.
 
 ## Security and privacy
@@ -66,6 +69,10 @@ carries it. A message judged against the owner's words is text by someone else: 
 nothing else, the model that gives it has no tool and nothing of the owner's before it, and the worst a message can win is an alert, or its place in the brief. That a text says "urgent" proves
 nothing. The agent of `before` has its usual tools: it gets the message as a report to check, gains no permission by it, and works only when the
 owner named it. The worst it can do about the alert is delay it by its minutes, or wrongly say it is settled: the brief then says who said so.
+
+A message passed on to a person leaves the owner's hands: it cannot be taken back. So the judgment is on the exact text that leaves, the note of the agent included; only a plain yes
+sends it; and everything else is private. A message may try to win that yes: it can only show itself, to someone the owner chose. The answer comes from a group the owner opened to that person: no new access is
+given, and a tap from anyone else is refused by the runtime.
 
 ## How it is shown
 
@@ -85,5 +92,5 @@ engine's sender, the plugins of the runtimes, the brief, the page.
 
 ## Open questions
 
-- Someone else who can take care of a message before the owner is alerted (a partner, on their own channel).
+- A person asked in their own chat, or on another channel: the runtimes take a button there only from someone who may command the agents.
 - The notifications of the owner's phone, beside those of the agents.

@@ -32,8 +32,11 @@ const EN = {
   "form.all": "Each message alerts", "form.none": "The briefs only", "form.some": "By the words and rules below",
   "form.words": "What matters in this mode, in simple words. Alta judges each message by them.",
   "form.rules": "Exact rules, read first", "form.addRule": "Add a rule",
-  "form.before": "Who takes it first", "form.beforeLead": "What matters goes to an agent before it alerts. Settled in time, it waits for the brief, with what was done. If not, it alerts. A rule “always” alerts at once.",
-  "before.who": "Agent", "before.nobody": "Nobody: alert at once", "before.time": "Time to settle it", "before.minutes": "{n} minutes", "before.words": "Words that say what matters are needed first.",
+  "form.before": "Who takes it first", "form.beforeLead": "What matters goes to an agent or a person before it alerts, one after the other. Taken care of in time, it waits for the brief, with what was done. If not, it alerts. A rule “always” alerts at once.",
+  "before.who": "First", "before.then": "Then", "before.agents": "Agents", "before.people": "People", "before.add": "Add a person…", "before.new": "New person", "before.addFirst": "Choose who", "before.addNext": "Then someone else", "before.time": "Time to answer",
+  "before.noPlace": "A person can be asked in a Telegram group where they may already write to the agents. There is none yet.",
+  "person.name": "Name of the person", "person.where": "Where", "person.group": "Group {id}", "person.whereNote": "A Telegram group with the person and the bot. If the owner is in it too, better mute it on the owner's phone.",
+  "person.share": "What may be passed on", "person.shareNote": "In simple words. Anything else is private and never passed on, nor is a message in doubt.", "before.minutes": "{n} minutes", "before.words": "Words that say what matters are needed first.",
   "always": "Always", "never": "Never", "rule.what": "Which messages", "rule.from": "From (name)", "rule.contains": "Containing", "rule.any": "Any message", "rule.fromWho": "from {name}", "rule.with": "with “{text}”",
   "source.agent": "An agent", "source.automation": "An automation", "source.guard": "Automatic repairs", "source.decisions": "The decisions", "source.gateway": "The gateway that stops",
   "dayTitle": "A day in this mode", "day.brief": "Brief", "day.briefText": "What happened since the one before",
@@ -50,7 +53,7 @@ const EN = {
   "why.always": "Rule “always”: {rule}.", "why.never": "Rule “never”: {rule}.",
   "why.judged-yes": "Judged among what matters in this mode.", "why.judged-no": "Judged able to wait for the brief.",
   "why.unsure": "In doubt: first in the brief.", "why.no-rule": "No rule names it.", "why.new": "Being judged.",
-  "group.asked": "With an agent", "why.asked": "With {by}. Alerts at {when} if it is not settled.", "why.handled": "Settled before the alert.", "did": "{by}: {did}", "home.handled": "Settled",
+  "group.asked": "With an agent or a person", "why.asked": "With {by}. Alerts at {when} if it is not settled.", "why.handled": "Settled before the alert.", "why.taken": "Taken care of before the alert.", "did": "{by}: {did}", "home.handled": "Settled", "home.taken": "Taken care of",
 };
 const FR: Record<keyof typeof EN, string> = {
   "title": "Notifications",
@@ -82,8 +85,11 @@ const FR: Record<keyof typeof EN, string> = {
   "form.all": "Chaque message alerte", "form.none": "Les briefs seulement", "form.some": "Selon les mots et les règles ci-dessous",
   "form.words": "Ce qui compte dans ce mode, en mots simples. Alta juge chaque message d'après eux.",
   "form.rules": "Règles exactes, lues en premier", "form.addRule": "Ajouter une règle",
-  "form.before": "Qui s'en charge avant", "form.beforeLead": "Ce qui compte passe par un agent avant d'alerter. Réglé à temps, le message attend le brief, avec ce qui a été fait. Sinon, il alerte. Une règle « toujours » alerte tout de suite.",
-  "before.who": "Agent", "before.nobody": "Personne : alerter tout de suite", "before.time": "Temps pour le régler", "before.minutes": "{n} minutes", "before.words": "Il faut d'abord des mots qui disent ce qui compte.",
+  "form.before": "Qui s'en charge avant", "form.beforeLead": "Ce qui compte passe par un agent ou une personne avant d'alerter, l'un après l'autre. Pris en charge à temps, le message attend le brief, avec ce qui a été fait. Sinon, il alerte. Une règle « toujours » alerte tout de suite.",
+  "before.who": "D'abord", "before.then": "Puis", "before.agents": "Agents", "before.people": "Personnes", "before.add": "Ajouter une personne…", "before.new": "Nouvelle personne", "before.addFirst": "Choisir qui", "before.addNext": "Puis quelqu'un d'autre", "before.time": "Temps pour répondre",
+  "before.noPlace": "Une personne se joint dans un groupe Telegram où elle peut déjà écrire aux agents. Il n'y en a pas encore.",
+  "person.name": "Nom de la personne", "person.where": "Où", "person.group": "Groupe {id}", "person.whereNote": "Un groupe Telegram avec la personne et le bot. Si le propriétaire y est aussi, mieux vaut mettre le groupe en sourdine sur son propre téléphone.",
+  "person.share": "Ce qui peut être transmis", "person.shareNote": "En mots simples. Tout le reste est privé et n'est jamais transmis, ni un message dans le doute.", "before.minutes": "{n} minutes", "before.words": "Il faut d'abord des mots qui disent ce qui compte.",
   "always": "Toujours", "never": "Jamais", "rule.what": "Quels messages", "rule.from": "De (nom)", "rule.contains": "Contenant", "rule.any": "Tout message", "rule.fromWho": "de {name}", "rule.with": "avec « {text} »",
   "source.agent": "Un agent", "source.automation": "Une automatisation", "source.guard": "Les réparations automatiques", "source.decisions": "Les décisions", "source.gateway": "La passerelle qui s'arrête",
   "dayTitle": "Une journée dans ce mode", "day.brief": "Brief", "day.briefText": "Ce qui s'est passé depuis le précédent",
@@ -100,7 +106,7 @@ const FR: Record<keyof typeof EN, string> = {
   "why.always": "Règle « toujours » : {rule}.", "why.never": "Règle « jamais » : {rule}.",
   "why.judged-yes": "Jugé parmi ce qui compte dans ce mode.", "why.judged-no": "Jugé capable d'attendre le brief.",
   "why.unsure": "Doute : placé en tête du brief.", "why.no-rule": "Aucune règle ne le nomme.", "why.new": "En cours de jugement.",
-  "group.asked": "Chez un agent", "why.asked": "Chez {by}. Alerte à {when} si ce n'est pas réglé.", "why.handled": "Réglé avant l'alerte.", "did": "{by} : {did}", "home.handled": "Réglé",
+  "group.asked": "Chez un agent ou une personne", "why.asked": "Chez {by}. Alerte à {when} si ce n'est pas réglé.", "why.handled": "Réglé avant l'alerte.", "why.taken": "Pris en charge avant l'alerte.", "did": "{by} : {did}", "home.handled": "Réglé", "home.taken": "Pris en charge",
 };
 export type Key = keyof typeof EN;
 export const t = wordsOf<Key>(EN, FR);

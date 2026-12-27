@@ -9,7 +9,7 @@ type: "reference"
 
 Code: [`core/alerts/modes.ts`](/reference/advanced/core-api/alerts-modes) (`alertsProblems`, `modeAt`, `nextBrief`, `briefDue`, `decide`, `settle`, `planAhead`),
 [`core/alerts/words.ts`](/reference/advanced/core-api/alerts-words) (the question, the alert, the brief), [`core/alerts/view.ts`](/reference/advanced/core-api/alerts-view), [`server/alerts/`](https://github.com/altasystem-ai/alta/tree/main/server/alerts), [`server/routes/alerts.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/alerts.mjs); in a runtime, the
-verbs `alerts.set`, `alerts` and `judge` ([alta-runtime-0.1](alta-runtime-0.1) §3.11). Tests: `tests/alerts-*.test.ts`.
+verbs `alerts.set`, `alerts`, `judge`, `alerts.ask` and `alerts.places` ([alta-runtime-0.1](alta-runtime-0.1) §3.11). Tests: `tests/alerts-*.test.ts`.
 Proposal: RFC 0095 (`rfcs/0095-alert-modes.md`).
 
 Status: **alpha**.
@@ -28,13 +28,21 @@ Alerts {
   week?: { days, from, to, mode }[]   days: 1 (Monday) to 7; from, to: HH:MM, to may be 24:00; `to` before `from`
                                  ends the next day
   dates?: { from, to, mode }[]   whole days, both included, YYYY-MM-DD
+  people?: Person[]              at most 20: who a mode can name in `before`, beside the agents
   modes: Mode[]                  1 to 20
+}
+Person {
+  id, name                       the owner's name for them (60 characters)
+  channel: "telegram"
+  to: <group id>                 a group where they may answer, a negative number; never a person's own chat
+  share                          the owner's words on what may be passed on to them (1000 characters)
 }
 Mode {
   id, title                      the owner's words (60 characters)
   briefs: HH:MM[]                at most 12; one at least unless `interrupt` is "all"
-  before?: { agent, minutes }    who tries to settle what the words let through, before it alerts: an agent's runtime name, 1 to
-                                 240 minutes; only with `words`
+  before?: { agent, minutes } | { person, minutes }[]   1 to 3, each once: who tries to settle what the words let through, one
+                                 after the other, before it alerts: an agent's runtime name or the id of a person, 1 to 240
+                                 minutes; only with `words`
   interrupt: "all" | "none" | { words?, always?: Rule[], never?: Rule[] }     words (1000 characters) or a rule of
                                  `always`, one at least
 }
@@ -89,12 +97,18 @@ seconds, and at each round of the guard when no server runs, the server decides 
   the mode's `words`, the time of the next brief, and the message between two marks drawn at random, as text by someone
   else. Only `yes` or `no` alone is an answer. A runtime that fails is asked three times, one minute apart; then, as with one
   that has no such verb, the message is `unsure`.
-- `now` judged `yes`, in a mode with `before`: the message goes first to that agent (`send`, a session of its own), and is `asked`. The agent
-  gets the owner's `words` and the message between two marks, as text by someone else to check, with what it is already allowed to do, no more. The last line of its
-  answer says it: `HANDLED: <what was done>` puts the message in the brief (`handled`), with that sentence; `OWNER: <what is left>`, any other answer, a
-  failure, a turn that still runs, or the end of its minutes, and the message alerts, with that sentence when there is one. A rule of `always` never waits
-  for an agent. Nobody is asked, and it alerts at once: when the message is that agent's own, when five are asked already, and on a server that may ask no
-  agent (without `--allow-ask`, or the guard's round alone).
+- `now` judged `yes`, in a mode with `before`: the message is `asked`, and goes to each one named, in order, for its minutes. One who settles it
+  puts it in the brief; anything else gives it to the next one, and after the last one it alerts, with what each of them said.
+  - **An agent** (`send`, a session of its own) gets the owner's `words` and the message between two marks, as text by someone else to check, with
+    what it is already allowed to do, no more. The last line of its answer says it: `HANDLED: <what was done>` settles the message (`handled`);
+    `OWNER: <what is left>`, any other answer, a failure or a turn that still runs does not. It is passed over when the message is its own, and on a
+    server that may ask no agent (without `--allow-ask`).
+  - **A person** (`alerts.ask`) gets the message in their group, and what the agents before them said, with two answers: they take it (`taken`), or not
+    (`refused`). First, the runtime's model is asked whether **all that would leave** may be passed on, by the owner's `share`: only `yes` alone
+    sends it. A `no`, an odd answer, none, or a runtime with no `judge`: nothing leaves (`private`). An answer given in time counts, even read later;
+    one given too late does not. `silent`: none came; `unsent`: the message could not be sent.
+  - Nobody is asked, and it alerts at once: five messages are asked already, or the guard's round runs alone. A rule of `always` never waits.
+    A server that stops leaves nobody waiting: the next one, or the guard's round, goes on from what is written down.
 - `now`: who said it and its words go to the alert channel, with a sound, tried again for six hours while it fails.
 - `brief`: it waits. **The brief** is one message to the alert channel, with a sound, that names each message that waited (its hour, who, its
   first line), the doubtful ones first, 20 at most. It leaves at the first hour of brief after the oldest of them, and as
@@ -108,7 +122,7 @@ no silent sending (WhatsApp, Slack). What the machine says itself follows the sa
 ## 6. The API and the command line
 
 ```
-GET  /api/alerts                        { at, tz, file, own, problems, now, nextBrief?, lastBrief?, channel, silent, agents, waiting, messages }
+GET  /api/alerts                        { at, tz, file, own, problems, now, nextBrief?, lastBrief?, channel, silent, agents, places, waiting, messages }
 POST /api/alerts { file }               writes the whole file; 400 { problems } when it is not one
 POST /api/alerts/mode { mode, until? }  a mode by hand; `mode` null: back to the week
 POST /api/alerts/rule { id, alert }     a judgment corrected: from now on the sender of that message always alerts (true), or
@@ -118,8 +132,10 @@ POST /api/alerts/brief                  the brief now: { count, sent }
 
 `now`: `{ mode, title, all, until?, chosen }`: `all` when everything alerts, `chosen` when it was chosen by hand. `own`: the owner has a
 file. `channel`: the alert channel, or null. `silent`: the channels of the runtime where a message can leave without a sound. `messages`: those of the owner's day, those since the last brief and those that wait, the
-newest first, 200 at most: `{ id, at, source, who, title, alert, why?, rule?, mode?, channel?, briefed?, by?, until?, did? }`; `alert` is `new`
-while it is judged, `asked` while an agent (`by`, until `until`) has it; `did`, its sentence. `agents`: those a mode can name, `{ id, title }`. The four POST answer the new view, except the brief.
+newest first, 200 at most: `{ id, at, source, who, title, alert, why?, rule?, mode?, channel?, briefed?, tried?, until? }`; `alert` is `new`
+while it is judged, `asked` while the last of `tried` has it, until `until`. `tried`: `{ by, did?, answer? }`, in order: the name, an agent's sentence, what became of
+it with a person (`taken`, `refused`, `silent`, `private`, `unsent`). `agents`: those a mode can name, `{ id, title }`. `places`: the groups where a person
+can be asked, `{ channel, to, title? }`. The four POST answer the new view, except the brief.
 
 `alta alerts [--json] | mode <id> [--until <date>] | mode week | brief`.
 

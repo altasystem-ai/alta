@@ -11,7 +11,7 @@ import { ModePicker } from "../src/alerts/ModePicker";
 import { NotificationsPage } from "../src/alerts/NotificationsPage";
 import { liveAlerts, Refused, show } from "../src/alerts/source";
 import { dayOf } from "../src/alerts/Week";
-import { endsOf, idFor, isoOf, namesMode } from "../src/alerts/words";
+import { endsOf, idFor, isoOf, namesMode, withPeople } from "../src/alerts/words";
 import { systemHash, systemRouteOf } from "../src/chrome/pages";
 import { tabsOf } from "../src/chrome/parts";
 
@@ -32,7 +32,7 @@ describe("the pages", () => {
     expect(html).toMatch(/Alerted 1 .*Online payment.*In the brief of 12:00 4 .*To read only 1 .*Rule “never”: Automatic repairs/);
   });
   it("a message an agent has, and until when; the agent chosen in the form of a mode", () => {
-    expect(page(["messages"])).toMatch(/With an agent 1 .*The order page answers with an error .*With Main agent\. Alerts at 10:51 if it is not settled\./);
+    expect(page(["messages"])).toMatch(/With an agent or a person 1 .*The order page answers with an error .*With Sam\. Alerts at 10:51 if it is not settled\./);
     expect(page(["mode", "offline"])).toContain("Who takes it first");
     expect(page(["mode", "normal"])).not.toContain("Who takes it first");
   });
@@ -79,6 +79,13 @@ describe("the owner's time and the file", () => {
       expect(alertsProblems({ ...f, modes: [...f.modes, { ...f.modes[0], id, title: name }] })).toEqual([]);
     }
     expect([namesMode(f, "normal"), namesMode(f, "offline")]).toEqual([true, false]);
+  });
+  it("only the people a mode names stay in the file, and it is one the server takes", () => {
+    const f = alertsDefault(), sam = { id: "person", name: " Sam ", channel: "telegram" as const, to: "-1001234567890", share: "The shop" }, off = f.modes[3]!;
+    const named = withPeople({ ...f, modes: [f.modes[0]!, { ...off, before: [{ person: "person", minutes: 30 }] }] }, [sam, { ...sam, id: "person-2" }]);
+    expect(named.people).toEqual([{ ...sam, name: "Sam" }]);
+    expect(alertsProblems(named)).toEqual([]);
+    expect(withPeople({ ...named, modes: f.modes }, [sam])).not.toHaveProperty("people");
   });
   it("a refusal keeps the server's words", async () => {
     const refuses = liveAlerts(() => "t", (async () => new Response(JSON.stringify({ problems: ["now.mode: x"] }), { status: 400 })) as typeof fetch);

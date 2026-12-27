@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { matches, planAhead, type Alerts, type AlertMessage, type Rule } from "../core/alerts/modes";
 
 const A = await import("../runtimes/openclaw/plugin/alerts.mjs" as any);
+const O = await import("../runtimes/openclaw/lib/link.mjs" as any);
 const L = await import("../runtimes/lib/link.mjs" as any);
 const plugin = (await import("../runtimes/openclaw/plugin/index.mjs" as any)).default;
 
@@ -16,16 +17,22 @@ const file: Alerts = { schema: "alta.alerts/0.1", mode: "focus", modes: [{ id: "
 const give = (f = file, from = Date.now() - 1000) => L.writePlan(alta, { plan: { segments: planAhead(f, from, 1), owner: { telegram: OWNER } } });
 const sent = () => L.quietSince(alta, {}).quiet;
 
-function gateway(sendText?: (o: any) => any) {
-  const tools: any[] = [], hooks: any = {};
+function gateway(sendText?: (o: any) => any, sendPayload?: (o: any) => any) {
+  const tools: any[] = [], hooks: any = {}, methods: any = {}, taps: any[] = [];
   plugin.register({
     registrationMode: "full", logger: { warn: () => {} },
     runtime: { config: { current: () => ({ agents: { list: [{ id: "lead", identity: { name: "Ada" } }] } }) }, state: { resolveStateDir: () => state }, events: { onAgentEvent: () => () => {} },
-      channel: { outbound: { loadAdapter: async () => ({ sendText }) } } },
-    registerGatewayMethod: () => {}, registerTool: () => {},
+      channel: { outbound: { loadAdapter: async () => ({ sendText, sendPayload }) } } },
+    registerGatewayMethod: (n: string, f: any) => { methods[n] = f; }, registerInteractiveHandler: (h: any) => { taps.push(h); }, registerTool: () => {},
     on: (n: string, f: any, o?: any) => { if (n === "before_tool_call") tools.push({ f, matcher: o.matcher }); else (hooks[n] ??= []).push(f); },
   });
   return {
+    ask: (id: string) => new Promise<any>(ok => { void methods["alta-link.ask"]({ params: { id }, respond: (done: boolean, r: any, e: any) => ok(done ? r : e) }); }),
+    tap: async (value: string, chatId = "-1001234567890") => {
+      const [namespace, ...rest] = value.split(":"), said: any[] = [], h = taps.find(x => x.channel === "telegram" && x.namespace === namespace);
+      await h.handler({ callback: { payload: rest.join(":"), chatId }, respond: { editMessage: async (m: any) => { said.push(m); }, clearButtons: async () => { said.push("cleared"); } } });
+      return said;
+    },
     automation: (e: object) => { for (const f of hooks.cron_changed) f(e); },
     tool: (params: object, ctx: object = {}) => tools.filter(t => t.matcher.includes("message")).map(t => t.f({ toolName: "message", params }, { agentId: "writer", trigger: "cron", ...ctx })).find(Boolean),
     send: async (content: string, o: any = {}) => { for (const f of hooks.message_sending) { const r = await f({ to: OWNER, content, metadata: {}, ...o.event }, { channelId: "telegram", sessionKey: "agent:writer:cron:j1:run:r1", ...o.ctx }); if (r) return r; } },
@@ -92,6 +99,40 @@ describe("what an automation announces", () => {
     g.tool(dm("Once "));
     expect(await g.send("Once")).toBeUndefined();
     expect(sent()).toHaveLength(1);
+  });
+});
+
+describe("a message for a person", () => {
+  const ask = (more = {}) => ({ id: "m1-1", channel: "telegram", to: "-1001234567890", text: "Payments are down", answers: [{ id: "taken", label: "I'll take it", after: "✓ Taken" }, { id: "refused", label: "Not me", after: "Passed further" }], until: new Date(Date.now() + 60_000).toISOString(), late: "Too late", ...more });
+  it("leaves with its answers as buttons; the first tap is written down, and the buttons go", async () => {
+    const out: any[] = [], g = gateway(undefined, async o => { out.push(o); });
+    expect(L.writeAsk(alta, ask())).toEqual({});
+    expect(statSync(join(alta, "asks/m1-1.json")).mode & 0o777).toBe(0o600);
+    expect(await g.ask("m1-1")).toEqual({});
+    const [take, no] = out[0].payload.presentation.blocks[0].buttons;
+    expect(out[0]).toMatchObject({ to: "-1001234567890", text: "Payments are down" });
+    expect(Buffer.byteLength(`alta:${"a".repeat(16)}-2:refused`)).toBeLessThanOrEqual(62);   // Telegram's limit on a button
+    expect(await g.tap(take.action.value, "-100999999")).toEqual(["cleared"]);   // from another chat
+    expect(await g.tap(take.action.value)).toEqual([{ text: "Payments are down\n\n✓ Taken" }]);
+    expect(await g.tap(no.action.value)).toEqual(["cleared"]);
+    expect(L.quietSince(alta, {})).toMatchObject({ quiet: [], answers: [{ id: "m1-1", answer: "taken" }] });
+  });
+  it("too late, nothing is written down and the message says so", async () => {
+    L.writeAsk(alta, ask({ until: new Date(Date.now() - 1000).toISOString() }));
+    expect(await gateway().tap("alta:m1-1:taken")).toEqual([{ text: "Payments are down\n\nToo late" }]);
+    expect(L.quietSince(alta, {}).answers).toEqual([]);
+  });
+  it("refuses a person's own chat and an odd id; an unknown message is not sent", async () => {
+    for (const more of [{ to: OWNER }, { id: "../x" }, { answers: [] }, { until: "x" }]) expect(L.writeAsk(alta, ask(more))).toMatchObject({ code: "BadInput" });
+    expect(await gateway().ask("../link")).toMatchObject({ code: "UNAVAILABLE" });
+  });
+  it("only the groups where someone else than the owner may answer are places", () => {
+    const g = (groups: any, more = {}) => O.placesOf({ groups, allowFrom: [OWNER], ...more }, OWNER, { "-10012345": "Shop" });
+    expect(g({ "-10012345": { allowFrom: [OWNER, "555"] }, "-10067890": { allowFrom: [`telegram:${OWNER}`] }, "-10011111": {}, "*": {} })).toEqual([{ channel: "telegram", to: "-10012345", title: "Shop" }]);
+    expect(g({ "-10012345": { groupPolicy: "open" } })).toHaveLength(1);
+    expect(g({ "-10012345": { groupPolicy: "disabled", allowFrom: ["*"] } })).toEqual([]);
+    expect(g({ "-10012345": { allowFrom: ["*"] } }, { capabilities: { inlineButtons: "off" } })).toEqual([]);
+    expect(O.placesOf(undefined, OWNER)).toEqual([]);
   });
 });
 

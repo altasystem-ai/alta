@@ -7,7 +7,9 @@
 //                           2. what left the runtime without a sound (`alerts`) goes to the log;
 //                           3. each new message is decided: by the exact rules, else by the runtime's model, asked with no
 //                              tool and no conversation (`judge`); what must alert goes to the alert channel, with a sound;
-//                              or first to the agent the mode names (`before`), which has its minutes to settle it;
+//                              or first to those the mode names (`before`), one after the other, each with its minutes: an
+//                              agent, which settles it, or a person (`alerts.ask`), who takes it, once the model said that
+//                              all that would leave may be passed on to them;
 //                           4. at an hour of brief, what waited goes there too, in one message.
 //   view(now)             what a page and `alta alerts` show
 //
@@ -35,6 +37,7 @@ const MAX_ASKED = 5;
 /** A judgment tried this many times without an answer is a doubt; an alert that could not leave is tried again this long. */
 const TRIES = 3, JUDGE_MS = 60_000, RETRY_MS = 60_000, GIVE_UP_MS = 6 * 3600_000;
 const CHANNELS = ["telegram", "discord"], MAX_PAGES = 20;
+const mark = () => `==${randomBytes(6).toString("hex")}==`;
 
 const zone = () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 const lang = () => (ownerLang() === "fr" ? "fr" : "en");
@@ -67,12 +70,13 @@ export function planOf(file, now, { tz = zone(), home = HOME, rings = true } = {
 /**
  * @param {{
  *   runtime: { machine: () => string | null, answers: (id: string, verb: string) => boolean, call: (id: string, verb: string, input: object) => any },
- *   ask?: () => null | ((q: { agent: string, text: string, session: string, timeoutMs: number }) => any), agents?: () => any[],
+ *   ask?: () => null | ((q: { agent: string, text: string, session: string, timeoutMs: number }) => any), agents?: () => any[], places?: () => any[],
  *   send: () => null | ((text: string, o?: { quiet?: boolean }) => any), home?: string, now?: () => number, tz?: () => string, lang?: () => "en" | "fr",
  * }} deps
  */
-export function createAlerts({ runtime, send, ask = () => null, agents = () => [], home = HOME, now = Date.now, tz = zone, lang: language = lang }) {
+export function createAlerts({ runtime, send, ask = () => null, agents = () => [], places = () => [], home = HOME, now = Date.now, tz = zone, lang: language = lang }) {
   let given = "", turn = null, judging = null;
+  const moves = new Map();   // message id → its way to the next one asked, under way
   const tries = new Map(), later = new Map();   // message id → judgments without an answer; when what could not leave is tried again
   const can = verb => { const id = runtime.machine(); return id && runtime.answers(id, verb) ? id : null; };
   const file = () => readAlerts(home, language()).file;
@@ -93,40 +97,88 @@ export function createAlerts({ runtime, send, ask = () => null, agents = () => [
       const r = await runtime.call(id, "alerts", { after: seq });
       if (!Array.isArray(r?.quiet) || !Number.isSafeInteger(r.last) || r.last <= seq) return;
       for (const q of r.quiet) if (M.SOURCES.includes(q.source)) note({ at: q.at, source: q.source, from: q.from ?? [], ...(q.agent ? { agent: q.agent } : {}), ...(q.channel ? { channel: q.channel } : {}), text: String(q.text ?? "").slice(0, W.MAX_JUDGED), alert: "new" }, home);
+      for (const a of Array.isArray(r.answers) ? r.answers : []) answered(a);
       writePrivate(heardPath(home), { ...heard, [id]: seq = r.last });
     }
   }
 
-  /** The runtime's model on the owner's words: "yes", "no", or undefined when it gave neither. */
-  async function judged(words, m) {
+  /** The runtime's model on a question: "yes", "no", or undefined when it gave neither. */
+  async function judged(text) {
     const id = can("judge");
     if (!id) return { ok: true };
-    const r = await runtime.call(id, "judge", { text: W.judgeText(words, said(m), M.nextBrief(file(), now(), tz()), `==${randomBytes(6).toString("hex")}==`), timeoutMs: JUDGE_MS });
+    const r = await runtime.call(id, "judge", { text, timeoutMs: JUDGE_MS });
     return typeof r?.reply === "string" ? { ok: true, verdict: W.verdictOf(r.reply) } : { ok: false };
   }
 
   const stands = id => messages(home).find(x => x.id === id);
+  const holds = m => (m?.alert === "asked" ? m.tried.at(-1) : undefined);
+  /** What the last one asked made of it. */
+  const noted = (m, more) => [...m.tried.slice(0, -1), { ...m.tried.at(-1), ...more }];
+
   /**
-   * What must alert, given first to the agent its mode names: it has its minutes, then the message alerts whatever it does.
-   * False when nobody is asked: no agent, the message is its own, this process may ask none, or too many are asked already.
+   * What must alert goes to the next one its mode names; when none is left, or this process may ask none, it alerts. One move
+   * at a time for a message: what comes meanwhile finds it moved.
    */
-  function askFirst(m, mode) {
-    const b = mode?.before, to = b ? ask() : null, words = mode?.interrupt?.words;
-    if (!to || !words || m.agent === b.agent || messages(home).filter(x => x.alert === "asked").length >= MAX_ASKED) return false;
-    const timeoutMs = b.minutes * 60_000;
-    change(m.id, { alert: "asked", why: "judged-yes", mode: mode.id, by: b.agent, until: new Date(now() + timeoutMs).toISOString() }, home);
-    const text = W.handleText(words, said(m), b.minutes, `==${randomBytes(6).toString("hex")}==`);
-    void Promise.resolve().then(() => to({ agent: b.agent, session: `alta-alert-${m.id}`, text, timeoutMs })).catch(() => null).then(r => {
-      if (stands(m.id)?.alert !== "asked") return;   // its time is over: it has alerted
+  function move(id) {
+    if (!moves.has(id)) moves.set(id, next(id).catch(e => { console.error(`an alert passed on: ${String(e?.message ?? e).slice(0, 200)}`); return false; }).then(given => { if (!given) change(id, { alert: "now" }, home); }).finally(() => { moves.delete(id); ring(); }));
+    return moves.get(id);
+  }
+  async function next(id) {
+    const f = file(), mode = f.modes.find(x => x.id === stands(id)?.mode), steps = mode?.interrupt?.words ? mode.before ?? [] : [];
+    for (const s of steps) {
+      const m = stands(id);
+      if (!m || (m.tried ?? []).some(x => (s.agent ? x.agent === s.agent : x.person === s.person))) continue;
+      if (s.agent ? giveAgent(m, s, mode.interrupt.words) : await givePerson(m, s, f.people?.find(p => p.id === s.person))) return true;
+    }
+    return false;
+  }
+  const until = s => new Date(now() + s.minutes * 60_000).toISOString();
+
+  /** False when it is not asked: the message is its own, or this server may ask no agent. */
+  function giveAgent(m, s, words) {
+    const to = ask(), timeoutMs = s.minutes * 60_000;
+    if (!to || m.agent === s.agent) return false;
+    change(m.id, { alert: "asked", tried: [...(m.tried ?? []), { agent: s.agent }], until: until(s) }, home);
+    void Promise.resolve().then(() => to({ agent: s.agent, session: `alta-alert-${m.id}`, text: W.handleText(words, said(m), s.minutes, mark()), timeoutMs })).catch(() => null).then(r => {
+      const m2 = stands(m.id);
+      if (holds(m2)?.agent !== s.agent || moves.has(m.id)) return;   // its time is over
       const { handled, did } = r?.ok && !r.running ? W.handledOf(r.reply) : { handled: false, did: undefined };
-      change(m.id, { ...(handled ? { alert: "brief", why: "handled" } : { alert: "now" }), ...(did ? { did } : {}) }, home);
-      if (!handled) ring();
+      change(m.id, { tried: noted(m2, did ? { did } : {}), ...(handled ? { alert: "brief", why: "handled" } : {}) }, home);
+      if (!handled) void move(m.id);
     }).catch(e => console.error(`an alert given to an agent: ${String(e?.message ?? e).slice(0, 200)}`));
     return true;
   }
-  /** Those whose agent has had its time, or whose server stopped meanwhile. */
-  function overdue() {
-    for (const m of messages(home)) if (m.alert === "asked" && !(now() < Date.parse(m.until))) change(m.id, { alert: "now" }, home);
+
+  /** What a question to a person is called: the message, and which of those asked they are. */
+  const askId = (m, i) => `${m.id}-${i}`;
+  /** False when they are not asked: what would leave may be private (anything but a yes of the model), or it could not be sent. */
+  async function givePerson(m, s, p) {
+    const id = can("alerts.ask"), at = (m.tried ?? []).length, keep = more => change(m.id, { tried: [...(m.tried ?? []), { person: s.person, ...more }] }, home);
+    if (!id || !p) return false;
+    const leaving = W.passedOn(said(m, agents(), [], language()), language());
+    if ((await judged(W.shareText(p.share, leaving, mark()))).verdict !== "yes") { keep({ answer: "private" }); return false; }
+    const end = until(s);
+    // Written before it leaves: an answer may come at once.
+    change(m.id, { alert: "asked", tried: [...(m.tried ?? []), { person: s.person }], until: end }, home);
+    const r = await runtime.call(id, "alerts.ask", { id: askId(m, at), channel: p.channel, to: p.to, until: end, ...W.askText(leaving, s.minutes, language()) });
+    if (!r?.error) return true;
+    keep({ answer: "unsent" });
+    return false;
+  }
+  /** A person's answer, read from the runtime. Given in time, it counts even when it is read later, unless it has alerted. */
+  function answered({ id, answer, at }) {
+    const [mid, i] = String(id).split("-"), m = stands(mid);
+    if (!holds(m)?.person || m.tried.length - 1 !== Number(i) || !(Date.parse(at) <= Date.parse(m.until)) || !["taken", "refused"].includes(answer)) return;
+    change(m.id, { tried: noted(m, { answer }), ...(answer === "taken" ? { alert: "brief", why: "taken" } : {}) }, home);
+    if (answer === "refused") void move(m.id);
+  }
+  /** Those who have had their time, or whose server stopped meanwhile: the next one, or the alert when this process is about to end. */
+  function overdue(alone) {
+    for (const m of messages(home)) {
+      if (m.alert !== "asked" || moves.has(m.id) || now() < Date.parse(m.until)) continue;
+      if (holds(m).person && !holds(m).answer) change(m.id, { tried: noted(m, { answer: "silent" }) }, home);
+      if (alone) change(m.id, { alert: "now" }, home); else void move(m.id);
+    }
   }
 
   async function settle(m, alone) {
@@ -134,13 +186,16 @@ export function createAlerts({ runtime, send, ask = () => null, agents = () => [
     let d = M.decide(f, m, at, tz());
     if (d.alert === "judge") {
       const words = f.modes.find(x => x.id === d.mode)?.interrupt?.words ?? "";
-      const j = await judged(words, m), n = (tries.get(m.id) ?? 0) + 1;
+      const j = await judged(W.judgeText(words, said(m), M.nextBrief(f, now(), tz()), mark())), n = (tries.get(m.id) ?? 0) + 1;
       if (!j.ok && n < TRIES) { tries.set(m.id, n); later.set(m.id, now() + RETRY_MS); return; }
       d = M.settle(d, j.verdict);
     }
     tries.delete(m.id);
     later.delete(m.id);
-    if (!alone && d.why === "judged-yes" && askFirst(m, f.modes.find(x => x.id === d.mode))) return;
+    if (!alone && d.why === "judged-yes" && f.modes.find(x => x.id === d.mode)?.before && messages(home).filter(x => x.alert === "asked").length < MAX_ASKED) {
+      change(m.id, { why: "judged-yes", mode: d.mode }, home);
+      return move(m.id);
+    }
     change(m.id, { alert: d.alert, why: d.why, mode: d.mode, ...(d.rule ? { rule: d.rule } : {}), ...(d.first ? { first: true } : {}) }, home);
   }
   /** The judgments, one at a time, behind the rounds: a slow answer never holds the plan or a brief. */
@@ -148,9 +203,8 @@ export function createAlerts({ runtime, send, ask = () => null, agents = () => [
     for (const m of messages(home)) if (m.alert === "new" && now() >= (later.get(m.id) ?? 0)) await settle(m, alone);
   }
 
-  const told = m => said(m, m.by ? agents() : [], language());
+  const told = m => said(m, m.tried ? agents() : [], file().people, language());
   function ring() {
-    overdue();
     const to = send();
     for (const m of messages(home)) {
       if (m.alert !== "now" || m.rang || now() - Date.parse(m.at) > GIVE_UP_MS || now() < (later.get(m.id) ?? 0)) continue;
@@ -175,6 +229,7 @@ export function createAlerts({ runtime, send, ask = () => null, agents = () => [
     await plan();
     await hear();
     judging ??= judgeAll(alone).catch(() => {}).finally(() => { judging = null; });
+    overdue(alone);
     ring();
     brief();
     trim(now(), home);
@@ -183,17 +238,17 @@ export function createAlerts({ runtime, send, ask = () => null, agents = () => [
   const round = (alone = false) => (turn ??= once(alone).catch(e => ({ error: String(e?.message ?? e) })).finally(() => { turn = null; }));
   /** The judgments under way, then what they decided: for a process that ends (the guard job, `alone`: no agent
    *  is asked, nobody would hear its answer) and the tests. */
-  const settled = async ({ alone = false } = {}) => { await round(alone); await judging; ring(); };
+  const settled = async ({ alone = false } = {}) => { await round(alone); await judging; await Promise.all(moves.values()); ring(); };
   /** The channels where a message can leave without a sound, on this runtime. */
   const silent = () => (can("alerts.set") ? CHANNELS : []);
   /** Can anything ring: the engine's own sender is there. */
   const rings = () => send() !== null;
-  return { round, settled, brief, silent, rings, agents: () => (ask() ? agents() : []) };
+  return { round, settled, brief, silent, rings, agents: () => (ask() ? agents() : []), places: () => (can("alerts.ask") && can("judge") ? places() : []) };
 }
 
 /** What a page shows: the modes, the one of now, the next brief, and the messages since the last brief. */
-export function view(now = Date.now(), { home = HOME, tz = zone(), lang: l = lang(), silent = [], rings = true, agents = [] } = {}) {
-  return V.viewOf({ ...readAlerts(home, l), messages: messages(home), silent, agents, channel: rings ? channelOf(home) : null, now, tz, lang: l });
+export function view(now = Date.now(), { home = HOME, tz = zone(), lang: l = lang(), silent = [], rings = true, agents = [], places = [] } = {}) {
+  return V.viewOf({ ...readAlerts(home, l), messages: messages(home), silent, agents, places, channel: rings ? channelOf(home) : null, now, tz, lang: l });
 }
 /** Chooses a mode by hand (`until`: an ISO time; absent: until changed; `mode` null: back to the week). Problems when it cannot. */
 export function choose({ mode, until }, home = HOME) {
@@ -225,17 +280,19 @@ export async function machineAlerts() {
   if (mine) return mine;
   const R = await import("../runtimes/index.mjs"), { sessionSpaces } = await import("../sessions/index.mjs"), { agentDirectory } = await import("../lib/agent-directory.mjs");
   // The agents no chart made, which only the runtime knows: read behind, as it runs programs.
-  let own = /** @type {string[]} */ ([]), looked = 0;
+  let own = /** @type {string[]} */ ([]), rooms = /** @type {any[]} */ ([]), looked = 0;
   const look = id => {
     if (Date.now() - looked < AGENTS_MS) return;
     looked = Date.now();
     void R.observe(id).then(o => { if (Array.isArray(o.agents)) own = o.agents.filter(a => a.present).map(a => a.agent); });
+    if (R.answers(id, "alerts.places", "apply")) void R.call(id, "alerts.places", { owner: Object.fromEntries(CHANNELS.map(c => [c, whoOn(c)]).filter(([, w]) => w)) }, "apply").then(r => { if (Array.isArray(r?.places)) rooms = r.places; });
   };
   return mine ??= createAlerts({
     runtime: { machine: () => R.runtimeOnMachine(), answers: (id, v) => R.answers(id, v, "apply"), call: (id, v, input) => R.call(id, v, input, "apply") },
     send: channelSender,
     // An agent works only on a server that may ask one (--allow-ask).
     ask: () => { const id = R.runtimeOnMachine(); return CAPS.ask && id && R.answers(id, "send", "apply") ? q => R.call(id, "send", q, "apply") : null; },
+    places: () => { const id = R.runtimeOnMachine(); if (id) look(id); return rooms; },
     agents: () => {
       const id = R.runtimeOnMachine();
       if (!id) return [];

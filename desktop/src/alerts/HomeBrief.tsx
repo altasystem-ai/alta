@@ -21,7 +21,7 @@ export function HomeBrief({ lang, source, seeAll }: { lang: Lang; source: Alerts
       </div>
       <ul className="home-rows">{first.slice(0, ROWS).map(m => (
         <li key={m.id}><a className="home-row" href={href}>
-          <span className="home-row-words"><span className="home-row-title">{m.title}</span><span className="home-row-facts">{m.who} · {t(lang, m.why === "unsure" ? "home.doubt" : m.why === "handled" ? "home.handled" : "home.quiet")}</span></span>
+          <span className="home-row-words"><span className="home-row-title">{m.title}</span><span className="home-row-facts">{m.who} · {t(lang, m.why === "unsure" ? "home.doubt" : m.why === "handled" ? "home.handled" : m.why === "taken" ? "home.taken" : "home.quiet")}</span></span>
           <span className="home-row-when">{clock(m.at, view.tz, lang)}</span>
         </a></li>
       ))}</ul>

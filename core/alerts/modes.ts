@@ -21,11 +21,13 @@ export interface Mode {
   briefs: string[];
   /** Everything alerts, nothing does, or what the criterion says. */
   interrupt: "all" | "none" | Criterion;
-  /** Who tries to settle what the words let through, before it alerts. */
-  before?: Before;
+  /** Who tries to settle what the words let through, one after the other, before it alerts. */
+  before?: Before[];
 }
-/** An agent, by its runtime name, and the minutes it has. */
-export interface Before { agent: string; minutes: number }
+/** An agent, by its runtime name, or a person of the file, by its id, and the minutes they have. */
+export type Before = { agent: string; minutes: number } | { person: string; minutes: number };
+/** Someone who can take care of a message: a group of a channel where they answer, and the owner's words on what may be passed on to them. */
+export interface Person { id: string; name: string; channel: "telegram"; to: string; share: string }
 /** A part of the week in a mode. `days`: 1 (Monday) to 7; `to` before `from` ends the next day; `to` may be 24:00. */
 export interface WeekSlot { days: number[]; from: string; to: string; mode: string }
 /** Whole days in a mode, both included, YYYY-MM-DD. */
@@ -38,6 +40,8 @@ export interface Alerts {
   now?: { mode: string; until?: string };
   week?: WeekSlot[];
   dates?: DateSlot[];
+  /** Who a mode can name in `before`, beside the agents. */
+  people?: Person[];
   modes: Mode[];
 }
 
@@ -57,8 +61,10 @@ export function alertsDefault(lang: "en" | "fr" = "en"): Alerts {
 }
 export const ALERTS_DEFAULT: Alerts = alertsDefault();
 
-export const MAX_MODES = 20, MAX_BRIEFS = 12, MAX_RULES = 50, MAX_SLOTS = 50, MAX_WORDS = 1000, MAX_BEFORE_MIN = 240;
+export const MAX_MODES = 20, MAX_BRIEFS = 12, MAX_RULES = 50, MAX_SLOTS = 50, MAX_WORDS = 1000, MAX_BEFORE_MIN = 240, MAX_BEFORE = 3, MAX_PEOPLE = 20;
 const AGENT = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+/** A Telegram group: a negative number. Never a person's own chat: to answer there, they would need the owner's own access to the agents. */
+const GROUP = /^-[1-9]\d{4,20}$/;
 const ID = /^[a-z][a-z0-9-]{0,40}$/, HOUR = /^([01]\d|2[0-3]):[0-5]\d$/, DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MIN = 60_000, DAY_MS = 86_400_000;
 
@@ -74,11 +80,26 @@ export function alertsProblems(file: unknown): string[] {
   const out: string[] = [];
   const keys = (o: Record<string, unknown>, allowed: string[], at: string) => { for (const k of Object.keys(o)) if (!allowed.includes(k)) out.push(`${at}${k}: unknown key`); };
   if (!isObject(file)) return ["alerts: an object"];
-  keys(file, ["schema", "mode", "now", "week", "dates", "modes"], "");
+  keys(file, ["schema", "mode", "now", "week", "dates", "people", "modes"], "");
   if (file.schema !== ALERTS_SCHEMA) out.push(`schema: ${ALERTS_SCHEMA}`);
   const modes = Array.isArray(file.modes) ? file.modes : [];
   if (!modes.length || modes.length > MAX_MODES) out.push(`modes: 1 to ${MAX_MODES} modes`);
-  const ids = new Set<string>();
+  const ids = new Set<string>(), people = new Set<string>();
+  if (file.people !== undefined) {
+    if (!Array.isArray(file.people) || file.people.length > MAX_PEOPLE) out.push(`people: a list, at most ${MAX_PEOPLE}`);
+    else file.people.forEach((p: unknown, i) => {
+      const at = `people[${i}]`;
+      if (!isObject(p)) { out.push(`${at}: an object`); return; }
+      keys(p, ["id", "name", "channel", "to", "share"], `${at}.`);
+      if (typeof p.id !== "string" || !ID.test(p.id)) out.push(`${at}.id: a-z, 0-9 and -, starting with a letter`);
+      else if (people.has(p.id)) out.push(`${at}.id: ${p.id} is there twice`);
+      else people.add(p.id);
+      if (!isText(p.name, 60)) out.push(`${at}.name: 1 to 60 characters`);
+      if (p.channel !== "telegram") out.push(`${at}.channel: telegram`);
+      if (typeof p.to !== "string" || !GROUP.test(p.to)) out.push(`${at}.to: a group's id, such as -1001234567890`);
+      if (!isText(p.share, MAX_WORDS)) out.push(`${at}.share: what may be passed on, 1 to ${MAX_WORDS} characters`);
+    });
+  }
   modes.forEach((m: unknown, i) => {
     const at = `modes[${i}]`;
     if (!isObject(m)) { out.push(`${at}: an object`); return; }
@@ -93,13 +114,17 @@ export function alertsProblems(file: unknown): string[] {
     // Without a brief, what does not alert would never be told.
     else if (!briefs.length && m.interrupt !== "all") out.push(`${at}.briefs: one at least, unless everything alerts`);
     if (m.before !== undefined) {
-      const b = m.before;
-      if (!isObject(b)) out.push(`${at}.before: { agent, minutes }`);
-      else {
-        keys(b, ["agent", "minutes"], `${at}.before.`);
-        if (typeof b.agent !== "string" || !AGENT.test(b.agent)) out.push(`${at}.before.agent: the runtime name of an agent`);
-        if (!Number.isInteger(b.minutes) || (b.minutes as number) < 1 || (b.minutes as number) > MAX_BEFORE_MIN) out.push(`${at}.before.minutes: 1 to ${MAX_BEFORE_MIN}`);
-      }
+      const steps = m.before;
+      if (!Array.isArray(steps) || !steps.length || steps.length > MAX_BEFORE) out.push(`${at}.before: 1 to ${MAX_BEFORE} of { agent, minutes } or { person, minutes }`);
+      else steps.forEach((b: unknown, j) => {
+        const w = `${at}.before[${j}]`;
+        if (!isObject(b) || ("agent" in b) === ("person" in b)) { out.push(`${w}: { agent, minutes } or { person, minutes }`); return; }
+        keys(b, ["agent", "person", "minutes"], `${w}.`);
+        if ("agent" in b && (typeof b.agent !== "string" || !AGENT.test(b.agent))) out.push(`${w}.agent: the runtime name of an agent`);
+        if ("person" in b && (typeof b.person !== "string" || !people.has(b.person))) out.push(`${w}.person: the id of a person of the file`);
+        if (!Number.isInteger(b.minutes) || (b.minutes as number) < 1 || (b.minutes as number) > MAX_BEFORE_MIN) out.push(`${w}.minutes: 1 to ${MAX_BEFORE_MIN}`);
+        if (steps.findIndex(x => isObject(x) && x.agent === b.agent && x.person === b.person) !== j) out.push(`${w}: there twice`);
+      });
       // An exact rule of `always` alerts at once: without words, nobody would ever be asked.
       if (!isObject(m.interrupt) || m.interrupt.words === undefined) out.push(`${at}.before: only with words that say what may interrupt`);
     }
@@ -227,7 +252,7 @@ export const briefDue = (a: Alerts, oldest: number, now: number, tz?: string): b
 
 export interface AlertMessage { source: Source; /** The sender's id and name. */ from?: string[]; text?: string }
 /** Why a message alerted or not. A closed list: the words are the page's. */
-export type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "handled" | "unsure" | "no-rule";
+export type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "handled" | "taken" | "unsure" | "no-rule";
 export interface Decision {
   /** Alert now, at the next brief, never (it is there to be read), or ask for a judgment of the owner's words. */
   alert: "now" | "brief" | "read" | "judge";

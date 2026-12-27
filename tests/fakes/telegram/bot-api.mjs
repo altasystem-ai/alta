@@ -7,6 +7,7 @@
 //   createTelegram({ token, username?, port? }) → { url, state, close(), person }
 //     person: newGroup(title, { admin?, stranger? }) → chat id (`stranger`: the owner is not in it); topics(chat, on) → chat id; admin(chat, rights|null); remove(chat);
 //             write(chat, text, { thread?, from? }); dm(text, from?);
+//             tap(chat, label, from?): the last button of that name the bot sent in the chat, tapped;
 //             video(file, { mime?, caption?, size?, from? }): a video sent to the bot, from a file of this machine
 //   node bot-api.mjs --port N --token T     the same, played over HTTP: POST /person/<verb> with its arguments as a JSON
 //                                            array; GET /state (what the bot sent, the topics made, the calls)
@@ -23,7 +24,7 @@ export const OWNER = { id: 8734062810, is_bot: false, first_name: "Camille" };
 export async function createTelegram({ token, username = "alta_test_bot", port = 0 }) {
   const me = { id: Number(token.split(":")[0]), is_bot: true, first_name: "Alta", username, can_join_groups: true, can_read_all_group_messages: false, supports_inline_queries: false, has_topics_enabled: false };
   const state = {
-    /** @type {any[]} */ updates: [], /** @type {Record<string, any>} */ chats: {}, /** @type {any[]} */ sent: [],
+    /** @type {any[]} */ updates: [], /** @type {Record<string, any>} */ chats: {}, /** @type {any[]} */ sent: [], /** the messages with buttons, as they are now */ /** @type {any[]} */ buttons: [],
     /** @type {{ method: string, params: any }[]} */ calls: [], conflicts: 0, /** topics made before Telegram says to wait (0: never) */ limit: 0, made: 0,
   };
   // Telegram's update ids only grow: a bot read again by another run is never given ids OpenClaw has already read.
@@ -72,6 +73,13 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
       message(id, { text, ...(command ? { entities: [{ type: "bot_command", offset: 0, length: text.split(" ")[0].length }] } : {}), ...(thread ? { message_thread_id: Number(thread), is_topic_message: true } : {}) }, from);
     },
     dm(text, from = OWNER) { push({ message: { message_id: ++msg, date: now(), chat: { id: from.id, type: "private", first_name: from.first_name }, from, text } }); },
+    /** False when the chat has no such button. */
+    tap(chat, label, from = OWNER) {
+      const m = [...state.buttons].reverse().find(x => x.chat === String(chat) && x.keyboard.flat().some(b => b.text === label));
+      if (!m) return false;
+      push({ callback_query: { id: String(++msg), from, chat_instance: "1", data: m.keyboard.flat().find(b => b.text === label).callback_data, message: { message_id: m.id, date: now(), chat: chatOf(m.chat), from: me, text: m.text, reply_markup: { inline_keyboard: m.keyboard } } } });
+      return true;
+    },
     video(file, { mime = "video/mp4", caption, size, from = OWNER } = {}) {
       const id = `video${++msg}`;
       files[`videos/${id}.mp4`] = file;
@@ -80,6 +88,12 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
     },
   };
 
+  /** The buttons of a message, as sent or edited; an edit without any takes them away. */
+  const keep = (id, p) => {
+    const m = typeof p.reply_markup === "string" ? JSON.parse(p.reply_markup) : p.reply_markup;
+    state.buttons = state.buttons.filter(x => x.id !== id);
+    if (m?.inline_keyboard?.length) state.buttons.push({ id, chat: String(p.chat_id), text: p.text, keyboard: m.inline_keyboard });
+  };
   /** @param {string} method @param {any} p @param {(j: any) => void} end */
   function bot(method, p, end) {
     const no = (code, description, parameters) => end({ ok: false, error_code: code, description, ...(parameters ? { parameters } : {}) });
@@ -117,7 +131,8 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
       case "sendMessage": {
         if (!c && Number(p.chat_id) < 0) return no(400, "Bad Request: chat not found");
         state.sent.push({ chat: String(p.chat_id), ...(p.message_thread_id ? { thread: String(p.message_thread_id) } : {}), text: p.text });
-        return yes({ message_id: ++msg, date: now(), chat: c ? chatOf(p.chat_id) : { id: Number(p.chat_id), type: "private" }, from: me, text: p.text });
+        keep(++msg, p);
+        return yes({ message_id: msg, date: now(), chat: c ? chatOf(p.chat_id) : { id: Number(p.chat_id), type: "private" }, from: me, text: p.text });
       }
       case "sendVoice": case "sendAudio":
         state.sent.push({ chat: String(p.chat_id), kind: method.slice(4).toLowerCase(), text: p.caption ?? "", file: p.voice ?? p.audio });
@@ -128,6 +143,9 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
         if (statSync(files[path]).size > 20 * 1024 * 1024) return no(400, "Bad Request: file is too big");
         return yes({ file_id: p.file_id, file_unique_id: `u${p.file_id}`, file_size: statSync(files[path]).size, file_path: path });
       }
+      case "editMessageText": case "editMessageReplyMarkup":
+        keep(Number(p.message_id), p);
+        return yes({ message_id: Number(p.message_id), date: now(), chat: c ? chatOf(p.chat_id) : { id: Number(p.chat_id), type: "private" }, from: me, text: p.text });
       case "getWebhookInfo": return yes({ url: "", pending_update_count: 0 });
       case "getMyCommands": return yes([]);
       default: return yes(true);

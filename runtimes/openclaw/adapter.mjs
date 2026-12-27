@@ -32,6 +32,7 @@
 //   events            { after? }                                 lib/link.mjs (what the plugin wrote down, read only)
 //   limits.set        { limits }                                 lib/link.mjs (the caps the plugin holds)
 //   alerts, alerts.set  { after? }, { plan }                     lib/link.mjs (what left without a sound; the owner's modes)
+//   alerts.ask, alerts.places  a message for a person; { owner } lib/link.mjs (its answers as buttons; where one can be asked)
 //   skill.learned     { agent, skill } | {}                      lib/skills.mjs (§3.8: read only)
 //   skill.find, skill.read   { words }, { ref }                  lib/hub.mjs (§3.10: read only)
 //   send              agent.message                              exec/agent-message.mjs
@@ -121,7 +122,7 @@ import * as sessions from "./lib/sessions.mjs";
 import { learned } from "./lib/skills.mjs";
 import * as hub from "./lib/hub.mjs";
 import { keep } from "./lib/restore-point.mjs";
-import { events, linkState, quietSent, setLimits, setPlan } from "./lib/link.mjs";
+import { events, linkState, askPerson, places, quietSent, setLimits, setPlan } from "./lib/link.mjs";
 import * as automations from "./lib/automations.mjs";
 
 export { manifest };
@@ -366,6 +367,8 @@ const verbs = {
   "limits.set": setLimits,
   alerts: quietSent,
   "alerts.set": setPlan,
+  "alerts.ask": askPerson,
+  "alerts.places": places,
   judge,
   "skill.learned": learned,
   // The public skills an agent could be given (§3.10): read only, nothing is installed.

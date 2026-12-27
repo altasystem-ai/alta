@@ -1,5 +1,5 @@
 // How the pages of the alert modes write a time, a mode and a rule. The times are the owner's (the view's zone).
-import { instantOf, localAt, type Alerts, type Mode, type Rule } from "@alta/core/alerts/modes";
+import { instantOf, localAt, type Alerts, type Mode, type Person, type Rule } from "@alta/core/alerts/modes";
 import type { Lang } from "../i18n/strings";
 import type { AlertsView } from "./source";
 import { t, type Key } from "./strings";
@@ -33,8 +33,17 @@ export function endsOf(v: Pick<AlertsView, "at" | "tz">): { tonight?: string; to
 export const namesMode = (f: Alerts, id: string) => f.mode === id || !!f.week?.some(s => s.mode === id) || !!f.dates?.some(s => s.mode === id);
 /** An id for a new mode, from its name, free in the file. */
 export function idFor(title: string, f: Alerts): string {
-  const base = (title.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+|-+$/g, "") || "mode").slice(0, 36), taken = new Set([...f.modes.map(m => m.id), "week"]);
+  const base = (title.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+|-+$/g, "") || "mode").slice(0, 36), taken = [...f.modes.map(m => m.id), "week"];
+  return freeId(base, taken);
+}
+/** This id, or the first of `<id>-2`, `<id>-3`… that is not taken. */
+export function freeId(base: string, taken: readonly string[]): string {
   let id = base;
-  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  for (let n = 2; taken.includes(id); n++) id = `${base}-${n}`;
   return id;
+}
+/** The file with the people its modes name, and no other. */
+export function withPeople(f: Alerts, people: readonly Person[]): Alerts {
+  const { people: _p, ...rest } = f, named = people.filter(p => f.modes.some(m => m.before?.some(b => "person" in b && b.person === p.id))).map(p => ({ ...p, name: p.name.trim(), share: p.share.trim() }));
+  return { ...rest, ...(named.length ? { people: named } : {}) };
 }

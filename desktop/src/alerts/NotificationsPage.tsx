@@ -4,6 +4,7 @@
 import { useState } from "react";
 import type { SystemDocument } from "@altasystem/ui-core";
 import type { Alerts } from "@alta/core/alerts/modes";
+import { ANSWERS } from "@alta/core/alerts/words";
 import { systemHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
 import { ModeForm } from "./ModeForm";
@@ -112,7 +113,7 @@ function Messages({ lang, source, view, reload }: { lang: Lang; source: AlertsSo
             <li className="nm-item" key={m.id}>
               <time dateTime={m.at}>{clock(m.at, view.tz, lang)}</time>
               <span><b>{m.title}</b><small>{m.who}{m.channel ? ` · ${m.channel[0].toUpperCase()}${m.channel.slice(1)}` : ""}</small></span>
-              <span className="nm-why">{m.alert === "asked" && m.until ? t(lang, "why.asked", { by: m.by ?? "", when: whenOf(m.until, view, lang) }) : t(lang, `why.${m.why ?? "new"}`, m.rule ? { rule: ruleWords(m.rule, lang) } : {})}{m.did && <small>{t(lang, "did", { by: m.by ?? "", did: m.did })}</small>}</span>
+              <span className="nm-why">{m.alert === "asked" && m.until ? t(lang, "why.asked", { by: m.tried?.at(-1)?.by ?? "", when: whenOf(m.until, view, lang) }) : t(lang, `why.${m.why ?? "new"}`, m.rule ? { rule: ruleWords(m.rule, lang) } : {})}{m.tried?.map(x => { const did = x.did ?? (x.answer && ANSWERS[x.answer][lang]); return did && <small key={x.by}>{t(lang, "did", { by: x.by, did })}</small>; })}</span>
               {m.alert !== "new" && m.alert !== "asked" && m.why !== "mode-all" ? <button type="button" className="system-link" disabled={busy || source.demo} onClick={() => void act(async () => { show(await source.correct(m.id, m.alert !== "now")); return t(lang, "act.done", { mode: titleOf(m.mode) }); })}>{t(lang, m.alert === "now" ? "act.stop" : "act.alert")}</button> : <span />}
             </li>
           ))}</ul>

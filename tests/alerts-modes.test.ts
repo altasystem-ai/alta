@@ -31,8 +31,12 @@ describe("the file", () => {
     ["a day that does not exist", file({ dates: [{ from: "2026-02-30", to: "2026-03-01", mode: "away" }] }), /YYYY-MM-DD/],
     ["dates the wrong way round", file({ dates: [{ from: "2026-03-02", to: "2026-03-01", mode: "away" }] }), /not before/],
     ["an end without its zone", file({ now: { mode: "away", until: "2026-03-03T20:00:00" } }), /now\.until/],
-    ["an agent asked first without words", file({ week: [], modes: [{ id: "normal", title: "N", briefs: ["08:00"], interrupt: "none", before: { agent: "ops", minutes: 15 } }] }), /before: only with words/],
-    ["an agent that has too long", file({ week: [], modes: [{ id: "normal", title: "N", briefs: ["08:00"], interrupt: { words: "w" }, before: { agent: "ops", minutes: 999 } }] }), /before\.minutes/],
+    ["an agent asked first without words", file({ week: [], modes: [{ id: "normal", title: "N", briefs: ["08:00"], interrupt: "none", before: [{ agent: "ops", minutes: 15 }] }] }), /before: only with words/],
+    ["an agent that has too long", file({ week: [], modes: [{ id: "normal", title: "N", briefs: ["08:00"], interrupt: { words: "w" }, before: [{ agent: "ops", minutes: 999 }] }] }), /before\[0\]\.minutes/],
+    ["a person the file does not know", file({ week: [], modes: [{ id: "normal", title: "N", briefs: ["08:00"], interrupt: { words: "w" }, before: [{ person: "sam", minutes: 15 }] }] }), /before\[0\]\.person/],
+    ["the same one twice", file({ week: [], modes: [{ id: "normal", title: "N", briefs: ["08:00"], interrupt: { words: "w" }, before: [{ agent: "ops", minutes: 15 }, { agent: "ops", minutes: 5 }] }] }), /before\[1\]: there twice/],
+    ["a person's own chat, where an answer needs access to the agents", file({ people: [{ id: "sam", name: "Sam", channel: "telegram", to: "8734062810", share: "The shop" }] }), /people\[0\]\.to: a group/],
+    ["a person without words on what may be passed on", file({ people: [{ id: "sam", name: "Sam", channel: "telegram", to: "-1001234567890", share: " " }] }), /people\[0\]\.share/],
     ["an hour that does not exist", file({ week: [{ days: [1], from: "25:00", to: "26:00", mode: "away" }] }), /HH:MM/],
   ])("refuses %s", (_name, f, why) => { expect(alertsProblems(f).join("\n")).toMatch(why); });
 });

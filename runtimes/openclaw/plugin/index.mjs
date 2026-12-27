@@ -1,9 +1,10 @@
-// Alta link: the plugin the adapter `openclaw` puts in OpenClaw (alta-runtime-0.1 §3.7, RFC 0048). It does seven things:
+// Alta link: the plugin the adapter `openclaw` puts in OpenClaw (alta-runtime-0.1 §3.7, RFC 0048). It does eight things:
 //   - it writes down facts of what happens in the Gateway (a turn that failed, a run that waits for a yes, an automation
 //     that ended, a skill an agent learned, a message an agent gave another), which the adapter's verb `events` gives to Alta;
 //   - it holds a message between agents back once the owner's cap of the day is reached;
 //   - it holds back a WhatsApp message to anyone but the owner's own chat and the groups the agents are in (outbound.mjs);
 //   - it sends without a sound what does not alert the owner now, and writes it down for the brief (alerts.mjs);
+//   - it sends a message to a person who may take care of it, and writes their answer down (ask.mjs);
 //   - it makes those groups when the owner asks Alta for them (community.mjs);
 //   - it keeps the owner's WhatsApp messages on this machine for their main agent, once they gave access (messages.mjs);
 //   - it gives an agent whose chart allows `memory.use` a memory of its own (memory.mjs).
@@ -12,6 +13,7 @@
 
 import { readFileSync } from "node:fs";
 import { quiet, toolSend, toOwner } from "./alerts.mjs";
+import { NAMESPACE, send, tapped } from "./ask.mjs";
 import { agentOfKey, heldBack, MESSAGE_TOOLS, recipient } from "./cap.mjs";
 import { community } from "./community.mjs";
 import { approvalFact, automationFact, skillFact, turnFact } from "./facts.mjs";
@@ -111,6 +113,9 @@ export default {
     /** The connection OpenClaw's WhatsApp plugin keeps open now, or null. */
     const whatsapp = () => api.runtime.channel?.runtimeContexts?.get({ channelId: "whatsapp", accountId: api.runtime.config.current()?.channels?.whatsapp?.defaultAccount ?? "default", capability: "connection-controller" })?.getCurrentSock?.() ?? null;
     method("alta-link.whatsapp.groups", p => { const sock = whatsapp(); if (!sock) throw new Error("WhatsApp is not connected"); return community(sock, p); });
+
+    method("alta-link.ask", ({ id }) => send(out, id, { adapter: c => api.runtime.channel.outbound.loadAdapter(c), cfg: api.runtime.config.current() }));
+    api.registerInteractiveHandler({ channel: "telegram", namespace: NAMESPACE, handler: ctx => tapped(out, ctx) });
 
     // The owner's messages (messages.mjs), for their main agent alone. Each new connection is listened to as soon as it is
     // open: baileys holds what came meanwhile until it has read all of it.

@@ -5,11 +5,13 @@
 //   limits.json      Alta's caps (cap.mjs), written by the adapter
 //   alerts.json      the owner's modes for the days ahead (alerts.mjs), written by the adapter
 //   quiet.jsonl      what left without a sound, with its words, for the engine and the brief; turned over the same way
+//                    the answers of the people asked are lines of it too ({ id, answer })
+//   asks/<id>.json   a message for a person (ask.mjs), written by the adapter, taken away once it is answered
 //   link.json        the plugin loaded in the Gateway now: { version, pid, at }
 //
 // The adapter reads the facts, what left without a sound and the last, and writes the two others. A write that fails never reaches OpenClaw's turn.
 
-import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const MAX = 1024 * 1024;
@@ -51,6 +53,10 @@ export function spool(state) {
     limits: given("limits.json"),
     /** The owner's modes for the days ahead. */
     plan: given("alerts.json"),
+    /** A message for a person, by its id, or null. */
+    ask(id) { try { return /^[a-z0-9-]{1,40}$/.test(id) ? JSON.parse(readFileSync(at(`asks/${id}.json`), "utf8")) : null; } catch { return null; } },
+    /** It is answered: no other answer is taken. */
+    asked(id) { rmSync(at(`asks/${id}.json`), { force: true }); },
     linked(version) { try { ready(); writeFileSync(at("link.json"), JSON.stringify({ version, pid: process.pid, at: new Date().toISOString() }) + "\n", { mode: 0o600 }); } catch { /* the check says it is not linked */ } },
   };
 }

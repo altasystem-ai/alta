@@ -20,7 +20,29 @@ What the question and the lines of a brief need of a message.
 
 ```ts
 interface Said { source: Source; name?: string; text: string; at: string; first?: boolean;
-  /** The agent asked before the alert, and what it says it did, or why the owner must act. */ by?: string; did?: string }
+  /** Who was asked before the alert, in order. */ tried?: Tried[] }
+```
+
+### `Tried` <Badge type="info" text="interface" />
+
+One who was asked: an agent with what it says it did, or why the owner must act; a person with what became of it.
+
+```ts
+interface Tried { by: string; did?: string; answer?: Answer }
+```
+
+### `Answer` <Badge type="info" text="type" />
+
+What became of a message meant for a person: they take it, they cannot, no answer in time, not passed on as it may be private, or it could not be sent.
+
+```ts
+type Answer = "taken" | "refused" | "silent" | "private" | "unsent";
+```
+
+### `ANSWERS` <Badge type="info" text="const" />
+
+```ts
+const ANSWERS: Record<Answer, Record<Lang, string>>
 ```
 
 ### `MAX_JUDGED` <Badge type="info" text="const" />
@@ -91,12 +113,36 @@ The last line of the agent's answer: handled or not, and its sentence. Anything 
 function handledOf(reply: unknown): { handled: boolean; did?: string }
 ```
 
-### `alertText` <Badge type="info" text="function" />
+### `shareText` <Badge type="info" text="function" />
+
+The question asked before a message goes to someone else: the owner's words on what may, then all that would leave, as `judgeText`.
+
+```ts
+function shareText(share: string, leaving: string, mark: string): string
+```
+
+### `passedOn` <Badge type="info" text="const" />
+
+What a person gets of a message: its words and what the agents said, never who else was asked.
+
+```ts
+const passedOn = (m: Said, lang: Lang): string => …
+```
+
+### `askText` <Badge type="info" text="function" />
+
+The message a person gets (`leaving`: `passedOn`), its two answers with what the message says once one is given, and what it says too late.
+
+```ts
+function askText(leaving: string, minutes: number, lang: Lang): { text: string; answers: { id: "taken" | "refused"; label: string; after: string }[]; late: string }
+```
+
+### `alertText` <Badge type="info" text="const" />
 
 The alert of a message already in its channel: who, and its words.
 
 ```ts
-function alertText(m: Said, lang: Lang): string
+const alertText = (m: Said, lang: Lang): string => …
 ```
 
 ### `briefText` <Badge type="info" text="function" />

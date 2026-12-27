@@ -60,17 +60,25 @@ interface Mode {
   briefs: string[];
   /** Everything alerts, nothing does, or what the criterion says. */
   interrupt: "all" | "none" | Criterion;
-  /** Who tries to settle what the words let through, before it alerts. */
-  before?: Before;
+  /** Who tries to settle what the words let through, one after the other, before it alerts. */
+  before?: Before[];
 }
 ```
 
-### `Before` <Badge type="info" text="interface" />
+### `Before` <Badge type="info" text="type" />
 
-An agent, by its runtime name, and the minutes it has.
+An agent, by its runtime name, or a person of the file, by its id, and the minutes they have.
 
 ```ts
-interface Before { agent: string; minutes: number }
+type Before = { agent: string; minutes: number } | { person: string; minutes: number };
+```
+
+### `Person` <Badge type="info" text="interface" />
+
+Someone who can take care of a message: a group of a channel where they answer, and the owner's words on what may be passed on to them.
+
+```ts
+interface Person { id: string; name: string; channel: "telegram"; to: string; share: string }
 ```
 
 ### `WeekSlot` <Badge type="info" text="interface" />
@@ -100,6 +108,8 @@ interface Alerts {
   now?: { mode: string; until?: string };
   week?: WeekSlot[];
   dates?: DateSlot[];
+  /** Who a mode can name in `before`, beside the agents. */
+  people?: Person[];
   modes: Mode[];
 }
 ```
@@ -153,6 +163,18 @@ const MAX_WORDS = 1000
 
 ```ts
 const MAX_BEFORE_MIN = 240
+```
+
+### `MAX_BEFORE` <Badge type="info" text="const" />
+
+```ts
+const MAX_BEFORE = 3
+```
+
+### `MAX_PEOPLE` <Badge type="info" text="const" />
+
+```ts
+const MAX_PEOPLE = 20
 ```
 
 ### `alertsProblems` <Badge type="info" text="function" />
@@ -223,7 +245,7 @@ interface AlertMessage { source: Source; /** The sender's id and name. */ from?:
 Why a message alerted or not. A closed list: the words are the page's.
 
 ```ts
-type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "handled" | "unsure" | "no-rule";
+type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "handled" | "taken" | "unsure" | "no-rule";
 ```
 
 ### `Decision` <Badge type="info" text="interface" />

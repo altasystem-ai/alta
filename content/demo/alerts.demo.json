@@ -4,6 +4,8 @@
   "channel": "telegram-bot",
   "silent": ["telegram", "discord"],
   "agents": [{ "id": "main", "title": { "en": "Main agent", "fr": "Agent principal" } }, { "id": "ada", "title": "Ada" }, { "id": "iris", "title": "Iris" }],
+  "places": [{ "channel": "telegram", "to": "-1001234567890", "title": "Bakery" }],
+  "people": [{ "id": "sam", "name": "Sam", "channel": "telegram", "to": "-1001234567890", "share": { "en": "The shop's orders, payments and suppliers.", "fr": "Les commandes, les paiements et les fournisseurs de la boutique." } }],
   "week": [{ "days": [1, 2, 3, 4, 5], "from": "08:00", "to": "18:00", "mode": "deep-focus" }],
   "messages": [
     { "at": "2026-12-14T07:20:00.000Z", "source": "agent", "agent": "ada", "from": ["ada", "Ada"], "channel": "telegram", "text": { "en": "The flour order is confirmed", "fr": "La commande de farine est confirmée" }, "alert": "brief", "why": "judged-no", "mode": "deep-focus", "briefed": "2026-12-14T08:00:00.000Z" },
@@ -13,6 +15,6 @@
     { "at": "2026-12-14T09:20:00.000Z", "source": "agent", "agent": "iris", "from": ["iris", "Iris"], "channel": "telegram", "text": { "en": "Choose the headline of the ad", "fr": "Choisir l'accroche de la publicité" }, "alert": "brief", "why": "unsure", "first": true, "mode": "deep-focus" },
     { "at": "2026-12-14T10:05:00.000Z", "source": "automation", "agent": "ada", "from": ["ada", "Ada"], "channel": "telegram", "text": { "en": "14 orders confirmed for Saturday", "fr": "14 commandes confirmées pour samedi" }, "alert": "brief", "why": "judged-no", "mode": "deep-focus" },
     { "at": "2026-12-14T10:32:00.000Z", "source": "agent", "agent": "iris", "from": ["iris", "Iris"], "channel": "telegram", "text": { "en": "The three pictures of the week are ready", "fr": "Les trois visuels de la semaine sont prêts" }, "alert": "brief", "why": "judged-no", "mode": "deep-focus" },
-    { "at": "2026-12-14T10:36:00.000Z", "source": "automation", "agent": "ada", "from": ["Site watch", "ada", "Ada"], "channel": "telegram", "text": { "en": "The order page answers with an error", "fr": "La page de commande répond par une erreur" }, "alert": "asked", "why": "judged-yes", "mode": "deep-focus", "by": "main", "until": "2026-12-14T10:51:00.000Z" }
+    { "at": "2026-12-14T10:36:00.000Z", "source": "automation", "agent": "ada", "from": ["Site watch", "ada", "Ada"], "channel": "telegram", "text": { "en": "The order page answers with an error", "fr": "La page de commande répond par une erreur" }, "alert": "asked", "why": "judged-yes", "mode": "deep-focus", "tried": [{ "agent": "main" }, { "person": "sam" }], "until": "2026-12-14T10:51:00.000Z" }
   ]
 }

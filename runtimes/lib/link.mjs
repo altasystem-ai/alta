@@ -4,11 +4,12 @@
 //   events.jsonl, events.1.jsonl   the facts the plugin wrote down, one per line, each with its number (`seq`)
 //   limits.json                    the owner's caps and today's count, for the plugin to hold between agents
 //   alerts.json                    the owner's modes for the days ahead (alta-alerts-0.1 §4)
-//   quiet.jsonl, quiet.1.jsonl     what left without a sound, with its words
+//   quiet.jsonl, quiet.1.jsonl     what left without a sound, with its words, and the answers of the people asked
+//   asks/<id>.json                 a message for a person who may answer it, until they did (alerts.ask)
 //
 // Files only: no program runs, so the verbs `events`, `limits.set`, `alerts` and `alerts.set` cost nothing.
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const PLUGIN = "alta-link";
@@ -36,8 +37,8 @@ function since(dir, name, i) {
 }
 /** The answer of `events { after? }`: the facts written down since `after`: { events, last }. */
 export const factsSince = (dir, i) => { const { lines, last } = since(dir, "events", i); return { events: lines, last }; };
-/** The answer of `alerts { after? }`: what left without a sound since `after`: { quiet, last }. */
-export const quietSince = (dir, i) => { const { lines, last } = since(dir, "quiet", i); return { quiet: lines, last }; };
+/** The answer of `alerts { after? }`: what left without a sound, and the answers of the people asked, since `after`: { quiet, answers, last }. */
+export const quietSince = (dir, i) => { const { lines, last } = since(dir, "quiet", i), isAnswer = l => typeof l.answer === "string"; return { quiet: lines.filter(l => !isAnswer(l)), answers: lines.filter(isAnswer), last }; };
 
 /** `limits.set { limits }`: the caps, written whole then renamed. */
 export function writeLimits(dir, i) {
@@ -51,6 +52,18 @@ export function writePlan(dir, i) {
   if (!p || !Array.isArray(p.segments) || p.segments.some(s => Number.isNaN(Date.parse(s?.from)) || Number.isNaN(Date.parse(s?.to)) || !s.interrupt) || !p.owner || typeof p.owner !== "object") return { error: "plan: the segments of the days ahead, and the owner's address per channel", code: "BadInput" };
   return give(dir, "alerts.json", { schema: "alta.alert-plan/0.1", segments: p.segments, owner: p.owner });
 }
+const ASK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/, ANSWER_ID = /^[a-z]{1,16}$/, KEPT_ASK_MS = 24 * 3600_000;
+const isText = (v, max) => typeof v === "string" && !!v.trim() && v.length <= max;
+/** `alerts.ask`, its first half: the message for the plugin to send, written for it; those over since a day go away. */
+export function writeAsk(dir, i) {
+  if (!ASK_ID.test(i?.id ?? "") || i.channel !== "telegram" || !/^-[1-9]\d{4,20}$/.test(i.to ?? "") || !isText(i.text, 3500) || !isText(i.late, 200) || Number.isNaN(Date.parse(i.until))
+    || !Array.isArray(i.answers) || !i.answers.length || i.answers.length > 4 || i.answers.some(a => !ANSWER_ID.test(a?.id ?? "") || !isText(a.label, 40) || !isText(a.after, 200))) return { error: "ask: { id, channel, to, text, answers: { id, label, after }[], until, late }", code: "BadInput" };
+  const asks = join(dir, "asks");
+  try { for (const f of readdirSync(asks)) if (!(Date.parse(json(read(join(asks, f)))?.until) > Date.now() - KEPT_ASK_MS)) rmSync(join(asks, f), { force: true }); } catch { /* none yet */ }
+  const { id, channel, to, text, answers, until, late } = i;
+  return give(asks, `${id}.json`, { id, channel, to, text, answers: answers.map(a => ({ id: a.id, label: a.label, after: a.after })), until, late });
+}
+export const dropAsk = (dir, id) => rmSync(join(dir, "asks", `${id}.json`), { force: true });
 /** A file for the plugin, written whole then renamed. */
 function give(dir, name, value) {
   const path = join(dir, name), tmp = `${path}.${process.pid}.tmp`;

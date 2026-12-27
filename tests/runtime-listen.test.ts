@@ -38,7 +38,7 @@ function gateway({ config = () => ({}) }: { config?: () => object } = {}) {
   plugin.register({
     registrationMode: "full",
     runtime: { config: { current: config }, state: { resolveStateDir: () => state }, events: { onAgentEvent: (f: any) => { onRun = f; return () => {}; } } },
-    registerGatewayMethod: () => {}, registerTool: () => {},
+    registerGatewayMethod: () => {}, registerInteractiveHandler: () => {}, registerTool: () => {},
     on: (name: string, f: any, o?: any) => { if (name === "before_tool_call") tools.push({ f, matcher: o.matcher }); else hooks[name] ??= f; },   // the first of a name: the lock on WhatsApp
   });
   const call = (toolName: string, params: object, ctx: object) => tools.filter(t => t.matcher.includes(toolName)).map(t => t.f({ toolName, params }, ctx)).find(Boolean);

@@ -33,10 +33,18 @@ test.describe("on the demo machine", () => {
     await paid.locator("button").click();
     await expect(page.getByText("turned off")).toBeVisible();   // the demo server's answer
 
-    await expect(page.locator('[data-group="asked"]')).toContainText("With Main agent. Alerts at 10:51 if it is not settled.");
+    await expect(page.locator('[data-group="asked"]')).toContainText("With Sam. Alerts at 10:51 if it is not settled.");
     await page.goto(demo("#system/notifications/mode/offline"));
-    await page.locator('[data-part="before"] select').first().selectOption({ label: "Ada" });
-    await expect(page.locator('[data-part="before"] select').last()).toHaveValue("15");
+    const before = page.locator('[data-part="before"]');
+    await before.locator("[data-add]").click();
+    await before.locator("select").first().selectOption({ label: "Ada" });
+    await expect(before.locator("select").last()).toHaveValue("15");
+    await before.locator("[data-add]").click();   // then a person: where they are asked, and what may be passed on
+    await before.locator('[data-step="1"] select').first().selectOption({ label: "Sam" });
+    await expect(before.locator(".nm-person select")).toHaveValue("-1001234567890");
+    await expect(before.locator(".nm-person textarea")).toHaveValue("The shop's orders, payments and suppliers.");
+    await before.locator('[data-step="1"] button').click();
+    await expect(before.locator(".nm-person")).toHaveCount(0);
 
     await page.goto(demo("#system/notifications"));
     await expect(page.locator('[data-part="now"] h2')).toHaveText("Deep focus");

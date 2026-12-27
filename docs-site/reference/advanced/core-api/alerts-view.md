@@ -21,12 +21,13 @@ A message of the log, as the server keeps it.
 ```ts
 interface Logged {
   id: string; at: string; source: Source; from?: string[]; agent?: string; channel?: string; text: string;
-  /** `new` while it is not decided, `asked` while an agent tries to settle it before it alerts. */
+  /** `new` while it is not decided, `asked` while the last of `tried` tries to settle it before it alerts. */
   alert: "new" | "asked" | "now" | "brief" | "read"; why?: Why; rule?: Rule; mode?: string; first?: boolean;
   /** When it alerted, and when a brief gave it. */
   rang?: string; briefed?: string;
-  /** The agent asked before the alert (its runtime name), the end of the time it has, and what it said of it. */
-  by?: string; until?: string; did?: string;
+  /** Who was asked before the alert, in order: an agent (its runtime name) with what it said of it, or a person (their id) with
+   *  what became of it; and the end of the time the last one has. */
+  tried?: { agent?: string; person?: string; did?: string; answer?: Answer }[]; until?: string;
 }
 ```
 
@@ -41,7 +42,15 @@ interface AlertAgent { id: string; title: { en: string; fr: string } | string }
 ### `AlertRow` <Badge type="info" text="interface" />
 
 ```ts
-interface AlertRow { id: string; at: string; source: Source; who: string; title: string; alert: Logged["alert"]; channel?: string; why?: Why; rule?: Rule; mode?: string; briefed?: string; by?: string; until?: string; did?: string }
+interface AlertRow { id: string; at: string; source: Source; who: string; title: string; alert: Logged["alert"]; channel?: string; why?: Why; rule?: Rule; mode?: string; briefed?: string; tried?: Tried[]; until?: string }
+```
+
+### `AlertPlace` <Badge type="info" text="interface" />
+
+A group of a channel where someone else than the owner can answer.
+
+```ts
+interface AlertPlace { channel: "telegram"; to: string; title?: string }
 ```
 
 ### `AlertsView` <Badge type="info" text="interface" />
@@ -59,6 +68,8 @@ interface AlertsView {
   silent: string[];
   /** The agents a mode can ask before it alerts; empty when this server may ask none. */
   agents: AlertAgent[];
+  /** Where a person can be asked; empty when this runtime cannot ask one. */
+  places: AlertPlace[];
   waiting: number;
   messages: AlertRow[];
 }
@@ -77,7 +88,7 @@ const agentTitle = (agents: readonly AlertAgent[], id: string, lang: "en" | "fr"
 A message as the words need it: its sender's name, when it has another one than its id.
 
 ```ts
-const said = (m: Logged, agents: readonly AlertAgent[] = [], lang: "en" | "fr" = "en"): Said => …
+const said = (m: Logged, agents: readonly AlertAgent[] = [], people: readonly Person[] = [], lang: "en" | "fr" = "en"): Said => …
 ```
 
 ### `waits` <Badge type="info" text="const" />
@@ -91,13 +102,13 @@ const waits = (m: Logged): boolean => …
 ### `ToView` <Badge type="info" text="interface" />
 
 ```ts
-interface ToView { file: Alerts; own: boolean; problems: string[]; messages: readonly Logged[]; channel: string | null; silent: string[]; agents?: AlertAgent[]; now: number; tz: string; lang: "en" | "fr" }
+interface ToView { file: Alerts; own: boolean; problems: string[]; messages: readonly Logged[]; channel: string | null; silent: string[]; agents?: AlertAgent[]; places?: AlertPlace[]; now: number; tz: string; lang: "en" | "fr" }
 ```
 
 ### `viewOf` <Badge type="info" text="function" />
 
 ```ts
-function viewOf({ file, own, problems, messages, channel, silent, agents = [], now, tz, lang }: ToView): AlertsView
+function viewOf({ file, own, problems, messages, channel, silent, agents = [], places = [], now, tz, lang }: ToView): AlertsView
 ```
 
 ### `AlertsDemo` <Badge type="info" text="interface" />
@@ -105,7 +116,7 @@ function viewOf({ file, own, problems, messages, channel, silent, agents = [], n
 The demo (content/demo/alerts.demo.json): a week and messages in both languages, at a time of its own.
 
 ```ts
-interface AlertsDemo { now: string; tz: string; channel: string; silent: string[]; agents: AlertAgent[]; week: WeekSlot[]; messages: (Omit<Logged, "id" | "text"> & { text: { en: string; fr: string } })[] }
+interface AlertsDemo { now: string; tz: string; channel: string; silent: string[]; agents: AlertAgent[]; places: AlertPlace[]; people: (Omit<Person, "share"> & { share: { en: string; fr: string } })[]; week: WeekSlot[]; messages: (Omit<Logged, "id" | "text"> & { text: { en: string; fr: string } })[] }
 ```
 
 ### `demoView` <Badge type="info" text="const" />
