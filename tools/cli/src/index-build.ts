@@ -23,7 +23,7 @@ import { compare } from "../../../core/charts/semver";
 import { riskOf } from "../../../core/charts/risk";
 import { LOCALITIES, localityOf, localityRange, type Locality } from "../../../core/charts/external";
 import { isContentChart } from "../../../core/charts/chart";
-import { chartOfPlugin, PLUGIN_SELF } from "../../../core/plugins/chart";
+import { chartOfPlugin, pageOf, PLUGIN_SELF } from "../../../core/plugins/chart";
 import { pluginFolder } from "../../../core/plugins/expand";
 import { pluginsIn } from "../../../core/plugins/files";
 import { PLUGIN_FILE } from "../../../core/plugins/plugin";
@@ -75,6 +75,8 @@ function writePluginChart(dir: string, files: PackFile[], source: IndexVersion["
   const r = pluginsIn(Object.fromEntries(Object.entries(read).map(([p, f]) => [`x/${p}`, f])))("x");
   if (!r) return "the plugin has no file";
   if (!r.ok) return r.problems.map(x => x.en).join(" ");
+  const { wrong } = pageOf(r.plugin);
+  if (wrong.length) return `plugin.json, extensions["ai.altasystem"]: ${wrong.join("; ")}`;
   const from = { git: source.git, commit: source.commit, ...(source.path ? { path: source.path } : {}), sha256: treeDigest(files) };
   const chart = chartOfPlugin(r.plugin, { from, versions: said.versions, changes: said.changes });
   for (const f of files) { const at = join(to, pluginFolder(PLUGIN_SELF), f.path); mkdirSync(dirname(at), { recursive: true }); writeFileSync(at, f.bytes); }

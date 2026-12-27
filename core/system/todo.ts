@@ -54,6 +54,8 @@ export interface TodoRelease {
   project?: string;
   /** The chosen values with the bindings (what a reference `$<id>` reads); the record's values when absent. */
   chosen?: Record<string, unknown>;
+  /** The names for people of the machine's agents, by their name in the runtime: a plugin installed alone goes to one of them. */
+  agentNames?: Readonly<Record<string, { en: string; fr: string }>>;
   /** The release's objects in the document. */
   objects: readonly Pick<SystemObject, "kind" | "id" | "sync" | "health" | "reason">[];
   /** The guard's open incidents, per alive proof id. */
@@ -137,14 +139,14 @@ function askedNeeds(chart: Chart, proofId: string): TodoNeed {
 }
 
 /** The words of a step, as the install plan titles it (core/charts/plan.ts). */
-export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "chosen">, step: string): Text {
+export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "chosen" | "agentNames">, step: string): Text {
   const { chart } = r;
   const chosen = r.chosen ?? r.record.values ?? {};
   const [, kind, id] = /^([a-z]+)-(.*)$/.exec(step) ?? [];
   if (step === "project") return t("The project's folder", "Le dossier du projet");
   if (kind === "part") {
     const p = withMainPart(chart).find(x => x.id === id);
-    if (p) return partTitle(p, resolveRefs(p.args as Record<string, unknown>, chosen), false, chart);
+    if (p) return partTitle(p, resolveRefs(p.args as Record<string, unknown>, chosen), false, chart, r.agentNames);
   }
   if (kind === "need") {
     const n = needsOf(r.raw ?? chart)[id];
