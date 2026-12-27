@@ -21,7 +21,6 @@ Prints RMDOC <path>, PREVIEW <png>, then DRY_RUN | UPLOADED <path> ID <uuid> | R
 import sys, os, io, json, time, uuid, zipfile, tempfile, subprocess, argparse, importlib.util, shutil, fcntl, datetime
 import logging; logging.disable(logging.WARNING)
 import warnings; warnings.filterwarnings("ignore")
-from packaging.version import Version
 from rmscene import scene_items as si
 
 
