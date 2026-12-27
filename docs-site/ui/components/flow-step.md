@@ -33,7 +33,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-key` | `instance` | any |
 | `data-state` | `instance` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed`, `stopped` |
 | `data-state` | `mark` | `waiting`, `running`, `asking`, `done`, `skipped`, `failed`, `stopped` |
-| `data-ask` | `answer` | `review`, `pick`, `text`, `files` |
+| `data-ask` | `answer` | `review`, `text`, `files` |
 | `data-empty` | `file-chosen` | present or absent |
 | `data-files` | `files` | `read`, `written` |
 | `data-key` | `answer` | any |
@@ -46,6 +46,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 - <span id="event-alta-flow-answer"></span>`alta-flow-answer`
+- <span id="event-alta-flow-pick"></span>`alta-flow-pick`
 - <span id="event-alta-flow-step-close"></span>`alta-flow-step-close`
 - <span id="event-alta-flow-step-item"></span>`alta-flow-step-item`
 
@@ -53,7 +54,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`head` · `eyebrow` · `close` · `title` · `loading` · `error` · `facts` · `fact-label` · `fact-value` · `code` · `code-head` · `code-label` · `code-path` · `approval` · `code-view` · `code-text-block` · `code-line` · `code-num` · `code-text` · `file-note` · `inputs` · `section-title` · `tabs` · `tab` · `tab-word` · `tab-state` · `instance` · `instance-state` · `mark` · `comments` · `comment-list` · `comment` · `comment-from` · `comment-text` · `answer` · `answer-title` · `answer-lead` · `decision` · `decide` · `field-label` · `field` · `field-error` · `file-input` · `file-row` · `file-pick` · `file-chosen` · `hint` · `pick-items` · `pick-item` · `option` · `pick-box` · `answer-sent` · `files` · `file-list` · `file` · `engine-note` · `engine-link` · `step-toggle`
+`head` · `eyebrow` · `close` · `title` · `loading` · `error` · `facts` · `fact-label` · `fact-value` · `code` · `code-head` · `code-label` · `code-path` · `approval` · `code-view` · `code-text-block` · `code-line` · `code-num` · `code-text` · `file-note` · `inputs` · `section-title` · `tabs` · `tab` · `tab-word` · `tab-state` · `instance` · `instance-state` · `mark` · `comments` · `comment-list` · `comment` · `comment-from` · `comment-text` · `answer` · `answer-title` · `answer-lead` · `decision` · `decide` · `field-label` · `field` · `field-error` · `file-input` · `file-row` · `file-pick` · `file-chosen` · `pick-open` · `answer-sent` · `files` · `file-list` · `file` · `engine-note` · `engine-link` · `step-toggle`
 
 ## Style it
 

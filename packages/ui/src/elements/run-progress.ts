@@ -50,13 +50,17 @@ export class AltaRunProgress extends AltaElement {
   protected onConnect() { this.logOpen = this.getAttribute("log") === "open"; }
   private get run(): RunS | undefined { return this.storeOf?.get() as RunS | undefined; }
 
+  /** The code copied: another one is not said copied. */
+  private copied?: string;
+
   protected render() {
     const s = this.run;
     const state: ProgressState = s ? progressState(s) : "idle";
     this.setState(state);
     const r = s?.run;
     if (state === "running" || state === "waiting" || state === "starting") this.started ??= Date.now();
-    else if (state === "idle") this.started = undefined;
+    // Over: another run counts its own time.
+    else if (state !== "stopping" && state !== "proving") this.started = undefined;
     if (this.getAttribute("density") === "brief") { this.renderBrief(s, state); return; }
     if (state !== this.last) {
       if (r) this.emit("alta-run-state", { id: r.id, state });
@@ -89,7 +93,7 @@ export class AltaRunProgress extends AltaElement {
       : state === "proving" && (s?.proof === "late" || s?.proof === "unverifiable") && windowGone(s) ? this.t("run.windowClosed")
       : (state === "waiting" || state === "proving") && s?.wait === "window" ? this.t("run.waiting.window")
       : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
-      : (state === "running" && activity(r)) || this.t(sayOf(state, s));
+      : (state === "running" && activity(r, this.langOf)) || this.t(sayOf(state, s));
     this.text(line, said);
     this.attr(bar, "aria-valuetext", said);
     this.attr(bar, "aria-label", this.getAttribute("what") ?? said);
@@ -137,9 +141,9 @@ export class AltaRunProgress extends AltaElement {
       if (lv.code) {
         const lead = this.node("live-lead", "p", "device"); this.text(lead, this.t("signin.device.lead", { host: lv.host ?? host }));
         const code = this.node("live-code", "code", "code"); this.text(code, lv.code);
-        const copy = this.button("live-copy", "copy", () => { navigator.clipboard?.writeText(lv.code ?? "").catch(() => {}); this.text(copy, this.t("ui.copied")); });
+        const copy = this.button("live-copy", "copy", () => { const c = this.run?.run?.live?.code ?? ""; navigator.clipboard?.writeText(c).catch(() => {}); this.copied = c; this.requestRender(); });
         this.data("variant", "quiet", copy);
-        if (copy.textContent !== this.t("ui.copied")) this.text(copy, this.t("ui.copy"));
+        this.text(copy, this.t(this.copied === lv.code ? "ui.copied" : "ui.copy"));
         kids.push(lead, code, copy);
       }
       if (url) {

@@ -28,7 +28,7 @@ export function flowsPage(provider: HTMLElement, p: Params) {
   provider.append(stage);
   const said = h("p", { class: "hFlowsSaid", role: "status", "data-test": "said" });
   const say = (e: Event) => { said.textContent = `${e.type} ${JSON.stringify((e as CustomEvent).detail)}`; };
-  for (const ev of ["alta-flow-open", "alta-run-open", "alta-flow-start", "alta-flows-home", "alta-flow-answer", "alta-flow-step-close", "alta-flow-start-cancel", "alta-run-update"]) stage.addEventListener(ev, say);
+  for (const ev of ["alta-flow-open", "alta-run-open", "alta-flow-start", "alta-flows-home", "alta-flow-answer", "alta-flow-pick", "alta-flow-step-close", "alta-flow-start-cancel", "alta-run-update"]) stage.addEventListener(ev, say);
   if (live !== null) {
     // Live: the events open the screens, the server's address and token kept.
     const go = (q: Record<string, string>) => {

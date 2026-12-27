@@ -95,8 +95,8 @@ type Raw = { problems: string[]; warnings: string[] };
 type Checker = (doc: any, env: Env) => Raw;
 
 /** An app's part in checking a chart: the environment its extension's validator reads (`checkChart`'s `apps`), and its
- *  own rules on what its extension carries. */
-export interface ChartApp { id: string; env?: (env: Env) => unknown; check?: (doc: any, env: Env) => string[] }
+ *  own rules (`check`) and warnings (`warn`) on what its extension carries. */
+export interface ChartApp { id: string; env?: (env: Env) => unknown; check?: (doc: any, env: Env) => string[]; warn?: (doc: any, env: Env) => string[] }
 const CHART_APPS: ChartApp[] = [];
 /** Registers an app's part in checking a chart (its extension's environment and rules). */
 export function registerChartApp(app: ChartApp): void { if (!CHART_APPS.some(a => a.id === app.id)) CHART_APPS.push(app); }
@@ -110,6 +110,7 @@ const CHECKERS: Record<string, Checker> = {
     const problems = checkChart(doc, cenv);
     warnings.push(...chartWarnings(doc, cenv));
     for (const a of CHART_APPS) if (a.check) for (const x of a.check(doc, env)) if (!problems.includes(x)) problems.push(x);
+    for (const a of CHART_APPS) warnings.push(...(a.warn?.(doc, env) ?? []));
     // A plugin taken from elsewhere is the one its digest says (alta-chart §10b).
     for (const [id, p] of Object.entries((doc?.plugins ?? {}) as Record<string, { from?: { sha256?: unknown } }>)) {
       const is = env.pluginDigests?.[id];

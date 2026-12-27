@@ -8,7 +8,7 @@ import { sandboxEnv } from "./helpers/server";
 
 const home = mkdtempSync(join(tmpdir(), "world-jobs-"));
 Object.assign(process.env, sandboxEnv(home));
-const { startJob, jobState, jobRecord } = await import("../server/lib/jobs.mjs" as any);
+const { startJob, jobState, jobRecord, whenJobEnds } = await import("../server/lib/jobs.mjs" as any);
 const dir = join(home, ".local/state/alta/jobs");
 
 describe("jobs", () => {
@@ -37,5 +37,15 @@ describe("jobs", () => {
     expect(readdirSync(dir).filter(f => f.endsWith(".json")).length).toBeLessThanOrEqual(20);
     const archive = join(home, ".local/share/archive");
     expect(readdirSync(archive).flatMap(d => readdirSync(join(archive, d, "alta-jobs"))).length).toBeGreaterThan(0);
+  });
+
+  it("a job that still runs is never one of those that leave, however many came after it", async () => {
+    const long = startJob();
+    for (let i = 0; i < 30; i++) startJob().end(true);
+    expect(jobState(long.id)).toEqual({ running: true });
+    expect(readdirSync(dir)).toContain(`${long.id}.json`);
+    const ended = whenJobEnds(long.id);
+    long.end(true);
+    expect(await ended).toEqual({ running: false, ok: true });
   });
 });

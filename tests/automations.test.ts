@@ -35,6 +35,19 @@ describe("when an automation runs", () => {
     expect(week("2026-12-21T00:00:00Z", "2026-12-22T00:00:00Z", { cron: "0 9 * * *", tz: "Asia/Kolkata" })).toEqual(["2026-12-21T03:30:00.000Z"]);
   });
 
+  it("runs once a day on the days the clock changes, as the runtimes do", () => {
+    const paris = (day: string, cron: string) => A.times({ cron, tz: "Europe/Paris" }, new Date(`${day}T00:00:00Z`), new Date(`${day}T06:00:00Z`)).map(x => x.slice(11, 16));
+    // 25 October: 02:30 comes twice, the first counts. An automation of every hour runs in both.
+    expect(paris("2026-10-25", "30 2 * * *")).toEqual(["00:30"]);
+    expect(paris("2026-10-25", "0 3 * * *")).toEqual(["02:00"]);
+    expect(paris("2026-10-25", "0 * * * *")).toHaveLength(6);
+    // 28 March: there is no 02:30, it runs when the clock jumps to 03:00.
+    expect(paris("2027-03-28", "30 2 * * *")).toEqual(["01:00"]);
+    expect(paris("2027-03-28", "30 2 * * 1")).toEqual([]);
+    expect(paris("2027-03-28", "0 3 * * *")).toEqual(["01:00"]);
+    expect(A.times({ cron: "30 2 * * *", tz: "Europe/Paris" }, new Date("2026-10-19T00:00:00Z"), new Date("2026-10-26T00:00:00Z"))).toHaveLength(7);
+  });
+
   it("counts an interval from its next run, says one time once, and caps a list", () => {
     const from = new Date("2026-12-21T00:00:00Z"), to = new Date("2026-12-21T06:00:00Z");
     expect(A.times({ every: "2h" }, from, to, { anchor: "2026-12-21T01:00:00Z" })).toEqual(["2026-12-21T01:00:00.000Z", "2026-12-21T03:00:00.000Z", "2026-12-21T05:00:00.000Z"]);

@@ -13,7 +13,6 @@
 // tests/flows-api.test.ts holds the server to them.
 import type { Flow, FlowStep, StepBy } from "../../../../core/flows/flow";
 import type { Run, RunState, StepRun, StepState } from "../../../../core/flows/run";
-import type { PickView } from "./spaces-decisions";
 import { t, baseLang } from "../strings/index";
 import { callerOver, fetchTransport, AltaError, type ClientOptions, type Transport } from "../client";
 
@@ -80,6 +79,8 @@ export interface RunSummary {
   asking: number;
   /** Instances answered, whose answer the engine has not taken yet (it is stopped, or busy). */
   held?: number;
+  /** Why an instance failed that will be tried again: the run goes on, and waits for that. */
+  again?: string;
 }
 export interface AskingRow {
   run: string; runTitle?: string; flow: string; flowTitle: FlowsText; key: string; step: string; item?: string;
@@ -89,6 +90,8 @@ export interface AskingRow {
   /** The space of the run's instance; absent: default or the machine. */
   space?: string;
 }
+/** A flow read, as the routes name it: its key, `<space>--<id>` in a space other than default (flowKeyOf for a run's). */
+export const flowKeyIn = (d: { summary: Pick<FlowSummary, "id" | "key"> }): string => d.summary.key ?? d.summary.id;
 /** The flow of a row that waits as the routes name it: its key, `<space>--<id>`, in a space other than default. */
 export const askingFlow = (a: Pick<AskingRow, "flow" | "space">): string => (a.space && a.space !== "default" ? `${a.space}--${a.flow}` : a.flow);
 export interface FlowDetail {
@@ -114,7 +117,7 @@ export interface RunDetail {
   dashboard?: string;
 }
 export interface StartBody { inputs: Record<string, string | string[]>; title?: string; engine?: string }
-export interface AnswerBody { key: string; decision?: "yes" | "no"; comment?: string; text?: string; files?: string[]; picked?: string[] }
+export interface AnswerBody { key: string; decision?: "yes" | "no"; comment?: string; text?: string; files?: string[] }
 
 /**
  * A refusal of the server, with what it gave beside its `error` (§12): `unapproved` (409 "not approved": the files to
@@ -133,8 +136,6 @@ export interface FlowsSource {
   runs(flow?: string): Promise<RunSummary[]>;
   run(id: string): Promise<RunDetail>;
   runFile(run: string, path: string): Promise<FileView>;
-  /** What a pick instance offers (`GET /api/flows/runs/<run>/pick?key=`). */
-  pick(run: string, key: string): Promise<PickView>;
   start(flow: string, body: StartBody): Promise<RunSummary>;
   /** Sends a file to the machine; the path it answers is given as an input or an answer. */
   upload(file: File): Promise<string>;
@@ -187,7 +188,6 @@ export function flowsSourceOver(transport: Transport, o: { token?: () => string 
     runs: flow => call<RunsIndex>("GET", `/api/flows/runs${flow ? `?flow=${enc(flow)}` : ""}`).then(r => r.runs ?? []),
     run: id => call<RunDetail>("GET", `/api/flows/runs/${enc(id)}`),
     runFile: (run, path) => call<FileView>("GET", `/api/flows/runs/${enc(run)}/file?path=${enc(path)}`),
-    pick: (run, key) => call<PickView>("GET", `/api/flows/runs/${enc(run)}/pick?key=${enc(key)}`),
     start: (flow, body) => call<{ run: RunSummary }>("POST", `/api/flows/${enc(flow)}/runs`, body).then(r => r.run),
     upload: file => (upload ? upload(file) : Promise.reject(new AltaError(0, "network"))),
     answer: (run, body) => call<{ run: RunSummary }>("POST", `/api/flows/runs/${enc(run)}/answer`, body).then(r => r.run),
@@ -238,7 +238,6 @@ export function flowsLiveOrDemo(live: FlowsSource, demo: FlowsSource, said: (mod
     runs: async f => (await known()).runs(f),
     run: async id => (await known()).run(id),
     runFile: async (r, p) => (await known()).runFile(r, p),
-    pick: async (r, k) => (await known()).pick(r, k),
     start: async (f, b) => (await known()).start(f, b),
     upload: async f => (await known()).upload(f),
     answer: async (r, b) => (await known()).answer(r, b),

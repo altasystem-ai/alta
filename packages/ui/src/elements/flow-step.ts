@@ -11,8 +11,8 @@
 //   el.source = …; run="rn-cours-incendie-0412"; step="avatar"; item="en"            (in a run)
 //   or the page gives el.detail (FlowDetail) / el.runDetail (RunDetail) it already read
 import {
-  START_NODE, byWord, durationWords, fullDate, instancesOf, itemLabel, eachWords, pollEvery, shownState, stateWord, textIn, triesAllowed, whoWords,
-  type FileView, type Flow, type FlowDetail, type FlowStepView, type FlowsSource, type RunDetail, type FlowStepRun, type FlowRunState, type PickView,
+  RUN_POLL, START_NODE, byWord, durationWords, flowKeyIn, flowKeyOf, fullDate, instancesOf, itemLabel, eachWords, pollEvery, shownState, stateWord, textIn, triesAllowed, whoWords,
+  type FileView, type Flow, type FlowDetail, type FlowStepView, type FlowsSource, type RunDetail, type FlowStepRun, type FlowRunState,
 } from "../../../ui-core/src/index";
 import { AltaError } from "../../../ui-core/src/client";
 import { durationMs } from "../../../../core/flows/flow";
@@ -37,9 +37,7 @@ export class AltaFlowStep extends AltaElement {
   private preview?: string;
   private showStep = false;
   private keyed = false;
-  private answer: { decision?: "yes" | "no"; busy?: string; error?: string; sent?: boolean; tried?: boolean; picked?: Set<string> } = {};
-  /** What the pick instances shown offer, by `<run>:<key>:<attempt>`: asked again, a step may offer something else. */
-  private offers = new Map<string, PickView | "loading" | "error">();
+  private answer: { decision?: "yes" | "no"; busy?: string; error?: string; sent?: boolean; tried?: boolean } = {};
   /** Whether the actions are shown (the server's `can.write`; read from the source when there is one). */
   canWrite = true;
 
@@ -84,8 +82,8 @@ export class AltaFlowStep extends AltaElement {
         const every = pollEvery(r.run.state);
         if (every && this.connected) this.timer = setTimeout(() => void this.refresh(), every);
       }
-      const id = flowId ?? this._run?.flow.id;
-      if (id && this._detail?.flow.id !== id) {
+      const id = flowId ?? (this._run && flowKeyOf(this._run.flow.id, this._run.summary.space));
+      if (id && !(this._detail && flowKeyIn(this._detail) === id)) {
         const d = await src.flow(id).catch(() => undefined);
         if (n !== this.loads) return;
         this._detail = d;
@@ -95,6 +93,8 @@ export class AltaFlowStep extends AltaElement {
     } catch {
       if (n !== this.loads) return;
       this.state = "error";
+      // A run that moves is read again by itself once the server answers.
+      if (runId && !this.given && this.connected && this._run && pollEvery(this._run.run.state)) this.timer = setTimeout(() => void this.refresh(), RUN_POLL.asking);
     }
     this.requestRender();
   }
@@ -102,8 +102,9 @@ export class AltaFlowStep extends AltaElement {
   /** The flow this panel shows: the run's own copy, else the flow's. */
   private flowOf(): Flow | undefined { return this._run?.flow ?? this._detail?.flow; }
 
-  private file(kind: "flow" | "run", owner: string, path: string): FileView | "loading" | "error" {
-    const key = `${kind}:${owner}:${path}`;
+  /** A file read once; `as` tells a file written again (the rounds of the step that writes it) from the one read before. */
+  private file(kind: "flow" | "run", owner: string, path: string, as = ""): FileView | "loading" | "error" {
+    const key = `${kind}:${owner}:${path}:${as}`;
     const had = this.files.get(key);
     if (had) return had;
     this.files.set(key, "loading");
@@ -252,7 +253,7 @@ export class AltaFlowStep extends AltaElement {
       this.text(approval, left ? this.t("flows.file.unapproved") : this.t("flows.file.approved"));
     }
     this.kids(head, [label, p, approval]);
-    const f = this.file("flow", flow.id, path);
+    const f = this.file("flow", this._run ? flowKeyOf(this._run.flow.id, this._run.summary.space) : this._detail ? flowKeyIn(this._detail) : flow.id, path);
     this.kids(sec, [head, this.fileView("code", f, lang)]);
     return sec;
   }
@@ -376,6 +377,7 @@ export class AltaFlowStep extends AltaElement {
     return sec;
   }
 
+  /** The answer of a person: review (yes / no + comment), text, or files. */
   /** After an answer the step moves on: the panel still says the answer went. */
   private sentLine(): HTMLElement {
     const p = this.node("answer-sent", "p", "answer-sent", { role: "status" });
@@ -383,59 +385,6 @@ export class AltaFlowStep extends AltaElement {
     return p;
   }
 
-  private offer(run: string, key: string, attempt: number): PickView | "loading" | "error" {
-    const id = `${run}:${key}:${attempt}`;
-    const had = this.offers.get(id);
-    if (had) return had;
-    const src = this._source;
-    this.offers.set(id, src ? "loading" : "error");
-    src?.pick(run, key).then(v => this.offers.set(id, v), () => this.offers.set(id, "error")).finally(() => this.requestRender());
-    return this.offers.get(id)!;
-  }
-
-  /** The items of a pick, each with its box, then a comment (needed when none is kept and the work goes back). */
-  private pickKids(view: PickView | "loading" | "error"): (HTMLElement | null)[] {
-    if (typeof view === "string") {
-      const p = view === "error" ? this.node("pick-error", "p", "error", { role: "alert" }) : this.node("pick-loading", "p", "loading", { role: "status" });
-      this.text(p, this.t(view === "error" ? "flows.pick.failed" : "flows.loading"));
-      return [p];
-    }
-    const a = this.answer, picked = (a.picked ??= new Set<string>());
-    const need = this.node("pick-lead", "p", "hint");
-    this.text(need, this.t(view.min > 0 ? "flows.pick.range" : view.verdict ? "flows.pick.orBack" : "flows.pick.most", { min: view.min, max: view.max }));
-    const ul = this.node("pick-items", "ul", "pick-items");
-    const keep = new Set<string>();
-    this.kids(ul, view.items.map(it => {
-      const k = (p: string) => { const key = `p:${p}:${it.id}`; keep.add(key); return key; };
-      const li = this.node(k("li"), "li", "pick-item");
-      const label = this.node(k("label"), "label", "option");
-      const box = this.node(k("box"), "input", "pick-box");
-      if (box.type !== "checkbox") {
-        box.type = "checkbox"; box.value = it.id;
-        box.addEventListener("change", () => { const now = (this.answer.picked ??= new Set()); if (box.checked) now.add(it.id); else now.delete(it.id); this.requestRender(); });
-      }
-      box.checked = picked.has(it.id);
-      this.attr(box, "disabled", !box.checked && picked.size >= view.max);
-      const word = this.node(k("word"), "span", null);
-      this.text(word, it.title);
-      this.kids(label, [box, word]);
-      this.kids(li, [label]);
-      return li;
-    }));
-    this.forget("p:", keep);
-    const kept = this.node("pick-kept", "p", "hint", { "aria-live": "polite" });
-    this.text(kept, this.t("flows.pick.kept", { n: picked.size, total: view.items.length }));
-    const back = view.verdict && !picked.size;
-    const label = this.node("comment-label", "label", "field-label");
-    this.attr(label, "for", `${this.uid}-comment`);
-    this.text(label, this.t(back ? "flows.answer.comment" : "flows.pick.comment"));
-    const area = this.node("comment", "textarea", "field");
-    this.attr(area, "id", `${this.uid}-comment`);
-    this.attr(area, "rows", "2");
-    return [need, ul, kept, label, area];
-  }
-
-  /** The answer of a person: review (yes / no + comment), a pick among items, text, or files. */
   private form(step: FlowStepView, key: string, run: RunDetail, lang: string): HTMLElement {
     const form = this.node("form", "form", "answer");
     this.attr(form, "novalidate", true);
@@ -443,6 +392,9 @@ export class AltaFlowStep extends AltaElement {
       form.dataset.wired = "1";
       form.addEventListener("submit", e => { e.preventDefault(); void this.send(); });
     }
+    // Another instance, or another run: what was typed for the one before is not an answer to it.
+    const to = `${run.run.id}:${key}`;
+    if (this.answering !== to && !this.answer.busy) { if (this.answering !== undefined) this.answer = { sent: this.answer.sent }; this.answering = to; this.clearTyped(); }
     this.data("ask", step.ask ?? "review", form);
     this.data("key", key, form);
     const h = this.node("answer-title", "h3", "section-title");
@@ -451,6 +403,14 @@ export class AltaFlowStep extends AltaElement {
     this.text(lead, [this.t(`flows.ask.${step.ask ?? "review"}`), step.to ? textIn(step.to, lang) : ""].filter(Boolean).join(" · "));
     const a = this.answer;
     const kids: (HTMLElement | null)[] = [h, lead];
+    // A pick is made where its items are shown (the page's decisions), never by handing in files.
+    if (step.ask === "pick") {
+      const go = this.button("pick-open", "pick-open", () => { const f = this.nodes.get("form") as HTMLElement | undefined; this.emit("alta-flow-pick", { run: this._run?.run.id, key: f?.dataset.key }); });
+      this.data("variant", "primary", go);
+      this.text(go, this.t("flows.answer.openPick"));
+      this.kids(form, [...kids, go]);
+      return form;
+    }
     if ((step.ask ?? "review") === "review") {
       const choice = this.node("decision", "div", "decision", { role: "radiogroup" });
       this.attr(choice, "aria-label", this.t("flows.answer.title"));
@@ -478,8 +438,6 @@ export class AltaFlowStep extends AltaElement {
         if (missing) { need = this.node("comment-need", "p", "field-error"); this.text(need, this.t("flows.answer.commentNeeded")); }
         kids.push(label, area, need);
       }
-    } else if (step.ask === "pick") {
-      kids.push(...this.pickKids(this.offer(run.run.id, key, run.run.steps[key]?.attempt ?? 0)));
     } else if (step.ask === "text") {
       const label = this.node("text-label", "label", "field-label");
       this.attr(label, "for", `${this.uid}-text`);
@@ -517,6 +475,7 @@ export class AltaFlowStep extends AltaElement {
       said = a.error ? this.node("answer-error", "p", "error", { role: "alert" }) : this.node("answer-sent", "p", "answer-sent", { role: "status" });
       this.text(said, a.error ? this.t("flows.answer.failed", { why: a.error }) : this.t("flows.answer.sent"));
     }
+    void run;
     kids.push(send, said);
     this.kids(form, kids);
     return form;
@@ -529,23 +488,13 @@ export class AltaFlowStep extends AltaElement {
     const ask = form.dataset.ask;
     const a = this.answer;
     a.tried = true; a.error = undefined; a.sent = false;
-    const body: { key: string; decision?: "yes" | "no"; comment?: string; text?: string; files?: string[]; picked?: string[] } = { key };
+    const body: { key: string; decision?: "yes" | "no"; comment?: string; text?: string; files?: string[] } = { key };
     if (ask === "review") {
       if (!a.decision) { a.error = this.t("flows.answer.empty"); this.requestRender(); return; }
       body.decision = a.decision;
       const comment = (this.nodes.get("comment") as HTMLTextAreaElement | undefined)?.value.trim() ?? "";
       if (a.decision === "no" && !comment) { this.requestRender(); return; }
       if (a.decision === "no") body.comment = comment;
-    } else if (ask === "pick") {
-      const view = this.offer(run.run.id, key, run.run.steps[key]?.attempt ?? 0);
-      if (typeof view === "string") { this.requestRender(); return; }
-      const comment = (this.nodes.get("comment") as HTMLTextAreaElement | undefined)?.value.trim() ?? "";
-      body.picked = view.items.filter(x => a.picked?.has(x.id)).map(x => x.id);
-      const none = view.verdict && !body.picked.length;
-      if (body.picked.length < view.min || (none && !comment)) {
-        a.error = this.t(none ? "flows.pick.commentNeeded" : "flows.pick.least", { min: view.min }); this.requestRender(); return;
-      }
-      if (comment) body.comment = comment;
     } else if (ask === "text") {
       const text = (this.nodes.get("text") as HTMLTextAreaElement | undefined)?.value.trim() ?? "";
       if (!text) { a.error = this.t("flows.answer.empty"); this.requestRender(); return; }
@@ -563,6 +512,7 @@ export class AltaFlowStep extends AltaElement {
     try {
       const summary = await src.answer(run.run.id, body);
       this.answer = { sent: true };
+      this.clearTyped();
       this.emit("alta-flow-answer", { run: run.run.id, key, summary });
       this.given = false;
       await this.refresh();
@@ -572,6 +522,17 @@ export class AltaFlowStep extends AltaElement {
       a.error = err.problems?.length ? err.problems.join("; ") : err.code ?? "error";
     }
     this.requestRender();
+  }
+
+  /** The instance the form answers now, and its fields made again, empty, for another one. */
+  private answering?: string;
+  private clearTyped() { for (const k of ["comment", "text", "files"]) this.nodes.delete(k); }
+
+  /** When the steps that write a file of the run last ended: another round writes it again. */
+  private writtenAt(run: RunDetail, path: string): string {
+    const name = path.split("/")[1]?.split("@")[0];
+    const by = new Set(run.flow.steps.filter(s => s.writes?.includes(name)).map(s => s.id));
+    return Object.values(run.run.steps).filter(x => by.has(x.step)).map(x => x.endedAt ?? "").join();
   }
 
   /** The files the instance reads (what an earlier step wrote) or wrote: a click shows one. */
@@ -604,7 +565,7 @@ export class AltaFlowStep extends AltaElement {
       return li;
     }));
     this.forget(p, keep);
-    const shown = this.preview && mine.includes(this.preview) ? this.fileView(`${which}-preview`, this.file("run", run.run.id, this.preview), lang) : null;
+    const shown = this.preview && mine.includes(this.preview) ? this.fileView(`${which}-preview`, this.file("run", run.run.id, this.preview, this.writtenAt(run, this.preview)), lang) : null;
     this.kids(sec, [h, ul, shown]);
     return sec;
   }

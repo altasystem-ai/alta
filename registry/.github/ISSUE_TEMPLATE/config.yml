@@ -4,6 +4,6 @@ contact_links:
   - name: Report a security problem privately
     url: https://github.com/altasystem-ai/registry/security/advisories/new
     about: A harmful chart you would rather not describe in public. Only moderators read it.
-  - name: A problem with Alta itself (the game, alta, the standards)
+  - name: A problem with Alta itself (Alta OS, the alta command, the standards)
     url: https://github.com/altasystem-ai/alta/issues
-    about: This repository only lists charts. Alta's own problems go to its repository.
+    about: This repository only lists charts. Anything that is not about one chart goes to Alta's repository.

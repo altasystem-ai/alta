@@ -37,7 +37,7 @@ const EN = {
   "sources.stopped": "Reading is stopped: new sources are kept and wait.", "sources.resume": "Choose what to read",
   "sources.read": "{read} of {n} sources read", "sources.kinds": "In the memory", "sources.followed": "Followed sources", "sources.choose": "Choose", "sources.import": "Import a folder",
   "sources.none": "No source followed.", "sources.on": "followed", "sources.off": "off", "sources.looked": "Last look {when}", "sources.arrived": "last arrival {when}", "sources.taken": "{n} taken", "sources.taken.one": "{n} taken", "sources.waiting": "{n} waiting",
-  "run.going": "Import under way: {done} of {total} steps", "run.asking": "The import waits for an answer", "run.failed": "The last import stopped. {why}", "run.open": "Open", "run.hide": "Hide",
+  "run.going": "Import under way: {done} of {total} steps", "run.again": "Import under way: {done} of {total} steps. One step could not end and will be tried again: {why}", "run.asking": "The import waits for an answer", "run.failed": "The last import stopped. {why}", "run.open": "Open", "run.hide": "Hide",
   "source.audio": "Recordings", "source.video": "Videos", "source.photo": "Photos", "source.note": "Notes", "source.chatgpt": "ChatGPT", "source.claude": "Claude",
   "one.audio": "Recording", "one.video": "Video", "one.photo": "Photo", "one.note": "Note", "one.chatgpt": "ChatGPT", "one.claude": "Claude",
 
@@ -89,7 +89,7 @@ const FR: Record<MemoryKey, string> = {
   "sources.stopped": "La lecture est arrêtée : les nouvelles sources sont gardées et attendent.", "sources.resume": "Choisir ce qui est lu",
   "sources.read": "{read} sources lues sur {n}", "sources.kinds": "Dans la mémoire", "sources.followed": "Sources suivies", "sources.choose": "Choisir", "sources.import": "Importer un dossier",
   "sources.none": "Aucune source suivie.", "sources.on": "suivie", "sources.off": "arrêtée", "sources.looked": "Dernier passage {when}", "sources.arrived": "dernière arrivée {when}", "sources.taken": "{n} prises", "sources.taken.one": "{n} prise", "sources.waiting": "{n} en attente",
-  "run.going": "Import en cours : {done} étapes sur {total}", "run.asking": "L'import attend une réponse", "run.failed": "Le dernier import s'est arrêté. {why}", "run.open": "Ouvrir", "run.hide": "Masquer",
+  "run.going": "Import en cours : {done} étapes sur {total}", "run.again": "Import en cours : {done} étapes sur {total}. Une étape n'a pas pu finir et sera réessayée : {why}", "run.asking": "L'import attend une réponse", "run.failed": "Le dernier import s'est arrêté. {why}", "run.open": "Ouvrir", "run.hide": "Masquer",
   "source.audio": "Enregistrements", "source.video": "Vidéos", "source.photo": "Photos", "source.note": "Notes", "source.chatgpt": "ChatGPT", "source.claude": "Claude",
   "one.audio": "Enregistrement", "one.video": "Vidéo", "one.photo": "Photo", "one.note": "Note", "one.chatgpt": "ChatGPT", "one.claude": "Claude",
 
@@ -120,6 +120,8 @@ export function agoWords(at: string, now: number, lang: Lang): string {
   const min = Math.round((Date.parse(at) - now) / 60_000), say = new Intl.RelativeTimeFormat(locale(lang), { numeric: "auto" });
   return Math.abs(min) < 60 ? say.format(min, "minute") : Math.abs(min) < 48 * 60 ? say.format(Math.round(min / 60), "hour") : say.format(Math.round(min / 1440), "day");
 }
+/** A day and its hour, in words. */
+export const momentWords = (at: string, lang: Lang): string => new Date(at).toLocaleString(locale(lang), { dateStyle: "medium", timeStyle: "short" });
 export const count = (n: number, lang: Lang): string => n.toLocaleString(locale(lang));
 type Counted = { [K in MemoryKey]: `${K}.one` extends MemoryKey ? K : never }[MemoryKey];
 /** A count in words, in the singular for one (and for none in French). */

@@ -453,7 +453,7 @@ PATH_REPAIRABLE = ("/usr/local", "/usr/local/bin")
 
 
 def host_slug(name):
-    return re.sub(r"[^a-z0-9-]", "", name.lower().replace(" ", "-"))
+    return re.sub(r"[^a-z0-9-]", "", name.lower().replace(" ", "-")).strip("-")
 
 
 def h1_machine_name(m):
@@ -466,7 +466,7 @@ def h1_machine_name(m):
     if not name:
         o.ok(f"kept: {P.computer_name() or '?'} (set ALTA_COMPUTER_NAME to rename)")
         return
-    host = env("ALTA_HOST_NAME") or host_slug(name)
+    host = env("ALTA_HOST_NAME") or host_slug(name) or P.local_host_name()   # a name with no letter a-z gives none
     if P.computer_name() == name and P.local_host_name() == host:
         o.ok(f"{name} ({host}.local)")
     elif not m.writes:

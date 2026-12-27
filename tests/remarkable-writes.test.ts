@@ -3,7 +3,7 @@
 // which document changed, which printed page the ink is on. A fake rmapi, a fake rm-append-lines.py,
 // a temporary home, no network, no rmscene.
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -207,4 +207,33 @@ it("a cloud that does not answer is a failure, never a tablet where nothing chan
   w.cloud({ a: ["/In/Day", 1] });
   w.rmapi("#!/bin/sh\necho 'not authenticated' >&2\nexit 1\n");
   expect(w.run()).toEqual({ code: 1, out: "", err: "rm-watch: rmapi ls failed: not authenticated" });
+});
+
+// rm-redraw.py --put, with pymupdf stood in for and a fake rmapi whose cloud is a folder.
+const REDRAW = `
+import runpy, sys
+from unittest.mock import MagicMock
+sys.modules["pymupdf"] = MagicMock()
+sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name="__main__")
+`;
+function redraw(there: string[], get: string) {
+  const home = mkdtempSync(join(tmpdir(), "alta-tablet-")), day = new Date(), name = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")} Plan (propre)`;
+  mkdirSync(join(home, "bin")); mkdirSync(join(home, "tmp"));
+  program(join(home, "bin/rmapi"), `#!/bin/sh\ncase "$1" in ls) printf '${there.map(() => `[f]\\t${name}\\n`).join("")}';; get) ${get};; put) echo "$@" >> "${home}/puts";; esac\n`);
+  const r = spawnSync("python3", ["-I", "-c", REDRAW, join(MODULE, "rm-redraw.py"), "clean.svg", "Plan", "--put", "--dest", "/Notes"], { encoding: "utf8", env: { PATH: `${join(home, "bin")}:${process.env.PATH}`, HOME: home, TMPDIR: join(home, "tmp") } });
+  const puts = existsSync(join(home, "puts")) ? readFileSync(join(home, "puts"), "utf8") : "";
+  return { out: r.stdout + r.stderr, puts, left: readdirSync(join(home, "tmp")) };
+}
+
+it("a drawing that replaces one of the same name keeps a copy of it first; without a copy nothing is uploaded", () => {
+  const first = redraw([], "exit 1");
+  expect(first.out).toMatch(/PUT \/Notes\//);
+  expect(first.puts).not.toContain("--force");
+  const again = redraw(["one"], "echo ink > Plan.rmdoc"), copy = /BACKUP (.+\.rmdoc)/.exec(again.out)?.[1] ?? "";
+  expect(readFileSync(copy, "utf8"), again.out).toBe("ink\n");
+  expect(again.puts).toContain("--force");
+  expect(again.left).toEqual([]);
+  const none = redraw(["one"], "echo no network >&2; exit 1");
+  expect(none.out).toMatch(/PUT_FAILED the document already there could not be copied first: no network/);
+  expect(none.puts).toBe("");
 });

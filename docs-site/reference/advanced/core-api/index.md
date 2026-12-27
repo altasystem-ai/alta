@@ -36,7 +36,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/output.ts`](./charts-output) | 17 | What a chart makes (`output`, docs/standards/alta-chart-extensions-0.2.md §9b, RFC 0057): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-extensions-0.2.md, "One owner per object"): |
-| [`core/charts/personalize.ts`](./charts-personalize) | 13 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-extensions-0.2.md §9a, RFC 0056). |
+| [`core/charts/personalize.ts`](./charts-personalize) | 18 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-extensions-0.2.md §9a, RFC 0056). |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan-uid.ts`](./charts-plan-uid) | 3 | The uid of an instance's generated plan sections (alta-onboarding-0.3, "A chart's install"; RFC 0020 §3): |
 | [`core/charts/plan.ts`](./charts-plan) | 31 |  |
@@ -106,7 +106,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/system/accounts.ts`](./system-accounts) | 17 | The accounts of a provider (RFC 0039 §1, alta-system-1 §3b): |
 | [`core/system/connections.ts`](./system-connections) | 23 | The connections of a machine and its first setup, in alta.system/1 (docs/standards/alta-system-1.md §3b and §3c, RFC 0031 §4 and §5). |
 | [`core/system/defaults.ts`](./system-defaults) | 16 | The machine's default provider of each kind of account, in alta.system/1 (docs/standards/alta-system-1.md §3d, RFC 0031 §6): |
-| [`core/system/document.ts`](./system-document) | 80 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
+| [`core/system/document.ts`](./system-document) | 81 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
 | [`core/system/owner-voice.ts`](./system-owner-voice) | 4 | What a machine knows of its owner's voice (RFC 0082, alta-system-1 §3f): |
 | [`core/system/signins.ts`](./system-signins) | 23 | The sign-ins of a machine's connections (RFC 0038 §3, docs/standards/alta-system-1.md §3b): |
 | [`core/system/sync.ts`](./system-sync) | 10 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |

@@ -106,6 +106,15 @@ test("Change: a done need reopens its choice; on a Ready release the new provide
   expect(await sent("/api/charts/change")).toEqual([{ id: "alta-os", need: "mind", provider: "codex", revision: 1 }]);
   // A Ready release is never answered in place.
   expect(await sent("/api/charts/answer")).toEqual([]);
+  // Another change, refused, then left: the choice shows the provider the release has, not the one it had at first.
+  const picked = () => step.locator('[data-part="choice"][aria-checked="true"]').getAttribute("data-choice");
+  await cell.locator("alta-step-chain").evaluate((c: any) => { c.client.chartChangePlan = () => Promise.reject(new Error("no network")); });
+  await change.click();
+  await expect.poll(picked).toBe("codex");
+  const other = step.locator('[data-part="choice"][aria-checked="false"]:not([aria-disabled="true"])').first();
+  await other.click();
+  await expect(step.locator('[data-part="release-note"]')).toHaveAttribute("data-refused", "");
+  expect(await picked()).toBe("codex");
 });
 
 test("a done value reopened to change it stays open when the page draws the quest from a read made before the answer", async ({ page }) => {

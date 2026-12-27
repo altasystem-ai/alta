@@ -158,7 +158,7 @@ export function bindPlan(i) {
     command: [...w.cfg.map(([k]) => shown([...pflag(w.agent), "config", "set", k, "…"])), ...(w.restart ? ["hermes gateway restart --yes"] : [])].join("; "),
     writes: [`${w.agent === "main" ? "~/.hermes" : `~/.hermes/profiles/${w.agent}`}/${w.env.length ? ".env, " : ""}config.yaml`],
     reversible: true,
-    undo: { how: "command", text: say("Bind it again with another provider.", "Relie-le à un autre fournisseur.") },
+    undo: { how: "command", text: say("Bind it again with another provider.", "Le relier à un autre fournisseur.") },
   };
 }
 
@@ -329,9 +329,9 @@ export function autoPlan(i, p) {
     writes: !j ? [] : [...(stateSame ? [] : [`${home}/cron/jobs.json`]), ...(p?.ownerChange ? [`${home}/alta-owner.json`] : [])],
     ...(i.state === "once" ? { spends: "model" } : {}),
     reversible: i.state !== "once",
-    undo: { how: i.state === "once" ? "none" : "auto", text: i.state === "once" ? say("A run once started is not taken back.", "Un lancement commencé ne se reprend pas.") : say("Switch it back.", "Rebascule-la.") },
+    undo: { how: i.state === "once" ? "none" : "auto", text: i.state === "once" ? say("A run once started is not taken back.", "Un lancement commencé ne se reprend pas.") : say("Switch it back.", "La rebasculer.") },
     ...(already ? { already: true } : {}),
-    ...(!j ? { blocked: say(`No job for ${i.key}: create the agent first.`, `Pas de tâche pour ${i.key} : crée d'abord l'agent.`) } : {}),
+    ...(!j ? { blocked: say(`No job for ${i.key}: create the agent first.`, `Pas de tâche pour ${i.key} : créer d'abord l'agent.`) } : {}),
   };
 }
 /** @param {any} i @param {import("../../lib/home.mjs").RunCtx} [ctx] */

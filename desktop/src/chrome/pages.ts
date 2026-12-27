@@ -35,9 +35,11 @@
 // `#memory/questions/<decision>` a question open (ids URI-encoded).
 export const PAGES = ["setup", "home", "system", "charts", "flows", "spaces", "sessions", "dashboards", "automations", "memory", "decisions", "apps", "app"] as const;
 export type Page = (typeof PAGES)[number];
+/** An address that opens no page: none, or a page that does not exist. The window goes where it opens (App.tsx). */
+export const noPage = (hash: string): boolean => !(PAGES as readonly string[]).includes(hash.slice(1).split(/[/?]/)[0]);
 export const pageOf = (hash: string): Page => {
   const p = hash.slice(1).split(/[/?]/)[0];
-  return (PAGES as readonly string[]).includes(p) ? (p as Page) : "setup";
+  return (PAGES as readonly string[]).includes(p) ? (p as Page) : "home";
 };
 // An instance of a space other than `default` names its space: `#setup/<chart>/<step>?space=<space>` (as `#charts…` does).
 const SETUP = /^#setup\/([a-z0-9][a-z0-9-]{0,63})(?:\/([a-z0-9][a-z0-9-]{0,63}))?(?:\?space=([a-z][a-z0-9-]{1,31}))?$/;

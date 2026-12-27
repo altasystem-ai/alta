@@ -8,7 +8,6 @@
 // opening one, a tab or going to System are events for the page.
 //
 //   el.source = systemSource({ token })   reads the document, the catalog and the charts' files (a SystemSource)
-//   agent="Nova"                          the main agent's name ("Add to Nova")
 //   tab="added"                           the tab shown (discover, added, updates; default: discover)
 //   category="assistant"                  the filter shown (default: all)
 import {
@@ -24,7 +23,7 @@ type State = (typeof CHART_CATALOG_STATES)[number];
 
 export class AltaChartCatalog extends AltaElement {
   static component = "chart-catalog";
-  static get observedAttributes() { return ["lang", "agent", "category", "tab"]; }
+  static get observedAttributes() { return ["lang", "category", "tab"]; }
   private _source?: SystemSource;
   private doc: SystemDocument | null = null;
   private charts: ListedChart[] = [];
@@ -64,7 +63,6 @@ export class AltaChartCatalog extends AltaElement {
 
   protected onConnect() { if (this._source && !this.charts.length) void this.refresh(); }
 
-  private get agent(): string { return this.getAttribute("agent") ?? ""; }
   private nameOf(c: { title?: unknown; id: string }): string { return c.title ? textOf(c.title as never, this.langOf) : c.id; }
 
   protected render() {
@@ -190,14 +188,14 @@ export class AltaChartCatalog extends AltaElement {
     this.data("size", "large", tile);
     chartTile(tile, this._source, c.id, c.icon, name);
     const body = this.node("hero-body", "div", "hero-body");
-    const badge = this.node("hero-badge", "span", "badge"); this.text(badge, this.agent ? this.t("charts.suggestedFor", { agent: this.agent }) : this.t("charts.suggested"));
+    const badge = this.node("hero-badge", "span", "badge"); this.text(badge, this.t("charts.suggested"));
     const h = this.node("hero-name", "h3", "hero-name"); this.text(h, name);
     const why = this.node("hero-why", "p", "hero-why"); this.text(why, textOf((c.why ?? c.summary) as never, this.langOf));
     const line = this.usesLine(c, "hero-uses", true) ?? this.line(c, "hero-line");
     this.kids(body, [badge, h, why, line]);
     const act = this.node("hero-act", "div", "hero-act");
     const add = this.button("hero-add", "add", () => this.emit("alta-chart-add", { chart: c.id }));
-    this.text(add, this.agent ? this.t("charts.add", { agent: this.agent }) : this.t("charts.addPlain"));
+    this.text(add, this.t("charts.add"));
     this.kids(act, [add]);
     this.kids(card, [tile, body, act]);
     this.kids(s, [this.nodes.get("suggested-title")!, card]);

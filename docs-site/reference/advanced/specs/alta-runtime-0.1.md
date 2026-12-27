@@ -265,7 +265,7 @@ RenderInput {
                                                 it, and writes nothing else: no file (`files` is empty), no model, no
                                                 identity, no tool policy, no channel; the rest of the main agent's config
                                                 stays byte for byte as it was
-  host?: { owner, tools?, alta?, instanceAgents }  the agent is there already, made by another chart (`agent`: its runtime
+  host?: { owner, name?, tools?, alta?, instanceAgents }  the agent is there already, made by another chart (`agent`: its runtime
                                                 name; never `main`), and gets a plugin installed alone (alta-plugin-0.1
                                                 §8): the adapter gives it `skills`, and writes its tools again as
                                                 `host.tools` with the plugin's own (`tools.allow`) added, when `host`

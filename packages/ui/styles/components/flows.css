@@ -189,10 +189,6 @@
     display: flex; flex-direction: column; gap: var(--aui-space-2); padding: var(--aui-space-4); border: var(--aui-border) solid var(--aui-color-ink); background: var(--aui-color-surface);
   }
   :where([data-aui="flow-step"]) :where([data-part="answer-lead"]) { color: var(--aui-color-ink-soft); font-size: var(--aui-text-sm); }
-  :where([data-aui="flow-step"]) :where([data-part="hint"]) { font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
-  :where([data-aui="flow-step"]) :where([data-part="pick-items"]) { display: flex; flex-direction: column; gap: var(--aui-space-1); }
-  :where([data-aui="flow-step"]) :where([data-part="option"]) { display: flex; align-items: flex-start; gap: var(--aui-space-2); padding: var(--aui-space-2) 0; font-size: var(--aui-text-sm); cursor: pointer; }
-  :where([data-aui="flow-step"]) :where([data-part="pick-box"]) { flex: none; margin: 3px 0 0; accent-color: var(--aui-color-ink); }
   :where([data-aui="flow-step"]) :where([data-part="decision"]) { display: flex; gap: var(--aui-space-2); }
   :where([data-aui="flow-step"]) :where([data-part="decide"]) {
     min-width: 72px; min-height: 36px; padding: 0 var(--aui-space-4); border: var(--aui-border) solid var(--aui-color-line-strong); background: var(--aui-color-surface); font-weight: var(--aui-weight-medium);

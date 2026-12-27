@@ -1,7 +1,9 @@
 # Catalogue moderation (design)
 
-How charts get into a public catalogue, what the badges mean, and how a chart is reported and withdrawn. This is a
-design: the public charts repository does not exist yet. Roles are defined in [GOVERNANCE.md](../../GOVERNANCE.md).
+How charts get into a public catalogue, what the badges mean, and how a chart is reported and withdrawn. This is the
+design; the public charts repository exists since, [altasystem-ai/registry](https://github.com/altasystem-ai/registry), and
+its own `MODERATION.md`, `REVIEWING.md` and `PUBLISHING.md` (kept here in `registry/`) hold the rules that apply. Where the
+two differ, they win. Roles are defined in [GOVERNANCE.md](../../GOVERNANCE.md).
 
 ## Where charts live
 
@@ -21,7 +23,7 @@ services, capabilities, computed risk, audit status, attestations and, if any, t
 
 - Flat ids (`^[a-z][a-z0-9-]{1,40}$`), first come, first served, with the publisher recorded next to the id.
 - Reserved prefixes: `alta-`, `core-`, `openclaw-`, `claude-`, `official-`.
-- An id stays reserved 30 days after it is withdrawn, so that nobody takes it over to reach existing installs.
+- An id stays reserved after it is withdrawn, so that nobody takes it over to reach existing installs.
 - `publisher/id` names are planned for a later version of the chart format.
 
 ## Badges

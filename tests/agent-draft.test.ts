@@ -213,9 +213,13 @@ describe("on the fake runtime", () => {
     const f = await wrote({ ...DRAFT(), search: "breath" });
     expect(f).toMatch(/^Your draft is kept[^]*1 can be added[^]*- @ann\/breath, version/);
     expect(await wrote({ ...DRAFT(), search: "yoga" })).toMatch(/Alta has these already, for "yoga":\n- spirit-guide\/yoga: /);
-    const none = await wrote({ ...DRAFT(), search: "scripted" });
-    expect(none).toContain("nothing that can be added. 1 more set aside");
-    for (const s of ["doubtful", "swapped", "nothing-here"]) expect(await wrote({ ...DRAFT(), search: s })).toContain("nothing that can be added");
+  });
+
+  // Each reading starts a program of its own: one test per word, so that a slow machine has its time for each.
+  for (const [search, said] of [["scripted", "nothing that can be added. 1 more set aside"], ["doubtful", "nothing that can be added"], ["swapped", "nothing that can be added"], ["nothing-here", "nothing that can be added"]])
+    it(`words to search: "${search}" gives nothing to add`, async () => expect(await wrote({ ...DRAFT(), search })).toContain(said));
+
+  it("a skill that was not listed is refused, and the draft keeps no words to search", async () => {
     expect(await wrote({ ...DRAFT(), skills: ["@ann/scripted"] })).toContain("is not a skill Alta listed");
     expect((await call("GET", `/api/agents/drafts/${id}`)).body.draft).not.toHaveProperty("search");
   });
@@ -275,6 +279,11 @@ describe("on the fake runtime", () => {
     expect(srv.proc.exitCode).toBeNull();
     expect(existsSync(at)).toBe(false);
   }, 90000);
+
+  it("an install the server did not end, stopped meanwhile: its page finishes it, the draft does not wait for ever", async () => {
+    writeFileSync(join(home, ".local/state/alta/agent-drafts/halfway1.json"), JSON.stringify({ id: "halfway1", space: "default", at: "2026-12-25T00:00:00Z", session: "s2", state: "creating", chart: "halfway", draft: { ...DRAFT(), name: "Halfway", skills: [] }, looked: [], read: {} }));
+    expect((await call("GET", "/api/agents/drafts/halfway1")).body).toMatchObject({ state: "stopped", chart: "halfway", error: expect.any(String) });
+  });
 
   it("without the right to talk or to install, nothing starts", async () => {
     const e = sandboxEnv(), s = await launchServer([], { env: e });

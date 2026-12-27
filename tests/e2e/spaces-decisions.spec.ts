@@ -313,20 +313,18 @@ test.describe("on a machine of its own", () => {
     expect(errors).toEqual([]);
   });
 
-  test("a pick answered where the flows page leads", async ({ page }) => {
+  test("a pick answered from where the flows page leads", async ({ page }) => {
     test.setTimeout(60_000);
     const errors = errorsOf(page), run = await startRun("Week 54");
-    // The row "Waiting for an answer" of the flows opens the step in its run: the items are there, with their bounds.
+    // The step in its run asks for no file: its button opens the decision, where the items are.
     await page.goto(`${base}/?t=${TOKEN}#flows/weekly-posts/runs/${run}/step/choose`);
     const form = page.locator('alta-flow-step [data-part="answer"]');
-    await expect(form.locator('[data-part="option"]')).toHaveText(["Spring collection", "Linen shirt", "Behind the scenes"]);
     await expect(form.locator('input[type="file"]')).toHaveCount(0);
-    await form.getByRole("button", { name: "Send" }).click();
-    await expect(form.locator('[role="alert"]')).toContainText("At least 1 to keep.");
-    await form.getByLabel("Linen shirt").check();
-    await form.getByLabel("Behind the scenes").check();
-    await expect(form.getByLabel("Spring collection")).toBeDisabled();
-    await form.getByRole("button", { name: "Send" }).click();
+    await form.locator('[data-part="pick-open"]').click();
+    await expect(page).toHaveURL(/#decisions\//);
+    await page.getByLabel("Linen shirt").check();
+    await page.getByLabel("Behind the scenes").check();
+    await page.getByRole("button", { name: "Send" }).click();
     await until(() => get(`/api/flows/runs/${run}`), d => d.run.steps.choose.state === "done");
     const picked = JSON.parse(readFileSync(join(home, ".local/state/alta/flows/runs", run, "work/kept/picked.json"), "utf8"));
     expect(picked.picked.map((x: { id: string }) => x.id)).toEqual(["idea-2", "idea-3"]);

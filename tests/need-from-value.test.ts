@@ -45,6 +45,28 @@ describe("a need asked by a value", () => {
     expect(requiredCharts(bare, { "audio-channel": "none" }).some(r => r.id === "local-voice")).toBe(false);
     expect(listingOf(chart).signins.find(s => s.id === "need-whatsapp")?.when).toEqual({ value: "audio-channel", is: ["whatsapp"] });
   });
+  it("two needs of one kind, each asked by its own value: the provider of the second is connected too, and once", () => {
+    const two = edit(c => {
+      c.values["alert-channel"] = { ...c.values["audio-channel"], default: "none", required: false };
+      c.needs["channel-alerts"] = { ...c.needs.channel, from: "$alert-channel" };
+      c.values["second-voice"] = { ...c.values.audio };
+      c.needs["speech-second"] = { ...c.needs.speech, from: "$second-voice" };
+      c.requires.charts = c.requires.charts.filter((r: any) => r.id !== "local-voice");
+    });
+    const at = (v: Record<string, unknown>) => {
+      const values = { "delivery-target": "ipad", audio: "elevenlabs", "second-voice": "elevenlabs", "audio-channel": "none", "alert-channel": "none", ...v };
+      const s = installPlan(two, { host: HOST as never, values } as never).install.steps.map(x => x.id);
+      return { signins: s.filter(x => x.startsWith("signin-")), services: servicesFor(two as never, values).map(x => x.id).filter(x => x.startsWith("need-telegram")), charts: requiredCharts(two, values).filter(r => r.id === "local-voice").length };
+    };
+    const voice = "signin-need-elevenlabs-speech";
+    expect(at({ "audio-channel": "telegram" }).signins).toEqual(["signin-need-telegram", "signin-need-telegram-pair", voice].sort((a, b) => Number(a === voice) - Number(b === voice)));
+    expect(at({ "alert-channel": "telegram" })).toMatchObject({ signins: expect.arrayContaining(["signin-need-telegram-channel-alerts", "signin-need-telegram-pair-channel-alerts"]), services: ["need-telegram-channel-alerts"] });
+    expect(at({ "audio-channel": "telegram", "alert-channel": "telegram" }).signins.filter(x => /telegram/.test(x))).toEqual(["signin-need-telegram", "signin-need-telegram-pair"]);
+    expect(at({ "audio-channel": "telegram", "second-voice": "local" }).charts).toBe(1);
+    expect(at({ "audio-channel": "telegram", audio: "local", "second-voice": "local" }).charts).toBe(1);
+    const once = JSON.parse(JSON.stringify(withAsked(two)));
+    expect(JSON.parse(JSON.stringify(withAsked(once)))).toEqual(once);
+  });
   it("written twice it changes nothing, and a chart with none is given back as it is", () => {
     const once = withAsked(chart);
     expect(withAsked(once)).toBe(once);

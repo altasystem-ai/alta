@@ -160,14 +160,6 @@ describe("the demo: content/demo/flows.demo.json, the actions in memory", () => 
 });
 
 describe("the sources", () => {
-  it("a pick, in memory: what is offered, a refusal of the core's own rule, the items kept", async () => {
-    const d = flowsDemo({ delay: 0 }), run = "wk51-bakery-seo";
-    const offered = await d.pick(run, "choose");
-    expect(offered.items.length).toBeGreaterThan(1);
-    await expect(d.answer(run, { key: "choose", picked: ["not-there"] })).rejects.toMatchObject({ status: 400, problems: ["picked: not-there is not one of the items"] });
-    await d.answer(run, { key: "choose", picked: [offered.items[0].id] });
-    expect((await d.run(run)).run.steps.choose).toMatchObject({ state: "done", note: `1 of ${offered.items.length} kept` });
-  });
   it("the routes of /api/flows, with the token", async () => {
     const seen: string[] = [];
     const s = flowsSourceOver(async (path, init) => {

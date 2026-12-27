@@ -57,6 +57,8 @@ function record(id) {
   if (!r) throw refuse(404, "no such draft", "NoDraft");
   return r;
 }
+/** The drafts whose agent this server is installing now. */
+const installing = new Set();
 const keep = r => { write(join(STATE, `${r.id}.json`), JSON.stringify(r) + "\n"); return r; };
 /** Is the agent made, or being made? Then it is a chart like any other: its own page changes it or finishes its install, not this conversation. */
 const isMade = r => ["creating", "created", "stopped"].includes(r.state);
@@ -164,6 +166,8 @@ export async function checked(session, answer = "") {
 
 /** The draft as the page shows it: the owner's words and, for each thing it names, what Alta knows of it. */
 export function view(id) {
+  // The server that installed its agent stopped before the end: the chart is there, and its own page finishes it.
+  if (record(id).state === "creating" && !installing.has(id)) change(id, () => ({ state: "stopped", error: "Alta stopped during the install" }));
   const r = record(id), lang = language(r.space), d = r.draft;
   const own = d ? new Map(ownSkills().map(s => [s.id, s])) : new Map();
   const base = d?.from ? readyAgents().find(a => a.id === d.from) : undefined;
@@ -289,15 +293,17 @@ export async function create(id, on = {}) {
   for (const f of m.files) { mkdirSync(dirname(join(tmp, f.path)), { recursive: true, mode: 0o700 }); writeFileSync(join(tmp, f.path), f.content); chmodSync(join(tmp, f.path), 0o644); }
   mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
   renameSync(tmp, to);
+  installing.add(id);
   change(id, () => ({ chart, state: "creating", error: undefined }));
   const { consent } = await import("../lib/releases.mjs");
   try { await consent({ id: chart, space: space ?? r.space }, host); } catch (e) {
     // Nothing is installed: the chart written a moment ago goes, so the next one holds what the draft says then.
+    installing.delete(id);
     rmSync(to, { recursive: true, force: true });
     change(id, () => ({ chart: undefined, state: "ready", error: String(e.body?.error ?? e.message).slice(0, 300) }));
     throw e;
   }
-  void install(id, chart, space ?? r.space).catch(e => console.error(`agent draft ${id}: its install was not followed to its end (${e.message})`));
+  void install(id, chart, space ?? r.space).catch(e => console.error(`agent draft ${id}: its install was not followed to its end (${e.message})`)).finally(() => installing.delete(id));
   return view(id);
 }
 async function install(id, chart, space) {
