@@ -13,12 +13,16 @@ morning brief. Its place is given once by the owner, known by their numeric id (
 topics, where the bot is an administrator. Written in a topic, it is that topic; else the bot makes one with its own name. The
 person is known by their username (partner_telegram) the first time, when they are added or write there, then by their numeric
 id alone. What anybody else writes, or writes elsewhere, is dropped and never shown.
+They may answer through a bot of theirs, once they said themselves in the topic that it is: "my bot is @name_bot" ("mon bot"), or
+those words in reply to one of its messages. That bot is then known by its numeric id, and only its numbered yes or no is kept.
+No other bot is read. Telegram gives a bot the messages of others when the owner turned on Bot-to-Bot Communication Mode for it
+in BotFather and it is an administrator of the group.
 Telegram keeps a message for a day: `read` runs morning and evening, and keeps the person's in inbox.jsonl.
 
 Exit codes: 0 done; 1 Telegram did not take it; 2 bad arguments; 3 no token; 4 no group yet; 5 no answer in time (a
 message may have left).
 """
-import datetime as dt, getpass, json, os, shutil, subprocess, sys, urllib.error, urllib.request
+import datetime as dt, getpass, json, os, re, shutil, subprocess, sys, urllib.error, urllib.request
 from pathlib import Path
 
 HOME = Path.home()
@@ -36,6 +40,11 @@ HELLO = ("La connexion est faite. Pendant cette absence, les sujets de l'entrepr
          "Quand une ligne demande s'il faut prévenir, répondre par son numéro et oui ou non.\n\n"
          "The connection is made. During this absence, the matters of the business come in this topic, in the evening at most. "
          "When a line asks whether to tell, answer with its number and yes or no.")
+
+
+OWN_BOT = re.compile(r"\b(?:my|mon) (?:own )?bot\b", re.I)
+BOT_NAME = re.compile(r"@([A-Za-z][A-Za-z0-9_]{1,28}bot)\b", re.I)
+VERDICT = re.compile(r"(?<!\d)(\d{1,2})\s*[).:,=-]*\s*(yes|no|oui|non)\b", re.I)
 
 
 class Failed(Exception):
@@ -148,6 +157,25 @@ def meet(m):
             private(WHO, json.dumps({"id": u["id"], "username": username()}) + "\n")
 
 
+def their_bot(who, m):
+    """The person says which bot is theirs; its first message gives the id that counts from then on. Gives who they are now."""
+    said, by, about = m.get("text") or "", m.get("from") or {}, (m.get("reply_to_message") or {}).get("from") or {}
+    bot = who.get("bot")
+    if by.get("id") == who["id"] and OWN_BOT.search(said):
+        name = BOT_NAME.search(said)
+        if name:
+            bot = {"username": name[1].casefold()}
+        elif about.get("is_bot"):
+            bot = {"id": about["id"], "username": (about.get("username") or "").casefold()}
+    elif bot and "id" not in bot and by.get("is_bot") and (by.get("username") or "").casefold() == bot["username"]:
+        bot = {**bot, "id": by["id"]}
+    if bot == who.get("bot"):
+        return who
+    who = {**who, "bot": bot}
+    private(WHO, json.dumps(who) + "\n")
+    return who
+
+
 def pull(tok):
     """Keep what the person wrote in the topic and forget the rest. The next call tells Telegram that these are taken."""
     if not username():
@@ -164,8 +192,15 @@ def pull(tok):
             if place and chat == place["chat"]:
                 meet(m)
                 who = person()
-                if who and (m.get("from") or {}).get("id") == who["id"] and m.get("message_thread_id") == place["topic"] and not m.get("new_chat_members"):
-                    text = m.get("text") or m.get("caption") or "(something other than text: it was not read)"
+                here = who and m.get("message_thread_id") == place["topic"] and not m.get("new_chat_members")
+                if here:
+                    who = their_bot(who, m)
+                by = (m.get("from") or {}).get("id")
+                text = m.get("text") or m.get("caption") or "(something other than text: it was not read)"
+                if here and by != who["id"]:
+                    # Of their bot, the verdicts alone: the rest is the text of a program, and could be an instruction.
+                    text = ", ".join(f"{n} {word.lower()}" for n, word in VERDICT.findall(text)) if by == (who.get("bot") or {}).get("id") else ""
+                if here and by and text:
                     line = {"at": m.get("date", 0), "text": text[:4096], "to": ((m.get("reply_to_message") or {}).get("text") or "")[:300]}
                     private(INBOX, json.dumps(line, ensure_ascii=False) + "\n", append=True)
             after = u["update_id"] + 1
@@ -204,6 +239,8 @@ def status(_):
     pull(tok)
     print(f"BOT https://t.me/{bot['username']}")
     print("GROUP known" if load(PLACE) else "GROUP missing: the owner writes /start in a group with topics where the bot is an administrator")
+    if person() and person().get("bot"):
+        print("THEIR BOT known" if "id" in person()["bot"] else "THEIR BOT named, not heard yet")
     print("PERSON known" if person() else "PERSON not seen in the group yet")
 
 
