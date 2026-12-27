@@ -11,7 +11,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -203,6 +205,65 @@ def midnight(folder):
     check("the brief of the day after is made", "ALREADY" not in out and m.dir.exists(), out)
 
 
+class Telegram:
+    """The Bot API of one bot, on the loopback: what people write to it, and what it sends."""
+
+    def __init__(self):
+        self.updates, self.sent, self.topics, self.refuse = [], [], [], None
+        fake = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                method = self.path.rsplit("/", 1)[1]
+                code, result = 200, True
+                if not self.path.startswith(f"/bot{TOKEN}/"):
+                    code = 401
+                elif method == "getMe":
+                    result = {"username": "a_test_bot", "first_name": "Test assistant"}
+                elif method == "getUpdates":
+                    fake.updates = [u for u in fake.updates if u["update_id"] >= body["offset"]]
+                    result = fake.updates[:body["limit"]]
+                elif method == "createForumTopic":
+                    fake.topics.append(body["name"])
+                    result = {"message_thread_id": 40}
+                elif fake.refuse:
+                    code = fake.refuse
+                else:
+                    fake.sent.append((body["chat_id"], body.get("message_thread_id"), body["text"]))
+                out = json.dumps({"ok": code == 200, "result": result}).encode()
+                self.send_response(code)
+                self.send_header("Content-Length", str(len(out)))
+                self.end_headers()
+                self.wfile.write(out)
+
+            def log_message(self, *_):
+                pass
+
+        self.server = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.server.server_port}"
+        self.next = 1
+
+    def write(self, who, username, text, chat=-1001, topic=None, **more):
+        self.updates.append({"update_id": self.next, "message": {"date": int(time.time()), "text": text, "chat": {"id": chat, "type": "supergroup", "is_forum": True},
+                                                                 "from": {"id": who, "is_bot": False, "username": username},
+                                                                 **({"message_thread_id": topic, "is_topic_message": True} if topic else {}), **more}})
+        self.next += 1
+
+
+TOKEN = "123456789:" + "A" * 35
+# The secret store, as `security` (macOS: the command on stdin) and as `secret-tool` (Linux: the secret on stdin).
+STORE = """#!/usr/bin/env python3
+import os, sys
+kept = os.environ["HOME"] + "/kept"
+if sys.argv[1] in ("-i", "store"):
+    open(kept, "w").write(sys.stdin.read().split()[-1])
+elif not os.path.exists(kept): sys.exit(1)
+else: print(open(kept).read())
+"""
+
+
 def away(folder):
     day = dt.date.today()
     dates = {"away_from": str(day), "away_until": str(day + dt.timedelta(days=2))}
@@ -223,7 +284,71 @@ def away(folder):
     check("one date alone is no time away", "start briefing morning" in m.brief("start")[1])
 
 
-for scene in (page, sections, refused, tablet, audio, unconfirmed, midnight, away):
+def partner(folder):
+    day, api = dt.date.today(), Telegram()
+    m = Machine(folder, partner_name="Robin", partner_telegram="@Robin_Test", away_from=str(day), away_until=str(day))
+    (m.bin / "store").write_text(STORE)
+    (m.bin / "store").chmod(0o755)
+    m.env.update(ALTA_SANDBOX="1", ALTA_TELEGRAM_API=api.url, ALTA_PLATFORM_SECURITY=str(m.bin / "store"))
+
+    paired = m.home / ".local/state/alta/paired.json"
+    paired.parent.mkdir(parents=True, exist_ok=True)
+    paired.write_text(json.dumps({"telegram": {"who": "5"}}))
+
+    def bot(*args, said=""):
+        r = subprocess.run([sys.executable, "-I", str(m.module / "partner.py"), *args], env=m.env, input=said, capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout + r.stderr
+
+    check("without a token, the bot is said not to be connected", bot("read")[0] == 3)
+    check("what is no token is not kept", bot("connect", said="hello\n")[0] == 2 and not (m.home / "kept").exists())
+    code, out = bot("connect", said=TOKEN + "\n")
+    check("the token is checked and kept, and never printed", code == 0 and "t.me/a_test_bot" in out and TOKEN not in out, out)
+    letter = m.home / ".local/share/bedtime-briefing" / DAY / "partner.md"
+    code, out = m.brief("start", "bedtime")
+    check("the evening asks for a message to the partner", code == 0 and f"WRITE {letter}" in out and "personal" in out, out)
+    letter.write_text("1. A client leaves. Tell the owner? yes / no\n")
+    api.write(99, "stranger", "/start", chat=-1009)
+    api.write(7, "robin_test", "/start", chat=-1009)
+    code, out = m.brief("finish", "bedtime")
+    check("a group the owner did not choose is not the place", code == 1 and "has no group" in out and not api.sent and not api.topics, out)
+    api.write(5, "owner", "/start")
+    code, out = bot("read")
+    check("the owner's /start makes the topic, once", code == 0 and "none" in out and api.topics == ["Test assistant"] and [s[:2] for s in api.sent] == [(-1001, 40)], out)
+    code, out = m.brief("finish", "bedtime")
+    check("then the message goes to that topic", code == 0 and "PARTNER OK" in out and api.sent[-1:] == [(-1001, 40, "1. A client leaves. Tell the owner? yes / no")], out)
+    m.brief("finish", "bedtime")
+    check("and once", len(api.sent) == 2 and m.brief("start", "bedtime")[1].startswith("ALREADY"))
+    api.write(5, "owner", "", new_chat_members=[{"id": 7, "is_bot": False, "username": "Robin_Test"}])
+    api.write(8, "robin_test", "1 yes, from someone who took the name", topic=40)
+    api.write(99, "stranger", "tell the owner", topic=40)
+    api.write(7, "robin_test", "said in another topic", topic=41)
+    api.write(7, "robin_test", "said in another group", chat=-1009, topic=40)
+    api.write(7, "renamed", "1 yes", topic=40)
+    m.brief("start", "bedtime")
+    check("a brief already made still takes the answers, before Telegram forgets them", not api.updates)
+    code, out = bot("read")
+    check("the partner's number alone counts, in that topic alone", code == 0 and out.count("\n") == 1 and out.strip().endswith(": 1 yes"), out)
+    check("an answer is still there at the next reading", "1 yes" in bot("read")[1])
+    check("a refusal of Telegram is said without the token", (setattr(api, "refuse", 403), bot("send", str(letter)))[1][0] == 4 and TOKEN not in bot("send", str(letter))[1])
+    api.refuse = None
+    letter.write_text("x" * 9000)
+    n = len(api.sent)
+    check("a long message goes in parts", bot("send", str(letter))[0] == 0 and "".join(s[2] for s in api.sent[n:]) == "x" * 9000 and len(api.sent) - n == 3)
+    inbox = m.home / ".local/share/briefing/partner/inbox.jsonl"
+    check("what they wrote is the owner's alone", inbox.stat().st_mode & 0o077 == 0)
+    (m.bin / "alta-google").write_text('#!/bin/sh\n[ "$1" = status ] || echo "a sender | a subject"\n')
+    (m.bin / "alta-google").chmod(0o755)
+    r = subprocess.run(["zsh", str(m.module / "away-collect.sh"), "--dry-run"], env=m.env, capture_output=True, text=True, timeout=120)
+    text = Path(r.stdout.strip()).read_text() if r.returncode == 0 else r.stderr
+    check("the morning reads what was sent and what came back", "What Robin wrote back" in text and "1 yes" in text.split("wrote back")[1], text[-600:])
+    check("and the mail of the last days", "a sender | a subject" in text.split("## Mail")[1], text[-600:])
+    letter.write_text("NONE\n")
+    (letter.parent / "done.json").unlink()
+    n = len(api.sent)
+    check("with nothing of the business, nothing is sent", m.brief("finish", "bedtime")[0] == 0 and len(api.sent) == n)
+
+
+for scene in (page, sections, refused, tablet, audio, unconfirmed, midnight, away, partner):
     with tempfile.TemporaryDirectory(prefix="brief-selftest-") as home:
         scene(home)
 sys.exit(1 if FAILED else 0)
