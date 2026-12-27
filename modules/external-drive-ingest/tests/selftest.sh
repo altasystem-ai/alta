@@ -59,11 +59,23 @@ PLIST="$(python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import alta
 "$ROOT/scripts/install.sh"
 "$ROOT/scripts/check.sh"
 test "$(wc -l < "$HOME/service-calls" | tr -d ' ')" = 1
-# An owner's differing plist must survive installation and fail the check.
-printf '\n<!-- owner override -->\n' >> "$PLIST"
-cp "$PLIST" "$TMP/owner.plist"
-if "$ROOT/scripts/install.sh" --no-load > "$TMP/drift-install.log" 2>&1; then exit 1; fi
+# An older plist fails the check and is replaced; the library the owner set in it is kept.
+rm "$HOME/loaded"
+python3 -I - "$PLIST" <<'PY'
+import plistlib, sys
+d = plistlib.load(open(sys.argv[1], "rb"))
+d["Nice"] = 19
+d.setdefault("EnvironmentVariables", {})["ALTA_MEDIA_LIBRARY"] = "/Volumes/Photos"
+plistlib.dump(d, open(sys.argv[1], "wb"))
+PY
 if "$ROOT/scripts/check.sh" --no-load > "$TMP/drift-check.log" 2>&1; then exit 1; fi
-cmp "$TMP/owner.plist" "$PLIST"
-echo 'PASS bootstrap installer: simulated load/check; idempotent registration; owner plist drift preserved and detected'
+"$ROOT/scripts/install.sh"
+"$ROOT/scripts/check.sh"
+python3 -I - "$PLIST" <<'PY'
+import plistlib, sys
+d = plistlib.load(open(sys.argv[1], "rb"))
+assert d.get("Nice") != 19 and d["EnvironmentVariables"]["ALTA_MEDIA_LIBRARY"] == "/Volumes/Photos", d
+PY
+ls "$HOME"/.local/share/archive/*/services/ai.altasystem.external-drive-ingest.*.plist > /dev/null
+echo 'PASS bootstrap installer: simulated load/check; idempotent registration; an older plist replaced, the owner library kept'
 echo 'PASS external-drive-ingest: photo/video/audio, multiple volumes, idempotence, symlink exclusion, source preservation, install/check'

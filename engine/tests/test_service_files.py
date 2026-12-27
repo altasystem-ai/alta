@@ -139,6 +139,16 @@ r, out = s2("apply")
 t("a service the owner stopped: its file replaced, not loaded",
   r == "ok" and not calls and open(path(MCP)).read() == template(MCP) and MCP not in loaded, out)
 
+old = install(GUARD).replace("<key>Label</key>", "<key>EnvironmentVariables</key><dict><key>MINE</key><string>x</string></dict><key>Label</key>")
+open(path(GUARD), "w").write(old)
+r, out = s2("apply")
+with open(path(GUARD), "rb") as f:
+    new = plistlib.load(f)
+t("an environment variable the owner added is kept, the rest is the template's",
+  r == "ok" and new.pop("EnvironmentVariables") == {"MINE": "x"} and new == plistlib.loads(template(GUARD).encode()), out)
+r, out = s2("apply")
+t("and the next run touches nothing", r == "ok" and not calls, out)
+
 old = install(GUARD)
 os.rename(path(GUARD), path(GUARD) + ".mine")
 os.symlink(path(GUARD) + ".mine", path(GUARD))

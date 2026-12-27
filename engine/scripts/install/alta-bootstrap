@@ -3099,13 +3099,32 @@ def workflow_launchagent(argv):
 
 
 def service_same(path, text):
-    """The service file at `path` says what `text` says: same settings, whatever the comments and the spaces."""
+    """The service file at `path` says what `text` says: same settings, whatever the comments, the spaces and the
+    environment variables the owner added."""
     import plistlib
     try:
         with open(path, "rb") as f:
-            return plistlib.load(f) == plistlib.loads(text.encode("utf-8"))
+            return plistlib.load(f) == plistlib.loads(service_text(path, text).encode("utf-8"))
     except Exception:  # noqa: BLE001 - a file launchd could not read either
         return False
+
+
+def service_text(path, text):
+    """The template's text, with the environment variables the owner added in the file at `path` (a drive import's
+    ALTA_MEDIA_LIBRARY): the one part of an installed service that is the owner's."""
+    import plistlib
+    try:
+        with open(path, "rb") as f:
+            mine = plistlib.load(f).get("EnvironmentVariables") or {}
+        d = plistlib.loads(text.encode("utf-8"))
+    except Exception:  # noqa: BLE001 - no file, or one launchd could not read either
+        return text
+    env = d.get("EnvironmentVariables") or {}
+    added = {k: v for k, v in mine.items() if k not in env}
+    if not added:
+        return text
+    d["EnvironmentVariables"] = {**env, **added}
+    return plistlib.dumps(d, sort_keys=False).decode("utf-8")
 
 
 def service_in_use(label):
@@ -3146,8 +3165,10 @@ def service_replace(w, label, dst, text):
             R.line("FAIL", w, f"{label} did not stop: it still runs its old settings")
             return "fail"
     tmp = dst + ".tmp"
+    text = service_text(dst, text)
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(text)
+    shutil.copymode(dst, tmp)
     os.replace(tmp, dst)
     if loaded:
         rc, out, err = P.service_bootstrap(dst)
@@ -3165,7 +3186,8 @@ def service_replace(w, label, dst, text):
 def s2_launchagents(opts, ctx):
     """X1: every LaunchAgent template of this engine renders to absolute paths and passes plutil -lint. Installing one is
     the job of the step that needs it (S3 for the shared gbrain serve); one already installed whose settings are not the
-    template's is replaced here, its old file archived, and only then loaded again. One that has them is not touched."""
+    template's is replaced here (its old file archived, the environment variables the owner added kept), then loaded
+    again. One that has them is not touched."""
     w = "S2 launchagents"
     tpls = plist_templates()
     if not tpls:
