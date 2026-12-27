@@ -5,7 +5,7 @@
 //
 //   el.source = flowsDemo(); flow="course-localization"        or el.detail = FlowDetail (and el.canWrite)
 import type { AltaError } from "../../../ui-core/src/client";
-import { textIn, type FlowDetail, type FlowsSource } from "../../../ui-core/src/index";
+import { flowKeyIn, textIn, type FlowDetail, type FlowsSource } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { canWrite } from "./flows-common";
 
@@ -54,7 +54,7 @@ export class AltaFlowHeader extends AltaElement {
     this.setState(this.state);
     const lang = this.langOf;
     const d = this._detail;
-    const flowId = d?.flow.id ?? this.getAttribute("flow") ?? "";
+    const flowId = (d && flowKeyIn(d)) ?? this.getAttribute("flow") ?? "";
     this.data("readonly", !this.canWrite);
 
     const crumbs = this.node("crumbs", "nav", "crumbs");
@@ -87,7 +87,7 @@ export class AltaFlowHeader extends AltaElement {
     this.text(summary, d ? textIn(d.flow.summary, lang) : "");
     this.kids(words, [title, d?.flow.summary ? summary : null]);
     // The clicks read the flow when clicked: a button is wired once, at its first render (maybe before the flow is read).
-    const flowNow = () => this._detail?.flow.id ?? this.getAttribute("flow") ?? "";
+    const flowNow = () => (this._detail && flowKeyIn(this._detail)) ?? this.getAttribute("flow") ?? "";
     const start = this.button("start", "action", () => this.emit("alta-flow-start", { flow: flowNow() }));
     this.text(start, this.t("flows.startRun"));
     this.attr(start, "disabled", !d || d.problems.length > 0);

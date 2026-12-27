@@ -86,6 +86,14 @@ describe("flowGraph(): the flow top to bottom", () => {
     expect(g.edges.find(e => e.id === "pick->text-review")!.passed).toBe(true);
     expect(g.edges.find(e => e.id === "edit->check-language")!.passed).toBe(false);
   });
+  it("a step per item waits until its list is written; an empty list skips it", async () => {
+    const d = await flowsDemo({ now: NOW }).run("20261208-incend");
+    const steps = Object.fromEntries(Object.entries(d.run.steps).filter(([, r]) => r.step !== "avatar"));
+    const list = d.flow.steps.find(s => s.id === "avatar")!.each!;
+    const { [list]: _list, ...lists } = d.run.lists ?? {};
+    expect(node(flowGraph(d.flow, { ...d.run, steps, lists }), "avatar")).toMatchObject({ state: "waiting", idle: true, items: [] });
+    expect(node(flowGraph(d.flow, { ...d.run, steps, lists: { ...lists, [list]: [] } }), "avatar").state).toBe("skipped");
+  });
   it("the state of a step's items together", () => {
     expect(aggregateState(["done", "failed", "asking"])).toBe("failed");
     expect(aggregateState(["done", "asking"])).toBe("asking");

@@ -2,7 +2,7 @@
   "$comment": "From a subject, or a person who teaches it, to a skill: the reference books (or the person's own works and what others found about them) are chosen, each one is found and read, one reading note is written per book and checked, the notes are joined, and a skill is written from them and kept in the library. Run again on the same subject, it adds the new books to what the library already holds and writes the next revision of the skill.",
   "schema": "alta.flow/0.1",
   "id": "learn-topic",
-  "version": "0.2.12",
+  "version": "0.2.13",
   "title": { "en": "Learn a subject from books or from a person", "fr": "Apprendre un sujet par des livres ou par une personne" },
   "summary": {
     "en": "Chooses the reference books of a subject, or the works of a person who teaches it, writes one reading note per source, then a skill from the notes.",
@@ -14,7 +14,7 @@
     "person": { "kind": "text", "required": false, "label": { "en": "A person to learn it from", "fr": "Une personne de qui l'apprendre" },
       "hint": { "en": "A name: the sources are this person's books, articles and published interviews, and what others found about them", "fr": "Un nom : les sources sont les livres, articles et entretiens publiés de cette personne, et ce que d'autres en ont établi" } },
     "books": { "kind": "text", "required": false, "label": { "en": "Books to read", "fr": "Livres à lire" },
-      "hint": { "en": "One title and its author per line. Left empty, the reference books are chosen.", "fr": "Un titre et son auteur par ligne. Vide, les livres de référence sont choisis." } },
+      "hint": { "en": "A title and its author; a semicolon between two books. Left empty, the reference books are chosen.", "fr": "Un titre et son auteur ; un point-virgule entre deux livres. Vide, les livres de référence sont choisis." } },
     "copies": { "kind": "files", "required": false, "accept": ["epub", "pdf", "docx", "txt"], "label": { "en": "Files of these books", "fr": "Fichiers de ces livres" },
       "hint": { "en": "Copies already owned: they are read in place of a search.", "fr": "Exemplaires déjà possédés : ils sont lus à la place d'une recherche." } },
     "folder": { "kind": "text", "required": false, "label": { "en": "A folder of books on this computer", "fr": "Un dossier de livres sur cet ordinateur" },

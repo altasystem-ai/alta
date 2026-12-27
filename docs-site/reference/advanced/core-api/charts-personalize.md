@@ -97,6 +97,48 @@ the owner's words too), else, for a chart that is personalised, to read its pref
 function firstLines(c: { id?: unknown; personalize?: unknown }, au: { edition?: unknown }, path: string, space?: string): string
 ```
 
+### `Hour` <Badge type="info" text="interface" />
+
+An hour the conversation may change: the answer to a question of kind `time` that sets when automations of the chart run.
+
+```ts
+interface Hour { id: string; label: string; now: string }
+```
+
+### `hourIds` <Badge type="info" text="function" />
+
+The questions of kind `time` an automation's schedule reads (`daily: "$<id>"`), and that no part's arguments read: a
+new hour then changes when these automations run, and nothing else on the machine.
+
+```ts
+function hourIds(c: { values?: unknown; automations?: unknown; parts?: unknown }): string[]
+```
+
+### `hoursForm` <Badge type="info" text="function" />
+
+What the agent is told of the hours, after the draft's form; "" for a chart that has none to change.
+
+```ts
+function hoursForm(hours: readonly Hour[]): string
+```
+
+### `hoursNow` <Badge type="info" text="const" />
+
+The hours now, in one sentence, for each later text of the owner.
+
+```ts
+const hoursNow = (hours: readonly Hour[]): string => …
+```
+
+### `takeHours` <Badge type="info" text="function" />
+
+Takes the hours out of a draft: `{ answers, rest, problems }`. `rest` is the draft without them, "" when it held
+nothing else. A head that cannot be read is left as it is: the check of the draft says what is wrong with it.
+
+```ts
+function takeHours(raw: string, hours: readonly Hour[]): { answers: Record<string, string>; rest: string; problems: string[] }
+```
+
 ### `THEN` <Badge type="info" text="const" />
 
 What follows once what the owner wants is kept.

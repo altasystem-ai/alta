@@ -95,6 +95,8 @@ export interface AskingRow {
   /** The space of the run's instance; absent: default or the machine. */
   space?: string;
 }
+/** A flow read, as the routes name it: its key, `<space>--<id>` in a space other than default (flowKeyOf for a run's). */
+export const flowKeyIn = (d: { summary: Pick<FlowSummary, "id" | "key"> }): string => d.summary.key ?? d.summary.id;
 /** The flow of a row that waits as the routes name it: its key, `<space>--<id>`, in a space other than default. */
 export const askingFlow = (a: Pick<AskingRow, "flow" | "space">): string => (a.space && a.space !== "default" ? `${a.space}--${a.flow}` : a.flow);
 export interface FlowDetail {
@@ -371,7 +373,9 @@ export function flowGraph(flow: Pick<Flow, "steps">, run?: Pick<Run, "steps" | "
           return { item: r.item ?? "", key, state: shownState(r.state, run.state), ...(title ? { title } : {}) };
         });
         else if (mine[0]) n.key = mine[0][0];
-        n.state = aggregateState(mine.map(([, r]) => shownState(r.state, run.state)));
+        // A step per item has no instance until its list is written: it waits, it was not skipped.
+        const unwritten = !!s.each && !mine.length && !run.lists?.[s.each];
+        n.state = unwritten ? shownState("waiting", run.state) : aggregateState(mine.map(([, r]) => shownState(r.state, run.state)));
         n.idle = mine.every(([, r]) => r.state === "waiting" && !r.attempt);
       }
       nodes.push(n);

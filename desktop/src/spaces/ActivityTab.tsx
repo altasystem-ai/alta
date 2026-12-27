@@ -28,6 +28,8 @@ const refusedWords = (e: unknown, lang: Lang) => {
 const clock = (iso: string, lang: Lang, tz: string) => {
   try { return new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(iso)); } catch { return iso.slice(11, 16); }
 };
+/** The owner's day now: nothing is shown after it. */
+const today = (tz: string) => new Date().toLocaleDateString("en-CA", { timeZone: tz });
 const dayWords = (day: string, lang: Lang) => new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 
 export function ActivityTab({ lang, source, space, example, day }: SpaceProps & { day?: string }) {
@@ -71,7 +73,7 @@ export function ActivityTab({ lang, source, space, example, day }: SpaceProps & 
         <nav className="activity-days" aria-label={t(lang, "day.label")}>
           <a className="spaces-button" href={hash(dayShift(doc.day, -1))} data-part="previous" aria-label={t(lang, "day.previous")}>←</a>
           <span className="activity-day" data-part="day">{dayWords(doc.day, lang)}</span>
-          {day !== undefined && <a className="spaces-button" href={hash(dayShift(doc.day, 1))} data-part="next" aria-label={t(lang, "day.next")}>→</a>}
+          {day !== undefined && doc.day < today(doc.tz) && <a className="spaces-button" href={hash(dayShift(doc.day, 1))} data-part="next" aria-label={t(lang, "day.next")}>→</a>}
           {day !== undefined && <a className="link" href={hash()} data-part="today">{t(lang, "day.today")}</a>}
         </nav>
       </div>

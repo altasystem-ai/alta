@@ -9,11 +9,12 @@
 // library's example flows instead, and the page says so. A machine with no flow gets what a flow is and how to add one
 // (./FlowsEmpty.tsx) instead of the list.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { flowGraph, flowsLiveOrDemo, flowsSource, t, textIn, type FlowDetail, type FlowsIndex, type FlowsSource, type RunDetail } from "@altasystem/ui-core";
+import { flowGraph, flowKeyOf, flowsLiveOrDemo, flowsSource, t, textIn, type FlowDetail, type FlowsIndex, type FlowsSource, type RunDetail } from "@altasystem/ui-core";
+import { stepDecisionId } from "@alta/core/decisions/queue";
 import { flowsDemo } from "@altasystem/ui-core/testing";
 import type { Session } from "../journey/session";
 import { tr, type Lang } from "../i18n/strings";
-import { flowsHash, type FlowsRoute } from "../chrome/pages";
+import { decisionsHash, flowsHash, type FlowsRoute } from "../chrome/pages";
 import { AltaElement } from "./AltaElement";
 import { FlowCanvas } from "./FlowCanvas";
 import { FlowsEmpty } from "./FlowsEmpty";
@@ -174,7 +175,7 @@ function RunView({ source, lang, run, tab, openKey, index, notice, changed }: {
   const engine = detail?.run.engine ? index?.engines.find(e => e.id === detail.run.engine) : undefined;
   const engineName = engine ? textIn(engine.title, lang) : detail?.run.engine ? detail.run.engine[0].toUpperCase() + detail.run.engine.slice(1) : "";
   const showing = tab === "engine" && detail?.dashboard ? "engine" : "graph";
-  const flowId = detail?.flow.id;
+  const flowId = detail && flowKeyOf(detail.flow.id, detail.summary.space);
   const panel = showing === "graph" && !!pick && !!detail;
   return (
     <div className="flow-view" data-panel={panel ? "open" : undefined}>
@@ -209,6 +210,8 @@ function RunView({ source, lang, run, tab, openKey, index, notice, changed }: {
         <AltaElement tag="alta-flow-step" className="flow-panel" attrs={{ run, step: pick.step, item: pick.item }} props={{ source, runDetail: detail }} on={{
           "alta-flow-step-close": () => setPick(undefined),
           "alta-flow-step-item": (d: { item: string }) => setPick(p => (p ? { ...p, item: d.item } : p)),
+          // A pick is made in the decisions, with its items.
+          "alta-flow-pick": (d: { run: string; key: string }) => { location.hash = decisionsHash({ decision: stepDecisionId(d.run, d.key) }); },
           "alta-flow-answer": () => { void header.current?.refresh(); changed(); },
         }} />
       )}

@@ -401,7 +401,8 @@ export function createThreads(deps = {}) {
     if (running.has(id) || !moving()) return Promise.resolve();
     running.add(id);
     const p = (async () => {
-      try { while (await step(space, id)); } catch { /* a thread never stops the server */ } finally { running.delete(id); }
+      // A thread never stops the server; one that cannot be moved (a file unreadable, a full disk) is closed, not left waiting.
+      try { while (await step(space, id)); } catch (e) { try { await closeWith(id, space, "failed", `the turn could not be kept (${e?.code ?? e?.name ?? "error"})`); } catch { /* moved again at the next start */ } } finally { running.delete(id); }
     })();
     pending.add(p);
     p.finally(() => pending.delete(p));

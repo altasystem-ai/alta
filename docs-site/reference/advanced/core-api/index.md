@@ -25,6 +25,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/chart.ts`](./charts-chart) | 69 | The Agent Chart (alta.chart/0.2, docs/standards/alta-chart-0.2.md): |
 | [`core/charts/conditions.ts`](./charts-conditions) | 14 |  |
 | [`core/charts/connects.ts`](./charts-connects) | 8 | A chart that is a connector (alta-chart-extensions-0.2 §3c, RFC 0031 §1): |
+| [`core/charts/extension-shape.ts`](./charts-extension-shape) | 2 | The shape of what Alta OS reads in the extensions of a chart (`ai.altasystem.engine`, `.output`, `.store`): |
 | [`core/charts/extensions.ts`](./charts-extensions) | 12 | Extensions (alta-chart §3a, RFC 0007): |
 | [`core/charts/external.ts`](./charts-external) | 38 | What a chart needs outside the machine (docs/standards/alta-chart-extensions-0.2.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 38 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
@@ -36,7 +37,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/output.ts`](./charts-output) | 17 | What a chart makes (`output`, docs/standards/alta-chart-extensions-0.2.md §9b, RFC 0057): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-extensions-0.2.md, "One owner per object"): |
-| [`core/charts/personalize.ts`](./charts-personalize) | 13 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-extensions-0.2.md §9a, RFC 0056). |
+| [`core/charts/personalize.ts`](./charts-personalize) | 18 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-extensions-0.2.md §9a, RFC 0056). |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan-uid.ts`](./charts-plan-uid) | 3 | The uid of an instance's generated plan sections (alta-onboarding-0.3, "A chart's install"; RFC 0020 §3): |
 | [`core/charts/plan.ts`](./charts-plan) | 31 |  |

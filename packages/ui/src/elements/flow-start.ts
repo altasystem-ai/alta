@@ -9,7 +9,7 @@
 //
 //   el.source = flowsDemo(); flow="course-localization"
 import {
-  isFolderChanged, textIn, type FileView, type FlowDetail, type FlowsEngine, type FlowsRefusal, type FlowsSource,
+  flowKeyIn, isFolderChanged, textIn, type FileView, type FlowDetail, type FlowsEngine, type FlowsRefusal, type FlowsSource,
 } from "../../../ui-core/src/index";
 import type { FlowInput } from "../../../../core/flows/flow";
 import { AltaElement } from "../base";
@@ -23,6 +23,8 @@ export class AltaFlowStart extends AltaElement {
   static get observedAttributes() { return ["lang", "flow"]; }
   private _source?: FlowsSource;
   private detail?: FlowDetail;
+  /** The digests of the folder as it is shown: what "Approve and start" approves. */
+  private shown: Record<string, string> = {};
   private engines: FlowsEngine[] = [];
   private allEngines: FlowsEngine[] = [];
   private write = true;
@@ -48,9 +50,11 @@ export class AltaFlowStart extends AltaElement {
     const n = ++this.loads;
     this.failed = false;
     try {
+      // The digests first: a file changed after them, read here or not, is refused at the approval.
+      const digests = await this._source.digests(id);
       const [d, i] = await Promise.all([this._source.flow(id), this._source.index()]);
       if (n !== this.loads) return;
-      this.detail = d; this.allEngines = i.engines; this.engines = i.engines.filter(e => e.available); this.write = i.can.write;
+      this.detail = d; this.shown = digests; this.allEngines = i.engines; this.engines = i.engines.filter(e => e.available); this.write = i.can.write;
     } catch {
       if (n !== this.loads) return;
       this.failed = true;
@@ -184,7 +188,7 @@ export class AltaFlowStart extends AltaElement {
     this.text(submit, this.busy ?? (d.unapproved.length ? this.t("flows.start.approveSubmit") : this.t("flows.start.submit")));
     this.attr(submit, "disabled", st !== "ready");
     this.attr(submit, "aria-busy", this.busy ? "true" : null);
-    const cancel = this.button("cancel", "cancel", () => this.emit("alta-flow-start-cancel", { flow: this.detail?.flow.id ?? this.getAttribute("flow") ?? "" }));
+    const cancel = this.button("cancel", "cancel", () => this.emit("alta-flow-start-cancel", { flow: (this.detail && flowKeyIn(this.detail)) ?? this.getAttribute("flow") ?? "" }));
     this.data("variant", "quiet", cancel);
     this.text(cancel, this.t("flows.start.cancel"));
     this.kids(acts, [st === "readonly" ? null : submit, cancel]);
@@ -272,7 +276,7 @@ export class AltaFlowStart extends AltaElement {
     if (!d || !this._source) return;
     if (this.reading.has(path)) { this.reading.delete(path); this.requestRender(); return; }
     this.reading.set(path, "loading");
-    this._source.flowFile(d.flow.id, path).then(f => this.reading.set(path, f), () => this.reading.set(path, "error")).finally(() => this.requestRender());
+    this._source.flowFile(flowKeyIn(d), path).then(f => this.reading.set(path, f), () => this.reading.set(path, "error")).finally(() => this.requestRender());
     this.requestRender();
   }
 
@@ -280,7 +284,7 @@ export class AltaFlowStart extends AltaElement {
     const src = this._source, d = this.detail;
     if (!src || !d || this.busy || this.stateNow() !== "ready") return;
     this.problems = []; this.refusal = undefined;
-    const inputs: Record<string, string | string[]> = {};
+    const inputs: Record<string, string | string[]> = {}, key = flowKeyIn(d);
     try {
       for (const [id, i] of Object.entries(d.flow.inputs)) {
         if (i.kind === "choice" || i.kind === "choices") {
@@ -300,17 +304,17 @@ export class AltaFlowStart extends AltaElement {
       }
       this.busy = this.t("flows.start.starting"); this.requestRender();
       if (d.unapproved.length) {
-        await src.approve(d.flow.id, await src.digests(d.flow.id));
+        await src.approve(key, this.shown);
         forgetCan(src);
         this.detail = { ...d, unapproved: [] };
       }
       const title = (this.nodes.get("run-title") as HTMLInputElement | undefined)?.value.trim();
       const engine = this.querySelector<HTMLInputElement>(`input[name="${this.uid}-engine"]:checked`)?.value;
-      const run = await src.start(d.flow.id, { inputs, ...(title ? { title } : {}), ...(engine ? { engine } : {}) });
+      const run = await src.start(key, { inputs, ...(title ? { title } : {}), ...(engine ? { engine } : {}) });
       this.busy = undefined;
       this.detail = { ...d, unapproved: [] };
       this.requestRender();
-      this.emit("alta-run-open", { run: run.id, flow: d.flow.id });
+      this.emit("alta-run-open", { run: run.id, flow: key });
       return;
     } catch (e) {
       const err = e as FlowsRefusal;

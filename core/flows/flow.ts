@@ -566,9 +566,11 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
     ids.add(s.id);
   }
   const steps = flow.steps.filter(s => s && typeof s === "object" && typeof s.id === "string");
-  const c = cycle({ steps });
+  // The order of the steps is read from the `after` that are lists of names; another one is said below, at its step.
+  const ordered = { steps: steps.map(s => (s.after === undefined || strings(s.after) ? s : { ...s, after: undefined })) };
+  const c = cycle(ordered);
   if (c) p.push(`steps: after makes a cycle ${c.join(" → ")} (flow.after-cycle)`);
-  const anc = ancestors({ steps });
+  const anc = ancestors(ordered);
   const writer = new Map<string, string>();
   for (const s of steps) for (const w of strings(s.writes) ? s.writes : []) {
     if (!NAME.test(w)) p.push(`steps.${s.id}.writes: ${w} must match ${NAME.source} (flow.writes)`);
@@ -675,7 +677,7 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
     }
     if (s.each !== undefined) {
       const lw = typeof s.each === "string" && !inputIds.has(s.each) ? steps.find(x => x.id === writer.get(s.each!)) : undefined;
-      if (inputIds.has(s.each)) { if (inputs![s.each].kind !== "choices") p.push(`${at}: each names an input of kind choices, or a list a step writes (flow.each)`); }
+      if (inputIds.has(s.each)) { if (inputs![s.each]?.kind !== "choices") p.push(`${at}: each names an input of kind choices, or a list a step writes (flow.each)`); }
       else if (!lw) p.push(`${at}: each names an unknown input or list ${s.each} (flow.each)`);
       else if (!(anc.get(s.id) ?? new Set()).has(lw.id)) p.push(`${at}: each names the list ${s.each}, written by ${lw.id}, which does not come before it (add it to after) (flow.each)`);
       else if (lw.each) p.push(`${at}: each names the list ${s.each}, written once per ${lw.each}: a list is written once (flow.each)`);
@@ -685,7 +687,7 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
       p.push(`${at}: partial is true, on a step with no each that comes right after a step that has one (flow.partial)`);
     if (s.when !== undefined) {
       if (!s.when || !inputIds.has(s.when.input) || !["given", "absent"].includes(s.when.is)) p.push(`${at}: when is { input: <input id>, is: given | absent } (flow.when)`);
-      else if (inputs![s.when.input].required !== false) p.push(`${at}: when names an input that is required, so always given (flow.when)`);
+      else if (inputs![s.when.input]?.required !== false) p.push(`${at}: when names an input that is required, so always given (flow.when)`);
     }
     const before = anc.get(s.id) ?? new Set<string>();
     for (const r of strings(s.reads) ? s.reads : s.reads === undefined ? [] : (p.push(`${at}: reads must be a list of names (flow.reads)`), [])) {

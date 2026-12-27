@@ -43,7 +43,7 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
         () => { if (!gone) setLost("unread"); });
       return () => { gone = true; };
     }
-    requiresFirst(session.client, source, chart).then(first => installGuide(chart, first)).then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
+    requiresFirst(session.client, source, chart, undefined).then(first => installGuide(chart, first)).then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
     return () => { gone = true; };
   }, [session, source, chart, step, space, tries]);
   const box = useRef<HTMLDivElement>(null);

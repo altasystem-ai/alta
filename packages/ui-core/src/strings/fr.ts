@@ -752,6 +752,7 @@ export const fr: Record<StringKey, string> = {
   "flows.answer.text": "Réponse",
   "flows.answer.files": "Fichiers",
   "flows.answer.send": "Envoyer",
+  "flows.answer.openPick": "Voir ce qu'il y a à choisir",
   "flows.answer.sending": "Envoi…",
   "flows.answer.uploading": "Envoi de {name}…",
   "flows.answer.sent": "Réponse envoyée.",

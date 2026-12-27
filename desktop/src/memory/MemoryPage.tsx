@@ -86,7 +86,9 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
       const run = await flowsSource.start(flow.key ?? flow.id, { inputs });
       for (let i = 0; i < NOTE_WAITS; i++) {
         await new Promise(r => setTimeout(r, NOTE_WAIT_MS));
-        const { summary } = await flowsSource.run(run.id);
+        // A read that fails (the server restarts) says nothing of the run: it is read again, never told as a failure.
+        const summary = await flowsSource.run(run.id).then(r => r.summary, e => { if (e instanceof AltaError && e.status === 404) throw e; });
+        if (!summary) continue;
         if (summary.state === "done") return;
         if (summary.state !== "running") throw new Error(summary.error ? saidIn(summary.error, lang) : summary.state);
       }

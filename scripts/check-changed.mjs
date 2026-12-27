@@ -6,7 +6,7 @@
 //   --dry-run       print the plan, run nothing
 //   --keep-going    run every step even after one fails
 //   --no-e2e        skip the browser tests
-//   --e2e-all       run every e2e spec of the demo and write servers instead of the matched ones
+//   --e2e-all       run every e2e spec of the demo and write servers and of the components instead of the matched ones
 //   --engine        also run the quick engine suite (zsh engine/tests/run.sh --quick) when engine files changed
 //
 // The changed files: committed since the base, staged, unstaged and untracked. The lanes are CI's
@@ -63,7 +63,7 @@ if (lanes.code) {
   const linted = present.filter((f) => /^(server|runtimes)\/.*\.mjs$/.test(f));
   if (linted.length || present.some((f) => f === "eslint.config.mjs")) add("lint", "npx", ["eslint", ...(linted.length ? linted : ["server", "runtimes"])]);
   const tests = present.filter((f) => /^tests\/.*\.test\.ts$/.test(f));
-  const sources = present.filter((f) => /\.(m?[jt]sx?|json)$/.test(f) && !f.startsWith("tests/e2e/") && !tests.includes(f));
+  const sources = present.filter((f) => /\.(m?[jt]sx?|json)$/.test(f) && !/^tests\/(e2e|ui)\//.test(f) && !tests.includes(f));
   // `vitest related` runs the tests that import a changed source, directly or not; a changed test file runs itself.
   if (sources.length || tests.length) add("unit (related)", "npx", ["vitest", "related", "--run", "--passWithNoTests", ...sources, ...tests]);
   if (present.some((f) => /^(content|universes|examples|core)\//.test(f))) add("content", "npm", ["run", "check:content"]);
@@ -85,7 +85,7 @@ if (lanes.e2e && !flag("--no-e2e")) {
     add("build", "npm", ["run", "build"]);
     const ports = process.env.ALTA_E2E_PORTS ?? (() => { const p = 20000 + Math.floor(Math.random() * 20000); return `${p},${p + 1}`; })();
     // The spec paths first: `--project` takes every word after it as a project name.
-    add("e2e", "npx", ["playwright", "test", ...(specs[0] === "(all)" ? [] : specs), "--trace", "off", "--project", "demo", "--project", "write"],
+    add("e2e", "npx", ["playwright", "test", ...(specs[0] === "(all)" ? [] : specs), "--trace", "off", "--ignore-snapshots", "--project", "demo", "--project", "write", "--project", "ui"],
       { ALTA_E2E_PORTS: ports });
   }
 }
@@ -115,8 +115,7 @@ process.exit(results.every((r) => r.ok) && results.length === steps.length ? 0 :
 // The e2e specs a change reaches: the changed specs, and the specs whose text names a changed file's base name or its
 // folder (client/guide/panel.ts: "panel", "guide"). Generic names (index, main, lib...) name nothing.
 function matchSpecs(changed) {
-  const dir = "tests/e2e";
-  const all = readdirSync(dir).filter((f) => f.endsWith(".spec.ts")).map((f) => join(dir, f));
+  const all = ["tests/e2e", "tests/ui"].flatMap((dir) => readdirSync(dir).filter((f) => f.endsWith(".spec.ts")).map((f) => join(dir, f)));
   const picked = new Set(changed.filter((f) => all.includes(f)));
   // A change to what every spec shares runs them all.
   if (changed.some((f) => ["tests/e2e/fixtures.ts", "playwright.config.ts"].includes(f))) return all;

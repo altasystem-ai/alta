@@ -11,7 +11,7 @@
 //   el.source = …; run="rn-cours-incendie-0412"; step="avatar"; item="en"            (in a run)
 //   or the page gives el.detail (FlowDetail) / el.runDetail (RunDetail) it already read
 import {
-  START_NODE, byWord, durationWords, fullDate, instancesOf, itemLabel, eachWords, pollEvery, saidIn, shownState, stateWord, textIn, triesAllowed, whoWords,
+  RUN_POLL, START_NODE, byWord, durationWords, flowKeyIn, flowKeyOf, fullDate, instancesOf, itemLabel, eachWords, pollEvery, saidIn, shownState, stateWord, textIn, triesAllowed, whoWords,
   type FileView, type Flow, type FlowDetail, type FlowStepView, type FlowsSource, type RunDetail, type FlowStepRun, type FlowRunState,
 } from "../../../ui-core/src/index";
 import { AltaError } from "../../../ui-core/src/client";
@@ -82,8 +82,8 @@ export class AltaFlowStep extends AltaElement {
         const every = pollEvery(r.run.state);
         if (every && this.connected) this.timer = setTimeout(() => void this.refresh(), every);
       }
-      const id = flowId ?? this._run?.flow.id;
-      if (id && this._detail?.flow.id !== id) {
+      const id = flowId ?? (this._run && flowKeyOf(this._run.flow.id, this._run.summary.space));
+      if (id && !(this._detail && flowKeyIn(this._detail) === id)) {
         const d = await src.flow(id).catch(() => undefined);
         if (n !== this.loads) return;
         this._detail = d;
@@ -93,6 +93,8 @@ export class AltaFlowStep extends AltaElement {
     } catch {
       if (n !== this.loads) return;
       this.state = "error";
+      // A run that moves is read again by itself once the server answers.
+      if (runId && !this.given && this.connected && this._run && pollEvery(this._run.run.state)) this.timer = setTimeout(() => void this.refresh(), RUN_POLL.asking);
     }
     this.requestRender();
   }
@@ -100,8 +102,9 @@ export class AltaFlowStep extends AltaElement {
   /** The flow this panel shows: the run's own copy, else the flow's. */
   private flowOf(): Flow | undefined { return this._run?.flow ?? this._detail?.flow; }
 
-  private file(kind: "flow" | "run", owner: string, path: string): FileView | "loading" | "error" {
-    const key = `${kind}:${owner}:${path}`;
+  /** A file read once; `as` tells a file written again (the rounds of the step that writes it) from the one read before. */
+  private file(kind: "flow" | "run", owner: string, path: string, as = ""): FileView | "loading" | "error" {
+    const key = `${kind}:${owner}:${path}:${as}`;
     const had = this.files.get(key);
     if (had) return had;
     this.files.set(key, "loading");
@@ -250,7 +253,7 @@ export class AltaFlowStep extends AltaElement {
       this.text(approval, left ? this.t("flows.file.unapproved") : this.t("flows.file.approved"));
     }
     this.kids(head, [label, p, approval]);
-    const f = this.file("flow", flow.id, path);
+    const f = this.file("flow", this._run ? flowKeyOf(this._run.flow.id, this._run.summary.space) : this._detail ? flowKeyIn(this._detail) : flow.id, path);
     this.kids(sec, [head, this.fileView("code", f, lang)]);
     return sec;
   }
@@ -390,6 +393,9 @@ export class AltaFlowStep extends AltaElement {
       form.dataset.wired = "1";
       form.addEventListener("submit", e => { e.preventDefault(); void this.send(); });
     }
+    // Another instance, or another run: what was typed for the one before is not an answer to it.
+    const to = `${run.run.id}:${key}`;
+    if (this.answering !== to && !this.answer.busy) { if (this.answering !== undefined) this.answer = { sent: this.answer.sent }; this.answering = to; this.clearTyped(); }
     this.data("ask", step.ask ?? "review", form);
     this.data("key", key, form);
     const h = this.node("answer-title", "h3", "section-title");
@@ -398,6 +404,14 @@ export class AltaFlowStep extends AltaElement {
     this.text(lead, [this.t(`flows.ask.${step.ask ?? "review"}`), step.to ? textIn(step.to, lang) : ""].filter(Boolean).join(" · "));
     const a = this.answer;
     const kids: (HTMLElement | null)[] = [h, lead];
+    // A pick is made where its items are shown (the page's decisions), never by handing in files.
+    if (step.ask === "pick") {
+      const go = this.button("pick-open", "pick-open", () => { const f = this.nodes.get("form") as HTMLElement | undefined; this.emit("alta-flow-pick", { run: this._run?.run.id, key: f?.dataset.key }); });
+      this.data("variant", "primary", go);
+      this.text(go, this.t("flows.answer.openPick"));
+      this.kids(form, [...kids, go]);
+      return form;
+    }
     if ((step.ask ?? "review") === "review") {
       const choice = this.node("decision", "div", "decision", { role: "radiogroup" });
       this.attr(choice, "aria-label", this.t("flows.answer.title"));
@@ -499,6 +513,7 @@ export class AltaFlowStep extends AltaElement {
     try {
       const summary = await src.answer(run.run.id, body);
       this.answer = { sent: true };
+      this.clearTyped();
       this.emit("alta-flow-answer", { run: run.run.id, key, summary });
       this.given = false;
       await this.refresh();
@@ -508,6 +523,17 @@ export class AltaFlowStep extends AltaElement {
       a.error = err.problems?.length ? err.problems.join("; ") : err.code ?? "error";
     }
     this.requestRender();
+  }
+
+  /** The instance the form answers now, and its fields made again, empty, for another one. */
+  private answering?: string;
+  private clearTyped() { for (const k of ["comment", "text", "files"]) this.nodes.delete(k); }
+
+  /** When the steps that write a file of the run last ended: another round writes it again. */
+  private writtenAt(run: RunDetail, path: string): string {
+    const name = path.split("/")[1]?.split("@")[0];
+    const by = new Set(run.flow.steps.filter(s => s.writes?.includes(name)).map(s => s.id));
+    return Object.values(run.run.steps).filter(x => by.has(x.step)).map(x => x.endedAt ?? "").join();
   }
 
   /** The files the instance reads (what an earlier step wrote) or wrote: a click shows one. */
@@ -540,7 +566,7 @@ export class AltaFlowStep extends AltaElement {
       return li;
     }));
     this.forget(p, keep);
-    const shown = this.preview && mine.includes(this.preview) ? this.fileView(`${which}-preview`, this.file("run", run.run.id, this.preview), lang) : null;
+    const shown = this.preview && mine.includes(this.preview) ? this.fileView(`${which}-preview`, this.file("run", run.run.id, this.preview, this.writtenAt(run, this.preview)), lang) : null;
     this.kids(sec, [h, ul, shown]);
     return sec;
   }
