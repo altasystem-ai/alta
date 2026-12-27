@@ -79,6 +79,8 @@ export interface RunSummary {
   asking: number;
   /** Instances answered, whose answer the engine has not taken yet (it is stopped, or busy). */
   held?: number;
+  /** Why an instance failed that will be tried again: the run goes on, and waits for that. */
+  again?: string;
 }
 export interface AskingRow {
   run: string; runTitle?: string; flow: string; flowTitle: FlowsText; key: string; step: string; item?: string;

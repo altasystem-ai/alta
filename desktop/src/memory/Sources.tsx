@@ -9,7 +9,7 @@ import { agoWords, count, t, tn, wordOr } from "./strings";
 export function ImportLine({ lang, flow, hide }: { lang: Lang; flow?: FlowSummary; /** Puts aside a run that stopped. */ hide?(run: string): void }) {
   const run = flow?.last;
   if (!flow || !run) return null;
-  const says = run.asking > 0 ? t(lang, "run.asking") : flow.runs.running > 0 ? t(lang, "run.going", { done: run.progress.done, total: run.progress.total }) : run.state === "failed" && run.error ? t(lang, "run.failed", { why: plainError(run.error) }) : undefined;
+  const says = run.asking > 0 ? t(lang, "run.asking") : flow.runs.running > 0 ? t(lang, run.again ? "run.again" : "run.going", { done: run.progress.done, total: run.progress.total, why: run.again ?? "" }) : run.state === "failed" && run.error ? t(lang, "run.failed", { why: plainError(run.error) }) : undefined;
   return says ? <p className="memory-run" role="status" data-part="run"><span>{says}</span><a href={flowsHash({ flow: flow.key ?? flow.id, run: run.id })}>{t(lang, "run.open")}</a>{hide && run.state === "failed" && <button type="button" className="memory-link" onClick={() => hide(run.id)}>{t(lang, "run.hide")}</button>}</p> : null;
 }
 
