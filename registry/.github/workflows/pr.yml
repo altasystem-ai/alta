@@ -16,7 +16,7 @@ concurrency:
 
 env:
   # The alta command line, pinned. Change it in a pull request of its own, reviewed by a moderator.
-  ALTA_CLI_VERSION: "0.17.0"
+  ALTA_CLI_VERSION: "0.18.0"
 
 jobs:
   checks:

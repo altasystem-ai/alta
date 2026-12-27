@@ -1,5 +1,21 @@
 # @altasystem/sdk
 
+## 0.18.0
+
+### Minor Changes
+
+- 9d1816e: `alta lint` warns about what a quest file got wrong without a word until now: a `requires` that names no quest and no skill (`quest.requires`), a field of a quest or a step the format does not know (`quest.unknown-field`), a `giver`, an `act` or a skill that does not exist (`quest.unknown-name`). The JSON Schemas of the steps have the field `host`.
+
+### Patch Changes
+
+- bb3e8ee: `alta lint` names a field of the wrong type (a number where a list goes, an empty entry) where it is written, in the
+  extensions Alta OS reads as in the core, instead of stopping on an exception. A folder with a link that loops is read
+  once. An archive that is not one is refused.
+- c4eb05d: The runtime contract gives the name for people of the agent that gets a plugin (`host.name`).
+- a2e8dec: A plugin listed alone says its title, its description and its categories in English and French (`extensions["ai.altasystem"]`), and a library shows it even without a category.
+- c33bf28: The type declarations are found under `"moduleResolution": "nodenext"` too: their relative imports carry their extension.
+- b146eee: `alta world dev` stages the quests and the universe a chart folder carries. `alta world new onboarding` writes `alta.onboarding/0.3`. Every rule the World's errors cite has its line in the errors page. `alta rollback` shows the needs of the release and only the sign-ins of its providers. `alta runtime test <id> --live` registers each instance's own Alta server before it checks that the agents are kept apart.
+
 ## 0.17.0
 
 ### Minor Changes
