@@ -109,10 +109,10 @@ t "status: the three services, the store, the flows served" eval 'out=$(cmd stat
 t "no service is slowed by macOS on a busy machine: the queue and Inngest Interactive, the worker Standard" eval 'for a in queue:Interactive inngest:Interactive worker:Standard; do grep -q "<key>ProcessType</key><string>${a#*:}</string>" $LA/ai.altasystem.flows-${a%:*}.plist || return 1; done'
 # the lines of a real stop (Inngest 1.53.0, its queue held for 14 s), the old one 8 days back
 LOGF=$H/Library/Logs/alta-flows-inngest.log; zmodload zsh/datetime
-stopline() { print -r -- "{\"time\":\"$(TZ=UTC strftime %Y-%m-%dT%H:%M:04.128731743Z $(( EPOCHSECONDS - $1 )))\",\"level\":\"ERROR\",\"msg\":\"service run errored\",\"caller\":\"$2\",\"error\":\"error peeking partition items: i/o timeout\"}"; }
+stopline() { print -r -- "{\"time\":\"$(TZ=UTC strftime %Y-%m-%dT%H:%M:04.128731743Z $(( EPOCHSECONDS - $1 )))\",\"level\":\"ERROR\",\"msg\":\"service run errored\",\"caller\":\"$2\",\"error\":\"${3:-error peeking partition items: i/o timeout}\"}"; }
 t "a service that never stopped by itself: nothing said" eval 'out=$(cmd status; chk) && [[ $out != *"stopped by itself"* ]]'
-{ stopline 691200 executor; stopline 7200 executor; stopline 7200 runner; stopline 3600 executor; } > $LOGF
-t "status and check say how many times Inngest stopped by itself in 7 days, and still pass" eval 'out=$(cmd status) && [[ $out == *"WARN  Inngest stopped by itself 2 time(s)"* ]] && out=$(chk) && [[ $out == *"WARN  Inngest stopped by itself 2 time(s)"* ]]'
+{ stopline 691200 executor; stopline 7200 executor; stopline 7200 runner; stopline 3600 executor; stopline 1800 executor "error scanning partition: context canceled"; } > $LOGF
+t "status and check say how many times Inngest stopped by itself in 7 days (a shutdown of the machine is not one), and still pass" eval 'out=$(cmd status) && [[ $out == *"WARN  Inngest stopped by itself 2 time(s)"* ]] && out=$(chk) && [[ $out == *"WARN  Inngest stopped by itself 2 time(s)"* ]]'
 rm $LOGF
 t "server: Inngest on 127.0.0.1 only; the keys and the queue's address in its environment, never its arguments" eval 'cmd server && grep -q -- "start --host 127.0.0.1 --port 8288" $T/inngest.log && grep -q -- "--sdk-url http://127.0.0.1:3939/api/inngest" $T/inngest.log && grep -qx "redis=redis://:99887766554433221100ffeeddccbbaa9988776655443322@127.0.0.1:8287" $T/inngest.env.log && grep -qx "pg=postgresql://alta@127.0.0.1:5433/inngest" $T/inngest.env.log && grep -qx "pw=" $T/inngest.env.log && ! grep -q -e 00112233 -e 99887766 -e sqlite -e postgres -e redis $T/inngest.log'
 print s3cr3t-of-the-database > $T/db-pw
