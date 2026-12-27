@@ -213,6 +213,20 @@ describe("check-pr: what a pull request may change, and by whom", () => {
     expect(rules(checkPr({ base, head, author: "example-publisher" }))).toContain("pr.delete");
   });
 
+  it("a publisher whose listed version can no longer be read waits for a moderator: nothing says the new one is another version", () => {
+    const { dir, base, head } = pr();
+    const pointer = (commit: string) => JSON.stringify({ git: "https://example.org/n.git", commit, sha256: "a".repeat(64) });
+    for (const [side, c] of [[base, "1"], [head, "2"]]) {
+      rmSync(join(side, "charts/note-keeper"), { recursive: true });
+      writeFileSync(join(side, "sources/note-keeper.json"), pointer(c.repeat(40)));
+      writeFileSync(join(side, "CODEOWNERS"), "/publishers/ @the-moderator\n/sources/note-keeper.json @example-publisher\n");
+    }
+    const checkouts = join(dir, "co"), baseCheckouts = join(dir, "base-co");
+    cpSync(join(REG, "charts/note-keeper"), join(checkouts, "note-keeper"), { recursive: true });
+    expect(rules(checkPr({ base, head, author: "example-publisher", checkouts, baseCheckouts }))).toEqual(["pr.base-unread"]);
+    expect(rules(checkPr({ base, head, author: "the-moderator", checkouts, baseCheckouts }))).toEqual([]);
+  });
+
   it("checks a new chart: reserved and taken ids, its publisher file, privacy and origin", () => {
     const { base, head } = pr();
     const add = (id: string, f: (c: any) => void = () => {}) => {

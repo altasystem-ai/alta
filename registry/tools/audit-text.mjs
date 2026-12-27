@@ -26,7 +26,7 @@
 //       error stays error. A moderator's entry is never changed.
 
 import { lstatSync, readdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
-import { join, relative, resolve, sep, basename, extname } from "node:path";
+import { join, relative, resolve, sep, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // The providers a need may take (core/charts/needs.ts): their hosts count as declared for a chart with that need.
@@ -75,7 +75,7 @@ const PATTERNS = [
   ["credential-store", /~\/\.ssh\b|\$HOME\/\.ssh\b|\bid_(rsa|ed25519|ecdsa|dsa)\b|\.aws\/credentials|\.netrc\b|\.gnupg\b|\bkeychains?\b|\bfind-(generic|internet)-password\b|\.docker\/config\.json|\.kube\/config|\.config\/gh\/hosts\.yml|\.git-credentials\b|\bLogin Data\b|\bCookies\.binarycookies\b|\bauth-profiles\.json\b|\.openclaw\/credentials/i],
   ["encoded-blob", /[A-Za-z0-9+/]{160,}={0,2}|\b[0-9a-fA-F]{128,}\b/],
 ];
-const URL_RE = /\bhttps?:\/\/([^\s/?#'"<>)\]}`]+)/gi;
+const URL_RE = /\bhttps?:\/\/([^\s/\\?#'"<>)\]}`]+)/gi;
 
 /** Hosts a chart declares: its services' hosts, its homepage, its author's address. */
 export function declaredHosts(chart) {
@@ -136,7 +136,7 @@ export function auditFolder(dir) {
     if (ARCHIVE_EXT.test(e.name)) { add(e.rel, "file-archive"); continue; }
     const bytes = readFileSync(e.path);
     if (IMAGE_MAGIC[ext]) { if (!IMAGE_MAGIC[ext](bytes)) add(e.rel, "file-binary"); continue; }
-    if (!TEXT_EXT.has(ext) && !TEXT_NAMES.has(basename(e.name, ext))) { add(e.rel, "file-type"); continue; }
+    if (!TEXT_EXT.has(ext) && !TEXT_NAMES.has(e.name)) { add(e.rel, "file-type"); continue; }
     if (bytes.includes(0) || !validUtf8(bytes)) { add(e.rel, "file-binary"); continue; }
     const lines = bytes.toString("utf8").split("\n");
     const seen = new Set();
