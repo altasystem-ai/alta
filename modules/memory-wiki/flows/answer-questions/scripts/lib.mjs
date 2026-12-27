@@ -699,7 +699,9 @@ export function settleFact(home, { page, text, decision, said }, at) {
     // What the owner said is false stays so: only the owner's own words in its place change it. Kept, it would be
     // told as true; left out, the text of the page would say it again with nothing against it.
     if (c.review === "refuted" && decision !== "correct") return { problem: { en: "the owner said this is false: only words to keep in its place change it", fr: "le propriétaire a dit que ceci est faux : seuls des mots à garder à sa place le changent" } };
-    const next = { ...c, ...(decision === "correct" ? { text: words, corrected: { from: c.corrected?.from ?? c.text, at } } : {}),
+    // Kept or said again by the owner, a claim a reading had ended holds again: the owner's word is the last one.
+    const { ended: _ended, ...held } = c;
+    const next = { ...(decision === "drop" ? c : held), ...(decision === "correct" ? { text: words, corrected: { from: c.corrected?.from ?? c.text, at } } : {}),
       review: decision === "drop" ? "refuted" : "confirmed", reviews: [...(c.reviews ?? []), { by: "owner", verdict: word, at }] };
     writeJson(join(home, "state/claims", `${f.id}.json`), { ...f.file, claims: f.claims.map((x, j) => j === i ? next : x) });
     return { source: f.id, id: c.id, review: next.review };
@@ -808,6 +810,7 @@ export function synthesisProblems(x) {
   if (x.evolution !== undefined && typeof x.evolution !== "string") p.push("evolution is not a text");
   if (x.evolution?.length > 2500) p.push("evolution is longer than 2500 characters");
   if (x.changes !== undefined && (typeof x.changes !== "object" || Array.isArray(x.changes) || Object.values(x.changes).some(v => typeof v !== "string"))) p.push("changes is not { <source id>: text }");
+  if (x.ended !== undefined && (typeof x.ended !== "object" || x.ended === null || Array.isArray(x.ended) || Object.values(x.ended).some(v => typeof v !== "string"))) p.push("ended is not { <claim>: <claim> }");
   return p;
 }
 
@@ -915,14 +918,19 @@ export function brainSource(space) {
 export const FACT_KIND = { fact: "fact", event: "event", decision: "commitment", commitment: "commitment", preference: "preference", belief: "belief", idea: "belief" };
 /** How a fact says who speaks, in the language of the memory. */
 const SAYS = {
-  en: { owner: "The owner said: ", person: n => `${n} said: `, understood: "Understood by an AI from a source, said by no one: ", contested: "Contested, two readings disagree: ", confirmed: "The owner confirmed: ", refuted: "The owner said this is false: " },
-  fr: { owner: "Le propriétaire a dit : ", person: n => `${n} a dit : `, understood: "Compris par une IA à partir d'une source, dit par personne : ", contested: "Contesté, deux lectures ne s'accordent pas : ", confirmed: "Le propriétaire a confirmé : ", refuted: "Le propriétaire a dit que ceci est faux : " },
+  en: { owner: "The owner said: ", person: n => `${n} said: `, understood: "Understood by an AI from a source, said by no one: ", contested: "Contested, two readings disagree: ", confirmed: "The owner confirmed: ", refuted: "The owner said this is false: ",
+    ended: (day, by) => `No longer current since ${day}, ended by: ${by} Before: ` },
+  fr: { owner: "Le propriétaire a dit : ", person: n => `${n} a dit : `, understood: "Compris par une IA à partir d'une source, dit par personne : ", contested: "Contesté, deux lectures ne s'accordent pas : ", confirmed: "Le propriétaire a confirmé : ", refuted: "Le propriétaire a dit que ceci est faux : ",
+    ended: (day, by) => `Plus d'actualité depuis le ${day}, terminé par : ${by} Avant : ` },
 };
+const ENDED_LEADS = Object.values(SAYS).map(says => new RegExp(`^${says.ended("\u0001", "\u0002").replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("\u0001", ".{0,40}?").replace("\u0002", ".{0,220}?")}`));
 /** A sentence without the words of the memory that say who speaks, when it begins with them (not a person's name: a name is part of what is said). */
 export function bare(text) {
   let t = String(text ?? "");
   for (let again = true; again;) {
     again = false;
+    // "No longer current since <day>, ended by: <a sentence> Before: ", before the fact that was ended.
+    for (const lead of ENDED_LEADS) { const m = lead.exec(t); if (m) { t = t.slice(m[0].length).trimStart(); again = true; } }
     for (const says of Object.values(SAYS)) for (const lead of [says.contested, says.owner, says.understood, says.confirmed, says.refuted]) if (t.startsWith(lead)) { t = t.slice(lead.length).trimStart(); again = true; }
   }
   return t;
@@ -946,19 +954,78 @@ export const OWNER_SAID_FALSE = `${OWNER_SAID} · false`;
  * - none: rejected by two readings of three, said by a voice nobody named, an AI's own words
  *   the owner did not accept.
  */
-export function factOf(c, source, personSlug = () => undefined, lang = "en") {
+export function factOf(c, source, personSlug = () => undefined, lang = "en", ender) {
   const says = SAYS[lang] ?? SAYS.en, kind = FACT_KIND[c.kind], words = line(c.text, 400);
   if (!kind || !words || c.review === "rejected") return undefined;
   if (c.review === "refuted") return { text: `${says.refuted}${words}`, kind: "fact", provenance: OWNER_SAID_FALSE, origin: "user_said" };
-  if (c.review === "confirmed") return { text: `${c.corrected ? says.owner : says.confirmed}${words}`, kind, provenance: OWNER_SAID, origin: "user_said" };
-  const stated = c.basis === "stated";
-  const owner = stated && (c.speaker === "owner" || (c.speaker === "assistant" && Boolean(c.accepts)));
-  const person = stated && c.speaker === "person" && c.person ? line(c.person, 80) : "";
-  if (stated && !owner && !person) return undefined;
-  const who = owner ? says.owner : person ? says.person(person) : says.understood;
-  const holder = owner ? "owner" : person ? personSlug(person) ?? "none" : "none";
-  const state = c.review === "disputed" ? "contested" : stated ? "said" : "understood";
-  return { text: `${state === "contested" ? says.contested : ""}${who}${words}`, kind: state === "said" ? kind : "belief", provenance: `${source} · ${holder} · ${state}`, origin: "tool_output" };
+  // Ended by a later claim: still told, as what was said before, with what ended it and since when.
+  const past = f => (ender ? { ...f, text: `${says.ended(ender.date, plainEnd(ender.text))}${f.text}`, provenance: `${f.provenance.replace(/ · (said|understood|contested)$/, "")} · ended` } : f);
+  if (c.review === "confirmed") return past({ text: `${c.corrected ? says.owner : says.confirmed}${words}`, kind, provenance: OWNER_SAID, origin: "user_said" });
+  const who = saidBy(c);
+  if (c.basis === "stated" && !who) return undefined;
+  const person = who === "person" ? line(c.person, 80) : "";
+  const holder = who === "owner" ? "owner" : person ? personSlug(person) ?? "none" : "none";
+  const state = c.review === "disputed" ? "contested" : c.basis === "stated" ? "said" : "understood";
+  return past({ text: `${state === "contested" ? says.contested : ""}${who === "owner" ? says.owner : person ? says.person(person) : says.understood}${words}`, kind: state === "said" ? kind : "belief", provenance: `${source} · ${holder} · ${state}`, origin: "tool_output" });
+}
+/** Who said a claim word for word: `owner` (their words, or an AI's the owner accepted), `person` (a named one), or nobody (``). */
+export const saidBy = c => (c.basis !== "stated" ? "" : c.speaker === "owner" || (c.speaker === "assistant" && Boolean(c.accepts)) ? "owner" : c.speaker === "person" && c.person ? "person" : "");
+/** The words of the claim that ended another, inside the fact of the one it ended: short, one sentence closed. */
+const plainEnd = t => { const w = line(t, 200).replace(/[.…!?\s]+$/, ""); return `${w}.`; };
+/** The name of a claim across the memory: its source and its id. */
+export const claimRef = (source, id) => `${source}/${id}`;
+
+/**
+ * The claims that end another one, by their name: `Map<ref, { text, date }>`. A claim ends another only while it
+ * holds: said word for word by the owner or a named person, and neither rejected nor said false since.
+ */
+export function enders(home) {
+  const days = new Map(sources(home).map(s => [s.id, s.created])), out = new Map();
+  for (const f of claimFiles(home)) for (const c of f.claims) if (canEnd(c)) out.set(claimRef(f.id, c.id), { text: c.text, date: c.date ?? days.get(f.id) ?? "" });
+  return out;
+}
+const canEnd = c => c.review !== "rejected" && c.review !== "refuted" && Boolean(line(c.text ?? "", 400)) && (c.review === "confirmed" || Boolean(saidBy(c)));
+const ownerWord = c => c.review === "confirmed" || saidBy(c) === "owner";
+
+/**
+ * The claims about each page, as given to the agent that writes its synthesis, to say which one ends another:
+ * `Map<entity id, [{ id, date, who, text }]>`, the 150 latest of a page. Only the claims that are told (neither
+ * rejected nor said false) and not ended yet; `who`: `owner`, a person's name, or `nobody` (understood by a reader).
+ */
+export function pageClaims(home, all = entities(home)) {
+  const names = nameIndex(all), days = new Map(sources(home).map(s => [s.id, s.created])), out = new Map();
+  for (const f of claimFiles(home)) for (const c of f.claims) {
+    const e = c.about ? all[names.get(norm(c.about))] : undefined;
+    if (!e || c.review === "rejected" || c.review === "refuted" || c.ended || !FACT_KIND[c.kind] || !line(c.text ?? "", 400)) continue;
+    if (!out.has(e.id)) out.set(e.id, []);
+    const who = saidBy(c);
+    out.get(e.id).push({ id: claimRef(f.id, c.id), date: c.date ?? days.get(f.id) ?? "", who: ownerWord(c) ? "owner" : who === "person" ? line(c.person, 80) : "nobody", text: line(c.text, 400) });
+  }
+  for (const [id, list] of out) out.set(id, list.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).slice(-150));
+  return out;
+}
+
+/**
+ * Keeps what the agent that wrote a page said of its claims: `ended` is `{ <older claim>: <the later claim that ends
+ * it> }`, by the names given in the page's file. Kept only when both were given, the later one is not earlier in
+ * time, it was said word for word by the owner or a named person (what a reader understood ends nothing), and it
+ * does not end the owner's own word with somebody else's. The older claim keeps `ended: { by, at }`. Returns how
+ * many were kept and how many left out. To run under the lock of the memory.
+ */
+export function keepEndings(home, given, ended, at = now()) {
+  if (!ended || typeof ended !== "object" || Array.isArray(ended)) return { kept: 0, left: 0 };
+  const known = new Map((Array.isArray(given) ? given : []).map(c => [c.id, c])), files = new Map(claimFiles(home).map(f => [f.id, f]));
+  const find = ref => { const cut = String(ref).lastIndexOf("/"), f = files.get(String(ref).slice(0, cut)); return f ? { f, i: f.claims.findIndex(c => c.id === String(ref).slice(cut + 1)) } : undefined; };
+  let kept = 0, left = 0;
+  for (const [older, later] of Object.entries(ended).slice(0, 20)) {
+    const a = known.get(older), b = known.get(later), x = a && b && older !== later ? find(older) : undefined, y = x ? find(later) : undefined;
+    const old = x?.f.claims[x.i], next = y?.f.claims[y.i];
+    if (!old || !next || old.ended || next.ended?.by === older || b.date < a.date || !canEnd(next) || (ownerWord(old) && !ownerWord(next))) { left++; continue; }
+    x.f.claims[x.i] = { ...old, ended: { by: later, at } };
+    writeJson(join(home, "state/claims", `${x.f.id}.json`), { ...x.f.file, claims: x.f.claims });
+    kept++;
+  }
+  return { kept, left };
 }
 
 /** The rows of the table of facts of a page of the brain: `[{ row, text, active, source }]` (a row struck is not active; `source`: where the fact comes from). */
@@ -1121,7 +1188,7 @@ export function planPages(home, out, only) {
   if (budget(home).choice === "stop") { writeJson(join(out, "items.json"), { items: [] }); return { items: 0, waiting: 0, stopped: true }; }
   const all = entities(home), { moments } = momentsOf(home, all);
   const records = new Map(sources(home).map(s => [s.id, s]));
-  const saidFalse = falseByPage(home, all, moments), due = [];
+  const saidFalse = falseByPage(home, all, moments), told = pageClaims(home, all), due = [];
   for (const e of Object.values(all)) {
     const list = moments[e.id] ?? [];
     if (!hasPage(e, list) || (only && !only.has(e.id))) continue;
@@ -1138,7 +1205,7 @@ export function planPages(home, out, only) {
     writeJson(join(out, `${e.id}.json`), { id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", ...(mine ? { whose: mine } : {}), moments: list.length, shown: shown.length,
       path: shown.map(m => ({ source: m.source, what: records.get(m.source)?.kind, date: m.date, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown", ...(m.voice ? { voice: m.voice } : {}) } : {}),
         ...(m.whose ? { whose: m.whose, ...(m.person ? { person: m.person } : {}) } : {}) })),
-      ...(no.length ? { false: no } : {}), ...(syn ? { before: { today: syn.today, evolution: syn.evolution ?? "" } } : {}) });
+      ...(no.length ? { false: no } : {}), ...((told.get(e.id)?.length ?? 0) > 1 ? { claims: told.get(e.id) } : {}), ...(syn ? { before: { today: syn.today, evolution: syn.evolution ?? "" } } : {}) });
     items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id, moments: list.length, of: momentsKey(list, e, no) });
   }
   writeJson(join(out, "items.json"), { items });
@@ -1150,7 +1217,7 @@ export const itemId = id => (/^[a-z][a-z0-9-]{0,31}$/.test(id) ? id : `p-${sha(i
 /** Keeps the syntheses the agents wrote in this run (`folders`: { <item>: folder }); returns { kept, refused: [why] }. */
 export function keepSyntheses(home, listDir, folders) {
   const items = readJsonOr(join(listDir ?? "", "items.json"), { items: [] }).items ?? [];
-  let kept = 0;
+  let kept = 0, ended = 0;
   const refused = [];
   for (const it of items) {
     const dir = folders?.[it.id];
@@ -1158,10 +1225,12 @@ export function keepSyntheses(home, listDir, folders) {
     const x = readJsonOr(join(dir, "synthesis.json"), undefined);
     const problems = synthesisProblems(x);
     if (problems.length) { refused.push(`${it.entity}: ${problems[0]}`); continue; }
+    const ends = keepEndings(home, readJsonOr(join(listDir ?? "", it.file ?? ""), {}).claims, x.ended);
+    ended += ends.kept;
     writeJson(join(home, "state/syntheses", `${it.entity}.json`), { today: x.today.trim(), evolution: (x.evolution ?? "").trim(), changes: x.changes ?? {}, moments: it.moments, of: it.of, at: now() });
     kept++;
   }
-  return { kept, refused };
+  return { kept, refused, ended };
 }
 
 // ---- The event, said to the owner's server (alta-event-0.1 §6) ----
