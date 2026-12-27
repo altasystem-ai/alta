@@ -507,12 +507,12 @@ export function runEffects(o: RunStoreOptions): Perform<RunE, RunX> {
         return;
       case "poll":
         later(fx.afterMs, () => {
-          o.client.run(fx.id).then(run => ctx.send({ type: "view", run }), e => {
-            const x = err(e);
-            // The server forgot the run (a restart): the proof decides. Anything else: asked again at the next tick.
-            if (x.status === 404) ctx.send({ type: "job-lost" });
-            else later(fx.afterMs || POLL.run, () => o.client.run(fx.id).then(run => ctx.send({ type: "view", run }), () => ctx.send({ type: "job-lost" })), ctx);
+          // The server forgot the run (a restart): the proof decides. Anything else says nothing of the run: asked again at the next tick.
+          const ask = (): void => void o.client.run(fx.id).then(run => ctx.send({ type: "view", run }), e => {
+            if (err(e).status === 404) ctx.send({ type: "job-lost" });
+            else later(fx.afterMs || POLL.run, ask, ctx);
           });
+          ask();
           // A system dialog the run waits on (GET /api/runs/waiting), read every third tick.
           if (fx.dialogs && ++ticks % 3 === 0) o.client.waiting().then(w => ctx.send({ type: "dialog", on: !!w?.waiting }), () => {});
         }, ctx);

@@ -10,6 +10,7 @@ import { textIn, type Lang } from "../i18n/strings";
 import { MarkdownText, Refused, dayOf, useSend } from "./knowledge-parts";
 import type { SpaceProps } from "./props";
 import { skillsSourceOf } from "./skills-source";
+import { followRun } from "./follow-run";
 import { t } from "./strings-skills";
 import "./knowledge.css";
 import "./skills.css";
@@ -116,9 +117,7 @@ function Give({ lang, skill, agents, client, onClose, onGiven }: { lang: Lang; s
     if (!run) return;
     if (run.state === "ok") { onGiven(t(lang, "give.done", { agent: name ? agentLabel(name, agents, lang) : agent, skill: skill.slug, n: revision })); return; }
     if (run.state !== "running") return;
-    let gone = false;
-    const timer = setTimeout(() => { client.run(run.id).then(v => { if (!gone) setRun(v); }, () => {}); }, POLL_MS);
-    return () => { gone = true; clearTimeout(timer); };
+    return followRun(client, run, POLL_MS, setRun);
   }, [run]);
 
   const prepare = async (e: FormEvent) => {

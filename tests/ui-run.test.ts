@@ -7,7 +7,7 @@ import {
   POLL, RUN_STATES, activity, activityPhrase, agreementState, createRunStore, failLines, planCardState, planProblems, progressState, runMachine, runNow,
   type RunE, type RunPhase, type RunS,
 } from "../packages/ui-core/src/flows/run";
-import { BASE_CARD, createFakeClient } from "../packages/ui-core/src/testing/fake-client";
+import { BASE_CARD, createFakeClient, type Scenario } from "../packages/ui-core/src/testing/fake-client";
 import type { Plan, RunView } from "../packages/ui-core/src/client";
 import { manualClock } from "./helpers/ui-clock";
 
@@ -208,7 +208,7 @@ describe("run flow: the transition table", () => {
 });
 
 /** Plays a scenario until the flow rests (or the clock has run long enough). */
-async function play(name: string, events: (s: RunS) => RunE | null, o: { proof?: "word"; ms?: number } = {}) {
+async function play(name: string | Scenario, events: (s: RunS) => RunE | null, o: { proof?: "word"; ms?: number } = {}) {
   const clock = manualClock();
   const client = createFakeClient(name, { page: "http://127.0.0.1/" });
   const store = createRunStore({ client, target, auto: true, proof: o.proof, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout });
@@ -269,6 +269,10 @@ describe("run flow: the fake client's scenarios end to end", () => {
     expect(failLines(failed.s.run)).toEqual(["Only 12 GB free on the disk, 20 GB needed."]);
     const lost = await play("job-lost", agreeWhenReady);
     expect(lost.seen.slice(-2)).toEqual(["lost", "done"]);
+  });
+  it("the server away for a while during a run: the run is followed again when it answers, never taken for lost", async () => {
+    const r = await play({ views: (n, id) => (n < 1 ? v("running", { id }) : n < 6 ? { status: 503, json: { error: "restarting" } } : v("ok", { id, result: { ok: true } })), proofs: ["pass"] }, agreeWhenReady);
+    expect(r.seen).toEqual(["planning", "planned", "agreeing", "running", "proving", "done"]);
   });
   it("a Terminal window, a system dialog", async () => {
     const w = await play("window", agreeWhenReady);

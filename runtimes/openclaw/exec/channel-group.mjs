@@ -80,8 +80,10 @@ const isRoute = (b, chat) => b?.match?.channel === "telegram" && b?.match?.peer?
 
 /** The chat id of the step: the one given, else the one in the map for this group. */
 const chatOf = a => (typeof a.chat === "string" && CHAT.test(a.chat) ? a.chat : groupMap()[a.group]?.chat ?? null);
-/** The topic of the step: a number given, the one the map keeps for this agent (topic "new"), or null. */
-const topicOf = a => (TOPIC.test(String(a.topic ?? "")) ? a.topic : a.topic === "new" ? (groupMap()[a.group]?.topics?.[a.agent] ?? null) : null);
+/** What the map keeps for this group, when it is the step's chat: the topics of another chat are not this one's. */
+const keptHere = a => { const m = groupMap()[a.group]; return isObj(m) && String(m.chat) === chatOf(a) ? m : null; };
+/** The topic of the step: a number given, the one the map keeps for this agent in this chat (topic "new"), or null. */
+const topicOf = a => (TOPIC.test(String(a.topic ?? "")) ? a.topic : a.topic === "new" ? (keptHere(a)?.topics?.[a.agent] ?? null) : null);
 /** Does the run need the bot token: to find the group, to read whether the bot may use it, to make a topic. */
 async function tokenKept() { const t = await botTokenKept(); const has = !!t; t?.fill(0); return has; }
 
@@ -210,6 +212,7 @@ export default {
         keepGroup(a.group, entry);
         log?.("group found", { group: a.group });
       } else {
+        if (entry.chat !== chat) { delete entry.topics; delete entry.agent; delete entry.title; }
         entry.chat = chat;
         if (token && a.owner) {
           const r = await ownerGroup({ token, me: me.result, owner: a.owner, known: [chat], signal });

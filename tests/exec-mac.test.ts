@@ -142,6 +142,11 @@ describe("pkg.install", () => {
     asset.sha256 = createHash("sha256").update("FAKE RELEASE FILE\n").digest("hex");
     try {
       const e = engine();
+      const { lstatSync, readFileSync, statSync, symlinkSync, writeFileSync } = await import("node:fs");
+      // A link already at the program's name: replaced, and the file it leads to is left alone.
+      mkdirSync(join(home, ".local/bin"), { recursive: true });
+      writeFileSync(join(home, "mine.txt"), "mine\n");
+      symlinkSync(join(home, "mine.txt"), join(home, ".local/bin/rmapi"));
       const p = await e.plan("pkg.install", { pkg: "rmapi" });
       expect(p.card.blocked).toBeUndefined();
       expect(p.card.body.en).toMatch(/github\.com\/ddvk\/rmapi/);
@@ -152,7 +157,8 @@ describe("pkg.install", () => {
       expect(c.filter(x => x.bin === "brew")).toEqual([]);
       expect(c.find(x => x.bin === "curl")!.argv.at(-1)).toBe(pkg.releaseAsset(r0).url);
       expect(c.find(x => x.bin === "ditto")!.argv.slice(0, 2)).toEqual(["-x", "-k"]);
-      const { readFileSync, statSync } = await import("node:fs");
+      expect(readFileSync(join(home, "mine.txt"), "utf8")).toBe("mine\n");
+      expect(lstatSync(join(home, ".local/bin/rmapi")).isSymbolicLink()).toBe(false);
       expect(readFileSync(join(home, ".local/bin/rmapi"), "utf8")).toMatch(/FAKE RMAPI/);
       expect(statSync(join(home, ".local/bin/rmapi")).mode & 0o777).toBe(0o755);
 
