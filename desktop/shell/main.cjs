@@ -89,6 +89,7 @@ function startServer() {
       else if (m && m.type === 'system-dialog') systemDialog(!!m.waiting);
       else if (m && m.type === 'system-dialog-show') showSystemDialog();
       else if (m && m.type === 'pick-folder') pickFolder(m.ask);
+      else if (m && m.type === 'login-item') loginItem(m);
       else if (m && m.type === 'server-error' && m.text && typeof m.text.en === 'string' && typeof m.text.fr === 'string') serverWords = `${m.text.en}\n\n${m.text.fr}`.slice(0, 2000);
       else if (m && m.type === 'setup-going') setupGoing = !!m.on;
       else if (m && m.type === 'update-quit') { leave = true; writeLog(`${new Date().toISOString()} quits for the update\n`); app.quit(); }
@@ -108,6 +109,20 @@ async function pickFolder(ask) {
   let picked = null;
   try { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] }); picked = r.canceled ? null : r.filePaths[0] ?? null; } catch { /* no window: nothing picked */ }
   try { server?.send({ type: 'folder-picked', ask, path: picked }); } catch { /* the server is gone */ }
+}
+
+/** Alta OS opened at login, read or changed for the server (server/lib/login-item.mjs): the built app only, itself only. */
+function loginItem({ ask, set }) {
+  let state = 'absent';
+  if (MAC && app.isPackaged) {
+    try {
+      const type = 'mainAppService';
+      if (typeof set === 'boolean') app.setLoginItemSettings({ openAtLogin: set, type });
+      const { status } = app.getLoginItemSettings({ type });
+      state = status === 'enabled' ? 'on' : status === 'requires-approval' ? 'refused' : 'off';
+    } catch (e) { state = 'unknown'; writeLog(`${new Date().toISOString()} the login item did not answer: ${e.message}\n`); }
+  }
+  try { server?.send({ type: 'login-item', ask, state }); } catch { /* the server is gone */ }
 }
 
 /** Stops the server and its process group; resolves once it is gone (SIGKILL after 4 s). */

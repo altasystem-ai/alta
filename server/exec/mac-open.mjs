@@ -8,7 +8,8 @@
 // anchors `Privacy_Microphone`, `Privacy_Accessibility`, `Privacy_ScreenCapture` (strings of its binary),
 // `Privacy_SpeechRecognition` and `Privacy_AllFiles` (its TCCServiceList.plist); NotificationsSettings.appex declares
 // `com.apple.preference.notifications`. Opening each address is still to be seen once with the owner (DO-IT §7,
-// line 2): until then the table is "read in the system, not opened".
+// line 2): until then the table is "read in the system, not opened". `filevault`, `users`, `energy` and `login-items` (the
+// settings of a Mac that comes back by itself after a power cut) are the addresses published for System Settings.
 
 import { execFile } from "node:child_process";
 import { childEnv } from "../lib/bins.mjs";
@@ -24,9 +25,13 @@ export const PANES = {
   screen: { url: `${SECURITY}?Privacy_ScreenCapture`, en: "Privacy & Security › Screen & System Audio Recording", fr: "Confidentialité et sécurité › Enregistrement de l'écran et de l'audio du système" },
   notifications: { url: "x-apple.systempreferences:com.apple.preference.notifications", en: "Notifications", fr: "Notifications" },
   "full-disk": { url: `${SECURITY}?Privacy_AllFiles`, en: "Privacy & Security › Full Disk Access", fr: "Confidentialité et sécurité › Accès complet au disque" },
+  filevault: { url: `${SECURITY}?FileVault`, en: "Privacy & Security › FileVault", fr: "Confidentialité et sécurité › FileVault" },
+  users: { url: "x-apple.systempreferences:com.apple.Users-Groups-Settings.extension", en: "Users & Groups", fr: "Utilisateurs et groupes" },
+  energy: { url: "x-apple.systempreferences:com.apple.preferences.EnergySaverPrefPane", en: "Energy", fr: "Énergie" },
+  "login-items": { url: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension", en: "General › Login Items & Extensions", fr: "Général › Ouverture et extensions" },
 };
 /** Every address of the table has this shape (tested): nothing else is ever given to `open`. */
-export const URL_OK = /^x-apple\.systempreferences:com\.apple\.preference\.[a-z]+(\?Privacy_[A-Za-z]+)?$/;
+export const URL_OK = /^x-apple\.systempreferences:com\.apple\.(preference\.[a-z]+(\?(Privacy_[A-Za-z]+|FileVault))?|preferences\.[A-Za-z]+|[A-Za-z-]+-Settings\.extension)$/;
 
 export default {
   id: "mac.open-pane",
@@ -40,8 +45,8 @@ export default {
     return {
       summary: `Open System Settings at ${p.en}`,
       title: { en: `Open ${p.en}`, fr: `Ouvrir ${p.fr}` },
-      body: { en: `System Settings opens at ${p.en}. The switch needs turning on by hand: Alta changes nothing there.`,
-        fr: `Les Réglages Système s'ouvrent sur ${p.fr}. Le réglage s'active à la main : Alta n'y change rien.` },
+      body: { en: `System Settings opens at ${p.en}. The setting is changed there by hand: Alta changes nothing.`,
+        fr: `Les Réglages Système s'ouvrent sur ${p.fr}. Le réglage s'y change à la main : Alta n'y change rien.` },
       command: `open ${p.url}`,
       writes: [],
     };

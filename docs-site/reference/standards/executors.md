@@ -45,6 +45,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`account.order`](#account-order) | Sets the order the runtime uses a mind's accounts in: at a limit, the next one takes over the same task. | plan card | macos, linux | yes |
 | [`account.remove`](#account-remove) | Signs one account of a mind out of the runtime and forgets it (a sign-in of another program: that program signs out); the other accounts stay. | plan card | macos, linux | yes |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | none (one click) | macos | no |
+| [`mac.updates`](#mac-updates) | Whether macOS installs its new versions by itself (`versions: auto`), or they wait for a person (`versions: held`), so that the Mac never restarts alone for one. Security fixes stay automatic. The password of an administrator is typed in macOS's own window. | plan card | macos | no |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | none (one click) | macos | no |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token, its app-level token and the person who talks with the agents), or the channel's own login (WhatsApp: a QR code). | plan card | macos, linux | yes |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | plan card | macos, linux | yes |
@@ -606,12 +607,26 @@ Opens a pane of System Settings (microphone, accessibility…). Changes nothing:
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `pane` | choice | `microphone`, `speech`, `accessibility`, `screen`, `notifications`, `full-disk` | yes |
+| `pane` | choice | `microphone`, `speech`, `accessibility`, `screen`, `notifications`, `full-disk`, `filevault`, `users`, `energy`, `login-items` | yes |
 
 **Card** none (one click) · **Writes** no · **Undo** – · **Capability** none · **Runs on** macos · **Needs** gui
 
 ```json
 "run":  { "do": "mac.open-pane", "args": { "pane": "microphone" }}
+```
+
+## `mac.updates` {#mac-updates}
+
+Whether macOS installs its new versions by itself (`versions: auto`), or they wait for a person (`versions: held`), so that the Mac never restarts alone for one. Security fixes stay automatic. The password of an administrator is typed in macOS's own window.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `versions` | choice | `auto`, `held` | yes |
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos · **Needs** gui, sudo · **Secret** tool
+
+```json
+"run":  { "do": "mac.updates", "args": { "versions": "auto" }}
 ```
 
 ## `app.open` {#app-open}

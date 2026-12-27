@@ -16,6 +16,7 @@ import { tr, textIn, type Key, type Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
 import type { Update } from "../chrome/update";
 import { ActivityCap } from "./ActivityCap";
+import { RestartSection } from "./RestartSection";
 import { resumeHash } from "./resume";
 
 /**
@@ -174,6 +175,7 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
               <Row label={tr(lang, "system.machine.alerts")} value={alertText(doc.alert, lang)} />
             </dl>
           </section>
+          <RestartSection lang={lang} session={session} />
           <ActivityCap lang={lang} session={session} />
           {(caps || telemetry) && (
             <section className="system-section" aria-labelledby="machine-caps">

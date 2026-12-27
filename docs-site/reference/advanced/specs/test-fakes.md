@@ -27,6 +27,11 @@ the state's lock, the same in JSON (`FAKE_OPENCLAW_UNREAD_AS=json`) or nothing p
 in the shapes OpenClaw 2026.12.2 prints. [`tests/fakes/bin/`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes/bin) holds the other programs the
 server may run (`claude`, `codex`, `brew`, `git`, `python3.13`, …) and a link to the fake `openclaw`.
 
+The settings of a restart after a power cut ([`tests/fakes/bin/pmset`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/pmset), `fdesetup`, `defaults`): each prints what the test wrote in
+`$ALTA_USER_HOME/.fake-<program>` and, with no such file, a Mac where nothing is set (`autorestart 0`, FileVault on, no
+automatic login). `defaults` also reads the software update settings, which the fake `osascript` writes when
+`mac.updates` runs (`.fake-software-update.json`; `{ "cancel": true }` in `.fake-osascript.json`: the window closed). They only read, and refuse any other argument than the ones the server gives.
+
 The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a real account):
 
 - `claude auth login`: with `$BROWSER` set (the page flow of `signin.cli`) it plays Claude Code 2.1: "Opening browser
