@@ -42,7 +42,7 @@ import { ownerVoiceState } from "../exec/owner-voice.mjs";
 import { readAlert } from "../lib/alert.mjs";
 import { readAccountsFile } from "../lib/accounts-file.mjs";
 import { core } from "../lib/core.mjs";
-import { answersPath, inside, installedChart, instances, MACHINE, machineManifest, release, releaseBindings } from "../lib/charts.mjs";
+import { answersPath, hostAgents, inside, installedChart, instances, MACHINE, machineManifest, release, releaseBindings } from "../lib/charts.mjs";
 import { spacesOfDocument } from "../spaces/store.mjs";
 import { readSignins, signinReleases, storedReadings } from "./signins.mjs";
 import { isProjectScope, projectScope, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
@@ -453,6 +453,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
   // What is left to do (RFC 0004 §6, core/system/todo.ts): the guard's stops and requests, the differences, the
   // unfinished install steps, as steps of each chart's install quest.
+  const agentNames = Object.fromEntries(hostAgents().flatMap(a => (a.title?.en && a.title?.fr ? [[a.name, a.title]] : [])));
   const todo = T.todos([...releases].filter(r => r.chart).sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen }) => {
     const incidents = {};
     for (const p of chart.proofs?.alive ?? []) {
@@ -463,7 +464,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const sync = guard?.sync?.state && typeof guard.sync.state === "object" ? { reapply: { state: guard.sync.state, tried: Object.keys(guard.sync.tried ?? {}) } } : {};
     const project = typeof record.project === "string" ? record.project : undefined;
     const space = project ? record.space : S.releaseScope(raw ?? chart, record);
-    return { chart, raw, record, chosen, space, ...(project ? { project } : {}), objects: docReleases.find(d => d.chart === record.chart && d.space === space && d.project === project)?.objects ?? [], incidents, ...sync };
+    return { chart, raw, record, chosen, agentNames, space, ...(project ? { project } : {}), objects: docReleases.find(d => d.chart === record.chart && d.space === space && d.project === project)?.objects ?? [], incidents, ...sync };
   }));
 
   // What the runtimes hold with no owner label and no release claims (RFC 0004 §4 `outside`): listed, never a state.

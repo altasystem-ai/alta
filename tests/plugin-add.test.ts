@@ -45,6 +45,9 @@ describe("a plugin installed alone", () => {
     expect(seen.body).toMatchObject({ id: "friends", risk: "medium", left: [] });
     expect(existsSync(kept("friends"))).toBe(false);
     expect((await post("/api/charts/plugin", { source, write: true })).status).toBe(200);
+    // It has no category, and a library still shows it: nothing else would bring it.
+    const rows = (await (await fetch(`${srv!.base}/api/charts`, { headers: H })).json() as any).charts;
+    expect(rows.find((c: any) => c.id === "friends")).toMatchObject({ listed: true, categories: [] });
     const t = await post("/api/charts/template", { id: "friends", partial: true });
     expect(t.status, JSON.stringify(t.body)).toBe(200);
     const steps = t.body.plan.install.steps.map((s: any) => [s.id, s.run?.args ?? s.run?.macos?.args]);

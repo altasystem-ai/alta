@@ -93,6 +93,16 @@ describe("alta repo index, a folder that holds a plugin alone", () => {
     expect(other.digest).not.toBe(one.index!.charts["weather-desk"].versions[0].digest);
   });
 
+  it("shows what the plugin says to Alta of its page, and refuses a field that is not of its shape", async () => {
+    const say = (alta: object): Files => { const f = plugin(); return { ...f, "plugin.json": JSON.stringify({ ...JSON.parse(f["plugin.json"]), extensions: { "ai.altasystem": alta } }) }; };
+    const title = { en: "The weather desk", fr: "Le bureau météo" }, description = { en: "The weather, in one sentence.", fr: "La météo, en une phrase." };
+    const r = await build(repo(inFolder("charts/weather-desk", say({ title, description, categories: ["home"] }))));
+    expect(r.problems).toEqual([]);
+    expect(r.index!.charts["weather-desk"]).toMatchObject({ title, summary: description, categories: ["home"] });
+    const bad = await build(repo(inFolder("charts/weather-desk", say({ title: "The weather desk", categories: ["weather"] }))));
+    expect(bad.problems.join()).toMatch(/ai\.altasystem.*title: \{ en, fr \}.*categories: 1 to 3 of assistant/);
+  });
+
   it("refuses a link out of the folder, a plugin with a program, a plugin of another name, a plugin it cannot read", async () => {
     const d = repo(inFolder("charts/weather-desk", plugin()));
     put(d, { "secret.txt": "no" });

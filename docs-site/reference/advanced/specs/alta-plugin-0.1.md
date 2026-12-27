@@ -121,6 +121,21 @@ namespace ignores it:
 } }
 ```
 
+The author may also say what a library shows of the plugin when it is listed alone (§8). Without them, a library shows
+its name and its `description` as they are, whatever the language, and lists it under no category:
+
+```json
+"extensions": { "ai.altasystem": {
+  "title":       { "en": "…", "fr": "…" },
+  "description": { "en": "…", "fr": "…" },
+  "categories":  ["assistant"]
+} }
+```
+
+`title` has 80 characters at most, `description` 400, `categories` 1 to 3 of the list of a chart
+([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §3). Alta leaves out a field that is not of this shape;
+`alta repo index` refuses it.
+
 ## 7. A new version
 
 What a new version adds is shown again before it is put in place (`pluginWidenings`): a server, another command,
@@ -134,6 +149,8 @@ for it, so what holds for a chart (the plan, the proofs, a removal) holds for it
 - of kind `skill`, with one plugin, `plugin`, its files in `plugins/plugin/`; its id is the name of the plugin, or
   `plugin-<name>` when a chart could not have it;
 - with the versions fixed (§5), and `from` (address, commit, folder, digest) when it comes from a Git address;
+- with the title, the description and the categories its author says to Alta (§6), and always found in a library, with a
+  category or without;
 - with no agent: its skills and its servers go to one agent already on the machine, the main one or another (below);
 - a skill or a server whose name is already taken on the machine is named `<chart>-<name>` (`names`, alta-chart §10b).
 
