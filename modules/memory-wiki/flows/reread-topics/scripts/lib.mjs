@@ -1087,8 +1087,29 @@ export function logLine(home, text) {
   writeText(file, `${existsSync(file) ? readFileSync(file, "utf8") : ""}- ${now().slice(0, 16).replace("T", " ")} · ${text}\n`);
 }
 
-/** What names the moments a synthesis was written from: a source that says something else since makes it due again. */
-const momentsKey = (list, e) => sha(JSON.stringify([list.map(m => [m.source, m.date, m.said, m.speaker ?? "", m.whose ?? "", m.person ?? ""]), whoseOf(e, list) ?? ""]));
+/**
+ * What names what a synthesis was written from: its moments and what the owner said is false about the page. A source
+ * that says something else since, or a word of the owner since, makes it due again.
+ */
+const momentsKey = (list, e, saidFalse = []) => sha(JSON.stringify([list.map(m => [m.source, m.date, m.said, m.speaker ?? "", m.whose ?? "", m.person ?? ""]), whoseOf(e, list) ?? "", ...(saidFalse.length ? [saidFalse] : [])]));
+
+/**
+ * What the owner said is false, by page: `Map<entity id, [words]>`, thirty a page at most. A refuted claim counts for
+ * the page it is `about`; one that is about no page of the memory counts for every page its source speaks of, since
+ * nothing says which one it meant.
+ */
+export function falseByPage(home, all = entities(home), moments = momentsOf(home, all).moments) {
+  const names = nameIndex(all), fedBy = new Map(), out = new Map();
+  for (const [id, list] of Object.entries(moments)) for (const m of list) { if (!fedBy.has(m.source)) fedBy.set(m.source, new Set()); fedBy.get(m.source).add(id); }
+  for (const f of claimFiles(home)) for (const c of f.claims) {
+    const words = line(c.text ?? "", 400);
+    if (c.review !== "refuted" || !words) continue;
+    const e = c.about ? all[names.get(norm(c.about))] : undefined;
+    for (const id of e ? [e.id] : fedBy.get(f.id) ?? []) { if (!out.has(id)) out.set(id, []); if (!out.get(id).includes(words)) out.get(id).push(words); }
+  }
+  for (const [id, list] of out) out.set(id, list.sort().slice(0, 30));
+  return out;
+}
 
 /**
  * The pages an agent writes the synthesis of in this run: the entities with a page whose moments changed since their
@@ -1100,24 +1121,25 @@ export function planPages(home, out, only) {
   if (budget(home).choice === "stop") { writeJson(join(out, "items.json"), { items: [] }); return { items: 0, waiting: 0, stopped: true }; }
   const all = entities(home), { moments } = momentsOf(home, all);
   const records = new Map(sources(home).map(s => [s.id, s]));
-  const due = [];
+  const saidFalse = falseByPage(home, all, moments), due = [];
   for (const e of Object.values(all)) {
     const list = moments[e.id] ?? [];
     if (!hasPage(e, list) || (only && !only.has(e.id))) continue;
     const syn = synthesis(home, e.id);
-    if (syn?.of !== momentsKey(list, e)) due.push({ e, list, syn, fresh: list.length - (syn?.moments ?? 0) });
+    const no = saidFalse.get(e.id) ?? [];
+    if (syn?.of !== momentsKey(list, e, no)) due.push({ e, list, syn, no, fresh: list.length - (syn?.moments ?? 0) });
   }
   due.sort((a, b) => b.fresh - a.fresh || a.e.id.localeCompare(b.e.id));
   const items = [];
-  for (const { e, list, syn } of due.slice(0, 100)) {
+  for (const { e, list, syn, no } of due.slice(0, 100)) {
     // A path longer than 150 moments is given by its first 50 and its last 100: the start, and what is new.
     const shown = list.length > 150 ? [...list.slice(0, 50), ...list.slice(-100)] : list;
     const mine = whoseOf(e, list);
     writeJson(join(out, `${e.id}.json`), { id: e.id, kind: e.kind, title: e.title, about: e.about ?? "", ...(mine ? { whose: mine } : {}), moments: list.length, shown: shown.length,
       path: shown.map(m => ({ source: m.source, what: records.get(m.source)?.kind, date: m.date, said: m.said, ...(m.quote ? { quote: m.quote, speaker: m.speaker ?? "unknown", ...(m.voice ? { voice: m.voice } : {}) } : {}),
         ...(m.whose ? { whose: m.whose, ...(m.person ? { person: m.person } : {}) } : {}) })),
-      ...(syn ? { before: { today: syn.today, evolution: syn.evolution ?? "" } } : {}) });
-    items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id, moments: list.length, of: momentsKey(list, e) });
+      ...(no.length ? { false: no } : {}), ...(syn ? { before: { today: syn.today, evolution: syn.evolution ?? "" } } : {}) });
+    items.push({ id: itemId(e.id), title: line(e.title, 120), file: `${e.id}.json`, entity: e.id, moments: list.length, of: momentsKey(list, e, no) });
   }
   writeJson(join(out, "items.json"), { items });
   return { items: items.length, waiting: Math.max(0, due.length - 100) };

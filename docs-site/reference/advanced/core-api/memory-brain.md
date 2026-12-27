@@ -66,6 +66,14 @@ function listOf(text: string, key: string): string[]
 const BRAIN_OWNER_SAID = "user_said"
 ```
 
+### `BRAIN_OWNER_SAID_FALSE` <Badge type="info" text="const" />
+
+Where the owner's word that a fact is false comes from.
+
+```ts
+const BRAIN_OWNER_SAID_FALSE = `${BRAIN_OWNER_SAID} · false`
+```
+
 ### `BRAIN_READ` <Badge type="info" text="const" />
 
 Where a fact read in a source comes from: `<page of the source> · <owner | people/<slug> | none> · <said | understood | contested>`.
