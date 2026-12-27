@@ -52,6 +52,8 @@ tablet stays its agent's; one deleted there is not made again.
 ## Limits
 
 - The tablet needs Wi-Fi, and its cloud sync turned on.
+- A notebook written to with `#ici` is replaced in one step, and only when nothing changed in the cloud since it was read:
+  a tablet that syncs at the same moment never sees it half written or gone.
 - Everything goes through the reMarkable cloud with rmapi, an unofficial client: a change of that cloud can break it.
 - A document is found by its name: two documents of the same name in the same folder cannot be told apart. The page waits,
   and `status` says to rename one.

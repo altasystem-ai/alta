@@ -32,7 +32,7 @@ def ink(*heights):
 
 class FakeCloud(ch.Cloud):
     """The tablet's cloud in memory, seen through the same calls and the same tree file as rmapi's."""
-    def __init__(self): self.docs = {}; self.calls = []; self.down = False; self.cut_put = False
+    def __init__(self): self.docs = {}; self.calls = []; self.down = False; self.cut_put = False; self.blobs = {}; self.gen = 1; self.was = None; self.forced = 0
     def add(self, name, parent="", pages=None, folder=False, pdf=None):
         i = str(uuid.uuid4()); self.docs[i] = dict(name=name, parent=parent, folder=folder, pages=pages or {}, pdf=pdf); return i
     def path(self, i): d = self.docs[i]; return (self.path(d["parent"]) if d["parent"] else "") + "/" + d["name"]
@@ -51,14 +51,35 @@ class FakeCloud(ch.Cloud):
                 z.writestr(i + ".content", json.dumps({"cPages": {"pages": [{"id": p, "idx": {"timestamp": "1:2", "value": "b" + chr(97 + k)}} for k, p in enumerate(d["pages"])]}}))
                 for p, b in d["pages"].items(): z.writestr(f"{i}/{p}.rm", b)
                 if d["pdf"]: z.writestr(i + ".pdf", d["pdf"])
-        elif a[:2] == ("put", "--force"):
-            self.forced = getattr(self, "forced", 0) + 1; i = self.at(a[3] + "/" + os.path.basename(a[2])[:-6]); z = zipfile.ZipFile(a[2]); self.docs[i]["zip"] = z.read(i + ".content")
-            self.docs[i]["pages"] = {p["id"]: z.read(f"{i}/{p['id']}.rm") for p in json.loads(self.docs[i]["zip"])["cPages"]["pages"]}
-            if self.cut_put: self.cut_put = False; raise ch.Retry("cut after the upload")
         elif a[0] == "put":
             self.add(os.path.basename(a[1])[:-4], self.at(a[2]), pdf=__import__("pathlib").Path(a[1]).read_bytes())
             if self.cut_put: self.cut_put = False; raise ch.Retry("cut after the upload")
         return ""
+    def files(self, i):
+        d = self.docs[i]; d.setdefault("zip", json.dumps({"cPages": {"pages": [{"id": p, "idx": {"timestamp": "1:2", "value": "b" + chr(97 + k)}} for k, p in enumerate(d["pages"])]}}).encode())
+        return {f"{i}/{p}.rm": b for p, b in d["pages"].items()} | {i + ".content": d["zip"], i + ".metadata": json.dumps({"visibleName": d["name"], "parent": d["parent"], "kept": 1}).encode()}
+    def root(self):
+        sha = lambda b: ch.hashlib.sha256(b).hexdigest(); rows = []
+        for i in sorted(self.docs):
+            f = sorted((n, sha(b), b) for n, b in self.files(i).items()); self.blobs.update({h: b for _, h, b in f})
+            h = sha(b"".join(bytes.fromhex(x[1]) for x in f)); self.blobs[h] = ("3\n" + "".join(f"{x[1]}:0:{x[0]}:0:{len(x[2])}\n" for x in f)).encode()
+            rows.append(f"{h}:0:{i}:{len(f)}:{sum(len(x[2]) for x in f)}\n")
+        top = (f"4\n0:.:{len(rows)}:9\n" + "".join(rows)).encode(); self.blobs[sha(top)] = top; return sha(top)
+    def http(self, method, path, body=None, name=None):
+        """The cloud itself: files known by their hash, and one list of documents that changes only from the version it was read at."""
+        if self.down: raise ch.Retry("no network")
+        now = self.root(); self.gen += now != self.was; self.was = now; h = path.rsplit("/", 1)[1]
+        if method == "GET": return json.dumps({"hash": now, "generation": self.gen}).encode() if h == "root" else self.blobs[h]
+        if h != "root": self.blobs[h] = body; self.meanwhile(name); return b""
+        r = json.loads(body)
+        if r["generation"] != self.gen: raise ch.Retry("changed meanwhile")
+        self.forced += 1; docs = [l.split(":") for l in self.blobs[r["hash"]].decode().split("\n")[2:] if l]; assert {d[2] for d in docs} == set(self.docs)
+        for d in docs:
+            f = {l.split(":")[2]: self.blobs[l.split(":")[0]] for l in self.blobs[d[0]].decode().split("\n")[1:] if l}; i = d[2]; assert json.loads(f[i + ".metadata"])["kept"] == 1
+            self.docs[i]["zip"] = f[i + ".content"]; self.docs[i]["pages"] = {n.split("/")[1][:-3]: b for n, b in f.items() if n.endswith(".rm")}
+        if self.cut_put: self.cut_put = False; raise ch.Retry("cut after the upload")
+        return b"{}"
+    def meanwhile(self, name): pass
 
 
 class FakeAgents:
@@ -171,6 +192,13 @@ class Rounds(unittest.TestCase):
             if not session.startswith("remarkable-read-") and not self.oc.said: self.cloud.docs[n]["pages"]["p"] = ink(300, 400)
             return ask(agent, session, text)
         self.oc.ask = slow; self.rounds(8); d = self.cloud.docs[n]; self.assertTrue(d["pages"]["p"].startswith(ink(300, 400))); self.assertEqual(len(self.oc.said), 2)
+
+    def test_ink_that_arrives_during_the_send_is_never_written_over(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(300)}); self.oc.page = "#ici x"
+        def meanwhile(name):
+            if name == "root.docSchema": self.cloud.docs[n]["pages"]["p"] = ink(300, 400); self.cloud.meanwhile = lambda _: None
+        self.cloud.meanwhile = meanwhile; self.rounds(8); self.assertTrue(self.cloud.docs[n]["pages"]["p"].startswith(ink(300, 400))); self.assertEqual(self.answers(), [])
+        self.assertFalse([c for c in self.cloud.calls if "--force" in c]); self.assertEqual(ch.crc32c(b"123456789"), 0xE3069283)
 
     def test_a_notebook_that_cannot_be_written_to_gets_a_document(self):
         n = self.cloud.add("Note", self.alta, {"p": ink(300)}); self.oc.page = "#ici x"; real = ch.write_in
