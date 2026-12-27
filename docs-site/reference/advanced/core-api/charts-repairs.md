@@ -327,7 +327,8 @@ function stopReason(d: RepairDecision): StopReason | null
 
 What the guard loop does for one failing alive proof, now. Pure: every rule of the table, in this order: grace,
 the proof's repairs, the machine switch and the pause, flapping, the circuit breaker, busy, settle, then each repair
-of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff). A repair is
+of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff; the attempts
+used up, once more every six hours: what stood in the way may have gone, and nobody may be there). A repair is
 allowed when the policy is `auto` and its class is `safe`, or when the policy is `ask` and the owner granted it.
 The policy is the machine's (`state.policy`), or `ask` for a proof whose part says so (`proofPolicy`).
 An incident `outdated` (an update due) waits for no grace and is never flapping; every other rule holds.

@@ -155,8 +155,8 @@ export function lineText(l, words = chartWords(l.chart), zone = ownerZone()) {
   if (l.result === "ran") return t(`${name.en}: ${done.en} at ${at}, checking.`, `${name.fr} : ${done.fr} à ${at}, vérification en cours.`);
   if (l.result === "failed") return t(`${name.en}: the repair (${done.en}) failed at ${at}.`, `${name.fr} : la réparation (${done.fr}) a échoué à ${at}.`);
   if (l.result === "fixed") return t(`${name.en}: ${done.en} at ${at}, works again.`, `${name.fr} : ${done.fr} à ${at}, fonctionne à nouveau.`);
-  if (l.result === "gave-up") return t(`${name.en} still fails after the repairs tried: automatic repair stopped for it at ${at}. A person must look.`,
-    `${name.fr} échoue encore après les réparations essayées : la réparation automatique s'est arrêtée à ${at}. Une personne doit regarder.`);
+  if (l.result === "gave-up") return t(`${name.en} still fails after the repairs tried (${at}). It is tried again every 6 hours; a person should look.`,
+    `${name.fr} échoue encore après les réparations essayées (${at}). Un nouvel essai a lieu toutes les 6 heures ; une personne devrait regarder.`);
   if (l.result === "paused") return t(`Automatic repairs paused at ${at}: too many runs on this machine in 24 hours (${name.en}). They resume from Alta or with "alta repairs resume".`,
     `Réparations automatiques en pause à ${at} : trop d'essais sur cette machine en 24 heures (${name.fr}). Elles reprennent depuis Alta ou avec « alta repairs resume ».`);
   if (l.result === "asked" && l.reason === "flapping") return t(`${name.en} failed again and again in 24 hours: automatic repair stopped for it at ${at}. A person must look.`,

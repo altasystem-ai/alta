@@ -194,6 +194,8 @@ export const REPAIR_RULES = {
   /** The delay before each attempt of a repair: at once, 1 minute after the first, 5 minutes after the second. */
   backoffS: [0, 60, 300] as readonly number[],
   attempts: 3,
+  /** Once the attempts are used up: one more at this distance from the last one, as long as the incident is open. */
+  laterMs: 6 * 3600 * 1000,
   /** Incidents of one proof in 24 h before automatic repair of it stops. */
   flapping: 3,
   /** Automatic runs on the machine in 24 h before every automatic repair is paused. */
@@ -293,7 +295,8 @@ export function stopReason(d: RepairDecision): StopReason | null {
 /**
  * What the guard loop does for one failing alive proof, now. Pure: every rule of the table, in this order: grace,
  * the proof's repairs, the machine switch and the pause, flapping, the circuit breaker, busy, settle, then each repair
- * of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff). A repair is
+ * of the proof's list in order (allowed, under its daily cap and its three attempts, after its backoff; the attempts
+ * used up, once more every six hours: what stood in the way may have gone, and nobody may be there). A repair is
  * allowed when the policy is `auto` and its class is `safe`, or when the policy is `ask` and the owner granted it.
  * The policy is the machine's (`state.policy`), or `ask` for a proof whose part says so (`proofPolicy`).
  * An incident `outdated` (an update due) waits for no grace and is never flapping; every other rule holds.
@@ -328,10 +331,11 @@ export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<
     if (auto && cls !== "safe") { unsafe ??= cls; continue; }
     if (!auto && !grant) continue;
     const a = incident.attempts[r.id] ?? { count: 0, last: 0 };
-    if (a.count >= REPAIR_RULES.attempts) { tried = true; continue; }
+    const usedUp = a.count >= REPAIR_RULES.attempts;
+    if (usedUp && now < a.last + REPAIR_RULES.laterMs) { tried = true; continue; }
     const cap = repairKind(r.kind)?.dailyCap ?? 6;
     if (recent.filter(x => mine(x) && x.repair === r.id).length >= cap) { capped = true; continue; }
-    const due = a.count === 0 ? now : a.last + REPAIR_RULES.backoffS[a.count] * 1000;
+    const due = a.count === 0 || usedUp ? now : a.last + REPAIR_RULES.backoffS[a.count] * 1000;
     if (now < due) return { do: "wait", until: due, reason: "backoff" };
     return { do: "run", repair: r, class: cls, ...(grant ? { grant } : {}), attempt: a.count + 1 };
   }
