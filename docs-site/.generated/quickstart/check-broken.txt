@@ -4,4 +4,9 @@ FAIL my-first-pack/quests.json (quests)
        hint: the step kinds here: manual, choice, check, action, command, link, mission
        fix: Write "kind" with one of: manual, choice, check, action, command, link, or a kind the app that reads the file registers (the hint lists them).
        docs: https://docs.altasystem.ai/reference/errors#step-kind
-1 checked, 1 error, 0 warnings
+     warning: quests[0].steps[0].knd: A quest or a step has a field the format does not know: it is ignored. [quest.unknown-field]
+       in: step read of core.my-first-pack.welcome
+       detail: unknown field knd: it is ignored
+       fix: Check the spelling against the format, or move a note to $comment.
+       docs: https://docs.altasystem.ai/world/reference/errors#quest-unknown-field
+1 checked, 1 error, 1 warning

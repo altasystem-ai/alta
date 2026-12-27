@@ -112,6 +112,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "step.ask": "The question a `choice` step asks.",
   "step.os": "The systems the step is shown on. Absent: all. Use it for a step that differs from one system to another.",
   "step.arch": "The processors the step is shown on (`arm64`, `x64`). Absent: all.",
+  "step.host": "Where the step exists: on the owner's machine (`local`), in a hosted world (`hosted`), or in one of its two plans. Absent: everywhere.",
   "step.optional": "An optional step does not block the list: it is done when the required steps are.",
   "step.check": "The proof: a read-only check that completes the step when it passes. Its `type` comes from the closed list of check types.",
   "step.check.type": "The check type, from the closed list (bin, permission, channel, signin…), or one an app adds to its own files.",

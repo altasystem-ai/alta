@@ -91,8 +91,9 @@ A generated quest that leaves the game keeps the xp it won: `evaluate()` adds th
 `checkGame(g)` refuses: unknown type; daily without `reset`; bad `at`; `repeat` outside repeatable; repair or
 personal without `origin`; `run` naming an executor outside the closed list or one that does not accept the step's
 OS; `run.args` outside the executor's declared arguments; a `signin`, `model` or `seen` check without its `tool`, `mind` or `key`;
-a `PerOS` table with an unknown OS; bad `support`; duplicate uids. An unknown `requires` is not refused: the quest
-stays locked. Generated branch ids
+a `PerOS` table with an unknown OS; bad `support`; duplicate uids. An unknown `requires` is not refused (the quest
+stays locked), nor is a field the format does not know (it is ignored): `alta lint` warns about both (`quest.requires`,
+`quest.unknown-field`), and about a `giver`, an `act` or a skill earned that does not exist (`quest.unknown-name`). Generated branch ids
 (`_repair`, `_system`, `_personal`, and any id starting with `_` from a client source) are reserved.
 
 It also refuses an unknown `host` on a step or a choice; an `off` without `why` in English and French, or with an
