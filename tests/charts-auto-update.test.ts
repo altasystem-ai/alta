@@ -6,7 +6,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { updateDue } from "../core/charts/catalog";
+import { leftVersion, updateDue } from "../core/charts/catalog";
 import { chartDetailOf } from "../packages/ui-core/src/flows/charts";
 import { sandboxEnv } from "./helpers/server";
 
@@ -31,6 +31,21 @@ describe("updateDue (pure)", () => {
     expect(updateDue({ version: "1.0.0", removing: true }, "1.1.0")).toBe(false);
     expect(updateDue(null, "1.1.0")).toBe(false);
     expect(updateDue({ version: "1.0.0" }, undefined)).toBe(false);
+  });
+  it("never the version the owner went back from, nor one below it; a version above it, yes", () => {
+    expect(updateDue({ version: "1.0.0", left: "1.2.0" }, "1.2.0")).toBe(false);
+    expect(updateDue({ version: "1.0.0", left: "1.2.0" }, "1.1.0")).toBe(false);
+    expect(updateDue({ version: "1.0.0", left: "1.2.0" }, "1.2.1")).toBe(true);
+  });
+  it("the version left: the highest one, kept by every revision below it, gone once it is installed again", () => {
+    expect(leftVersion({ version: "1.2.0" }, "1.1.0", "rollback")).toBe("1.2.0");
+    expect(leftVersion({ version: "1.1.0", left: "1.2.0" }, "1.0.0", "rollback")).toBe("1.2.0");
+    expect(leftVersion({ version: "1.0.0", left: "1.2.0" }, "1.0.0", "change")).toBe("1.2.0");
+    expect(leftVersion({ version: "1.0.0", left: "1.2.0" }, "1.1.0", "upgrade")).toBe("1.2.0");
+    expect(leftVersion({ version: "1.0.0", left: "1.2.0" }, "1.2.0", "upgrade")).toBeUndefined();
+    expect(leftVersion({ version: "1.0.0", left: "1.2.0" }, "1.3.0", "upgrade")).toBeUndefined();
+    expect(leftVersion({ version: "1.0.0" }, "1.1.0", "rollback"), "going back to a higher version leaves none").toBeUndefined();
+    expect(leftVersion(null, "1.0.0", "install")).toBeUndefined();
   });
 });
 
@@ -101,6 +116,35 @@ describe("an upgrade to a version that dropped a value", () => {
     expect(rel().values).not.toHaveProperty("weekend");
     expect(rel().values.hour).toBe("06:45");
     await expect(releases.admit({ id: "morning-brief", values: { ...rel().values, nope: 1 } }, mac)).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("after a rollback", () => {
+  it("the version left does not come back by itself; a newer one does, or the owner's update", async () => {
+    const row = () => releases.catalog(mac).find((c: any) => c.id === "morning-brief");
+    const start = rel().version;
+    setVersion("2.0.0");
+    expect(await releases.updateDueCharts(mac)).toMatchObject([{ to: "2.0.0", ok: true }]);
+    await releases.rollback({ id: "morning-brief" }, mac);
+    expect(rel()).toMatchObject({ version: start, reason: "rollback", left: "2.0.0" });
+    expect(await releases.updateDueCharts(mac)).toEqual([]);
+    expect(rel().version).toBe(start);
+    expect(row()).toMatchObject({ version: "2.0.0", installed: start, update: "left" });
+    // Turning the updates off and on again is no choice of a version.
+    releases.pin("morning-brief", "a test");
+    expect(row()).toMatchObject({ update: "pinned" });
+    releases.unpin("morning-brief");
+    expect(await releases.updateDueCharts(mac)).toEqual([]);
+    // The owner's own update.
+    await releases.update({ id: "morning-brief", version: "2.0.0", revision: rel().revision }, mac);
+    expect(rel().version).toBe("2.0.0");
+    expect(rel()).not.toHaveProperty("left");
+    // Left again, then a newer version.
+    await releases.rollback({ id: "morning-brief" }, mac);
+    setVersion("2.0.1");
+    expect(row()).toMatchObject({ update: "due" });
+    expect(await releases.updateDueCharts(mac)).toMatchObject([{ from: start, to: "2.0.1", ok: true }]);
+    expect(rel()).not.toHaveProperty("left");
   });
 });
 

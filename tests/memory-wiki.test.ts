@@ -519,6 +519,17 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
     expect(run("import-sources", "pageless").note).toBe("in the source alta-memory of the brain: 0 facts added, 0 written again, 0 forgotten, 4 unchanged; 1 claims give no fact; 1 claims of 1 sources that have no page in the brain are not written");
     rmSync(join(memory, "state/claims/note-cccc.json"));
 
+    // A write gbrain accepted and had not finished when it answered: its receipt says what was done, and the claim
+    // keeps its fact as for any other.
+    put(join(home, ".gbrain-fake-slow"), "");
+    const quick = json(file).claims;
+    keep([...quick, claim("g", "The fence is painted.", "fact")]);
+    const slow = run("import-sources", "slow");
+    expect(slow.note, slow.last).toMatch(/: 1 facts added, 0 written again, 0 forgotten, 4 unchanged;/);
+    expect(json(file).claims.at(-1).fact).toMatchObject({ page: slug, text: "The owner said: The fence is painted." });
+    rmSync(join(home, ".gbrain-fake-slow"));
+    keep(quick);
+
     // A claim that is now about a page of the brain moves there: forgotten on the page of its source, added on the other.
     keep(json(file).claims.map((c: any) => (c.id === "d" ? { ...c, about: "Orion" } : c)));
     expect(run("review-claims", "moved").note).toMatch(/: 1 facts added, 0 written again, 1 forgotten, 3 unchanged;/);

@@ -428,7 +428,7 @@ export const MANIFEST: ComponentEntry[] = [
       "section:section": ["suggested"], "mac:chart": [], "mac-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
       "hero:chart": [], "tile:size": ["large"], "filter:category": ["assistant", "writing", "research", "media", "home", "work", "developer", "system"],
       "card:chart": [], "card:soon": [""], "card:off": [""], "line:line": ["off", "signins", "size", "service", "local"],
-      tab: ["discover", "added", "updates"], "tab:tab": ["discover", "added", "updates"], "chip:connected": [""], "update:update": ["due", "asks", "pinned"],
+      tab: ["discover", "added", "updates"], "tab:tab": ["discover", "added", "updates"], "chip:connected": [""], "update:update": ["due", "asks", "pinned", "left"],
     },
     events: ["alta-chart-add", "alta-chart-open", "alta-chart-system", "alta-chart-filter"],
     parts: [
@@ -459,7 +459,7 @@ export const MANIFEST: ComponentEntry[] = [
     data: {
       "state:health": ["healthy", "progressing", "degraded", "missing", "unknown"], "row-words:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
       "section:section": ["settings", "comes-with", "lately", "version"], "late:kind": ["install", "upgrade", "change", "rollback", "repair"],
-      "row:update": ["due", "asks", "pinned"],
+      "row:update": ["due", "asks", "pinned", "left"],
     },
     events: ["alta-chart-change", "alta-chart-update", "alta-chart-updates", "alta-chart-remove"],
     parts: [

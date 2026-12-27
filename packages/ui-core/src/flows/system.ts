@@ -62,7 +62,7 @@ export interface CatalogChart {
   viewFlows?: Record<string, { title?: Text; value?: string }>;
   /** Installed at a lower version than the catalog's: `pinned` while its automatic updates are off, `asks` when
    *  it asks for more than was agreed to (it waits for the owner's update), `due` until the next automatic one takes it. */
-  update?: "due" | "asks" | "pinned";
+  update?: "due" | "asks" | "pinned" | "left";
   /** The server runs the steps of its new revision now. */
   driven?: boolean;
 }

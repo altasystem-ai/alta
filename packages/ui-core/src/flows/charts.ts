@@ -399,7 +399,7 @@ export interface ChartDetail {
   /** The steps of its new revision run now. */
   driven?: boolean;
   /** A newer version in the catalog, and how it comes (CatalogChart `update`). */
-  update?: { version: string; how: "due" | "asks" | "pinned" };
+  update?: { version: string; how: "due" | "asks" | "pinned" | "left" };
 }
 
 /** What the page of an added chart shows: its state, its settings as the release keeps them, what came with it, its history. */

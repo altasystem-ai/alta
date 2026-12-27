@@ -28,7 +28,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-health` | `row-words` | `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
 | `data-section` | `section` | `settings`, `comes-with`, `lately`, `version` |
 | `data-kind` | `late` | `install`, `upgrade`, `change`, `rollback`, `repair` |
-| `data-update` | `row` | `due`, `asks`, `pinned` |
+| `data-update` | `row` | `due`, `asks`, `pinned`, `left` |
 
 ## Événements
 

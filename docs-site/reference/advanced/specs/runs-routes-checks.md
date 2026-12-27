@@ -773,7 +773,7 @@ same plan and agrees with `alta system bind <kind> <provider>` (`--yes` agrees w
 can offer: `{ charts: [{ id, version, kind, title, summary, origin, price, installable, installed?, removing?, values,
 needs?, agents, views?, viewFlows?, listed, connects?, uses, update? }] }`. `update` says that the catalog has a newer version
 than the one installed: `due` until the next automatic update takes it, `asks` when it asks for more than was agreed to (it waits for the
-owner's update, [alta-chart-extensions-0.2](alta-chart-extensions-0.2) §14), `pinned` while the release's automatic
+owner's update, [alta-chart-extensions-0.2](alta-chart-extensions-0.2) §14), `left` when the owner went back from it (it waits for them, or for a newer version), `pinned` while the release's automatic
 updates are off. `driven: true` while the server runs the steps of its new revision (`POST /api/charts/drive`). `listed` says whether a store shows the chart as a card: never
 a connector, which carries `connects` ([alta-chart-extensions-0.2](alta-chart-extensions-0.2) §3c); `uses` is what the chart uses on this
 machine, each need with its provider and each connector chart it requires, with `connected` (alta-chart §3c, `usesOf`). `views` is the tabs the page of an instance shows beside its common tab
