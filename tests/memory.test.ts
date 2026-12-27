@@ -147,6 +147,8 @@ describe("a page of GBrain", () => {
       "| 6 | Nadia likes rye | fact | 1.0 | world | medium |  |  | a session of another agent |  |",
       "| 7 | Not a line of ours | fact | 1.0 | world | medium |  |  | sources/x · someone · said |  |",
       "| 8 | The owner said this is false: Nadia sells her practice | fact | 1.0 | world | medium |  |  | user_said · false |  |",
+      "| 9 | No longer current since 2026-12-01, ended by: Nadia moved to Nantes. Before: Nadia Ferrand said: she lives in Saint-Malo | fact | 1.0 | world | medium | 2024-05-02 |  | sources/note/2024/note-0002 · people/nadia-ferrand · ended |  |",
+      "| 10 | No longer current since 2026-12-01, ended by: Nadia moved to Nantes. Before: The owner confirmed: Nadia works in Saint-Malo | fact | 1.0 | world | medium |  |  | user_said · ended |  |",
       "<!--- gbrain:facts:end -->", "", "<!-- timeline -->", "", "## Timeline", ""].join("\n");
     expect((page("people/nadia-ferrand", "type: person\ntitle: Nadia Ferrand\nalta_kind: person", body) as any).page.facts).toEqual([
       { said: "The owner confirmed: Nadia draws the plans of the house", by: "owner", since: "2026-12-26", row: 5 },
@@ -156,6 +158,8 @@ describe("a page of GBrain", () => {
       { said: "Contested: Nadia sells the house", by: "brain", row: 4, open: true, contested: true },
       { said: "Nadia likes rye", by: "brain" },
       { said: "Not a line of ours", by: "brain" },
+      { said: "No longer current since 2026-12-01, ended by: Nadia moved to Nantes. Before: The owner confirmed: Nadia works in Saint-Malo", by: "owner", row: 10, ended: true },
+      { said: "No longer current since 2026-12-01, ended by: Nadia moved to Nantes. Before: Nadia Ferrand said: she lives in Saint-Malo", by: "sources", since: "2024-05-02", row: 9, ended: true },
     ]);
   });
   it("whose it is, and whether that is sure", () => {

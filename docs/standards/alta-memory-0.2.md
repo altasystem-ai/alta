@@ -89,6 +89,9 @@ How it changed.
   - `<page of the source> · <owner | people/<slug> | none> · said`: read in a source, as it was said (`by: "sources"`);
   - `… · understood` or `… · contested`: understood by a reader, or the readings disagree: it waits for the owner
     (`by: "brain"`, `open: true`, and `contested: true`);
+  - `… · ended`, in place of the last part or after `user_said`: what a later sentence ended (a move, a stop, a
+    change of mind). It is told as what was said before, after the others (`ended: true`); the owner keeps it as
+    current, leaves it out or corrects it;
   - anything else: a fact another agent kept (`by: "brain"`).
   A fact read in a source says who speaks in its own sentence ("The owner said: …", "Understood by an AI from a
   source, said by no one: …"), since the sentence is what an agent receives. A claim that was rejected, or said by a
@@ -145,7 +148,7 @@ GET /api/memory?space=<id>                         200, one of
   { state: "ready", chart, title, flows, at, counts, pages, links, followed, questions }
 GET /api/memory/page?space=<id>&id=<page>          200 { page }: its path, each moment with its source, and `spoken`:
                                                    how many quotes are the owner's, how many are others', whose voices;
-                                                   `names` and `facts` ([ { said, by, since?, row?, open?, contested?, denied? } ], the owner's first) when it has some; 404
+                                                   `names` and `facts` ([ { said, by, since?, row?, open?, contested?, denied?, ended? } ], the owner's first) when it has some; 404
 GET /api/memory/source?space=<id>&id=<source>      200 { source: { id, kind, title, says, cut? } }: what a source says, for one
                                                    with `text: true`; `cut`: only its first 2 MB; 404
 GET /api/memory/moments?space=<id>&from=<YYYY-MM>&to=<YYYY-MM>   200 { moments }: 300 at most, oldest first

@@ -71,6 +71,11 @@ test("the menu opens the graph; a page is found, opened and followed; then the t
   await expect(known.first()).toHaveAttribute("data-by", "owner");
   await expect(known.first()).toContainText("Added or confirmed by hand");
   await expect(known.nth(1)).toContainText("Understood by an AI");
+  // What a later sentence ended is not among what is known: it is told apart, as what was said before.
+  const past = fiche.locator('[data-part="past"] li');
+  await expect(past).toHaveCount(1);
+  await expect(past.first()).toContainText("No longer current since 2026-10-05");
+  await expect(past.first()).toContainText("Ended by a later sentence");
   expect(errors).toEqual([]);
 });
 
