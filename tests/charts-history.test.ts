@@ -90,7 +90,8 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
     for (const k of ["ALTA_TOKEN", "ALTA_USER_HOME", "ALTA_CHARTS", "ALTA_HOME"]) was[k] = process.env[k];
     process.env.ALTA_TOKEN = "test-token"; process.env.ALTA_USER_HOME = home; process.env.ALTA_CHARTS = charts; delete process.env.ALTA_HOME;
-    srv = await launchServer(["--allow-install", "--allow-setup"], { env });
+    // No automatic update meanwhile: 30 s after the start it would take the release gone back to 1.0.0 to 1.1.0 again.
+    srv = await launchServer(["--allow-install", "--allow-setup"], { env: { ...env, ALTA_CHART_UPDATES_AFTER_MS: "3600000" } });
     base = srv.base;
     H = { "X-Alta-Token": "test-token", Origin: base, "Content-Type": "application/json" };
   });
