@@ -20,3 +20,10 @@ export function followRun(client: Pick<AltaClient, "run">, run: RunView, everyMs
   next();
   return () => { gone = true; clearTimeout(timer); };
 }
+
+/** The run once it ended, followed the same way. */
+export async function runEnded(client: Pick<AltaClient, "run">, run: RunView, everyMs: number): Promise<RunView> {
+  let r = run;
+  while (r.state === "running") { const now = r; r = await new Promise<RunView>(ok => followRun(client, now, everyMs, ok)); }
+  return r;
+}
