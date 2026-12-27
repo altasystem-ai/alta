@@ -15,7 +15,9 @@
 # ${XDG_CONFIG_HOME:-~/.config}/local-tts/config.json): {"baseUrl", "model", "extraBody": {"ref_audio",
 # "ref_text", "lang_code"}}. LOCAL_TTS_CONFIG_KEY (dot path, e.g. "tts.providers.openai") reads the block from
 # inside a larger JSON file instead of its root. baseUrl defaults to http://127.0.0.1:8791/v1. No lang_code: the
-# request carries none (the server's default).
+# request carries none (the server's default). A block with "languages" ({"fr": {"lang_code":
+# "french", "ref_audio"?, "ref_text"?}, ...}: what the server takes for each one) has each text said in the language it is
+# written in, when that one is recognised, with the reference voice of that language when it has one.
 set -euo pipefail
 
 CONFIG="${LOCAL_TTS_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/local-tts/config.json}"
@@ -43,7 +45,7 @@ IN="$1"; OUT="$2"; shift 2
 MODEL="${LOCAL_TTS_MODEL:-$(cfg model)}"
 REF_AUDIO="${LOCAL_TTS_REF_AUDIO:-$(cfg extraBody.ref_audio)}"
 REF_TEXT="${LOCAL_TTS_REF_TEXT:-$(cfg extraBody.ref_text)}"
-LANG_CODE="${LOCAL_TTS_LANG:-$(cfg extraBody.lang_code)}"
+LANG_CODE="${LOCAL_TTS_LANG:-}"   # asked for (or --lang): said as it is; else the language of the text, else the block's lang_code
 SILENCE=0.6; MAX_CHARS=350
 
 while [[ $# -gt 0 ]]; do
@@ -61,6 +63,36 @@ done
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/tts-synth.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
+
+if [[ -z "$LANG_CODE" ]]; then
+  # Through a file: the bash of macOS (3.2) does not read a here-document inside "$( )" when it holds a quote.
+  /usr/bin/python3 -I - "$IN" > "$WORK/spoken" <<'PY'
+import re, sys, pathlib
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").lower()
+# A script says its language; the others are told by their commonest words. Too few of them, or two languages that come
+# close: none, and the voice block's own language is used.
+for code, chars in (("ja", "[\u3040-\u30ff]"), ("ko", "[\uac00-\ud7af]"), ("zh", "[\u4e00-\u9fff]"), ("ru", "[\u0400-\u04ff]")):
+    if len(re.findall(chars, text)) * 5 > len(re.findall(r"\w", text)): print(code); sys.exit()
+WORDS = {
+    "en": "the and of to is that it you for with this are was what how your from not have be on as they who we but if would can there",
+    "fr": "le la les des une est et que qui pour dans pas ce cette sur avec du au vous tu ton ta je il elle nous mais ou un en son sa ses comment sont plus ne c d l qu j n s bonjour merci oui voix",
+    "es": "el los las una es y que para con por no se lo del al su tu yo pero como más está son un en qué cómo si muy hay",
+    "de": "der die das und ist nicht ein eine zu den von mit für auf dem es sich ich du wir sie aber wie auch dein kann wenn hat sind",
+    "it": "il gli una è e che per con non di del della sono un tu tuo come ma più questo si lo ha anche se nel perché ci",
+    "pt": "o os as uma é e que para com não do da em um seu sua você mais como mas por se na no são isso está ao também",
+}
+words = re.findall(r"[^\W\d_]+", text)
+score = sorted(((sum(w in set(v.split()) for w in words), k) for k, v in WORDS.items()), reverse=True)
+if score[0][0] >= 2 and score[0][0] * 4 >= score[1][0] * 5: print(score[0][1])
+PY
+  spoken="$(cat "$WORK/spoken")"
+  if [[ -n "$spoken" ]]; then
+    LANG_CODE="$(cfg "languages.$spoken.lang_code")"; ref="$(cfg "languages.$spoken.ref_audio")"
+    # A reference voice given by a flag or the environment stays.
+    if [[ -n "$ref" && "$REF_AUDIO" == "$(cfg extraBody.ref_audio)" ]]; then REF_AUDIO="$ref"; REF_TEXT="$(cfg "languages.$spoken.ref_text")"; fi
+  fi
+  LANG_CODE="${LANG_CODE:-$(cfg extraBody.lang_code)}"
+fi
 
 # Split into chunks: one file per chunk, "PAUSE" marker files for [pause].
 /usr/bin/python3 -I - "$IN" "$WORK" "$MAX_CHARS" <<'PY'

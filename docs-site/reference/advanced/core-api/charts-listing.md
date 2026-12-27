@@ -63,7 +63,7 @@ interface ChartListing {
   /** The values shown together (`groups`, RFC 0055). */
   groups?: ValueGroup[];
   /** The online services it talks to, and what leaves the machine. */
-  services: { id: string; name: string; account?: string; data?: string[]; required?: boolean }[];
+  services: { id: string; name: string; account?: string; data?: string[]; required?: boolean; when?: { value: string; is: string[] } }[];
   /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */
   off?: Text;
 }

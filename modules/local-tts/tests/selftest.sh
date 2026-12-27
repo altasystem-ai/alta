@@ -78,6 +78,12 @@ t "environment overrides the config file" eval 'LOCAL_TTS_MODEL=envm LOCAL_TTS_L
 : > $T/requests.jsonl
 t "no config file at all and no model: exit 2" eval 'CFG=$T/none.json synth $T/in.txt $T/o/x.wav >/dev/null 2>&1; [[ $? -eq 2 ]]'
 t "LOCAL_TTS_BASE_URL alone with --model works without a config file" eval 'CFG=$T/none.json LOCAL_TTS_BASE_URL=http://127.0.0.1:$P/v1 synth $T/in.txt $T/o/nocfg.wav --model m2 >/dev/null && jq -s -e ".[0].model==\"m2\"" $T/requests.jsonl >/dev/null'
+jq '. + {languages:({en:"english",fr:"french",es:"spanish",de:"german",it:"italian",pt:"portuguese",ja:"japanese"} | map_values({lang_code:.}) | .fr += {ref_audio:"/x/fr.wav",ref_text:"bonjour"})}' $T/cfg.json > $T/cfg-langs.json
+said() { : > $T/requests.jsonl; print -r -- "$1" > $T/said.txt; CFG=$T/cfg-langs.json synth $T/said.txt $T/o/said.wav ${@:2} >/dev/null && jq -r -s '.[0].lang_code' $T/requests.jsonl; }
+t "a block that names the languages: each text in its own" eval '[[ $(said "Ton idée est belle. Qui garde la perceuse, et comment la rendre ?") == french && $(said "Your idea is good. Who keeps the drill, and how does it come back?") == english && $(said "Tu idea es buena. ¿Quién guarda el taladro y cómo vuelve?") == spanish && $(said "Deine Idee ist gut. Wer hat die Bohrmaschine und wie kommt sie zurück?") == german && $(said "La tua idea è bella. Chi tiene il trapano e come si restituisce?") == italian && $(said "A sua ideia é boa. Quem fica com a furadeira e como ela volta para você?") == portuguese && $(said "とてもいいアイデアです。") == japanese ]]'
+ref() { said "$@" >/dev/null; jq -r -s '.[0] | .ref_audio + " " + .ref_text' $T/requests.jsonl; }
+t "a language with its own reference voice: that one; the others, and a flag, keep theirs" eval '[[ $(ref "Ton idée est belle, et la suite aussi.") == "/x/fr.wav bonjour" && $(ref "Your idea is good, and so is the rest.") == "/x/ref.wav hello" && $(ref "Ton idée est belle, et la suite aussi." --ref-audio /x/me.wav) == "/x/me.wav hello" ]]'
+t "a text whose language is not clear: the block's own; --lang: the one asked for" eval '[[ $(said "Alta.") == xx && $(said "Ton idée est belle et la suite aussi." --lang yy) == yy ]]'
 : > $T/requests.jsonl
 t "a bad LOCAL_TTS_CONFIG_KEY is refused (exit 2)" eval 'KEY="a;b" synth $T/in.txt $T/o/x.wav >/dev/null 2>&1; [[ $? -eq 2 ]]'
 touch $T/fail-once

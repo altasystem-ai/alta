@@ -100,18 +100,10 @@ elif lv_model_ok custom && lv_model_ok base; then
   zsh $src preset ryan --lang $(lv_lang) || { print "WARN the first voice could not be made: local-voice preset ryan"; }
 else print "WARN no voice yet: the models are missing (see above)"; fi
 
-# the saved voice and local-tts's block (when ours) follow the server's port
+# the saved voice and local-tts's block (when ours) follow the server's port; a preset speaks every language
 if [[ -f $LV_VOICE/voice.json ]] && (( ! DRY )); then
-  /usr/bin/python3 -I - $LV_VOICE/voice.json $LV_LOCAL_TTS_CONFIG "http://127.0.0.1:$LV_PORT/v1" <<'PY'
-import json, os, sys
-vj, lt, url = sys.argv[1:]
-for path, key, mine in ((vj, "server", True), (lt, "baseUrl", False)):
-    try: d = json.load(open(path))
-    except Exception: continue
-    if (mine or d.get("made_by") == "local-voice") and d.get(key) != url:
-        d[key] = url; tmp = path + ".tmp"; json.dump(d, open(tmp, "w"), ensure_ascii=False, indent=2); os.replace(tmp, path)
-        print(f"UPDATE {os.path.basename(path)}: {key} {url}")
-PY
+  lv_write_block
+  if lv_model_ok custom; then zsh $src languages || print "WARN the voice does not speak every language yet: local-voice languages"; fi
 fi
 
 # 5 · server

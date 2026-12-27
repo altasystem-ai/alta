@@ -55,7 +55,7 @@ export interface ChartListing {
   /** The values shown together (`groups`, RFC 0055). */
   groups?: ValueGroup[];
   /** The online services it talks to, and what leaves the machine. */
-  services: { id: string; name: string; account?: string; data?: string[]; required?: boolean }[];
+  services: { id: string; name: string; account?: string; data?: string[]; required?: boolean; when?: { value: string; is: string[] } }[];
   /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */
   off?: Text;
 }
@@ -155,12 +155,17 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
   const services = svc.filter(isObj).map(s => ({
     id: String(s.id ?? ""), name: String(s.name ?? s.id ?? ""), ...(typeof s.account === "string" ? { account: s.account } : {}),
     ...(Array.isArray(s.data) ? { data: s.data.filter((x): x is string => typeof x === "string") } : {}), ...(s.required === false ? { required: false } : {}),
+    // Used for one answer of a value only (a voice service, when that voice is picked).
+    ...(isObj(s.when) && typeof s.when.value === "string" && Array.isArray(s.when.is) ? { when: { value: s.when.value, is: s.when.is.map(String) } } : {}),
   }));
   // What a need's provider sends online goes with it (the voice of the briefs with the OpenAI API): the providers the
   // needs go with on this machine, bound, to connect or preselected.
   if (host && isObj(o.needs)) for (const b of Object.values(bind(o as never, setup, host))) {
     const sv = b.provider && b.status !== "skip" && b.status !== "unmet" ? provider(b.provider)?.service : undefined;
-    if (sv && !services.some(x => x.name === sv.name)) services.push({ id: b.provider!, name: sv.name, ...(sv.account ? { account: sv.account } : {}) });
+    const had = sv && services.find(x => x.name === sv.name);
+    // Bound now: it goes online whatever the values answer.
+    if (had) delete had.when;
+    else if (sv) services.push({ id: b.provider!, name: sv.name, ...(sv.account ? { account: sv.account } : {}) });
     // A browser goes online to its sites: each one is named (Facebook, Instagram, X for the people digest).
     if (b.kind === "browser" && b.provider && b.status !== "skip" && b.status !== "unmet") (b.sites ?? []).forEach((site, i) => {
       const x = siteService(b.need, site, i, b.optional);
