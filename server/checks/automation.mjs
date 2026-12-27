@@ -10,6 +10,7 @@
 // there: fail. Read afresh each time (once in a round of the guard, checks/run.mjs): a proof right after an apply must see
 // what the apply did.
 
+import { isPaused } from "../automations/paused.mjs";
 import { boundRuntime, observe } from "../runtimes/index.mjs";
 
 export default async function automation(k, env, via) {
@@ -23,6 +24,9 @@ export default async function automation(k, env, via) {
   const mine = env?.chart ? hits.filter(a => a.owner?.chart === env.chart) : [];
   if (mine.length) hits = mine;
   if (!hits.length) return { status: "fail", detail: `no automation matching "${key}"${via}` };
+
+  // Turned off by its owner (automations/paused.mjs): it is as it should be, and is not late.
+  if ((k.enabled === true || k.ranWithinHours !== undefined) && hits.every(a => a.state === "off") && isPaused(hits[0].key)) return { status: "pass", detail: `automation "${hits[0].key}" was turned off by its owner${via}` };
 
   const asked = k.enabled === undefined ? null : k.enabled ? "on" : "off";
   const good = asked ? hits.filter(a => a.state === asked) : hits;
