@@ -8,7 +8,7 @@ run: plan, apply and check without --part are refused (exit 64).
 
 Parts (engine/STEPS.md; --steps narrows a part to some of its ids, a group id such as S3 covers its sub-steps)
   machine   H1, H2, H5, H6, R6 (lib/alta_machine.py: name, power, PATH, folders, OpenClaw CLI),
-            then S4 Engine links, S1 workshop skills, S2 LaunchAgents lint
+            then S4 Engine links, S1 workshop skills, S2 LaunchAgents: lint, and an installed one brought to this version
   mind      R2 model, R3 Claude Code, R4 its sign-in, R7 provider, R8 main agent, R9 Gateway, R10 inference (apply
             only), R11 Telegram, R13 1Password (on a saved yes)
   memory    R1 Bun and gbrain, S3 Postgres / brain / gbrain serve / embeddings / rerank, X data add-ons asked with
@@ -109,7 +109,8 @@ question it cannot ask becomes a "need" (with --json) and a FAIL line.
 
 System phase (first, needs no owner value; known issues in alta-system/install docs/known-issues.md): S1 creates
 <runtime home>/agents/main/agent/workshop-skills/ before the first skills mirror (X6) · S2 renders every engine LaunchAgent
-template with absolute paths and checks it with plutil -lint, read-only (X1) · S3 gbrain on the Postgres the owner's
+template with absolute paths, checks it with plutil -lint (X1) and gives an installed service whose settings are not
+this version's its new file (the old one archived, the service loaded again once no automation runs) · S3 gbrain on the Postgres the owner's
 need `database` is bound to (RFC 0015; no Docker in the default install). The address file (alta-database) says which
 once it is set up; before that, --database own|existing, and with none: Alta's own when no Postgres answers on the
 loopback, a NEED when one does. own: the server and pgvector (Homebrew postgresql@N and pgvector, N = the lowest major
@@ -3048,7 +3049,7 @@ def render_plist(path):
 def workflow_launchagent(argv):
     """Scoped workflow installer using the bootstrap renderer and S5 install/load path.
 
-    Existing owner plists are never overwritten. --no-load stages only (tests/offline
+    An installed one that is not the template's is replaced as S2 does (its old file archived). --no-load stages only (tests/offline
     deployment); normal installation verifies launchd registration.
     """
     label = "ai.altasystem.external-drive-ingest"
@@ -3063,9 +3064,15 @@ def workflow_launchagent(argv):
         return 1
     dst = os.path.join(LA_DIR, label + ".plist")
     if os.path.lexists(dst):
-        if os.path.islink(dst) or open(dst, encoding="utf-8").read() != text:
-            print("FAIL " + dst + " differs: preserved; reconcile owner changes before installation")
+        if os.path.islink(dst):
+            print("FAIL " + dst + " is a link: preserved; reconcile owner changes before installation")
             return 1
+        if not service_same(dst, text):
+            if mode != "apply" or no_load:
+                print("DIFF replace " + dst)
+                return int(mode != "plan")
+            if service_replace("external-drive-ingest", label, dst, text) == "fail":
+                return 1
     elif mode != "apply":
         print("DIFF install " + dst)
         return int(mode == "check")
@@ -3091,22 +3098,100 @@ def workflow_launchagent(argv):
     return 0
 
 
+def service_same(path, text):
+    """The service file at `path` says what `text` says: same settings, whatever the comments and the spaces."""
+    import plistlib
+    try:
+        with open(path, "rb") as f:
+            return plistlib.load(f) == plistlib.loads(text.encode("utf-8"))
+    except Exception:  # noqa: BLE001 - a file launchd could not read either
+        return False
+
+
+def service_in_use(label):
+    """Why the service must not be stopped now (one of its rounds or an automation runs), or None."""
+    if P.service_round(label):
+        return "it is in the middle of a round"
+    if not shutil.which(oc_bin()):
+        return None
+    jobs, err = list_jobs()
+    if jobs is None:
+        return f"cannot tell whether an automation runs ({err})"
+    busy = [str(j.get("name") or j.get("id")) for j in jobs if ((j.get("state") or {}).get("runningAtMs") or 0) > 0]
+    return "an automation runs: " + ", ".join(busy[:3]) if busy else None
+
+
+def service_replace(w, label, dst, text):
+    """Give an installed service the settings of its template: wait for a quiet moment (ALTA_SERVICE_QUIET_WAIT s, 300),
+    archive the old file, stop the service, write the new file and load it. One that was not loaded, or that the owner
+    paused, stays so. When the new one does not load, the old one is put back."""
+    deadline = time.time() + float(os.environ.get("ALTA_SERVICE_QUIET_WAIT") or 300)
+    while True:
+        why = service_in_use(label)
+        if not why:
+            break
+        if time.time() >= deadline:
+            R.line("WARN", w, f"{label} keeps its old settings for now: {why}; run this again later")
+            return "ok"
+        time.sleep(min(5, max(0.1, deadline - time.time())))
+    arch = os.path.join(HOME, ".local", "share", "archive", time.strftime("%Y-%m-%d"), "services",
+                        f"{label}.{time.strftime('%H%M%S')}.plist")
+    os.makedirs(os.path.dirname(arch), exist_ok=True)
+    shutil.copyfile(dst, arch)
+    os.chmod(arch, 0o600)
+    loaded = P.service_status(label)
+    if loaded:
+        P.service_unload(label)
+        if P.service_status(label):
+            R.line("FAIL", w, f"{label} did not stop: it still runs its old settings")
+            return "fail"
+    tmp = dst + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, dst)
+    if loaded:
+        rc, out, err = P.service_bootstrap(dst)
+        if not P.service_status(label):
+            shutil.copyfile(arch, dst)
+            P.service_bootstrap(dst)
+            R.line("FAIL", w, f"{label} did not load with its new settings (exit {rc}: {(err or out).strip()[:120]}): "
+                   + ("the old ones are back" if P.service_status(label) else f"it is stopped; the old ones are in {short(dst)}"))
+            return "fail"
+    R.line("OK", w, f"{label} has the settings of this version" + ("" if loaded else " (not loaded: left so)")
+           + f"; the old file is in {short(arch)}")
+    return "ok"
+
+
 def s2_launchagents(opts, ctx):
-    """X1, read-only: every LaunchAgent template of this engine renders to absolute paths and passes plutil -lint.
-    Installing one is the job of the step that needs it (S3 for the shared gbrain serve)."""
+    """X1: every LaunchAgent template of this engine renders to absolute paths and passes plutil -lint. Installing one is
+    the job of the step that needs it (S3 for the shared gbrain serve); one already installed whose settings are not the
+    template's is replaced here, its old file archived, and only then loaded again. One that has them is not touched."""
+    w = "S2 launchagents"
     tpls = plist_templates()
     if not tpls:
-        R.line("OK", "S2 launchagents", "no LaunchAgent template in this engine")
+        R.line("OK", w, "no LaunchAgent template in this engine")
         return "ok"
-    bad = []
+    bad, old = [], []
     for p in tpls:
-        _, problems = render_plist(p)
+        text, problems = render_plist(p)
         bad += [f"{os.path.basename(p)}: {x}" for x in problems]
+        dst = os.path.join(LA_DIR, os.path.basename(p))
+        if os.path.islink(dst):
+            R.line("WARN", w, f"{short(dst)} is a link: kept as it is")
+        elif os.path.exists(dst) and not service_same(dst, text):
+            old.append((os.path.basename(p)[:-len(".plist")], dst, text))
     if bad:
-        R.line("FAIL", "S2 launchagents", "; ".join(bad))
+        R.line("FAIL", w, "; ".join(bad))
         return "fail"
-    R.line("OK", "S2 launchagents", f"{len(tpls)} templates render to absolute paths and pass plutil -lint")
-    return "ok"
+    R.line("OK", w, f"{len(tpls)} templates render to absolute paths and pass plutil -lint")
+    if not old:
+        return "ok"
+    for label, dst, _ in old:
+        R.line("DIFF", w, f"replace {short(dst)}: its settings are not those of this version (the old file is archived, the service starts again)")
+    if opts["mode"] != "apply":
+        return "diff"
+    done = [service_replace(w, *x) for x in old]
+    return "fail" if "fail" in done else "ok"
 
 
 # ------------------------------------------------------------------ add-on supabase: Docker Desktop, stack, prep (G5-G8)
@@ -3589,7 +3674,7 @@ def sb_prep(opts, ctx):
 
 def sb_autostart(opts, ctx):
     """E9, add-on supabase only: ai.altasystem.docker-autostart (open -g -a Docker at login) from the engine template,
-    installed missing-only (an existing plist is never replaced) and loaded, once Docker Desktop is there."""
+    installed when missing and loaded, once Docker Desktop is there (S2 replaces an older one)."""
     w = "supabase autostart"
     apply = opts["mode"] == "apply"
     tpl = os.path.join(ENGINE, "launchagents", DOCKER_AUTOSTART + ".plist")
@@ -3608,8 +3693,8 @@ def sb_autostart(opts, ctx):
         return "ok" if S3.get("docker") == "planned" else ("fail" if apply else "diff")
     status = "ok"
     if os.path.exists(dst):
-        if open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is (never replaced)")
+        if not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
     else:
         R.line("DIFF", w, f"install {short(dst)} (open -g -a Docker at login; absolute paths, {LINT_OK})")
         status = "diff"
@@ -4307,8 +4392,8 @@ def s3_gbrain_serve(opts, ctx):
     dst = os.path.join(LA_DIR, GBRAIN_MCP + ".plist")
     status = "ok"
     if os.path.exists(dst):
-        if open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is")
+        if not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
     else:
         R.line("DIFF", w, f"install {short(dst)} (absolute paths, {LINT_OK})")
         status = "diff"
@@ -4894,8 +4979,8 @@ def s4_engine_links(opts, ctx):
 # ------------------------------------------------------------------ S5: the hourly pulse (module lifecycle)
 def s5_job(opts, w, job, script, logdir, what):
     """Render the engine LaunchAgent `job` with the owner's home, create its log dir (launchd creates none), install it
-    missing-only and load it. Plan and check only read; a job already loaded is skipped; an existing plist is never
-    replaced; a paused job (disabled on macOS, masked on Linux) is never turned back on."""
+    when missing and load it. Plan and check only read; a job already loaded is skipped (S2 replaces an older plist); a
+    paused job (disabled on macOS, masked on Linux) is never turned back on."""
     apply = opts["mode"] == "apply"
     tpl = os.path.join(ENGINE, "launchagents", job + ".plist")
     if not os.path.exists(tpl):
@@ -4907,8 +4992,8 @@ def s5_job(opts, w, job, script, logdir, what):
         return "fail"
     dst = os.path.join(LA_DIR, job + ".plist")
     if P.service_status(job):
-        if os.path.exists(dst) and open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is")
+        if os.path.exists(dst) and not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
         R.line("OK", w, f"{job} already loaded ({what}): skipped")
         return "ok"
     if P.service_paused(job):
@@ -4922,8 +5007,8 @@ def s5_job(opts, w, job, script, logdir, what):
         return "fail"
     todo = []
     if os.path.exists(dst):
-        if open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is")
+        if not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
     else:
         todo.append(f"install {short(dst)} (absolute paths, {LINT_OK})")
     todo.append(f"load {job} ({what}, log {short(logdir)})")
@@ -4996,8 +5081,8 @@ def s5_galaxy(opts, ctx):
     target = f"gui/{os.getuid()}/{GALAXY_JOB}"
     loaded = svc_loaded(target)
     if loaded:
-        if os.path.exists(dst) and open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is")
+        if os.path.exists(dst) and not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
         R.line("OK", w, f"{GALAXY_JOB} already loaded (refreshes {short(index)} every 15 min): skipped")
         return "ok"
     is_engine = os.path.exists(os.path.join(ENGINE, alta_owner.ENGINE_MARKER))
@@ -5013,8 +5098,8 @@ def s5_galaxy(opts, ctx):
     if not os.path.exists(index):
         todo.append(f"collect {short(index)} (alta-map collect)")
     if os.path.exists(dst):
-        if open(dst, encoding="utf-8").read() != text:
-            R.line("WARN", w, f"{short(dst)} differs from the rendered template: kept as it is")
+        if not service_same(dst, text):
+            R.line("WARN", w, f"{short(dst)} is not the template of this version: S2 (the part machine) replaces it")
     else:
         todo.append(f"install {short(dst)} (absolute paths, {LINT_OK})")
     todo.append(f"load {GALAXY_JOB} (alta-map collect every 15 min, log {short(logdir)}/refresh.log)")
@@ -7679,7 +7764,7 @@ def selftest(section=None):
         rc, out = sb_run("check", h, s)
         t("supabase rerun: check shows no drift", not re.search(r"^  (DIFF|FAIL)  (S3|supabase)", out, re.M), out[-600:])
 
-        # an existing docker-autostart plist that differs is never replaced
+        # an existing docker-autostart plist that differs is S2's to replace, not this step's
         h, s = sb_home("autostart-own", docker={"mode": "healthy", "up": True, "vector": True, "trigger": True})
         os.makedirs(os.path.join(h, "Library", "LaunchAgents"), exist_ok=True)
         own = os.path.join(h, "Library", "LaunchAgents", DOCKER_AUTOSTART + ".plist")
@@ -7688,9 +7773,9 @@ def selftest(section=None):
                 '<string>-a</string><string>Docker</string></array></dict></plist>\n')
         open(own, "w").write(mine)
         rc, out = sb_run("apply", h, s)
-        t("supabase autostart: an existing plist that differs -> WARN, kept as it is (never replaced), loaded",
+        t("supabase autostart: an existing plist that differs -> WARN naming S2, not touched here, loaded",
           open(own).read() == mine
-          and re.search(r"^  WARN  supabase autostart +.*differs from the rendered template: kept as it is", out, re.M), out[-600:])
+          and re.search(r"^  WARN  supabase autostart +.*is not the template of this version: S2", out, re.M), out[-600:])
 
         # unhealthy container
         h, s = sb_home("unhealthy", docker={"mode": "unhealthy", "up": True, "vector": True, "trigger": True})
