@@ -7,6 +7,7 @@ import { releaseInstances } from "../threads/index.mjs";
 import * as R from "../runtimes/index.mjs";
 import { automationOwner, madeAutomation } from "../runtimes/render-input.mjs";
 import { mainName, systemChart } from "../sessions/index.mjs";
+import { turned } from "./paused.mjs";
 import { createAutomations } from "./store.mjs";
 
 export const automations = createAutomations({
@@ -24,5 +25,6 @@ export const automations = createAutomations({
     projectsOf: space => (readSpaces(HOME)?.spaces.find(s => s.id === space)?.projects ?? []).filter(p => typeof p?.path === "string"),
   },
   ownerOf: key => automationOwner(key),
+  turned,
   declared: (owner, key) => madeAutomation({ chart: owner.chart, space: owner.space, project: owner.project, key }),
 });

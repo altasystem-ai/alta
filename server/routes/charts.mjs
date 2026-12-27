@@ -107,6 +107,7 @@ import { freshen, servesPlan } from "../game.mjs";
 import { agentIdeas, valueIdeas } from "../charts/value-ideas.mjs";
 import { driveAgreed, isDriven } from "../charts/auto-drive.mjs";
 import { count } from "../lib/telemetry.mjs";
+import { notePaused } from "../automations/paused.mjs";
 import { refreshRelease, refreshSoon, refreshSystem } from "../system/refresh.mjs";
 import { startRemoval } from "../charts/removal.mjs";
 import { isProjectScope, projectScope, scopeFields } from "../spaces/paths.mjs";
@@ -284,7 +285,7 @@ export default [
     return { ...r, driving: true };
   }) },
   { method: "POST", path: "/api/charts/rollback/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return rollbackPlan({ id: idOf(b), revision: revOf(b), space: spaceOf(b) }, describeHost()); }) },
-  { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); await drivable(idOf(b), spaceOf(b)); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true, space: spaceOf(b) }, describeHost()); revised(idOf(b), spaceOf(b)); return r; }) },
+  { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); await drivable(idOf(b), spaceOf(b)); await notePaused(idOf(b), releaseScope(idOf(b), spaceOf(b))); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true, space: spaceOf(b) }, describeHost()); revised(idOf(b), spaceOf(b)); return r; }) },
   { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason, spaceOf(b)); changed(); return r; }) },
   { method: "POST", path: "/api/charts/unpin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = unpin(idOf(b), spaceOf(b)); changed(); return r; }) },
   { method: "POST", path: "/api/charts/remove/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req), id = idOf(b); await drivable(id, spaceOf(b)); return removalPlan(id, spaceOf(b)); }) },

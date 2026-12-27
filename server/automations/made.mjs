@@ -13,6 +13,7 @@
 
 import { answers, boundRuntime, call } from "../runtimes/index.mjs";
 import { chartOwner, madeAutomation } from "../runtimes/render-input.mjs";
+import { isPaused } from "./paused.mjs";
 import { projectText } from "./store.mjs";
 import { projectOf } from "../spaces/store.mjs";
 import { projectScope } from "../spaces/paths.mjs";
@@ -80,8 +81,14 @@ async function write(a, { signal, log } = {}) {
   if (!w.ok) return w;
   log?.(before.found ? "automation written again" : "automation made");
   const was = before.found?.state;
+  // One the owner turned off is written, and stays off (paused.mjs): made again, it comes on.
+  const paused = isPaused(a.key);
+  if (paused && !before.found) {
+    const off = await ask(a, "automation.set", { chart: a.chart, agent: d.agent, owner: d.owner, key: a.key, state: "off" }, { signal });
+    if (!off.ok) return off;
+  }
   // One that was there keeps its state when it is written: it is turned on, as the step says.
-  if (before.found && was !== "on") {
+  if (!paused && before.found && was !== "on") {
     const on = await ask(a, "automation.set", { chart: a.chart, agent: d.agent, owner: d.owner, key: a.key, state: "on" }, { signal });
     if (!on.ok) return on;
   }
@@ -106,7 +113,7 @@ export const madeEnable = {
     };
   },
   run: write,
-  async verify(a) { return { ok: (await seen(a)).found?.state === "on" }; },
+  async verify(a) { return { ok: (await seen(a)).found?.state === (isPaused(a.key) ? "off" : "on") }; },
   /** @param {any} a @param {any} [ctx] */
   async undo(a, { result, signal, log } = {}) {
     if (!result?.ok) return { ok: false, error: "nothing to undo" };

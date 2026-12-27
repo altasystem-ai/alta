@@ -6,6 +6,7 @@
 //   hoursOf({ id, scope, c }, language?)   [{ id, label, now }]: the hours of an installed chart the conversation may change
 //   setHours(id, scope, hours)             writes them; throws, with nothing changed, what stands in the way
 
+import { notePaused } from "../automations/paused.mjs";
 import { installedChart } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
 import { agentTexts } from "../lib/agent-texts.mjs";
@@ -29,6 +30,7 @@ export function hoursOf({ id, scope, c }, language) {
 
 export async function setHours(id, scope, hours) {
   const { hoursChange } = await import("../lib/releases.mjs");
+  await notePaused(id, scope);
   const { autos, next, write } = hoursChange(id, scope, hours);
   const rt = boundRuntime(id, scope);
   const ask = async (verb, input) => {
