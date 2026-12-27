@@ -1,0 +1,172 @@
+"""The channel against a fake rmapi and a fake openclaw, in a temporary home: no network, no tablet.
+Run with the Python of the pages: ~/.local/share/rmc-venv/bin/python -m unittest (tests/selftest.sh does)."""
+import importlib.machinery, importlib.util, io, json, os, stat, sys, tempfile, unittest, uuid, zipfile
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+T = tempfile.mkdtemp(prefix="rmchannel-test-")
+os.environ.update(HOME=T, RM_CHANNEL_STATE=T + "/state", RM_CHANNEL_MEDIA=T + "/media", RM_TREE_CACHE=T + "/tree.cache", XDG_BIN_HOME=T + "/bin")
+loader = importlib.machinery.SourceFileLoader("channel", os.path.join(HERE, "..", "remarkable-channel"))
+ch = importlib.util.module_from_spec(importlib.util.spec_from_loader("channel", loader)); sys.dont_write_bytecode = True; loader.exec_module(ch)
+
+from rmscene import scene_items as si
+from rmscene.crdt_sequence import CrdtSequenceItem
+from rmscene.scene_stream import AuthorIdsBlock, MigrationInfoBlock, PageInfoBlock, SceneGroupItemBlock, SceneLineItemBlock, SceneTreeBlock, TreeNodeBlock, write_blocks
+from rmscene.tagged_block_common import CrdtId, LwwValue
+
+
+def ink(*heights):
+    """A page of the tablet with one stroke per height (none: a page only opened)."""
+    b = [AuthorIdsBlock(author_uuids={1: uuid.UUID(int=1)}), MigrationInfoBlock(migration_id=CrdtId(1, 1), is_device=True),
+         PageInfoBlock(loads_count=1, merges_count=0, text_chars_count=0, text_lines_count=0),
+         SceneTreeBlock(tree_id=CrdtId(0, 11), node_id=CrdtId(0, 0), is_update=True, parent_id=CrdtId(0, 1)),
+         TreeNodeBlock(si.Group(node_id=CrdtId(0, 1))), TreeNodeBlock(si.Group(node_id=CrdtId(0, 11), label=LwwValue(timestamp=CrdtId(0, 12), value="Layer 1"))),
+         SceneGroupItemBlock(parent_id=CrdtId(0, 1), item=CrdtSequenceItem(item_id=CrdtId(0, 13), left_id=CrdtId(0, 0), right_id=CrdtId(0, 0), deleted_length=0, value=CrdtId(0, 11)))]
+    left = CrdtId(0, 0)
+    for n, y in enumerate(heights):
+        pts = [si.Point(x=x, y=y, speed=3, direction=0, width=12, pressure=130) for x in range(-300, 300, 20)]
+        b.append(SceneLineItemBlock(parent_id=CrdtId(0, 11), item=CrdtSequenceItem(item_id=CrdtId(1, 16 + n), left_id=left, right_id=CrdtId(0, 0), deleted_length=0,
+                 value=si.Line(color=si.PenColor.BLACK, tool=si.Pen.FINELINER_2, points=pts, thickness_scale=2.0, starting_length=0.0)))); left = CrdtId(1, 16 + n)
+    out = io.BytesIO(); write_blocks(out, b, options={"version": "3.6"}); return out.getvalue()
+
+
+class FakeCloud(ch.Cloud):
+    """The tablet's cloud in memory, seen through the same calls and the same tree file as rmapi's."""
+    def __init__(self): self.docs = {}; self.calls = []; self.down = False; self.cut_put = False
+    def add(self, name, parent="", pages=None, folder=False, pdf=None):
+        i = str(uuid.uuid4()); self.docs[i] = dict(name=name, parent=parent, folder=folder, pages=pages or {}, pdf=pdf); return i
+    def path(self, i): d = self.docs[i]; return (self.path(d["parent"]) if d["parent"] else "") + "/" + d["name"]
+    def at(self, path): return next((i for i in self.docs if self.path(i) == path), None)
+    def run(self, *a, cwd=None, timeout=0):
+        self.calls.append(a)
+        if self.down: raise ch.Retry("no network")
+        if a[0] == "ls":
+            h = lambda b: ch.hashlib.sha256(b).hexdigest()
+            with open(ch.CACHE, "w") as f: json.dump({"Docs": [{"DocumentID": i, "Metadata": {"visibleName": d["name"], "type": "CollectionType" if d["folder"] else "DocumentType", "parent": d["parent"]},
+                                 "Files": [{"DocumentID": f"{i}/{p}.rm", "Hash": h(b)} for p, b in d["pages"].items()] + [{"DocumentID": i + ".content", "Hash": "x"}]} for i, d in self.docs.items()]}, f)
+        elif a[0] == "mkdir": up, name = a[1].rsplit("/", 1); self.add(name, self.at(up) or "", folder=True)
+        elif a[0] == "get":
+            i = self.at(a[1]); d = self.docs[i]
+            with zipfile.ZipFile(os.path.join(cwd, d["name"] + ".rmdoc"), "w") as z:
+                z.writestr(i + ".content", json.dumps({"cPages": {"pages": [{"id": p} for p in d["pages"]]}}))
+                for p, b in d["pages"].items(): z.writestr(f"{i}/{p}.rm", b)
+                if d["pdf"]: z.writestr(i + ".pdf", d["pdf"])
+        elif a[0] == "put":
+            self.add(os.path.basename(a[1])[:-4], self.at(a[2]), pdf=__import__("pathlib").Path(a[1]).read_bytes())
+            if self.cut_put: self.cut_put = False; raise ch.Retry("cut after the upload")
+        return ""
+
+
+class FakeAgents:
+    def __init__(self): self.said = []; self.page = "Bonjour"; self.lang = ""; self.fail = 0; self.rows = [dict(id="main", name="Echo"), dict(id="operator", name="Operator"), dict(id="ideation", name="Idéation"), dict(id="spirit-guide-3", name="Spirit Guide")]
+    def list(self): return self.rows
+    def ask(self, agent, session, text):
+        if self.fail: self.fail -= 1; raise ch.Retry("the model is away")
+        if session.startswith("remarkable-read-"):
+            for p in [l for l in text.splitlines() if l.endswith(".png")]: assert os.path.getsize(p) > 500
+            self.read = text; return f"Voici :\n<page{self.lang}>{self.page}</page>"
+        self.said.append((agent, session, text)); return "## Oui\n\nUne **idée** forte 🎉.\n\n- un\n- deux\n\nEt après ?"
+    @property
+    def answered(self): return [s[0] for s in self.said]
+
+
+class Rounds(unittest.TestCase):
+    def setUp(self):
+        ch.shutil.rmtree(ch.STATE_DIR, ignore_errors=True)
+        self.t = 1_800_000_000; self.cloud = FakeCloud(); self.oc = FakeAgents()
+        self.diary = self.cloud.add("Journal", pages={"p": ink(10)}); self.round()
+        self.alta = self.cloud.at("/Alta"); self.idea = self.cloud.at("/Alta/Idéation")
+    def round(self, seconds=60):
+        self.t += seconds
+        c = ch.Channel({"folder": "/Alta", "quiet": 90, "agents": None, "rmapi": None}, self.cloud, self.oc, lambda: self.t); c.tick(); self.c = c; return c
+    def rounds(self, n=4):
+        for _ in range(n): self.round()
+    def answers(self): return [i for i, d in self.cloud.docs.items() if d["name"].startswith(("Answer", "Réponse"))]
+
+    def test_a_folder_per_agent_the_main_one_has_the_top(self):
+        self.assertTrue(self.idea and self.cloud.at("/Alta/Spirit Guide")); self.assertIsNone(self.cloud.at("/Alta/Operator")); self.assertIsNone(self.cloud.at("/Alta/Echo"))
+        self.cloud.docs[self.idea]["name"] = "Mes idées"; self.rounds(2); self.assertIsNone(self.cloud.at("/Alta/Idéation"))      # renamed: not made again
+
+    def test_the_folder_gives_the_agent_and_the_answer_comes_next_to_the_page(self):
+        n = self.cloud.add("Retraite", self.idea, {"p": ink(10)}); self.rounds()
+        self.assertEqual(self.oc.answered, ["ideation"]); a, = self.answers(); self.assertEqual(self.cloud.docs[a]["parent"], self.idea)
+        self.assertEqual(self.cloud.docs[n]["pages"], {"p": ink(10)}); self.rounds(5); self.assertEqual(len(self.oc.said), 1)
+
+    def test_the_top_folder_goes_to_the_main_agent(self):
+        self.cloud.add("Note", self.alta, {"p": ink(10)}); self.rounds(); self.assertEqual(self.oc.answered, ["main"])
+
+    def test_nothing_outside_the_folder_is_ever_downloaded(self):
+        self.cloud.docs[self.diary]["pages"]["p"] = ink(10, 20); self.rounds()
+        self.assertFalse([c for c in self.cloud.calls if c[0] == "get"]); self.assertEqual(self.oc.said, [])
+
+    def test_a_page_still_being_written_waits(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(10)}); self.round()
+        for k in range(5): self.cloud.docs[n]["pages"]["p"] = ink(*range(10, 30 + 10 * k, 10)); self.round()
+        self.assertEqual(self.oc.said, []); self.rounds(3); self.assertEqual(len(self.oc.said), 1)
+
+    def test_more_ink_is_a_new_message_with_only_what_is_new(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(10)}); self.rounds(); self.cloud.docs[n]["pages"]["p"] = ink(10, 90); self.oc.page = "Suite"; self.rounds()
+        self.assertIn("<earlier>\nBonjour\n</earlier>", self.oc.read); self.assertEqual([s[1] for s in self.oc.said], [f"remarkable-{n}"] * 2)
+
+    def test_writing_on_the_answer_goes_on_with_the_same_agent_and_conversation(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(10)}); self.oc.page = "@ideation une idée"; self.rounds(); a, = self.answers()
+        self.cloud.docs[a]["pages"] = {"q": ink(40)}; self.oc.page = "D'accord"; self.rounds()
+        self.assertEqual([s[:2] for s in self.oc.said], [("ideation", f"remarkable-{n}")] * 2); self.assertEqual(len(self.answers()), 2)
+
+    def test_the_first_line_sets_the_agent_of_the_notebook_and_a_mention_only_the_message(self):
+        n = self.cloud.add("Note", self.alta, {"p": ink(10)}); self.oc.page = "Agent : idéation\nUne idée"; self.rounds()
+        self.cloud.docs[n]["pages"]["q"] = ink(20); self.oc.page = "Et @spirit guide, qu'en penser ?"; self.rounds()
+        self.cloud.docs[n]["pages"]["r"] = ink(30); self.oc.page = "Suite"; self.rounds()
+        self.assertEqual(self.oc.answered, ["ideation", "spirit-guide-3", "ideation"])
+
+    def test_a_page_only_opened_is_not_a_message(self):
+        self.cloud.add("Note", self.alta, {"p": ink()}); self.rounds(6); self.assertEqual(self.oc.said, []); self.assertEqual(self.c.s["docs"] and len([c for c in self.cloud.calls if c[0] == "get"]), 1)
+
+    def test_a_failure_is_tried_again_and_said_once_on_the_tablet(self):
+        self.cloud.add("Note", self.alta, {"p": ink(10)}); self.oc.fail = 6; self.rounds(130)
+        self.assertEqual(self.oc.answered, ["main"]); self.assertEqual(len([d for d in self.cloud.docs.values() if d["name"].startswith("Not answered yet")]), 1); self.assertEqual(len(self.answers()), 1)
+
+    def test_a_cut_upload_never_asks_nor_sends_twice(self):
+        self.cloud.add("Note", self.alta, {"p": ink(10)}); self.cloud.cut_put = True; self.rounds(8); self.assertEqual(len(self.oc.said), 1); self.assertEqual(len(self.answers()), 1)
+
+    def test_two_answers_of_the_same_minute_have_two_names(self):
+        for _ in range(2): self.cloud.add("Note", self.alta if _ else self.idea, {"p": ink(10)})
+        for d in self.cloud.docs.values():
+            if d["name"] == "Note": d["parent"] = self.alta
+        two = [i for i, d in self.cloud.docs.items() if d["name"] == "Note"]; self.cloud.docs[two[1]]["name"] = "Note."; self.rounds()
+        self.assertEqual(len(self.answers()), 2)
+
+    def test_the_words_around_the_answer_follow_the_language_of_the_page(self):
+        self.oc.lang = ' lang="fr"'; self.cloud.add("Note", self.alta, {"p": ink(10)}); self.rounds(); a, = self.answers()
+        self.assertTrue(self.cloud.docs[a]["name"].startswith("Réponse"))
+
+    def test_no_network_then_back(self):
+        self.cloud.add("Note", self.alta, {"p": ink(10)}); self.cloud.down = True
+        for _ in range(5):
+            with self.assertRaises(ch.Retry): self.round()
+        self.cloud.down = False; self.rounds(); self.assertEqual(len(self.oc.said), 1)
+
+    def test_what_was_in_the_folder_before_is_not_a_message(self):
+        ch.shutil.rmtree(ch.STATE_DIR); self.cloud.add("Vieux", self.alta, {"p": ink(10)}); self.rounds(6); self.assertEqual(self.oc.said, [])
+
+
+class Pieces(unittest.TestCase):
+    A = [dict(id="main", name="Altaïs"), dict(id="ideation", name="Idéation"), dict(id="spirit-guide-3", name="Spirit Guide"), dict(id="eden--doctor", name="Doctor")]
+    def test_names_written_by_hand(self):
+        for w, a in (("idéation", "ideation"), ("Ideatlon", "ideation"), ("ALTAIS", "main"), ("spirit guide", "spirit-guide-3"), ("doctor", "eden--doctor"), ("bob", None), ("", None)): self.assertEqual(ch.find_agent(w, self.A), a, w)
+    def test_route(self):
+        r = lambda t, n=None, f="main": ch.route(t, self.A, n, f)[0]
+        self.assertEqual(r("écrire à moi@doctor.com"), "main"); self.assertEqual(r("Salut @ Idéation !"), "ideation"); self.assertEqual(r("@inconnu bonjour", f="ideation"), "ideation")
+        self.assertEqual(r("x", "ideation"), "ideation"); self.assertEqual(r("@altaïs x", "ideation"), "main"); self.assertEqual(r("l'agent : une idée de roman"), "main")
+    def test_words_of_openclaw(self):
+        self.assertEqual(ch.spoken('log\n{"status":"ok","result":{"payloads":[{"text":"a"},{"text":"b"}]}}'), ("a\n\nb", False)); self.assertTrue(ch.spoken('{"status":"error"}')[1]); self.assertTrue(ch.spoken("")[1])
+    def test_own_name(self):
+        w = tempfile.mkdtemp()
+        for text, name in (("- **Name:** Altaïs\n- **Emoji:** x", "Altaïs"), ("- **Name:**\n  _(pick something you like)_\n", None), ("- **Name:**\n  Echo\n", "Echo"), ("- **Name:**\n- **Creature:** x\n", None)):
+            open(w + "/IDENTITY.md", "w").write(text); self.assertEqual(ch.own_name(w), name, text)
+    def test_a_long_answer_makes_pages_with_room_to_write(self):
+        import pymupdf
+        p = T + "/a.pdf"; ch.answer_pdf(p, ch.WORDS["fr"], "Note", "Idéation", "x", "lu", "## Titre\n\n" + "Une phrase <assez> longue. " * 400 + "\n\n1. un\n2. deux"); d = pymupdf.open(p)
+        self.assertGreater(len(d), 4); self.assertIn("<assez>", d[0].get_text())
+
+
+if __name__ == "__main__": unittest.main()

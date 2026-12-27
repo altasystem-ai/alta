@@ -92,6 +92,8 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
       google: { net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"] },
       // modules/remarkable-tools: rmapi and the reMarkable cloud.
       remarkable: { net: "run", hosts: ["my.remarkable.com", "*.cloud.remarkable.com", "*.cloud.remarkable.engineering"] },
+      // modules/remarkable-channel/scripts/install.sh: pymupdf, rmscene and rmc from PyPI, and the folders on the tablet.
+      "remarkable-channel": { net: "install", hosts: ["my.remarkable.com", "*.cloud.remarkable.com", "*.cloud.remarkable.engineering", "pypi.org", "files.pythonhosted.org"] },
       // modules/ipad: iCloud Drive (the system syncs the folder).
       ipad: { net: "run", hosts: ["*.icloud.com"] },
       // modules/email: one mail through Gmail, by alta-google (its OAuth client once from Alta's site).

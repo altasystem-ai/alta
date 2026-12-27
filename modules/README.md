@@ -58,6 +58,7 @@ The install of a module in a fresh HOME is tested by `engine/tests/test_bootstra
 | `email` | coded, not tried with a real account | module `google`, allowed to send mail (package `google-tools`) |
 | `people-digest` | ready | none |
 | `remarkable` | ready | package `remarkable-tools` (`>=0.2, <0.3`) |
+| [`remarkable-channel`](remarkable-channel/README.md) | coded, tried on the fakes | module `remarkable` (a paired tablet), uv |
 | `briefing` | ready | where the written briefs go (value `delivery-target`): module `remarkable`, `ipad` or `email`; module `local-voice` when the audio briefs are read on the machine (value `audio`); optional `people-digest`, `health-watch`, `plaud-pull` |
 | `external-drive-ingest` | ready | Python 3; macOS StartOnMount LaunchAgent imports external storage media, no private packages |
 | `rhythms` | ready (needs an Engine with `alta-rhythm`) | none; the Engine's automation "Daemon · rhythm" runs its skills |
