@@ -310,6 +310,8 @@ describe("the activity sentence", () => {
     const raw = "OK    H2 power         pmset -c sleep 0";
     expect(activity({ state: "running", log: [{ msg: raw }] } as unknown as RunView)).toBe("Pmset -c sleep 0");
     expect(activity({ state: "running", log: [] } as unknown as RunView)).toBe("");
+    // A program's line is English: a French page says its own words instead.
+    expect(activity({ state: "running", log: [{ msg: raw }] } as unknown as RunView, "fr")).toBe("");
   });
   it("a known activity is a phrase of the reader's language, with the program's own percentage", () => {
     const at = (msg: string) => activityPhrase({ state: "running", log: [{ msg }] } as unknown as RunView);
