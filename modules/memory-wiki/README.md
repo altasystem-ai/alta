@@ -328,7 +328,7 @@ else. So each fact says in its own words who said it, and whether it was said, u
 | `confirmed` by the owner | `The owner confirmed: …` | `user_said` |
 | corrected by the owner | `The owner said: …`, with the owner's words | `user_said` |
 | said by a voice nobody named, an AI's own words the owner did not accept | no fact | |
-| `refuted` by the owner | `The owner said this is false: …`, a `fact` | `user_said` |
+| `refuted` by the owner | `The owner said this is false: …`, a `fact` | `user_said · false` |
 | `rejected` by two readings of three | no fact; the one that was written is forgotten | |
 
 - The words are in the language of the memory (English, French). `<source>` is the slug of the page of the source.
@@ -351,6 +351,10 @@ else. So each fact says in its own words who said it, and whether it was said, u
   (`corrected: { from, at }` keeps the first ones), as the owner's own. The fact is written again, so its row
   changes. A claim that was corrected counts as asked and not right in the measure. What the owner said is false
   stays so: `keep` and `drop` on it are refused, `correct` puts the owner's words in its place.
+- A fact the owner added by hand (the flow `note-page`: `user_said`, and no claim gave it) is settled by the same
+  flow: `drop` forgets it (`forget_fact`, its id found by `recall` of the page and its words), `correct` puts the
+  words given in its place (`remember` with `replaces`), `keep` is refused since it is the owner's already. The words
+  given for `correct` are the claim: words of the memory that say who speaks, left before it, are taken off.
 - What the owner refuted is not only taken away. The text of a page (its summary, its timeline) and the text of a
   source may still say it, and an agent reads them. So the fact says it is false, and the page it is about and the
   page of its source say it before their text, under `## Said false by the owner` (the flows `settle-fact` and

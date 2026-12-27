@@ -689,7 +689,8 @@ export function partOfClaim(parts) {
  */
 export function settleFact(home, { page, text, decision, said }, at) {
   if (!["keep", "drop", "correct"].includes(decision)) return { problem: { en: "the decision is not keep, drop or correct", fr: "la décision n'est pas keep, drop ou correct" } };
-  const words = line(said ?? "", 400);
+  // The words the owner gives are the claim: words of the memory that say who speaks, left before it, are not part of it.
+  const words = bare(line(said ?? "", 500)).slice(0, 400);
   if (decision === "correct" && !words) return { problem: { en: "the words to keep in its place are missing", fr: "les mots à garder à sa place manquent" } };
   for (const f of claimFiles(home)) {
     const i = f.claims.findIndex(c => c.fact?.page === page && norm(c.fact.text) === norm(text));
@@ -703,7 +704,7 @@ export function settleFact(home, { page, text, decision, said }, at) {
     writeJson(join(home, "state/claims", `${f.id}.json`), { ...f.file, claims: f.claims.map((x, j) => j === i ? next : x) });
     return { source: f.id, id: c.id, review: next.review };
   }
-  return { problem: { en: "no claim of the memory gave this fact", fr: "aucune affirmation de la mémoire n'a donné ce fait" } };
+  return { unclaimed: true, problem: { en: "no claim of the memory gave this fact", fr: "aucune affirmation de la mémoire n'a donné ce fait" } };
 }
 
 /** A claim kept as the owner's own decision, commitment or preference. */
@@ -917,8 +918,19 @@ const SAYS = {
   en: { owner: "The owner said: ", person: n => `${n} said: `, understood: "Understood by an AI from a source, said by no one: ", contested: "Contested, two readings disagree: ", confirmed: "The owner confirmed: ", refuted: "The owner said this is false: " },
   fr: { owner: "Le propriétaire a dit : ", person: n => `${n} a dit : `, understood: "Compris par une IA à partir d'une source, dit par personne : ", contested: "Contesté, deux lectures ne s'accordent pas : ", confirmed: "Le propriétaire a confirmé : ", refuted: "Le propriétaire a dit que ceci est faux : " },
 };
+/** A sentence without the words of the memory that say who speaks, when it begins with them (not a person's name: a name is part of what is said). */
+export function bare(text) {
+  let t = String(text ?? "");
+  for (let again = true; again;) {
+    again = false;
+    for (const says of Object.values(SAYS)) for (const lead of [says.contested, says.owner, says.understood, says.confirmed, says.refuted]) if (t.startsWith(lead)) { t = t.slice(lead.length).trimStart(); again = true; }
+  }
+  return t;
+}
 /** What the owner typed or confirmed: the only facts whose provenance is this word alone. */
 export const OWNER_SAID = "user_said";
+/** What the owner said is false: the owner's word too, and told apart, since it is not kept or left out like another. */
+export const OWNER_SAID_FALSE = `${OWNER_SAID} · false`;
 
 /**
  * The fact a claim gives: `{ text, kind, provenance, origin }`, or undefined when it gives none. `source`: the slug
@@ -937,7 +949,7 @@ export const OWNER_SAID = "user_said";
 export function factOf(c, source, personSlug = () => undefined, lang = "en") {
   const says = SAYS[lang] ?? SAYS.en, kind = FACT_KIND[c.kind], words = line(c.text, 400);
   if (!kind || !words || c.review === "rejected") return undefined;
-  if (c.review === "refuted") return { text: `${says.refuted}${words}`, kind: "fact", provenance: OWNER_SAID, origin: "user_said" };
+  if (c.review === "refuted") return { text: `${says.refuted}${words}`, kind: "fact", provenance: OWNER_SAID_FALSE, origin: "user_said" };
   if (c.review === "confirmed") return { text: `${c.corrected ? says.owner : says.confirmed}${words}`, kind, provenance: OWNER_SAID, origin: "user_said" };
   const stated = c.basis === "stated";
   const owner = stated && (c.speaker === "owner" || (c.speaker === "assistant" && Boolean(c.accepts)));
@@ -949,12 +961,12 @@ export function factOf(c, source, personSlug = () => undefined, lang = "en") {
   return { text: `${state === "contested" ? says.contested : ""}${who}${words}`, kind: state === "said" ? kind : "belief", provenance: `${source} · ${holder} · ${state}`, origin: "tool_output" };
 }
 
-/** The rows of the table of facts of a page of the brain: `[{ row, text, active }]` (a row struck is not active). */
+/** The rows of the table of facts of a page of the brain: `[{ row, text, active, source }]` (a row struck is not active; `source`: where the fact comes from). */
 export function factRows(content) {
   const m = /<!--- gbrain:facts:begin -->([\s\S]*?)<!--- gbrain:facts:end -->/.exec(String(content ?? ""));
   if (!m) return [];
   return m[1].split("\n").filter(l => /^\| \d+ \|/.test(l)).map(l => l.split(/(?<!\\)\|/).slice(1, -1).map(x => x.trim().replace(/\\\|/g, "|")))
-    .map(cells => ({ row: Number(cells[0]), text: cells[1].replace(/^~~([\s\S]*)~~$/, "$1"), active: !cells[1].startsWith("~~") && !cells[7] }));
+    .map(cells => ({ row: Number(cells[0]), text: cells[1].replace(/^~~([\s\S]*)~~$/, "$1"), active: !cells[1].startsWith("~~") && !cells[7], source: cells[8] ?? "" }));
 }
 
 /** One line of plain words: what a source or an agent says never makes a link, a heading or a table of the page. */
