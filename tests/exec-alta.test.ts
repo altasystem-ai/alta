@@ -22,6 +22,7 @@ Object.assign(process.env, sandboxEnv(home), { ALTA_BUSY_POLL_MS: "50", ALTA_BUS
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { runCheck } = await import("../server/checks/index.mjs" as any);
 const account = await import("../server/checks/account.mjs" as any);
+const { NO_CLIENT } = await import("../server/exec/connector-connect.mjs" as any);
 const backupCheck = await import("../server/checks/backup.mjs" as any);
 const setupAlta = (await import("../server/exec/setup-alta.mjs" as any)).default;
 const { view: viewOf } = await import("../server/exec/setup-alta.mjs" as any);
@@ -344,22 +345,20 @@ describe("Google: connector.connect and the account check", () => {
     expect(JSON.stringify(g)).not.toContain(email);
     expect((await check({ type: "account", service: "google", scope: "calendar" })).status).toBe("pass");
   });
-  it("no OAuth client for Google's sign-in (gog has none, no client file): the card is blocked in words, read only", async () => {
-    writeFileSync(join(home, ".fake-gog-no-client"), "");
+  it("no OAuth client for Google's sign-in, here or at Alta's address: the card is blocked in words, read only", async () => {
+    writeFileSync(join(home, ".fake-google-no-client"), "");
     try {
       const before = calls(home).length;
-      const p = await engine.plan("connector.connect", { id: "google", email: "nova.player@example.invalid" });
-      expect(p.card.blocked).toEqual({ en: "Google sign-in is not ready in this version yet.", fr: "La connexion Google n'est pas encore prête dans cette version." });
-      const seen = calls(home).slice(before);
-      expect(seen.some(c => c.bin === "gog" && c.argv.join(" ") === "auth credentials list --json")).toBe(true);
-      expect(seen.some(c => c.bin === "alta-google" && c.argv[0] === "connect")).toBe(false);
-      // A client file of the player's own config is enough.
-      mkdirSync(join(home, ".config/alta/google"), { recursive: true });
-      writeFileSync(join(home, ".config/alta/google/client.json"), JSON.stringify({ installed: { client_id: "x" } }));
-      expect((await engine.plan("connector.connect", { id: "google", email: "nova.player@example.invalid" })).card.blocked).toBeUndefined();
+      const args = { id: "google", email: "nova.player@example.invalid" };
+      expect((await engine.plan("connector.connect", args)).card.blocked).toEqual(NO_CLIENT);
+      const seen = calls(home).slice(before).filter(c => c.bin === "alta-google").map(c => c.argv.join(" "));
+      expect(seen).toContain("client --json");
+      expect(seen.some(c => c.startsWith("connect"))).toBe(false);
+      // Once the address gives one, the card opens.
+      rmSync(join(home, ".fake-google-no-client"));
+      expect((await engine.plan("connector.connect", args)).card.blocked).toBeUndefined();
     } finally {
-      rmSync(join(home, ".fake-gog-no-client"), { force: true });
-      rmSync(join(home, ".config/alta"), { recursive: true, force: true });
+      rmSync(join(home, ".fake-google-no-client"), { force: true });
     }
   });
   it("services: Search Console (and Analytics) added to the connection, the address left out, a constant argv", async () => {
