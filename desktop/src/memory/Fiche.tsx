@@ -10,7 +10,12 @@ import { AltaError, type MemoryIndex, type MemoryPageWhole, type MemorySource } 
  * no one: …"), and a contested one says so before that.
  */
 const LEAD = /^[^:]{3,80}\s?:\s+/;
-export const claimOf = (f: MemoryFact): string => { const once = f.said.replace(LEAD, ""); return (f.contested ? once.replace(LEAD, "") : once) || f.said; };
+export const claimOf = (f: MemoryFact): string => {
+  // A line the owner added by hand is the claim itself; the flow takes the words of a line kept or corrected as they are.
+  if (f.by === "owner" && !f.denied) return f.said;
+  const once = f.said.replace(LEAD, "");
+  return (f.contested ? once.replace(LEAD, "") : once) || f.said;
+};
 
 export type Decision = "keep" | "drop" | "correct";
 type MemoryFact = NonNullable<MemoryPageWhole["facts"]>[number];
@@ -56,7 +61,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: 
     return (
       <li key={f.row ?? `f${i}`} data-by={f.by} data-row={f.row}>
         <span>{f.said}</span>
-        <small>{t(lang, f.contested ? "known.contested" : `known.${f.by}`)}{f.since && ` · ${dayWords(f.since, lang)}`}</small>
+        <small>{t(lang, f.denied ? "known.denied" : f.contested ? "known.contested" : `known.${f.by}`)}{f.since && ` · ${dayWords(f.since, lang)}`}</small>
         {settle && f.row !== undefined && (fixing?.row === f.row ? (
           <form className="memory-add" data-part="fix" onSubmit={e => { e.preventDefault(); if (fixing.said.trim()) decide(f.row!, "correct", fixing.said.trim()); }}>
             <input type="text" value={fixing.said} maxLength={500} aria-label={t(lang, "fix.label")} disabled={busy} autoFocus onChange={e => setFixing({ row: f.row!, said: e.target.value })} />
@@ -66,7 +71,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: 
         ) : (
           <p className="memory-settle" data-part="settle">
             {f.open && <button type="button" className="memory-link" disabled={busy} onClick={() => decide(f.row!, "keep")}>{t(lang, "settle.keep")}</button>}
-            <button type="button" className="memory-link" disabled={busy} onClick={() => decide(f.row!, "drop")}>{t(lang, "settle.drop")}</button>
+            {!f.denied && <button type="button" className="memory-link" disabled={busy} onClick={() => decide(f.row!, "drop")}>{t(lang, "settle.drop")}</button>}
             <button type="button" className="memory-link" disabled={busy} onClick={() => setFixing({ row: f.row!, said: claimOf(f) })}>{t(lang, "settle.correct")}</button>
             {going && <em>{t(lang, "add.going")}</em>}
           </p>

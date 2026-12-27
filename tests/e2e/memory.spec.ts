@@ -102,16 +102,18 @@ test("what waits on a page: kept, dropped or corrected, the chart's flow started
   const run = (state: string) => ({ id: "run-2", flow: { id: "settle-fact", version: "0.1.0" }, state, startedAt: "2026-12-26T09:00:00Z", progress: { done: 0, total: 2 }, asking: 0 });
   await page.route("**/api/flows/bakery--settle-fact/runs", async r => { started.push(r.request().postDataJSON().inputs); await r.fulfill({ status: 201, json: { run: run("running") } }); });
   // The third decision is refused by the machine: the line stays, and the page says why.
-  await page.route("**/api/flows/runs/run-2", r => r.fulfill({ json: { summary: started.length < 3 ? run("done") : { ...run("failed"), error: "Nothing is changed: no claim of the memory holds row 1 of elio." } } }));
+  await page.route("**/api/flows/runs/run-2", r => r.fulfill({ json: { summary: started.length !== 3 ? run("done") : { ...run("failed"), error: "Nothing is changed: no claim of the memory holds row 1 of elio." } } }));
   // The page as the machine would give it after each decision: a line kept is the owner's, a line corrected has a new number.
   await page.route("**/api/memory/page?*", async r => {
     const res = await r.fetch(), body = await res.json();
     const facts = (body.page.facts as any[]).flatMap(f => {
       const d = started.find(s => s.row === String(f.row));
       if (!d || started.indexOf(d) > 1) return [f];
-      return d.decision === "keep" ? [{ said: f.said, by: "owner", since: f.since }] : d.decision === "correct" ? [{ said: d.said, by: "owner" }] : [];
+      return d.decision === "keep" ? [{ said: f.said, by: "owner", since: f.since, row: 8 }] : d.decision === "correct" ? [{ said: d.said, by: "owner", row: 9 }] : [];
     });
-    await r.fulfill({ json: { page: { ...body.page, facts } } });
+    // The fourth decision leaves out the line the owner kept: it is said false, under a new number.
+    const told = started[3] ? facts.map(f => (f.row === 8 ? { said: `The owner said this is false: ${f.said}`, by: "owner", row: 10, denied: true } : f)) : facts;
+    await r.fulfill({ json: { page: { ...body.page, facts: told } } });
   });
   await at(page, "#memory/pages/elio");
   const fiche = page.locator(".memory-fiche"), open = fiche.locator('[data-part="open"] li'), known = fiche.locator('[data-part="known"] li');
@@ -120,9 +122,9 @@ test("what waits on a page: kept, dropped or corrected, the chart's flow started
   await expect(known.first()).toContainText("Read in the sources");
   await open.first().getByRole("button", { name: "Keep" }).click();
   await expect(open).toHaveCount(1);
-  // A line the owner kept is the owner's: it has nothing left to settle.
+  // A line the owner kept is the owner's: it is not kept again, and it can still be left out or corrected.
   await expect(known.filter({ hasText: "Elio wants to run the second shop" })).toContainText("Added or confirmed by hand");
-  await expect(known.filter({ hasText: "Elio wants to run the second shop" }).locator("button")).toHaveCount(0);
+  await expect(fiche.locator('li[data-row="8"] button')).toHaveText(["Drop", "Correct"]);
   await expect(fiche.locator('li[data-row="1"]').getByRole("button", { name: "Keep" })).toHaveCount(0);
   await open.first().getByRole("button", { name: "Correct" }).click();
   // What is corrected is the claim: the words that say who speaks are not in the field.
@@ -134,7 +136,15 @@ test("what waits on a page: kept, dropped or corrected, the chart's flow started
   await expect(fiche.locator('[data-part="known"]')).toContainText("Elio is leaving in the summer");
   await fiche.locator('li[data-row="1"]').getByRole("button", { name: "Drop" }).click();
   await expect(fiche.locator('li[data-row="1"] [role="alert"]')).toContainText("Nothing was changed. Nothing is changed: no claim of the memory holds row 1 of elio.");
-  expect(started).toEqual([{ page: "elio", row: "2", decision: "keep" }, { page: "elio", row: "3", decision: "correct", said: "Elio is leaving in the summer" }, { page: "elio", row: "1", decision: "drop" }]);
+  // Left out, a line is said false: that one is corrected only, and what is corrected is its claim.
+  await fiche.locator('li[data-row="8"]').getByRole("button", { name: "Drop" }).click();
+  const denied = fiche.locator('li[data-row="10"]');
+  await expect(denied).toContainText("The owner said this is false: Elio wants to run the second shop");
+  await expect(denied).toContainText("Said false by hand");
+  await expect(denied.locator("button")).toHaveText(["Correct"]);
+  await denied.getByRole("button", { name: "Correct" }).click();
+  await expect(denied.locator('[data-part="fix"] input')).toHaveValue("Elio wants to run the second shop");
+  expect(started).toEqual([{ page: "elio", row: "2", decision: "keep" }, { page: "elio", row: "3", decision: "correct", said: "Elio is leaving in the summer" }, { page: "elio", row: "1", decision: "drop" }, { page: "elio", row: "8", decision: "drop" }]);
   expect(errors).toEqual([]);
 });
 

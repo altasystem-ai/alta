@@ -63,6 +63,8 @@ export function listOf(text: string, key: string): string[] {
 /** The marks GBrain puts around the table of facts of a page, and what it writes as the source of words the owner said. */
 const FACTS = /<!--+\s*gbrain:facts:begin\s*--+>([\s\S]*?)<!--+\s*gbrain:facts:end\s*--+>/;
 export const BRAIN_OWNER_SAID = "user_said";
+/** Where the owner's word that a fact is false comes from. */
+export const BRAIN_OWNER_SAID_FALSE = `${BRAIN_OWNER_SAID} · false`;
 /** The cells of a line of a table: `\|` is a bar of the text. */
 const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
 /**
@@ -79,10 +81,11 @@ function facts(body: string): MemoryFact[] {
     if (!said || /^~~.*~~$/.test(said) || (c[col("valid_until")] ?? "")) continue;
     const since = (c[col("valid_from")] ?? "").slice(0, 10), from = (c[col("source")] ?? "").trim(), row = Number(c[col("#")]);
     // What a chart read in a source says so in three parts: the page of the source, who says it, and how it was read.
-    const read = BRAIN_READ.exec(from);
+    const read = BRAIN_READ.exec(from), own = from === BRAIN_OWNER_SAID || from === BRAIN_OWNER_SAID_FALSE;
     out.push({
       said, by: from.split(/[\s,;]/)[0] === BRAIN_OWNER_SAID ? "owner" : read?.[3] === "said" ? "sources" : "brain", ...(isDay(since) ? { since } : {}),
-      ...(read && Number.isInteger(row) && row > 0 ? { row, ...(read[3] !== "said" ? { open: true as const } : {}), ...(read[3] === "contested" ? { contested: true as const } : {}) } : {}),
+      // The lines the owner settles: what the memory read in a source, and the owner's own.
+      ...((read || own) && Number.isInteger(row) && row > 0 ? { row, ...(read && read[3] !== "said" ? { open: true as const } : {}), ...(read?.[3] === "contested" ? { contested: true as const } : {}), ...(from === BRAIN_OWNER_SAID_FALSE ? { denied: true as const } : {}) } : {}),
     });
   }
   return out;

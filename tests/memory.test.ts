@@ -130,7 +130,7 @@ describe("a page of GBrain", () => {
       "<!--- gbrain:facts:end -->", "", "<!-- timeline -->", "", "## Timeline", ""].join("\n");
     const block = (brainPage("people/nadia-ferrand", `---\ntype: person\ntitle: Nadia Ferrand\naliases:\n  - nad\n  - 'Nadia F.'\n  - nadia ferrand\nalta_kind: person\n---\n\n${body}`) as any).page;
     expect(block.names).toEqual(["nad", "Nadia F."]);
-    expect(block.facts).toEqual([{ said: "Nadia Ferrand is the owner's sister", by: "owner" }, { said: "Nadia draws the plans | of the house", by: "brain", since: "2026-11-08" }]);
+    expect(block.facts).toEqual([{ said: "Nadia Ferrand is the owner's sister", by: "owner", row: 2 }, { said: "Nadia draws the plans | of the house", by: "brain", since: "2026-11-08" }]);
     expect((page("people/ada", 'type: person\ntitle: Ada\naliases: ["Countess", "ada"]') as any).page).toMatchObject({ names: ["Countess"] });
     const bare = (page("people/ada", "type: person\ntitle: Ada") as any).page;
     expect("names" in bare || "facts" in bare).toBe(false);
@@ -146,9 +146,11 @@ describe("a page of GBrain", () => {
       "| 5 | The owner confirmed: Nadia draws the plans of the house | fact | 1.0 | world | medium | 2026-12-26 |  | user_said |  |",
       "| 6 | Nadia likes rye | fact | 1.0 | world | medium |  |  | a session of another agent |  |",
       "| 7 | Not a line of ours | fact | 1.0 | world | medium |  |  | sources/x · someone · said |  |",
+      "| 8 | The owner said this is false: Nadia sells her practice | fact | 1.0 | world | medium |  |  | user_said · false |  |",
       "<!--- gbrain:facts:end -->", "", "<!-- timeline -->", "", "## Timeline", ""].join("\n");
     expect((page("people/nadia-ferrand", "type: person\ntitle: Nadia Ferrand\nalta_kind: person", body) as any).page.facts).toEqual([
-      { said: "The owner confirmed: Nadia draws the plans of the house", by: "owner", since: "2026-12-26" },
+      { said: "The owner confirmed: Nadia draws the plans of the house", by: "owner", since: "2026-12-26", row: 5 },
+      { said: "The owner said this is false: Nadia sells her practice", by: "owner", row: 8, denied: true },
       { said: "Nadia Ferrand said: she opened her own practice", by: "sources", since: "2023-03-14", row: 3 },
       { said: "Understood by an AI from a source, said by no one: Nadia may move to the lake", by: "brain", since: "2026-11-08", row: 1, open: true },
       { said: "Contested: Nadia sells the house", by: "brain", row: 4, open: true, contested: true },

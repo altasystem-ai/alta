@@ -144,11 +144,12 @@ interface MemoryMoment {
 
 A fact GBrain keeps of a page, a line of its table of facts: what is said, and who stands behind it. `owner`: the
 owner's own words, added or confirmed by hand; `sources`: read in a source, as it was said; `brain`: understood by a
-reader, or a fact another agent kept. `row` is the number of the line, on a fact the memory read in a source: by it
-the owner settles the line. `open` marks one that waits for the owner (understood, or contested between readings).
+reader, or a fact another agent kept. `row` is the number of the line, on a fact the memory read in a source and on
+the owner's own: by it the owner settles the line. `open` marks one that waits for the owner (understood, or
+contested between readings). `denied` marks the owner's word that something is false: it is corrected, not left out.
 
 ```ts
-interface MemoryFact { said: string; by: "owner" | "sources" | "brain"; /** YYYY-MM-DD: true since that day. */ since?: string; row?: number; open?: true; contested?: true }
+interface MemoryFact { said: string; by: "owner" | "sources" | "brain"; /** YYYY-MM-DD: true since that day. */ since?: string; row?: number; open?: true; contested?: true; denied?: true }
 ```
 
 ### `MAX_MEMORY_FACTS` <Badge type="info" text="const" />

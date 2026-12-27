@@ -419,7 +419,7 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
     // Rejected by two readings of three: nothing. Refuted by the owner: the owner's word that it is false, whatever
     // the claim was, since the text of a page or of a source may still say it.
     expect(factOf(c({ review: "rejected", proposed: { by: "m", text: "x", kind: "idea" } }), src)).toBeUndefined();
-    expect(factOf(c({ review: "refuted", kind: "decision" }), src)).toEqual({ text: `The owner said this is false: ${c().text}`, kind: "fact", provenance: "user_said", origin: "user_said" });
+    expect(factOf(c({ review: "refuted", kind: "decision" }), src)).toEqual({ text: `The owner said this is false: ${c().text}`, kind: "fact", provenance: "user_said · false", origin: "user_said" });
     expect(factOf(c({ review: "refuted" }), src, undefined, "fr")?.text).toBe(`Le propriétaire a dit que ceci est faux : ${c().text}`);
     // The owner's word: confirmed, or said again in the owner's own words.
     expect(factOf(c({ review: "confirmed", basis: "interpreted", speaker: "assistant" }), src)).toEqual({ text: "The owner confirmed: The boat is sold.", kind: "commitment", provenance: "user_said", origin: "user_said" });
@@ -431,7 +431,7 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
       .toEqual(["Le propriétaire a dit : The boat is sold.", "Compris par une IA à partir d'une source, dit par personne : The boat is sold.", "Contesté, deux lectures ne s'accordent pas : Nadia a dit : The boat is sold.", "Le propriétaire a confirmé : The boat is sold."]);
     // The rows of a page's table of facts: a row struck (replaced, forgotten) is not active.
     expect(factRows("x\n<!--- gbrain:facts:begin -->\n\n| # | claim | kind |\n|---|---|---|\n| 1 | ~~A \\| b~~ | fact | 1.0 | world | medium | 2024-01-01 | 2026-01-01 | s | forgotten: x |\n| 2 | C d | fact | 1.0 | world | medium |  |  | s |  |\n<!--- gbrain:facts:end -->\n"))
-      .toEqual([{ row: 1, text: "A | b", active: false }, { row: 2, text: "C d", active: true }]);
+      .toEqual([{ row: 1, text: "A | b", active: false, source: "s" }, { row: 2, text: "C d", active: true, source: "s" }]);
     expect(factRows("no table")).toEqual([]);
   });
 
@@ -501,7 +501,7 @@ describe("the claims as facts of the brain: each fact says who said it, and whet
     expect(rows(orion)[2]).toBe("| 3 | Contested, two readings disagree: The owner said: A call to the bank \\| on Monday. | belief | 1.0 | world | medium | 2024-06-01 |  | sources/note/2024/note-aaaa · owner · contested |  |");
     // Rejected: forgotten. Refuted: the owner's word that it is false takes its place. A person with no page is named in the words.
     expect(rows(slug).map(l => l.split(" | ").slice(1, 2)[0])).toEqual(["~~The owner said: The car is sold in March.~~", "~~The owner said: The garden is done.~~", "The owner said this is false: The garden is done.", "Nadia said: Somebody is tired."]);
-    expect(rows(slug)[2]).toMatch(/\| fact \| .* \| user_said \|/);
+    expect(rows(slug)[2]).toMatch(/\| fact \| .* \| user_said · false \|/);
     expect(rows(slug)[0]).toContain("forgotten: memory withdrawn");
     expect(rows(slug)[3]).toContain("sources/note/2024/note-aaaa · none · said");
     expect(facts()).toEqual([`${orion}#5`, "", `${slug}#6`, `${slug}#7`, `${orion}#4`]);
@@ -1220,9 +1220,20 @@ describe.skipIf(!ZIP || !UNZIP)("an import, played as the engine plays it, in a 
     const noted = note({ page: "media/books/the-book", said: "  A gift from\nNadia | in 2021  " });
     expect(noted.code, noted.last + noted.err).toBe(0);
     expect(noted.note).toBe("kept on the page media/books/the-book of the brain, as the owner's own words");
-    expect((brainPage("media/books/the-book", readFileSync(join(memory, "brain/media/books/the-book.md"), "utf8")) as any).page.facts).toEqual([{ said: "A gift from Nadia | in 2021", by: "owner" }]);
+    expect((brainPage("media/books/the-book", readFileSync(join(memory, "brain/media/books/the-book.md"), "utf8")) as any).page.facts).toEqual([{ said: "A gift from Nadia | in 2021", by: "owner", row: 1 }]);
     expect(note({ page: "media/books/the-book", said: "A second one." }).code).toBe(0);
     expect((brainPage("media/books/the-book", readFileSync(join(memory, "brain/media/books/the-book.md"), "utf8")) as any).page.facts).toHaveLength(2);
+    // A line the owner added is the owner's to say again or to take back, by its row: corrected, the words given take
+    // its place; left out, the brain forgets it. Kept, nothing is done: it is the owner's already.
+    const own = (inputs: Record<string, string>) => play("settle-fact", "settle.mjs", "settle", { writes: ["word", "held"], inputs: { page: "media/books/the-book", ...inputs } });
+    const bookFacts = () => (brainPage("media/books/the-book", readFileSync(join(memory, "brain/media/books/the-book.md"), "utf8")) as any).page.facts;
+    expect(errorOf(own({ row: "1", decision: "keep" }).last)).toBe("Nothing is changed: this line is already the owner's own.");
+    expect(errorOf(own({ row: "1", decision: "correct", said: " " }).last)).toBe("Nothing is changed: the words to keep in its place are missing.");
+    expect(own({ row: "1", decision: "correct", said: "A gift from Nadia in 2022" }).note).toBe("row 1 of media/books/the-book, the owner's own line: said again in the owner's words");
+    expect(bookFacts()).toEqual([{ said: "A second one.", by: "owner", row: 2 }, { said: "A gift from Nadia in 2022", by: "owner", row: 3 }]);
+    expect(own({ row: "2", decision: "drop" }).note).toBe("row 2 of media/books/the-book, the owner's own line: forgotten");
+    expect(bookFacts()).toEqual([{ said: "A gift from Nadia in 2022", by: "owner", row: 3 }]);
+    expect(errorOf(own({ row: "2", decision: "drop" }).last)).toBe("Nothing is changed: row 2 of media/books/the-book is not a fact of the page any more.");
     // Nothing is kept without a sentence, with one too long, on a page the memory did not write, or on the page of a source.
     expect(errorOf(note({ page: "media/books/the-book", said: " " }).last)).toBe("No sentence was given: nothing was kept.");
     expect(errorOf(note({ page: "media/books/the-book", said: "x".repeat(501) }).last)).toBe("The sentence is longer than 500 characters: nothing was kept.");

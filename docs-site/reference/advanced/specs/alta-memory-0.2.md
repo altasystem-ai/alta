@@ -91,14 +91,17 @@ How it changed.
   from (`source`). The chart never writes this table: `gbrain remember` does, and GBrain gives a fact to every agent
   that searches or recalls. Where a fact comes from says who stands behind it:
   - `user_said`: the owner's own words, added or confirmed by hand (`by: "owner"`);
+  - `user_said · false`: the owner's word that something is false (`by: "owner"`, `denied: true`): what the owner
+    left out is said false, since the text of a page or of a source may still say it;
   - `<page of the source> · <owner | people/<slug> | none> · said`: read in a source, as it was said (`by: "sources"`);
   - `… · understood` or `… · contested`: understood by a reader, or the readings disagree: it waits for the owner
     (`by: "brain"`, `open: true`, and `contested: true`);
   - anything else: a fact another agent kept (`by: "brain"`).
   A fact read in a source says who speaks in its own sentence ("The owner said: …", "Understood by an AI from a
   source, said by no one: …"), since the sentence is what an agent receives. A claim that was rejected, or said by a
-  voice nobody named, is not written. A fact read in a source has `row`, the number of its line, by which the owner
-  settles it. A line struck out or with a `valid_until` was replaced or forgotten: it is not shown.
+  voice nobody named, is not written. A fact read in a source and a fact of the owner's own have `row`, the number of
+  their line, by which the owner settles them: a line that waits is kept, left out or corrected; another is left out
+  or corrected; a line said false is corrected only. A line struck out or with a `valid_until` was replaced or forgotten: it is not shown.
 - **A link** between two pages weighs how many sources speak of both, and one more when a page names the other
   (`[[people/nadia-ferrand]]`).
 
@@ -149,7 +152,7 @@ GET /api/memory?space=<id>                         200, one of
   { state: "ready", chart, title, flows, at, counts, pages, links, followed, questions }
 GET /api/memory/page?space=<id>&id=<page>          200 { page }: its path, each moment with its source, and `spoken`:
                                                    how many quotes are the owner's, how many are others', whose voices;
-                                                   `names` and `facts` ([ { said, by, since?, row?, open?, contested? } ], the owner's first) when it has some; 404
+                                                   `names` and `facts` ([ { said, by, since?, row?, open?, contested?, denied? } ], the owner's first) when it has some; 404
 GET /api/memory/source?space=<id>&id=<source>      200 { source: { id, kind, title, says, cut? } }: what a source says, for one
                                                    with `text: true`; `cut`: only its first 2 MB; 404
 GET /api/memory/moments?space=<id>&from=<YYYY-MM>&to=<YYYY-MM>   200 { moments }: 300 at most, oldest first

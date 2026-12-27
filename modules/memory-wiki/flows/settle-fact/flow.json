@@ -2,7 +2,7 @@
   "$comment": "The owner settles one fact seen on a page of the brain: keep it as true, leave it out, or say it in their own words. A script reads the row in the brain, finds the claim that gave that fact and writes the owner's word on it; when the word changes what the owner said is false about a page, an agent writes the synthesis of that page again, without it; the steps that follow write the brain: the pages, then the facts. Started from a page that shows the facts, with the page and the row.",
   "schema": "alta.flow/0.1",
   "id": "settle-fact",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "title": {
     "en": "Keep, leave out or correct a fact of the memory",
     "fr": "Garder, écarter ou corriger un fait de la mémoire"
