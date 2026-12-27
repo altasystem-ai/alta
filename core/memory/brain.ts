@@ -65,6 +65,8 @@ const FACTS = /<!--+\s*gbrain:facts:begin\s*--+>([\s\S]*?)<!--+\s*gbrain:facts:e
 export const BRAIN_OWNER_SAID = "user_said";
 /** Where the owner's word that a fact is false comes from. */
 export const BRAIN_OWNER_SAID_FALSE = `${BRAIN_OWNER_SAID} · false`;
+/** Where a fact the owner confirmed comes from, once a later sentence ended it. */
+export const BRAIN_OWNER_SAID_ENDED = `${BRAIN_OWNER_SAID} · ended`;
 /** The cells of a line of a table: `\|` is a bar of the text. */
 const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
 /**
@@ -81,20 +83,22 @@ function facts(body: string): MemoryFact[] {
     if (!said || /^~~.*~~$/.test(said) || (c[col("valid_until")] ?? "")) continue;
     const since = (c[col("valid_from")] ?? "").slice(0, 10), from = (c[col("source")] ?? "").trim(), row = Number(c[col("#")]);
     // What a chart read in a source says so in three parts: the page of the source, who says it, and how it was read.
-    const read = BRAIN_READ.exec(from), own = from === BRAIN_OWNER_SAID || from === BRAIN_OWNER_SAID_FALSE;
+    const read = BRAIN_READ.exec(from), own = from === BRAIN_OWNER_SAID || from === BRAIN_OWNER_SAID_FALSE || from === BRAIN_OWNER_SAID_ENDED;
+    const ended = read?.[3] === "ended" || from === BRAIN_OWNER_SAID_ENDED;
     out.push({
-      said, by: from.split(/[\s,;]/)[0] === BRAIN_OWNER_SAID ? "owner" : read?.[3] === "said" ? "sources" : "brain", ...(isDay(since) ? { since } : {}),
+      said, by: from.split(/[\s,;]/)[0] === BRAIN_OWNER_SAID ? "owner" : read?.[3] === "said" || read?.[3] === "ended" ? "sources" : "brain", ...(isDay(since) ? { since } : {}),
       // The lines the owner settles: what the memory read in a source, and the owner's own.
-      ...((read || own) && Number.isInteger(row) && row > 0 ? { row, ...(read && read[3] !== "said" ? { open: true as const } : {}), ...(read?.[3] === "contested" ? { contested: true as const } : {}), ...(from === BRAIN_OWNER_SAID_FALSE ? { denied: true as const } : {}) } : {}),
+      ...((read || own) && Number.isInteger(row) && row > 0 ? { row, ...(read && read[3] !== "said" && read[3] !== "ended" ? { open: true as const } : {}), ...(read?.[3] === "contested" ? { contested: true as const } : {}), ...(from === BRAIN_OWNER_SAID_FALSE ? { denied: true as const } : {}), ...(ended ? { ended: true as const } : {}) } : {}),
     });
   }
   return out;
 }
 /** Where a fact read in a source comes from: `<page of the source> · <owner | people/<slug> | none> · <said | understood | contested>`. */
-export const BRAIN_READ = /^(sources\/\S+) · (owner|none|people\/[a-z0-9-]+) · (said|understood|contested)$/;
+export const BRAIN_READ = /^(sources\/\S+) · (owner|none|people\/[a-z0-9-]+) · (said|understood|contested|ended)$/;
 /** The facts of a page in the order they are shown: the owner's first, then what the sources say, then what waits. */
 const RANK = { owner: 0, sources: 1, brain: 2 } as const;
-const knownOf = (body: string): MemoryFact[] => facts(body).sort((a, b) => RANK[a.by] - RANK[b.by]).slice(0, MAX_MEMORY_FACTS);
+/** What a later sentence ended comes last: it is what was said before. */
+const knownOf = (body: string): MemoryFact[] => facts(body).sort((a, b) => Number(!!a.ended) - Number(!!b.ended) || RANK[a.by] - RANK[b.by]).slice(0, MAX_MEMORY_FACTS);
 
 /** The text of a section, up to the next title of its level. */
 function section(body: string, title: string): string {

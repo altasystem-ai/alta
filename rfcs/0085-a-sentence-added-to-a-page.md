@@ -30,6 +30,8 @@ facts of a page with where each comes from, and the other names of a page; the p
   out becomes the owner's word that it is false (`user_said · false`, `denied` on the page): taking the line away is
   not enough when the text of the page or of its source still says it. A line of the owner's own (`user_said`) has
   `row` as well: it is left out or corrected; a line said false is corrected only.
+- **What a later sentence ended is told apart.** A fact whose source ends with `· ended` is still a fact of the
+  page, told as what was said before: the page gives it last, with `ended`.
 - **A chart names the flow that settles a line**: `extensions["alta.os"].memory.settle`, with the inputs `page`, `row`,
   `decision` (`keep`, `drop`, `correct`) and `said`. The page Memory starts it from a line that waits, or to correct or
   drop a line read in a source.

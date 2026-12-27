@@ -61,7 +61,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: 
     return (
       <li key={f.row ?? `f${i}`} data-by={f.by} data-row={f.row}>
         <span>{f.said}</span>
-        <small>{t(lang, f.denied ? "known.denied" : f.contested ? "known.contested" : `known.${f.by}`)}{f.since && ` · ${dayWords(f.since, lang)}`}</small>
+        <small>{t(lang, f.ended ? "known.ended" : f.denied ? "known.denied" : f.contested ? "known.contested" : `known.${f.by}`)}{f.since && ` · ${dayWords(f.since, lang)}`}</small>
         {settle && f.row !== undefined && (fixing?.row === f.row ? (
           <form className="memory-add" data-part="fix" onSubmit={e => { e.preventDefault(); if (fixing.said.trim()) decide(f.row!, "correct", fixing.said.trim()); }}>
             <input type="text" value={fixing.said} maxLength={500} aria-label={t(lang, "fix.label")} disabled={busy} autoFocus onChange={e => setFixing({ row: f.row!, said: e.target.value })} />
@@ -70,7 +70,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: 
           </form>
         ) : (
           <p className="memory-settle" data-part="settle">
-            {f.open && <button type="button" className="memory-link" disabled={busy} onClick={() => decide(f.row!, "keep")}>{t(lang, "settle.keep")}</button>}
+            {(f.open || f.ended) && <button type="button" className="memory-link" disabled={busy} onClick={() => decide(f.row!, "keep")}>{t(lang, "settle.keep")}</button>}
             {!f.denied && <button type="button" className="memory-link" disabled={busy} onClick={() => decide(f.row!, "drop")}>{t(lang, "settle.drop")}</button>}
             <button type="button" className="memory-link" disabled={busy} onClick={() => setFixing({ row: f.row!, said: claimOf(f) })}>{t(lang, "settle.correct")}</button>
             {going && <em>{t(lang, "add.going")}</em>}
@@ -87,7 +87,7 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: 
     setAdding("going");
     note(id, words).then(() => { setSaid(""); setAdding(undefined); setAdded(n => n + 1); }, err => setAdding({ failed: err instanceof AltaError ? err.code : err instanceof Error ? err.message : String(err) }));
   };
-  const open = page?.facts?.filter(f => f.open) ?? [], known = page?.facts?.filter(f => !f.open) ?? [];
+  const open = page?.facts?.filter(f => f.open) ?? [], known = page?.facts?.filter(f => !f.open && !f.ended) ?? [], past = page?.facts?.filter(f => f.ended) ?? [];
   const row = index.pages.find(p => p.id === id), linked = linkedTo(id, index.pages, index.links);
   const w = row?.whose, who = page?.spoken;
   const voices = who && [...(who.owner ? [t(lang, "voices.owner", { n: count(who.owner, lang) })] : []), ...who.voices.filter(v => !unnamed(v)), ...(who.others && (!who.voices.length || who.voices.some(unnamed)) ? [t(lang, "voices.unknown")] : [])];
@@ -130,6 +130,12 @@ export function Fiche({ lang, source, space, index, id, hrefOf, note, settle }: 
               {typeof adding === "object" && <p className="notice" role="alert">{t(lang, "add.failed", { error: adding.failed })}</p>}
             </form>
           )}
+        </section>
+      )}
+      {!!past.length && (
+        <section data-part="past">
+          <h3>{t(lang, "past")}</h3>
+          <ul className="memory-known">{past.map(lineOf)}</ul>
         </section>
       )}
       {page?.today && <section><h3>{t(lang, "now")}</h3><p>{page.today}</p></section>}

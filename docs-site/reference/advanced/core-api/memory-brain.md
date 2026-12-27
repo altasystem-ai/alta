@@ -74,12 +74,20 @@ Where the owner's word that a fact is false comes from.
 const BRAIN_OWNER_SAID_FALSE = `${BRAIN_OWNER_SAID} · false`
 ```
 
+### `BRAIN_OWNER_SAID_ENDED` <Badge type="info" text="const" />
+
+Where a fact the owner confirmed comes from, once a later sentence ended it.
+
+```ts
+const BRAIN_OWNER_SAID_ENDED = `${BRAIN_OWNER_SAID} · ended`
+```
+
 ### `BRAIN_READ` <Badge type="info" text="const" />
 
 Where a fact read in a source comes from: `<page of the source> · <owner | people/<slug> | none> · <said | understood | contested>`.
 
 ```ts
-const BRAIN_READ = /^(sources\/\S+) · (owner|none|people\/[a-z0-9-]+) · (said|understood|contested)$/
+const BRAIN_READ = /^(sources\/\S+) · (owner|none|people\/[a-z0-9-]+) · (said|understood|contested|ended)$/
 ```
 
 ### `brainSourceSays` <Badge type="info" text="const" />
