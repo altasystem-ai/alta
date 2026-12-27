@@ -197,7 +197,7 @@ That message, in plain text without markup, in the language of the owner's brief
 they want, by when. Under each one where you hesitate to tell the owner: "Tell the owner? yes / no". End by asking to answer
 with the numbers. Only what is new since the messages below already sent.
 - Only the business: its clients, partners, suppliers, money, legal matters, tools and incidents.
-- Never what is personal: family, friends, health, the owner's own bank, taxes, insurance, home, travel, the retreat, purchases.
+- Never what is personal: family, friends, health, the owner's own bank, taxes, insurance, home, travel, the time away itself, purchases.
   A matter that is both, or that may be personal, is personal: it is not in the message, not even mentioned.
 - No password, no code, no link to sign in with. No newsletter, no promotion.
 - Nothing of the business today: write the single word NONE.

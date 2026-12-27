@@ -11,6 +11,7 @@ known during these days, because it still weighs on their life by then and waiti
   not be undone, else leave it out.
 - A matter of the business, when the inputs name someone who handles it: told when their answer says yes, left out when it says no.
   With no answer, the exception above decides. The answer is theirs only on the matter it names.
+- Three lines at most: the gravest first, and the third gathers the rest, so that nothing grave is lost.
 - What is told already is not told again, unless it got worse.
 - An official body (health cover, taxes, bank, justice) that says only that a message waits, not what: told once, for its deadline
   cannot be seen.
