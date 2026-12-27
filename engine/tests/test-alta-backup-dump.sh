@@ -70,5 +70,16 @@ out=$(tick 2030-01-02T18:00:00)
 [[ $out == *'"verb": "nightly"'* && $out == *'"verb": "status"'* ]] && grep -q '"status": "2030-01-02"' $S/_schedule.json \
   && ok "tick: the evening tries the night's backup again, then says the status" || ko "tick 18:00: $out"
 
+# A copy of the engine with one target of its own, which answers that its last snapshot is fresh.
+C=$T/engine; mkdir -p $C/scripts; cp -R $E/lib $E/backup $C/; cp -R $E/scripts/backup $E/scripts/install $C/scripts/
+rm -rf $C/backup/connectors/*; mkdir $C/backup/connectors/nas
+print 'name: nas\ntype: custom' > $C/backup/connectors/nas/connector.yaml
+print -r -- '#!/bin/sh
+echo "{\"ok\": true, \"details\": {\"last_snapshot_age_h\": 2}}"' > $C/backup/connectors/nas/connector; chmod +x $C/backup/connectors/nas/connector
+H=$T/incomplete; S=$H/.local/share/backup/state; mkdir -p $S
+print -r '{"backup": {"ok": true, "exit": 0, "details": {"warning": "incomplete: some files could not be read (see log)"}}}' > $S/nas.json
+out=$(HOME=$H $PY -I $C/scripts/backup/alta-backup status nas); rc=$?
+[[ $rc == 0 && $out == *'"warn": "last backup incomplete: some files'* ]] && ok "status: a backup that left files out says so, however young" || ko "incomplete ($rc): $out"
+
 print "alta-backup dump: $pass passed, $failn failed"
 (( failn == 0 ))

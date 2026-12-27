@@ -239,10 +239,10 @@ function fillRun(id, dir, flowFolder, flow, inputs) {
   return out;
 }
 
-/** The flow's folder copied into the run's, its chart with it; the flow and the sha256 of each file of the copy kept in the ledger. */
+/** The flow's folder copied into the run's, its chart with it (no symbolic link: the approval never lists one, so it never runs); the flow and the sha256 of each file of the copy kept in the ledger. */
 function copyFlow(id, flowFolder, flow) {
   const dir = runDir(id);
-  cpSync(flowFolder, join(dir, "flow"), { recursive: true, filter: src => !basename(src).startsWith(".") });
+  cpSync(flowFolder, join(dir, "flow"), { recursive: true, filter: src => src === flowFolder || (!basename(src).startsWith(".") && !lstatSync(src).isSymbolicLink()) });
   copyChart(flowFolder, flow, join(dir, "flow"));
   mkdirSync(ledgerDir(id), { recursive: true, mode: 0o700 });
   writeJson(join(ledgerDir(id), "flow.json"), flow);

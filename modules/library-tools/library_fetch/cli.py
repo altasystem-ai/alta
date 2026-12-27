@@ -50,7 +50,7 @@ library_fetch.channels.base.BaseChannel. Loaded only when owned by the user and 
 used only when listed in `enabled`.
 Markers: CAND | NEW | SKIP | OK | WARN | FAIL | END. --help has no side effects."""
 from concurrent.futures import ThreadPoolExecutor
-import datetime, glob, hashlib, importlib, importlib.util, json, os, re, sys, tempfile, uuid, zipfile
+import datetime, fcntl, glob, hashlib, importlib, importlib.util, json, os, re, sys, tempfile, uuid, zipfile
 
 sys.dont_write_bytecode = True
 
@@ -377,16 +377,20 @@ def cmd_buy(ref, opts):
         print(f"FAIL currency mismatch: price {cur}, --max {max_cur}, monthly cap {cap['currency']}"); return 1
     if amount > max_amount:
         print(f"FAIL price {amount} {cur} is above --max {max_amount} {cur}"); return 1
-    spent = month_spent(cur)
-    if spent + amount > float(cap["amount"]):
-        print(f"FAIL monthly cap: {spent} + {amount} > {cap['amount']} {cur}"); return 1
-    if opts.get("dry_run"):
-        print(f"OK dry run: would buy {c['id']} for {amount} {cur} (cap {max_amount}, month {spent}/{cap['amount']}) "
-              f"into _sources/{slug}/"); print("END"); return 0
     ch = channel(c["channel"], cfg)
     base = {"candidate_id": c["id"], "channel": c["channel"], "title": c["title"], "quoted": amount, "currency": cur,
             "max": max_amount, "attempt": uuid.uuid4().hex[:12]}
-    spend_log({**base, "status": "attempt"})
+    os.makedirs(STATE, exist_ok=True)
+    # The month is counted and this purchase noted in one go: of two at once, the second counts the first.
+    with open(os.path.join(STATE, "spend.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        spent = month_spent(cur)
+        if spent + amount > float(cap["amount"]):
+            print(f"FAIL monthly cap: {spent} + {amount} > {cap['amount']} {cur}"); return 1
+        if opts.get("dry_run"):
+            print(f"OK dry run: would buy {c['id']} for {amount} {cur} (cap {max_amount}, month {spent}/{cap['amount']}) "
+                  f"into _sources/{slug}/"); print("END"); return 0
+        spend_log({**base, "status": "attempt"})
     try:
         r = ch.purchase(c, dest, {"amount": max_amount, "currency": cur})
     except NotBought as e:

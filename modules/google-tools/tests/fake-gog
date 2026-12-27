@@ -94,6 +94,8 @@ if cmd[:2] == ["gmail", "send"]:
     # Kept in $FAKE_GOG/sent.jsonl: nothing leaves.
     if "--readonly" in a or "--gmail-no-send" in a: err("Gmail sending is blocked")
     if "https://www.googleapis.com/auth/gmail.send" not in acct["scopes"]: err("googleapi: Error 403: Request had insufficient authentication scopes.")
+    if has("send_cut"): err("Post \"https://gmail.googleapis.com/gmail/v1/users/me/messages/send\": EOF")
+    if has("send_offline"): err("Post \"https://gmail.googleapis.com/gmail/v1/users/me/messages/send\": dial tcp: lookup gmail.googleapis.com: no such host")
     if has("send_refused"): err("googleapi: Error 400: Invalid To header, invalidArgument")
     at = args[args.index("--attach") + 1] if "--attach" in args else None
     open(D + "/sent.jsonl", "a").write(json.dumps({"to": args[args.index("--to") + 1], "subject": args[args.index("--subject") + 1],

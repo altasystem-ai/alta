@@ -13,6 +13,8 @@ import { flowSpace } from "../lib/charts.mjs";
 const now = () => new Date().toISOString();
 /** The longest a timer waits (beyond, it would fire at once): the loop then looks again. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
+/** While steps run, how often the run is read again: another process may have cancelled it. */
+const LOOK_MS = 2000;
 /** How often a run another process moves is looked at again, to go on with it if that process stops. */
 const HELD_LOOK_MS = 10_000;
 
@@ -87,7 +89,8 @@ export function createLocalEngine({ agents } = {}) {
         let run;
         for (;;) {
           run = loadRun(id);
-          if (["done", "failed", "cancelled"].includes(run.state)) break;
+          // Ended from another process (`alta-flow cancel`): what still runs here stops too.
+          if (["done", "failed", "cancelled"].includes(run.state)) { if (inflight.size) ctl.abort(); break; }
           // A step that requires blocks of its space starts only once they hold (alta-knowledge-0.1 §7).
           run = heldByBlocks(flow, run, R.ready(flow, run).filter(k => !inflight.has(k)));
           let started = false;
@@ -119,7 +122,7 @@ export function createLocalEngine({ agents } = {}) {
             const next = await Promise.race([
               ...inflight.values(),
               ...[...held].map(at => whenFree(at).then(() => null)),
-              new Promise(res => { nudges.set(id, () => res(null)); if (wait !== null) timer = setTimeout(() => res(null), Math.min(MAX_TIMER_MS, Math.max(10, wait))); }),
+              new Promise(res => { nudges.set(id, () => res(null)); timer = setTimeout(() => res(null), Math.min(inflight.size ? LOOK_MS : MAX_TIMER_MS, Math.max(10, wait ?? LOOK_MS))); }),
             ]);
             clearTimeout(timer);
             if (!next) continue;
