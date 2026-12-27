@@ -57,4 +57,5 @@ The secrets and openness audits run before the opening are kept by the maintaine
 - Root: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `GOVERNANCE.md`, `MAINTAINERS.md`,
   `ROADMAP.md`, `TRADEMARKS.md`, `SUPPORT.md`, `NOTICE`, `THIRD-PARTY-NOTICES`.
 - [../../rfcs/README.md](../../rfcs/README.md): how a change to a format is proposed.
-- `registry/`: the template of the public charts repository, ready to copy into its own repository.
+- `registry/`: the template of the public charts repository (`altasystem-ai/registry`): its tools, workflows, documents and
+  page, with two example charts. A change to one of them is made in both.

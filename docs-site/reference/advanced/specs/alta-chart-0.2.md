@@ -305,6 +305,7 @@ A plugin has an entry in `plugins`, under the name of its folder, only when ther
 | `from` | `{ git, commit, path?, sha256 }` | where a plugin made by someone else was copied from |
 | `versions` | `{ "npm:<package>" or "pypi:<package>": version }` | the exact version of a package the plugin leaves open |
 | `asks` | `{ <VARIABLE>: { label, hint?, secret?, optional? } }` | the variables its MCP servers need, and the words to ask for them |
+| `names` | `{ skills?: { <name>: <name here> }, servers?: { <name>: <name here> } }` | another name, on this machine, for a skill or a server of the plugin |
 | `when` | Condition | given only then |
 
 ```json
