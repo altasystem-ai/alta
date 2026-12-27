@@ -21,7 +21,11 @@ export interface Mode {
   briefs: string[];
   /** Everything alerts, nothing does, or what the criterion says. */
   interrupt: "all" | "none" | Criterion;
+  /** Who tries to settle what the words let through, before it alerts. */
+  before?: Before;
 }
+/** An agent, by its runtime name, and the minutes it has. */
+export interface Before { agent: string; minutes: number }
 /** A part of the week in a mode. `days`: 1 (Monday) to 7; `to` before `from` ends the next day; `to` may be 24:00. */
 export interface WeekSlot { days: number[]; from: string; to: string; mode: string }
 /** Whole days in a mode, both included, YYYY-MM-DD. */
@@ -53,7 +57,8 @@ export function alertsDefault(lang: "en" | "fr" = "en"): Alerts {
 }
 export const ALERTS_DEFAULT: Alerts = alertsDefault();
 
-export const MAX_MODES = 20, MAX_BRIEFS = 12, MAX_RULES = 50, MAX_SLOTS = 50, MAX_WORDS = 1000;
+export const MAX_MODES = 20, MAX_BRIEFS = 12, MAX_RULES = 50, MAX_SLOTS = 50, MAX_WORDS = 1000, MAX_BEFORE_MIN = 240;
+const AGENT = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const ID = /^[a-z][a-z0-9-]{0,40}$/, HOUR = /^([01]\d|2[0-3]):[0-5]\d$/, DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MIN = 60_000, DAY_MS = 86_400_000;
 
@@ -77,7 +82,7 @@ export function alertsProblems(file: unknown): string[] {
   modes.forEach((m: unknown, i) => {
     const at = `modes[${i}]`;
     if (!isObject(m)) { out.push(`${at}: an object`); return; }
-    keys(m, ["id", "title", "briefs", "interrupt"], `${at}.`);
+    keys(m, ["id", "title", "briefs", "interrupt", "before"], `${at}.`);
     if (typeof m.id !== "string" || !ID.test(m.id)) out.push(`${at}.id: a-z, 0-9 and -, starting with a letter`);
     else if (ids.has(m.id)) out.push(`${at}.id: ${m.id} is there twice`);
     else ids.add(m.id);
@@ -87,6 +92,17 @@ export function alertsProblems(file: unknown): string[] {
     else if (new Set(briefs).size !== briefs.length) out.push(`${at}.briefs: an hour is there twice`);
     // Without a brief, what does not alert would never be told.
     else if (!briefs.length && m.interrupt !== "all") out.push(`${at}.briefs: one at least, unless everything alerts`);
+    if (m.before !== undefined) {
+      const b = m.before;
+      if (!isObject(b)) out.push(`${at}.before: { agent, minutes }`);
+      else {
+        keys(b, ["agent", "minutes"], `${at}.before.`);
+        if (typeof b.agent !== "string" || !AGENT.test(b.agent)) out.push(`${at}.before.agent: the runtime name of an agent`);
+        if (!Number.isInteger(b.minutes) || (b.minutes as number) < 1 || (b.minutes as number) > MAX_BEFORE_MIN) out.push(`${at}.before.minutes: 1 to ${MAX_BEFORE_MIN}`);
+      }
+      // An exact rule of `always` alerts at once: without words, nobody would ever be asked.
+      if (!isObject(m.interrupt) || m.interrupt.words === undefined) out.push(`${at}.before: only with words that say what may interrupt`);
+    }
     if (m.interrupt === "all" || m.interrupt === "none") return;
     if (!isObject(m.interrupt)) { out.push(`${at}.interrupt: "all", "none" or { words?, always?, never? }`); return; }
     const c = m.interrupt;
@@ -211,7 +227,7 @@ export const briefDue = (a: Alerts, oldest: number, now: number, tz?: string): b
 
 export interface AlertMessage { source: Source; /** The sender's id and name. */ from?: string[]; text?: string }
 /** Why a message alerted or not. A closed list: the words are the page's. */
-export type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "unsure" | "no-rule";
+export type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "handled" | "unsure" | "no-rule";
 export interface Decision {
   /** Alert now, at the next brief, never (it is there to be read), or ask for a judgment of the owner's words. */
   alert: "now" | "brief" | "read" | "judge";

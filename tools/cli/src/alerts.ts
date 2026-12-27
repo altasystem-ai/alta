@@ -15,9 +15,9 @@ export interface AlertsOptions { json?: boolean; server?: string; until?: string
 
 const WHY: Record<string, string> = {
   "mode-all": "everything alerts in this mode", "mode-none": "nothing interrupts this mode", always: "a rule: always", never: "a rule: never",
-  "judged-yes": "judged: it may interrupt", "judged-no": "judged: it can wait", unsure: "in doubt: first in the brief", "no-rule": "no rule names it",
+  "judged-yes": "judged: it may interrupt", "judged-no": "judged: it can wait", unsure: "in doubt: first in the brief", "no-rule": "no rule names it", handled: "settled before the alert",
 };
-const HOW: Record<string, string> = { now: "alerted", brief: "brief", read: "to read", new: "being judged" };
+const HOW: Record<string, string> = { now: "alerted", asked: "with an agent", brief: "brief", read: "to read", new: "being judged" };
 
 export async function alerts(words: string[], o: AlertsOptions, io: ChartIO): Promise<number> {
   const [sub, id, ...rest] = words;
@@ -55,6 +55,6 @@ export function alertsText(v: Json): string {
   if (!v.channel) lines.push("no alert channel: every message alerts where it is written");
   for (const p of v.problems) lines.push(`alerts.json is not used: ${p}`);
   lines.push(`modes: ${v.file.modes.map((m: Json) => m.id).join(", ")}`, `${v.waiting} waiting for the brief`);
-  for (const m of v.messages) lines.push(`  ${at(m.at)}  ${(HOW[m.alert] ?? m.alert).padEnd(12)}  ${m.who}: ${m.title}${m.why ? `  (${WHY[m.why] ?? m.why})` : ""}`);
+  for (const m of v.messages) lines.push(`  ${at(m.at)}  ${(HOW[m.alert] ?? m.alert).padEnd(12)}  ${m.who}: ${m.title}${m.why ? `  (${WHY[m.why] ?? m.why}${m.by ? `; ${m.by}${m.did ? `: ${m.did}` : ""}` : ""})` : ""}`);
   return lines.join("\n");
 }

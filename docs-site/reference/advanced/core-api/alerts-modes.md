@@ -60,7 +60,17 @@ interface Mode {
   briefs: string[];
   /** Everything alerts, nothing does, or what the criterion says. */
   interrupt: "all" | "none" | Criterion;
+  /** Who tries to settle what the words let through, before it alerts. */
+  before?: Before;
 }
+```
+
+### `Before` <Badge type="info" text="interface" />
+
+An agent, by its runtime name, and the minutes it has.
+
+```ts
+interface Before { agent: string; minutes: number }
 ```
 
 ### `WeekSlot` <Badge type="info" text="interface" />
@@ -139,6 +149,12 @@ const MAX_SLOTS = 50
 const MAX_WORDS = 1000
 ```
 
+### `MAX_BEFORE_MIN` <Badge type="info" text="const" />
+
+```ts
+const MAX_BEFORE_MIN = 240
+```
+
 ### `alertsProblems` <Badge type="info" text="function" />
 
 Why this is not a file of modes (empty: it is one). An unknown key is a problem: a rule misspelt must not be lost.
@@ -207,7 +223,7 @@ interface AlertMessage { source: Source; /** The sender's id and name. */ from?:
 Why a message alerted or not. A closed list: the words are the page's.
 
 ```ts
-type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "unsure" | "no-rule";
+type Why = "mode-all" | "mode-none" | "always" | "never" | "judged-yes" | "judged-no" | "handled" | "unsure" | "no-rule";
 ```
 
 ### `Decision` <Badge type="info" text="interface" />

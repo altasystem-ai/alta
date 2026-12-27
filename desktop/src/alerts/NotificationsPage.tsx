@@ -90,6 +90,7 @@ function Messages({ lang, source, view, reload }: { lang: Lang; source: AlertsSo
   const act = async (f: () => Promise<string>) => { setBusy(true); setSaid(undefined); try { setSaid(await f()); } catch (e) { setSaid(t(lang, "refused", { problems: e instanceof Refused ? e.message : String(e) })); } finally { setBusy(false); } };
   const titleOf = (id?: string) => view.file.modes.find(m => m.id === id)?.title ?? "";
   const groups = [
+    { id: "asked", title: t(lang, "group.asked"), rows: view.messages.filter(m => m.alert === "asked") },
     { id: "now", title: t(lang, "group.now"), rows: view.messages.filter(m => m.alert === "now") },
     { id: "brief", title: view.nextBrief ? t(lang, "group.next", { when: whenOf(view.nextBrief, view, lang) }) : t(lang, "group.nextNone"), rows: view.messages.filter(m => m.alert === "brief" && !m.briefed) },
     { id: "new", title: t(lang, "group.new"), rows: view.messages.filter(m => m.alert === "new") },
@@ -111,8 +112,8 @@ function Messages({ lang, source, view, reload }: { lang: Lang; source: AlertsSo
             <li className="nm-item" key={m.id}>
               <time dateTime={m.at}>{clock(m.at, view.tz, lang)}</time>
               <span><b>{m.title}</b><small>{m.who}{m.channel ? ` · ${m.channel[0].toUpperCase()}${m.channel.slice(1)}` : ""}</small></span>
-              <span className="nm-why">{t(lang, `why.${m.why ?? "new"}`, m.rule ? { rule: ruleWords(m.rule, lang) } : {})}</span>
-              {m.alert !== "new" && m.why !== "mode-all" ? <button type="button" className="system-link" disabled={busy || source.demo} onClick={() => void act(async () => { show(await source.correct(m.id, m.alert !== "now")); return t(lang, "act.done", { mode: titleOf(m.mode) }); })}>{t(lang, m.alert === "now" ? "act.stop" : "act.alert")}</button> : <span />}
+              <span className="nm-why">{m.alert === "asked" && m.until ? t(lang, "why.asked", { by: m.by ?? "", when: whenOf(m.until, view, lang) }) : t(lang, `why.${m.why ?? "new"}`, m.rule ? { rule: ruleWords(m.rule, lang) } : {})}{m.did && <small>{t(lang, "did", { by: m.by ?? "", did: m.did })}</small>}</span>
+              {m.alert !== "new" && m.alert !== "asked" && m.why !== "mode-all" ? <button type="button" className="system-link" disabled={busy || source.demo} onClick={() => void act(async () => { show(await source.correct(m.id, m.alert !== "now")); return t(lang, "act.done", { mode: titleOf(m.mode) }); })}>{t(lang, m.alert === "now" ? "act.stop" : "act.alert")}</button> : <span />}
             </li>
           ))}</ul>
         </section>

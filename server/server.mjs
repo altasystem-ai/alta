@@ -118,7 +118,7 @@ if (main) {
     for (const r of /** @type {Array<{ status: string, chart: string, proof: string, decision?: string, result?: string }>} */ (rows)) if (r.status !== "not-due") console.log(`${r.status === "pass" ? "ok  " : "fail"} ${r.chart} ${r.proof}${r.decision ? ` → ${r.decision}${r.result ? ` (${r.result})` : ""}` : ""}`);
     console.log(`guard: ${rows.length} proof(s), automatic repairs ${CAPS.repair ? "on" : "off (--allow-repair)"}; ${new Date(began).toISOString()}, ${s(Date.now() - began)}${slow.length ? `, the longest: ${slow.map(([what, ms]) => `${what} ${s(ms)}`).join(", ")}` : ""}`);
     // The owner's modes hold when no server runs too: what alerts, and the brief (alta-alerts-0.1).
-    await alerts.settled();
+    await alerts.settled({ alone: true });
     // A model it downloads again is a job of this process: it goes on to its end (the next round waits for it).
     await (await import("./lib/jobs.mjs")).allJobsEnded();
     process.exit(0);

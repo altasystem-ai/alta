@@ -31,6 +31,8 @@ describe("the file", () => {
     ["a day that does not exist", file({ dates: [{ from: "2026-02-30", to: "2026-03-01", mode: "away" }] }), /YYYY-MM-DD/],
     ["dates the wrong way round", file({ dates: [{ from: "2026-03-02", to: "2026-03-01", mode: "away" }] }), /not before/],
     ["an end without its zone", file({ now: { mode: "away", until: "2026-03-03T20:00:00" } }), /now\.until/],
+    ["an agent asked first without words", file({ week: [], modes: [{ id: "normal", title: "N", briefs: ["08:00"], interrupt: "none", before: { agent: "ops", minutes: 15 } }] }), /before: only with words/],
+    ["an agent that has too long", file({ week: [], modes: [{ id: "normal", title: "N", briefs: ["08:00"], interrupt: { words: "w" }, before: { agent: "ops", minutes: 999 } }] }), /before\.minutes/],
     ["an hour that does not exist", file({ week: [{ days: [1], from: "25:00", to: "26:00", mode: "away" }] }), /HH:MM/],
   ])("refuses %s", (_name, f, why) => { expect(alertsProblems(f).join("\n")).toMatch(why); });
 });

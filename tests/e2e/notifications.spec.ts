@@ -33,6 +33,11 @@ test.describe("on the demo machine", () => {
     await paid.locator("button").click();
     await expect(page.getByText("turned off")).toBeVisible();   // the demo server's answer
 
+    await expect(page.locator('[data-group="asked"]')).toContainText("With Main agent. Alerts at 10:51 if it is not settled.");
+    await page.goto(demo("#system/notifications/mode/offline"));
+    await page.locator('[data-part="before"] select').first().selectOption({ label: "Ada" });
+    await expect(page.locator('[data-part="before"] select').last()).toHaveValue("15");
+
     await page.goto(demo("#system/notifications"));
     await expect(page.locator('[data-part="now"] h2')).toHaveText("Deep focus");
     await expect(page.locator(".nm-card")).toHaveCount(4);
@@ -87,6 +92,7 @@ test.describe("on a machine of its own", () => {
     await form.locator(".nm-new-rule input").last().fill("bank");
     await form.locator(".nm-new-rule button").last().click();
     await expect(form.locator(".nm-rule")).toContainText("bank");
+    await expect(form.locator('[data-part="before"]')).toHaveCount(0);   // this server may ask no agent (no --allow-ask)
     await form.locator("button[type=submit]").click();
     await expect(page).toHaveURL(/#system\/notifications$/);
     await expect(page.locator('.nm-card[data-mode="studio"]')).toContainText("A customer can no longer pay.");

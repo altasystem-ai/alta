@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | draft |
-| Format | `alta.alerts/0.1` (new), `alta.runtime/0.1` (two verbs, `alerts.set` and `alerts`), `alta.decisions/0.1` (`quiet` goes away) |
+| Format | `alta.alerts/0.1` (new), `alta.runtime/0.1` (three verbs, `alerts.set`, `alerts` and `judge`), `alta.decisions/0.1` (`quiet` goes away) |
 | Issue | none (asked by an owner) |
 | Authors | the maintainers |
 
@@ -44,7 +44,9 @@ The whole format is on its page, [alta-alerts-0.1](../docs/standards/alta-alerts
 3. **The runtime holds the plan alone.** The engine gives it the modes of the days ahead. After the last of them, every message
    alerts: a stopped engine never leaves a silence behind.
 4. **A reply to the owner alerts always.** The owner is there and waits for it.
-5. **The brief takes what waited**, at the hours of the mode.
+5. **An agent may try first.** A mode can name one, and its minutes (`before`): what the words let through goes to it before it
+   alerts. Settled, it is in the brief with what was done; if not, it alerts. The time is a limit the agent cannot move.
+6. **The brief takes what waited**, at the hours of the mode.
 
 The quiet hours of the decisions (`[notify] quiet`) are replaced by the modes; `per_day` and `gap` stay.
 
@@ -62,7 +64,8 @@ Without a file, a message about decisions alerts at any hour, as the agents' mes
 The file names the owner's rules and dates. It is of mode 600, on the owner's machine, and no agent, chart, log or event
 carries it. A message judged against the owner's words is text by someone else: the answer is read as yes or no and
 nothing else, the model that gives it has no tool and nothing of the owner's before it, and the worst a message can win is an alert, or its place in the brief. That a text says "urgent" proves
-nothing.
+nothing. The agent of `before` has its usual tools: it gets the message as a report to check, gains no permission by it, and works only when the
+owner named it. The worst it can do about the alert is delay it by its minutes, or wrongly say it is settled: the brief then says who said so.
 
 ## How it is shown
 
@@ -82,5 +85,5 @@ engine's sender, the plugins of the runtimes, the brief, the page.
 
 ## Open questions
 
-- Someone else who can take care of a message before the owner is alerted (another agent, a partner).
+- Someone else who can take care of a message before the owner is alerted (a partner, on their own channel).
 - The notifications of the owner's phone, beside those of the agents.

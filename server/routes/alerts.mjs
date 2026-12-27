@@ -20,7 +20,7 @@ import { choose, correct, machineAlerts, V, view, writeAlerts } from "../alerts/
 export const DEMO_ALERTS = join(ROOT, "content/demo/alerts.demo.json");
 
 const demo = lang => V.demoView(JSON.parse(readFileSync(DEMO_ALERTS, "utf8")), lang === "fr" ? "fr" : "en");
-const now = async () => { const a = await machineAlerts(); return view(Date.now(), { silent: a.silent(), rings: a.rings() }); };
+const now = async () => { const a = await machineAlerts(); return view(Date.now(), { silent: a.silent(), rings: a.rings(), agents: a.agents() }); };
 
 const done = async (res, problems) => {
   if (problems.length) return send(res, 400, { error: "bad input", problems });

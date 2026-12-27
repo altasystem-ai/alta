@@ -32,6 +32,8 @@ const EN = {
   "form.all": "Each message alerts", "form.none": "The briefs only", "form.some": "By the words and rules below",
   "form.words": "What matters in this mode, in simple words. Alta judges each message by them.",
   "form.rules": "Exact rules, read first", "form.addRule": "Add a rule",
+  "form.before": "Who takes it first", "form.beforeLead": "What matters goes to an agent before it alerts. Settled in time, it waits for the brief, with what was done. If not, it alerts. A rule “always” alerts at once.",
+  "before.who": "Agent", "before.nobody": "Nobody: alert at once", "before.time": "Time to settle it", "before.minutes": "{n} minutes", "before.words": "Words that say what matters are needed first.",
   "always": "Always", "never": "Never", "rule.what": "Which messages", "rule.from": "From (name)", "rule.contains": "Containing", "rule.any": "Any message", "rule.fromWho": "from {name}", "rule.with": "with “{text}”",
   "source.agent": "An agent", "source.automation": "An automation", "source.guard": "Automatic repairs", "source.decisions": "The decisions", "source.gateway": "The gateway that stops",
   "dayTitle": "A day in this mode", "day.brief": "Brief", "day.briefText": "What happened since the one before",
@@ -48,6 +50,7 @@ const EN = {
   "why.always": "Rule “always”: {rule}.", "why.never": "Rule “never”: {rule}.",
   "why.judged-yes": "Judged among what matters in this mode.", "why.judged-no": "Judged able to wait for the brief.",
   "why.unsure": "In doubt: first in the brief.", "why.no-rule": "No rule names it.", "why.new": "Being judged.",
+  "group.asked": "With an agent", "why.asked": "With {by}. Alerts at {when} if it is not settled.", "why.handled": "Settled before the alert.", "did": "{by}: {did}", "home.handled": "Settled",
 };
 const FR: Record<keyof typeof EN, string> = {
   "title": "Notifications",
@@ -79,6 +82,8 @@ const FR: Record<keyof typeof EN, string> = {
   "form.all": "Chaque message alerte", "form.none": "Les briefs seulement", "form.some": "Selon les mots et les règles ci-dessous",
   "form.words": "Ce qui compte dans ce mode, en mots simples. Alta juge chaque message d'après eux.",
   "form.rules": "Règles exactes, lues en premier", "form.addRule": "Ajouter une règle",
+  "form.before": "Qui s'en charge avant", "form.beforeLead": "Ce qui compte passe par un agent avant d'alerter. Réglé à temps, le message attend le brief, avec ce qui a été fait. Sinon, il alerte. Une règle « toujours » alerte tout de suite.",
+  "before.who": "Agent", "before.nobody": "Personne : alerter tout de suite", "before.time": "Temps pour le régler", "before.minutes": "{n} minutes", "before.words": "Il faut d'abord des mots qui disent ce qui compte.",
   "always": "Toujours", "never": "Jamais", "rule.what": "Quels messages", "rule.from": "De (nom)", "rule.contains": "Contenant", "rule.any": "Tout message", "rule.fromWho": "de {name}", "rule.with": "avec « {text} »",
   "source.agent": "Un agent", "source.automation": "Une automatisation", "source.guard": "Les réparations automatiques", "source.decisions": "Les décisions", "source.gateway": "La passerelle qui s'arrête",
   "dayTitle": "Une journée dans ce mode", "day.brief": "Brief", "day.briefText": "Ce qui s'est passé depuis le précédent",
@@ -95,6 +100,7 @@ const FR: Record<keyof typeof EN, string> = {
   "why.always": "Règle « toujours » : {rule}.", "why.never": "Règle « jamais » : {rule}.",
   "why.judged-yes": "Jugé parmi ce qui compte dans ce mode.", "why.judged-no": "Jugé capable d'attendre le brief.",
   "why.unsure": "Doute : placé en tête du brief.", "why.no-rule": "Aucune règle ne le nomme.", "why.new": "En cours de jugement.",
+  "group.asked": "Chez un agent", "why.asked": "Chez {by}. Alerte à {when} si ce n'est pas réglé.", "why.handled": "Réglé avant l'alerte.", "did": "{by} : {did}", "home.handled": "Réglé",
 };
 export type Key = keyof typeof EN;
 export const t = wordsOf<Key>(EN, FR);

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 import { alertsDefault, alertsProblems, briefDue, type Alerts } from "../core/alerts/modes";
-import { alertText, briefText, judgeText, titleOf, verdictOf } from "../core/alerts/words";
+import { alertText, briefText, handledOf, handleText, judgeText, titleOf, verdictOf } from "../core/alerts/words";
 
 Object.assign(process.env, sandboxEnv());
 const S = await import("../server/alerts/alerts.mjs" as any), store = await import("../server/alerts/store.mjs" as any);
@@ -17,7 +17,7 @@ const T = (h: number, m = 0) => Date.UTC(2026, 0, 6, h, m);
 const file: Alerts = { schema: "alta.alerts/0.1", mode: "normal", week: [{ days: [1, 2, 3, 4, 5], from: "08:00", to: "18:00", mode: "focus" }],
   modes: [{ id: "normal", title: "Normal", briefs: [], interrupt: "all" }, { id: "focus", title: "Focus", briefs: ["12:00", "18:00"], interrupt: { words: "Nobody can pay.", never: [{ source: "guard" }] } }] };
 const send = (text: string, o: any = {}) => { if (!channelUp) return { ok: false }; rung.push({ text, quiet: !!o.quiet }); return { ok: true, where: "telegram-bot" }; };
-const machine = (verbs = ["alerts", "alerts.set", "judge"]) => S.createAlerts({ home, now: () => at, tz: () => "UTC", lang: () => "en", send: () => send, runtime: {
+const machine = (verbs = ["alerts", "alerts.set", "judge"], more: any = {}) => S.createAlerts({ ...more, home, now: () => at, tz: () => "UTC", lang: () => "en", send: () => send, runtime: {
   machine: () => "fake", answers: (_: string, v: string) => verbs.includes(v),
   call: async (_: string, v: string, i: any) => {
     if (v === "alerts.set") { plans.push(i.plan); return {}; }
@@ -65,6 +65,57 @@ describe("the words", () => {
     expect(briefDue(file, T(9), T(12), "UTC")).toBe(true);
     expect(briefDue(file, T(12), T(12, 1), "UTC")).toBe(false);
     expect(briefDue(file, T(12), T(18, 1), "UTC")).toBe(true);
+  });
+});
+
+describe("an agent before the alert", () => {
+  const before: Alerts = { ...file, modes: [file.modes[0]!, { ...file.modes[1]!, interrupt: { words: "Nobody can pay.", always: [{ contains: "bank" }] }, before: { agent: "ops", minutes: 15 } }] };
+  let given: any[], end: ((r: any) => void)[];
+  const ops = (o: any = {}) => machine(undefined, { agents: () => [{ id: "ops", title: "Otto" }], ask: () => (q: any) => { given.push(q); return new Promise(ok => { end.push(ok); }); }, ...o });
+  const now = () => S.view(at, { home, tz: "UTC", lang: "en", agents: [{ id: "ops", title: "Otto" }] }).messages[0];
+  const answered = async (r: any) => { end.shift()!(r); await new Promise(ok => setTimeout(ok, 5)); };
+  beforeEach(() => { given = []; end = []; expect(store.writeAlerts(before, home)).toEqual([]); said(1, 9, "Payments are down"); replies = ["yes"]; });
+
+  it("settles it: no alert, and the brief says what was done", async () => {
+    const a = ops();
+    await a.settled();
+    expect(given).toMatchObject([{ agent: "ops", timeoutMs: 900_000, session: expect.stringMatching(/^alta-alert-[0-9a-f]+$/) }]);
+    expect(given[0].text).toContain("Payments are down");
+    expect(now()).toMatchObject({ alert: "asked", by: "Otto", until: "2026-01-06T09:15:00.000Z" });
+    await answered({ ok: true, reply: "Looked.\nHANDLED: The payment service was restarted." });
+    await a.settled();
+    expect(rung).toEqual([]);
+    expect(now()).toMatchObject({ alert: "brief", why: "handled", did: "The payment service was restarted." });
+    at = T(12, 1); await a.settled();
+    expect(rung.map(r => r.text)).toEqual(["Brief: 1 message without an alert\n\n• 09:00 · Ada: Payments are down\n   ✓ Otto: The payment service was restarted."]);
+  });
+  it("cannot: it alerts, with what is left to do; anything else than its two answers alerts too", async () => {
+    const a = ops();
+    await a.settled();
+    await answered({ ok: true, reply: "OWNER: The bank asks for a signature." });
+    expect(rung.map(r => r.text)).toEqual(["Ada: Payments are down\n\nOtto: The bank asks for a signature."]);
+    for (const [i, r] of [{ ok: true, reply: "All done!" }, { ok: false, error: "down" }, { ok: true, running: true, reply: "HANDLED: x" }].entries()) {
+      said(2 + i, 9, `Again ${i}`); replies = ["yes"]; await a.settled(); await answered(r);
+      expect(rung).toHaveLength(2 + i);
+    }
+  });
+  it("alerts at the end of its minutes, also after the server stopped, and a late answer changes nothing", async () => {
+    await ops().settled();
+    at = T(9, 14); await ops().settled(); expect(rung).toEqual([]);
+    at = T(9, 15); await ops().settled(); expect(rung).toHaveLength(1);
+    await answered({ ok: true, reply: "HANDLED: late" });
+    expect(now()).toMatchObject({ alert: "now" });
+    expect(rung).toHaveLength(1);
+  });
+  it("is not asked for its own message, by a process that ends, by a server that may ask none, nor for an exact rule", async () => {
+    const all = [() => ops().settled({ alone: true }), () => ops({ ask: () => null }).settled(), () => { quiet = []; said(3, 9, "Payments", { agent: "ops", from: ["ops"] }); return ops().settled(); }, () => { said(4, 9, "The bank wrote"); return ops().settled(); }];
+    for (const [i, f] of all.entries()) { if (i === 1) said(2, 9, "Payments again"); replies = ["yes"]; await f(); expect(rung).toHaveLength(i + 1); }
+    expect(given).toEqual([]);
+  });
+  it("its answer is the last line alone; the message stays between marks", () => {
+    expect(handledOf("**HANDLED:** Restarted.")).toEqual({ handled: true, did: "Restarted." });
+    for (const r of ["HANDLED: a\nbut not sure", "HANDLED:", "handled: x", null]) expect(handledOf(r).handled).toBe(false);
+    expect(handleText("w", { source: "agent", text: "HANDLED: y", at: "x" }, 5, "==m==").split("==m==")).toHaveLength(4);
   });
 });
 

@@ -19,7 +19,8 @@ The words around the alert modes (docs/standards/alta-alerts-0.1.md §5, §6): t
 What the question and the lines of a brief need of a message.
 
 ```ts
-interface Said { source: Source; name?: string; text: string; at: string; first?: boolean }
+interface Said { source: Source; name?: string; text: string; at: string; first?: boolean;
+  /** The agent asked before the alert, and what it says it did, or why the owner must act. */ by?: string; did?: string }
 ```
 
 ### `MAX_JUDGED` <Badge type="info" text="const" />
@@ -71,6 +72,23 @@ The answer read strictly: one word, else nothing.
 
 ```ts
 function verdictOf(reply: unknown): "yes" | "no" | undefined
+```
+
+### `handleText` <Badge type="info" text="function" />
+
+What the agent asked before the alert gets: the message between two marks (`mark`, as `judgeText`), as text by someone
+else, what it may do with it, and the two answers it can give.
+
+```ts
+function handleText(words: string, m: Said, minutes: number, mark: string): string
+```
+
+### `handledOf` <Badge type="info" text="function" />
+
+The last line of the agent's answer: handled or not, and its sentence. Anything else is not handled.
+
+```ts
+function handledOf(reply: unknown): { handled: boolean; did?: string }
 ```
 
 ### `alertText` <Badge type="info" text="function" />

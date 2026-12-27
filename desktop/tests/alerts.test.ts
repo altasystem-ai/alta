@@ -23,13 +23,18 @@ beforeEach(() => show(view()));
 describe("the pages", () => {
   it("the mode of now, the modes, the week", () => {
     const html = page();
-    expect(html).toContain("Deep focus Until 18:00. Next brief 12:00. 6 messages without an alert");
+    expect(html).toContain("Deep focus Until 18:00. Next brief 12:00. 7 messages without an alert");
     for (const m of ["Normal", "Holidays", "Offline"]) expect(html).toContain(m);
   });
   it("the messages, each where it stands and why", () => {
     const html = page(["messages"]);
     expect(html).toContain("Since the brief of 08:00");
     expect(html).toMatch(/Alerted 1 .*Online payment.*In the brief of 12:00 4 .*To read only 1 .*Rule “never”: Automatic repairs/);
+  });
+  it("a message an agent has, and until when; the agent chosen in the form of a mode", () => {
+    expect(page(["messages"])).toMatch(/With an agent 1 .*The order page answers with an error .*With Main agent\. Alerts at 10:51 if it is not settled\./);
+    expect(page(["mode", "offline"])).toContain("Who takes it first");
+    expect(page(["mode", "normal"])).not.toContain("Who takes it first");
   });
   it("in French, and says it when nothing can ring", () => {
     show({ ...view("fr"), channel: null });

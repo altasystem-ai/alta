@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { SOURCES, type Mode, type Rule, type Source } from "@alta/core/alerts/modes";
 import type { FormProps } from "./NotificationsPage";
 import { t } from "./strings";
+import { textIn } from "../i18n/strings";
 import { idFor, interruptKey, namesMode, ruleWords } from "./words";
 
 export function ModeForm({ lang, view, demo, save, back, mode }: FormProps & { mode?: Mode }) {
@@ -11,12 +12,14 @@ export function ModeForm({ lang, view, demo, save, back, mode }: FormProps & { m
   const [title, setTitle] = useState(mode?.title ?? ""), [briefs, setBriefs] = useState(mode?.briefs ?? ["08:00"]);
   const [kind, setKind] = useState(mode ? interruptKey(mode) : "some"), [words, setWords] = useState(c?.words ?? "");
   const [rules, setRules] = useState({ always: c?.always ?? [], never: c?.never ?? [] });
+  const [agent, setAgent] = useState(mode?.before?.agent ?? ""), [minutes, setMinutes] = useState(mode?.before?.minutes ?? 15);
   const [refused, setRefused] = useState<string>(), [busy, setBusy] = useState(false);
   const send = async (file: Parameters<FormProps["save"]>[0]) => { setBusy(true); setRefused(await save(file)); setBusy(false); };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const next: Mode = { id: mode?.id ?? idFor(title, view.file), title: title.trim(), briefs,
-      interrupt: kind !== "some" ? kind : { ...(words.trim() ? { words: words.trim() } : {}), ...(rules.always.length ? { always: rules.always } : {}), ...(rules.never.length ? { never: rules.never } : {}) } };
+      interrupt: kind !== "some" ? kind : { ...(words.trim() ? { words: words.trim() } : {}), ...(rules.always.length ? { always: rules.always } : {}), ...(rules.never.length ? { never: rules.never } : {}) },
+      ...(kind === "some" && words.trim() && agent ? { before: { agent, minutes } } : {}) };
     void send({ ...view.file, modes: mode ? view.file.modes.map(m => (m.id === mode.id ? next : m)) : [...view.file.modes, next] });
   };
   const used = !!mode && namesMode(view.file, mode.id);
@@ -53,6 +56,18 @@ export function ModeForm({ lang, view, demo, save, back, mode }: FormProps & { m
               <AddRule lang={lang} add={(k, r) => setRules(x => ({ ...x, [k]: [...x[k], r] }))} />
             </>}
           </section>
+          {kind === "some" && (view.agents.length > 0 || agent) && <section data-part="before">
+            <h2>{t(lang, "form.before")}</h2><p>{t(lang, "form.beforeLead")}</p>
+            <div className="nm-slot">
+              <label>{t(lang, "before.who")}<select className="nm-field" value={agent} onChange={e => setAgent(e.target.value)}>
+                <option value="">{t(lang, "before.nobody")}</option>
+                {view.agents.map(a => <option key={a.id} value={a.id}>{textIn(a.title, lang)}</option>)}
+                {agent && !view.agents.some(a => a.id === agent) && <option value={agent}>{agent}</option>}
+              </select></label>
+              {agent && <label>{t(lang, "before.time")}<select className="nm-field" value={minutes} onChange={e => setMinutes(Number(e.target.value))}>{[...new Set([5, 15, 30, 60, minutes])].sort((a, b) => a - b).map(n => <option key={n} value={n}>{t(lang, "before.minutes", { n })}</option>)}</select></label>}
+            </div>
+            {agent && !words.trim() && <p className="nm-note">{t(lang, "before.words")}</p>}
+          </section>}
           {mode && <section><button type="button" className="system-link" disabled={busy || demo || used} onClick={remove}>{t(lang, "removeMode")}</button>{used && <p className="nm-note">{t(lang, "used")}</p>}</section>}
         </div>
         <aside className="nm-day" aria-labelledby={`${id}-d`}>
