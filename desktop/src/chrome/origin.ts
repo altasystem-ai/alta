@@ -9,11 +9,14 @@ const NOT_BACK = /^(?:#?$|#setup|#charts\/?(?:\?|$)|#sessions)/;
 let from: string | undefined;
 const hashOf = (url: string) => { const i = url.indexOf("#"); return i < 0 ? "" : url.slice(i); };
 
+/** The page of the very chart being added: opened before it is there, it only leads to its add. */
+const own = (page: string, add: string) => page.startsWith("#charts/") && add.startsWith(`${page.replace(/\/?(\?.*)?$/, "")}/add`);
+
 /** The address changed: entering an add, what was shown is kept until another page is open. */
 export function noteAddress(was: string, now: string): void {
   const a = hashOf(was), b = hashOf(now);
   if (!ADDS.test(b)) from = undefined;
-  else if (!ADDS.test(a)) from = NOT_BACK.test(a) ? undefined : a;
+  else if (!ADDS.test(a)) from = NOT_BACK.test(a) || own(a, b) ? undefined : a;
 }
 /** The page the add now open was asked from, or undefined. */
 export const addedFrom = (): string | undefined => from;

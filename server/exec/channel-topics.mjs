@@ -13,13 +13,13 @@ import { boundRuntime, call } from "../runtimes/index.mjs";
 import { agentDirectory } from "../lib/agent-directory.mjs";
 import { groupOn, keepGroup, whoOn } from "../lib/paired.mjs";
 import { roomsAfter } from "./channel-rooms.mjs";
-import { renderValues } from "../lib/render-values.mjs";
+import { sources } from "../lib/charts.mjs";
 
-/** The names of the agents Alta knows, by runtime name, in the owner's language. */
+/** The names of the agents Alta knows, by runtime name, in the owner's language: the one the plan of a chart reads to say where to write. */
 let names = {};
 async function readNames() {
   const { sessionSpaces } = await import("../sessions/index.mjs");
-  const lang = /^fr/i.test(String(renderValues().language ?? "")) ? "fr" : "en";
+  const lang = /^fr/i.test(String(sources().owner.language ?? "")) ? "fr" : "en";
   names = Object.fromEntries(agentDirectory(sessionSpaces, boundRuntime()).all().map(x => [x.name, typeof x.ref.title === "string" ? x.ref.title : x.ref.title[lang]]));
 }
 const fields = a => ({ kind: "channel", provider: a.channel, args: { topics: true, names, ...(whoOn(a.channel) ? { owner: whoOn(a.channel) } : {}), ...(a.agents ? { agents: a.agents } : {}) } });

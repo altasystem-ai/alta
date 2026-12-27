@@ -228,6 +228,12 @@ function inOrder(steps: readonly ServedStep[], values: Record<string, unknown> =
 /** What a chart puts on the disk, in megabytes; 0 when it does not say. */
 const megabytes = (c?: ListedChart): number => Math.round((c?.resources?.disk !== undefined ? parseBytes(c.resources.disk) ?? 0 : 0) / 1e6);
 
+/** What the place of an agent on Telegram asks of the person: only they can make the group. */
+const TELEGRAM_GROUP = {
+  title: { en: "The Telegram group of the agents", fr: "Le groupe Telegram des agents" },
+  asks: { en: "The Telegram group with the bot, when there is none yet", fr: "Le groupe Telegram avec le bot, s’il n’existe pas encore" },
+};
+
 /** Where to talk with the agents of a chart added: each one's own place on its channel (steps `place-<agent>`), made or not. */
 export function placesOf(game: unknown, id: string, space?: string): { step: string; title: Text; hint: Text; done: boolean }[] {
   const results = (game as { checks?: Record<string, { status?: string }> })?.checks ?? {};
@@ -259,7 +265,7 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
     const served = installQuestOf(game, id, at(id));
     if (!served) return undefined;
     const c = catalog.find(x => x.id === id), steps = inOrder(served, c?.values as Record<string, unknown> | undefined), questions = answered.has(id) ? brought : mine;
-    const parts: string[] = [], keys: { en: string; fr: string }[] = [], signins: InstallRow[] = [];
+    const parts: string[] = [], keys: { en: string; fr: string }[] = [], signins: InstallRow[] = [], places: InstallRow[] = [];
     // A need asked: each provider it offers brings its own sign-ins, said only once that provider is picked (`when`):
     // the sign-in of an answer just given is not served yet, its line comes from the guide alone.
     const asked = new Map<string, string>(), said = new Set<string>();
@@ -327,6 +333,10 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         signins.push(shown);
       } else if (s.kind === "action" || s.run) {
         parts.push(ref);
+        // A place in a Telegram group is waited for in Telegram: the group is made there by hand, once.
+        const need = /^place-/.test(s.id) && s.selector?.startsWith("need:") ? s.selector.slice(5) : undefined, on = need && asked.get(need);
+        const offered = on ? ((steps.find(x => x.id === `need-${need}`)?.choices ?? []) as { id: string }[]).map(x => x.id) : [(s.check as { id?: string } | undefined)?.id];
+        if (need && offered.includes("telegram") && !holds(s)) places.push({ id: `${id}-${s.id}`, icon: "telegram", title: TELEGRAM_GROUP.title, asks: TELEGRAM_GROUP.asks, steps: [ref], ...(on ? { when: { step: on, is: ["telegram"] } } : {}) });
         // A key typed at a step of the install (an MCP server's): said before, with what will be asked.
         if (!holds(s)) for (const x of s.inputs ?? []) if (x.kind === "secret" && x.label) keys.push(x.label);
       }
@@ -339,6 +349,7 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
     }
     const size = c?.downloaded ? 0 : megabytes(c);
     if (parts.length) install.push({ id, title: ct(c?.title ?? id), ...(c?.summary ? { why: ct(c.summary) } : {}), ...(keys.length ? { asks: { en: keys.map(x => x.en).join(", "), fr: keys.map(x => x.fr).join(", ") } } : {}), steps: parts, ...(size ? { size } : {}) });
+    install.push(...places);
     // One an answer brings (its `when`) comes right after that question, when it is asked.
     install.push(...signins.map(r => {
       const by = r.when ? undefined : c?.signins?.find(x => r.id === `${id}-signin-${x.id}`)?.when, on = by && `${id}/value-${by.value}`;

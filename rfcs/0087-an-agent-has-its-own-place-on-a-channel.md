@@ -17,7 +17,8 @@ video sent for an agent was answered by another one.
 
 - **The plan gives the agent its place.** An agent whose channel need asks for the feature `reply` gets a step
   `place-<agent>` after the parts: `channel.topics` on Telegram and WhatsApp, `channel.rooms` on Discord and Slack. Its
-  hint says where to write to the agent. The step is optional: on Telegram the owner creates the group first, so an
+  hint says where to write to the agent, by the name the place has on the channel (the agent's, in the owner's
+  language). The step is optional: on Telegram the owner creates the group first, so an
   update never waits for it.
 - **A runtime says where it can**: `places`, the channels of `provides.channel` where it gives each agent a place.
   With no `places`, no step.

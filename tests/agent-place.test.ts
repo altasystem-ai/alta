@@ -10,7 +10,7 @@ import { bind } from "../core/charts/needs";
 import { checkKey, checkProblems } from "../core/steps/checks";
 import { checkRuntime } from "../core/runtimes/runtime";
 import { runtimeById } from "../core/runtimes/registry";
-import { placesOf } from "../packages/ui-core/src";
+import { chartGuideOf, placesOf } from "../packages/ui-core/src";
 import { readChartFolder } from "../packages/sdk/src/node";
 import { sandboxEnv } from "./helpers/server";
 
@@ -36,6 +36,26 @@ describe("the step that gives an agent its place", () => {
     expect((all[at] as any).hint.fr).toBe("Pour parler à Idéation : dans Telegram, dans le groupe avec le bot, sujet « Idéation ».");
     expect(at).toBeGreaterThan(all.findIndex(s => (s as any).run?.do === "agent.create"));
     expect(at).toBeLessThan(all.findIndex(s => s.id === "ready-1"));
+  });
+  it("the hint gives the one name the place has on the channel: the agent's, in the owner's language", () => {
+    const hint = (language: string) => place("ideation", "telegram", { sources: { owner: { language } } }).hint;
+    expect(hint("English")).toEqual({ en: "To talk with Ideation: in Telegram, in the group with the bot, topic “Ideation”.", fr: "Pour parler à Idéation : dans Telegram, dans le groupe avec le bot, sujet « Ideation »." });
+    expect(hint("French").en).toContain("topic “Idéation”");
+  });
+  it("the recap says the Telegram group is asked, until the agent has its topic", () => {
+    const c = chart("ideation");
+    const rows = (on: string, status = "fail") => {
+      const all = steps("ideation", on), st = all.find(s => s.id === "place-ideation") as any;
+      const g = { checks: { [checkKey(st.check)]: { status } }, game: { branches: [{ quests: [{ uid: "core.ideation.install", steps: all }] }] } };
+      return (chartGuideOf(g, ["ideation"], [{ ...c, needs: { channel: { status: "bound", provider: on } } }] as any) as any).screens.install.filter((r: any) => r.id === "ideation-place-ideation");
+    };
+    expect(rows("telegram")).toMatchObject([{ steps: ["ideation/place-ideation"], asks: { fr: "Le groupe Telegram avec le bot, s’il n’existe pas encore" } }]);
+    expect(rows("telegram", "pass")).toEqual([]);
+    expect(rows("whatsapp")).toEqual([]);
+    // The channel still asked: the line comes with the answer Telegram only.
+    const all = steps("ideation", "telegram"), g = { checks: {}, game: { branches: [{ quests: [{ uid: "core.ideation.install", steps: all }] }] } };
+    const open = (chartGuideOf(g, ["ideation"], [{ ...c, needs: { channel: { status: "choose", provider: "telegram", candidates: ["telegram", "whatsapp"] } } }] as any) as any).screens.install.find((r: any) => r.id === "ideation-place-ideation");
+    expect(open?.when).toEqual({ step: "ideation/need-channel", is: ["telegram"] });
   });
   it("WhatsApp: a group for this agent alone; Discord and Slack: its channel", () => {
     expect(place("ideation", "whatsapp").run).toEqual({ do: "channel.topics", args: { channel: "whatsapp", agents: "ideation" } });

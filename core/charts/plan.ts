@@ -712,15 +712,19 @@ function spacedKey(o: Pick<PlanOptions, "space" | "project">, c: Pick<Chart, "id
   if (space && space !== "default" && (d === "automation.enable" || d === "automation.disable" || d === "automation.run") && typeof args.key === "string") args.key = runtimeName(space, args.key);
 }
 
-/** The step that gives an agent its place on a channel, and where to write to it, in words. */
-function placeWords(a: { id: string; name?: unknown }, on: string): { title: T2; hint: T2 } {
+/**
+ * The step that gives an agent its place on a channel, and where to write to it, in words. The place has one name on the
+ * channel, the agent's in the owner's language (channel.topics): the hint gives that one, whatever language it is read in.
+ */
+function placeWords(a: { id: string; name?: unknown }, on: string, language?: unknown): { title: T2; hint: T2 } {
   const name = a.name as string | { en?: string; fr?: string } | undefined;
   const en = (typeof name === "string" ? name : name?.en) || a.id, fr = (typeof name === "string" ? name : name?.fr) || en;
+  const there = typeof language === "string" ? (/^fr/i.test(language) ? fr : en) : undefined;
   const label = (provider(on)?.label ?? t(on, on)) as T2;
   const [ten, tfr, where, ou] = on === "telegram" ? ["its own topic in the Telegram group", "son sujet dans le groupe Telegram", "in Telegram, in the group with the bot, topic", "dans Telegram, dans le groupe avec le bot, sujet"]
     : on === "whatsapp" ? ["its own WhatsApp group", "son groupe WhatsApp", "in WhatsApp, in the community “Alta”, group", "dans WhatsApp, dans la communauté « Alta », groupe"]
       : [`its own ${label.en} channel`, `son canal ${label.fr}`, `in ${label.en}, in the channel of`, `dans ${label.fr}, dans le canal de`];
-  return { title: t(`Give ${en} ${ten}`, `Donner à ${fr} ${tfr}`), hint: t(`To talk with ${en}: ${where} “${en}”.`, `Pour parler à ${fr} : ${ou} « ${fr} ».`) };
+  return { title: t(`Give ${en} ${ten}`, `Donner à ${fr} ${tfr}`), hint: t(`To talk with ${en}: ${where} “${there ?? en}”.`, `Pour parler à ${fr} : ${ou} « ${there ?? fr} ».`) };
 }
 
 function installSteps(chart: Chart, o: PlanOptions) {
@@ -938,7 +942,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     if (!applied.some(p => p.do === "agent.create" && p.args?.agent === a.id)) continue;
     const ag = o.space && o.space !== "default" ? runtimeName(o.space, a.id) : a.id;
     owner = `need:${n}`;
-    push({ id: `place-${a.id}`, kind: "action", optional: true, ...placeWords(a, on),
+    push({ id: `place-${a.id}`, kind: "action", optional: true, ...placeWords(a, on, o.sources?.owner?.language),
       run: on === "telegram" || on === "whatsapp" ? { do: "channel.topics", args: { channel: on, ...(on === "whatsapp" ? { agents: ag } : {}) } } : { do: "channel.rooms", args: { channel: on } },
       check: { type: "channel", id: on, agent: ag } as Check } as Step);
   }
