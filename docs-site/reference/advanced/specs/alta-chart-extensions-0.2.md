@@ -1173,7 +1173,7 @@ permissions: {
 - The **floor** is the column Floor of the Alta tools (`shell.session`, `agent.spawn`, `runtime.admin`, `secrets.use`,
   `computer.use`), never a manifest's: never in `allow` of a community chart (`chart.tools-floor`).
 - A new version that adds a capability, a tool, an exec entry, a channel, a sign-in or a repair is a **widening**
-  (so is a new online service, below, a new MCP server or another source for one (section 10a), a new block, read or kind of `knowledge` (`knowledge block <key>`, `knowledge read <id>`, `knowledge kind <kind>`; a wider `max` is not one), and a new need, an `accept` that grows or a model pinned to another provider:
+  (so is a new online service, below, a new MCP server, or another source, argument, header or variable for one (section 10a), a new block, read or kind of `knowledge` (`knowledge block <key>`, `knowledge read <id>`, `knowledge kind <kind>`; a wider `max` is not one), and a new need, an `accept` that grows or a model pinned to another provider:
   `need <id>`, `need <id>:<provider>`). A sign-in is compared by what it connects (its executor and its tool, channel or
   connector), never by its id. A repair (§13) is compared by its id, its kind and its target (its `args`),
   never by its kind alone: a second `service.restart` on another service, or a repair that now points at another

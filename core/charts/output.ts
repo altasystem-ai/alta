@@ -66,6 +66,12 @@ const isText = (x: unknown) => isObj(x) && ["en", "fr"].every(k => typeof x[k] =
 const whole = (x: unknown, low: number, high: number) => Number.isInteger(x) && (x as number) >= low && (x as number) <= high;
 const listOf = (x: unknown, of: readonly string[]) => Array.isArray(x) && x.length > 0 && new Set(x).size === x.length && x.every(y => of.includes(y as string));
 
+/** Does this style load something, or leave its element: any address but a `data:` one, its escapes read as the browser does. */
+function loads(css: string): boolean {
+  const read = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\\([0-9a-f]{1,6})\s?|\\([^\n])/gi, (_, hex, ch) => (hex ? (parseInt(hex, 16) <= 0x10ffff ? String.fromCodePoint(parseInt(hex, 16)) : " ") : ch));
+  return css.includes("</") || [css, read].some(x => /@import/i.test(x) || /url\((?!\s*["']?data:)/i.test(x) || /image-set\((?!\s*url\()/i.test(x));
+}
+
 /** The declaration of a chart, or null when it makes nothing of this kind. */
 export const outputOf = (c: { output?: unknown } | null | undefined): Output | null => (isObj(c?.output) ? c.output as unknown as Output : null);
 
@@ -106,7 +112,7 @@ export function outputProblems(c: { kind?: unknown; output?: unknown; automation
         const css = typeof page.theme === "string" ? files?.[page.theme]?.text : undefined;
         if (typeof page.theme !== "string" || !/\.css$/.test(page.theme)) say("output.page.theme", "a .css file of the chart folder");
         else if (css !== undefined && css.length > OUTPUT_LIMITS.theme) say("output.page.theme", `${page.theme} is larger than ${OUTPUT_LIMITS.theme / 1024} KB`);
-        else if (css !== undefined && (/@import/i.test(css) || /url\(\s*["']?(?!data:)/i.test(css) || css.includes("</"))) say("output.page.theme", `${page.theme} loads something: a page is made offline, a picture or a font is in the file (data:)`);
+        else if (css !== undefined && (loads(css))) say("output.page.theme", `${page.theme} loads something: a page is made offline, a picture or a font is in the file (data:)`);
       }
     }
   }

@@ -133,7 +133,7 @@ export default {
       reversible: true,
       ...(probe?.ours && probe.same && !slots.length ? { already: true } : {}),
       undo: { how: "auto", command: shown(probe?.present && (!probe.ours || probe.known) ? ["mcp", "set", a.name, "<the entry before>"] : ["mcp", "unset", a.name]),
-        text: say("The game puts back what was there before and takes the secrets it wrote away.", "Le jeu remet ce qu'il y avait avant et retire les secrets qu'il a écrits.") },
+        text: say("Alta puts back what was there before and takes the secrets it wrote away.", "Alta remet ce qu'il y avait avant et retire les secrets qu'il a écrits.") },
     };
   },
   /**

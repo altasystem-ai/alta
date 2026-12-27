@@ -660,7 +660,7 @@ describe("observe and the owner label (alta-runtime §3.2)", () => {
     mkdirSync(join(HH, "profiles", "mine", "cron"), { recursive: true });
     writeFileSync(join(HH, "profiles", "mine", "config.yaml"), JSON.stringify({ model: { default: "anthropic/claude-opus-4.6" } }));
     writeFileSync(join(HH, "profiles", "mine", "cron", "jobs.json"), JSON.stringify({ jobs: [{ id: "job-by-hand", name: "my own reminder, in words", prompt: "a secret plan", enabled: true }] }));
-    expect(await call("agent.render", { ...input(), owner: { chart: "Bad", revision: 0 } }, "validate")).toEqual(["owner: { chart, revision } of the release"]);
+    expect(await call("agent.render", { ...input(), owner: { chart: "Bad", revision: 0 } }, "validate")).toEqual(["owner: { chart, revision, space?, project? } of the release"]);
     expect(await call("agent.render", input({ owner }), "apply")).toEqual({ ok: true });
     expect(mode(join(P, "alta-owner.json"))).toBe(0o600);
     expect(labels()).toEqual({ agent: owner, jobs: { [jobs()[0].id]: owner }, skills: { news: owner } });
@@ -684,6 +684,11 @@ describe("observe and the owner label (alta-runtime §3.2)", () => {
     expect(hermesCalls()).toEqual([]);
     expect(await call("agent.render", input({ owner: up }), "check")).toEqual({ ok: true });
     expect((await observe()).agents[1]).toEqual({ agent: "brief", owner: up, present: true });
+    // the instance of a space keeps its space: read back, it is that instance's own
+    const there = { ...up, space: "atelier" };
+    expect(await call("agent.render", input({ owner: there }), "apply")).toEqual({ ok: true });
+    expect((await observe()).agents[1]).toEqual({ agent: "brief", owner: there, present: true });
+    expect(await call("agent.render", input({ owner: up }), "apply")).toEqual({ ok: true });
     // an input with no owner labels nothing and keeps what is there
     expect(await call("agent.render", input(), "apply")).toEqual({ ok: true });
     expect(labels().agent).toEqual(up);
@@ -695,7 +700,7 @@ describe("observe and the owner label (alta-runtime §3.2)", () => {
     installed();
     await call("agent.render", input(), "apply");
     const a = { chart: "morning-brief", agent: "brief", key: "brief", owner };
-    expect(await call("automation.set", { ...a, state: "on", owner: { chart: "x" } }, "validate")).toEqual(["owner: { chart, revision } of the release"]);
+    expect(await call("automation.set", { ...a, state: "on", owner: { chart: "x" } }, "validate")).toEqual(["owner: { chart, revision, space?, project? } of the release"]);
     // the job is already off: the card writes the label only, with no command
     const card = await call("automation.set", { ...a, state: "off" }, "plan");
     expect(card).toMatchObject({ command: "", writes: ["~/.hermes/profiles/brief/alta-owner.json"] });

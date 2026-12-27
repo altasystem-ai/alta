@@ -295,7 +295,7 @@ describe("alta.connect and alta.disconnect through OpenClaw (fake)", () => {
     expect(r).toMatchObject({ state: "ok" });
     const entry = servers()[name];
     expect(entry).toMatchObject({ url: "http://127.0.0.1:8790/mcp", transport: "streamable-http" });
-    const v = `ALTA_MCP_${name}_AUTHORIZATION`.toUpperCase().replace(/[^A-Z0-9_]/g, "_");
+    const v = `ALTA_MCP_${name.replaceAll("-", "__")}_AUTHORIZATION`.toUpperCase();
     expect(entry.headers.Authorization).toBe(`Bearer \${${v}}`);
     const line = readFileSync(envFile, "utf8").split("\n").find(l => l.startsWith(`${v}=`))!;
     const token = line.slice(v.length + 1);
