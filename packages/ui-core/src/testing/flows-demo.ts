@@ -12,6 +12,8 @@
 import doc from "../../../../content/demo/flows.demo.json";
 import { begin, cancel as cancelRun, checkInputs, keyOf, ready, settle, startRun, titleProblem, type Outcome } from "../../../../core/flows/run";
 import type { Flow } from "../../../../core/flows/flow";
+import { pickOutcome, pickProblem } from "../../../../core/flows/pick";
+import type { PickView } from "../flows/spaces-decisions";
 import { AltaError } from "../client";
 import type { AskingRow, FileView, FlowDetail, FlowSummary, FlowsIndex, FlowsSource, Run, RunDetail, RunSummary } from "../flows/flows";
 
@@ -24,6 +26,8 @@ interface FlowsDemoDocument {
   runs: Record<string, RunDetail>;
   /** `<run>:<path>` → the file's view. */
   runFiles: Record<string, FileView>;
+  /** What a pick instance offers, by `<run>:<key>`. */
+  picks?: Record<string, PickView>;
   digests: Record<string, Record<string, string>>;
 }
 const DOC = doc as unknown as FlowsDemoDocument;
@@ -124,6 +128,12 @@ export function flowsDemo(o: FlowsDemoOptions = {}): FlowsSource {
       if (!v) throw new AltaError(404, `no file ${path} in the run`);
       return v;
     }),
+    pick: (id, key) => wait((): PickView => {
+      runOf(id);
+      const v = DOC.picks?.[`${id}:${key}`];
+      if (!v) throw new AltaError(404, `no pick ${key} in the run`);
+      return v;
+    }),
     start: (id, body) => write(() => {
       const { flow } = detailOf(id);
       const left = unapproved.get(id) ?? [];
@@ -150,6 +160,15 @@ export function flowsDemo(o: FlowsDemoOptions = {}): FlowsSource {
       if (!x) throw refuse(400, "bad input", { problems: [`key: an instance of the run`] });
       if (x.state !== "asking" || TERMINAL.includes(d.run.state)) throw new AltaError(409, `${body.key} is ${x.state}, not waiting for an answer`);
       const s = d.flow.steps.find(y => y.id === x.step)!;
+      if (s.ask === "pick") {
+        const items = DOC.picks?.[`${id}:${body.key}`]?.items ?? [];
+        const given = { picked: body.picked ?? [], ...(body.comment ? { comment: body.comment } : {}) };
+        const problem = pickProblem(s, items, given);
+        if (problem) throw refuse(400, "bad input", { problems: [problem] });
+        const next = advance(d.flow, settle(d.flow, d.run, body.key, { ...pickOutcome(s, items, given), by: "demo" }, iso(now())));
+        put({ ...d, run: next });
+        return runSummary(next);
+      }
       if (s.verdict && body.decision !== "yes" && body.decision !== "no") throw refuse(400, "bad input", { problems: ["decision: yes or no"] });
       if (body.decision === "no" && !body.comment?.trim()) throw refuse(400, "bad input", { problems: ["comment: required with a no"] });
       const out: Outcome = { ok: true, ...(body.decision ? { verdict: body.decision } : {}), ...(body.comment ? { comment: body.comment } : {}), note: body.text?.slice(0, 80) ?? (body.files?.length ? `${body.files.length} file(s)` : undefined), by: "demo" };

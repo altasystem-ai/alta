@@ -13,6 +13,7 @@
 // tests/flows-api.test.ts holds the server to them.
 import type { Flow, FlowStep, StepBy } from "../../../../core/flows/flow";
 import type { Run, RunState, StepRun, StepState } from "../../../../core/flows/run";
+import type { PickView } from "./spaces-decisions";
 import { t, baseLang } from "../strings/index";
 import { callerOver, fetchTransport, AltaError, type ClientOptions, type Transport } from "../client";
 
@@ -113,7 +114,7 @@ export interface RunDetail {
   dashboard?: string;
 }
 export interface StartBody { inputs: Record<string, string | string[]>; title?: string; engine?: string }
-export interface AnswerBody { key: string; decision?: "yes" | "no"; comment?: string; text?: string; files?: string[] }
+export interface AnswerBody { key: string; decision?: "yes" | "no"; comment?: string; text?: string; files?: string[]; picked?: string[] }
 
 /**
  * A refusal of the server, with what it gave beside its `error` (§12): `unapproved` (409 "not approved": the files to
@@ -132,6 +133,8 @@ export interface FlowsSource {
   runs(flow?: string): Promise<RunSummary[]>;
   run(id: string): Promise<RunDetail>;
   runFile(run: string, path: string): Promise<FileView>;
+  /** What a pick instance offers (`GET /api/flows/runs/<run>/pick?key=`). */
+  pick(run: string, key: string): Promise<PickView>;
   start(flow: string, body: StartBody): Promise<RunSummary>;
   /** Sends a file to the machine; the path it answers is given as an input or an answer. */
   upload(file: File): Promise<string>;
@@ -184,6 +187,7 @@ export function flowsSourceOver(transport: Transport, o: { token?: () => string 
     runs: flow => call<RunsIndex>("GET", `/api/flows/runs${flow ? `?flow=${enc(flow)}` : ""}`).then(r => r.runs ?? []),
     run: id => call<RunDetail>("GET", `/api/flows/runs/${enc(id)}`),
     runFile: (run, path) => call<FileView>("GET", `/api/flows/runs/${enc(run)}/file?path=${enc(path)}`),
+    pick: (run, key) => call<PickView>("GET", `/api/flows/runs/${enc(run)}/pick?key=${enc(key)}`),
     start: (flow, body) => call<{ run: RunSummary }>("POST", `/api/flows/${enc(flow)}/runs`, body).then(r => r.run),
     upload: file => (upload ? upload(file) : Promise.reject(new AltaError(0, "network"))),
     answer: (run, body) => call<{ run: RunSummary }>("POST", `/api/flows/runs/${enc(run)}/answer`, body).then(r => r.run),
@@ -234,6 +238,7 @@ export function flowsLiveOrDemo(live: FlowsSource, demo: FlowsSource, said: (mod
     runs: async f => (await known()).runs(f),
     run: async id => (await known()).run(id),
     runFile: async (r, p) => (await known()).runFile(r, p),
+    pick: async (r, k) => (await known()).pick(r, k),
     start: async (f, b) => (await known()).start(f, b),
     upload: async f => (await known()).upload(f),
     answer: async (r, b) => (await known()).answer(r, b),

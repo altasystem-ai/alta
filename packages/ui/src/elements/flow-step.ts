@@ -12,7 +12,7 @@
 //   or the page gives el.detail (FlowDetail) / el.runDetail (RunDetail) it already read
 import {
   START_NODE, byWord, durationWords, fullDate, instancesOf, itemLabel, eachWords, pollEvery, shownState, stateWord, textIn, triesAllowed, whoWords,
-  type FileView, type Flow, type FlowDetail, type FlowStepView, type FlowsSource, type RunDetail, type FlowStepRun, type FlowRunState,
+  type FileView, type Flow, type FlowDetail, type FlowStepView, type FlowsSource, type RunDetail, type FlowStepRun, type FlowRunState, type PickView,
 } from "../../../ui-core/src/index";
 import { AltaError } from "../../../ui-core/src/client";
 import { durationMs } from "../../../../core/flows/flow";
@@ -37,7 +37,9 @@ export class AltaFlowStep extends AltaElement {
   private preview?: string;
   private showStep = false;
   private keyed = false;
-  private answer: { decision?: "yes" | "no"; busy?: string; error?: string; sent?: boolean; tried?: boolean } = {};
+  private answer: { decision?: "yes" | "no"; busy?: string; error?: string; sent?: boolean; tried?: boolean; picked?: Set<string> } = {};
+  /** What the pick instances shown offer, by `<run>:<key>:<attempt>`: asked again, a step may offer something else. */
+  private offers = new Map<string, PickView | "loading" | "error">();
   /** Whether the actions are shown (the server's `can.write`; read from the source when there is one). */
   canWrite = true;
 
@@ -374,7 +376,6 @@ export class AltaFlowStep extends AltaElement {
     return sec;
   }
 
-  /** The answer of a person: review (yes / no + comment), text, or files. */
   /** After an answer the step moves on: the panel still says the answer went. */
   private sentLine(): HTMLElement {
     const p = this.node("answer-sent", "p", "answer-sent", { role: "status" });
@@ -382,6 +383,59 @@ export class AltaFlowStep extends AltaElement {
     return p;
   }
 
+  private offer(run: string, key: string, attempt: number): PickView | "loading" | "error" {
+    const id = `${run}:${key}:${attempt}`;
+    const had = this.offers.get(id);
+    if (had) return had;
+    const src = this._source;
+    this.offers.set(id, src ? "loading" : "error");
+    src?.pick(run, key).then(v => this.offers.set(id, v), () => this.offers.set(id, "error")).finally(() => this.requestRender());
+    return this.offers.get(id)!;
+  }
+
+  /** The items of a pick, each with its box, then a comment (needed when none is kept and the work goes back). */
+  private pickKids(view: PickView | "loading" | "error"): (HTMLElement | null)[] {
+    if (typeof view === "string") {
+      const p = view === "error" ? this.node("pick-error", "p", "error", { role: "alert" }) : this.node("pick-loading", "p", "loading", { role: "status" });
+      this.text(p, this.t(view === "error" ? "flows.pick.failed" : "flows.loading"));
+      return [p];
+    }
+    const a = this.answer, picked = (a.picked ??= new Set<string>());
+    const need = this.node("pick-lead", "p", "hint");
+    this.text(need, this.t(view.min > 0 ? "flows.pick.range" : view.verdict ? "flows.pick.orBack" : "flows.pick.most", { min: view.min, max: view.max }));
+    const ul = this.node("pick-items", "ul", "pick-items");
+    const keep = new Set<string>();
+    this.kids(ul, view.items.map(it => {
+      const k = (p: string) => { const key = `p:${p}:${it.id}`; keep.add(key); return key; };
+      const li = this.node(k("li"), "li", "pick-item");
+      const label = this.node(k("label"), "label", "option");
+      const box = this.node(k("box"), "input", "pick-box");
+      if (box.type !== "checkbox") {
+        box.type = "checkbox"; box.value = it.id;
+        box.addEventListener("change", () => { const now = (this.answer.picked ??= new Set()); if (box.checked) now.add(it.id); else now.delete(it.id); this.requestRender(); });
+      }
+      box.checked = picked.has(it.id);
+      this.attr(box, "disabled", !box.checked && picked.size >= view.max);
+      const word = this.node(k("word"), "span", null);
+      this.text(word, it.title);
+      this.kids(label, [box, word]);
+      this.kids(li, [label]);
+      return li;
+    }));
+    this.forget("p:", keep);
+    const kept = this.node("pick-kept", "p", "hint", { "aria-live": "polite" });
+    this.text(kept, this.t("flows.pick.kept", { n: picked.size, total: view.items.length }));
+    const back = view.verdict && !picked.size;
+    const label = this.node("comment-label", "label", "field-label");
+    this.attr(label, "for", `${this.uid}-comment`);
+    this.text(label, this.t(back ? "flows.answer.comment" : "flows.pick.comment"));
+    const area = this.node("comment", "textarea", "field");
+    this.attr(area, "id", `${this.uid}-comment`);
+    this.attr(area, "rows", "2");
+    return [need, ul, kept, label, area];
+  }
+
+  /** The answer of a person: review (yes / no + comment), a pick among items, text, or files. */
   private form(step: FlowStepView, key: string, run: RunDetail, lang: string): HTMLElement {
     const form = this.node("form", "form", "answer");
     this.attr(form, "novalidate", true);
@@ -424,6 +478,8 @@ export class AltaFlowStep extends AltaElement {
         if (missing) { need = this.node("comment-need", "p", "field-error"); this.text(need, this.t("flows.answer.commentNeeded")); }
         kids.push(label, area, need);
       }
+    } else if (step.ask === "pick") {
+      kids.push(...this.pickKids(this.offer(run.run.id, key, run.run.steps[key]?.attempt ?? 0)));
     } else if (step.ask === "text") {
       const label = this.node("text-label", "label", "field-label");
       this.attr(label, "for", `${this.uid}-text`);
@@ -461,7 +517,6 @@ export class AltaFlowStep extends AltaElement {
       said = a.error ? this.node("answer-error", "p", "error", { role: "alert" }) : this.node("answer-sent", "p", "answer-sent", { role: "status" });
       this.text(said, a.error ? this.t("flows.answer.failed", { why: a.error }) : this.t("flows.answer.sent"));
     }
-    void run;
     kids.push(send, said);
     this.kids(form, kids);
     return form;
@@ -474,13 +529,23 @@ export class AltaFlowStep extends AltaElement {
     const ask = form.dataset.ask;
     const a = this.answer;
     a.tried = true; a.error = undefined; a.sent = false;
-    const body: { key: string; decision?: "yes" | "no"; comment?: string; text?: string; files?: string[] } = { key };
+    const body: { key: string; decision?: "yes" | "no"; comment?: string; text?: string; files?: string[]; picked?: string[] } = { key };
     if (ask === "review") {
       if (!a.decision) { a.error = this.t("flows.answer.empty"); this.requestRender(); return; }
       body.decision = a.decision;
       const comment = (this.nodes.get("comment") as HTMLTextAreaElement | undefined)?.value.trim() ?? "";
       if (a.decision === "no" && !comment) { this.requestRender(); return; }
       if (a.decision === "no") body.comment = comment;
+    } else if (ask === "pick") {
+      const view = this.offer(run.run.id, key, run.run.steps[key]?.attempt ?? 0);
+      if (typeof view === "string") { this.requestRender(); return; }
+      const comment = (this.nodes.get("comment") as HTMLTextAreaElement | undefined)?.value.trim() ?? "";
+      body.picked = view.items.filter(x => a.picked?.has(x.id)).map(x => x.id);
+      const none = view.verdict && !body.picked.length;
+      if (body.picked.length < view.min || (none && !comment)) {
+        a.error = this.t(none ? "flows.pick.commentNeeded" : "flows.pick.least", { min: view.min }); this.requestRender(); return;
+      }
+      if (comment) body.comment = comment;
     } else if (ask === "text") {
       const text = (this.nodes.get("text") as HTMLTextAreaElement | undefined)?.value.trim() ?? "";
       if (!text) { a.error = this.t("flows.answer.empty"); this.requestRender(); return; }
