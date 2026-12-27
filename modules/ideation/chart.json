@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "ideation",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "displayName": {
     "en": "Ideation",
     "fr": "Idéation"
@@ -111,7 +111,7 @@
           },
           {
             "id": "local-voice",
-            "version": ">=0.1.16",
+            "version": ">=0.1.18",
             "when": {
               "value": "audio",
               "is": [
@@ -164,8 +164,8 @@
         "fr": "Une idée grandit quand quelqu'un y répond. La raconter en vidéo, comme elle vient : la réponse arrive en message vocal, avec ce qui est fort, ce qui manque et une question pour continuer. Un deuxième mode inverse les rôles et affine l'idée une question à la fois, avec en tête tout ce qui a été dit depuis la première vidéo."
       },
       "changes": {
-        "en": "First version: the podcast mode and the refine mode, on Telegram or WhatsApp.",
-        "fr": "Première version : le mode podcast et le mode affiner, sur Telegram ou WhatsApp."
+        "en": "Each answer is said in the language it is written in, and an idea written on a page is answered in writing.",
+        "fr": "Chaque réponse est dite dans la langue où elle est écrite, et une idée écrite sur une page reçoit une réponse écrite."
       }
     }
   }

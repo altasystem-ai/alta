@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { listingOf, servedFiles } from "../core/charts/listing";
+import { withAsked } from "../core/charts/asked";
+import { holds } from "../core/charts/values";
 import { startServer, ROOT, type Running } from "./helpers/server";
 import { chartAt } from "./helpers/charts";
 
@@ -20,6 +22,14 @@ describe("listingOf", () => {
     expect(l.why?.en).toBeTruthy();
     expect(l.why?.fr).toBeTruthy();
     expect(l.off).toBeUndefined();
+  });
+
+  it("a service of one answer only keeps it: the preview names those of the voice picked, none with the local one", () => {
+    const { services } = listingOf(withAsked(chart("ideation"))) as any;
+    const online = (audio: string) => services.filter((s: any) => holds(s.when, { audio })).map((s: any) => s.name);
+    expect(online("local").join()).not.toMatch(/OpenAI|ElevenLabs/);
+    expect(online("openai").join()).toMatch(/OpenAI/);
+    expect(online("elevenlabs").join()).toMatch(/ElevenLabs/);
   });
 
   it("names the service a sign-in opens, found by its hosts when its id and tool differ", () => {

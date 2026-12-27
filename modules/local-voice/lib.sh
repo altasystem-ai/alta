@@ -5,6 +5,7 @@ LV_PORT=${LOCAL_VOICE_PORT:-8797}                      # its own port (8791, loc
 LV_DATA=${LOCAL_VOICE_DATA:-$HOME/.local/share/alta}
 LV_MODELS=$LV_DATA/models/tts
 LV_VOICE=$LV_DATA/voice                                 # voice.json + reference.wav: the Daemon's voice
+LV_PRESET_REFS=$LV_DATA/voices                          # <preset>/<code>.wav + .txt: a preset saying the reference sentence of each language
 LV_AGENT=ai.altasystem.local-voice
 LV_PLIST=$HOME/Library/LaunchAgents/$LV_AGENT.plist
 LV_LOG=$HOME/Library/Logs/alta-local-voice.log
@@ -43,12 +44,44 @@ lv_lang() {
   local l=$(sed -nE 's/.*"language"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p' ${ALTA_ANSWERS:-$HOME/.config/alta/onboarding.json} 2>/dev/null | head -1)
   case ${l:l} in fr*|fran*) print fr ;; es*|spa*) print es ;; de*|ger*|deu*) print de ;; it*) print it ;; pt*|por*) print pt ;; *) print en ;; esac
 }
+# the languages the models speak, "code|the name they know it by": they take a name only, a code is passed over in silence
+LV_LANGUAGES=("en|english" "fr|french" "es|spanish" "de|german" "it|italian" "pt|portuguese" "ru|russian" "ja|japanese" "ko|korean" "zh|chinese")
+LV_SPOKEN=(en fr es de it pt)                          # those with a reference sentence (lv_ref_text): a preset speaks them all
+lv_lang_name() { local e; for e in $LV_LANGUAGES; do [[ $(lv_field $e 1) == ${1:l} ]] && { lv_field $e 2; return 0; }; done; print auto; }
+# local-tts's voice block, made from the saved voice (voice.json): written when there is none or when it is ours (made_by
+# local-voice). It names every language, so that each text is said in its own, by the voice as it speaks that language: a
+# reference in another language gives its accent, and words nobody understands.
+lv_write_block() {
+  /usr/bin/python3 -I - $LV_VOICE/voice.json $LV_LOCAL_TTS_CONFIG "http://127.0.0.1:$LV_PORT/v1" $LV_PRESET_REFS $LV_LANGUAGES <<'PY'
+import json, os, sys
+vj, lt, url, refs, *langs = sys.argv[1:]
+names = dict(x.split("|") for x in langs)
+def write(path, d):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"; json.dump(d, open(tmp, "w"), ensure_ascii=False, indent=2); os.replace(tmp, path)
+v = json.load(open(vj))
+if v.get("server") != url: v["server"] = url; write(vj, v)
+said = {c: {"lang_code": n} for c, n in names.items()}
+if v["mode"] == "preset":
+    for c in names:
+        wav, txt = (os.path.join(refs, v["detail"], c + e) for e in (".wav", ".txt"))
+        if c != v["lang"] and os.path.isfile(wav) and os.path.isfile(txt): said[c].update(ref_audio=wav, ref_text=open(txt, encoding="utf-8").read().strip())
+try: cur = json.load(open(lt))
+except Exception: cur = None
+if cur is None or cur.get("made_by") == "local-voice":
+    blk = {"made_by": "local-voice", "baseUrl": url, "model": v["model"], "languages": said,
+           "extraBody": {"ref_audio": v["ref_audio"], "ref_text": v["ref_text"], "lang_code": names.get(v["lang"], "auto")}}
+    if blk != cur: write(lt, blk); print(f"UPDATE {os.path.basename(lt)}: {url}")
+PY
+}
 # the sentence a reference voice says (and the owner reads when cloning): known word for word, so the voice never drifts
 lv_ref_text() {
   case $1 in
     fr) print -r -- "Bonjour. Je suis ton Daemon. À partir de maintenant, c'est avec cette voix que je te parle." ;;
     es) print -r -- "Hola. Soy tu Daemon. A partir de ahora, esta es la voz con la que te hablo." ;;
     de) print -r -- "Hallo. Ich bin dein Daemon. Ab jetzt spreche ich mit dieser Stimme zu dir." ;;
+    it) print -r -- "Ciao. Sono il tuo Daemon. Da adesso in poi, questa è la voce con cui ti parlo." ;;
+    pt) print -r -- "Olá. Eu sou o seu Daemon. A partir de agora, esta é a voz com que falo com você." ;;
     *)  print -r -- "Hello. I'm your Daemon. From now on, this is the voice I use to talk to you." ;;
   esac
 }
