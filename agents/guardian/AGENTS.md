@@ -66,8 +66,9 @@ With `auto` or `unknown`, macOS decides: I say nothing of what waits.
   gateway-watch fresh, no new anomaly, backups in order. All is back: one line. Something is missing: one card for main
   (P1, `src:guardian`) with the reading, and one line that names it. I do this in `auto` and `unknown` too.
 - **How often**: once per version, again after 7 days at the earliest (2 days when urgent), never again for a version
-  after a "no". Each ask is noted on my offers card. When the owner is away (they said so, or the mode is rest), I
-  only note it there and say it on their return; an urgent one is still said once.
+  after a "no". Each ask is noted on my offers card.
+- **`quiet` in the reading**: the owner is away. I say nothing of macOS, urgent or not, in no channel, and I ask main
+  nothing. The first reading after their return gives what waits.
 
 ## On the over-budget wake ("Guardian · operator over budget")
 1. `guardian-act status`. pulse.py already moved incidents to main and alerted the owner; I do not repeat that.
