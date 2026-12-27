@@ -86,6 +86,14 @@ describe("flowGraph(): the flow top to bottom", () => {
     expect(g.edges.find(e => e.id === "pick->text-review")!.passed).toBe(true);
     expect(g.edges.find(e => e.id === "edit->check-language")!.passed).toBe(false);
   });
+  it("a step per item waits until its list is written; an empty list skips it", async () => {
+    const d = await flowsDemo({ now: NOW }).run("20261208-incend");
+    const steps = Object.fromEntries(Object.entries(d.run.steps).filter(([, r]) => r.step !== "avatar"));
+    const list = d.flow.steps.find(s => s.id === "avatar")!.each!;
+    const { [list]: _list, ...lists } = d.run.lists ?? {};
+    expect(node(flowGraph(d.flow, { ...d.run, steps, lists }), "avatar")).toMatchObject({ state: "waiting", idle: true, items: [] });
+    expect(node(flowGraph(d.flow, { ...d.run, steps, lists: { ...lists, [list]: [] } }), "avatar").state).toBe("skipped");
+  });
   it("the state of a step's items together", () => {
     expect(aggregateState(["done", "failed", "asking"])).toBe("failed");
     expect(aggregateState(["done", "asking"])).toBe("asking");
@@ -121,7 +129,7 @@ describe("the demo: content/demo/flows.demo.json, the actions in memory", () => 
     const runs = await d.runs("course-localization");
     expect(runs.map(r => r.state)).toEqual(["running", "asking", "failed", "cancelled", "done"]);
     expect(runs[0]).toMatchObject({ id: "20261208-incend", title: "Cours incendie", asking: 3, progress: { done: 14, total: 30 }, engine: "local" });
-    expect(runs[2].error).toBe("check-video@nl-nl: 3 rounds without a yes");
+    expect(runs[2]).toMatchObject({ failedStep: "check-video@nl-nl", error: { en: "3 rounds without a yes" } });
     const r = (await d.run("20261208-incend")).run;
     expect(r.steps["avatar@en"]).toMatchObject({ state: "running", attempt: 2, tries: 1 });
     expect(r.steps["pick@de"]).toMatchObject({ round: 2, comments: [expect.objectContaining({ from: "text-review@de" })] });

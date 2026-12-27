@@ -52,7 +52,7 @@ the worlds on `*.altaworlds.com`. DNS is the owner's.
   `alta-charts` and its domain `registry.altasystem.ai`; in the environment `index-signing` (branch `main` only), add
   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` next to `CHARTS_INDEX_SIGNING_KEY`; set the variables
   `CHARTS_INDEX_URL=https://registry.altasystem.ai/index.json`, `CHARTS_ARCHIVES_URL=https://registry.altasystem.ai/archives`,
-  `CHARTS_INDEX_KEY_ID`, then `CHARTS_INDEX_ENABLED=true`. The official key (D7) exists since 2026-12-06: the
+  then `CHARTS_INDEX_ENABLED=true`. The official key (D7) exists since 2026-12-06: the
   private half is `CHARTS_INDEX_SIGNING_KEY`, the public half `index-key.pub` in the registry, pinned in `DEFAULT_REPO`
   (`core/charts/repos.ts`).
 - **Mac app** (`electron-builder.yml`, `publish`: GitHub Releases of `altasystem-ai/alta`, as a draft): a local

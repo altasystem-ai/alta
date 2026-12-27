@@ -66,6 +66,12 @@ class Rules(unittest.TestCase):
         for made in (O.message_text(e, kept, "today"), O.speech_text(e, kept)):
             self.assertIn("todo", made); self.assertNotIn("news", made)
 
+    def test_french_of_canada(self):
+        e = O.resolve(OUTPUT, {}, "fr")[0]["morning"]
+        s = {**e["sections"][0], "type": "facts"}
+        made = [O.message_text({**e, "language": code}, [(s, {"items": [{"label": "a", "value": "1"}]})], "today") for code in ("fr", "fr-CA", "en-CA")]
+        self.assertEqual(made[0], made[1]); self.assertNotEqual(made[0], made[2])
+
     def test_french_signs(self):
         self.assertEqual(O.esc("Quoi ? « Oui » : 5 % à 09:00 :)"), "Quoi\u00a0? «\u00a0Oui\u00a0»\u00a0: 5\u00a0% à 09:00\u00a0:)")
         self.assertEqual(O.esc("run :help"), "run :help")
@@ -224,6 +230,12 @@ class Command(unittest.TestCase):
         code, out = self.run_("show", "brief", "--from", folder)
         self.assertEqual(code, 0, out)
         self.assertIn(f"alta-output save brief --from '{folder}'", out)
+        code, out = self.run_("start", "brief", "morning", "--from", folder)
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"Then run: alta-output make brief morning --from '{folder}'", out)
+        code, out = self.run_("make", "brief", "morning", "--from", folder)
+        self.assertEqual(code, 1)
+        self.assertIn(f"then run again: alta-output make brief morning --from '{folder}'", out)
 
     def test_a_program_is_tried_before_it_is_kept(self):
         for program, why in [("raise SystemExit('down')", "down"), ("print('hello')", "did not print JSON"), ("print('{\"text\": \"a\"}')", "it holds"),
@@ -310,6 +322,13 @@ class Command(unittest.TestCase):
         self.assertEqual(code, 0, out); self.assertIn("REPAIR coin: exit 1: source down", out)
         made = self.get([x for x in out.splitlines() if x.startswith("MESSAGE ")][0][8:])
         self.assertIn("Call", made); self.assertNotIn("invented", made)
+
+    def test_a_chart_with_a_long_id(self):
+        name = "a-chart-with-a-name-of-forty-one-letters-"[:40] + "x"
+        self.put("long/chart.json", json.dumps({"schema": "alta.chart/0.2", "name": name, "displayName": T("Briefs"), "extensions": {"ai.altasystem.output": {"output": OUTPUT}}}))
+        self.put(f".local/state/alta/charts/{name}/release.json", json.dumps({"chart": name, "folder": os.path.join(self.home, "long"), "render": {}}))
+        code, out = self.run_("show", name)
+        self.assertEqual(code, 0, out)
 
     def test_no_browser_no_chart(self):
         self.write("morning", {"todo": {"items": [{"text": "Call"}]}})

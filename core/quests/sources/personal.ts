@@ -1,4 +1,4 @@
-// Personal quests generated from the owner's tasks (PLAN-V2 P7, P8; lot Q2). Two sources:
+// Personal quests generated from the owner's tasks. Two sources:
 //   - tasks typed in the game (Save.tasks): one quest each, made by a declaration (a manual step);
 //   - a Markdown file of checkboxes under ~/ that the owner chose, read by the server and never written by the game:
 //     one quest each, proven by the source itself (check `task`: the box is ticked in the file).

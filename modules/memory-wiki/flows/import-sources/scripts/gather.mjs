@@ -64,10 +64,11 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
     const date = parts.map(p => p.s.date).find(Boolean);
     // A day the source itself states is better than the day its file changed.
     if (date && record.dated === "file") { record.said = date; }
-    // A source read again (`reread`): what was kept of it stays, and the new reading adds to it.
-    const before = record.reread ? extraction(home, id) : undefined;
-    // Of such a reading, only what it says of the subjects it was read again for counts.
-    const said = before ? focusOf(record.reread.for, { mentions: parts.flatMap(p => p.s.mentions), claims: parts.flatMap(p => p.s.claims ?? []) })
+    // A source read before (read again for a subject, or a conversation that went on): what was kept of it stays, with
+    // what a second reading and the owner said of it, and the new reading adds to it.
+    const before = extraction(home, id), again = before && record.reread;
+    // Of a source read again for some subjects, only what it says of them counts.
+    const said = again ? focusOf(record.reread.for, { mentions: parts.flatMap(p => p.s.mentions), claims: parts.flatMap(p => p.s.claims ?? []) })
       : { mentions: parts.flatMap(p => p.s.mentions), claims: parts.flatMap(p => p.s.claims ?? []) };
     const read = said.mentions.map(m => {
         // A quote is kept only when its words are in the source, in a turn that is not an assistant's; it carries who says it.
@@ -76,7 +77,7 @@ const { kept, refused, unquoted, claimed } = await locked(home, () => {
         return { name: line(m.name, 80), kind: m.kind, said: line(m.said, 400), ...(turn ? { quote: line(m.quote, 300), speaker: turn.speaker, ...(turn.voice ? { voice: line(turn.voice, 40) } : {}) } : {}), ...(m.date ? { date: m.date } : {}), ...whose(m, turn, own) };
       });
     const mentions = before ? addedMentions(before.mentions, read) : read;
-    writeJson(join(home, "state/extractions", `${id}.json`), { schema: "memory-wiki.extraction/1", id, summary: before?.summary ?? line(parts.map(p => p.s.summary).join(" "), parts.length > 1 ? 1500 : 600), ...(before?.date ?? date ? { date: before?.date ?? date } : {}),
+    writeJson(join(home, "state/extractions", `${id}.json`), { schema: "memory-wiki.extraction/1", id, summary: again ? before.summary : line(parts.map(p => p.s.summary).join(" "), parts.length > 1 ? 1500 : 600), ...(before?.date ?? date ? { date: before?.date ?? date } : {}),
       mentions, at: now() });
     // The claims of the reading, each with its origin as the scripts could check it (memory-wiki.claim/1).
     const reader = { model: parts[0].model || "unknown", brief: BRIEF_VERSION };
@@ -145,6 +146,6 @@ writeJson(join(out, "gather.json"), { kept, refused: refused.slice(0, 200), unqu
 // The agent that groups the names is asked only when there are names to place and reading is not stopped.
 writeJson(join(out, "items.json"), { items: names.length && budget(home).choice !== "stop" ? [{ id: "names", title: `${names.length} new names`, file: "names.json" }] : [] });
 writeJson(join(out, "all-names.json"), { names: names.map(({ key, name, kind, count }) => ({ key, name, kind, count })) });
-done(`${kept} sources read${refused.length ? `, ${refused.length} readings refused` : ""}${unquoted ? `, ${unquoted} quotes not in their source left out` : ""}, ${claimed} claims kept with their origin, ${names.length} new names`);
+done(`${kept} sources read${refused.length ? `, ${refused.length} readings refused` : ""}${unquoted ? `, ${unquoted} quotes not in their source left out` : ""}, ${claimed} claims kept with their origin, ${names.length} new names`, `${kept} sources lues${refused.length ? `, ${refused.length} lectures refusées` : ""}${unquoted ? `, ${unquoted} citations absentes de leur source laissées de côté` : ""}, ${claimed} affirmations gardées avec leur origine, ${names.length} nouveaux noms`);
 // `norm` is how a name is compared everywhere in this chart.
 void norm;

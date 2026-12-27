@@ -23,7 +23,7 @@ export async function findJob(key, signal) {
   const hits = exact.length ? exact : jobs.filter(j => String(j?.name ?? "").toLowerCase().includes(key));
   if (hits.length !== 1) return { error: hits.length ? `${hits.length} automations match "${key}"` : `no automation matches "${key}"` };
   const j = hits[0];
-  if (!ID.test(String(j.id ?? ""))) return { error: "the automation has an id the game does not run" };
+  if (!ID.test(String(j.id ?? ""))) return { error: "the automation has an id Alta does not run" };
   return { job: { id: j.id, name: String(j.name ?? j.displayName ?? j.id).slice(0, 80), enabled: j.enabled !== false } };
 }
 
@@ -50,7 +50,7 @@ const make = (id, on) => {
         writes: ["OpenClaw's automations: whether this one runs"],
         reversible: true,
         ...(job && job.enabled === on ? { already: true } : {}),
-        undo: { how: "auto", text: say("The game puts it back as it was.", "Le jeu la remet comme avant.") },
+        undo: { how: "auto", text: say("Alta puts it back as it was.", "Alta la remet comme avant.") },
         ...(probe?.error ? { blocked: say(`Not found: ${probe.error}.`, `Introuvable : ${probe.error}.`) } : {}),
       };
     },

@@ -56,7 +56,7 @@ describe("a join that goes on without the items that failed", () => {
     r = play(f, r, "read@a", { ok: false, error: "x" });
     expect(r.state).toBe("running");
     r = play(f, r, "read@b", { ok: false, error: "y" });
-    expect(r).toMatchObject({ state: "failed", error: "read@a: x" });
+    expect(r).toMatchObject({ state: "failed", error: "x", failedStep: "read@a" });
   });
 
   it("the join itself fails: the run fails, items left out or not", () => {
@@ -75,7 +75,7 @@ describe("a join that goes on without the items that failed", () => {
     r = play(f, r, "read@a", { ok: false, error: "x" });
     r = play(f, r, "read@b", { ok: true });
     r = play(f, r, "review@b", { ok: true, verdict: "yes" });
-    expect(r).toMatchObject({ state: "failed", error: "read@a: x" });
+    expect(r).toMatchObject({ state: "failed", error: "x", failedStep: "read@a" });
     expect(leftOut(f, r, "join")).toEqual({});
   });
 

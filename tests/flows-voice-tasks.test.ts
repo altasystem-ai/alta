@@ -68,7 +68,7 @@ describe("the flow voice-tasks", () => {
     await engine.idle(run.id);
     const now = engine.get(run.id);
     expect(now.state, JSON.stringify(now.steps)).toBe("done");
-    expect(now.steps.transcribe.note).toBe("3 transcribed");
+    expect(now.steps.transcribe.note).toEqual({ en: "3 transcribed", fr: "3 transcrits" });
     expect(now.steps.find.note).toBe("2 topics, 1 to launch");
     expect(said).toEqual(["scribe:context", "scribe:find", "scribe:tell"]);
     expect(readFileSync(join(engine.dirOf(run.id), "work/transcripts/invoice.opus.txt"), "utf8")).toBe("heard invoice.wav\n");

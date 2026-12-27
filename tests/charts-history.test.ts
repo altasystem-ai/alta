@@ -58,7 +58,8 @@ describe("release history, pure", () => {
 describe("history, rollback, pin, edited files, inspect: through the server and alta", () => {
   const work = mkdtempSync(join(tmpdir(), "alta-history-"));
   const charts = join(work, "charts"), chart = join(charts, "teaser-editor");
-  const env = sandboxEnv(undefined, { ALTA_CHARTS: charts });
+  // No automatic update while it runs: its first round, 30 s after the start, would upgrade the release rolled back.
+  const env = sandboxEnv(undefined, { ALTA_CHARTS: charts, ALTA_CHART_UPDATES_AFTER_MS: "3600000" });
   // Signed in to Claude: the sign-in step of the mind a release picked holds at once (its check).
   writeFileSync(join(env.ALTA_USER_HOME, ".fake-claude-login"), "");
   const home = env.ALTA_USER_HOME;
@@ -90,7 +91,8 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.1.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
     for (const k of ["ALTA_TOKEN", "ALTA_USER_HOME", "ALTA_CHARTS", "ALTA_HOME"]) was[k] = process.env[k];
     process.env.ALTA_TOKEN = "test-token"; process.env.ALTA_USER_HOME = home; process.env.ALTA_CHARTS = charts; delete process.env.ALTA_HOME;
-    srv = await launchServer(["--allow-install", "--allow-setup"], { env });
+    // No automatic update meanwhile: 30 s after the start it would take the release gone back to 1.0.0 to 1.1.0 again.
+    srv = await launchServer(["--allow-install", "--allow-setup"], { env: { ...env, ALTA_CHART_UPDATES_AFTER_MS: "3600000" } });
     base = srv.base;
     H = { "X-Alta-Token": "test-token", Origin: base, "Content-Type": "application/json" };
   });
@@ -132,6 +134,9 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     expect(rbPlan.code, rbPlan.err).toBe(0);
     expect(rbPlan.out).toMatch(/revision 2 \(1\.1\.0\) → revision 3, the version and values of revision 1 \(1\.0\.0\)/);
     expect(rbPlan.out).toMatch(/Nothing changed/);
+    // Its needs, and only the sign-ins of the providers they go with, as the upgrade says them.
+    expect(rbPlan.out).toMatch(/needs:\n {2}Thinking with the Claude subscription/);
+    expect(rbPlan.out.split("\n").find((l: string) => l.includes("It needs a sign-in"))).toBe("  - It needs a sign-in (Claude).");
     expect(release().revision).toBe(2);
     const rb = await alta("rollback", "teaser-editor", "--server", base, "--yes");
     expect(rb.code, rb.out + rb.err).toBe(0);

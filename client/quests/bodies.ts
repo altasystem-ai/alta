@@ -65,8 +65,13 @@ export function gameBody(quest: string, id: string): { nodes: HTMLElement[]; sto
     const had = box.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
     const mark = had?.dataset.part ?? null;
     const input = beatInputs?.(quest, id);
+    // What is being typed stays typed: a proof read meanwhile draws the step again.
+    const typed = box.querySelector<HTMLInputElement>('[data-part="beat-value"]'), at = typed && [typed.selectionStart, typed.selectionEnd] as const;
     box.replaceChildren(...(input && !isDone(sv2) ? [inputRow(sv2, input)] : []), ...bodyOf(v2, sv2));
+    const again = typed && box.querySelector<HTMLInputElement>('[data-part="beat-value"]');
+    if (again) again.value = typed.value;
     if (mark) box.querySelector<HTMLElement>(`[data-part="${mark}"]`)?.focus();
+    if (again && at && mark === "beat-value") again.setSelectionRange(at[0], at[1]);
   };
   draw();
   live.set(key, { box, draw });

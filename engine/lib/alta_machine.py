@@ -21,19 +21,16 @@ becomes a need.
 Operating-system calls go through alta_platform only. Secrets (the Telegram bot token, the memory key, the gbrain
 token) are never in an argv, a log or the output: they travel on a child's stdin or in one child's environment.
 """
-import base64
 import json
 import os
 import re
 import select
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-import unicodedata
 
 import alta_platform as P
 import alta_brain_server as BS
@@ -456,7 +453,7 @@ PATH_REPAIRABLE = ("/usr/local", "/usr/local/bin")
 
 
 def host_slug(name):
-    return re.sub(r"[^a-z0-9-]", "", name.lower().replace(" ", "-"))
+    return re.sub(r"[^a-z0-9-]", "", name.lower().replace(" ", "-")).strip("-")
 
 
 def h1_machine_name(m):
@@ -469,7 +466,7 @@ def h1_machine_name(m):
     if not name:
         o.ok(f"kept: {P.computer_name() or '?'} (set ALTA_COMPUTER_NAME to rename)")
         return
-    host = env("ALTA_HOST_NAME") or host_slug(name)
+    host = env("ALTA_HOST_NAME") or host_slug(name) or P.local_host_name()   # a name with no letter a-z gives none
     if P.computer_name() == name and P.local_host_name() == host:
         o.ok(f"{name} ({host}.local)")
     elif not m.writes:
@@ -1320,15 +1317,6 @@ def own_work_back(m):
     OW.over()
     if keys:
         m.out.ok(f"{len(keys)} automation(s) paused for a slow AI are on again")
-
-
-def verify_tools(model):
-    """The commands the final check looks for. Linux: the distribution's python3 (3.9+), and Homebrew only where it
-    is the package manager (the Ubuntu VM run, 2026-12-03, reported 'missing: brew python3.13')."""
-    tools = "brew git gh uv node python3.13 jq ollama ffmpeg bun gbrain openclaw".split()
-    if P.NAME == "linux":
-        tools = ["python3" if c == "python3.13" else c for c in tools if c != "brew" or P.pkg_manager() == "brew"]
-    return tools + (["claude"] if model == "claude" else [])
 
 
 def oc_answers(m):

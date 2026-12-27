@@ -81,7 +81,8 @@ async function listOf(agent) {
 export async function list(i) {
   if (i?.cursor !== undefined) return fail("cursor: this runtime gives one page", "BadInput");
   try {
-    const rows = (await Promise.all(linkedAgents().map(listOf))).flat();
+    // A program that did not answer is not asked again: the next list starts another one.
+    const rows = (await Promise.all(linkedAgents().map(a => listOf(a).catch(e => { drop(a); throw e; })))).flat();
     return { sessions: rows.sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? ""))) };
   } catch (e) { return failed(e); }
 }

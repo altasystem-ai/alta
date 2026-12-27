@@ -311,6 +311,7 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 .flow-runs { overflow-y: auto; padding: 8px 40px 64px; }
 .flow-graph, .flow-engine { display: flex; flex-direction: column; padding: 0 40px 24px; }
 .flow-hint { margin: 12px 0; font-size: 13px; color: var(--aui-color-ink-soft); }
+.flow-skills { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 12px 0 0; font-size: 14px; }
 .flow-engines { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 20px 0 0; font-size: 13px; }
 .flow-engine-link { color: var(--aui-color-muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--aui-color-line-strong); }
 .flow-engine-link:hover { color: var(--aui-color-ink); }
@@ -527,6 +528,7 @@ p.ready-rest { padding: 8px 44px; border-width: 0 0 1px; }
 .catalog-update-actions { display: flex; align-items: center; gap: 20px; margin-top: 12px; }
 .charts-add .charts-close { position: absolute; z-index: 2; inset-block-start: 14px; inset-inline-end: 44px; font-size: 13px; }
 .charts-add[data-phase="loading"] .charts-close { inset-block: 16px auto; }
+.charts-add > .charts-opening { width: 100%; }
 .charts-done { padding-top: 96px; }
 .charts-done .setup-button { display: inline-flex; align-items: center; text-decoration: none; margin-top: 24px; }
 .charts-add alta-chart-preview { height: 100%; }

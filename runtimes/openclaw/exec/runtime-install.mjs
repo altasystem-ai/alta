@@ -66,7 +66,7 @@ export const make = (manifest, update) => {
         command: ["alta-step", "machine", "apply", "--json", "--steps", STEPS].join(" ") + (d.present && d.inRange && !d.healthy ? `\nalta-step mind apply --json --steps ${GATEWAY_STEPS}` : ""),
         writes: [say("OpenClaw and its command line", "OpenClaw et sa ligne de commande"),
           ...(d.present && d.inRange && !d.healthy ? [say("OpenClaw's Gateway service", "le service Gateway d'OpenClaw")] : [])],
-        undo: { how: "command", command: "engine/uninstall.sh", text: say("Alta's own uninstaller removes what the install added; the game never deletes anything.", "Le désinstalleur d'Alta retire ce que l'installation a ajouté ; le jeu n'efface jamais rien.") },
+        undo: { how: "command", command: "engine/uninstall.sh", text: say("Alta's own uninstaller removes what the install added; Alta never deletes anything.", "Le désinstalleur d'Alta retire ce que l'installation a ajouté ; Alta n'efface jamais rien.") },
       };
       if (ready(d)) {
         return { ...base, already: true, writes: [],

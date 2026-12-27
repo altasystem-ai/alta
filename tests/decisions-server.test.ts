@@ -156,7 +156,7 @@ describe("the queue", () => {
     const q = await closedItem(`step:${run}:choose`);
     expect(q.body.closed.find((c: any) => c.id === `step:${run}:choose`)).toMatchObject({ outcome: "picked", by: "owner" });
     const detail = (await get(`/api/flows/runs/${run}`)).body.run;
-    expect(detail.steps.choose).toMatchObject({ state: "done", by: "owner", note: "2 of 3 kept" });
+    expect(detail.steps.choose).toMatchObject({ state: "done", by: "owner", note: { en: "2 of 3 kept", fr: "2 sur 3 gardés" }, picked: 2 });
     const ev = readFileSync(join(home, "events/events.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l));
     expect(ev.find((e: any) => e.name === "person.answered" && e.data.step === "choose")?.data.picked).toBe(2);
     expect(ev.find((e: any) => e.name === "decision.closed" && e.data.decision === `step:${run}:choose`)?.data).toMatchObject({ outcome: "picked", by: "owner", picked: 2 });
@@ -165,7 +165,7 @@ describe("the queue", () => {
   it("fails the step that wrote a malformed items.json: the owner is never asked to choose among nothing", async () => {
     const bad = await startRun({ bad: "yes" });
     const d = await until(() => get(`/api/flows/runs/${bad}`), v => v.body?.run?.state === "failed");
-    expect(d.body.run.steps.ideas.error).toBe("ideas wrote no valid items.json under ideas");
+    expect(d.body.run.steps.ideas.error).toMatchObject({ en: "ideas wrote no valid items.json under ideas" });
     expect((await queue()).body.open.some((x: any) => x.id === `step:${bad}:choose`)).toBe(false);
   });
 
@@ -348,7 +348,12 @@ describe("an answer its engine has not taken yet", () => {
     const again = (await get(`/api/flows/runs/${run}`)).body.summary;
     expect(again.asking).toBe(1);
     expect(again.held).toBeUndefined();
-    writeFileSync(file, JSON.stringify({ ...kept, state: "cancelled", endedAt: kept.startedAt }));
+    // A step that failed and begins again later: why is in the summary, until the run ends.
+    const wait = { ...kept, engine: "inngest", state: "running", steps: { ...kept.steps, choose: { ...kept.steps.choose, state: "waiting", tries: 1, error: "The brain does not answer." } } };
+    writeFileSync(file, JSON.stringify(wait));
+    expect((await get(`/api/flows/runs/${run}`)).body.summary).toMatchObject({ state: "running", again: "The brain does not answer." });
+    writeFileSync(file, JSON.stringify({ ...wait, state: "cancelled", endedAt: kept.startedAt }));
+    expect((await get(`/api/flows/runs/${run}`)).body.summary.again).toBeUndefined();
   });
 });
 

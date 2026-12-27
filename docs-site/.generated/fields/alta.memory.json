@@ -293,10 +293,28 @@
      "name": "followed.problem",
      "anchor": "memory-followed-problem",
      "depth": 1,
-     "type": "string",
+     "type": "string | object",
      "required": false,
-     "description": "Why the last look failed.",
-     "bounds": "at most 4000 characters"
+     "description": "Why the last look failed: in English and in French, or one text when the words are the same in both.",
+     "bounds": "at most 4000 characters, matches `\\S`"
+    },
+    {
+     "name": "followed.problem.en",
+     "anchor": "memory-followed-problem-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In English.",
+     "bounds": "at most 4000 characters, matches `\\S`"
+    },
+    {
+     "name": "followed.problem.fr",
+     "anchor": "memory-followed-problem-fr",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In French.",
+     "bounds": "at most 4000 characters, matches `\\S`"
     },
     {
      "name": "questions",

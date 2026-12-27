@@ -24,7 +24,7 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
   const me = { id: Number(token.split(":")[0]), is_bot: true, first_name: "Alta", username, can_join_groups: true, can_read_all_group_messages: false, supports_inline_queries: false, has_topics_enabled: false };
   const state = {
     /** @type {any[]} */ updates: [], /** @type {Record<string, any>} */ chats: {}, /** @type {any[]} */ sent: [],
-    /** @type {{ method: string, params: any }[]} */ calls: [], conflicts: 0, /** topics made before Telegram says to wait (0: never) */ limit: 0, made: 0,
+    /** @type {{ method: string, params: any }[]} */ calls: [], conflicts: 0, /** the methods that answer 502, as Telegram out of order */ down: /** @type {string[]} */ ([]), /** topics made before Telegram says to wait (0: never) */ limit: 0, made: 0,
   };
   // Telegram's update ids only grow: a bot read again by another run is never given ids OpenClaw has already read.
   /** @type {Record<string, string>} */ const files = {};
@@ -85,6 +85,7 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
     const no = (code, description, parameters) => end({ ok: false, error_code: code, description, ...(parameters ? { parameters } : {}) });
     const yes = result => end({ ok: true, result });
     if (method !== "getUpdates") state.calls.push({ method, params: p });
+    if (state.down.includes(method)) return no(502, "Bad Gateway");
     const c = p.chat_id === undefined ? undefined : state.chats[String(p.chat_id)];
     switch (method) {
       case "getMe": return yes(me);

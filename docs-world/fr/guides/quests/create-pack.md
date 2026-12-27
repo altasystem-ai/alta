@@ -124,7 +124,7 @@ Ouvre l'adresse affichée et appuie sur <kbd>L</kbd> : tes quêtes sont dans le 
 | `title` et `summary` en anglais et en français | Un texte dans une seule langue |
 | Recopier `requires`, `giver` et `reward.skills` d'une quête qui marche | Une faute de frappe dedans |
 
-Limites connues : `alta lint` ne vérifie pas encore que `requires`, `act`, `giver` et `reward.skills` nomment des choses qui existent. Un `requires` mal écrit bloque la quête pour toujours, sans erreur : relis ces champs deux fois. Un pack ajoute à une branche qui existe ; ta propre branche arrive aux joueurs par une [chart](/fr/guides/quest-pack).
+Un `requires` mal écrit bloque la quête pour toujours. `alta lint` prévient, comme pour un `act`, un `giver` ou une compétence de `reward.skills` qui n'existe pas : lis les avertissements, pas seulement les erreurs. Un pack ajoute à une branche qui existe ; ta propre branche arrive aux joueurs par une [chart](/fr/guides/quest-pack).
 
 ## Aller plus loin
 

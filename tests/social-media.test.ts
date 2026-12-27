@@ -458,7 +458,7 @@ describe("post, end to end: from the home screen to the post and its link, on th
       return `tried: ${r.refused}`;
     }, "20261215-social2");
     expect(run.state).toBe("failed");
-    expect(run.steps["publish-tiktok@tiktok-altacross"].error).toMatch(/the phone stopped: the phone shows com\.example\.messages, not an app of the step/);
+    expect(run.steps["publish-tiktok@tiktok-altacross"].error.en).toMatch(/the phone stopped: the phone shows com\.example\.messages, not an app of the step/);
     expect(run.steps["link-tiktok@tiktok-altacross"].state).toBe("waiting");
     expect(json(join(HOME, ".fake-openclaw-phone.json")).posted).toBeNull();
     expect(lease.readLease(who)).toBeNull();
@@ -467,7 +467,7 @@ describe("post, end to end: from the home screen to the post and its link, on th
     adb.writeLinks({});
     let asked = 0;
     const { run } = await runPost(async () => { asked++; return "x"; }, "20261215-social3");
-    expect(run.steps["publish-tiktok@tiktok-altacross"].error).toMatch(/not linked to this machine/);
+    expect(run.steps["publish-tiktok@tiktok-altacross"].error.en).toMatch(/not linked to this machine/);
     expect(asked).toBe(0);
   });
 });

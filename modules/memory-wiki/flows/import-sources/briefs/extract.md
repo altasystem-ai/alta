@@ -93,4 +93,4 @@ Write `extract.json` in the folder `extracted`:
 One entry per source of the lot, with the ids of `lot.json`, and no other. A long source comes in parts, each with
 its own id (`<source id>.p2`) and its own entry: read each part as it is, and say nothing of the parts not given.
 
-End with `{"note":"<how many sources>, <how many mentions>, <how many claims>"}`.
+End with `{"note":{"en":"<n> sources, <n> mentions, <n> claims","fr":"<n> sources, <n> mentions, <n> affirmations"}}`.

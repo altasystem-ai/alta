@@ -1,15 +1,17 @@
 // The tab Skills of a space: what its agents learned while they worked, and the skills its flows made (alta-skill-0.1).
 //
-// Route served: `#spaces/<space>/skills` (SpacesRoute { view: "space", tab: "skills" }).
+// Routes served: `#spaces/<space>/skills` (SpacesRoute { view: "space", tab: "skills" }), and `…/skills/<skill>`: that
+// skill in view, its text open (a finished run leads there).
 //   skills-source.ts reads the list (GET /api/skills?space=) and the text of a version. Giving one is the executor
 //   `skill.give`: its plan card, then the owner's agreement, then the run followed until it ends.
 // Words: strings-skills.ts.
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AltaError, agentLabel, textOf, type AltaClient, type Plan, type RunView, type SkillAgent, type SkillRow } from "@altasystem/ui-core";
 import { textIn, type Lang } from "../i18n/strings";
 import { MarkdownText, Refused, dayOf, useSend } from "./knowledge-parts";
 import type { SpaceProps } from "./props";
 import { skillsSourceOf } from "./skills-source";
+import { followRun } from "./follow-run";
 import { t } from "./strings-skills";
 import "./knowledge.css";
 import "./skills.css";
@@ -18,7 +20,7 @@ const POLL_MS = 700;
 /** How often the list is read again: an agent learns at any time. */
 const LIST_MS = 30_000;
 
-export function SkillsTab({ lang, source, space, example, client }: SpaceProps) {
+export function SkillsTab({ lang, source, space, example, client, skill }: SpaceProps & { skill?: string }) {
   const src = skillsSourceOf(source);
   const [got, setGot] = useState<{ skills: SkillRow[]; agents: SkillAgent[] }>();
   const [error, setError] = useState<unknown>();
@@ -40,7 +42,7 @@ export function SkillsTab({ lang, source, space, example, client }: SpaceProps) 
       {!got.skills.length && <p className="skills-lead" data-part="empty">{t(lang, "empty")}</p>}
       <ul className="skills-list">
         {got.skills.map(k => (
-          <One key={k.slug} lang={lang} skill={k} agents={got.agents} client={example ? undefined : client}
+          <One key={k.slug} asked={k.slug === skill} lang={lang} skill={k} agents={got.agents} client={example ? undefined : client}
             text={n => src.text(space.id, k.slug, n)} onGiven={words => { setDone(words); void read(); }} />
         ))}
       </ul>
@@ -48,12 +50,14 @@ export function SkillsTab({ lang, source, space, example, client }: SpaceProps) 
   );
 }
 
-function One({ lang, skill, agents, client, text, onGiven }: {
-  lang: Lang; skill: SkillRow; agents: SkillAgent[]; client?: AltaClient; text(n: number): Promise<string>; onGiven(words: string): void;
+function One({ asked, lang, skill, agents, client, text, onGiven }: {
+  asked: boolean; lang: Lang; skill: SkillRow; agents: SkillAgent[]; client?: AltaClient; text(n: number): Promise<string>; onGiven(words: string): void;
 }) {
   const [open, setOpen] = useState<"read" | "give">();
   const [body, setBody] = useState<string>();
   const { refused, send } = useSend();
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => { if (asked) { setOpen("read"); row.current?.scrollIntoView({ block: "start" }); } }, [asked]);
   const last = skill.revisions.find(r => r.n === skill.current) ?? skill.revisions[0];
   const day = dayOf(last.at, lang);
   // The text of the version in use, read when it is asked for; its front matter is what the card already says.
@@ -65,7 +69,7 @@ function One({ lang, skill, agents, client, text, onGiven }: {
     return () => { gone = true; };
   }, [open, skill.current]);
   return (
-    <li className="skills-one" data-skill={skill.slug}>
+    <li ref={row} className="skills-one" data-skill={skill.slug}>
       <h2>{skill.slug}</h2>
       <p className="skills-about">{skill.description}</p>
       <p className="skills-by">
@@ -116,9 +120,7 @@ function Give({ lang, skill, agents, client, onClose, onGiven }: { lang: Lang; s
     if (!run) return;
     if (run.state === "ok") { onGiven(t(lang, "give.done", { agent: name ? agentLabel(name, agents, lang) : agent, skill: skill.slug, n: revision })); return; }
     if (run.state !== "running") return;
-    let gone = false;
-    const timer = setTimeout(() => { client.run(run.id).then(v => { if (!gone) setRun(v); }, () => {}); }, POLL_MS);
-    return () => { gone = true; clearTimeout(timer); };
+    return followRun(client, run, POLL_MS, setRun);
   }, [run]);
 
   const prepare = async (e: FormEvent) => {

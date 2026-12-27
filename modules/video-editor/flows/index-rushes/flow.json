@@ -1,8 +1,8 @@
 {
-  "$comment": "Several times a day, the new video files of the rushes folder (the block rushes names it) are indexed: ffprobe, the shots, the words with their times (local transcription when it is installed). A script does all of it; the agent only copies the folder's path from the block and records one document per new rush. The rushes folder is only read.",
+  "$comment": "Several times a day, the new video files of the rushes folder (the block rushes names it) are indexed: ffprobe, the shots, the words with their times (local transcription when it is installed). A script does all of it; the agent only copies the folder's path from the block and records one document per new rush; a last script marks the ones recorded, so a run that stopped gives the others again. The rushes folder is only read.",
   "schema": "alta.flow/0.1",
   "id": "index-rushes",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "title": { "en": "Index the rushes", "fr": "Indexer les rushes" },
   "summary": {
     "en": "Finds the new video files of the rushes folder, reads their duration, size and shots, transcribes their words on this machine, and records each one as a document of the workspace.",
@@ -19,7 +19,9 @@
       "after": ["locate"], "reads": ["settings"], "writes": ["index"], "spends": "none", "timeout": "4h" },
     { "id": "record", "title": { "en": "Record each new rush", "fr": "Consigner chaque nouveau rush" }, "by": "agent", "agent": "editor", "brief": "briefs/record.md",
       "after": ["index"], "reads": ["index"], "writes": ["recorded"], "tools": ["fs.read", "fs.write", "knowledge.search", "knowledge.write"],
-      "spends": "model", "timeout": "30m", "retry": { "times": 1, "wait": "5m" } }
+      "spends": "model", "timeout": "30m", "retry": { "times": 1, "wait": "5m" } },
+    { "id": "settle", "title": { "en": "Mark the rushes recorded", "fr": "Marquer les rushes consignés" }, "by": "script", "run": "scripts/settle.mjs",
+      "after": ["record"], "reads": ["index", "recorded"], "writes": ["settled"], "spends": "none", "timeout": "5m" }
   ],
   "outputs": ["index", "recorded"]
 }

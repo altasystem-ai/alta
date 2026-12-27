@@ -1,16 +1,19 @@
 // `alta chart inspect <id | folder> [--files] [--file <path>] [--versions] [--json]`: reads a chart without installing
 // it: what it asks for, its risk level, its files, its versions. It reads a chart folder, the folders this machine
 // installs from, the charts `alta pull` kept, and the cached indexes of the repositories added. Read only, no network.
+// A chart Alta OS carries is read where the server reads it (docs/standards/alta-chart-extensions-0.2.md §16): the newer
+// version Alta's registry signed, when it was pulled.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
-import { CHART_ID } from "../../../core/charts/catalog";
+import { CHART_ID, LOCAL_REPO_FOLDERS, pickPlace, type ChartPlace } from "../../../core/charts/catalog";
 import type { Chart } from "../../../core/charts/chart";
 import { riskOf } from "../../../core/charts/risk";
-import type { IndexChart } from "../../../core/charts/index-format";
-import { packDir, readChart } from "../../../packages/sdk/src/node";
+import { installable, tierOf, type IndexChart } from "../../../core/charts/index-format";
+import { treeDigest } from "../../../packages/sdk/src/index";
+import { packDir, readChart, readTree } from "../../../packages/sdk/src/node";
 import { chartsIn, releaseRecords, repoFolders, type ChartIO } from "./release";
-import { cachedIndexes, machinePaths } from "./repos";
+import { altaHome, cachedIndexes, machinePaths, signedByAlta } from "./repos";
 
 type Json = Record<string, any>;
 const en = (x: unknown) => (x && typeof x === "object" ? String((x as Json).en ?? "") : String(x ?? ""));
@@ -22,6 +25,28 @@ export interface InspectOptions { files?: boolean; file?: string; versions?: boo
 /** Where a chart is read from: a folder (yours, a repository folder of this machine, a pulled chart) or an index only. */
 interface Found { chart?: Chart; folder?: string; from: string; index?: { repo: string; entry: IndexChart } }
 
+/** Where the Mac app keeps the copy of Alta OS its engine runs from: with it, a carried module can be replaced. */
+const APP_COPY = ["alta_system", "alta-os", ".alta-copy.json"];
+
+/** The newer version of a carried chart that the server reads in its place: pulled, with the files Alta's index lists. */
+function newerSigned(shipped: Chart, folder: string, from: string): { chart: Chart; folder: string; repo: string } | undefined {
+  const id = shipped.id;
+  const byEngine = shipped.kind === "package" || (shipped.parts ?? []).some(p => p.do === "workflow.install");
+  const fixed = from === "engine" || from === "agents" || (byEngine && !existsSync(join(altaHome(), ...APP_COPY)));
+  const places: ChartPlace[] = [{ folder, from, version: shipped.version, by: "shipped", ...(shipped.status === "soon" ? { soon: true } : {}) }];
+  const charts = new Map<string, Chart>();
+  for (const { name, index } of cachedIndexes()) {
+    const entry = index.charts?.[id], at = join(machinePaths().pulled, name, id);
+    const chart = entry && tierOf(index, entry) === "official" && signedByAlta(name) ? readChart(at) as Chart | undefined : undefined;
+    const v = chart && entry.versions.find(x => x.version === chart.version);
+    if (!chart || !v || !installable(entry, v).ok || treeDigest(readTree(at)) !== v.digest) continue;
+    charts.set(at, chart);
+    places.push({ folder: at, from: name, version: chart.version, by: "alta" });
+  }
+  const p = pickPlace(places, { altaId: true, fixed }), chart = p && charts.get(p.folder);
+  return p && chart ? { chart, folder: p.folder, repo: p.from } : undefined;
+}
+
 function find(what: string, io: ChartIO): Found | string {
   const at = resolve(io.cwd, what);
   if (existsSync(join(at, "chart.json"))) {
@@ -32,6 +57,8 @@ function find(what: string, io: ChartIO): Found | string {
   const indexed = cachedIndexes().flatMap(c => (c.index.charts?.[what] ? [{ repo: c.name, entry: c.index.charts[what] }] : []))[0];
   for (const r of repoFolders()) {
     const hit = chartsIn(r.path).find(x => x.chart.id === what);
+    const newer = hit && (LOCAL_REPO_FOLDERS as readonly string[]).includes(r.name) ? newerSigned((readChart(hit.folder) ?? hit.chart) as Chart, hit.folder, r.name) : undefined;
+    if (newer) return { chart: newer.chart, folder: newer.folder, from: `pulled from ${newer.repo}`, ...(indexed ? { index: indexed } : {}) };
     if (hit) return { chart: (readChart(hit.folder) ?? hit.chart) as Chart, folder: hit.folder, from: r.name === "ALTA_CHARTS" ? "a folder of ALTA_CHARTS" : r.name === "local" ? "a copy made by alta install <folder>" : `this repository's ${r.name}/`, ...(indexed ? { index: indexed } : {}) };
   }
   const pulled = machinePaths().pulled;

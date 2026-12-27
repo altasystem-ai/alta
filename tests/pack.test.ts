@@ -300,6 +300,15 @@ describe("the store of forged worlds", () => {
     expect(() => store.setState(r.id, "active", envFor)).toThrow(/does not pass/);
     expect(() => store.read("../etc", envFor)).toThrow();
   });
+
+  it("a world whose state file cannot be read hides itself, not the others", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "forge-store-"));
+    const store = createStore(dir);
+    const a = await forge("A frozen north with auroras", { env, source: "fake" }), b = await forge("A warm reef full of lanterns", { env, source: "fake" });
+    for (const r of [a, b]) store.saveDraft(r.pack, r.variants, r.by);
+    writeFileSync(join(dir, a.id, "state.json"), "{ half");
+    expect(store.list(env).map(s => s.id)).toEqual([b.id]);
+  });
 });
 
 // ---------------------------------------------------------------- the server

@@ -304,12 +304,32 @@ test.describe("on a machine of its own", () => {
     const steps = (drafts: any) => ({ ...kept.steps, choose: { ...kept.steps.choose, state: "done" }, drafts: { ...kept.steps.drafts, ...drafts } });
     save({ state: "running", steps: steps({ state: "waiting", tries: 1, attempt: 1, error: "The brain does not answer." }) });
     await expect(sent).toHaveText("Answer taken. A step could not end and will be tried again: The brain does not answer.");
-    save({ state: "failed", error: "drafts: The brain does not answer.", steps: steps({ state: "failed", tries: 2, attempt: 2, error: "The brain does not answer." }) });
+    save({ state: "failed", failedStep: "drafts", error: "The brain does not answer.", steps: steps({ state: "failed", tries: 2, attempt: 2, error: "The brain does not answer." }) });
     await expect(sent).toHaveText("The answer is kept, but the run stopped before the end. The brain does not answer.");
     await expect(sent).toHaveAttribute("role", "alert");
     await page.locator(".spaces-back", { hasText: "All decisions" }).click();
     await expect(page.locator(`[data-part="closed"] li[data-decision="${id}"]`)).toBeVisible({ timeout: 10_000 });
     await expect(page.locator(`[data-part="waiting"] li[data-decision="${id}"]`)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("a pick answered from where the flows page leads", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = errorsOf(page), run = await startRun("Week 54");
+    // The step in its run asks for no file: its button opens the decision, where the items are.
+    await page.goto(`${base}/?t=${TOKEN}#flows/weekly-posts/runs/${run}/step/choose`);
+    const form = page.locator('alta-flow-step [data-part="answer"]');
+    await expect(form.locator('input[type="file"]')).toHaveCount(0);
+    await form.locator('[data-part="pick-open"]').click();
+    await expect(page).toHaveURL(/#decisions\//);
+    await page.getByLabel("Linen shirt").check();
+    await page.getByLabel("Behind the scenes").check();
+    await page.getByRole("button", { name: "Send" }).click();
+    await until(() => get(`/api/flows/runs/${run}`), d => d.run.steps.choose.state === "done");
+    const picked = JSON.parse(readFileSync(join(home, ".local/state/alta/flows/runs", run, "work/kept/picked.json"), "utf8"));
+    expect(picked.picked.map((x: { id: string }) => x.id)).toEqual(["idea-2", "idea-3"]);
+    await until(() => get(`/api/flows/runs/${run}`), d => d.run.steps.review?.state === "asking");
+    expect((await post(`/api/flows/runs/${run}/answer`, { key: "review", decision: "yes" })).status).toBe(200);
     expect(errors).toEqual([]);
   });
 

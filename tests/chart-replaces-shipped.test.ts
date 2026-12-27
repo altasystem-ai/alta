@@ -15,6 +15,7 @@ import { sha256 } from "../packages/sdk/src/index";
 import { packDir } from "../packages/sdk/src/node";
 import { engineCommands, ensureAltaOs, MARKER } from "../server/lib/alta-os.mjs";
 import { digest } from "../server/lib/chart-tree.mjs";
+import { inspect } from "../tools/cli/src/inspect";
 import { main } from "../tools/cli/src/main";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { chartAt, writtenAt } from "./helpers/charts";
@@ -81,10 +82,10 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
   };
   const from = async (id = ID) => (await api("/api/charts/template", { id, partial: true })).body;
   /** A version of the module in a folder: its README says the version, one of its files is gone when asked. */
-  const version = (dir: string, v: string, { without }: { without?: string } = {}) => {
-    const d = join(work, dir, ID);
+  const version = (dir: string, v: string, { without, id = ID }: { without?: string; id?: string } = {}) => {
+    const d = join(work, dir, id);
     rmSync(d, { recursive: true, force: true });
-    cpSync(join(ROOT, "modules", ID), d, { recursive: true });
+    cpSync(join(ROOT, "modules", id), d, { recursive: true });
     writeFileSync(join(d, "chart.json"), JSON.stringify({ ...writtenAt(d), version: v }, null, 2) + "\n");
     writeFileSync(join(d, "README.md"), `version ${v}\n`);
     writeFileSync(join(d, "extra.txt"), "a file of this version\n");
@@ -94,15 +95,15 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
   const readme = () => readFileSync(join(engineCopy, "README.md"), "utf8").trim();
 
   /** Serves a repository listing one version of `id`, its index signed by `signer`. */
-  const publish = (repo: string, dir: string, v: string, o: { tier: "official" | "community"; signer: typeof privateKey }) => {
-    const p = packDir(dir), c = chartAt(join(dir, "chart.json")), bytes = Buffer.from(p.archive);
-    served.set(`/${repo}/${ID}-${v}.tar`, bytes);
+  const publish = (repo: string, dir: string, v: string, o: { tier: "official" | "community"; signer: typeof privateKey; id?: string }) => {
+    const id = o.id ?? ID, p = packDir(dir), c = chartAt(join(dir, "chart.json")), bytes = Buffer.from(p.archive);
+    served.set(`/${repo}/${id}-${v}.tar`, bytes);
     const index = Buffer.from(JSON.stringify({
       schema: "alta.index/0.1", generatedAt: new Date().toISOString(),
       repo: { id: repo, title: { en: repo, fr: repo }, url: `${webBase}/${repo}/index.json`, tier: o.tier, report: "https://example.org/report" },
       publishers: { someone: { name: "Someone", tier: o.tier } },
-      charts: { [ID]: { publisher: "someone", kind: c.kind, title: c.title, summary: c.summary, versions: [{
-        version: v, created: new Date().toISOString(), digest: p.tree, archive: { url: `${webBase}/${repo}/${ID}-${v}.tar`, sha256: sha256(bytes), size: bytes.length },
+      charts: { [id]: { publisher: "someone", kind: c.kind, title: c.title, summary: c.summary, versions: [{
+        version: v, created: new Date().toISOString(), digest: p.tree, archive: { url: `${webBase}/${repo}/${id}-${v}.tar`, sha256: sha256(bytes), size: bytes.length },
         source: { git: "https://example.org/x.git", commit: "a".repeat(40) }, license: "MIT", price: "free", localityCheck: "declared", services: [], capabilities: [], support: c.support, audit: { status: "pass" },
       }] } },
     }));
@@ -137,7 +138,7 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     await new Promise<void>(r => web.listen(0, "127.0.0.1", r));
     webBase = `http://127.0.0.1:${(web.address() as { port: number }).port}`;
     repos();
-    for (const [k, v] of Object.entries({ ALTA_TOKEN: "test-token", ALTA_USER_HOME: home, ALTA_TEST_HTTP: "1", ALTA_HOME: undefined, ALTA_CHARTS: undefined, ALTA_PORT: undefined })) { was[k] = process.env[k]; if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    for (const [k, v] of Object.entries({ ALTA_TOKEN: "test-token", ALTA_USER_HOME: home, ALTA_TEST_HTTP: "1", ALTA_HOME: undefined, ALTA_CHARTS: undefined, ALTA_PORT: undefined, ALTA_SANDBOX: "1", ALTA_TEST_INDEX_KEY: key })) { was[k] = process.env[k]; if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     srv = await launchServer(["--packaged", "--allow-install", "--allow-setup"], { env, timeoutMs: 30_000 });
     H = { "X-Alta-Token": "test-token", Origin: srv.base, "Content-Type": "application/json" };
   }, 40_000);
@@ -225,6 +226,20 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     expect(await from()).toMatchObject({ from: "modules", chart: { version: SHIPPED } });
     const c = (await api(`/api/market/chart?id=${ID}&repo=acme`)).body;
     expect(c.versions[0]).toMatchObject({ installable: false, why: expect.stringMatching(/is a chart of Alta/) });
+  });
+
+  it("a tool the installed chart requires: the newer version of the registry is the one the engine installs", async () => {
+    const tools = "library-tools", newer = "0.3.999";
+    publish("alta", version("reg", newer, { id: tools }), newer, { tier: "official", signer: privateKey, id: tools });
+    repos({ name: "alta", key });
+    expect(await updateCatalog()).toMatchObject({ state: "done", pulled: 1, failed: [] });
+    expect(await from(tools)).toMatchObject({ from: "alta" });
+    const r = await alta("install", "library", "--yes", "--server", srv.base);
+    expect(r.out, r.err).toMatch(/alta-step modules apply --json --with library/);
+    expect(readFileSync(join(altaOs, "modules", tools, "README.md"), "utf8").trim()).toBe(`version ${newer}`);
+    let out = "";
+    expect(inspect(tools, {}, { out: s => { out += s; }, err: () => {}, cwd: work })).toBe(0);
+    expect(out).toContain(`${tools} ${newer}`);
   });
 
   it("a newer version signed by Alta's registry updates the carried chart: read, installed, run", async () => {

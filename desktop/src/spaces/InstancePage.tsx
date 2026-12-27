@@ -82,12 +82,12 @@ export function InstancePage({ lang, source, space, system, example, chart, inst
     return () => { gone = true; };
   }, [source, space.id, moved]);
   const spoke = threads !== undefined && ("error" in threads || threads.ok.counts.paused || threadsOfChart(threads.ok, chart).length > 0);
-  const release = useRead<{ listed: ListedChart; detail: ChartDetail } | null>(async () => {
+  // Read again when the instance changed, never each time the window reads the machine's document: the tabs stay.
+  const release = useRead<{ listed: ListedChart; history: Awaited<ReturnType<InstanceSource["history"]>> } | null>(async () => {
     const listed = (await more.charts(space.id)).find(c => c.id === chart);
-    if (!listed) return null;
-    return { listed, detail: chartDetailOf(listed, system, await more.history(chart, space.id)) };
-  }, [more, space.id, chart, system]);
-  const detail: Read<ChartDetail | null> = release && "ok" in release ? { ok: release.ok?.detail ?? null } : release;
+    return listed ? { listed, history: await more.history(chart, space.id) } : null;
+  }, [more, space.id, chart, instance?.version, instance?.sync]);
+  const detail = useMemo<Read<ChartDetail | null>>(() => (release && "ok" in release ? { ok: release.ok && chartDetailOf(release.ok.listed, system, release.ok.history) } : release), [release, system]);
   const listed = release && "ok" in release ? release.ok?.listed : undefined;
 
   const back = <p className="eyebrow"><a className="spaces-back" href={spacesHash({ view: "space", space: space.id, tab: "team" })}>{space.title}</a></p>;

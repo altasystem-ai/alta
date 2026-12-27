@@ -58,7 +58,7 @@
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { accessSync, chmodSync, constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { accessSync, chmodSync, constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bin, childEnv } from "../lib/bins.mjs";
@@ -322,8 +322,12 @@ async function runRelease(a, p, { signal, log, progress }) {
     try { names = readdirSync(out); } catch { /* nothing unpacked: refused below */ }
     if (code !== 0 || !names.includes(p.bin) || !statSync(got2).isFile()) return { ok: false, error: `${asset.name} could not be unpacked`, pkg: a.pkg };
     mkdirSync(join(HOME, p.release.dest), { recursive: true });
-    copyFileSync(got2, releaseTarget(p));
-    chmodSync(releaseTarget(p), 0o755);
+    // Beside, then renamed: a link at that name is replaced, never written through, and a program that runs keeps its file.
+    const beside = `${releaseTarget(p)}.alta-new`;
+    rmSync(beside, { force: true });
+    copyFileSync(got2, beside);
+    chmodSync(beside, 0o755);
+    renameSync(beside, releaseTarget(p));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

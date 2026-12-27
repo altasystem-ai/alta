@@ -6,13 +6,13 @@ Read `index/index.json`. For each rush of `indexed`, write one document with `kn
 - body: the text of the file the rush's `doc` names (`index/docs/<id>.md`), as it is. Add nothing to it and leave
   nothing out: it is what the scripts read, said for people.
 
-A rush with `again: true` has a document already, written before its words could be transcribed: find it with
-`knowledge.search` (the same title) and give its id as `supersedes`, so the new one replaces it.
+A rush with `again: true` was given before: look for its document with `knowledge.search` (the same title). When there
+is one, give its id as `supersedes`, so the new one replaces it; when there is none, write it as a new one.
 
 A rush whose words could not be transcribed is recorded the same way: its text says why.
 
 Write `recorded/recorded.json`: `{ "documents": [ { "rush": "<id>", "document": "<the id knowledge.write answered>" } ] }`
 (an empty list when `indexed` is empty).
 
-End with `{"note":"<how many documents>"}`; when `transcription.available` is false and a rush was indexed, add
-"no words: " and the reason to the note.
+End with `{"note":"<n> documents"}`; when `transcription.available` is false and a rush was indexed, with
+`{"note":{"en":"<n> documents, no words: <the reason>","fr":"<n> documents, pas de paroles : <the reason in French>"}}`.

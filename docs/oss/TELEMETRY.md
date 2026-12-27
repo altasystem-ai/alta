@@ -66,9 +66,9 @@ no removes the install id from that file.
 
 - The `alta` CLI makes no other request than the ones the person types a command for (adding or updating a chart
   repository, pulling a chart). No update check, no crash reports.
-- The local server and the game send nothing else to Alta. The only other outgoing requests are the ones the owner
-  agreed to: an executor that installs something, an agent the owner asked to message, a model call with the owner's
-  own key.
+- The local server and the game send nothing else to Alta. The other outgoing requests are the ones the owner agreed to
+  (an executor that installs something, an agent the owner asked to message, a model call with the owner's own key), the
+  index of a charts repository, and the list of releases on GitHub, which the Mac app reads to offer its own update.
 - The docs site sets no analytics cookie (to keep true when it is deployed).
 - Downloads and interest are still read where they already exist: release counters, npm statistics, stars and issues.
 

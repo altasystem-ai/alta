@@ -3,7 +3,7 @@
 // owner's voice. Before the first page, how to fill it and how far the reading is. Everything comes from the
 // server's routes: this page computes no state, and starts only flows the chart names for it.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { AltaError, flowKeyOf, sectionDecisions, textIn, type FlowsIndex, type MemoryKind, type MemoryView, type SpacesSource, type SystemSpace } from "@altasystem/ui-core";
+import { AltaError, flowKeyOf, saidIn, sectionDecisions, textIn, type FlowsIndex, type MemoryKind, type MemoryView, type SpacesSource, type SystemSpace } from "@altasystem/ui-core";
 import { chartsHash, memoryHash, spacesHash, type MemoryRoute, type MemoryTab } from "../chrome/pages";
 import { StartDialog, flowsSourceOf } from "../flows/FlowsPage";
 import type { Lang } from "../i18n/strings";
@@ -86,9 +86,11 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
       const run = await flowsSource.start(flow.key ?? flow.id, { inputs });
       for (let i = 0; i < NOTE_WAITS; i++) {
         await new Promise(r => setTimeout(r, NOTE_WAIT_MS));
-        const { summary } = await flowsSource.run(run.id);
+        // A read that fails (the server restarts) says nothing of the run: it is read again, never told as a failure.
+        const summary = await flowsSource.run(run.id).then(r => r.summary, e => { if (e instanceof AltaError && e.status === 404) throw e; });
+        if (!summary) continue;
         if (summary.state === "done") return;
-        if (summary.state !== "running") throw new Error(summary.error ?? summary.state);
+        if (summary.state !== "running") throw new Error(summary.error ? saidIn(summary.error, lang) : summary.state);
       }
       throw new Error("timeout");
     } : undefined;
@@ -114,7 +116,7 @@ export function MemoryPage({ session, lang, route, space, spaces, system, reload
     if (view.state === "none") return <Empty lang={lang} add={view.offers.map(o => ({ href: spacesHash({ view: "add", space: id, chart: o.chart }) }))[0]?.href} />;
     if (tab === "questions") return <Questions lang={lang} spaces={spaces} space={space} chart={view.chart} ask={view.flows.ask ?? []} questions={view.questions ?? []} queue={queue} flows={flows} importing={importing} open={route.id} start={setStarting} changed={changed} />;
     if (tab === "sources") return <Sources lang={lang} counts={view.counts} stopped={stopped} followed={view.followed ?? []} importing={importing} startImport={startImport} startFollow={startFollow} />;
-    if (view.state === "empty") return <Empty lang={lang} counts={view.counts} stopped={stopped} start={startImport}><ImportLine lang={lang} flow={importing} /></Empty>;
+    if (view.state === "empty") return <Empty lang={lang} counts={view.counts} stopped={stopped} start={importing && importing.runs.running + importing.runs.asking > 0 ? undefined : startImport}><ImportLine lang={lang} flow={importing} /></Empty>;
     if (tab === "timeline") return <Timeline lang={lang} source={source} space={id} pages={found ?? pages} query={query.trim()} at={view.at} hrefOf={hrefOf} selected={selected} />;
     if (tab === "pages") return <PagesList lang={lang} pages={found ?? pages} query={query.trim()} hrefOf={hrefOf} selected={selected} />;
     return <GraphStage lang={lang} pages={view.pages} links={view.links} hidden={hidden} toggle={toggle} found={foundIds} selected={selected} pick={pick} covered={selected ? FICHE : 0} />;

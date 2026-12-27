@@ -135,7 +135,7 @@ describe("the Inngest runner", () => {
     expect(end).toEqual({ done: true, result: { run: id, state: "done" } });
     const run = store.loadRun(id);
     expect(run.steps["translate@en"].round).toBe(2);
-    expect(run.steps.bundle.note).toBe("2 languages");
+    expect(run.steps.bundle.note).toEqual({ en: "2 languages", fr: "2 langues" });
   });
 
   it("an account at its limit: the step sleeps until the limit ends, then begins again, and no try is counted", async () => {
@@ -381,7 +381,7 @@ describe("a service's limit on Inngest", () => {
     const id3 = "20261210-limit3";
     store.saveRun({ ...R.startRun(flow, id3, store.prepareRun(id3, folder, flow, { langs: ["en"] }), "2026-12-10T00:00:00.000Z"), engine: "inngest" });
     await made[1].cfg.onFailure({ event: { data: { event: { data: { run: id3, flow: flow.id } } } }, error: new Error("Unable to reach SDK URL") });
-    expect(store.loadRun(id3)).toMatchObject({ state: "failed", error: "the engine stopped: Unable to reach SDK URL" });
+    expect(store.loadRun(id3)).toMatchObject({ state: "failed", error: { en: "the engine stopped: Unable to reach SDK URL" } });
     await made[1].cfg.onFailure({ event: { data: {} }, error: new Error("x") });   // no run named: nothing, no throw
     // A function that failed after its run was taken up again by a newer one leaves the run to that one.
     const id6 = "20261210-limit6";

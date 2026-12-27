@@ -2,17 +2,17 @@
 import { expect, it } from "vitest";
 import { PAGES, chartsHash, chartsRouteOf, pageOf } from "../src/chrome/pages";
 
-it("opens Setup by default, System on #system, Flows on #flows and Apps on #apps", () => {
+it("opens Home by default and for an address that opens no page, System on #system, Flows on #flows and Apps on #apps", () => {
   expect(PAGES).toEqual(["setup", "home", "system", "charts", "flows", "spaces", "sessions", "dashboards", "automations", "memory", "decisions", "apps", "app"]);
   expect(pageOf("#spaces/bakery/knowledge")).toBe("spaces");
   expect(pageOf("#decisions")).toBe("decisions");
   expect(pageOf("#apps")).toBe("apps");
   expect(pageOf("#app/alta.world")).toBe("app");
-  expect(pageOf("")).toBe("setup");
+  expect(pageOf("")).toBe("home");
   expect(pageOf("#system")).toBe("system");
   expect(pageOf("#flows")).toBe("flows");
   expect(pageOf("#flows/course-localization/runs/rn-x")).toBe("flows");
-  expect(pageOf("#nothing")).toBe("setup");
+  expect(pageOf("#nothing")).toBe("home");
 });
 
 it("#flows…: the list, a flow on its runs or graph, a run on its graph, the engine's page, or one instance", async () => {
@@ -167,6 +167,8 @@ it("#spaces…: the list, a space on a tab with maybe one item open, an instance
     ["#spaces/bakery/activity", { view: "space", space: "bakery", tab: "activity" }],
     ["#spaces/bakery/activity/2026-12-14", { view: "space", space: "bakery", tab: "activity", day: "2026-12-14" }],
     ["#spaces/bakery/knowledge/d-20261214-k3p9qa", { view: "space", space: "bakery", tab: "knowledge", doc: "d-20261214-k3p9qa" }],
+    ["#spaces/bakery/skills", { view: "space", space: "bakery", tab: "skills" }],
+    ["#spaces/bakery/skills/supplier-orders", { view: "space", space: "bakery", tab: "skills", skill: "supplier-orders" }],
     ["#spaces/bakery/decisions/step%3Awk51-bakery-seo%3Achoose", { view: "space", space: "bakery", tab: "decisions", decision: "step:wk51-bakery-seo:choose" }],
     ["#spaces/bakery/decisions/block%3Abakery%3Amarketing-machine%2Fbudget", { view: "space", space: "bakery", tab: "decisions", decision: "block:bakery:marketing-machine/budget" }],
     ["#spaces/bakery/agents/team-lead", { view: "instance", space: "bakery", chart: "team-lead" }],

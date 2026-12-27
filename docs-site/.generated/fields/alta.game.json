@@ -246,6 +246,21 @@
      ]
     },
     {
+     "name": "host",
+     "anchor": "step-host",
+     "depth": 0,
+     "type": "enum",
+     "nullable": true,
+     "required": false,
+     "description": "Where the step exists: on the owner's machine (`local`), in a hosted world (`hosted`), or in one of its two plans. Absent: everywhere.",
+     "values": [
+      "local",
+      "hosted",
+      "hosted-free",
+      "hosted-paid"
+     ]
+    },
+    {
      "name": "optional",
      "anchor": "step-optional",
      "depth": 0,

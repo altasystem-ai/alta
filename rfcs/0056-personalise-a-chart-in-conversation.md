@@ -47,6 +47,10 @@ holds it, within what the chart declares ([RFC 0057](0057-what-a-chart-makes.md)
 One file, because two sources end up saying two things. A chart that is personalised has no `value` for what the
 conversation settles.
 
+The hour of an automation is the one exception: it stays an answer of the chart, and the conversation changes that
+answer, in a new revision. An agent asked for 21:00 used to change the runtime's scheduler alone: the chart's page went
+on saying 18:00, and the next update could put it back.
+
 ## Why the engine saves it
 
 In a first trial with a real runtime and a small model, the agent said that it had saved the preferences and had written

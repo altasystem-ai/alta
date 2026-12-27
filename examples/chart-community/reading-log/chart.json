@@ -41,11 +41,9 @@
             "uid": "core.reading-log.week",
             "act": 2,
             "giver": "daemon",
-            "type": "daily",
-            "reset": {
-              "every": "week",
-              "at": "10:00",
-              "weekday": 7
+            "type": "repeatable",
+            "repeat": {
+              "cooldownS": 604800
             },
             "title": {
               "en": "This week's book",

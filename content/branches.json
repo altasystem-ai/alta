@@ -2601,9 +2601,7 @@
      ],
      "reward": {
       "xp": 150,
-      "skills": [
-       "core.home"
-      ]
+      "skills": []
      },
      "ask": null,
      "from": {
@@ -3014,7 +3012,6 @@
         "en": "Listen, then pick one",
         "fr": "Écoute, puis choisis"
        },
-       "preview": true,
        "hint": null,
        "ask": null,
        "inputs": [

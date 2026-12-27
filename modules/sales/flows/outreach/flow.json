@@ -2,7 +2,7 @@
   "$comment": "Each weekday morning: the agent turns the block targets into a search; OpenStreetMap gives the companies of those kinds in those areas, with a site, that were never found before in this space; the agent reads each site (a few public pages) for a reason to write, the person to write to and an address published there; a script checks each address and lists the follow-ups due (none while the replies of the last day are not read); the agent writes each email; a script lays each one out as it will leave, footer included; the owner keeps some; a script sends only those, to the addresses checked, with the footer and within the daily number.",
   "schema": "alta.flow/0.1",
   "id": "outreach",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "title": { "en": "Write to new companies", "fr": "Écrire à de nouvelles entreprises" },
   "summary": {
     "en": "Finds new companies that fit, reads their sites, checks the addresses, writes the first emails and the follow-ups due, and sends the ones the owner keeps.",

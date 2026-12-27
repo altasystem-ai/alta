@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { checkIndex, type Index } from "../../../core/charts/index-format";
-import { checkRepoUrl, checkRepos, defaultRepos, emptyRepos, repoNameProblem, withoutRepo, withRepo, type RepoEntry, type Repos } from "../../../core/charts/repos";
+import { DEFAULT_REPO, checkRepoUrl, checkRepos, defaultRepos, emptyRepos, repoNameProblem, withoutRepo, withRepo, type RepoEntry, type Repos } from "../../../core/charts/repos";
 import { INDEX_LIMIT, remoteGet, remoteRules } from "./net";
 import { verifyEnvelope } from "../../../core/charts/attest";
 import { sha256 } from "../../../packages/sdk/src/index";
@@ -117,6 +117,15 @@ export function verifyIndex(index: Uint8Array, signature: Uint8Array | undefined
   const v = verifyEnvelope(env, { name: "index.json", sha256: sha256(index), type: "index" }, [{ id: `the key of ${entry.name}`, public: entry.key.public }], edVerify);
   if (!v.ok) return { ok: false, say: `the signature does not hold: ${v.problems.join("; ")}` };
   return { ok: true, state: "verified", say: `signature verified with the key of ${entry.name}` };
+}
+
+/** The key Alta signs its index with. In the test sandbox only, ALTA_TEST_INDEX_KEY replaces it, as on the server. */
+const altaKey = () => (process.env.ALTA_SANDBOX === "1" && process.env.ALTA_TEST_INDEX_KEY) || DEFAULT_REPO.key!.public;
+
+/** Is this cached index signed with Alta's key? Checked on the files, whatever the repository is called. */
+export function signedByAlta(name: string): boolean {
+  const dir = join(machinePaths().cache, name);
+  try { return verifyIndex(readFileSync(join(dir, "index.json")), readFileSync(join(dir, "index.json.sig")), { name, url: "", added: "", key: { alg: "ed25519", public: altaKey() } }).ok; } catch { return false; }
 }
 
 /** `alta repo add <name> <url> [--key <file>] [--insecure-unsigned]`: records the repository; fetches nothing. */

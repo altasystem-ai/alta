@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "remarkable-tools",
-  "version": "0.2.10",
+  "version": "0.2.12",
   "displayName": {
     "en": "reMarkable tools",
     "fr": "Outils reMarkable"
@@ -119,8 +119,8 @@
     },
     "ai.altasystem.store": {
       "changes": {
-        "en": "The letters of the handwriting come with the tools: lines written on a notebook no longer need a file made by hand.",
-        "fr": "Les lettres de l'écriture manuscrite sont livrées avec les outils : écrire dans un carnet ne demande plus de fichier préparé à la main."
+        "en": "A drawing that replaces one of the same name keeps a copy of it first, with what was written on it. No copy of a notebook stays in the temporary files.",
+        "fr": "Un dessin qui en remplace un du même nom en garde d'abord une copie, avec ce qui y était écrit. Aucune copie d'un carnet ne reste dans les fichiers temporaires."
       }
     }
   }

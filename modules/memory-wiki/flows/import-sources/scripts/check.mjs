@@ -95,9 +95,10 @@ const plan = planPages(home, out);
 writeJson(join(out, "check.json"), { ...result, pages: plan });
 
 // The questions are asked by the flow answer-questions, which starts on this event: this run does not wait for them.
-let said = "";
+let unsaid;
 if (result.asked > 0) {
   const e = await emit("chart.memory-wiki.questions.asked", { count: result.waiting }, { space: input.space ? spaceOf(input) : undefined });
-  said = e.ok ? "" : ` (the questions were not announced: ${e.error})`;
+  if (!e.ok) unsaid = e.error;
 }
-done(`${result.grouped + result.alone} new entities, ${result.asked} new questions${result.whose ? ` (${result.whose} about whose a page is)` : ""}${result.applied ? `, ${result.applied} answered before` : ""}, ${plan.items} pages to write${plan.waiting ? `, ${plan.waiting} wait for the next run` : ""}${said}`);
+done(`${result.grouped + result.alone} new entities, ${result.asked} new questions${result.whose ? ` (${result.whose} about whose a page is)` : ""}${result.applied ? `, ${result.applied} answered before` : ""}, ${plan.items} pages to write${plan.waiting ? `, ${plan.waiting} wait for the next run` : ""}${unsaid ? ` (the questions were not announced: ${unsaid.en})` : ""}`,
+  `${result.grouped + result.alone} nouvelles entités, ${result.asked} nouvelles questions${result.whose ? ` (${result.whose} sur la personne à qui est une page)` : ""}${result.applied ? `, ${result.applied} déjà répondues` : ""}, ${plan.items} pages à écrire${plan.waiting ? `, ${plan.waiting} attendent la prochaine exécution` : ""}${unsaid ? ` (les questions n'ont pas été annoncées : ${unsaid.fr})` : ""}`);

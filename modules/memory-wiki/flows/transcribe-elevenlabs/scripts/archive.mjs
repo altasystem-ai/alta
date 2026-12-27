@@ -9,7 +9,7 @@ import { basename, extname, join } from "node:path";
 import { closedFolder } from "./access.mjs";
 import { chatgptMessages, claudeMessages, eachOfArray } from "./exports.mjs";
 import {
-  AUDIO, NOTE, PHOTO, VIDEO, dayOf, done, extOf, fail, folder, languageOf, line, markdown, memoryHome, now, ownerFolder, run, saveSource, sha, sources, step, tool, writeJson, writeText,
+  AUDIO, NOTE, PHOTO, VIDEO, dayOf, done, extOf, fail, folder, line, markdown, memoryHome, now, ownerFolder, run, saveSource, sha, sources, step, tool, writeJson, writeText,
 } from "./lib.mjs";
 
 const input = step();
@@ -18,7 +18,7 @@ const home = folder(memoryHome(input));
 const inbox = folder(join(home, "inbox"));
 const given = typeof input.inputs?.folder === "string" && input.inputs.folder.trim() ? ownerFolder(input.inputs.folder, "folder to import") : { path: inbox };
 if (given.why) fail(given.why);
-const closed = await closedFolder(given.path, languageOf(input));
+const closed = await closedFolder(given.path);
 if (closed) fail(closed);
 
 const known = new Map(sources(home).map(s => [s.id, s]));
@@ -168,4 +168,6 @@ for (const p of all) {
 
 const total = Object.values(added).reduce((a, b) => a + b, 0);
 writeJson(join(out, "archive.json"), { folder: given.path, added, same, problems: problems.slice(0, 200), at: now() });
-done(`${total} new sources (${Object.entries(added).map(([k, n]) => `${n} ${k}`).join(", ") || "none"}), ${same} already kept${problems.length ? `, ${problems.length} left out` : ""}`);
+const KIND_FR = { video: "vidéo" };
+const kinds = name => Object.entries(added).map(([k, n]) => `${n} ${name(k)}`).join(", ");
+done(`${total} new sources (${kinds(k => k) || "none"}), ${same} already kept${problems.length ? `, ${problems.length} left out` : ""}`, `${total} nouvelles sources (${kinds(k => KIND_FR[k] ?? k) || "aucune"}), ${same} déjà gardées${problems.length ? `, ${problems.length} laissées de côté` : ""}`);

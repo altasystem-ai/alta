@@ -4,4 +4,4 @@
 import { step, write, done } from "./step.mjs";
 
 write("motion", "motion.json", JSON.stringify([{ at: "00:00:00.0", kind: "todo", text: "Read the gestures and the motion design of the source video.", video: step.reads.video }], null, 2));
-done("gestures and effects listed (stub)");
+done("gestures and effects listed (stub)", "gestes et effets relevés (essai)");

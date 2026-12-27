@@ -7,7 +7,7 @@ const input = step();
 const out = folder(input.writes.questions);
 const home = memoryHome(input);
 const waiting = questions(home);
-if (!waiting.length) fail("No question waits for an answer.");
+if (!waiting.length) fail("No question waits for an answer.", "Aucune question n'attend de réponse.");
 
 const records = new Map(sources(home).map(s => [s.id, s]));
 const items = [];
@@ -22,4 +22,4 @@ for (const q of waiting.slice(0, 50)) {
   items.push({ id: q.id, title: q.statement.slice(0, 120), file: `${q.id}.md` });
 }
 writeJson(join(out, "items.json"), { items });
-done(`${items.length} questions${waiting.length > items.length ? `, ${waiting.length - items.length} more at the next run` : ""}`);
+done(`${items.length} questions${waiting.length > items.length ? `, ${waiting.length - items.length} more at the next run` : ""}`, `${items.length} questions${waiting.length > items.length ? `, ${waiting.length - items.length} de plus à la prochaine exécution` : ""}`);

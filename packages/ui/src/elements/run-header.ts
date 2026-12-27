@@ -7,13 +7,12 @@
 //
 //   el.source = flowsDemo(); run="rn-cours-incendie-0412"      or el.detail = RunDetail (and el.canWrite)
 import {
-  durationWords, fullDate, itemLabel, pollEvery, runDuration, stateWord, textIn,
+  RUN_POLL, durationWords, flowKeyOf, fullDate, itemLabel, pollEvery, runDuration, stateWord, saidIn, textIn,
   type FlowsEngine, type FlowsSource, type RunDetail,
 } from "../../../ui-core/src/index";
 import { AltaError } from "../../../ui-core/src/client";
 import { AltaElement } from "../base";
 import { MARKS, canWrite, engineTitle, paint } from "./flows-common";
-import { errorWords } from "./flow-step";
 
 export const RUN_HEADER_STATES = ["loading", "ready", "error"] as const;
 type State = (typeof RUN_HEADER_STATES)[number];
@@ -66,6 +65,8 @@ export class AltaRunHeader extends AltaElement {
       if (n !== this.loads) return;
       this.gone = (e as AltaError).status === 404;
       this.state = "error";
+      // A run that moves is read again by itself once the server answers.
+      if (!this.gone && this.connected && this._detail && pollEvery(this._detail.run.state)) this.timer = setTimeout(() => void this.refresh(), RUN_POLL.asking);
     }
     this.requestRender();
   }
@@ -102,7 +103,7 @@ export class AltaRunHeader extends AltaElement {
     const sep2 = this.node("sep2", "span", "crumb-sep", { "aria-hidden": "true" });
     this.text(sep1, "/"); this.text(sep2, "/");
     // A button's click is wired once, at its first render (maybe before the run is read): it reads the run when clicked.
-    const flow = this.button("flow", "crumb", () => { const now = this._detail; if (now) this.emit("alta-flow-open", { flow: now.flow.id }); });
+    const flow = this.button("flow", "crumb", () => { const now = this._detail; if (now) this.emit("alta-flow-open", { flow: flowKeyOf(now.flow.id, now.summary.space) }); });
     this.data("variant", "link", flow);
     this.text(flow, d ? textIn(d.flow.title, lang) : "");
     const here = this.node("here", "span", "crumb-here", { "aria-current": "page" });
@@ -189,11 +190,11 @@ export class AltaRunHeader extends AltaElement {
     let error: HTMLElement | null = null;
     if (run.error) {
       error = this.node("run-error", "p", "run-error", { role: "note" });
-      const [key, ...why] = run.error.split(": ");
+      const key = run.failedStep ?? "", why = saidIn(run.error, lang);
       const r = run.steps[key];
       const s = r ? d.flow.steps.find(x => x.id === r.step) : undefined;
-      const at = s ? [textIn(s.title, lang), r!.item !== undefined ? itemLabel(d.flow, s, r!.item, lang, run.lists) : ""].filter(Boolean).join(" · ") : key;
-      this.text(error, this.t("flows.run.error", { error: s ? `${at}: ${errorWords(this, why.join(": "))}` : run.error }));
+      const at = s ? [textIn(s.title, lang), r!.item !== undefined ? itemLabel(d.flow, s, r!.item, lang, run.lists) : ""].filter(Boolean).join(" · ") : "";
+      this.text(error, s ? this.t("flows.run.error", { error: `${at}${lang.startsWith("fr") ? " " : ""}: ${why}` }) : why);
     }
     let failed: HTMLElement | null = null;
     if (this.failed) { failed = this.node("failed", "p", "error", { role: "alert" }); this.text(failed, this.t("flows.cancelFailed", { why: this.failed })); }

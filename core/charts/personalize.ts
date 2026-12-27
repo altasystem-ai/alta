@@ -5,6 +5,7 @@
 
 import { goalContext } from "../sessions/goal";
 import { cannotRun, editionLine } from "./output";
+import { refOf } from "./values";
 
 export interface Personalize {
   /** A text file of the chart: what it does by default, what the agent should learn, what it may offer to try. */
@@ -66,6 +67,56 @@ export const beforePath = (path: string): string => path.replace(/([^/]+)$/, ".b
 export function firstLines(c: { id?: unknown; personalize?: unknown }, au: { edition?: unknown }, path: string, space?: string): string {
   if (typeof au.edition === "string") return editionLine(String(c.id), au.edition, space);
   return personalizeOf(c) ? `Before anything else, read ${path}: what the owner asked of this work. It comes before the defaults described elsewhere. When the file is absent or empty, use the defaults.` : "";
+}
+
+/** An hour the conversation may change: the answer to a question of kind `time` that sets when automations of the chart run. */
+export interface Hour { id: string; label: string; now: string }
+
+/**
+ * The questions of kind `time` an automation's schedule reads (`daily: "$<id>"`), and that no part's arguments read: a
+ * new hour then changes when these automations run, and nothing else on the machine.
+ */
+export function hourIds(c: { values?: unknown; automations?: unknown; parts?: unknown }): string[] {
+  const values = isObj(c.values) ? c.values : {}, elsewhere = JSON.stringify((Array.isArray(c.parts) ? c.parts : []).map(p => (isObj(p) ? p.args : null)));
+  const read = (Array.isArray(c.automations) ? c.automations : []).map(a => refOf(isObj(a) && isObj(a.schedule) ? a.schedule.daily : undefined));
+  return [...new Set(read)].filter((id): id is string => !!id && isObj(values[id]) && values[id].kind === "time" && !elsewhere.includes(`"$${id}"`));
+}
+
+/** What the agent is told of the hours, after the draft's form; "" for a chart that has none to change. */
+export function hoursForm(hours: readonly Hour[]): string {
+  if (!hours.length) return "";
+  return [
+    "When it runs is changed in the draft too, never with a tool for automations or schedules: a change made there is lost at the next update.",
+    ...hours.map(h => `  ${h.id} (${h.label}): ${h.now} now`),
+    `To change one, add "answers" to the JSON object between the two lines \`---\`, on the 24-hour clock: {"answers": {"${hours[0].id}": "07:30"}}. A draft that holds "answers" alone leaves everything else as it is.`,
+  ].join("\n");
+}
+
+/** The hours now, in one sentence, for each later text of the owner. */
+export const hoursNow = (hours: readonly Hour[]): string =>
+  (hours.length ? ` When it runs: ${hours.map(h => `${h.id} ${h.now}`).join(", ")}; another hour goes in the draft ("answers"), never through a tool for automations.` : "");
+
+/**
+ * Takes the hours out of a draft: `{ answers, rest, problems }`. `rest` is the draft without them, "" when it held
+ * nothing else. A head that cannot be read is left as it is: the check of the draft says what is wrong with it.
+ */
+export function takeHours(raw: string, hours: readonly Hour[]): { answers: Record<string, string>; rest: string; problems: string[] } {
+  const none = { answers: {}, rest: raw, problems: [] };
+  const m = /^\s*---[ \t]*\r?\n([^]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(raw);
+  let head: unknown;
+  try { head = m && JSON.parse(m[1]); } catch { return none; }
+  if (!m || !isObj(head) || !Object.hasOwn(head, "answers")) return none;
+  const { answers: given, ...others } = head;
+  if (!isObj(given)) return { ...none, problems: ["`answers` is an object: the hours to change, by id"] };
+  const answers: Record<string, string> = {}, problems: string[] = [];
+  for (const [id, x] of Object.entries(given)) {
+    if (!hours.some(h => h.id === id)) problems.push(`answers: ${id} cannot be changed here; ${hours.length ? `there is: ${hours.map(h => h.id).join(", ")}` : "this chart has no hour to change"}`);
+    else if (typeof x !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(x)) problems.push(`answers: ${id} is an hour on the 24-hour clock, such as "07:30"`);
+    else answers[id] = x;
+  }
+  const text = raw.slice(m[0].length).trim();
+  const rest = [Object.keys(others).length ? `---\n${JSON.stringify(others, null, 2)}\n---` : "", text].filter(Boolean).join("\n");
+  return { answers, rest: rest && `${rest}\n`, problems };
 }
 
 /** What follows once what the owner wants is kept. */

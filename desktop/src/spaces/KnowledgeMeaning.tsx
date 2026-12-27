@@ -11,6 +11,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { textOf, type AltaClient, type Plan, type RunView } from "@altasystem/ui-core";
 import type { SpaceProps } from "./props";
 import { Refused, useSend } from "./SpacesPage";
+import { followRun } from "./follow-run";
 import { t, type Key } from "./strings-knowledge";
 
 const PROVIDERS = ["ollama", "openai", "voyage"] as const;
@@ -35,9 +36,7 @@ export function KnowledgeMeaning({ lang, space, example, client, refresh }: Pick
       if (run.state === "ok") { setDone(t(lang, on ? "meaning.doneOff" : "meaning.doneOn")); setOpen(false); setPlan(undefined); setRun(undefined); refresh(); }
       return;
     }
-    let gone = false;
-    const timer = setTimeout(() => { client.run(run.id).then(v => { if (!gone) setRun(v); }, () => {}); }, POLL_MS);
-    return () => { gone = true; clearTimeout(timer); };
+    return followRun(client, run, POLL_MS, setRun);
   }, [client, run, lang, on, refresh]);
 
   const prepare = async (e?: FormEvent) => {

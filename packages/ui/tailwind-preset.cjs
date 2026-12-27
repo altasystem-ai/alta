@@ -385,6 +385,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-phone-toggle", '& [data-part="phone-toggle"]');
   addVariant("aui-part-pick", '& [data-part="pick"]');
   addVariant("aui-part-pick-one", '& [data-part="pick-one"]');
+  addVariant("aui-part-pick-open", '& [data-part="pick-open"]');
   addVariant("aui-part-plan", '& [data-part="plan"]');
   addVariant("aui-part-play", '& [data-part="play"]');
   addVariant("aui-part-prefilled-note", '& [data-part="prefilled-note"]');

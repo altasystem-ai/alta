@@ -279,12 +279,12 @@ describe("a flow or a step that waits for a block (§7)", () => {
     expect(flowWaitLines({ chart: "marketing", requires: { blocks: { offer: "confirmed" } } }, { home })).toEqual([{ en: "Waits for the block offer to be confirmed.", fr: "Attend que le bloc offer soit confirmé." }]);
   });
 
-  it("a step is held (asking, note block:<key>) and released once its block holds", () => {
+  it("a step is held (asking, block: <key>) and released once its block holds", () => {
     const flow = JSON.parse(readFileSync(join(EX, "marketing/flows/campaign/flow.json"), "utf8"));
     let run = R.startRun(flow, "20261214-abcdef", { topic: "brunch" }, NOW);
     const [key] = R.ready(flow, run);
     run = R.holdForBlocks(flow, run, key, ["channels"], NOW);
-    expect(run.steps[key]).toMatchObject({ state: "asking", note: "block:channels", attempt: 0 });
+    expect(run.steps[key]).toMatchObject({ state: "asking", block: "channels", attempt: 0 });
     expect(run.state).toBe("asking");
     expect(R.heldForBlocks(run.steps[key])).toBe(true);
     expect(R.ready(flow, run)).toEqual([]);
@@ -310,13 +310,13 @@ describe("the local engine holds a step until its blocks hold", () => {
       await engine.idle(run.id);
       const held = engine.get(run.id);
       expect(held.state).toBe("asking");
-      expect(held.steps.plan).toMatchObject({ state: "asking", note: "block:channels", attempt: 0 });
+      expect(held.steps.plan).toMatchObject({ state: "asking", block: "channels", attempt: 0 });
       await expect(engine.answer(run.id, "plan", { text: "x" })).rejects.toThrow("waits for blocks");
       const ch = S.profileView(bakery).blocks["marketing/channels"];
       S.ownerGesture(bakery, "marketing/channels", { do: "write", rev: ch.rev, text: "Instagram." });
       engine.wakeHeld();
       await engine.idle(run.id);
-      expect(engine.get(run.id).steps.plan).toMatchObject({ state: "asking", note: "block:voice" });
+      expect(engine.get(run.id).steps.plan).toMatchObject({ state: "asking", block: "voice" });
       const v = S.profileView(bakery).blocks.voice;
       S.ownerGesture(bakery, "voice", { do: "write", rev: v.rev, text: "Warm and short." });
       engine.wakeHeld();

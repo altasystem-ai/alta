@@ -66,12 +66,12 @@ export type {
 // The Flows console, over the routes of /api/flows (the flows, their runs, a flow laid out as a graph, a step's words).
 export {
   GRAPH, RUN_POLL, RUN_STATES as FLOW_RUN_STATES, START_NODE, STEP_STATES as FLOW_STEP_STATES, aggregateState, byWord, durationWords, flowGraph,
-  askingFlow, flowsLiveOrDemo, flowsSource, flowsSourceOver, fullDate, instancesOf, isFolderChanged, itemLabel, eachWords, pollEvery, runDuration, shownState, stateWord, stepsWords, textIn,
+  askingFlow, flowKeyIn, flowsLiveOrDemo, flowsSource, flowsSourceOver, fullDate, instancesOf, isFolderChanged, itemLabel, eachWords, pollEvery, runDuration, saidIn, shownState, stateWord, stepsWords, textIn,
   triesAllowed, SHOWN_STEP_STATES as FLOW_SHOWN_STEP_STATES, whenWords, whoWords,
 } from "./flows/flows";
 export type {
   AnswerBody, AskingRow, FileView, Flow, FlowDetail, FlowGraph, FlowStep, FlowStepView, FlowSummary, FlowsEngine, FlowsIndex, FlowsRefusal, FlowsSource,
-  FlowsText, GraphEdge, GraphItem, GraphNode, InstanceView, Run as FlowRun, RunDetail, RunsIndex, RunSummary, StartBody, StepBy,
+  FlowsText, GraphEdge, GraphItem, GraphNode, InstanceView, Run as FlowRun, RunDetail, RunsIndex, RunSummary, Said, StartBody, StepBy,
   RunState as FlowRunState, StepRun as FlowStepRun, StepState as FlowStepState, ShownStepState as FlowShownStepState,
 } from "./flows/flows";
 // The pages of spaces: the spaces of the machine's document, the owner's gestures on a space, and the reads of a space's

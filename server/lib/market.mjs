@@ -183,7 +183,7 @@ export function marketChart(params, ids = new Set()) {
   const id = String(params.get("id") ?? "");
   if (!/^[a-z][a-z0-9-]{1,40}$/.test(id)) throw err(400, "id: a chart id");
   const want = params.get("repo");
-  const found = repositories().filter(r => r.index?.charts?.[id] && (!want || r.name === want));
+  const found = repositories().filter(r => r.index && Object.hasOwn(r.index.charts, id) && (!want || r.name === want));
   if (!found.length) throw err(404, `no chart ${id} in the repositories of this machine${want ? ` (repository ${want})` : ""}`);
   if (found.length > 1) throw err(409, `${id} is in ${found.map(r => r.name).join(" and ")}: give repo`);
   const r = found[0], c = r.index.charts[id], pub = r.index.publishers[c.publisher];

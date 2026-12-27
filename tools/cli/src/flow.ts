@@ -22,7 +22,8 @@ import { basename, resolve } from "node:path";
 import { server, type Server } from "./net";
 import { why, type ChartIO } from "./release";
 import { FLOW_ID, NAME } from "../../../core/flows/flow";
-import { RUN_ID } from "../../../core/flows/run";
+import { runError, RUN_ID, type Run } from "../../../core/flows/run";
+import { saidEn } from "../../../core/flows/said";
 import { isSpaceId } from "../../../core/spaces/space-id";
 
 type Json = Record<string, any>;
@@ -186,11 +187,11 @@ export function runLines(d: Json): string[] {
   const keys = Object.keys(all).sort((a, b) => order.indexOf(all[a].step) - order.indexOf(all[b].step) || a.localeCompare(b));
   const w = Math.max(20, ...keys.map(k => k.length + 1));
   const sum = (d.summary ?? {}) as Json;
-  const lines = [`${run.id}${run.title ? `  "${run.title}"` : ""}  ${flowKey(String(f.id ?? run.flow?.id), run.space)} ${f.version ?? run.flow?.version}  ${run.state}${run.error ? `: ${run.error}` : ""}  (engine ${run.engine ?? "local"}${sum.progress ? `, ${sum.progress.done}/${sum.progress.total} done` : ""})`];
+  const lines = [`${run.id}${run.title ? `  "${run.title}"` : ""}  ${flowKey(String(f.id ?? run.flow?.id), run.space)} ${f.version ?? run.flow?.version}  ${run.state}${run.error ? `: ${saidEn(runError(run as Run)!)}` : ""}  (engine ${run.engine ?? "local"}${sum.progress ? `, ${sum.progress.done}/${sum.progress.total} done` : ""})`];
   const live = !TERMINAL.includes(run.state);
   for (const key of keys) {
     const r = all[key], st = steps.find(x => x.id === r.step) ?? {};
-    const extra = [r.round > 1 ? `round ${r.round}` : "", r.note ?? "", r.error ? `error: ${r.error}` : ""].filter(Boolean).join(" · ");
+    const extra = [r.round > 1 ? `round ${r.round}` : "", r.note ? saidEn(r.note) : "", r.block ? `waits for the block ${r.block}` : "", r.error ? `error: ${saidEn(r.error)}` : ""].filter(Boolean).join(" · ");
     lines.push(`  ${MARK[r.state] ?? "·"} ${pad(key, w)} ${en(st.title)}${extra ? `  ${extra}` : ""}`);
     if (r.state === "asking" && live) {
       lines.push(`      asks ${st.ask}${st.to ? ` of ${en(st.to)}` : ""}: ${answerCommand(run.id, key, st.ask)}`);
@@ -210,7 +211,7 @@ async function status(s: Server, id: string, o: FlowOptions, io: ChartIO): Promi
     if (r.status === 404) { io.err(`${id}: no such run on this machine (alta flow runs)`); return 1; }
     if (r.status !== 200) return refused(s, r, io);
     const run = (r.body.run ?? {}) as Json;
-    const seen = JSON.stringify([run.state, run.error, Object.entries(run.steps ?? {}).map(([k, x]: [string, any]) => [k, x.state, x.round, x.note, x.error])]);
+    const seen = JSON.stringify([run.state, run.error, Object.entries(run.steps ?? {}).map(([k, x]: [string, any]) => [k, x.state, x.round, x.note, x.block, x.error])]);
     if (seen !== last) {
       if (o.json) io.out(JSON.stringify(r.body, o.watch ? undefined : null, o.watch ? undefined : 2));
       else io.out((last ? "\n" : "") + runLines(r.body).join("\n"));
@@ -287,7 +288,7 @@ async function start(s: Server, id: string, pairs: string[], o: FlowOptions, io:
   if (r.status !== 201) return refused(s, r, io);
   if (o.json) { json(io, r.body); return 0; }
   const run = r.body.run as Json;
-  io.out(`started ${run.id}${run.title ? `  "${run.title}"` : ""}  ${id} ${run.flow?.version}  on the ${run.engine ?? "local"} engine  (${run.state})${run.error ? `: ${run.error}` : ""}\nfollow it: alta flow status ${run.id} --watch`);
+  io.out(`started ${run.id}${run.title ? `  "${run.title}"` : ""}  ${id} ${run.flow?.version}  on the ${run.engine ?? "local"} engine  (${run.state})${run.error ? `: ${saidEn(run.error)}` : ""}\nfollow it: alta flow status ${run.id} --watch`);
   return run.state === "failed" ? 1 : 0;
 }
 

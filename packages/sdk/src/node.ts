@@ -9,21 +9,27 @@ import { pluginsIn } from "../../../core/plugins/files";
 import { HEAD_BYTES, runs } from "../../../core/plugins/plugin";
 import { excluded, pack, treeDigest, type PackFile, type Packed } from "./pack";
 
+/** What a path is, its links followed; undefined when they lead nowhere, or to themselves. */
+export const statOf = (p: string) => { try { return statSync(p); } catch { return undefined; } };
+/** Entering the folder `p` from those already open: the folders open then, or undefined when `p` is a link to one of
+ *  them, a loop that is not followed. */
+export const enter = (p: string, open: readonly string[] = []): string[] | undefined => { const at = realpathSync(p); return open.includes(at) ? undefined : [...open, at]; };
+
 /** Every file under `dir`, with posix paths relative to it, without what `pack` leaves out. */
 export function readTree(dir: string): PackFile[] {
   const out: PackFile[] = [];
-  const walk = (d: string) => {
+  const walk = (d: string, open: readonly string[]) => {
     for (const name of readdirSync(d).sort()) {
       const p = join(d, name);
       const rel = relative(dir, p).split(sep).join("/");
       if (excluded(rel)) continue;
-      const st = statSync(p, { throwIfNoEntry: false });
+      const st = statOf(p);
       if (!st) continue;
-      if (st.isDirectory()) walk(p);
+      if (st.isDirectory()) { const inside = enter(p, open); if (inside) walk(p, inside); }
       else if (st.isFile()) out.push({ path: rel, bytes: new Uint8Array(readFileSync(p)) });
     }
   };
-  walk(dir);
+  walk(dir, enter(dir)!);
   return out;
 }
 
@@ -41,7 +47,7 @@ function headOf(path: string): Uint8Array {
 export function readChartFolder(dir: string): Record<string, { size: number; text?: string; escapes?: boolean; runs?: boolean }> {
   const out: Record<string, { size: number; text?: string; escapes?: boolean; runs?: boolean }> = {};
   const root = realpathSync(dir);
-  const walk = (d: string) => {
+  const walk = (d: string, open: readonly string[]) => {
     for (const name of readdirSync(d).sort()) {
       const p = join(d, name);
       const rel = relative(dir, p).split(sep).join("/");
@@ -54,13 +60,13 @@ export function readChartFolder(dir: string): Record<string, { size: number; tex
         try { target = realpathSync(p); } catch { escapes = true; }
         if (target && !(target === root || target.startsWith(root + sep))) escapes = true;
       }
-      const st = statSync(p, { throwIfNoEntry: false });
+      const st = statOf(p);
       if (!st) { out[rel] = { size: 0, escapes: true }; continue; }
-      if (st.isDirectory()) { if (!escapes) walk(p); else out[rel] = { size: 0, escapes }; }
+      if (st.isDirectory()) { const inside = escapes ? undefined : enter(p, open); if (inside) walk(p, inside); else out[rel] = { size: 0, escapes }; }
       else if (st.isFile()) out[rel] = { size: st.size, ...(TEXT_EXT.test(name) && st.size <= 1024 * 1024 ? { text: readFileSync(p, "utf8") } : {}), ...(escapes ? { escapes } : {}), ...(rel.startsWith("plugins/") && !escapes && runs(rel, headOf(p)) ? { runs: true } : {}) };
     }
   };
-  walk(dir);
+  walk(dir, [root]);
   return out;
 }
 

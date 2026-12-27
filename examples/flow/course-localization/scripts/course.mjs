@@ -9,4 +9,4 @@ import { step, write, done } from "./step.mjs";
 const file = join(step.reads.text ?? "", "text.md");
 const text = existsSync(file) ? readFileSync(file, "utf8") : "";
 write("course-text", "course.md", `# Lesson 1 (${step.item ?? "course"})\n\n${text}`);
-done("course translated (stub)");
+done("course translated (stub)", "cours traduit (essai)");

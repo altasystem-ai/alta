@@ -106,7 +106,7 @@ function mission(id: string, branch: string) {
 
 function onboarding() {
   return {
-    schema: "alta.onboarding/0.2", narrator: "daemon",
+    schema: "alta.onboarding/0.3", narrator: "daemon",
     beats: [
       { id: "hello", kind: "say", say: [L("Hello. Replace these lines with your guide's voice.", "Bonjour. Remplace ces lignes par la voix de ton guide."), L("Each beat is one moment of the tutorial.", "Chaque temps est un moment du tutoriel.")] },
       { id: "get", kind: "quest", quest: "core.get", auto: "app-open", say: L("You brought it home: the proof is that you read me.", "Tu l'as ramené chez toi : la preuve, tu me lis."), done: L("Done.", "Fait.") },
@@ -184,7 +184,7 @@ export function scaffold(genre: Genre, opts: ScaffoldOptions): ScaffoldFile[] {
     case "mission": return [{ path: "mission.json", content: json(mission(opts.id, branch)) }];
     case "onboarding": return [{ path: "onboarding.json", content: json(onboarding()) }];
     case "cinematics": return [{ path: "cinematics.json", content: json(cinematics()) }];
-    // A pack as a folder (the layout of universes/<id>/ plus art.json, docs/guides/univers.md); one object for the
+    // A pack as a folder (the layout of universes/<id>/ plus art.json, docs-world/guides/universes/create.md); one object for the
     // validator (assemblePack).
     case "universe": return Object.entries(splitPack(universe(opts.id) as unknown as UniversePack)).map(([path, v]) => ({ path, content: json(v) }));
     // A content chart: data for the game in its `alta.world` extension, quests or a universe pack.

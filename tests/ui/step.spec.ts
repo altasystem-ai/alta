@@ -168,8 +168,11 @@ test.describe("one store, four components", () => {
     const card = page.locator("alta-plan-card"), run = page.locator("alta-run-progress"), proof = page.locator("alta-proof-badge");
     await expect(card).toHaveAttribute("data-state", "planned");
     const install = card.getByRole("button", { name: "Install" });
+    const agreed = await listen(page, "alta-agreed");
     await install.focus();
     await page.keyboard.press("Enter");
+    // Said by the card's own button, though the card takes it out once the run begins.
+    expect(await agreed()).toEqual({ runId: expect.any(String) });
     await expect(run).toHaveAttribute("data-state", "running");
     await expect(run.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "40", { timeout: 5000 });
     await expect(run).toHaveAttribute("data-state", "done", { timeout: 8000 });

@@ -1,25 +1,38 @@
+<!--
+A pull request here lists a chart, or publishes a new version of one.
+Every step, what each check answers and what to do when one fails:
+https://github.com/altasystem-ai/registry/blob/main/PUBLISHING.md
+It changes only charts/<id>/, sources/<id>.json and your own publishers/<id>.json: the checks refuse any other file.
+-->
+
 ## What this pull request lists
 
 - Chart id and version:
-- Kept here (`charts/<id>/`) or pointed at (`sources/<id>.json`):
-- First chart of this publisher (adds `publishers/<id>.json`)? yes / no
-
-## Evidence
-
-Paste what these printed on your machine:
-
-```
-alta lint --strict <chart folder>
-alta package <chart folder>        # the tree digest, for sources/<id>.json
-```
+- Listed with a pointer (`sources/<id>.json`) or kept here (`charts/<id>/`):
+- A new chart, or a new version of a listed chart:
+- First chart of this publisher (the pull request adds `publishers/<id>.json`): yes / no
 
 ## What changed since the last version
 
-(Also in the chart's `changes` field: it is shown to the people who update.)
+For a new version only. The chart's `changes` field says the same, in English and in French: the people who update read it, and the index build stops without it.
+
+## Evidence
+
+Paste what these two commands printed on your machine:
+
+```text
+alta lint --strict <chart folder>
+alta publish <chart folder>
+```
+
+## For the moderator
+
+Optional. What the text audit may point at, and why it is there: an address, a mention of a credential store, a long encoded run.
 
 ## Checklist
 
-- [ ] The chart is mine, or I may share it under its licence.
-- [ ] `external.services` lists every online service it talks to, and `locality` says what is true.
-- [ ] No secret, token, personal data or home path in any file.
-- [ ] I read PUBLISHING.md and MODERATION.md.
+- [ ] The chart is mine, or its licence lets me share it.
+- [ ] `alta lint --strict` ends with `0 errors, 0 warnings`.
+- [ ] `external.services` lists every online service the chart talks to.
+- [ ] No file holds a secret, a token, personal data or a home path.
+- [ ] I read [PUBLISHING.md](https://github.com/altasystem-ai/registry/blob/main/PUBLISHING.md) and [MODERATION.md](https://github.com/altasystem-ai/registry/blob/main/MODERATION.md).

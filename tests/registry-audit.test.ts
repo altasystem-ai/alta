@@ -113,6 +113,7 @@ describe("the file-type gate: error", () => {
   it("refuses scripts, SVG, archives, executables, links, hidden files, binaries and lying images", () => {
     const cases: [string, string | Buffer, string, number?][] = [
       ["run.sh", "echo hi\n", "file-type"],
+      ["LICENSE.sh", "echo hi\n", "file-type"],
       ["icon.svg", "<svg/>", "file-type"],
       ["skills.zip", "PK", "file-archive"],
       ["NOTES.md", "# notes\n", "file-exec", 0o755],

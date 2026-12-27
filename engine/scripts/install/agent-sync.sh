@@ -9,7 +9,7 @@
 # (skills.md "Path containment"; bootstrap reads use follow-parents-within-root), so a link into the repo is skipped.
 # Per item: identical -> OK; missing or a symlink (old layout) -> copy from the repo; differs -> REFUSE (exit 1), unless
 #   --adopt  copy the workspace version INTO the repo (review + commit it there; the privacy hook runs on commit), or
-#   --force  archive the workspace copy to ~/.local/share/archive/<date>/agent-sync/<id>/ and install the repo version.
+#   --force  archive the workspace copy to ~/.local/share/archive/<date>/agent-sync/<id>-<time>/ and install the repo version.
 # Also sets core.hooksPath=hooks in the repo and refuses to run without the privacy hook.
 # usage: agent-sync.sh <agent-id | owner-domain | repo-dir> [--dry-run] [--adopt | --force]
 #        agent-sync.sh --init <owner>-<domain> --id <agent-id> [--display <name>]   (scaffold a new empty repo)
@@ -90,7 +90,7 @@ fi
 items=()   # "<path in the repo><TAB><path in the workspace>"
 for f in $files; do [[ -e "$repo/${f%%$'\t'*}" ]] && items+=("$f"); done
 for d in "$repo"/skills/*(N/) "$repo"/scripts/*(N); do items+=("${d#$repo/}"$'\t'"${d#$repo/}"); done
-ARCH="$HOME/.local/share/archive/$(date +%F)/agent-sync/$id"
+ARCH="$HOME/.local/share/archive/$(date +%F)/agent-sync/$id-$(date +%H%M%S)"   # the time: a second --force of the day keeps the first's copies
 install_item() {  # $1 src, $2 dst
   rm -rf -- "$2" 2>/dev/null; mkdir -p "${2:h}" && cp -Rp "$1" "$2"
 }

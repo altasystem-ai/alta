@@ -2,6 +2,15 @@
 
 All notable changes to this package. Versions follow semver; releases are git tags `v<version>`.
 
+## 0.2.12 - 2026-12-27
+- `rm-redraw.py --put`: a document of the same name is copied to the backups before it is replaced, with what was written
+  on it; when it cannot be copied, nothing is uploaded.
+- `rm-pull-annotations.py`, `rm-append-lines.py`: the downloaded notebook no longer stays in the temporary files.
+
+## 0.2.11 - 2026-12-27
+- The Homebrew formula reads this repository, and installs the Hershey letters. The GitLab CI file is gone: the
+  repository's own CI runs the selftest.
+
 ## 0.2.10 - 2026-12-27
 - The Hershey letters (`hershey.json`) come with the package: `rm-append-lines.py` and `rm-new-notebook.py` read them next
   to themselves, no longer from a file of `~/.local/share/rm-append` that nothing installed.

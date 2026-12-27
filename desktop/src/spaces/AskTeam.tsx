@@ -9,6 +9,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { textOf, type AltaClient, type Plan, type RunView } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import { Panel, Refused, useSend } from "./SpacesPage";
+import { followRun } from "./follow-run";
 import { t } from "./strings-projects";
 
 const REQUEST_MAX = 4000;
@@ -25,9 +26,7 @@ export function AskTeam({ lang, client, space, project, title, onClose }: { lang
   // The run followed until it ends; nothing is computed here, the server's view is shown.
   useEffect(() => {
     if (!run || run.state !== "running") return;
-    let gone = false;
-    const timer = setTimeout(() => { client.run(run.id).then(v => { if (!gone) setRun(v); }, () => {}); }, POLL_MS);
-    return () => { gone = true; clearTimeout(timer); };
+    return followRun(client, run, POLL_MS, setRun);
   }, [client, run]);
 
   const prepare = async (e: FormEvent) => {

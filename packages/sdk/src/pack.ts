@@ -88,7 +88,7 @@ export function pack(input: PackFile[]): Packed {
   };
 }
 
-/** Reads back the files of an archive made by `pack` (used by tests and by a preview of an archive). */
+/** Reads back the files of an archive made by `pack`. Throws on what is not one. */
 export function unpack(archive: Uint8Array): PackFile[] {
   const out: PackFile[] = [];
   const dec = new TextDecoder();
@@ -97,6 +97,7 @@ export function unpack(archive: Uint8Array): PackFile[] {
     if (h.every(x => x === 0)) break;
     const path = dec.decode(h.subarray(0, 100)).replace(/\0.*$/s, "");
     const size = parseInt(dec.decode(h.subarray(124, 136)).replace(/\0.*$/s, "").trim(), 8);
+    if (!(size >= 0) || at + 512 + size > archive.length) throw new Error("not an archive of `alta package`: a file goes past its end");
     out.push({ path, bytes: archive.slice(at + 512, at + 512 + size) });
     at += 512 + Math.ceil(size / 512) * 512;
   }

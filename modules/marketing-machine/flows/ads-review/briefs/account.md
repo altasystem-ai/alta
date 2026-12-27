@@ -8,4 +8,4 @@ Read the block `marketing-machine/budget` with `knowledge.read`. Write `account/
 
 Copy what the block says; never guess an id. `spendingLimitSet` is true only when the block says a spending limit
 is set on the ad account itself. When the block names no ad account, write nothing and end with
-`{"refused":"The block budget names no Meta ad account."}`. Otherwise end with `{"note":"<the account>"}`.
+`{"refused":{"en":"The block budget names no Meta ad account.","fr":"Le bloc budget ne nomme aucun compte publicitaire Meta."}}`. Otherwise end with `{"note":"<the account>"}`.

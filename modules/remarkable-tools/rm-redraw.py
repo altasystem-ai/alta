@@ -6,8 +6,10 @@ Render an agent-made clean SVG (redrawn sketch/diagram) onto a reMarkable-sized 
 ~/.config/remarkable/config.json, else ~/.local/share/remarkable)
 plus a .png preview for visual QA. With --put, upload the PDF to --dest (the source document's folder; default: the
 folder of the config's `default` alias, else /).
-Prints: PDF <path> | PNG <path> | PUT <dest>/<name> (or PUT_FAILED <stderr>)."""
-import sys, os, subprocess, datetime, json
+A drawing already there under the same name is replaced, after a copy of it, with what was written on it, is kept in
+<data dir>/backups/YYYY-MM-DD/<name> HHMMSS.rmdoc; when it cannot be copied, nothing is uploaded.
+Prints: PDF <path> | PNG <path> | BACKUP <rmdoc> | PUT <dest>/<name> (or PUT_FAILED <stderr>)."""
+import sys, os, subprocess, datetime, json, glob, shutil, tempfile
 import warnings; warnings.filterwarnings('ignore')
 def find_rmapi():   # rmapi: config "rmapi" key, else PATH, else the XDG user bin dir
     import json as _j, shutil as _s
@@ -47,6 +49,14 @@ page.show_pdf_page(box, src, 0, keep_proportion=True)   # no rotation: the owner
 pdf = os.path.join(outdir, name + ".pdf"); doc.save(pdf)
 png = os.path.join(outdir, name + ".png"); page.get_pixmap(dpi=110).save(png)
 print("PDF", pdf); print("PNG", png)
+def backup():   # the document about to be replaced, as it is on the tablet; None, or why it could not be kept
+    with tempfile.TemporaryDirectory(prefix="rmredraw-") as tmp:
+        g = subprocess.run([rm, "get", f"{dest.rstrip('/')}/{name}"], cwd=tmp, capture_output=True, text=True, timeout=180)
+        got = glob.glob(os.path.join(tmp, "*.rmdoc")) + glob.glob(os.path.join(tmp, "*.zip"))
+        if g.returncode or len(got) != 1: return (g.stderr or g.stdout).strip()[:200] or "nothing was downloaded"
+        now = datetime.datetime.now(); bdir = os.path.join(os.path.expanduser(data), "backups", f"{now:%Y-%m-%d}")
+        os.makedirs(bdir, exist_ok=True)
+        kept = os.path.join(bdir, f"{name} {now:%H%M%S}.rmdoc"); shutil.copy2(got[0], kept); print("BACKUP", kept)
 if put:
     # One upload at a time across all agents/watchers (2026-11-21: two concurrent redraws
     # created two docs with the same name). Lock, then pick put / put --force from the
@@ -64,8 +74,11 @@ if put:
     try:
         ls = subprocess.run([rm, "ls", dest], capture_output=True, text=True, timeout=120).stdout
         n = sum(1 for l in ls.splitlines() if l.split("\t", 1)[-1].strip() == name)
+        why = backup() if n == 1 else None
         if n > 1:
             print(f"PUT_FAILED {n} documents already named '{name}' in {dest}; resolve duplicates first")
+        elif why:
+            print(f"PUT_FAILED the document already there could not be copied first: {why}")
         else:
             p = subprocess.run([rm, "put", *(["--force"] if n == 1 else []), pdf, dest], capture_output=True, text=True, timeout=180)
             print(f"PUT {dest.rstrip('/')}/{name}" if p.returncode == 0 else "PUT_FAILED " + (p.stderr or p.stdout).strip()[:300])

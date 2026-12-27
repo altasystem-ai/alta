@@ -15,7 +15,7 @@ guides and standards, not here: read them through the `docs` tool (one source).
 | Tool | What it does |
 |---|---|
 | `world_genres` | What can be made, the files of each genre, its guide, standard and example. **Start here.** |
-| `docs` | Reads a guide (`guides/quetes`), a standard (`standards/alta-onboarding-0.2`) or an example (`examples/axes/agent/onboarding.agent.json`). No name: the list. |
+| `docs` | Reads a guide (`site/guides/quests/create-pack`), a standard (`standards/alta-onboarding-0.2`) or an example (`examples/axes/agent/onboarding.agent.json`). No name: the list. |
 | `schema` | The JSON Schema of a file (`alta.quests`, `alta.onboarding`, …): the shape only; `check` has the full rules. |
 | `world_scaffold` | Writes a skeleton of a genre into a folder of the root, valid as written, and checks it. `axis` makes an onboarding variant `onboarding.<axis>.json`. |
 | `list`, `read`, `write` | The root's files. `write` takes `.json`, `.md`, `.txt`; JSON must parse; replacing needs `overwrite: true`; the folder is checked right after. |
@@ -40,7 +40,7 @@ guides and standards, not here: read them through the `docs` tool (one source).
 - An onboarding guide only names quests that exist: the game's, or the ones of a quest pack **in the same folder**
   (check the folder, not the file alone). Its scenes come from a `cinematics.json` in the same folder.
 - An onboarding variant for a marketing axis is `onboarding.<axis>.json` (axes: `play`, `agent`, `fleet`, `open`,
-  `store`, `cockpit`; see `guides/onboarding-axe`). The real quests never change; the variant changes the lines, the
+  `store`, `cockpit`; see `site/guides/onboarding/variant`). The real quests never change; the variant changes the lines, the
   order, the first quest tracked. Install quests prove themselves with `auto`: `app-open` (Mac) or `hosted` (cloud).
 - `module` and `agent` genres wait for the engine (lot E1): `world_genres` lists them as reserved.
 - A tool refused a path? Paths are relative to the root, with `/`; no `..`, no absolute path, no hidden name, no

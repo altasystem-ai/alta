@@ -7,7 +7,7 @@ Read, with `knowledge.read`, the confirmed blocks `offer`, `audience`, `voice`, 
 Refuse, writing nothing, when:
 
 - the block budget does not say a spending limit is set on the ad account itself:
-  `{"refused":"Set a spending limit on the Meta ad account, and say so in the block budget."}`;
+  `{"refused":{"en":"Set a spending limit on the Meta ad account, and say so in the block budget.","fr":"Fixer une limite de dépenses sur le compte publicitaire Meta, et le dire dans le bloc budget."}}`;
 - the block budget names no ad account or no Facebook page: say which in the refusal;
 - the ad would spend more this month than the monthly budget of the block allows, after what the last ads review
   says was spent (the next step also counts the ads this flow put online and that have not ended).

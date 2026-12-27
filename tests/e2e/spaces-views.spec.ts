@@ -35,6 +35,17 @@ test.describe("the tabs of the page of an instance, on the demo machine", () => 
     expect(errors).toEqual([]);
   });
 
+  test("the machine's document read again leaves the tab open as it is", async ({ page }) => {
+    await page.goto(demo("spaces/bakery/agents/marketing-machine/ads"));
+    const panel = page.locator('[role=tabpanel][data-tab="ads"]');
+    await expect(panel.locator(".instance-lead")).toBeVisible();
+    await panel.evaluate(e => { e.dataset.kept = "yes"; });
+    // The window comes back to the front: the document is read at once, as it is every 20 seconds.
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await page.waitForTimeout(500);
+    await expect(panel).toHaveAttribute("data-kept", "yes");
+  });
+
   test("each tab shows its sections, linked where the page leads", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(demo("spaces/bakery/agents/marketing-machine/ads"));

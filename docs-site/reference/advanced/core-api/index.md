@@ -25,6 +25,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/chart.ts`](./charts-chart) | 69 | The Agent Chart (alta.chart/0.2, docs/standards/alta-chart-0.2.md): |
 | [`core/charts/conditions.ts`](./charts-conditions) | 14 |  |
 | [`core/charts/connects.ts`](./charts-connects) | 8 | A chart that is a connector (alta-chart-extensions-0.2 §3c, RFC 0031 §1): |
+| [`core/charts/extension-shape.ts`](./charts-extension-shape) | 2 | The shape of what Alta OS reads in the extensions of a chart (`ai.altasystem.engine`, `.output`, `.store`): |
 | [`core/charts/extensions.ts`](./charts-extensions) | 12 | Extensions (alta-chart §3a, RFC 0007): |
 | [`core/charts/external.ts`](./charts-external) | 38 | What a chart needs outside the machine (docs/standards/alta-chart-extensions-0.2.md §8, "External services and locality"): |
 | [`core/charts/index-format.ts`](./charts-index-format) | 38 | The index of a chart repository (alta.index/0.1, docs/standards/alta-index-0.1.md): |
@@ -36,7 +37,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/output.ts`](./charts-output) | 17 | What a chart makes (`output`, docs/standards/alta-chart-extensions-0.2.md §9b, RFC 0057): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-extensions-0.2.md, "One owner per object"): |
-| [`core/charts/personalize.ts`](./charts-personalize) | 13 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-extensions-0.2.md §9a, RFC 0056). |
+| [`core/charts/personalize.ts`](./charts-personalize) | 18 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-extensions-0.2.md §9a, RFC 0056). |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan-uid.ts`](./charts-plan-uid) | 3 | The uid of an instance's generated plan sections (alta-onboarding-0.3, "A chart's install"; RFC 0020 §3): |
 | [`core/charts/plan.ts`](./charts-plan) | 31 |  |
@@ -56,9 +57,10 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/events/run-events.ts`](./events-run-events) | 2 | What a run says as it moves (alta-event-0.1 §3): |
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
 | [`core/flows/flow.ts`](./flows-flow) | 63 | alta.flow/0.1: |
-| [`core/flows/pick.ts`](./flows-pick) | 17 | A pick (alta-flow-0.1 §5.4): |
+| [`core/flows/pick.ts`](./flows-pick) | 16 | A pick (alta-flow-0.1 §5.4): |
 | [`core/flows/run.ts`](./flows-run) | 49 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
-| [`core/install/alta-os.ts`](./install-alta-os) | 13 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
+| [`core/flows/said.ts`](./flows-said) | 6 | What a step says to people (alta-flow-0.1 §5.3): |
+| [`core/install/alta-os.ts`](./install-alta-os) | 13 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script). |
 | [`core/knowledge/document.ts`](./knowledge-document) | 27 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
 | [`core/knowledge/profile.ts`](./knowledge-profile) | 33 | alta.profile/0.1: |
@@ -69,7 +71,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/os/extension.ts`](./os-extension) | 27 | Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): |
 | [`core/phones/phone.ts`](./phones-phone) | 40 | Phones (RFC 0036): |
 | [`core/platform/entities.ts`](./platform-entities) | 4 | What a machine has, by kind, and the roles of its agents: |
-| [`core/platform/platform.ts`](./platform-platform) | 32 | Compatibility by operating system (PLAN-V2 §2.6): |
+| [`core/platform/platform.ts`](./platform-platform) | 32 | Compatibility by operating system: |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/platform/sha256.ts`](./platform-sha256) | 2 | sha256 (FIPS 180-4), synchronous and pure: |
 | [`core/plugins/chart.ts`](./plugins-chart) | 5 | A plugin installed alone is installed as a chart (docs/standards/alta-plugin-0.1.md §8): |
@@ -81,7 +83,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/projects/kits.ts`](./projects-kits) | 20 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |
 | [`core/projects/project.ts`](./projects-project) | 25 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
 | [`core/runs/card.ts`](./runs-card) | 24 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
-| [`core/runs/executors.ts`](./runs-executors) | 31 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
+| [`core/runs/executors.ts`](./runs-executors) | 31 | The closed list of executors, as the core knows it: |
 | [`core/runs/inputs.ts`](./runs-inputs) | 34 | What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. |
 | [`core/runs/phases.ts`](./runs-phases) | 14 | The phases of the executors that report progress (the `phases` of their row in core/runs/executors.ts): |
 | [`core/runs/signin.ts`](./runs-signin) | 20 | Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). |
@@ -106,7 +108,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/system/accounts.ts`](./system-accounts) | 17 | The accounts of a provider (RFC 0039 §1, alta-system-1 §3b): |
 | [`core/system/connections.ts`](./system-connections) | 23 | The connections of a machine and its first setup, in alta.system/1 (docs/standards/alta-system-1.md §3b and §3c, RFC 0031 §4 and §5). |
 | [`core/system/defaults.ts`](./system-defaults) | 16 | The machine's default provider of each kind of account, in alta.system/1 (docs/standards/alta-system-1.md §3d, RFC 0031 §6): |
-| [`core/system/document.ts`](./system-document) | 80 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
+| [`core/system/document.ts`](./system-document) | 81 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
 | [`core/system/owner-voice.ts`](./system-owner-voice) | 4 | What a machine knows of its owner's voice (RFC 0082, alta-system-1 §3f): |
 | [`core/system/signins.ts`](./system-signins) | 23 | The sign-ins of a machine's connections (RFC 0038 §3, docs/standards/alta-system-1.md §3b): |
 | [`core/system/sync.ts`](./system-sync) | 10 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |

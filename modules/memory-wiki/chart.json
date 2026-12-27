@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.2",
   "name": "memory-wiki",
-  "version": "0.18.3",
+  "version": "0.18.5",
   "displayName": {
     "en": "Memory wiki",
     "fr": "Wiki de la mémoire"
@@ -532,8 +532,8 @@
         "fr": "Ce qui a été dit il y a des années se retrouve, avec son jour et ses mots : quand une idée est apparue, comment elle a changé, où elle en est. Les agents de la machine le retrouvent aussi."
       },
       "changes": {
-        "en": "The question about which claims are true is asked again: the run stopped before it.",
-        "fr": "La question sur les affirmations vraies est de nouveau posée : l'exécution s'arrêtait avant."
+        "en": "A conversation that went on after its import keeps what the owner confirmed in it, and its facts are no longer written twice.",
+        "fr": "Une conversation poursuivie après son import garde ce que le propriétaire y a confirmé, et ses faits ne sont plus écrits deux fois."
       }
     }
   }
