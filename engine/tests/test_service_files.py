@@ -55,6 +55,7 @@ def unload(label):
     return True
 
 
+real_round = B.P.service_round            # tried as it is; the rest below runs on the service manager in memory
 B.P.service_status = lambda label: label in loaded
 B.P.service_bootstrap = bootstrap
 B.P.service_unload = unload
@@ -143,6 +144,13 @@ os.rename(path(GUARD), path(GUARD) + ".mine")
 os.symlink(path(GUARD) + ".mine", path(GUARD))
 r, out = s2("apply")
 t("a link is kept", r == "ok" and not calls and os.path.islink(path(GUARD)) and open(path(GUARD)).read() == old and "WARN" in out, out)
+
+B.P.user_services_dir = lambda: LA
+B.P._service_working = lambda label: True
+install(PULSE)
+install(MCP)
+t("a round is looked at for a service that starts at set times, not for one that always runs or is not there",
+  real_round(PULSE) and not real_round(MCP) and not real_round("ai.altasystem.nothing"))
 
 print(f"test_service_files: {fails} failed")
 sys.exit(1 if fails else 0)

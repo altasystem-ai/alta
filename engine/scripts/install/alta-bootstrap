@@ -7764,18 +7764,20 @@ def selftest(section=None):
         rc, out = sb_run("check", h, s)
         t("supabase rerun: check shows no drift", not re.search(r"^  (DIFF|FAIL)  (S3|supabase)", out, re.M), out[-600:])
 
-        # an existing docker-autostart plist that differs is S2's to replace, not this step's
+        # an existing docker-autostart plist that differs: S2 archives and replaces it
         h, s = sb_home("autostart-own", docker={"mode": "healthy", "up": True, "vector": True, "trigger": True})
         os.makedirs(os.path.join(h, "Library", "LaunchAgents"), exist_ok=True)
         own = os.path.join(h, "Library", "LaunchAgents", DOCKER_AUTOSTART + ".plist")
         mine = ('<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key><string>'
                 + DOCKER_AUTOSTART + '</string><key>ProgramArguments</key><array><string>/usr/bin/open</string>'
-                '<string>-a</string><string>Docker</string></array></dict></plist>\n')
+                '<string>-a</string><string>Docker</string></array><!-- OwnerDockerFile --></dict></plist>\n')
         open(own, "w").write(mine)
         rc, out = sb_run("apply", h, s)
-        t("supabase autostart: an existing plist that differs -> WARN naming S2, not touched here, loaded",
-          open(own).read() == mine
-          and re.search(r"^  WARN  supabase autostart +.*is not the template of this version: S2", out, re.M), out[-600:])
+        kept = glob.glob(os.path.join(h, ".local", "share", "archive", "*", "services", DOCKER_AUTOSTART + ".*.plist"))
+        t("supabase autostart: an existing plist that differs -> replaced by S2, the old one archived, loaded",
+          "OwnerDockerFile" not in open(own).read() and [open(k).read() for k in kept] == [mine]
+          and DOCKER_AUTOSTART in launchd(s)["loaded"]
+          and re.search(r"^  OK    S2 launchagents +" + re.escape(DOCKER_AUTOSTART) + " has the settings of this version", out, re.M), out[-600:])
 
         # unhealthy container
         h, s = sb_home("unhealthy", docker={"mode": "unhealthy", "up": True, "vector": True, "trigger": True})

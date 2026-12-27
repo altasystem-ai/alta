@@ -352,6 +352,7 @@ def service_status(label):
 
 def service_round(label):
     """True while LABEL, a job that starts at set times, is doing one of its rounds. False for a service that always runs."""
+    import plistlib
     plist = os.path.join(user_services_dir(), label + ".plist")
     try:
         with open(plist, "rb") as f:
