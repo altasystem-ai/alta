@@ -14,6 +14,11 @@ Read-only
   repairs [--json]               the guard loop's last 24 h (fixed, asked, given up, flapping) from the ledger's
                                  "repair" lines, and the owner's standing grants (~/.config/alta/grants.json). Reports
                                  and suggests only: granting, revoking and pausing are the owner's (`alta repairs`)
+  macos-updates [--json]         the new versions of macOS that wait on this Mac, from the last look macOS made (its own
+                                 settings file: nothing is asked of the network), whether macOS installs them by itself
+                                 (auto), holds them (held) or nobody chose (unknown), the age of the last good backup,
+                                 and once after a change of version, `updated` (from, to). Installs nothing: on a Mac
+                                 with Apple silicon, macOS asks for a person's password
   check                          read-only module check: status.json fresh (the controller check of RESERVE),
                                  lifecycle.json parses, bounds sane, state dir creatable
   selftest                       offline unit tests (temp dirs only)
@@ -63,7 +68,7 @@ Markers: OK, WARN, PROPOSED, DONE, RAISED, SKIP, REFUSE, FAIL. Exit: 0 ok/done/r
 unset key), 2 refused or usage.
 Alta Engine code: no owner values here. Optional config key "guardian" in the lifecycle config (night labels only).
 """
-import json, os, pwd, re, subprocess, sys, tempfile, time
+import json, os, plistlib, pwd, re, subprocess, sys, tempfile, time
 
 # Fixed paths, no environment override (not even $HOME): guardian-act is the agent's only binary and its exec tool can
 # pass environment variables, so an override would let the agent redirect the config write or the ledger. The home
@@ -74,6 +79,9 @@ CONFIG_PATH = os.path.join(HOME, ".config/alta/lifecycle.json")
 BACKUP_STATE = os.path.join(HOME, ".local/share/backup")
 # The owner's standing repair grants (Agent Charts §13), read only: granting, revoking and pausing are the owner's.
 GRANTS_PATH = os.path.join(HOME, ".config/alta/grants.json")
+# macOS's own notes on its updates and on its version, read only.
+SWUPDATE_PATH = "/Library/Preferences/com.apple.SoftwareUpdate.plist"
+OS_VERSION_PATH = "/System/Library/CoreServices/SystemVersion.plist"
 # Minimal environment for the one read-only subprocess: PATH and HOME only, nothing inherited from the caller.
 ENV = {"PATH": f"{HOME}/.local/bin:{HOME}/.openclaw/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", "HOME": HOME}
 
@@ -101,7 +109,7 @@ CARD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{3,63}$")
 REASON_RE = re.compile(r"[^A-Za-z0-9 .,:()/_+-]")
 PRIO = {"urgent": 0, "high": 1, "normal": 2, "low": 3}
 READONLY_CMDS = (("openclaw", "workboard", "list", "--json"),)
-VERBS = {"status", "restore-report", "repairs", "check", "selftest", "plan-night", "defer", "set-budget", "veto-delete"}
+VERBS = {"status", "restore-report", "repairs", "macos-updates", "check", "selftest", "plan-night", "defer", "set-budget", "veto-delete"}
 
 
 # ---------- helpers ----------
@@ -523,6 +531,74 @@ def cmd_repairs(args, as_json):
     return 0
 
 
+# ---------- the updates of macOS ----------
+MSU_RE = re.compile(r"^MSU_UPDATE_[0-9A-Za-z]+_[a-z]+_([0-9]+(?:\.[0-9]+)*)_(minor|major)$")
+
+
+def load_plist(path):
+    try:
+        with open(path, "rb") as f:
+            d = plistlib.load(f)
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return None
+
+
+def days_since(d, now):
+    """Whole days since a date of a plist (UTC, with no zone), or None."""
+    from datetime import datetime, timezone
+    return max(0, int((now - d.replace(tzinfo=timezone.utc).timestamp()) // 86400)) if isinstance(d, datetime) else None
+
+
+def macos_updates(sw, current, last_seen, rows, now):
+    """{installs, current, waiting, last_look_days, backup_age_h, updated?} from macOS's file. `waiting`: the versions of
+    macOS only (never a tool's), newer than the one that runs. `kind`: major, minor or fix, by the version's number."""
+    num = lambda v: tuple(int(x) for x in str(v).split("."))
+    auto = sw.get("AutomaticallyInstallMacOSUpdates")
+    offered = sw.get("FirstOfferDateDictionary")
+    waiting = []
+    for u in sw.get("RecommendedUpdates") or []:
+        m = MSU_RE.match(str((u or {}).get("Product Key") or "")) if isinstance(u, dict) else None
+        if not m or (current and num(m[1]) <= num(current)):
+            continue
+        waiting.append({"version": m[1], "kind": "major" if m[2] == "major" else "fix" if m[1].count(".") > 1 else "minor",
+                        "offered_days": days_since(offered.get(m[0]) if isinstance(offered, dict) else None, now)})
+    ages = [r["backup"]["age_s"] for r in rows or [] if r["backup"]["ok"] and r["backup"]["age_s"] is not None]
+    out = {"installs": "unknown" if auto is None else "auto" if auto else "held", "current": current,
+           "waiting": sorted(waiting, key=lambda w: num(w["version"])),
+           "last_look_days": days_since(sw.get("LastFullSuccessfulDate") or sw.get("LastSuccessfulDate"), now),
+           "backup_age_h": min(ages) // 3600 if ages else None}
+    if last_seen and current and last_seen != current:
+        out["updated"] = {"from": last_seen, "to": current}
+    return out
+
+
+def cmd_macos_updates(args, as_json):
+    if args:
+        say("REFUSE", "usage: macos-updates [--json] (it only reads)", None, as_json)
+        return 2
+    current = (load_plist(OS_VERSION_PATH) or {}).get("ProductVersion")
+    current = current if re.fullmatch(r"[0-9]+(\.[0-9]+)*", str(current)) else None
+    sw = load_plist(SWUPDATE_PATH)
+    if sw is None:
+        ledger("macos-updates", "SKIP", current=current)
+        say("SKIP", "macOS's own notes on its updates cannot be read", None, as_json)
+        return 0
+    seen = [e.get("current") for e in ledger_entries() if e.get("verb") == "macos-updates" and e.get("current")]
+    r = macos_updates(sw, current, seen[-1] if seen else None, restore_rows(), time.time())
+    ledger("macos-updates", "OK", current=current, installs=r["installs"], waiting=[w["version"] for w in r["waiting"]],
+           **({"updated": r["updated"]} if "updated" in r else {}))
+    names = ", ".join(f"{w['version']} ({w['kind']}, offered {w['offered_days'] if w['offered_days'] is not None else '?'} d ago)"
+                      for w in r["waiting"])
+    say("OK", f"macOS {current or '?'}, new versions {r['installs']}, waiting: {names or 'none'}", r, as_json)
+    if not as_json:
+        print(f"  last look {r['last_look_days'] if r['last_look_days'] is not None else '?'} d ago, "
+              f"last good backup {r['backup_age_h'] if r['backup_age_h'] is not None else 'none, or unknown'} h ago")
+        if "updated" in r:
+            print(f"  updated  {r['updated']['from']} -> {r['updated']['to']} since the last reading")
+    return 0
+
+
 def plan(st, cards, rows, c, today):
     """Pure: the night proposal from readings. Returns a dict with card text; schedules nothing."""
     q = night_queue(cards, c)
@@ -871,7 +947,7 @@ def cmd_veto_delete(args, as_json):
 
 # ---------- selftest ----------
 def selftest():
-    global LIFE, CONFIG_PATH, BACKUP_STATE, HOME, TMP_ROOT, GRANTS_PATH
+    global LIFE, CONFIG_PATH, BACKUP_STATE, HOME, TMP_ROOT, GRANTS_PATH, SWUPDATE_PATH, OS_VERSION_PATH
     import io, contextlib
     n = [0, 0]
 
@@ -881,7 +957,7 @@ def selftest():
             n[1] += 1
             print(f"FAIL {name}: got {got!r}, want {want!r}")
 
-    saved = (LIFE, CONFIG_PATH, BACKUP_STATE, GRANTS_PATH)
+    saved, saved_mac = (LIFE, CONFIG_PATH, BACKUP_STATE, GRANTS_PATH), (SWUPDATE_PATH, OS_VERSION_PATH)
     with tempfile.TemporaryDirectory() as td:
         LIFE = os.path.join(td, "life")
         CONFIG_PATH = os.path.join(td, "cfg", "lifecycle.json")
@@ -1287,6 +1363,35 @@ def selftest():
         rc, out = call(cmd_repairs, ["grant"], True)
         expect("repairs takes no write verb", rc, 2)
         expect("repairs grants file never written", os.path.exists(GRANTS_PATH), False)
+        # the updates of macOS: its own file, as macOS 27 writes it; tools left out; a change of version said once
+        from datetime import datetime
+        SWUPDATE_PATH, OS_VERSION_PATH = os.path.join(td, "su.plist"), os.path.join(td, "os.plist")
+
+        def os_is(v):
+            plistlib.dump({"ProductVersion": v}, open(OS_VERSION_PATH, "wb"))
+
+        def mac():
+            rc, out = call(cmd_macos_updates, [], True)
+            return json.loads(out)
+        os_is("27.2.1")
+        expect("macos no file", mac()["marker"], "SKIP")
+        key = "MSU_UPDATE_26C91_patch_27.3.1_minor"
+        note = {"RecommendedUpdates": [{"Display Name": "Command Line Tools for Xcode 27.3", "Product Key": "142-28105"},
+                                       {"Display Name": "macOS 27.3.1", "Product Key": key}],
+                "FirstOfferDateDictionary": {key: datetime(2026, 12, 21, 21, 52, 1)}, "LastFullSuccessfulDate": datetime(2026, 12, 27, 6, 21, 23)}
+        r = macos_updates(note, "27.2.1", None, [], 1798352483.0)   # 2026-12-27T06:21:23Z
+        expect("macos waiting", r["waiting"], [{"version": "27.3.1", "kind": "fix", "offered_days": 5}])
+        expect("macos nobody chose, no backup", (r["installs"], r["last_look_days"], r["backup_age_h"], "updated" in r), ("unknown", 0, None, False))
+        for k, want_kind in (("MSU_UPDATE_26C62_patch_27.3_minor", "minor"), ("MSU_UPDATE_27A1_full_28.0_major", "major")):
+            expect(f"macos {want_kind}", macos_updates({"RecommendedUpdates": [{"Product Key": k}]}, "27.2.1", None, None, 0)["waiting"][0]["kind"], want_kind)
+        expect("macos the version that runs does not wait", macos_updates(note, "27.3.1", None, None, 0)["waiting"], [])
+        plistlib.dump({**note, "AutomaticallyInstallMacOSUpdates": False}, open(SWUPDATE_PATH, "wb"))
+        expect("macos held", (lambda m: (m["installs"], m["waiting"][0]["version"], "updated" in m))(mac()), ("held", "27.3.1", False))
+        os_is("27.3.1")
+        expect("macos updated", mac()["updated"], {"from": "27.2.1", "to": "27.3.1"})
+        expect("macos updated said once", "updated" in mac(), False)
+        expect("macos takes no argument", call(cmd_macos_updates, ["install"], True)[0], 2)
+        SWUPDATE_PATH, OS_VERSION_PATH = saved_mac
         HOME, TMP_ROOT = saved_h
     LIFE, CONFIG_PATH, BACKUP_STATE, GRANTS_PATH = saved
     print(f"{'OK' if not n[1] else 'FAIL'} selftest: {n[0] - n[1]}/{n[0]} passed")
@@ -1309,7 +1414,7 @@ def main(argv):
         return 2
     if verb == "selftest":
         return selftest()
-    fn = {"status": cmd_status, "restore-report": cmd_restore_report, "repairs": cmd_repairs, "check": cmd_check, "plan-night": cmd_plan_night,
+    fn = {"status": cmd_status, "restore-report": cmd_restore_report, "repairs": cmd_repairs, "macos-updates": cmd_macos_updates, "check": cmd_check, "plan-night": cmd_plan_night,
           "defer": cmd_defer, "set-budget": cmd_set_budget, "veto-delete": cmd_veto_delete}[verb]
     try:
         return fn(rest, as_json)

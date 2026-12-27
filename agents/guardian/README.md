@@ -23,6 +23,9 @@ Requirements: `agents/guardian/guardian-act` linked in `~/.local/bin`; the lifec
 the Operator activity budget); the task board (Workboard); the backup module (restore tests) for `restore-report`;
 the Reviewer (core) reads the guardian ledger daily.
 
+The updates of macOS (`guardian-act macos-updates`) are read on the nightly wake: no automation of their own. When they are
+held on this Mac, the Guardian says which version waits, what it brings and when to install it; a person installs it.
+
 `automation/` holds the two job definitions (`alta-bootstrap` agent step 6 creates them disabled; main exports them
 into the OS repo's `automations/` with `scripts/sync/export-automations.sh`):
 - `night-plan.json` + `night-plan.message.md`: cron 00:15 owner time, isolated, agent turn.
