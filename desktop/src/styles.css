@@ -311,6 +311,7 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 .flow-runs { overflow-y: auto; padding: 8px 40px 64px; }
 .flow-graph, .flow-engine { display: flex; flex-direction: column; padding: 0 40px 24px; }
 .flow-hint { margin: 12px 0; font-size: 13px; color: var(--aui-color-ink-soft); }
+.flow-skills { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 12px 0 0; font-size: 14px; }
 .flow-engines { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 20px 0 0; font-size: 13px; }
 .flow-engine-link { color: var(--aui-color-muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--aui-color-line-strong); }
 .flow-engine-link:hover { color: var(--aui-color-ink); }
