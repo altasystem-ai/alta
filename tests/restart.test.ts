@@ -41,6 +41,10 @@ describe("what macOS says of each setting", () => {
     expect(of({ ...security, AutomaticallyInstallMacOSUpdates: 1 })).toEqual({ versions: "auto", security: "on" });
     expect(of({ LastResultCode: 2 })).toEqual({ versions: "unknown", security: "unknown" });
     expect(of({ ...security, CriticalUpdateInstall: 0 }).security).toBe("off");
+    // macOS removes the value of the search each time it searches: the security fixes are still on.
+    expect(of({ CriticalUpdateInstall: 1, ConfigDataInstall: 1, AutomaticallyInstallMacOSUpdates: 0 })).toEqual({ versions: "held", security: "on" });
+    expect(of({ ...security, AutomaticCheckEnabled: 0 }).security).toBe("off");
+    expect(of({ CriticalUpdateInstall: 1 }).security).toBe("unknown");
     expect(updatesOf(said("", 1)).versions).toBe("unknown");
   });
   it("ready only when the four are as wanted", () => {

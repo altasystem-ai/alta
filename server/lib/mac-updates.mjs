@@ -19,7 +19,9 @@ export const SECURITY_KEYS = Object.freeze(["AutomaticCheckEnabled", "CriticalUp
 export function updatesOf({ code, out }) {
   if (code !== 0) return { versions: "unknown", security: "unknown" };
   const v = k => { const m = new RegExp(`^\\s*"?${k}"?\\s*=\\s*"?(0|1)"?;`, "m").exec(out); return m ? m[1] === "1" : undefined; };
-  const install = v("AutomaticallyInstallMacOSUpdates"), all = SECURITY_KEYS.map(v);
+  const install = v("AutomaticallyInstallMacOSUpdates");
+  // macOS 27 takes `AutomaticCheckEnabled` = 1 away each time it looks for updates, and goes on looking: only a 0 is off.
+  const all = SECURITY_KEYS.map(k => (k === "AutomaticCheckEnabled" ? v(k) ?? true : v(k)));
   return {
     versions: install === undefined ? "unknown" : install ? "auto" : "held",
     security: all.includes(false) ? "off" : all.every(x => x === true) ? "on" : "unknown",
