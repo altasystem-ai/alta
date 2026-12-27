@@ -132,6 +132,9 @@ describe("history, rollback, pin, edited files, inspect: through the server and 
     expect(rbPlan.code, rbPlan.err).toBe(0);
     expect(rbPlan.out).toMatch(/revision 2 \(1\.1\.0\) → revision 3, the version and values of revision 1 \(1\.0\.0\)/);
     expect(rbPlan.out).toMatch(/Nothing changed/);
+    // Its needs, and only the sign-ins of the providers they go with, as the upgrade says them.
+    expect(rbPlan.out).toMatch(/needs:\n {2}Thinking with the Claude subscription/);
+    expect(rbPlan.out.split("\n").find((l: string) => l.includes("It needs a sign-in"))).toBe("  - It needs a sign-in (Claude).");
     expect(release().revision).toBe(2);
     const rb = await alta("rollback", "teaser-editor", "--server", base, "--yes");
     expect(rb.code, rb.out + rb.err).toBe(0);

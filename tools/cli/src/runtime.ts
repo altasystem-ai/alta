@@ -28,6 +28,7 @@
 // and `alta chart plan`). Read only, except `runtime new`, which writes the skeleton's files and nothing else.
 
 import { writtenField } from "../../../core/charts/short";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -37,6 +38,7 @@ import { RUNTIME_CAPABILITIES, RUNTIME_ID, RUNTIME_SCHEMA, checkRuntime, type Ru
 import { degrade, requiredCapabilities, type Degrade } from "../../../core/runtimes/capabilities";
 import { bindRuntime, type BindRuntime } from "../../../core/runtimes/select";
 import { observeConformance } from "../../../core/runtimes/observe";
+import { ALTA_SERVER } from "../../../core/charts/mcp";
 import { altaServerName, runtimeName } from "../../../core/spaces/spaces";
 import type { Host } from "../../../core/platform/platform";
 import { check } from "./check";
@@ -354,7 +356,7 @@ async function liveConformance(id: string, dir: string, m: RuntimeManifest, expe
   const { R, RI, C } = side;
   if (!R.adapter(id)) { say("-", "live", false, `the server has no adapter ${id}`); return; }
   const { withDefaults } = await import("../../../core/charts/values");
-  const call = async (verb: string, input: Json, mode: string) => { try { return await R.call(id, verb, input, mode, { log: () => {} }); } catch (e) { return { ok: false, error: (e as Error).message }; } };
+  const call = async (verb: string, input: Json, mode: string, ctx: Json = {}) => { try { return await R.call(id, verb, input, mode, { log: () => {}, ...ctx }); } catch (e) { return { ok: false, error: (e as Error).message }; } };
   const det = await call("detect", {}, "check");
   say("-", "live detect", det?.present === true, det?.present ? `present${det.version ? ` ${det.version}` : ""}: ${det.detail ?? ""}` : `not present: ${det?.detail ?? det?.error ?? ""}`);
   if (det?.present !== true) return;
@@ -411,7 +413,8 @@ async function liveConformance(id: string, dir: string, m: RuntimeManifest, expe
       mkdirSync(slot.dir, { recursive: true, mode: 0o700 });
       renameSync(rel, join(slot.dir, `release.${slot.stamp}.json`));
     }
-  }  await threadsIsolation(call, !!R.answers?.(id, "mcp.set", "apply"), dir, expect, say);
+  }
+  await threadsIsolation(call, !!R.answers?.(id, "mcp.set", "apply"), dir, expect, say);
 }
 
 /**
@@ -441,11 +444,12 @@ export async function threadsConformance(dir: string, m: RuntimeManifest, expect
  * The separation of two instances of one space (expect.json `threads.isolation`, RFC 0020 §6, RFC 0023 §10), with
  * `--live` (it writes to the runtime), through the dispatcher: each chart of `threads.charts` is rendered as its own instance of the space
  * `isolation.space` (the RenderInput the server would give: the agent's runtime name, its tools, its instance's Alta
- * server `alta`, the agents of its instance), then the check `agent { id, server }` must fail for the other instance's
- * Alta server (never reached) and pass for its own on an adapter that registers MCP servers (`mcp.set`); every agent is
- * removed after.
+ * server `alta`, the agents of its instance); on an adapter that registers MCP servers (`mcp.set`), each instance's Alta
+ * server is registered for its own agents, as the server's executor alta.connect does. Then the check `agent { id, server }` must fail for the other instance's
+ * Alta server (never reached) and pass for its own on such an adapter; every server
+ * and every agent is taken away after.
  */
-export async function threadsIsolation(call: (verb: string, input: Json, mode: string) => Promise<Json>, registers: boolean, dir: string, expect: Json,
+export async function threadsIsolation(call: (verb: string, input: Json, mode: string, ctx?: Json) => Promise<Json>, registers: boolean, dir: string, expect: Json,
   say: (chart: string, what: string, ok: boolean, detail: string) => void): Promise<void> {
   const e = expect.threads, iso = e?.isolation;
   if (!isObj(iso) || typeof iso.space !== "string" || !Array.isArray(e.charts)) return;
@@ -463,6 +467,21 @@ export async function threadsIsolation(call: (verb: string, input: Json, mode: s
       if (r?.ok === true) rendered.push({ chart: c, agent: input.agent });
     }
   }
+  // Each instance's own Alta server (server/alta-mcp/connect.mjs): the same input, with a token nothing accepts.
+  const alta = (c: Json, off = false) => ({ chart: c.id, server: ALTA_SERVER, name: altaOf(c), owner: { chart: c.id, revision: 1, space: iso.space },
+    step: { do: off ? "mcp.remove" : "mcp.add", args: { chart: c.id, server: ALTA_SERVER } },
+    ...(off ? { state: "off" } : {
+      agents: rendered.filter(r => r.chart === c).map(r => r.agent),
+      http: { url: "http://127.0.0.1:9/mcp", transport: "streamable-http", headers: { Authorization: { secret: "secret1", prefix: "Bearer " } } },
+      secrets: [{ arg: "secret1", label: { en: "A token of the conformance test", fr: "Un jeton du test de conformité" } }],
+    }) });
+  const connected: Json[] = [];
+  if (registers) for (const c of charts) {
+    if (!rendered.some(r => r.chart === c)) continue;
+    const r = await call("mcp.set", alta(c), "apply", { secrets: { secret1: randomBytes(32).toString("hex") } });
+    say("threads", `${altaOf(c)}: register`, r?.ok === true, r?.ok ? `registered for the agents of ${c.id} only` : String(r?.error ?? "failed"));
+    if (r?.ok === true) connected.push(c);
+  }
   for (const { chart, agent } of rendered) {
     for (const other of charts) {
       const server = altaOf(other), own = other.id === chart.id;
@@ -472,6 +491,10 @@ export async function threadsIsolation(call: (verb: string, input: Json, mode: s
         say("threads", `${agent}: own server`, ok, `${k?.status}: ${k?.detail ?? k?.error ?? ""}${registers ? "" : " (this adapter registers no MCP server)"}`);
       } else say("threads", `${agent}: not ${other.id}'s server`, k?.status === "fail", `${k?.status}: ${k?.detail ?? k?.error ?? ""}`);
     }
+  }
+  for (const c of connected) {
+    const gone = await call("mcp.set", alta(c, true), "apply");
+    if (gone?.ok !== true) say("threads", `${altaOf(c)}: take away`, false, String(gone?.error ?? "failed"));
   }
   for (const { chart, agent } of rendered) {
     const gone = await call("agent.remove", { chart: chart.id, agent }, "apply");

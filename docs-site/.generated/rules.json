@@ -1960,6 +1960,11 @@
   "summary": "A quest file must say `alta.quests/0.3` (0.2 is still read)."
  },
  {
+  "id": "game.v2-field",
+  "space": "world",
+  "summary": "A step's `host` or `resources`, and a choice's `host`, `off` or `resources`, need version 0.2 of the standard."
+ },
+ {
   "id": "game.v3-field",
   "space": "world",
   "summary": "`inputs`, `human`, `provenBy`, a quest's `from` and references in `run.args` need version 0.3 of the standard."
@@ -2140,6 +2145,16 @@
   "summary": "This field needs version 0.3 of the standard."
  },
  {
+  "id": "onboarding.variant-name",
+  "space": "world",
+  "summary": "A variant of the guide is named after a host mode."
+ },
+ {
+  "id": "onboarding.host-empty",
+  "space": "world",
+  "summary": "On one of the hosts, no beat of the guide is played."
+ },
+ {
   "id": "onboarding.cutscene-quest",
   "space": "world",
   "summary": "A cutscene is attached to a quest that does not exist."
@@ -2185,9 +2200,44 @@
   "summary": "A tour beat needs stops."
  },
  {
+  "id": "stop.host",
+  "space": "world",
+  "summary": "A stop's `host` is not one the game knows."
+ },
+ {
+  "id": "beat.host",
+  "space": "world",
+  "summary": "The beat's `host` is not one the game knows, or it contradicts the beat's `auto`."
+ },
+ {
+  "id": "beat.quest-twice",
+  "space": "world",
+  "summary": "Two beats play the same quest on the same host."
+ },
+ {
+  "id": "beat.quest-host",
+  "space": "world",
+  "summary": "The beat's quest cannot be played on a host where the beat is."
+ },
+ {
+  "id": "beat.track-host",
+  "space": "world",
+  "summary": "The beat tracks a quest that cannot be played on a host where the beat is."
+ },
+ {
+  "id": "beat.step",
+  "space": "world",
+  "summary": "The beat gives words to a step its quest does not have."
+ },
+ {
+  "id": "beat.tick",
+  "space": "world",
+  "summary": "A stop ticks a step its quest does not have."
+ },
+ {
   "id": "beat.wait",
   "space": "world",
-  "summary": "The beat's `wait` is malformed."
+  "summary": "The beat's `wait` is neither `done` nor `started`."
  },
  {
   "id": "beat.setup-id",
