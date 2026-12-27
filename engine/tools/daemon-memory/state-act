@@ -30,7 +30,7 @@ Alta Engine code: no owner values here. The collections: <engine>/state/collecti
 """
 import ast, fnmatch, glob, json, os, re, stat, sys, time
 
-HOME = os.path.expanduser("~")
+HOME = os.path.abspath(os.path.expanduser("~"))   # "//" or a last "/" in $HOME: the same folder
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 SELF = os.path.realpath(__file__)
 STATE_DIR = os.path.join(HOME, ".local/share/alta-state")   # fixed: no env override (an env var must not move the write root)
@@ -343,7 +343,7 @@ def coverage(c, scope):
     prefixes = ["/".join(parts[:k + 1]) for k in range(1, len(parts))]   # p and every parent of p
     included = False
     for inc in scope["include"]:
-        ie = os.path.expanduser(inc)
+        ie = os.path.abspath(os.path.expanduser(inc))
         if any(ch in ie for ch in "*?["):
             if any(fnmatch.fnmatchcase(q, ie) for q in prefixes):
                 included = True
@@ -355,7 +355,7 @@ def coverage(c, scope):
     rel = os.path.relpath(p, HOME) if _inside(p, HOME) else p
     for ex in scope["exclude"]:
         if ex.startswith(("~", "/")):
-            ee = os.path.expanduser(ex)
+            ee = os.path.abspath(os.path.expanduser(ex))
             if _inside(p, ee):
                 return "EXCLUDED", "FAIL", "excluded by the backup exclude list"
             if _inside(ee, p):
@@ -804,6 +804,14 @@ def selftest():
             s, cols = load()
             t("shipped collections: covered by the shipped backup scope",
               [c["id"] for c in cols if coverage(c, load_scope(s))[1] != "OK"] == [])
+            was = os.environ.get("HOME")
+            try:
+                os.environ["HOME"] = os.path.dirname(HOME) + "//" + os.path.basename(HOME) + "/"   # TMPDIR of a Mac ends with /
+                s2, cols2 = load()
+                t("a home written with // is covered as well",
+                  [c["id"] for c in cols2 if coverage(c, load_scope(s2))[1] != "OK"] == [])
+            finally:
+                os.environ.pop("HOME") if was is None else os.environ.update(HOME=was)
             t("shipped collections: {{RUNTIME_HOME}} expanded", not any("{{" in c["path"] for c in cols))
             _WRITE_ROOTS.append(tmp)
             s, cols = load(cpath)
