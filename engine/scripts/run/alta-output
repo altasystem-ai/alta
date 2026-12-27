@@ -105,8 +105,13 @@ class Chart:
         self.before = os.path.join(share, "preferences", *sub, ".before", cid + ".md")
         self.made = os.path.join(share, "output", *sub, cid)
         self.day = None
-        self.args = cid + (f" --space {self.named}" if self.named else "") + (f" --from {shlex.quote(folder)}" if folder else "")
+        self.options = (f" --space {self.named}" if self.named else "") + (f" --from {shlex.quote(folder)}" if folder else "")
+        self.args = cid + self.options
         self.head, self.text, self.bad = O.split(read(self.path))
+
+    def command(self, verb, edition):
+        """The command that does this to an edition of the same output: from the same space and the same folder."""
+        return f"alta-output {verb} {self.id} {edition}{self.options}"
 
     def settled(self):
         editions, notes = O.settle(self.output, self.head, self.language)
@@ -324,7 +329,7 @@ def start(c, name):
         print(f"Not to be written, a program gives them: {', '.join(ready)}")
     if "speech" in e["renderings"]:
         print("It is read aloud too: each section may also hold \"say\", the same thing as one would say it.")
-    print(f"Never invent: a section with nothing true to say is left out.\n\nWrite one JSON object, {{\"sections\": {{\"<section>\": ...}}}}, to {path}\nThen run: alta-output make {c.id} {name}" + (f" --space {c.named}" if c.named else ""))
+    print(f"Never invent: a section with nothing true to say is left out.\n\nWrite one JSON object, {{\"sections\": {{\"<section>\": ...}}}}, to {path}\nThen run: {c.command('make', name)}")
     for n in notes:
         print(f"Note: {n}")
     return 0
@@ -338,7 +343,7 @@ def make(c, name, as_is, as_json):
     except (OSError, ValueError):
         pass
     path, base = c.file(name, ".json"), c.file(name, "")
-    again = f"alta-output make {c.id} {name}" + (f" --space {c.named}" if c.named else "")
+    again = c.command("make", name)
 
     def refuse(lines):
         if as_json:

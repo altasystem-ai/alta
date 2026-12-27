@@ -230,6 +230,12 @@ class Command(unittest.TestCase):
         code, out = self.run_("show", "brief", "--from", folder)
         self.assertEqual(code, 0, out)
         self.assertIn(f"alta-output save brief --from '{folder}'", out)
+        code, out = self.run_("start", "brief", "morning", "--from", folder)
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"Then run: alta-output make brief morning --from '{folder}'", out)
+        code, out = self.run_("make", "brief", "morning", "--from", folder)
+        self.assertEqual(code, 1)
+        self.assertIn(f"then run again: alta-output make brief morning --from '{folder}'", out)
 
     def test_a_program_is_tried_before_it_is_kept(self):
         for program, why in [("raise SystemExit('down')", "down"), ("print('hello')", "did not print JSON"), ("print('{\"text\": \"a\"}')", "it holds"),

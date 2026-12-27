@@ -232,6 +232,10 @@ describe("alta-event", () => {
     const bad = cli("emit", "audio.received", "password=x");
     expect(bad.status).toBe(1);
     expect(bad.stderr).toMatch(/not a fact of audio\.received/);
+    // What the engine computes itself is said by the engine only, as on the route.
+    const own = cli("emit", "flow.run.done", "run=x", "flow=y");
+    expect(own.status).toBe(1);
+    expect(own.stderr).toMatch(/said by the engine only/);
     expect(cli("emit", "custom.shop.sold", "total=3", "paid=true", "--json").stdout).toMatch(/"data":\{"total":3,"paid":true\}/);
     const list = JSON.parse(cli("list", "--json").stdout);
     expect(list.map((e: any) => e.name)).toEqual(["audio.received", "custom.shop.sold"]);

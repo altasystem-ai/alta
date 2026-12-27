@@ -23,7 +23,7 @@
     "./package.json": "./package.json"
   },
   "peerDependencies": { "@altasystem/ui-core": "0.11.0" },
-  "files": ["dist", "styles", "tailwind-preset.cjs", "registry.json", "custom-elements.json", "README.md", "LICENSE", "CHANGELOG.md"],
+  "files": ["dist", "styles", "tailwind-preset.cjs", "README.md", "LICENSE", "CHANGELOG.md"],
   "engines": { "node": ">=20" },
   "scripts": { "build": "node build.mjs", "prepack": "node build.mjs" },
   "publishConfig": { "access": "public", "provenance": true }
