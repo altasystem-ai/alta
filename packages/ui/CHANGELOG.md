@@ -1,5 +1,16 @@
 # @altasystem/ui
 
+## 0.11.0
+
+### Patch Changes
+
+- 571e1f8: An agent to talk with gets its own place on its channel at the end of an install (step `place-<agent>`), and the setup shows what is left to do in the service first. A runtime manifest takes `places`; the check `channel` takes `agent` alone.
+- 0d590a9: The preview of a chart names an online service only while the answer that uses it is the one picked.
+- Updated dependencies [571e1f8]
+- Updated dependencies [5f4d375]
+- Updated dependencies [0d590a9]
+  - @altasystem/ui-core@0.11.0
+
 ## 0.10.0
 
 ### Patch Changes

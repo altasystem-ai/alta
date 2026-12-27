@@ -8,6 +8,19 @@ description: "What changed for authors in the standards, the SDK, the CLI, the M
 
 What changed for authors in the standards, the SDK, the CLI, the MCP and the docs, newest first. From 0.4.0 on, a version is what `@altasystem/cli` and `@altasystem/sdk` published on npm under that number; `alta help` prints the version installed on its first line. The changes of an app built on the engine are in that app's docs.
 
+## 0.17.0
+
+### Added and changed
+
+- An agent to talk with gets its own place on its channel at the end of an install (step `place-<agent>`), and the setup shows what is left to do in the service first. A runtime manifest takes `places`; the check `channel` takes `agent` alone.
+- `mac.open-pane` opens four more panes of System Settings: `filevault`, `users`, `energy` and `login-items`. A new action, `mac.updates`, holds the new versions of macOS until a person installs them, or lets macOS install them by itself.
+- A new module, `remarkable-channel`, can be installed by a chart (`workflow.install`): the owner writes to the agents by hand on the reMarkable, and reads their answers on it.
+
+### Fixed
+
+- The hint of a step `place-<agent>` gives the one name the place has on its channel, and the recap of an install says when a Telegram group is still to be made.
+- The standard's page on repairs says the new rule of the guard: a repair whose three attempts failed is tried once more every six hours, as long as its proof fails.
+
 ## 0.16.0
 
 ### Added and changed

@@ -1,5 +1,18 @@
 # @altasystem/sdk
 
+## 0.17.0
+
+### Minor Changes
+
+- 571e1f8: An agent to talk with gets its own place on its channel at the end of an install (step `place-<agent>`), and the setup shows what is left to do in the service first. A runtime manifest takes `places`; the check `channel` takes `agent` alone.
+- 1b19c66: `mac.open-pane` opens four more panes of System Settings: `filevault`, `users`, `energy` and `login-items`. A new action, `mac.updates`, holds the new versions of macOS until a person installs them, or lets macOS install them by itself.
+- 3c59aaf: A new module, `remarkable-channel`, can be installed by a chart (`workflow.install`): the owner writes to the agents by hand on the reMarkable, and reads their answers on it.
+
+### Patch Changes
+
+- 5f4d375: The hint of a step `place-<agent>` gives the one name the place has on its channel, and the recap of an install says when a Telegram group is still to be made.
+- c20b2d7: The standard's page on repairs says the new rule of the guard: a repair whose three attempts failed is tried once more every six hours, as long as its proof fails.
+
 ## 0.16.0
 
 ### Minor Changes
