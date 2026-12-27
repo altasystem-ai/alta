@@ -623,7 +623,7 @@ Whether macOS installs its new versions by itself (`versions: auto`), or they wa
 |---|---|---|---|
 | `versions` | choice | `auto`, `held` | yes |
 
-**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos · **Needs** gui, sudo · **Secret** tool
+**Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos · **Needs** gui, sudo · **Secret** tool
 
 ```json
 "run":  { "do": "mac.updates", "args": { "versions": "auto" }}

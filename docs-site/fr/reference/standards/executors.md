@@ -624,7 +624,7 @@ Whether macOS installs its new versions by itself (`versions: auto`), or they wa
 |---|---|---|---|
 | `versions` | choice | `auto`, `held` | oui |
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** gui, sudo · **Secret** tool
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** gui, sudo · **Secret** tool
 
 ```json
 "run":  { "do": "mac.updates", "args": { "versions": "auto" }}

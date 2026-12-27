@@ -99,13 +99,17 @@ describe("GET /api/restart, POST /api/restart/app", { timeout: 20_000 }, () => {
       expect(p.status, JSON.stringify(p.body)).toBe(200);
       let r = (await call("POST", "/api/runs/run", { planId: p.body.planId, agree: true, executor: "mac.updates" })).body;
       for (let i = 0; r.state === "running" && i < 100; i++) { await new Promise(ok => setTimeout(ok, 50)); r = (await call("GET", `/api/runs/${r.id}`)).body; }
-      return { card: p.body.card, state: r.state };
+      return { card: p.body.card, state: r.state, changed: r.result?.changed };
     };
     const updates = async () => (await call("GET", "/api/restart")).body.updates;
-    expect((await turn("held")).state).toBe("ok");
+    const held = await turn("held");
+    expect(held.state).toBe("ok");
+    // Said before the agreement, not under Details: the password, and the way back.
+    expect(held.card.lead.en).toContain("password");
+    expect(held.card.undo).toMatchObject({ how: "command", text: { en: expect.stringContaining("Leave it to macOS") } });
     expect(await updates()).toEqual({ versions: "held", security: "on" });
     writeFileSync(join(home, ".fake-osascript.json"), JSON.stringify({ cancel: true }));
-    expect((await turn("auto")).state).toBe("failed");
+    expect(await turn("auto")).toMatchObject({ state: "failed", changed: false });
     expect(await updates()).toEqual({ versions: "held", security: "on" });
     writeFileSync(join(home, ".fake-osascript.json"), "{}");
     expect((await turn("auto")).state).toBe("ok");

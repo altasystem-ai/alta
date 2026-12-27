@@ -331,7 +331,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { pane: PANES } },
   // Whether macOS installs its new versions by itself (RFC 0088): the administrator's password is typed in macOS's own window.
-  { id: "mac.updates", cap: "setup", os: ["macos"], hosted: false, writes: true, needs: ["gui", "sudo"], undo: "none", secret: { via: ["tool"] }, args: { versions: ["auto", "held"] } },
+  { id: "mac.updates", cap: "setup", os: ["macos"], hosted: false, writes: true, needs: ["gui", "sudo"], undo: "command", secret: { via: ["tool"] }, args: { versions: ["auto", "held"] } },
   { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   // Telegram and Discord: the bot token typed in the card (standard input), or for Telegram in a Terminal window; Slack:
   // the bot token and the app-level token (`app_token`, Socket Mode) typed in the card; WhatsApp: the channel's own
