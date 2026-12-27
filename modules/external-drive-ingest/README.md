@@ -4,11 +4,11 @@ Imports photos, video and audio from external drives, USB storage and SD cards i
 
 ## Install
 Run scripts/install.sh; Python 3 is the only requirement. No private packages, transcription or uploads.
-On macOS the installer uses alta-bootstrap to render, lint, install and load launchagents/ai.altasystem.external-drive-ingest.plist in ~/Library/LaunchAgents. StartOnMount triggers a scan after any filesystem mount; RunAtLoad also handles storage already connected at login. Existing differing plists are preserved and reported as a failure. Use scripts/install.sh --no-load to stage without loading (tests/offline deployment); scripts/check.sh --no-load checks this staged state. Default check also verifies launchd registration. No privileged watcher or polling service is installed.
+On macOS the installer uses alta-bootstrap to render, lint, install and load launchagents/ai.altasystem.external-drive-ingest.plist in ~/Library/LaunchAgents. StartOnMount triggers a scan after any filesystem mount; RunAtLoad also handles storage already connected at login. An installed plist whose settings are not the template's is replaced (the old one archived in ~/.local/share/archive), but for the environment variables added to it, which are kept. Use scripts/install.sh --no-load to stage without loading (tests/offline deployment); scripts/check.sh --no-load checks this staged state. Default check also verifies launchd registration. No privileged watcher or polling service is installed.
 
 ## Configure
 EXTERNAL_DRIVE_VOLUMES defaults to /Volumes. ALTA_MEDIA_LIBRARY defaults to ~/Pictures/Media Library.
-For automatic runs, set ALTA_MEDIA_LIBRARY in the LaunchAgent EnvironmentVariables before deployment if a non-default library is needed; launchd does not inherit interactive-shell exports. Reconcile intentional owner overrides with the template before checking/reinstalling.
+For automatic runs, set ALTA_MEDIA_LIBRARY in the LaunchAgent EnvironmentVariables before deployment if a non-default library is needed; launchd does not inherit interactive-shell exports. They are kept when the plist is replaced.
 
 ## Usage
 external-drive-auto.sh "/Volumes/My SD Card"
