@@ -21,8 +21,14 @@
 //   pr.publisher-file     a publisher file added for someone else, with a tier other than community, or whose id,
 //                         login or tier is changed by its publisher
 //   pr.version            a chart whose files changed but whose version did not move up
-//   pr.shareable          a chart that is not "privacy": "shareable" (a chart of content has none)
+//   pr.changes            a new version of a listed chart that does not say what changed, in English and in French
+//                         (the index build refuses it after the merge)
+//   pr.shareable          a chart that is not "privacy": "shareable" (a chart of content and a pack have none)
 //   pr.origin             a chart that says it is of another origin than community
+//   pr.official           a chart of an official publisher (Alta) that is not a pointer to modules/<id> of Alta's own
+//                         repository, does not say "origin": "alta", or is proposed by someone who is not a moderator
+//   pr.bundle-member      a bundle (a pack, "kind": "bundle") whose member is not a chart of this repository, is
+//                         withdrawn, is another bundle, or has no version in the range the bundle gives
 // Moderators (the logins on CODEOWNERS' /publishers/ line, and --moderators) may change the repository's own files
 // and act for a publisher; nobody may touch what CI generates.
 //
@@ -44,6 +50,8 @@ export const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
 export const PUBLISHER_ID = /^[a-z0-9][a-z0-9-]{1,38}$/;
 export const RESERVED_PREFIXES = ["alta-", "core-", "openclaw-", "claude-", "official-"];
 export const RESERVED_NAMES = ["alta", "alta-system", "altasystem", "openclaw", "anthropic", "claude", "official", "moderators", "tests", "docs", "index"];
+/** Alta's own repository: the only source of the charts of an official publisher. */
+export const ALTA_GIT = "https://github.com/altasystem-ai/alta";
 export const GENERATED = [/^index\.json$/, /^index\.json\.sig$/, /^archives(\/|$)/];
 const PRIVACY_KINDS = ["agent", "team", "module", "package", "skill"];
 const SKIP = new Set([".git", "node_modules", ".DS_Store"]);
@@ -51,6 +59,11 @@ const SKIP = new Set([".git", "node_modules", ".DS_Store"]);
 const SKIP_AT_ROOT = new Set(["checkouts", "site"]);
 
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return undefined; } };
+const ENGINE = "ai.altasystem.engine", STORE = "ai.altasystem.store";
+/** What an extension of a chart says (alta.chart/0.2, extensions). */
+const extension = (chart, id) => chart?.extensions?.[id] ?? {};
+/** Whether a chart says what its version changed, in English and in French. */
+export const saysChanges = (chart) => { const c = extension(chart, STORE).changes; return ["en", "fr"].every((l) => typeof c?.[l] === "string" && c[l].trim() !== ""); };
 const reserved = (id) => RESERVED_NAMES.includes(id) || RESERVED_PREFIXES.some((p) => id.startsWith(p));
 
 /** Every file under a folder, as posix paths, without version control, dependencies and CI output. */
@@ -93,12 +106,28 @@ export function readCodeowners(root) {
 }
 const logins = (owners) => owners.filter((o) => !o.includes("/"));
 
-const ENGINE = "ai.altasystem.engine", STORE = "ai.altasystem.store";
-/** What an extension of a chart says (alta-chart, extensions). */
-const extension = (chart, id) => chart?.extensions?.[id] ?? {};
 /** The publisher id of a chart: its author's name as an id (as `alta repo index` reads it). */
 export function publisherOf(chart) {
   return String(chart?.author?.name ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Is a version in a range (the extensions of Alta to the Agent Chart, "Requires"): comparators separated by a space,
+ * all of which hold (`>=`, `>`, `<=`, `<`, `=`, `^x.y.z` same major, `~x.y.z` same minor).
+ */
+export function inRange(v, range) {
+  return String(range).trim().split(/\s+/).every((c) => {
+    const m = /^(\^|~|>=|<=|>|<|=)?(.+)$/.exec(c);
+    if (!m) return false;
+    const [op = "=", w] = [m[1], m[2]];
+    const d = compareVersions(v, w), [maj, min] = String(w).split(".").map(Number), [vmaj, vmin] = String(v).split(".").map(Number);
+    switch (op ?? "=") {
+      case "^": return d >= 0 && (maj === 0 ? vmaj === 0 && vmin === min : vmaj === maj);
+      case "~": return d >= 0 && vmaj === maj && vmin === min;
+      case ">=": return d >= 0; case ">": return d > 0; case "<=": return d <= 0; case "<": return d < 0;
+      default: return d === 0;
+    }
+  });
 }
 
 /** Semver order: <0, 0, >0. Pre-releases sort before their release. */
@@ -186,12 +215,14 @@ export function checkPr({ base, head, author, checkouts, baseCheckouts, moderato
       if (!ownerLogins.size) say(where, "pr.owner-unknown", `nothing ties ${id} to a publisher yet: a moderator adds its CODEOWNERS line first`);
       else if (!ownerLogins.has(who)) say(where, "pr.owner", `${id} belongs to another publisher; only its publisher or a moderator changes it`);
     }
-    if (!existed) {
-      if (reserved(id)) say(where, "pr.reserved-id", `${id} is reserved (${RESERVED_PREFIXES.join(", ")} and a few names)`);
-      if (known.has(id)) say(where, "pr.taken", `${id} was listed before; an id stays reserved after a withdrawal`);
-    }
     const dir = inHead.charts ? join(head, "charts", id) : checkouts ? join(checkouts, id) : undefined;
     const chart = dir ? readJson(join(dir, "chart.json")) : undefined;
+    // Alta's own chart: its publisher is official, which only a moderator can write in publishers/<id>.json.
+    const official = !!chart && headPublisher(publisherOf(chart))?.tier === "official";
+    if (!existed) {
+      if (!official && reserved(id)) say(where, "pr.reserved-id", `${id} is reserved (${RESERVED_PREFIXES.join(", ")} and a few names)`);
+      if (known.has(id)) say(where, "pr.taken", `${id} was listed before; an id stays reserved after a withdrawal`);
+    }
     if (!chart) { say(where, "pr.chart", inHead.charts ? "no readable chart.json" : "no checkout of the pointer at its commit (tools/checkout-sources.mjs)"); continue; }
     if (chart.name !== id) say(where, "pr.id", `chart.json says ${JSON.stringify(chart.name)}, the ${inHead.charts ? "folder" : "file"} says ${id}`);
     const pub = publisherOf(chart);
@@ -202,12 +233,29 @@ export function checkPr({ base, head, author, checkouts, baseCheckouts, moderato
     if (baseChart && typeof chart.version === "string" && typeof baseChart.version === "string" && compareVersions(chart.version, baseChart.version) <= 0) {
       say(where, "pr.version", `its files changed but its version did not move up from ${baseChart.version}: a published version never changes`);
     }
+    if (baseChart && !saysChanges(chart)) say(where, "pr.changes", `version ${chart.version} does not say what changed: "changes": { "en": "…", "fr": "…" } in extensions["${STORE}"]`);
     if (baseModeration[`${id}@${chart.version}`] && (!baseChart || baseChart.version !== chart.version)) {
       say(where, "pr.version", `${id}@${chart.version} was already reviewed: a published version never changes`);
     }
     const engine = extension(chart, ENGINE);
-    if ((engine.kind === undefined || PRIVACY_KINDS.includes(engine.kind)) && extension(chart, STORE).privacy !== "shareable") say(where, "pr.shareable", `a chart in a public repository says "privacy": "shareable" in extensions["${STORE}"], so that the privacy check reads its files`);
-    if (engine.origin !== undefined && engine.origin !== "community") say(where, "pr.origin", `a chart here never says it is of another origin (the badge comes from the review)`);
+    if (official) {
+      const ptr = inHead.sources ? readJson(join(head, "sources", `${id}.json`)) : undefined;
+      if (!moderator) say(where, "pr.official", "only a moderator lists a chart of Alta");
+      if (ptr?.git !== ALTA_GIT || ptr?.path !== `modules/${id}`) say(where, "pr.official", `a chart of Alta is a pointer to modules/${id} of ${ALTA_GIT} (tools/point-alta.mjs writes it)`);
+      if (engine.origin !== "alta") say(where, "pr.official", `a chart of Alta says "origin": "alta" in extensions["${ENGINE}"]`);
+    } else {
+      if ((engine.kind === undefined || PRIVACY_KINDS.includes(engine.kind)) && extension(chart, STORE).privacy !== "shareable") say(where, "pr.shareable", `a chart in a public repository says "privacy": "shareable" in extensions["${STORE}"], so that the privacy check reads its files`);
+      if (engine.origin !== undefined && engine.origin !== "community") say(where, "pr.origin", "a chart here never says it is of another origin (the badge comes from the review)");
+    }
+    if (engine.kind === "bundle") for (const m of Array.isArray(engine.requires?.charts) ? engine.requires.charts : []) {
+      const mid = String(m?.id ?? "");
+      const mc = readJson(join(head, "charts", mid, "chart.json")) ?? (checkouts && existsSync(join(head, "sources", `${mid}.json`)) ? readJson(join(checkouts, mid, "chart.json")) : undefined);
+      const listed = mc || existsSync(join(head, "sources", `${mid}.json`));
+      if (!listed) say(where, "pr.bundle-member", `${mid} is not a chart of this repository: a bundle lists published charts only`);
+      else if (Object.entries(baseModeration).some(([k, v]) => k.split("@")[0] === mid && v?.status === "withdrawn")) say(where, "pr.bundle-member", `${mid} was withdrawn`);
+      else if (extension(mc, ENGINE).kind === "bundle") say(where, "pr.bundle-member", `${mid} is a bundle: a bundle never lists another`);
+      else if (mc && typeof m.version === "string" && !inRange(mc.version, m.version)) say(where, "pr.bundle-member", `${mid} is at ${mc.version} here, outside ${m.version}`);
+    }
     charts.push({ id, where, dir, version: chart.version, publisher: pub, kinds: [...kinds] });
   }
 

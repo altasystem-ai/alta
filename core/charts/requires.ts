@@ -16,5 +16,6 @@ export function requiredCharts(c: Requiring, chosen: Record<string, unknown> = {
   const list = Array.isArray(c?.requires?.charts) ? (c!.requires!.charts as RequiredChart[]).filter(r => !!r && typeof r.id === "string") : [];
   if (!list.some(r => r.when)) return list;
   const values = withDefaults(c!.values as Record<string, Value> | undefined, chosen);
-  return list.filter(r => holds(r.when, values));
+  // One chart asked by two answers is required once.
+  return list.filter(r => holds(r.when, values)).filter((r, i, all) => all.findIndex(x => x.id === r.id) === i);
 }

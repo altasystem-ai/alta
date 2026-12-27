@@ -58,7 +58,7 @@ export function createThreads(deps = {}) {
   const graceMs = deps.graceMs ?? GRACE_MS;
   const running = new Set();        // thread ids being driven
   const inflight = new Map();       // thread id → AbortController of the turn being sent
-  const turnOf = new Map();         // "<space>|<chart>/<agent>" → the thread whose turn that agent is answering now
+  const turnsOf = new Map();        // "<space>|<chart>/<agent>" → the threads whose turns that agent is answering now
   const pending = new Set();        // the promises of the drives (tests wait for them: idle())
   const moving = () => caps.ask === true && !deps.demo;
 
@@ -110,8 +110,9 @@ export function createThreads(deps = {}) {
     const today = day(now());
     const waiting = all.filter(t => t.state === "waiting");
     const inIt = (t, a) => keyOf(t.from) === keyOf(a) || keyOf(t.to) === keyOf(a);
-    const parentId = turnOf.get(`${space}|${keyOf(from)}`);
-    const parent = parentId ? S.readThread(space, parentId, home) : null;
+    // An agent may answer in several threads at once, and nothing says which one it opens this one from: the deepest
+    // counts, so that a thread never looks less deep than it is.
+    const parent = [...(turnsOf.get(`${space}|${keyOf(from)}`) ?? [])].map(id => S.readThread(space, id, home)).filter(Boolean).sort((a, b) => b.depth - a.depth)[0] ?? null;
     return {
       ...(task !== undefined ? { task } : {}),
       depth: parent ? parent.depth + 1 : 0,
@@ -346,9 +347,10 @@ export function createThreads(deps = {}) {
     let problem = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const key = `${space}|${keyOf(a)}`;
-      turnOf.set(key, id);
+      const turns = turnsOf.get(key) ?? new Set();
+      turnsOf.set(key, turns.add(id));
       let r;
-      try { r = await sendTimed(t, a, message(t, side, here, problem)); } finally { if (turnOf.get(key) === id) turnOf.delete(key); }
+      try { r = await sendTimed(t, a, message(t, side, here, problem)); } finally { turns.delete(id); }
       t = S.readThread(space, id, home);
       if (!t || t.state !== "waiting") return false;   // stopped while the agent was answering: its answer is dropped
       if (!moving()) return false;

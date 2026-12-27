@@ -1,5 +1,6 @@
 # Builds, signs and serves the index (alta.index/0.1) from the main branch, on Cloudflare Pages (project
-# "alta-charts", https://registry.altasystem.ai). The only workflow with secrets: the signing key and the two Cloudflare
+# "alta-charts", which holds the domain https://registry.altasystem.ai; its page and headers are in pages/).
+# The only workflow with secrets: the signing key and the two Cloudflare
 # secrets, kept in the environment "index-signing", which only the main branch may use. No pull request starts
 # it. It stays off until a moderator sets the repository variable CHARTS_INDEX_ENABLED to true.
 name: index
@@ -37,6 +38,8 @@ jobs:
           node-version: 22
           # This job publishes: no package cache, which another workflow's run could have written (cache poisoning).
           package-manager-cache: false
+      - name: The store's page may run its own script and style (else it is served blank)
+        run: node tools/check-pages.mjs
       - name: Install the alta command line (pinned, no install scripts)
         run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/alta" "@altasystem/cli@$ALTA_CLI_VERSION"
       - name: Fetch every pointer at its commit
@@ -60,17 +63,19 @@ jobs:
           # shellcheck disable=SC2086
           "$RUNNER_TEMP/alta/node_modules/.bin/alta" repo index . --checkouts checkouts --commit "$GITHUB_SHA" \
             --archives "$ARCHIVES_URL" --out site/index.json $PREVIOUS
-          node tools/keep-archives.mjs site --archives "$ARCHIVES_URL"
-      - name: Sign the index (the key goes to a private temporary file, removed after)
+      - name: The archives of the earlier versions the index lists (a deploy replaces the whole site)
+        run: node tools/keep-archives.mjs --index site/index.json --repo . --alta "$RUNNER_TEMP/alta/node_modules/.bin/alta"
+      - name: Sign the index with alta repo sign (alta.attestation/0.1; the key goes to a private temporary file, removed after)
         env:
           SIGNING_KEY: ${{ secrets.CHARTS_INDEX_SIGNING_KEY }}
-          KEY_ID: ${{ vars.CHARTS_INDEX_KEY_ID }}
         run: |
           umask 077
           key="$RUNNER_TEMP/index-key.pem"
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$SIGNING_KEY" > "$key"
-          node tools/sign-index.mjs site/index.json --key-file "$key" --keyid "$KEY_ID"
+          "$RUNNER_TEMP/alta/node_modules/.bin/alta" repo sign site/index.json --key "$key"
+      - name: The page and the headers of the site
+        run: cp pages/index.html pages/404.html pages/_headers site/
       - name: Publish to Cloudflare Pages (project alta-charts, https://registry.altasystem.ai)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:

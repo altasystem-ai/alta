@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
+<title>Agent Charts store (alpha)</title>
+<meta name="description" content="The store of Agent Charts: the agents, modules, skills and content packs of Alta and of its community.">
+<style>
+:root{--bg:#0b0d12;--surface:#131720;--surface2:#191e29;--border:#2a3140;--text:#e8e6e3;--muted:#a5acb9;--accent:#d9b46a;--accent-strong:#e8c98a;--on-accent:#14110a;--code:#c3cad6;--code-bg:#0f1218;
+--b-com-fg:#c9cfda;--b-com-bd:#3e4657;--b-com-bg:transparent;--b-ver-fg:#ebcf94;--b-ver-bd:#8a7240;--b-ver-bg:rgba(217,180,106,.12);
+--b-wd-fg:#f3a397;--b-wd-bd:#7d3b33;--b-wd-bg:rgba(243,163,151,.08);--b-dep-fg:#cdbcf2;--b-dep-bd:#57497e;--b-dep-bg:rgba(205,188,242,.08);
+--n-warn:#f0c674;--n-review:#93c4f2;--n-block:#f3a397;--shadow:0 1px 0 rgba(255,255,255,.02)}
+[data-theme=light]{--bg:#f6f5f1;--surface:#ffffff;--surface2:#f0eee8;--border:#d6d1c6;--text:#1b1d22;--muted:#565c67;--accent:#835c14;--accent-strong:#6a4a0e;--on-accent:#ffffff;--code:#2f3440;--code-bg:#f1efe9;
+--b-com-fg:#3d4350;--b-com-bd:#b9b4a8;--b-com-bg:transparent;--b-ver-fg:#694a0f;--b-ver-bd:#c9a564;--b-ver-bg:#f8eedb;
+--b-wd-fg:#9e2419;--b-wd-bd:#e0a49c;--b-wd-bg:#fcebe8;--b-dep-fg:#563a99;--b-dep-bd:#bfb0e3;--b-dep-bg:#f2eefb;
+--n-warn:#7a5500;--n-review:#1d5b94;--n-block:#9e2419;--shadow:0 1px 2px rgba(20,20,10,.05)}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--text)}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%}
+a{color:var(--accent);text-underline-offset:2px}
+a:hover{color:var(--accent-strong)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.9em}
+code{color:var(--code)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--accent);color:var(--on-accent);padding:8px 12px;border-radius:6px;z-index:10}
+.skip:focus{left:8px}
+header.top{border-bottom:1px solid var(--border)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0;font-size:1.25rem;font-weight:650;letter-spacing:.01em}
+.brand a{color:var(--text);text-decoration:none}
+.pill{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 8px}
+.controls{display:flex;gap:8px}
+button,select,input{font:inherit;color:inherit}
+.btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;min-height:38px;cursor:pointer;color:var(--text)}
+.btn:hover{border-color:var(--accent)}
+.btn-primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.btn-primary:hover{background:var(--accent-strong);border-color:var(--accent-strong)}
+.intro{padding:28px 0 8px}
+.intro p{max-width:72ch;margin:0 0 12px;color:var(--text)}
+.links{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;font-size:.95rem}
+.toolbar{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr));gap:12px;margin:24px 0 8px;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:.85rem;color:var(--muted);font-weight:550}
+.field input,.field select{width:100%;height:44px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text)}
+.field input::placeholder{color:var(--muted);opacity:1}
+.field input:focus-visible,.field select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.count{color:var(--muted);font-size:.92rem;margin:8px 0 16px;min-height:1.4em}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.card{position:relative;height:100%;display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 16px 14px;box-shadow:var(--shadow)}
+.card:hover{border-color:var(--accent)}
+.card:focus-within{border-color:var(--accent)}
+.card h3{margin:0;font-size:1.08rem;line-height:1.3}
+.card h3 a{color:var(--text);text-decoration:none}
+.card h3 a::after{content:"";position:absolute;inset:0;border-radius:12px}
+.card h3 a:focus-visible{outline:none}
+.card h3 a:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
+.card .id{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;color:var(--muted);margin-top:2px}
+.summary{margin:0;color:var(--text);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:.95rem}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{display:inline-block;font-size:.75rem;font-weight:600;letter-spacing:.02em;border:1px solid;border-radius:999px;padding:1px 9px;line-height:1.6}
+.b-community{color:var(--b-com-fg);border-color:var(--b-com-bd);background:var(--b-com-bg)}
+.b-verified{color:var(--b-ver-fg);border-color:var(--b-ver-bd);background:var(--b-ver-bg)}
+.b-withdrawn{color:var(--b-wd-fg);border-color:var(--b-wd-bd);background:var(--b-wd-bg)}
+.b-deprecated{color:var(--b-dep-fg);border-color:var(--b-dep-bd);background:var(--b-dep-bg)}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:auto 0 0;font-size:.86rem}
+.meta dt{color:var(--muted)}
+.meta dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.note{font-size:.86rem;margin:0;font-weight:550}
+.n-warn{color:var(--n-warn)}
+.n-review{color:var(--n-review)}
+.n-block{color:var(--n-block)}
+.state{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin:8px 0 24px}
+.state p{margin:0 0 12px}
+.state p:last-child{margin-bottom:0}
+.detail{padding:20px 0 8px}
+.back{display:inline-block;margin-bottom:14px}
+.detail h2{font-size:1.7rem;line-height:1.2;margin:0 0 6px}
+.detail h2:focus{outline:none}
+.detail .badges{margin-top:8px}
+.detail .lead{font-size:1.05rem;max-width:72ch;margin:12px 0 0}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;margin-top:22px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:20px;min-width:0}
+.panel h3{margin:0 0 10px;font-size:1.05rem}
+.panel p{margin:0 0 10px}
+.panel ul{margin:0 0 10px;padding-left:20px}
+.panel li{margin-bottom:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+.versions{list-style:none;padding:0!important;margin:0}
+.versions li{border-top:1px solid var(--border);padding:10px 0}
+.versions li:first-child{border-top:0;padding-top:0}
+.vhead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.vhead strong{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.cmd{position:relative;display:flex;align-items:center;gap:8px;background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:10px 10px 10px 12px;margin:0 0 10px}
+.cmd pre{margin:0;flex:1;min-width:0;overflow-x:auto;white-space:pre;color:var(--code);line-height:1.6;padding:2px 0}
+.cmd .btn{min-height:34px;padding:4px 10px;font-size:.85rem;flex:none}
+.key{overflow-wrap:anywhere}
+.nowrap{white-space:nowrap}
+section.use{border-top:1px solid var(--border);margin-top:36px;padding:8px 0 12px}
+section.use h2{font-size:1.25rem;margin:20px 0 10px}
+section.use p{max-width:76ch}
+footer{border-top:1px solid var(--border);color:var(--muted);font-size:.88rem;padding:18px 0 36px}
+footer p{margin:0 0 6px;max-width:80ch}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+@media (max-width:860px){.toolbar{grid-template-columns:1fr 1fr}.toolbar .field-search{grid-column:1/-1}.cols{grid-template-columns:1fr}.cols>.side{order:-1}}
+@media (max-width:480px){.wrap{padding:0 14px}.toolbar{gap:10px}.toolbar .field-sort{grid-column:1/-1}.intro{padding-top:20px}.top .wrap{padding-top:12px;padding-bottom:12px}.detail h2{font-size:1.4rem}.brand{font-size:1.1rem}.panel{padding:14px}}
+@media (prefers-reduced-motion:no-preference){.card,.btn{transition:border-color .12s,background-color .12s}}
+</style>
+</head>
+<body>
+<a class="skip" id="skip" href="#main">Skip to the store</a>
+<header class="top"><div class="wrap">
+  <p class="brand"><a href="#/" id="home"><span id="t-title">Agent Charts store</span></a> <span class="pill" id="t-alpha">alpha</span></p>
+  <div class="controls">
+    <button type="button" class="btn" id="lang" lang="fr">Français</button>
+    <button type="button" class="btn" id="theme">Light</button>
+  </div>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="wrap">
+    <section id="view-list" aria-labelledby="h-list">
+      <div class="intro">
+        <h1 class="sr" id="h-list">Agent Charts store</h1>
+        <p id="t-intro"></p>
+        <ul class="links" id="t-links"></ul>
+      </div>
+      <form class="toolbar" id="toolbar" role="search" hidden>
+        <div class="field field-search"><label for="q" id="l-q">Search</label><input type="search" id="q" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label for="kind" id="l-kind">Kind</label><select id="kind"></select></div>
+        <div class="field"><label for="cat" id="l-cat">Category</label><select id="cat"></select></div>
+        <div class="field field-sort"><label for="sort" id="l-sort">Sort</label><select id="sort"></select></div>
+      </form>
+      <p class="count" id="count" role="status" aria-live="polite"></p>
+      <div id="state"></div>
+      <ul class="grid" id="grid"></ul>
+    </section>
+    <section id="view-detail" class="detail" hidden></section>
+    <section class="use" id="use" aria-labelledby="h-use"></section>
+  </div>
+</main>
+<footer><div class="wrap" id="foot"></div></footer>
+<noscript><div class="wrap"><p>This page needs JavaScript to list the charts. The index itself is at <a href="/index.json">/index.json</a>. Cette page a besoin de JavaScript ; l'index est à <a href="/index.json">/index.json</a>.</p></div></noscript>
+<script>
+"use strict";
+(function () {
+  var INDEX_URL = "/index.json";
+  var KEY = "9ZhYvqjxN8D5/YEKLou0o7QKsr8xO9ZVLQIasUHq4nc=";
+  var REPO_URL = "https://github.com/altasystem-ai/registry";
+  var DOCS_URL = "https://docs.altasystem.ai/marketplace/";
+  var STORE_LANG = "alta-catalogue-lang", STORE_THEME = "alta-catalogue-theme";
+
+  var S = {
+    en: {
+      colon: ": ", title: "Agent Charts store", alpha: "alpha", skip: "Skip to the store",
+      langSwitch: "Français", langSwitchLabel: "Afficher en français",
+      themeToLight: "Light", themeToDark: "Dark", themeLabelLight: "Switch to the light theme", themeLabelDark: "Switch to the dark theme",
+      intro: "The store of Agent Charts: agents, modules, skills and content packs, from Alta and from its community. Alta OS checks a chart again on the machine before it installs it. A badge is a signal from the checks and the moderators.",
+      linkIndex: "Machine-readable index (index.json)", linkDocs: "Documentation", linkPublish: "Publish a chart", linkReport: "Report a chart",
+      search: "Search", searchPh: "Title, summary or keyword", kind: "Kind", allKinds: "All kinds", category: "Category", allCats: "All categories",
+      sort: "Sort", sortAsc: "Name, A to Z", sortDesc: "Name, Z to A",
+      count: function (n, t) { return n === t ? (t === 1 ? "1 chart" : t + " charts") : n + " of " + t + " charts"; },
+      loading: "Loading the index…",
+      errTitle: "The index could not be reached.",
+      errBody: "The page reads /index.json from this site. The alta command line reads the same file with alta repo update.",
+      retry: "Try again",
+      emptyIndex: "The index lists no chart yet.",
+      noResult: "No chart matches these words and filters.", clear: "Clear the search and filters",
+      notFound: "No chart with this id in the index.",
+      bCommunity: "Community", bOfficial: "Official", dOfficial: "Written by Alta, and part of Alta OS.", bVerified: "Verified", bWithdrawn: "Withdrawn", bDeprecated: "Deprecated",
+      dCommunity: "Passed the automated checks; nobody at Alta read it.",
+      dVerified: "The publisher's identity was checked and a moderator read this version.",
+      dWithdrawn: "Taken down by a moderator, with a reason.",
+      dDeprecated: "Replaced by another chart, or no longer kept.",
+      publisher: "Publisher", licence: "Licence", locality: "Locality", version: "Version", categories: "Categories", keywords: "Keywords", homepage: "Homepage",
+      auditWarn: "Audit: warn", auditReview: "Audit: review", auditPass: "Audit: pass", auditPending: "Audit: pending", auditError: "Audit: error", auditMalicious: "Audit: malicious",
+      auditNoteWarn: "The automated audit raised a warning; it can be installed.",
+      auditNoteReview: "The automated audit asked a moderator to read it; it can be installed.",
+      notInstallable: "Not installable", installableOlder: function (v) { return "Installable version: " + v; },
+      shortPending: "review pending", shortError: "review failed", shortMalicious: "blocked", shortWithdrawn: "withdrawn", shortDeprecated: "deprecated, nothing replaces it",
+      rWithdrawn: function (d, r) { return "Withdrawn by the repository on " + d + ": " + r; },
+      rPending: "Its review is not finished: nothing is installable while a review is pending.",
+      rError: "Its review failed to run: it stays blocked until a review passes.",
+      rMalicious: "The review found it harmful: it is blocked.",
+      rDeprecated: "Deprecated by its publisher, with nothing to replace it.",
+      notDeclared: "Not declared",
+      loc: { "local": "Local", "local-first": "Local first", "cloud": "Cloud" },
+      possible: "possible",
+      locWhy: { "local": "Once installed, it works with the network off and never needs it.", "local-first": "Everything it must do works with the network off; some extras use the network.", "cloud": "It needs the network at run time." },
+      locNone: "Its author did not declare what it needs of the network.",
+      range: function (b, w) { return "Over every choice of values: from " + b + " to " + w + "."; },
+      check: { declared: "As declared by its author.", linted: "Recomputed from the chart by the index builder.", tested: "Tested with the network off." },
+      back: "All charts",
+      why: "Why", outside: "What it needs outside the machine", services: "Online services", noServices: "No online service declared.",
+      phase: { install: "at install", run: "at run time" }, required: "required", optional: "optional",
+      account: { none: "no account", free: "a free account", paid: "a paid account" },
+      needs: "What it needs bound to a provider", needKind: { mind: "Mind", channel: "Channel", browser: "Browser", runtime: "Runtime", speech: "Speech", embeddings: "Embeddings" },
+      orLocal: "local",
+      onMachine: "What it may do on the machine", capsIntro: "Capabilities the owner's server must be started with before any step runs:",
+      caps: { install: "installs programs or creates agents (server started with --allow-install)", setup: "changes settings or connects accounts (server started with --allow-setup)", ask: "sends messages to agents (server started with --allow-ask)" },
+      noCaps: "None: data only.", risk: "Risk level, computed from the chart:", riskW: { low: "low", medium: "medium", high: "high" },
+      consent: "The owner's machine checks the chart again, shows its plan and runs nothing before its owner agrees.",
+      versions: "Versions", source: "Source", digest: "Tree digest", changes: "Changes",
+      install: "Install", installText: "Download the chart, then install it. The machine shows its plan and runs nothing before its owner agrees.",
+      installBlocked: "alta pull refuses it and says why:",
+      replacedBy: "Replaced by", report: "Report this chart", publisherTier: { community: "community publisher", verified: "verified publisher", official: "official publisher" },
+      copy: "Copy", copied: "Copied", copyFail: "Select the text to copy it", copyLabel: function (w) { return "Copy: " + w; },
+      useTitle: "Use it",
+      use1: "alta knows this store from the start, as the repository named “alta”, with the public key of its index. Fetching the index checks its signature:",
+      useKey: "Public key of the index (ed25519, file index-key.pub):",
+      use2: "Then search it and pull a chart:",
+      use3: "alta repo update checks the signature of the index with that key and refuses an index whose signature is missing or does not hold. Nothing talks to this store until alta repo update or alta pull is typed: no install count, no telemetry.",
+      foot1: "Official charts are written by Alta, in Alta's own repository. No badge here means a chart is harmless: a check is a signal.",
+      foot2: "This page reads only /index.json from this site: no cookie, no tracking.",
+      generated: function (d) { return "Index generated on " + d + "."; },
+      kinds: { agent: "Agent", team: "Team", module: "Module", "package": "Package", skill: "Skill", system: "System", runtime: "Runtime", content: "Content" },
+      cats: { assistant: "Assistant", writing: "Writing", research: "Research", media: "Media", home: "Home", work: "Work", developer: "Developer", system: "System" }
+    },
+    fr: {
+      colon: " : ", title: "Magasin des Agent Charts", alpha: "alpha", skip: "Aller au magasin",
+      langSwitch: "English", langSwitchLabel: "Show in English",
+      themeToLight: "Clair", themeToDark: "Sombre", themeLabelLight: "Passer au thème clair", themeLabelDark: "Passer au thème sombre",
+      intro: "Le magasin des Agent Charts : des agents, des modules, des compétences et des paquets de contenu, d'Alta et de sa communauté. Alta OS vérifie de nouveau un chart sur la machine avant de l'installer. Un badge est un signal des contrôles et des modérateurs.",
+      linkIndex: "Index lisible par machine (index.json)", linkDocs: "Documentation", linkPublish: "Publier un chart", linkReport: "Signaler un chart",
+      search: "Rechercher", searchPh: "Titre, résumé ou mot-clé", kind: "Type", allKinds: "Tous les types", category: "Catégorie", allCats: "Toutes les catégories",
+      sort: "Trier", sortAsc: "Nom, de A à Z", sortDesc: "Nom, de Z à A",
+      count: function (n, t) { return n === t ? (t === 1 ? "1 chart" : t + " charts") : n + " sur " + t + " charts"; },
+      loading: "Chargement de l'index…",
+      errTitle: "L'index n'a pas pu être atteint.",
+      errBody: "La page lit /index.json sur ce site. La ligne de commande alta lit le même fichier avec alta repo update.",
+      retry: "Réessayer",
+      emptyIndex: "L'index ne liste encore aucun chart.",
+      noResult: "Aucun chart ne correspond à ces mots et à ces filtres.", clear: "Effacer la recherche et les filtres",
+      notFound: "Aucun chart de cet identifiant dans l'index.",
+      bCommunity: "Communauté", bOfficial: "Officiel", dOfficial: "Écrit par Alta, et fait partie d'Alta OS.", bVerified: "Vérifié", bWithdrawn: "Retiré", bDeprecated: "Déprécié",
+      dCommunity: "A passé les contrôles automatiques ; personne chez Alta ne l'a lu.",
+      dVerified: "L'identité de l'éditeur a été vérifiée et un modérateur a lu cette version.",
+      dWithdrawn: "Retiré par un modérateur, avec une raison.",
+      dDeprecated: "Remplacé par un autre chart, ou plus maintenu.",
+      publisher: "Éditeur", licence: "Licence", locality: "Localité", version: "Version", categories: "Catégories", keywords: "Mots-clés", homepage: "Site",
+      auditWarn: "Audit : avertissement", auditReview: "Audit : à relire", auditPass: "Audit : réussi", auditPending: "Audit : en attente", auditError: "Audit : erreur", auditMalicious: "Audit : nuisible",
+      auditNoteWarn: "L'audit automatique a levé un avertissement ; il peut être installé.",
+      auditNoteReview: "L'audit automatique a demandé la lecture d'un modérateur ; il peut être installé.",
+      notInstallable: "Non installable", installableOlder: function (v) { return "Version installable : " + v; },
+      shortPending: "relecture en attente", shortError: "relecture en échec", shortMalicious: "bloqué", shortWithdrawn: "retiré", shortDeprecated: "déprécié, sans remplaçant",
+      rWithdrawn: function (d, r) { return "Retiré par le dépôt le " + d + " : " + r; },
+      rPending: "Sa relecture n'est pas terminée : rien n'est installable tant qu'une relecture est en attente.",
+      rError: "Sa relecture n'a pas pu s'exécuter : il reste bloqué jusqu'à ce qu'une relecture passe.",
+      rMalicious: "La relecture l'a jugé nuisible : il est bloqué.",
+      rDeprecated: "Déprécié par son éditeur, sans rien pour le remplacer.",
+      notDeclared: "Non déclarée",
+      loc: { "local": "Local", "local-first": "Local d'abord", "cloud": "Cloud" },
+      possible: "possible",
+      locWhy: { "local": "Une fois installé, il fonctionne réseau coupé et n'en a jamais besoin.", "local-first": "Tout ce qu'il doit faire fonctionne réseau coupé ; certains extras utilisent le réseau.", "cloud": "Il a besoin du réseau pour fonctionner." },
+      locNone: "Son auteur n'a pas déclaré ce dont il a besoin du réseau.",
+      range: function (b, w) { return "Selon les choix de valeurs : de " + b + " à " + w + "."; },
+      check: { declared: "Tel que déclaré par son auteur.", linted: "Recalculé à partir du chart par le constructeur de l'index.", tested: "Testé réseau coupé." },
+      back: "Tous les charts",
+      why: "Pourquoi", outside: "Ce dont il a besoin hors de la machine", services: "Services en ligne", noServices: "Aucun service en ligne déclaré.",
+      phase: { install: "à l'installation", run: "à l'exécution" }, required: "requis", optional: "facultatif",
+      account: { none: "sans compte", free: "un compte gratuit", paid: "un compte payant" },
+      needs: "Ce qu'il demande, relié à un fournisseur", needKind: { mind: "Esprit", channel: "Canal", browser: "Navigateur", runtime: "Environnement d'exécution", speech: "Voix", embeddings: "Plongements" },
+      orLocal: "local",
+      onMachine: "Ce qu'il peut faire sur la machine", capsIntro: "Capacités avec lesquelles le serveur du propriétaire doit être démarré avant toute étape :",
+      caps: { install: "installe des programmes ou crée des agents (serveur démarré avec --allow-install)", setup: "modifie des réglages ou connecte des comptes (serveur démarré avec --allow-setup)", ask: "envoie des messages aux agents (serveur démarré avec --allow-ask)" },
+      noCaps: "Aucune : des données seulement.", risk: "Niveau de risque, calculé à partir du chart :", riskW: { low: "faible", medium: "moyen", high: "élevé" },
+      consent: "La machine du propriétaire vérifie de nouveau le chart, montre son plan et n'exécute rien avant l'accord de son propriétaire.",
+      versions: "Versions", source: "Source", digest: "Empreinte de l'arborescence", changes: "Changements",
+      install: "Installer", installText: "Télécharger le chart, puis l'installer. La machine montre son plan et n'exécute rien avant l'accord de son propriétaire.",
+      installBlocked: "alta pull le refuse et dit pourquoi :",
+      replacedBy: "Remplacé par", report: "Signaler ce chart", publisherTier: { community: "éditeur de la communauté", verified: "éditeur vérifié", official: "éditeur officiel" },
+      copy: "Copier", copied: "Copié", copyFail: "Sélectionner le texte pour le copier", copyLabel: function (w) { return "Copier : " + w; },
+      useTitle: "Utiliser",
+      use1: "alta connaît ce magasin dès le départ, sous le nom de dépôt « alta », avec la clé publique de son index. Récupérer l'index vérifie sa signature :",
+      useKey: "Clé publique de l'index (ed25519, fichier index-key.pub) :",
+      use2: "Ensuite, y chercher et télécharger un chart :",
+      use3: "alta repo update vérifie la signature de l'index avec cette clé et refuse un index dont la signature manque ou ne tient pas. Rien ne contacte ce magasin tant que alta repo update ou alta pull n'est pas tapé : aucun compteur d'installations, aucune télémétrie.",
+      foot1: "Les charts officiels sont écrits par Alta, dans le dépôt d'Alta. Aucun badge ici ne signifie qu'un chart est sans danger : un contrôle est un signal.",
+      foot2: "Cette page ne lit que /index.json sur ce site : aucun cookie, aucun pistage.",
+      generated: function (d) { return "Index généré le " + d + "."; },
+      kinds: { agent: "Agent", team: "Équipe", module: "Module", "package": "Paquet", skill: "Compétence", system: "Système", runtime: "Environnement d'exécution", content: "Contenu" },
+      cats: { assistant: "Assistant", writing: "Écriture", research: "Recherche", media: "Médias", home: "Maison", work: "Travail", developer: "Développement", system: "Système" }
+    }
+  };
+
+  var state = { lang: "en", theme: "dark", index: null, status: "loading", q: "", kind: "", cat: "", sort: "asc", lastChart: null };
+  var $ = function (id) { return document.getElementById(id); };
+  function t() { return S[state.lang]; }
+
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage off */ } }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  function el(tag, attrs) {
+    var n = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null || attrs[k] === false) continue;
+      if (k === "text") n.textContent = attrs[k];
+      else if (k === "class") n.className = attrs[k];
+      else n.setAttribute(k, attrs[k] === true ? "" : String(attrs[k]));
+    }
+    for (var i = 2; i < arguments.length; i++) add(n, arguments[i]);
+    return n;
+  }
+  function add(n) {
+    for (var i = 1; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) { c.forEach(function (x) { add(n, x); }); continue; }
+      n.appendChild(typeof c === "object" ? c : document.createTextNode(String(c)));
+    }
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function isHttps(u) { return typeof u === "string" && /^https:\/\/[^\s/@]+(\/|$)/.test(u); }
+  function link(href, text) { return isHttps(href) ? el("a", { href: href, rel: "noopener noreferrer", text: text }) : document.createTextNode(text); }
+
+  function tx(v) {
+    if (v == null) return "";
+    if (typeof v === "string") return v;
+    if (typeof v === "object") return String(v[state.lang] || v.en || v.fr || "");
+    return String(v);
+  }
+  function fold(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+  function fmtDate(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d)) return String(iso);
+    try { return new Intl.DateTimeFormat(state.lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "medium" }).format(d); } catch (e) { return iso.slice(0, 10); }
+  }
+  function kindLabel(k) { return t().kinds[k] || String(k); }
+  function catLabel(c) { return t().cats[c] || String(c); }
+
+  /* ---------- the index ---------- */
+  function charts() {
+    var c = state.index && state.index.charts;
+    return c && typeof c === "object" ? c : {};
+  }
+  function publisherOf(c) {
+    var p = (state.index.publishers || {})[c.publisher];
+    return p && typeof p === "object" ? p : { name: c.publisher || "", tier: "community" };
+  }
+  function versionsOf(c) { return Array.isArray(c.versions) ? c.versions.filter(function (v) { return v && typeof v === "object"; }) : []; }
+  /* alta.index/0.1 §4: whether a version may be pulled, and the reason when not */
+  function installable(c, v) {
+    if (v.withdrawn) return { ok: false, code: "withdrawn" };
+    var s = v.audit && v.audit.status;
+    if (s === "pending" || !s) return { ok: false, code: "pending" };
+    if (s === "error") return { ok: false, code: "error" };
+    if (s === "malicious") return { ok: false, code: "malicious" };
+    if (s !== "pass" && s !== "review" && s !== "warn") return { ok: false, code: "pending" };
+    if (c.deprecated && !c.replacedBy) return { ok: false, code: "deprecated" };
+    return { ok: true };
+  }
+  function reasonLong(code, v) {
+    var T = t();
+    if (code === "withdrawn") return T.rWithdrawn(fmtDate(v.withdrawn && v.withdrawn.at), tx(v.withdrawn && v.withdrawn.reason));
+    return { pending: T.rPending, error: T.rError, malicious: T.rMalicious, deprecated: T.rDeprecated }[code] || T.rPending;
+  }
+  function reasonShort(code) {
+    var T = t();
+    return { pending: T.shortPending, error: T.shortError, malicious: T.shortMalicious, withdrawn: T.shortWithdrawn, deprecated: T.shortDeprecated }[code] || T.shortPending;
+  }
+  function info(id, c) {
+    var vs = versionsOf(c), newest = vs[0] || {}, pub = publisherOf(c), inst = null, firstReason = null;
+    for (var i = 0; i < vs.length; i++) { var r = installable(c, vs[i]); if (r.ok) { inst = vs[i]; break; } if (!firstReason) firstReason = r.code; }
+    var verified = pub.tier === "verified" && Array.isArray(newest.attestations) && newest.attestations.some(function (a) { return a && a.type === "review"; });
+    return { id: id, c: c, vs: vs, newest: newest, pub: pub, inst: inst, reason: inst ? null : (firstReason || "pending"), verified: verified };
+  }
+  function badges(nf) {
+    var T = t(), w = el("div", { "class": "badges" });
+    var b = function (cls, label, desc) { add(w, el("span", { "class": "badge " + cls, title: desc, text: label })); };
+    if (nf.pub.tier === "official") b("b-verified", T.bOfficial, T.dOfficial); else if (nf.verified) b("b-verified", T.bVerified, T.dVerified); else b("b-community", T.bCommunity, T.dCommunity);
+    if (nf.newest.withdrawn) b("b-withdrawn", T.bWithdrawn, T.dWithdrawn);
+    if (nf.c.deprecated) b("b-deprecated", T.bDeprecated, T.dDeprecated);
+    return w;
+  }
+  function locText(v) {
+    var T = t();
+    if (!v.locality || !T.loc[v.locality]) return T.notDeclared;
+    var s = T.loc[v.locality], r = v.localityRange;
+    if (r && r.best && r.best !== v.locality && T.loc[r.best]) s += " (" + T.loc[r.best].toLowerCase() + " " + T.possible + ")";
+    return s;
+  }
+  function auditNote(v) {
+    var T = t(), s = v.audit && v.audit.status;
+    if (s === "warn") return el("p", { "class": "note n-warn", text: T.auditWarn });
+    if (s === "review") return el("p", { "class": "note n-review", text: T.auditReview });
+    return null;
+  }
+
+  /* ---------- list ---------- */
+  function matches(nf) {
+    var c = nf.c;
+    if (state.kind && c.kind !== state.kind) return false;
+    if (state.cat && !(Array.isArray(c.categories) && c.categories.indexOf(state.cat) >= 0)) return false;
+    var words = fold(state.q).split(/\s+/).filter(Boolean);
+    if (!words.length) return true;
+    var hay = fold([nf.id, c.title && c.title.en, c.title && c.title.fr, typeof c.title === "string" ? c.title : "",
+      c.summary && c.summary.en, c.summary && c.summary.fr, typeof c.summary === "string" ? c.summary : "",
+      (Array.isArray(c.keywords) ? c.keywords : []).join(" ")].join(" "));
+    return words.every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function allInfos() {
+    var cs = charts();
+    return Object.keys(cs).filter(function (id) { return cs[id] && typeof cs[id] === "object"; }).map(function (id) { return info(id, cs[id]); });
+  }
+  function card(nf) {
+    var T = t(), c = nf.c, v = nf.newest;
+    var meta = el("dl", { "class": "meta" },
+      el("dt", { text: T.publisher }), el("dd", { text: nf.pub.name || c.publisher || "" }),
+      el("dt", { text: T.kind }), el("dd", { text: kindLabel(c.kind) }),
+      el("dt", { text: T.licence }), el("dd", { text: v.license || "" }),
+      el("dt", { text: T.locality }), el("dd", { text: locText(v) }));
+    var notes = [];
+    var a = auditNote(nf.inst || v); if (a) notes.push(a);
+    if (!nf.inst) notes.push(el("p", { "class": "note n-block", text: T.notInstallable + T.colon + reasonShort(nf.reason) }));
+    else if (nf.inst !== v) notes.push(el("p", { "class": "note muted", text: T.installableOlder(nf.inst.version) }));
+    return el("li", null, el("article", { "class": "card" },
+      el("div", null, el("h3", null, el("a", { href: "#/chart/" + encodeURIComponent(nf.id), "data-id": nf.id, text: tx(c.title) || nf.id })),
+        el("div", { "class": "id", text: nf.id + (v.version ? " · " + v.version : "") })),
+      badges(nf),
+      el("p", { "class": "summary", text: tx(c.summary) }),
+      notes, meta));
+  }
+  function renderList() {
+    var T = t(), grid = $("grid"), st = $("state");
+    clear(grid); clear(st);
+    $("toolbar").hidden = state.status !== "ready";
+    if (state.status === "loading") { $("count").textContent = ""; add(st, el("div", { "class": "state", "aria-busy": "true" }, el("p", { text: T.loading }))); return; }
+    if (state.status === "error") {
+      $("count").textContent = "";
+      var btn = el("button", { type: "button", "class": "btn btn-primary", text: T.retry });
+      btn.addEventListener("click", fetchIndex);
+      add(st, el("div", { "class": "state", role: "alert" }, el("p", null, el("strong", { text: T.errTitle })), el("p", { text: T.errBody }),
+        el("p", null, el("a", { href: INDEX_URL, text: "/index.json" })), el("p", null, btn)));
+      return;
+    }
+    var all = allInfos();
+    var list = all.filter(matches);
+    var coll; try { coll = new Intl.Collator(state.lang, { sensitivity: "base" }); } catch (e) { coll = { compare: function (a, b) { return a < b ? -1 : a > b ? 1 : 0; } }; }
+    list.sort(function (a, b) { var r = coll.compare(tx(a.c.title) || a.id, tx(b.c.title) || b.id); return state.sort === "desc" ? -r : r; });
+    $("count").textContent = T.count(list.length, all.length);
+    if (!all.length) { add(st, el("div", { "class": "state" }, el("p", { text: T.emptyIndex }))); return; }
+    if (!list.length) {
+      var b2 = el("button", { type: "button", "class": "btn", text: T.clear });
+      b2.addEventListener("click", function () { state.q = state.kind = state.cat = ""; $("q").value = ""; $("kind").value = ""; $("cat").value = ""; renderList(); $("q").focus(); });
+      add(st, el("div", { "class": "state" }, el("p", { text: T.noResult }), el("p", null, b2)));
+      return;
+    }
+    list.forEach(function (nf) { add(grid, card(nf)); });
+  }
+  function fillSelect(sel, first, values, label, cur) {
+    clear(sel);
+    add(sel, el("option", { value: "", text: first }));
+    values.forEach(function (v) { add(sel, el("option", { value: v, text: label(v) })); });
+    sel.value = values.indexOf(cur) >= 0 ? cur : "";
+  }
+  function renderToolbar() {
+    var T = t();
+    $("l-q").textContent = T.search; $("q").placeholder = T.searchPh; $("q").value = state.q;
+    $("l-kind").textContent = T.kind; $("l-cat").textContent = T.category; $("l-sort").textContent = T.sort;
+    var kinds = [], cats = [];
+    allInfos().forEach(function (nf) {
+      if (nf.c.kind && kinds.indexOf(nf.c.kind) < 0) kinds.push(nf.c.kind);
+      (Array.isArray(nf.c.categories) ? nf.c.categories : []).forEach(function (x) { if (cats.indexOf(x) < 0) cats.push(x); });
+    });
+    var byLabel = function (f) { return function (a, b) { return f(a).localeCompare(f(b), state.lang); }; };
+    kinds.sort(byLabel(kindLabel)); cats.sort(byLabel(catLabel));
+    fillSelect($("kind"), T.allKinds, kinds, kindLabel, state.kind);
+    fillSelect($("cat"), T.allCats, cats, catLabel, state.cat);
+    var so = $("sort"); clear(so);
+    add(so, el("option", { value: "asc", text: T.sortAsc }), el("option", { value: "desc", text: T.sortDesc }));
+    so.value = state.sort;
+  }
+
+  /* ---------- detail ---------- */
+  function copyBlock(text, what) {
+    var T = t();
+    var pre = el("pre", null, el("code", { text: text }));
+    var btn = el("button", { type: "button", "class": "btn", "aria-label": T.copyLabel(what), text: T.copy });
+    var live = el("span", { "class": "sr", role: "status", "aria-live": "polite" });
+    btn.addEventListener("click", function () {
+      var done = function (ok) {
+        btn.textContent = ok ? T.copied : T.copy; live.textContent = ok ? T.copied : T.copyFail;
+        if (!ok) { var r = document.createRange(); r.selectNodeContents(pre); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+        setTimeout(function () { btn.textContent = T.copy; live.textContent = ""; }, 2000);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      else done(false);
+    });
+    return el("div", { "class": "cmd" }, pre, btn, live);
+  }
+  function panel(title) { var p = el("section", { "class": "panel" }, el("h3", { text: title })); for (var i = 1; i < arguments.length; i++) add(p, arguments[i]); return p; }
+  function kv(pairs) {
+    var d = el("dl", { "class": "kv" });
+    pairs.forEach(function (p) { if (p && p[1] != null && p[1] !== "") add(d, [el("dt", { text: p[0] }), el("dd", null, p[1])]); });
+    return d;
+  }
+  function renderDetail(id) {
+    var T = t(), view = $("view-detail"); clear(view);
+    var c = charts()[id];
+    var back = el("a", { href: "#/", "class": "back", text: "← " + T.back });
+    if (!c || typeof c !== "object") {
+      add(view, back, el("h2", { tabindex: "-1", text: id }), el("div", { "class": "state" }, el("p", { text: state.status === "ready" ? T.notFound : (state.status === "error" ? T.errTitle : T.loading) })));
+      return;
+    }
+    var nf = info(id, c), v = nf.newest, iv = nf.inst || v;
+    var h = el("h2", { tabindex: "-1", text: tx(c.title) || id });
+    add(view, back, h, el("div", { "class": "id muted small", text: id }), badges(nf));
+    add(view, el("p", { "class": "lead", text: tx(c.summary) }));
+    if (c.deprecated && c.replacedBy) add(view, el("p", null, T.replacedBy + " ", el("a", { href: "#/chart/" + encodeURIComponent(c.replacedBy), text: tx(charts()[c.replacedBy] && charts()[c.replacedBy].title) || c.replacedBy })));
+
+    var main = el("div"), side = el("div", { "class": "side" });
+    add(view, el("div", { "class": "cols" }, main, side));
+
+    /* why: a chart-level Text, shown when the index carries it */
+    if (c.why) add(main, panel(T.why, el("p", { text: tx(c.why) })));
+
+    /* outside the machine */
+    var out = panel(T.outside);
+    var locP = el("p", null, el("strong", { text: locText(iv) }));
+    add(out, locP, el("p", { text: iv.locality && T.locWhy[iv.locality] ? T.locWhy[iv.locality] : T.locNone }));
+    var extra = [];
+    if (iv.localityRange && iv.localityRange.best && iv.localityRange.worst && T.loc[iv.localityRange.best] && T.loc[iv.localityRange.worst])
+      extra.push(T.range(T.loc[iv.localityRange.best].toLowerCase(), T.loc[iv.localityRange.worst].toLowerCase()));
+    if (iv.localityCheck && T.check[iv.localityCheck]) extra.push(T.check[iv.localityCheck]);
+    if (extra.length) add(out, el("p", { "class": "muted small", text: extra.join(" ") }));
+    add(out, el("h4", { "class": "small", text: T.services }));
+    var svcs = Array.isArray(iv.services) ? iv.services : [];
+    if (!svcs.length) add(out, el("p", { "class": "muted", text: T.noServices }));
+    else add(out, el("ul", null, svcs.map(function (s) {
+      var bits = [];
+      (Array.isArray(s.phase) ? s.phase : []).forEach(function (p) { if (T.phase[p]) bits.push(T.phase[p]); });
+      bits.push(s.required === false ? T.optional : T.required);
+      if (T.account[s.account]) bits.push(T.account[s.account]);
+      return el("li", null, el("strong", { text: s.name || s.id || "" }), " — ", el("code", { text: (Array.isArray(s.hosts) ? s.hosts : []).join(", ") }),
+        el("div", { "class": "muted small", text: bits.join(" · ") }));
+    })));
+    var needs = Array.isArray(iv.needs) ? iv.needs : [];
+    if (needs.length) {
+      add(out, el("h4", { "class": "small", text: T.needs }));
+      add(out, el("ul", null, needs.map(function (n) {
+        var provs = (Array.isArray(n.providers) ? n.providers : []).map(String);
+        return el("li", null, el("strong", { text: T.needKind[n.kind] || n.kind || n.id || "" }), provs.length ? T.colon + provs.join(", ") : "");
+      })));
+    }
+    add(main, out);
+
+    /* on the machine */
+    var caps = Array.isArray(iv.capabilities) ? iv.capabilities : [];
+    var on = panel(T.onMachine);
+    if (!caps.length) add(on, el("p", { text: T.noCaps }));
+    else add(on, el("p", { text: T.capsIntro }), el("ul", null, caps.map(function (k) { return el("li", null, el("code", { text: k }), T.caps[k] ? [" — "].concat(T.caps[k].split(/(--allow-[a-z]+)/).map(function (part, i) { return i % 2 ? el("code", { "class": "nowrap", text: part }) : part; })) : ""); })));
+    if (iv.risk && T.riskW[iv.risk]) add(on, el("p", null, T.risk + " ", el("strong", { text: T.riskW[iv.risk] })));
+    add(on, el("p", { "class": "muted small", text: T.consent }));
+    add(main, on);
+
+    /* versions */
+    add(main, panel(T.versions, el("ul", { "class": "versions" }, nf.vs.map(function (x) {
+      var st = x.audit && x.audit.status;
+      var aw = { pass: T.auditPass, warn: T.auditWarn, review: T.auditReview, pending: T.auditPending, error: T.auditError, malicious: T.auditMalicious }[st] || T.auditPending;
+      var acls = st === "warn" ? "n-warn" : st === "review" ? "n-review" : (st === "pass" ? "muted" : "n-block");
+      var li = el("li", null, el("div", { "class": "vhead" }, el("strong", { text: x.version || "" }), el("span", { "class": "muted small", text: fmtDate(x.created) }),
+        el("span", { "class": "small", text: x.license || "" }), el("span", { "class": "small " + acls, text: aw }),
+        x.withdrawn ? el("span", { "class": "badge b-withdrawn", text: T.bWithdrawn }) : null));
+      if (x.withdrawn) add(li, el("p", { "class": "small n-block", text: reasonLong("withdrawn", x) }));
+      if (st === "warn") add(li, el("p", { "class": "small muted", text: T.auditNoteWarn }));
+      if (st === "review") add(li, el("p", { "class": "small muted", text: T.auditNoteReview }));
+      if (x.changes) add(li, el("p", { "class": "small" }, el("span", { "class": "muted", text: T.changes + T.colon }), tx(x.changes)));
+      var src = x.source || {};
+      if (src.git) {
+        var commit = String(src.commit || "");
+        add(li, el("p", { "class": "small" }, el("span", { "class": "muted", text: T.source + T.colon }), link(src.git, src.git.replace(/^https:\/\//, "")),
+          commit ? el("code", { text: " @ " + commit.slice(0, 12) }) : null, src.path ? el("code", { text: " " + src.path }) : null));
+      }
+      if (x.digest) add(li, el("p", { "class": "small" }, el("span", { "class": "muted", text: T.digest + T.colon }), el("code", { "class": "key", text: String(x.digest) })));
+      return li;
+    }))));
+
+    /* side: facts, install, report */
+    var facts = kv([
+      [T.publisher, [nf.pub.url ? link(nf.pub.url, nf.pub.name || c.publisher) : (nf.pub.name || c.publisher || ""), T.publisherTier[nf.pub.tier] ? el("div", { "class": "muted small", text: T.publisherTier[nf.pub.tier] }) : null]],
+      [T.kind, kindLabel(c.kind)],
+      [T.categories, (Array.isArray(c.categories) ? c.categories : []).map(catLabel).join(", ")],
+      [T.keywords, (Array.isArray(c.keywords) ? c.keywords : []).join(", ")],
+      [T.version, v.version || ""],
+      [T.licence, iv.license || ""],
+      [T.locality, locText(iv)],
+      [T.homepage, isHttps(c.homepage) ? link(c.homepage, c.homepage.replace(/^https:\/\//, "")) : null]
+    ]);
+    add(side, el("section", { "class": "panel" }, facts));
+
+    var inst = panel(T.install);
+    if (nf.inst) {
+      add(inst, el("p", { "class": "small", text: T.installText }));
+      if (nf.inst !== v) add(inst, el("p", { "class": "small muted", text: T.installableOlder(nf.inst.version) }));
+      var a = auditNote(nf.inst); if (a) add(inst, a);
+      add(inst, copyBlock("alta pull " + id, "alta pull " + id), copyBlock("alta install " + id, "alta install " + id));
+    } else {
+      add(inst, el("p", { "class": "small", text: T.installBlocked }), el("p", { "class": "n-block", text: reasonLong(nf.reason, v) }));
+    }
+    add(side, inst);
+    var rep = state.index.repo && state.index.repo.report;
+    if (isHttps(rep)) add(side, el("p", { "class": "small" }, link(rep, T.report)));
+
+    if (state.lastFocusDetail !== id) { state.lastFocusDetail = id; h.focus(); }
+  }
+
+  /* ---------- use it, chrome ---------- */
+  function renderUse() {
+    var T = t(), u = $("use"); clear(u);
+    add(u, el("h2", { id: "h-use", text: T.useTitle }), el("p", { text: T.use1 }),
+      copyBlock("alta repo update", T.useTitle),
+      el("p", { text: T.useKey }), copyBlock(KEY, "index-key.pub"),
+      el("p", { text: T.use2 }), copyBlock("alta search notes\nalta pull note-keeper\nalta install note-keeper", "alta search"),
+      el("p", { "class": "muted small", text: T.use3 }));
+  }
+  function themeButton() {
+    var T = t(), th = $("theme");
+    th.textContent = state.theme === "dark" ? T.themeToLight : T.themeToDark;
+    th.setAttribute("aria-label", state.theme === "dark" ? T.themeLabelLight : T.themeLabelDark);
+  }
+  function renderChrome() {
+    var T = t();
+    document.documentElement.lang = state.lang;
+    document.title = T.title + " (" + T.alpha + ")";
+    $("t-title").textContent = T.title; $("t-alpha").textContent = T.alpha; $("h-list").textContent = T.title; $("skip").textContent = T.skip;
+    var lb = $("lang"); lb.textContent = T.langSwitch; lb.setAttribute("lang", state.lang === "en" ? "fr" : "en"); lb.setAttribute("aria-label", T.langSwitchLabel);
+    themeButton();
+    $("t-intro").textContent = T.intro;
+    var l = $("t-links"); clear(l);
+    var rep = state.index && state.index.repo && isHttps(state.index.repo.report) ? state.index.repo.report : REPO_URL + "/issues/new?template=report-chart.yml";
+    add(l, el("li", null, el("a", { href: INDEX_URL, text: T.linkIndex })), el("li", null, link(DOCS_URL, T.linkDocs)),
+      el("li", null, link(REPO_URL + "/blob/main/PUBLISHING.md", T.linkPublish)), el("li", null, link(rep, T.linkReport)));
+    var f = $("foot"); clear(f);
+    add(f, el("p", { text: T.foot1 }), el("p", { text: T.foot2 + (state.index && state.index.generatedAt ? " " + T.generated(fmtDate(state.index.generatedAt)) : "") }));
+    renderToolbar();
+    renderUse();
+  }
+
+  /* ---------- routing ---------- */
+  function route() {
+    var h = location.hash || "";
+    var m = /^#\/chart\/(.+)$/.exec(h);
+    if (m) {
+      var id; try { id = decodeURIComponent(m[1]); } catch (e) { id = m[1]; }
+      $("view-list").hidden = true; $("view-detail").hidden = false;
+      state.lastChart = id;
+      renderDetail(id);
+      return;
+    }
+    if (h && h !== "#/" && h !== "#") return; /* a plain anchor, such as the skip link */
+    var wasDetail = !$("view-detail").hidden;
+    $("view-detail").hidden = true; $("view-list").hidden = false; state.lastFocusDetail = null;
+    renderList();
+    if (wasDetail && state.lastChart) {
+      var a = document.querySelector('#grid a[data-id="' + (window.CSS && CSS.escape ? CSS.escape(state.lastChart) : state.lastChart) + '"]');
+      if (a) a.focus(); else $("main").focus();
+    }
+  }
+  function renderAll() {
+    renderChrome();
+    if (!$("view-detail").hidden) { state.lastFocusDetail = state.lastChart; renderDetail(state.lastChart); } else renderList();
+  }
+
+  function fetchIndex() {
+    state.status = "loading"; renderAll(); route();
+    fetch(INDEX_URL, { cache: "no-cache", credentials: "omit" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || typeof j !== "object" || !j.charts || typeof j.charts !== "object") throw new Error("not an index");
+      state.index = j; state.status = "ready";
+    }).catch(function () { state.status = "error"; }).then(function () { state.lastFocusDetail = state.lastChart; renderAll(); route(); });
+  }
+
+  /* ---------- start ---------- */
+  var savedLang = load(STORE_LANG);
+  state.lang = savedLang === "fr" || savedLang === "en" ? savedLang : (/^fr\b/i.test(navigator.language || "") ? "fr" : "en");
+  var savedTheme = load(STORE_THEME);
+  state.theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  document.documentElement.setAttribute("data-theme", state.theme);
+  if (window.matchMedia) {
+    var mq = matchMedia("(prefers-color-scheme: light)");
+    var onMq = function () { if (!load(STORE_THEME)) { state.theme = mq.matches ? "light" : "dark"; document.documentElement.setAttribute("data-theme", state.theme); themeButton(); } };
+    if (mq.addEventListener) mq.addEventListener("change", onMq);
+  }
+
+  $("lang").addEventListener("click", function () { state.lang = state.lang === "en" ? "fr" : "en"; store(STORE_LANG, state.lang); renderAll(); $("lang").focus(); });
+  $("theme").addEventListener("click", function () {
+    state.theme = state.theme === "dark" ? "light" : "dark"; store(STORE_THEME, state.theme);
+    document.documentElement.setAttribute("data-theme", state.theme); themeButton();
+  });
+  $("toolbar").addEventListener("submit", function (e) { e.preventDefault(); });
+  $("q").addEventListener("input", function () { state.q = $("q").value; renderList(); });
+  $("kind").addEventListener("change", function () { state.kind = $("kind").value; renderList(); });
+  $("cat").addEventListener("change", function () { state.cat = $("cat").value; renderList(); });
+  $("sort").addEventListener("change", function () { state.sort = $("sort").value; renderList(); });
+  $("skip").addEventListener("click", function (e) { e.preventDefault(); $("main").focus(); });
+  window.addEventListener("hashchange", route);
+  fetchIndex();
+})();
+</script>
+</body>
+</html>

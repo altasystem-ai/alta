@@ -104,7 +104,7 @@ export default {
       writes: ["OpenClaw's config: the identity of the agent main",
         `${runtimeHome(manifest).shown}/workspace/IDENTITY.md: ${probe?.identityMd ? "its Name line only (a copy is kept in ~/.local/share/archive first)" : "made, with the name"}`],
       reversible: true,
-      undo: { how: "auto", text: before ? say(`The game gives back the name ${before}.`, `Le jeu remet le nom ${before}.`) : say("The game removes the name.", "Le jeu retire le nom.") },
+      undo: { how: "auto", text: before ? say(`Alta gives back the name ${before}.`, `Alta remet le nom ${before}.`) : say("Alta removes the name.", "Alta retire le nom.") },
       ...(before === null ? { blocked: say("OpenClaw does not answer: is it installed and started?", "OpenClaw ne répond pas : est-il installé et lancé ?") } : {}),
     };
   },

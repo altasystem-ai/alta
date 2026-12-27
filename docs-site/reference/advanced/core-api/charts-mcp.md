@@ -303,7 +303,8 @@ function mcpNet(c: { mcp?: unknown }): McpNetUse[]
 
 ### `mcpWidenings` <Badge type="info" text="function" />
 
-What a new version adds to the servers (a widening, alta-chart §8): a server, another source, a secret, a header or variable.
+What a new version adds to the servers (a widening, alta-chart §8): a server, another source, other arguments (a folder
+it may read), a secret, a header or variable, or another value of one (an address a key is sent to).
 
 ```ts
 function mcpWidenings(old: { mcp?: unknown }, next: { mcp?: unknown }): string[]

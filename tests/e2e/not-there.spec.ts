@@ -26,3 +26,12 @@ test("the form of an automation of a workspace that is not the one shown keeps i
   await expect(page.locator('select[name="agent"] option:checked')).toHaveText("Ada");
   await expect(page.locator('select[name="project"] option:checked')).toHaveText("Site");
 });
+
+test("an address that opens no page leads to Home, never to the first install", async ({ page }) => {
+  await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#nowhere`);
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator("#home h1")).toBeVisible();
+  await page.evaluate(() => { location.hash = "#nowhere/again"; });
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator("#home h1")).toBeVisible();
+});

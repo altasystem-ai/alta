@@ -449,7 +449,8 @@ const REPAIR_ID = /^[a-z][a-z0-9-]{0,40}$/;
 /** A compared field: true or false, or one short word (`on`, `off`, a version). */
 const COMPARED = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
 export const MESSAGE_MAX = 200;
-const OUTSIDE_ID_MAX = 128;
+/** The longest name of an object outside any chart. */
+export const OUTSIDE_ID_MAX = 128;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 const isDate = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) && !Number.isNaN(Date.parse(x));

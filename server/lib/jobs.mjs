@@ -6,7 +6,8 @@
 // Each job is also kept on disk, ~/.local/state/alta/jobs/<id>.json (mode 600: { id, state, startedAt, endedAt?,
 // error?, server }), so a server that restarts knows it: a job that was `running` under another server process is
 // `unknown` (the condition Unknown / JobLost of docs/standards/alta-chart-extensions-0.2.md §14), then its proof is read again.
-// Never a secret, never an argument. At most MAX_JOBS files are kept (the oldest go to the archive, never deleted).
+// Never a secret, never an argument. At most MAX_JOBS files are kept (the oldest go to the archive, never deleted),
+// and a job of this server that still runs is never one of those that leave.
 
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -32,7 +33,7 @@ function save(id, rec) {
 function prune() {
   try {
     const files = readdirSync(dir()).filter(f => f.endsWith(".json")).map(f => ({ f, t: statSync(join(dir(), f)).mtimeMs })).sort((a, b) => a.t - b.t);
-    const old = files.slice(0, Math.max(0, files.length - MAX_JOBS));
+    const old = files.filter(({ f }) => !JOBS.get(f.slice(0, -5))?.running).slice(0, Math.max(0, files.length - MAX_JOBS));
     if (!old.length) return;
     const to = join(HOME, ".local/share/archive", new Date().toISOString().slice(0, 10), "alta-jobs");
     mkdirSync(to, { recursive: true, mode: 0o700 });
@@ -46,7 +47,8 @@ export function startJob() {
   const j = { running: true, ok: undefined, error: undefined, waiters: [] };
   const rec = { id, state: "running", startedAt: new Date().toISOString(), server: SERVER };
   JOBS.set(id, j);
-  for (const k of [...JOBS.keys()].slice(0, Math.max(0, JOBS.size - MAX_JOBS))) JOBS.delete(k);
+  const ended = [...JOBS].filter(([, x]) => !x.running).map(([k]) => k);
+  for (const k of ended.slice(0, Math.max(0, JOBS.size - MAX_JOBS))) JOBS.delete(k);
   save(id, rec);
   prune();
   return {

@@ -717,10 +717,14 @@ if NAME == "linux":
         return os.path.join(base, "alta", "launchagents")
 
     def _q(arg):
-        """systemd quoting for one ExecStart argument."""
-        if arg and all(c.isalnum() or c in "/._-:=@+,%" for c in arg):
+        """systemd quoting for one argument: `%` begins a specifier there, and an end of line ends the setting."""
+        if arg and all(c.isalnum() or c in "/._-:=@+," for c in arg):
             return arg
-        return '"' + arg.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%") + '"'
+        return '"' + arg.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("\n", "\\n") + '"'
+
+    def _arg(arg):
+        """_q for a word of ExecStart, where systemd puts the value of a `${NAME}` itself: the program is given the word as it is."""
+        return _q(arg.replace("$", "$$"))
 
     def _calendar(d):
         days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -739,7 +743,7 @@ if NAME == "linux":
         timer = "StartInterval" in plist or "StartCalendarInterval" in plist
         keep = plist.get("KeepAlive")
         svc.append("Type=oneshot" if timer and not keep else "Type=simple")
-        svc.append("ExecStart=" + " ".join(_q(a) for a in argv))
+        svc.append("ExecStart=" + " ".join(_arg(a) for a in argv))
         if plist.get("WorkingDirectory"):
             svc.append("WorkingDirectory=" + plist["WorkingDirectory"])
         for k, v in sorted((plist.get("EnvironmentVariables") or {}).items()):

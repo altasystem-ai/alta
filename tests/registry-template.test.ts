@@ -1,10 +1,9 @@
 // The charts repository template (registry/): its layout, its example charts, its workflows under the repository's
-// workflow rules, its pull request rules (tools/check-pr.mjs), pointer checkouts, and the index signature.
+// workflow rules, its pull request rules (tools/check-pr.mjs), pointer checkouts, and the page of the site.
 // Everything runs on temporary copies; git runs only on a temporary repository, through file:// addresses.
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { generateKeyPairSync } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-ignore: plain ESM script
@@ -15,12 +14,9 @@ import { checkWorkflow, loadWorkflows, triggers } from "../scripts/ci/check-work
 import { checkPr, publisherOf, changedFiles, compareVersions, readCodeowners, stage } from "../registry/tools/check-pr.mjs";
 // @ts-ignore: plain ESM script
 import { checkoutOne, pointerProblems } from "../registry/tools/checkout-sources.mjs";
-// @ts-ignore: plain ESM script
-import { signIndex, verifyIndex, publicRaw, PAYLOAD_TYPE } from "../registry/tools/sign-index.mjs";
 import { check } from "../tools/cli/src/check";
 // alta lint as it ships: with World's scope (the charts carry an alta.world extension).
 import "../tools/cli/src/world/index";
-import { verifyIndex as machineVerifyIndex } from "../tools/cli/src/repos";
 import { buildIndex } from "../tools/cli/src/index-build";
 import { checkIndex } from "../core/charts/index-format";
 import { treeDigest } from "../packages/sdk/src/index";
@@ -46,7 +42,7 @@ const rules = (r: { problems: { rule: string }[] }) => r.problems.map((p) => p.r
 describe("the template's layout", () => {
   it("has the files of a charts repository (alta.index/0.1 section 10) and its documents", () => {
     for (const f of ["README.md", "PUBLISHING.md", "REVIEWING.md", "MODERATION.md", "CODEOWNERS", "repo.json", "moderation.json", ".gitignore",
-      "sources/README.md", "tools/check-pr.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/sign-index.mjs", "tools/keep-archives.mjs", "tools/needs.mjs",
+      "index-key.pub", "pages/index.html", "pages/404.html", "pages/_headers", "sources/README.md", "tools/check-pr.mjs", "tools/audit-text.mjs", "tools/checkout-sources.mjs", "tools/keep-archives.mjs", "tools/check-pages.mjs", "tools/point-alta.mjs", "tools/needs.mjs",
       ".github/workflows/pr.yml", ".github/workflows/index.yml", ".github/ISSUE_TEMPLATE/report-chart.yml",
       ".github/ISSUE_TEMPLATE/submit-chart.yml", ".github/ISSUE_TEMPLATE/config.yml", ".github/pull_request_template.md"]) {
       expect(existsSync(join(REG, f)), f).toBe(true);
@@ -212,7 +208,7 @@ describe("check-pr: what a pull request may change, and by whom", () => {
   it("never lets a published version change, nor a chart be deleted", () => {
     const { base, head } = pr();
     writeFileSync(join(head, "charts/note-keeper/agents/keeper/AGENTS.md"), "# Changed\n");
-    expect(rules(checkPr({ base, head, author: "example-publisher" }))).toEqual(["pr.version"]);
+    expect(rules(checkPr({ base, head, author: "example-publisher" }))).toEqual(["pr.version", "pr.changes"]);
     rmSync(join(head, "charts/evening-walk"), { recursive: true });
     expect(rules(checkPr({ base, head, author: "example-publisher" }))).toContain("pr.delete");
   });
@@ -318,43 +314,14 @@ describe("a pointer, end to end: checkout at its commit, check-pr, then alta rep
   });
 });
 
-describe("the index signature", () => {
-  it("signs index.json as a DSSE envelope with Ed25519 and verifies it; a changed index or another key does not verify", () => {
-    const { privateKey } = generateKeyPairSync("ed25519");
-    const pem = privateKey.export({ format: "pem", type: "pkcs8" });
-    const pub = publicRaw(privateKey).toString("base64");
-    const index = Buffer.from(JSON.stringify({ schema: "alta.index/0.1" }));
-    const env = signIndex(index, pem, "community-2027");
-    expect(env.payloadType).toBe(PAYLOAD_TYPE);
-    expect(env.signatures[0].keyid).toBe("community-2027");
-    expect(verifyIndex(index, env, pub)).toBe(true);
-    expect(verifyIndex(Buffer.from("{}"), env, pub)).toBe(false);
-    const other = publicRaw(generateKeyPairSync("ed25519").privateKey).toString("base64");
-    expect(verifyIndex(index, env, other)).toBe(false);
-    expect(() => signIndex(index, generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "pem", type: "pkcs8" }), "x")).toThrow(/Ed25519/);
+describe("what index.yml publishes", () => {
+  it("signs the index with `alta repo sign`, the signature `alta repo update` checks, and the key goes by a file", () => {
+    const index = read(".github/workflows/index.yml");
+    expect(index).toMatch(/alta" repo sign site\/index\.json --key "\$key"/);
+    expect(index).toMatch(/trap 'rm -f "\$key"' EXIT/);
   });
 
-  it("the index the workflow signs is the one `alta repo update` accepts, whatever its size", () => {
-    const { privateKey } = generateKeyPairSync("ed25519");
-    const pem = privateKey.export({ format: "pem", type: "pkcs8" });
-    const entry = { name: "x", url: "https://example.org/index.json", added: "2026-12-06T00:00:00Z", key: { alg: "ed25519" as const, public: publicRaw(privateKey).toString("base64") } };
-    const index = Buffer.from(JSON.stringify({ schema: "alta.index/0.1", generatedAt: "2026-12-06T00:00:00Z", repo: { id: "community" }, pad: "x".repeat(200_000) }));
-    const sig = Buffer.from(JSON.stringify(signIndex(index, pem, "community-2027"), null, 2));
-    expect(sig.length).toBeLessThan(64 * 1024);   // what the client reads of a signature
-    expect(machineVerifyIndex(index, sig, entry)).toMatchObject({ ok: true, state: "verified" });
-    expect(machineVerifyIndex(Buffer.from("{}"), sig, entry).ok).toBe(false);
-  });
-
-  it("reads the key from a file, never from an argument value", () => {
-    const dir = tmp("sign");
-    const { privateKey } = generateKeyPairSync("ed25519");
-    writeFileSync(join(dir, "key.pem"), privateKey.export({ format: "pem", type: "pkcs8" }), { mode: 0o600 });
-    writeFileSync(join(dir, "index.json"), "{}\n");
-    const tool = join(REG, "tools/sign-index.mjs");
-    execFileSync(process.execPath, [tool, join(dir, "index.json"), "--key-file", join(dir, "key.pem"), "--keyid", "k1"]);
-    const pub = execFileSync(process.execPath, [tool, "--print-public", "--key-file", join(dir, "key.pem")], { encoding: "utf8" }).trim();
-    expect(Buffer.from(pub, "base64").length).toBe(32);
-    expect(execFileSync(process.execPath, [tool, join(dir, "index.json"), "--verify", join(dir, "index.json.sig"), "--public", pub], { encoding: "utf8" })).toMatch(/^verified/);
-    expect(read("tools/sign-index.mjs")).not.toMatch(/--key\s+<value>|--private-key/);
+  it("the page's script and style are the ones its headers allow", () => {
+    expect(execFileSync(process.execPath, [join(REG, "tools/check-pages.mjs")], { encoding: "utf8" })).toContain("are allowed");
   });
 });
