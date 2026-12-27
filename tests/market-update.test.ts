@@ -97,6 +97,28 @@ describe("the server's own reading", () => {
   }, 30_000);
 });
 
+describe("two repositories, one that does not answer", () => {
+  it("the other is read, and the update ends", async () => {
+    const home = homeWithRepo(), file = join(home, ".config/alta/repos.json");
+    const kept = JSON.parse(readFileSync(file, "utf8"));
+    kept.repos.unshift({ ...kept.repos[0], name: "away", url: `http://127.0.0.1:${port}/away/index.json` });
+    writeFileSync(file, JSON.stringify(kept));
+    const srv = await launchServer(["--allow-install"], { env: sandboxEnv(home, { ALTA_TEST_HTTP: "1" }) });
+    try {
+      const H = { "X-Alta-Token": "test-token", Origin: srv.base, "Content-Type": "application/json" };
+      await fetch(srv.base + "/api/market/update", { method: "POST", headers: H, body: "{}" });
+      let b: any;
+      for (let i = 0; i < 240; i++) {
+        b = await (await fetch(srv.base + "/api/market/update", { headers: H })).json();
+        if (b.state !== "running") break;
+        await new Promise(x => setTimeout(x, 250));
+      }
+      expect(b.state, JSON.stringify(b)).toBe("done");
+      expect(readdirSync(join(home, ".local/share/alta/charts/demo")).sort()).toEqual(["night-reading", "sky-notes"]);
+    } finally { await srv.stop(); }
+  }, 90_000);
+});
+
 describe("without --allow-install", () => {
   let srv: Running | undefined, base = "";
   beforeAll(async () => {

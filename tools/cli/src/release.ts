@@ -685,7 +685,7 @@ export async function rollback(id: string, revision: number | undefined, o: { ye
   const b = p.body;
   if (b.refused) { io.err(`${id} skipped: ${b.refused.detail}${b.refused.reason === "Pinned" ? `; \`alta chart unpin ${id}\` first` : ""}`); return 1; }
   io.out(`rollback ${id}: revision ${b.from.revision} (${b.from.version}) → revision ${Number(b.from.revision) + 1}, the version and values of revision ${b.to.revision} (${b.to.version})`);
-  io.out(planLines(b.chart, b.values, sectionOf(b.plan, "rollback"), b.installable, s.base).join("\n"));
+  io.out(planLines(b.chart, b.values, sectionOf(b.plan, "rollback"), b.installable, s.base, b.bindings ?? {}).join("\n"));
   const rewrite = (b.rewrite ?? []) as string[];
   if (rewrite.length) io.out(`written again (this version has other files): ${rewrite.map(x => x.replace(/^part-/, "")).join(", ")}`);
   const ed = editedLines(b.edited, "rollback", id, !!o.replaceEdited);

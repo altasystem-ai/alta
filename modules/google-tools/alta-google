@@ -38,7 +38,7 @@ Exit: 0 ok, 1 failed, 2 bad usage, 3 not connected, 4 connected without that ser
 import argparse, datetime, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
-VERSION = "0.2.11"
+VERSION = "0.2.12"
 HERE = Path(__file__).resolve().parent
 CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "alta" / "google"
 G = "https://www.googleapis.com/auth/"
@@ -470,6 +470,10 @@ def ga_sources(prop, days=28, end=None, n=250):
 
 # ---------------------------------------------------------------- send, for scripts, once the owner allowed it
 
+CUT = re.compile(r"\bEOF\b|connection reset|broken pipe|connection (was )?closed|deadline exceeded|timeout|Error 5\d\d|unexpected end", re.I)
+NOT_REACHED = re.compile(r"\bdial (tcp|udp)|no such host|connection refused|network is unreachable|oauth2?:|TLS handshake", re.I)
+
+
 def send_mail(to, subject, text, attach=None):
     """One mail to one address, from the connected account. Exit 4 without the permission; a run that gog did not finish
     in time may have sent it: exit 5, so that a caller never sends it twice."""
@@ -488,6 +492,9 @@ def send_mail(to, subject, text, attach=None):
     except Fail as x:
         if str(x) == "gog timed out":
             raise Fail("Gmail did not answer in time: the mail may have left", 5)
+        # A connection cut or an error of Gmail's own once the mail was given: nobody knows whether it left.
+        if CUT.search(str(x)) and not NOT_REACHED.search(str(x)):
+            raise Fail(f"{x}: the mail may have left", 5)
         raise
     return {"event": "sent", "id": (d.get("messageId") or d.get("id")) if isinstance(d, dict) else None}
 

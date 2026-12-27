@@ -52,6 +52,15 @@ describe("two entries: the protocol, and Alta World", () => {
   });
 });
 
+describe("the rules an error names", () => {
+  it("each rule the World's explanations cite has its line in the errors page", () => {
+    const cited = [...readFileSync(join(__dirname, "../packages/sdk/src/world/explain.ts"), "utf8").matchAll(/rule: ([^}]+)/g)].flatMap(m => [...m[1].matchAll(/"([a-z][a-z0-9-]*\.[a-z][a-z0-9-]*)"/g)].map(x => x[1]));
+    const known = new Set(protocol.RULES.map(r => r.id));
+    expect(cited.length).toBeGreaterThan(20);
+    expect([...new Set(cited)].filter(id => !known.has(id))).toEqual([]);
+  });
+});
+
 describe("the SDK carries core/ as it is", () => {
   it("re-exports the validators and the closed lists of core/", () => {
     expect(sdk.checkGame).toBe(coreCheckGame);

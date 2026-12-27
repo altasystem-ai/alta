@@ -208,9 +208,10 @@ function ownPage(details) {
 function open(url) {
   origin = url.origin;
   const ses = session.fromPartition('alta-os'); // in memory: nothing on disk; each launch has a fresh token
-  // The microphone, for the page's own origin only (a card that records your voice asks first); nothing else.
+  // The microphone (a card that records your voice asks first), notifications and what a Copy button puts in the
+  // clipboard, for the page's own origin only; nothing else. Reading the clipboard stays refused.
   ses.setPermissionRequestHandler((wc, permission, callback, details) =>
-    callback((permission === 'notifications' || (permission === 'media' && (details.mediaTypes || []).every(t => t === 'audio'))) && new URL(wc.getURL()).origin === origin && ownPage(details)));
+    callback((permission === 'notifications' || permission === 'clipboard-sanitized-write' || (permission === 'media' && (details.mediaTypes || []).every(t => t === 'audio'))) && new URL(wc.getURL()).origin === origin && ownPage(details)));
   ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) => (permission === 'media' || permission === 'notifications') && requestingOrigin === origin);
   ses.webRequest.onBeforeRequest((details, callback) => {
     let allowed = false;

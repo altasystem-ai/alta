@@ -13,7 +13,7 @@ Apache 2.0 Future License (FSL-1.1-ALv2, `LICENSE`). The server (`server/`) and 
 | `engine/launchagents/` | LaunchAgent templates (`systemd --user` units are generated from them on Linux) |
 | `engine/templates/` | owner repo seed, main workspace blocks, automation templates |
 | `engine/views/alta-map` | the system map generator: `alta-map collect` writes `~/.local/share/galaxy/system-map.json`, which the server reads |
-| `engine/views/galaxy/` | the map's data code (`galaxy_data.py`, `lens_data.py`, catalogue, examples, tests) |
+| `engine/views/galaxy/` | the map's data code (`lens_data.py`, catalogue, examples, tests) |
 | `engine/views/rhythms/` | the two rhythm pages `alta-rhythm pages` renders (used by module rhythms) |
 | `engine/backup/`, `engine/events/` | backup connectors and scope, event types |
 | `engine/state/` | `collections.toml`: the data collections every machine has |

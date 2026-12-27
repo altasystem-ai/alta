@@ -63,6 +63,11 @@ t "connect --send: gmail.send as an extra scope, the rest still read only, the e
 print -n '%PDF-1.4 x' > $T/a.pdf
 t "send: one mail, its text and its file" zsh -c "print 'The brief' | $AG send --to me@example.com --subject 'Morning 1' --attach $T/a.pdf --json | grep -q '\"sent\"' && [[ \$(wc -l < $FAKE_GOG/sent.jsonl) -eq 1 ]] && grep -q '\"to\": \"me@example.com\", \"subject\": \"Morning 1\", \"body\": \"The brief\".*\"bytes\": 10' $FAKE_GOG/sent.jsonl"
 t "send: two addresses, or none, are refused before gog" zsh -c "for x in 'a@example.com,b@example.com' 'nobody' ''; do print x | $AG send --to \"\$x\" --subject S 2>/dev/null; [[ \${pipestatus[2]} == 2 ]] || exit 1; done; [[ \$(wc -l < $FAKE_GOG/sent.jsonl) -eq 1 ]]"
+touch $FAKE_GOG/send_cut
+t "send: a connection cut once the mail was given may have sent it: exit 5" zsh -c "print x | $AG send --to me@example.com --subject S --json > $T/s 2>&1; [[ \${pipestatus[2]} == 5 ]] && grep -q 'may have left' $T/s"
+rm $FAKE_GOG/send_cut; touch $FAKE_GOG/send_offline
+t "send: Gmail never reached: an ordinary failure, not exit 5" zsh -c "print x | $AG send --to me@example.com --subject S --json > $T/s 2>&1; [[ \${pipestatus[2]} == 1 ]]"
+rm $FAKE_GOG/send_offline
 t "mcp: still never sends once --send is allowed" zsh -c "$AG mcp | grep -q -- --gmail-no-send"
 touch $FAKE_GOG/revoked
 t "revoked token: status --live says revoked, exit 3" zsh -c "$AG status --live --json | grep -q '\"state\": \"revoked\"'; [[ \${pipestatus[1]} == 3 ]]"

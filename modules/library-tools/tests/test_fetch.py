@@ -1,5 +1,5 @@
 """python -m unittest discover -s tests: selftest, contract on the connector templates, end-to-end get/buy gates (offline)."""
-import contextlib, io, os, shutil, stat, sys, tempfile, unittest
+import contextlib, io, os, shutil, stat, subprocess, sys, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -102,6 +102,16 @@ class T(unittest.TestCase):
     def test_purchase_in_another_currency_counts_the_quoted_price(self):
         _, (_, again) = self._buy_with('return {"file": "", "order_id": "x", "amount": 9, "currency": "USD"}')
         self.assertIn("monthly cap: 7.5 + 7.5 > 10", again)
+
+    def test_two_purchases_at_once_count_each_other(self):
+        run_cli(self.env, "search", "demo", "systems", "thinking")
+        ps = [subprocess.Popen([sys.executable, "-m", "library_fetch.cli", "buy", "demo_store:demo-001", "--topic", "t",
+                                "--max", "10", "EUR", "--slug", f"copy-{i}"], cwd=ROOT, env={**os.environ, **self.env},
+                               stdout=subprocess.PIPE, text=True) for i in range(6)]
+        outs = [p.communicate()[0] for p in ps]
+        self.assertEqual(sum("monthly cap" in o for o in outs), 5, outs)
+        with open(f"{self.tmp}/state/spend.jsonl") as f:
+            self.assertEqual(f.read().count('"status": "attempt"'), 1)
 
     def test_buy_needs_cap(self):
         with open(self.env["ALTA_LIBRARY_CONFIG"], "a") as f:
