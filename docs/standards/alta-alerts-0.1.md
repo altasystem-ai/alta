@@ -1,9 +1,11 @@
 # alta.alerts/0.1: when a message alerts the owner
 
-Code: `core/alerts/modes.ts` (`alertsProblems`, `modeAt`, `nextBrief`, `decide`, `settle`, `planAhead`). Tests:
-`tests/alerts-modes.test.ts`. Proposal: RFC 0095 (`rfcs/0095-alert-modes.md`).
+Code: `core/alerts/modes.ts` (`alertsProblems`, `modeAt`, `nextBrief`, `briefDue`, `decide`, `settle`, `planAhead`),
+`core/alerts/words.ts` (the question, the alert, the brief), `server/alerts/`, `server/routes/alerts.mjs`; in a runtime, the
+verbs `alerts.set`, `alerts` and `judge` ([alta-runtime-0.1](alta-runtime-0.1.md) §3.11). Tests: `tests/alerts-*.test.ts`.
+Proposal: RFC 0095 (`rfcs/0095-alert-modes.md`).
 
-Status: **alpha, being built**. The format and its rules are coded; nothing on a machine reads the file yet.
+Status: **alpha**.
 
 An agent always writes in its channel. The owner's **mode** decides only whether the message **alerts**: now, at the
 next brief, or not at all. The file is the owner's, one per machine, every space together:
@@ -32,7 +34,8 @@ Rule { source?, from?, contains? }   one key at least; each key given must match
 
 `source` is one of `agent`, `automation`, `guard`, `decisions`, `gateway`. `from` is the id or the name of the sender,
 `contains` a part of the text; case and accents do not count. Hours and days are the owner's, in their time zone. An unknown key is a
-problem. Without a file, everything alerts.
+problem. Without a file, or with one that has a problem, everything alerts, and four modes are ready to be chosen
+(`alertsDefault`): `normal`, `deep-focus`, `holidays`, `offline`.
 
 ## 2. The mode at a time
 
@@ -62,3 +65,51 @@ with `first: true` (`unsure`): the message is at the head of the brief.
 
 `planAhead` gives the modes of the next days as segments that touch (`{ from, to, mode, interrupt }`), for a program that sends messages while the
 engine may be stopped. After the last segment, every message alerts.
+
+The server gives seven days, from the start of the owner's day, each time they change: to the runtime (`alerts.set`) and to
+the engine's own sender (`~/.local/state/alta/alerts/plan.json`, `alta.alert-plan/0.1`: `{ segments, owner }`, `owner` the
+owner's address per channel). Without an alert channel (alta-chart §13) nothing could ring later: the segments are then
+empty, and every message alerts where it is written.
+
+## 5. What leaves without a sound
+
+A message to the owner that `always` does not name leaves its channel without a sound, and is written down. Every few
+seconds, and at each round of the guard when no server runs, the server decides each one (§3):
+
+- `judge`: the runtime's model is asked (`judge`), with no tool, no conversation and nothing else of the owner's. It gets
+  the mode's `words`, the time of the next brief, and the message between two marks drawn at random, as text by someone
+  else. Only `yes` or `no` alone is an answer. A runtime that fails is asked three times, one minute apart; then, as with one
+  that has no such verb, the message is `unsure`.
+- `now`: who said it and its words go to the alert channel, with a sound, tried again for six hours while it fails.
+- `brief`: it waits. **The brief** is one message to the alert channel, with a sound, that names each message that waited (its hour, who, its
+  first line), the doubtful ones first, 20 at most. It leaves at the first hour of brief after the oldest of them, and as
+  soon as everything alerts again. Nothing waits: no brief.
+- `read`: nothing more. It is in its channel, and on the page.
+
+Never without a sound: an answer to the owner in a conversation, a message to someone else, a message on a channel that has
+no silent sending (WhatsApp, Slack). What the machine says itself follows the same rules: the guard's messages
+(`guard`), the digest of the decisions (`decisions`), a gateway that stopped (`gateway`).
+
+## 6. The API and the command line
+
+```
+GET  /api/alerts                        { at, tz, file, own, problems, now, nextBrief?, lastBrief?, channel, waiting, messages }
+POST /api/alerts { file }               writes the whole file; 400 { problems } when it is not one
+POST /api/alerts/mode { mode, until? }  a mode by hand; `mode` null: back to the week
+POST /api/alerts/rule { id, alert }     a judgment corrected: from now on the sender of that message always alerts (true), or
+                                        never does (false), in the mode that decided it
+POST /api/alerts/brief                  the brief now: { count, sent }
+```
+
+`now`: `{ mode, title, all, until?, chosen }`: `all` when everything alerts, `chosen` when it was chosen by hand. `own`: the owner has a
+file. `channel`: the alert channel, or null. `messages`: those of the owner's day, those since the last brief and those that wait, the
+newest first, 200 at most: `{ id, at, source, who, title, alert, why?, rule?, mode?, channel?, briefed? }`; `alert` is `new`
+while it is judged. The four POST answer the new view, except the brief.
+
+`alta alerts [--json] | mode <id> [--until <date>] | mode week | brief`.
+
+## 7. Where it is kept
+
+`~/.config/alta/alerts.json` (the file), and in `~/.local/state/alta/alerts/`, mode 600: `plan.json` (§4), `log.jsonl` (the
+messages that left without a sound, with their words, and what became of them: 500 at most, 30 days) and `heard.json` (the last one read
+of each runtime). No event, journal or document of the machine holds a message, a rule or the owner's words.

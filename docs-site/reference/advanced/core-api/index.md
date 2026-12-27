@@ -14,7 +14,8 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/agents/conversation.ts`](./agents-conversation) | 11 | The words of the conversation that makes an agent (docs/standards/alta-agent-draft-0.1.md §3): |
 | [`core/agents/draft.ts`](./agents-draft) | 27 | An agent made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0062). |
 | [`core/agents/match.ts`](./agents-match) | 2 | The agents and the skills of a machine closest to what its owner says (docs/standards/alta-agent-draft-0.1.md §3). |
-| [`core/alerts/modes.ts`](./alerts-modes) | 29 | The owner's alert modes (docs/standards/alta-alerts-0.1.md): |
+| [`core/alerts/modes.ts`](./alerts-modes) | 31 | The owner's alert modes (docs/standards/alta-alerts-0.1.md): |
+| [`core/alerts/words.ts`](./alerts-words) | 10 | The words around the alert modes (docs/standards/alta-alerts-0.1.md §5, §6): |
 | [`core/apps/app.ts`](./apps-app) | 14 | alta.app/0.1: |
 | [`core/automations/automation.ts`](./automations-automation) | 31 | Automations (RFC "Automations": |
 | [`core/automations/cron.ts`](./automations-cron) | 4 | The five fields of a cron expression (minute, hour, day of the month, month, day of the week) and the name of a time zone, read the same way for an automation of the runtime (automation.ts) and for a flow's `schedule` (core/flows/flow.ts). |
@@ -51,8 +52,8 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/values.ts`](./charts-values) | 35 | Values of alta.chart/0.2 (docs/standards/alta-chart-extensions-0.2.md §4): |
 | [`core/dashboards/dashboard.ts`](./dashboards-dashboard) | 17 | Dashboards made by agents (alta.dashboard/0.1, docs/standards/alta-dashboard-0.1.md, RFC 0043). |
 | [`core/decisions/agreements.ts`](./decisions-agreements) | 24 | Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): |
-| [`core/decisions/notify.ts`](./decisions-notify) | 17 | The budget of messages to the owner about decisions (docs/standards/alta-decisions-0.1.md §4, RFC 0022 §5): |
-| [`core/decisions/queue.ts`](./decisions-queue) | 48 | The owner's queue of decisions, alta.decisions/0.1 (docs/standards/alta-decisions-0.1.md, RFC 0022 §2): |
+| [`core/decisions/notify.ts`](./decisions-notify) | 16 | The budget of messages to the owner about decisions (docs/standards/alta-decisions-0.1.md §4, RFC 0022 §5): |
+| [`core/decisions/queue.ts`](./decisions-queue) | 47 | The owner's queue of decisions, alta.decisions/0.1 (docs/standards/alta-decisions-0.1.md, RFC 0022 §2): |
 | [`core/events/events.ts`](./events-events) | 32 | alta.event/0.1: |
 | [`core/events/run-events.ts`](./events-run-events) | 2 | What a run says as it moves (alta-event-0.1 §3): |
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |

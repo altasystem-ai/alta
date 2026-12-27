@@ -599,15 +599,6 @@
      "bounds": "0 to 12"
     },
     {
-     "name": "notify.quiet",
-     "anchor": "decisions-notify-quiet",
-     "depth": 1,
-     "type": "string",
-     "required": true,
-     "description": "The quiet hours, `HH:MM-HH:MM` in the owner's time: nothing leaves then.",
-     "bounds": "matches `^([01][0-9]|2[0-3]):([0-5][0-9])-([01][0-9]|2[0-3]):([0-5][0-9])$`"
-    },
-    {
      "name": "notify.gap",
      "anchor": "decisions-notify-gap",
      "depth": 1,

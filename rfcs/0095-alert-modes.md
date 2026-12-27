@@ -37,7 +37,7 @@ message is there to be read). One file on the owner's machine, `~/.config/alta/a
 The whole format is on its page, [alta-alerts-0.1](../docs/standards/alta-alerts-0.1.md).
 
 1. **Exact rules first, then the owner's words.** `always` alerts, `never` leaves the message to be read. What no rule
-   names is judged by the main agent against `words`, which answers yes or no. No answer, or an odd one, puts the message first
+   names is judged against `words` by the main agent's model, asked with no tool and no conversation, which answers yes or no. No answer, or an odd one, puts the message first
    in the next brief.
 2. **Silence is the channel's.** A message that does not alert is sent with the channel's own silent sending. A channel
    without one alerts at each message, and the page says so.
@@ -54,13 +54,14 @@ None of `alta lint`: the file is the owner's, never an author's. A chart cannot 
 
 ## Compatibility
 
-A new file and two verbs a runtime may leave out. `quiet` in `[notify]` is refused as an unknown key.
+A new file and three verbs a runtime may leave out. `quiet` in `[notify]` is no longer read.
+Without a file, a message about decisions alerts at any hour, as the agents' messages do: a mode for the night says otherwise.
 
 ## Security and privacy
 
 The file names the owner's rules and dates. It is of mode 600, on the owner's machine, and no agent, chart, log or event
 carries it. A message judged against the owner's words is text by someone else: the answer is read as yes or no and
-nothing else, and the worst a message can win is an alert, or its place in the brief. That a text says "urgent" proves
+nothing else, the model that gives it has no tool and nothing of the owner's before it, and the worst a message can win is an alert, or its place in the brief. That a text says "urgent" proves
 nothing.
 
 ## How it is shown

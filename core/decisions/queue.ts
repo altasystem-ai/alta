@@ -91,7 +91,6 @@ export interface Closed {
 /** The budget of messages outside the apps (alta-decisions-0.1 §5), as the queue says it to a page. */
 export interface Notify {
   perDay: number;
-  quiet: string;
   gap: string;
   /** Messages sent today (the owner's day). */
   used: number;
@@ -132,7 +131,6 @@ export function waitingOf(open: readonly Pick<Decision, "space" | "later">[]): W
 const STEP_KEY = /^[a-z][a-z0-9-]{0,31}(?:@[a-z][a-z0-9-]{0,31})?$/;
 /** An agreement's id (alta.agreements/0.1). */
 export const AGREEMENT_ID = /^a_[a-z0-9]{6,16}$/;
-export const QUIET = /^([01][0-9]|2[0-3]):([0-5][0-9])-([01][0-9]|2[0-3]):([0-5][0-9])$/;
 export const GAP = /^([1-9][0-9]{0,2})(m|h)$/;
 export const MAX_PER_DAY = 12;
 
@@ -168,7 +166,7 @@ const KEYS = {
   document: ["format", "at", "target", "open", "closed", "waiting", "notify"],
   decision: ["id", "kind", "space", "chart", "title", "subject", "ask", "count", "needs", "agreeable", "since", "reminded", "later", "ref"],
   closed: ["id", "kind", "space", "chart", "title", "subject", "outcome", "by", "agreement", "at"],
-  notify: ["perDay", "quiet", "gap", "used", "next"],
+  notify: ["perDay", "gap", "used", "next"],
   refStep: ["run", "flow", "key"], refTodo: ["chart", "step"], refBlock: ["space", "block"],
 } as const;
 
@@ -279,11 +277,10 @@ export function decisionsProblems(doc: unknown): DecisionsProblem[] {
   }
 
   const n = doc.notify;
-  if (!isObj(n)) say("decisions.format", "notify", "{ perDay, quiet, gap, used, next? }");
+  if (!isObj(n)) say("decisions.format", "notify", "{ perDay, gap, used, next? }");
   else {
     keys(n, KEYS.notify, "notify");
     if (!Number.isInteger(n.perDay) || (n.perDay as number) < 0 || (n.perDay as number) > MAX_PER_DAY) say("decisions.format", "notify.perDay", `0 to ${MAX_PER_DAY}`);
-    if (typeof n.quiet !== "string" || !QUIET.test(n.quiet)) say("decisions.format", "notify.quiet", "HH:MM-HH:MM");
     if (typeof n.gap !== "string" || !GAP.test(n.gap)) say("decisions.format", "notify.gap", "a duration in minutes or hours: 30m, 2h");
     if (!Number.isInteger(n.used) || (n.used as number) < 0) say("decisions.format", "notify.used", "a whole number");
     if (n.next !== undefined) date(n.next, "notify.next");

@@ -94,9 +94,16 @@ interface Alerts {
 }
 ```
 
-### `ALERTS_DEFAULT` <Badge type="info" text="const" />
+### `alertsDefault` <Badge type="info" text="function" />
 
-What applies while the owner has set nothing: everything alerts, as without modes.
+What applies while the owner has set nothing: everything alerts, as without modes, and three modes ready to be chosen or
+changed. The gateway that stops always alerts: without it, no agent can say anything else.
+
+```ts
+function alertsDefault(lang: "en" | "fr" = "en"): Alerts
+```
+
+### `ALERTS_DEFAULT` <Badge type="info" text="const" />
 
 ```ts
 const ALERTS_DEFAULT: Alerts
@@ -178,6 +185,15 @@ The next brief after a time (ISO), or undefined when none comes within eight day
 
 ```ts
 function nextBrief(a: Alerts, ms: number, tz?: string): string | undefined
+```
+
+### `briefDue` <Badge type="info" text="const" />
+
+Does what has waited since `oldest` go to the owner now: an hour of brief has passed, or the mode of now lets everything
+alert (the owner is there again: nothing waits any longer).
+
+```ts
+const briefDue = (a: Alerts, oldest: number, now: number, tz?: string): boolean => …
 ```
 
 ### `AlertMessage` <Badge type="info" text="interface" />

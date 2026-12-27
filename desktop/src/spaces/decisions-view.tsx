@@ -626,17 +626,15 @@ function Budget(p: Loaded & { notify: Notify }) {
   const { lang, notify: n } = p;
   const [open, setOpen] = useState(false);
   const [perDay, setPerDay] = useState(String(n.perDay));
-  const [quiet, setQuiet] = useState(n.quiet);
   const [gap, setGap] = useState(n.gap);
   const [saved, setSaved] = useState(false);
   const { busy, refused, send } = useSend();
-  const [from, to] = n.quiet.split("-");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const r = await send(() => p.decisions.notify({ perDay: Number(perDay), quiet, gap }));
+    const r = await send(() => p.decisions.notify({ perDay: Number(perDay), gap }));
     if (r) { setSaved(true); setOpen(false); p.reload(); }
   };
-  let line: ReactNode = n.perDay === 0 ? t(lang, "notify.none") : t(lang, "notify.line", { perDay: n.perDay, from, to, gap: gapWords(n.gap), used: n.used });
+  let line: ReactNode = n.perDay === 0 ? t(lang, "notify.none") : t(lang, "notify.line", { perDay: n.perDay, gap: gapWords(n.gap), used: n.used });
   if (n.next) line = <>{line} {t(lang, "notify.next", { when: when(n.next, lang) })}</>;
   return (
     <section className="decisions-section" aria-labelledby="decisions-notify" data-part="notify">
@@ -652,11 +650,6 @@ function Budget(p: Loaded & { notify: Notify }) {
             <span className="spaces-label">{t(lang, "notify.perDay")}</span>
             <input name="perDay" type="number" min={0} max={12} value={perDay} onChange={e => setPerDay(e.target.value)} />
             <span className="spaces-hint">{t(lang, "notify.perDayHint")}</span>
-          </label>
-          <label className="spaces-field">
-            <span className="spaces-label">{t(lang, "notify.quiet")}</span>
-            <input name="quiet" type="text" value={quiet} autoComplete="off" spellCheck={false} onChange={e => setQuiet(e.target.value)} />
-            <span className="spaces-hint">{t(lang, "notify.quietHint")}</span>
           </label>
           <label className="spaces-field">
             <span className="spaces-label">{t(lang, "notify.gap")}</span>

@@ -33,7 +33,7 @@ export interface AgreementGive { space?: string; chart: string; flow: string; st
 /** The answer to a step (`POST /api/flows/runs/<run>/answer`): who answered is the server's to say. */
 export interface StepAnswer { key: string; decision?: "yes" | "no"; comment?: string; picked?: string[] }
 /** The budget of messages as `POST /api/decisions/notify` takes it (each key optional). */
-export interface NotifySettings { perDay?: number; quiet?: string; gap?: string }
+export interface NotifySettings { perDay?: number; gap?: string }
 
 /** The routes a decision is opened, answered and agreed through. */
 export interface DecisionsSource {

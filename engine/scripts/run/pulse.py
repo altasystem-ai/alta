@@ -51,7 +51,8 @@ gateway-recover [--dry-run]
           OK, DRY, RECOVERED, REFUSED (exit 3), FAIL (exit 1). Keys under lifecycle.json "gateway_watch":
           auto_recover, min_heartbeat_age_s, recover_timeout_s, restart_wait_s, app_grace_s, app_quit_wait_s,
           app_bundle_id (default ai.openclaw.mac), port (default: the lock record's).
-tell      one message to the owner, its text on standard input (the guard's telling, RFC 0004 §5h: the server's
+tell [--quiet]
+          one message to the owner (--quiet: without a sound), its text on standard input (the guard's telling, RFC 0004 §5h: the server's
           server/charts/tell.mjs runs it): through the same alert channel and sender as gateway-watch (alert.json,
           direct HTTPS, never through the Gateway). Prints `SENT <channel>` (exit 0), `SKIP no alert channel` when
           alert.json is missing (exit 0: nowhere to tell), or `FAIL tell: <reason>` (exit 1). The text is never logged.
@@ -103,7 +104,7 @@ Alta Engine code: no owner values here. Optional config ~/.config/alta/lifecycle
 "watch_threshold": 2, "watch_repeat_min": 60, "watch_timeout_s": 20}.
 State dir: $ALTA_LIFECYCLE_DIR or ~/.local/share/lifecycle. Local time zone of the machine. python3 >= 3.9, stdlib.
 """
-import json, math, os, re, shutil, socket, stat, subprocess, sys, time, traceback
+import datetime, json, math, os, re, shutil, socket, stat, subprocess, sys, time, traceback, unicodedata
 import urllib.error, urllib.parse, urllib.request
 
 HOME = os.path.expanduser("~")
@@ -118,6 +119,7 @@ PLIST = os.path.join(HOME, "Library/LaunchAgents/ai.altasystem.pulse.plist")
 WATCH_LABEL = "ai.altasystem.gateway-watch"
 WATCH_PLIST = os.path.join(HOME, f"Library/LaunchAgents/{WATCH_LABEL}.plist")
 WATCH_REPO_PLIST = os.path.join(REPO, "launchagents", f"{WATCH_LABEL}.plist")
+ALERTS_DIR = os.path.join(HOME, ".local/state/alta/alerts")  # the owner's modes for the days ahead, and what left without a sound
 ALERT_PATH = os.path.join(HOME, ".config/alta/alert.json")  # no env override: an env var must not redirect alerts
 GATEWAY_CMD = ["openclaw", "gateway", "health", "--json"]
 WATCH_FRESH_S = 15 * 60
@@ -548,7 +550,7 @@ def budget_alert(new_anomalies, esc, now_s, alert_path=None, sender=None):
     if problem:
         return f"FAIL {stamp} operator-over-budget alert due, alert.json {problem}"
     try:
-        sent, why = (sender or send_alert)(conf, text)
+        sent, why = owner_alert(conf, text, sender)
     except Exception as e:
         sent, why = False, e.__class__.__name__
     return (f"ALERT {stamp} operator-over-budget sent ({why})" if sent
@@ -956,7 +958,7 @@ def _secret_free(msg, secret):
     return msg.replace(secret, "***") if secret else msg
 
 
-def telegram_request(c, token, text):
+def telegram_request(c, token, text, quiet=False):
     """The only Telegram call in this file: sendMessage. Nothing here reads updates or touches the bot's webhook, so
     it never competes with the Gateway, which is the single reader of the same bot."""
     if not token or not c.get("chat_id"):
@@ -964,15 +966,17 @@ def telegram_request(c, token, text):
     data = {"chat_id": str(c["chat_id"]), "text": text, "disable_web_page_preview": "true"}
     if c.get("thread_id"):
         data["message_thread_id"] = str(c["thread_id"])
+    if quiet:
+        data["disable_notification"] = "true"
     return urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage",
                                   data=urllib.parse.urlencode(data).encode(), method="POST")
 
 
-def ntfy_request(c, token, text):
+def ntfy_request(c, token, text, quiet=False):
     server = (c.get("server") or "https://ntfy.sh").rstrip("/")
     if not server.startswith("https://") or not c.get("topic"):
         raise ValueError("ntfy needs an https server and a topic")
-    h = {"Title": "Alta alert", "Priority": "high", "Tags": "rotating_light"}
+    h = {"Title": "Alta alert", "Priority": "low" if quiet else "high", "Tags": "speech_balloon" if quiet else "rotating_light"}
     if token:
         h["Authorization"] = f"Bearer {token}"
     return urllib.request.Request(f"{server}/{urllib.parse.quote(str(c['topic']))}", data=text.encode(), headers=h,
@@ -982,9 +986,9 @@ def ntfy_request(c, token, text):
 SENDERS = {"telegram-bot": telegram_request, "ntfy": ntfy_request}
 
 
-def send_alert(conf, text, timeout=15):
+def send_alert(conf, text, timeout=15, quiet=False):
     """Direct HTTPS to the alert channel (never through the OpenClaw Gateway). Returns (ok, reason). The token is
-    resolved here, at send time, and never logged; reasons never include the URL or headers."""
+    resolved here, at send time, and never logged; reasons never include the URL or headers. `quiet`: without a sound."""
     ch = conf.get("channel") or "telegram-bot"
     sub = conf.get(ch) or {}
     token = None
@@ -993,7 +997,7 @@ def send_alert(conf, text, timeout=15):
         if problem:
             return False, f"{ch} {problem}"
     try:
-        req = SENDERS[ch](sub, token, text)
+        req = SENDERS[ch](sub, token, text, quiet)
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return 200 <= r.status < 300, f"{ch} http {r.status}"
     except urllib.error.HTTPError as e:
@@ -1002,8 +1006,55 @@ def send_alert(conf, text, timeout=15):
         return False, _secret_free(f"{ch} {e.__class__.__name__}: {e}"[:200], token)
 
 
-def tell_main(text=None, alert_path=None, sender=None):
-    """One message to the owner's alert channel (the guard's telling): the text on stdin, at most 3500 characters."""
+def _plain(s):
+    return "".join(c for c in unicodedata.normalize("NFD", str(s)) if not unicodedata.category(c).startswith("M")).lower().strip()
+
+
+def rule_matches(rule, source, text):
+    """One exact rule of the owner's modes (docs/standards/alta-alerts-0.1.md; core/alerts/modes.ts `matches`) on a
+    message of this file, which has no sender's name: a rule that names one never matches."""
+    return ("from" not in rule and rule.get("source", source) == source
+            and _plain(rule.get("contains", "")) in _plain(text))
+
+
+def leaves_quiet(plan, source, text, now_s):
+    """Does the owner's mode let this message leave without a sound now? Without a plan, or after its last day, no."""
+    def at(iso):
+        return datetime.datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
+    try:
+        seg = next((s for s in plan["segments"] if at(s["from"]) <= now_s < at(s["to"])), None)
+        if not seg or seg["interrupt"] == "all":
+            return False
+        return seg["interrupt"] == "none" or not any(rule_matches(r, source, text) for r in seg["interrupt"].get("always") or [])
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
+def owner_alert(conf, text, sender=None, now_s=None):
+    """One message of the machine itself (source `gateway`) to the alert channel, with a sound or not as the owner's mode
+    says. Without one, it goes to the log the server reads (server/alerts/), which judges it and gives it to the brief."""
+    now_s, send = time.time() if now_s is None else now_s, sender or send_alert
+    try:
+        plan = json.load(open(os.path.join(ALERTS_DIR, "plan.json")))
+    except (OSError, ValueError):
+        plan = None
+    if not leaves_quiet(plan, "gateway", text, now_s):
+        return send(conf, text)
+    ok, why = send(conf, text, quiet=True)
+    if ok:
+        line = {"id": os.urandom(8).hex(), "at": datetime.datetime.fromtimestamp(now_s, datetime.timezone.utc).isoformat(),
+                "source": "gateway", "from": [], "text": text, "alert": "new"}
+        try:
+            with open(os.open(os.path.join(ALERTS_DIR, "log.jsonl"), os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600), "a") as f:
+                f.write(json.dumps(line, ensure_ascii=False) + "\n")
+        except OSError:
+            return send(conf, text)   # nobody would tell it later: it rings now
+    return ok, why
+
+
+def tell_main(text=None, alert_path=None, sender=None, quiet=False):
+    """One message to the owner's alert channel (the server's telling): the text on stdin, at most 3500 characters.
+    `quiet`: without a sound, as the server decided from the owner's mode."""
     text = (sys.stdin.read() if text is None else text).strip()[:3500]
     if not text:
         print("FAIL tell: no text")
@@ -1015,7 +1066,8 @@ def tell_main(text=None, alert_path=None, sender=None):
     if problem:
         print(f"FAIL tell: alert.json {problem}")
         return 1
-    ok, reason = (sender or send_alert)(conf, text)
+    send = sender or send_alert
+    ok, reason = send(conf, text, quiet=True) if quiet else send(conf, text)
     print(f"SENT {conf.get('channel') or 'telegram-bot'}" if ok else f"FAIL tell: {reason}"[:200])
     return 0 if ok else 1
 
@@ -1093,7 +1145,7 @@ def gateway_watch(dry_run=False, c=None, now_s=None, life=None, alert_path=None,
             elif problem:
                 line, rc = f"FAIL {stamp} {action} due, alert.json {problem}", 1
             else:
-                sent, why = (sender or send_alert)(conf, text)
+                sent, why = owner_alert(conf, text, sender)
                 if sent:
                     if action == "auto-recovered":
                         s = mark_sent(s, "recovered", now_s)
@@ -1969,6 +2021,8 @@ def pulse_fresh(now_s=None, life=LIFE, plist=PLIST):
 
 def selftest():
     import tempfile
+    global ALERTS_DIR
+    ALERTS_DIR = os.path.join(tempfile.gettempdir(), "alta-pulse-selftest-no-plan")   # never the owner's modes
     fails = []
 
     def expect(n, got, want):
@@ -2314,7 +2368,25 @@ def selftest():
             expect("tell empty text", tell_main("  ", ap, snd), 1)
             expect("tell sent", tell_main("hello", ap, snd), 0)
             expect("tell failed", tell_main("hello", ap, lambda c, t: (False, "telegram-bot http 500")), 1)
-        expect("tell markers", [l.split()[0] for l in out.getvalue().splitlines()], ["SKIP", "FAIL", "SENT", "FAIL"])
+            loud = []
+            qs = lambda conf, text, quiet=False: (loud.append((text, quiet)) or True, "fake http 200")
+            expect("tell quiet", (tell_main("hello", ap, qs, quiet=True), loud.pop()), (0, ("hello", True)))
+            # the owner's modes: without a sound and written down for the server, unless a rule says it alerts
+            ALERTS_DIR = td
+            seg = lambda interrupt: open(os.path.join(td, "plan.json"), "w").write(json.dumps({"segments": [
+                {"from": "2026-01-01T00:00:00.000Z", "to": "2026-01-02T00:00:00.000Z", "mode": "m", "interrupt": interrupt}]}))
+            day = datetime.datetime(2026, 1, 1, 12, tzinfo=datetime.timezone.utc).timestamp()
+            for name, interrupt, at, want in (("all", "all", day, False), ("none", "none", day, True), ("words", {"words": "x"}, day, True),
+                                              ("rule", {"always": [{"source": "gateway"}]}, day, False), ("text", {"always": [{"contains": "ARRETE"}]}, day, False),
+                                              ("name", {"always": [{"from": "Ada"}]}, day, True), ("plan over", "none", day + 86400, False)):
+                seg(interrupt)
+                owner_alert({}, "Gateway arrêté", qs, at)
+                expect(f"owner's mode {name}", loud.pop(), ("Gateway arrêté", want))
+            logged = [json.loads(x) for x in open(os.path.join(td, "log.jsonl"))]
+            expect("owner's mode log", (len(logged), logged[0]["source"], logged[0]["alert"], logged[0]["text"]), (3, "gateway", "new", "Gateway arrêté"))
+            expect("owner's mode log private", stat.S_IMODE(os.stat(os.path.join(td, "log.jsonl")).st_mode), 0o600)
+            ALERTS_DIR = os.path.join(td, "none")
+        expect("tell markers", [l.split()[0] for l in out.getvalue().splitlines()], ["SKIP", "FAIL", "SENT", "FAIL", "SENT"])
         expect("tell one message", got, ["hello"])
         expect("tell text never printed", "hello" in out.getvalue(), False)
 
@@ -2393,7 +2465,7 @@ def main(argv):
             print(f"FAIL gateway-recover {e.__class__.__name__}: {e}"[:300])
             return 1
     if argv[0] == "tell":
-        return tell_main()
+        return tell_main(quiet="--quiet" in argv[1:])
     if argv[0] == "check":
         return check()
     if argv[0] == "status":

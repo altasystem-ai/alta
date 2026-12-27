@@ -71,6 +71,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import agentChart, { agentFolder, cronArgs, locate, workspace } from "./exec/agent-chart.mjs";
+import { judge } from "./lib/judge.mjs";
 import agentMessage from "./exec/agent-message.mjs";
 import automationRun from "./exec/automation-run.mjs";
 import toggle from "./exec/automation-toggle.mjs";
@@ -365,6 +366,7 @@ const verbs = {
   "limits.set": setLimits,
   alerts: quietSent,
   "alerts.set": setPlan,
+  judge,
   "skill.learned": learned,
   // The public skills an agent could be given (§3.10): read only, nothing is installed.
   "skill.find": hub.find,

@@ -179,12 +179,12 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and twenty-four it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
+An adapter answers twelve verbs, and twenty-seven it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
 chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
 and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
 `phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
 `account.set` (section 3.4), which go with the capability `accounts`; the seven session verbs (section 3.5), all of
-them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; `skill.learned` (section 3.8); `skill.find` with `skill.read` (section 3.10), both or none; and `runtime.keep` (section 3.9), which goes with the repair `runtime.rollback`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; `skill.learned` (section 3.8); `skill.find` with `skill.read` (section 3.10), both or none; `alerts.set` with `alerts`, both or none, and `judge` (section 3.11); and `runtime.keep` (section 3.9), which goes with the repair `runtime.rollback`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today an adapter is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -1030,6 +1030,33 @@ adapter only reads.
 
 **OpenClaw.** ClawHub: `openclaw skills search <words> --json`, `openclaw skills verify <ref> --json`, then each text from
 `https://clawhub.ai`, of the version that was verified, its SHA-256 compared. **Hermes**: neither.
+
+### 3.11 What alerts the owner: `alerts.set`, `alerts` and `judge`
+
+Proposal: RFC "Alert modes" (`rfcs/0095-alert-modes.md`); the rules: [alta-alerts-0.1](alta-alerts-0.1.md). An agent always
+writes; these verbs let its message leave without a sound. Called by the server only, one mode, no capability. A runtime without them alerts at each message.
+
+| Verb | Input | Output |
+|---|---|---|
+| `alerts.set` | `{ plan: { segments: { from, to, mode, interrupt }[], owner: { <channel>: <address> } } }`: the modes of the days ahead (alta-alerts-0.1 §4), and where the owner reads each channel | `{}` |
+| `alerts` | `{ after? }` (the `seq` of the last one read) | `{ quiet: { seq, at, agent, from: string[], source: "agent" \| "automation", channel, text }[], last }`, oldest first, 500 at most: what left without a sound. `"unknown"`: the runtime was never linked |
+| `judge` | `{ text, timeoutMs? }` (16000 characters at most, on the program's standard input, never in argv; one minute when absent, three at most) | `{ reply }`, 2000 characters at most, or `{ error, code }`: one answer of the main agent's model, with no tool, no conversation and none of the agent's files |
+
+- Held: a message to the owner, or to a group, that an agent sends itself or that an automation announces, on a channel that can send without a sound.
+  Never held: the answer to the owner's own message, a message to someone else.
+- A message leaves without a sound when the segment of now is `none`, or has a criterion whose `always` does not name
+  it. The runtime judges nothing else. Outside the segments, and with no plan, every message alerts: an engine that is stopped leaves no
+  silence behind it.
+- A message is sent once, whatever fails: when the silent sending fails, the runtime's own goes on, with its sound.
+- `alerts.set` and `alerts` read and write files, and run no program; `judge` costs a model call.
+
+**OpenClaw.** The plugin `alta-link` (§3.7), on Telegram and Discord: `before_tool_call` on `message` adds OpenClaw's own `silent`; `message_sending`
+sends what an automation announces with the channel's adapter and `silent`, then stops OpenClaw's. Its files: `alerts.json` and `quiet.jsonl` (1 MB, one older file kept), mode 600. `judge` is `openclaw infer model run --agent main --gateway --prompt-stdin --json`.
+
+**Hermes.** Not there: no hook of Hermes lets a plugin change how a message leaves.
+
+Played on a real OpenClaw 2026.12.17 on Linux with a fake Telegram and a fake model: an answer to the owner with a sound; an automation's
+message, by the tool and announced, without one and once; a rule `always` with one; `judge` with no tool given to the model.
 
 ## 4. Routing
 

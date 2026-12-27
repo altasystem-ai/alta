@@ -88,7 +88,7 @@ afterAll(async () => { await srv?.stop(); rmSync(home, { recursive: true, force:
 describe("the queue", () => {
   it("is built at the server's start, empty, mode 600, with the machine's name and the budget's defaults", async () => {
     const q = await until(queue, v => v.status === 200);
-    expect(q.body).toMatchObject({ format: "alta.decisions/0.1", target: "m-test01", open: [], closed: [], notify: { perDay: 4, quiet: "21:00-08:00", gap: "2h", used: 0 } });
+    expect(q.body).toMatchObject({ format: "alta.decisions/0.1", target: "m-test01", open: [], closed: [], notify: { perDay: 4, gap: "2h", used: 0 } });
     expect(statSync(join(home, ".local/state/alta/decisions.json")).mode & 0o777).toBe(0o600);
     expect((await get("/api/decisions?space=Not_A_Space")).status).toBe(400);
   });
@@ -185,12 +185,12 @@ describe("the queue", () => {
   it("writes [notify] and nothing else of system.toml; refuses a budget out of bounds", async () => {
     expect((await call("POST", "/api/decisions/notify", { perDay: 13 })).status).toBe(400);
     const before = readFileSync(join(home, ".config/alta/system.toml"), "utf8");
-    const r = await call("POST", "/api/decisions/notify", { perDay: 2, quiet: "22:00-07:00" });
+    const r = await call("POST", "/api/decisions/notify", { perDay: 2, gap: "3h" });
     expect(r.status).toBe(200);
-    expect(r.body.notify).toEqual({ perDay: 2, quiet: "22:00-07:00", gap: "2h" });
-    expect(readFileSync(join(home, ".config/alta/system.toml"), "utf8")).toBe(`${before}\n[notify]\nper_day = 2\nquiet = "22:00-07:00"\n`);
+    expect(r.body.notify).toEqual({ perDay: 2, gap: "3h" });
+    expect(readFileSync(join(home, ".config/alta/system.toml"), "utf8")).toBe(`${before}\n[notify]\nper_day = 2\ngap = "3h"\n`);
     const q = await until(queue, v => v.body?.notify?.perDay === 2);
-    expect(q.body.notify).toMatchObject({ perDay: 2, quiet: "22:00-07:00" });
+    expect(q.body.notify).toMatchObject({ perDay: 2, gap: "3h" });
   });
 });
 
@@ -298,7 +298,7 @@ describe("the budget's file and the digest (server/decisions/notify.mjs)", () =>
     const text = 'target = "m-1"\n\n[notify]\nper_day = 3 # a day\ngap = "30m"\n\n[other]\nx = 1\n';
     expect(parseNotify(text)).toEqual({ settings: { perDay: 3, gap: "30m" }, problems: [] });
     expect(parseNotify('[notify]\nper_day = 40\n').problems).toEqual(["perDay: 0 to 12"]);
-    expect(withNotify(text, { gap: "1h", quiet: "20:00-07:00" })).toBe('target = "m-1"\n\n[notify]\nper_day = 3 # a day\ngap = "1h"\nquiet = "20:00-07:00"\n\n[other]\nx = 1\n');
+    expect(withNotify(text, { gap: "1h" })).toBe('target = "m-1"\n\n[notify]\nper_day = 3 # a day\ngap = "1h"\n\n[other]\nx = 1\n');
     expect(withNotify("", { perDay: 0 })).toBe("[notify]\nper_day = 0\n");
   });
 
@@ -309,7 +309,7 @@ describe("the budget's file and the digest (server/decisions/notify.mjs)", () =>
       writeFileSync(join(h, ".config/alta/spaces.json"), JSON.stringify({ spaces: [{ id: "acme", title: "Acme" }, { id: "studio", title: "Studio" }] }));
       const { maybeTell, N } = await import("../server/decisions/notify.mjs" as any);
       const item = (id: string, space: string, since: string) => ({ id, kind: "block", space, title: { en: "Brand voice" }, ask: "confirm", since, reminded: 0, ref: { space, block: id.split(":")[2] } });
-      const q = { format: "alta.decisions/0.1", at: "2026-12-14T10:00:00Z", target: "m-1", closed: [], notify: { perDay: 4, quiet: "21:00-08:00", gap: "2h", used: 0 },
+      const q = { format: "alta.decisions/0.1", at: "2026-12-14T10:00:00Z", target: "m-1", closed: [], notify: { perDay: 4, gap: "2h", used: 0 },
         open: [item("block:acme:voice", "acme", "2026-12-13T09:00:00Z"), item("block:acme:offer", "acme", "2026-12-14T09:00:00Z"), item("block:studio:voice", "studio", "2026-12-14T09:30:00Z")] };
       const said: string[] = [];
       const send = (t: string) => { said.push(t); return { ok: true }; };

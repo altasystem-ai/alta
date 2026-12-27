@@ -206,15 +206,15 @@ export function lastRepairs(lines) {
 // ---------------------------------------------------------------- the external channel
 
 /**
- * The owner's channel: `send(text) → { ok, where?, none? }` (`none`: no channel to tell). Off under ALTA_SANDBOX=1
+ * The owner's channel: `send(text, { quiet? }) → { ok, where?, none? }` (`quiet`: without a sound; `none`: no channel to tell). Off under ALTA_SANDBOX=1
  * and when the engine's sender is not installed (~/.local/bin/pulse.py): then nothing leaves the machine.
  */
 export function channelSender() {
   if (process.env.ALTA_SANDBOX === "1") return null;
   const bin = join(HOME, ".local/bin/pulse.py");
   if (!existsSync(bin)) return null;
-  return text => {
-    const r = spawnSync("/usr/bin/python3", ["-I", bin, "tell"], { input: text, timeout: 30_000, encoding: "utf8", stdio: ["pipe", "pipe", "ignore"] });
+  return (text, { quiet = false } = {}) => {
+    const r = spawnSync("/usr/bin/python3", ["-I", bin, "tell", ...(quiet ? ["--quiet"] : [])], { input: text, timeout: 30_000, encoding: "utf8", stdio: ["pipe", "pipe", "ignore"] });
     const line = String(r.stdout ?? "").trim().split("\n").pop() ?? "";
     if (r.status === 0 && line.startsWith("SENT ")) return { ok: true, where: line.slice(5).trim() || "channel" };
     if (r.status === 0 && line.startsWith("SKIP")) return { ok: false, none: true };

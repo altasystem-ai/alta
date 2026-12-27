@@ -37,8 +37,21 @@ export interface Alerts {
   modes: Mode[];
 }
 
-/** What applies while the owner has set nothing: everything alerts, as without modes. */
-export const ALERTS_DEFAULT: Alerts = { schema: ALERTS_SCHEMA, mode: "normal", modes: [{ id: "normal", title: "Normal", briefs: [], interrupt: "all" }] };
+const mode = (id: string, title: string, briefs: string[], interrupt: Mode["interrupt"]): Mode => ({ id, title, briefs, interrupt });
+/**
+ * What applies while the owner has set nothing: everything alerts, as without modes, and three modes ready to be chosen or
+ * changed. The gateway that stops always alerts: without it, no agent can say anything else.
+ */
+export function alertsDefault(lang: "en" | "fr" = "en"): Alerts {
+  const fr = lang === "fr", always: Rule[] = [{ source: "gateway" }];
+  return { schema: ALERTS_SCHEMA, mode: "normal", modes: [
+    mode("normal", "Normal", [], "all"),
+    mode("deep-focus", "Deep focus", ["08:00", "12:00", "18:00"], { words: fr ? "Un client ne peut plus commander ou payer. Une échéance tombe avant le prochain brief." : "A customer can no longer order or pay. A deadline falls before the next brief.", always }),
+    mode("holidays", fr ? "Vacances" : "Holidays", ["18:00"], { words: fr ? "Une décision que personne d'autre ne peut prendre, ou une perte d'argent si rien n'est fait dans la journée." : "A decision nobody else can take, or money lost if nothing is done within the day.", always }),
+    mode("offline", "Offline", ["18:00"], { words: fr ? "Plusieurs semaines de travail seraient perdues si rien n'est fait maintenant." : "Several weeks of work would be lost if nothing is done now.", always }),
+  ] };
+}
+export const ALERTS_DEFAULT: Alerts = alertsDefault();
 
 export const MAX_MODES = 20, MAX_BRIEFS = 12, MAX_RULES = 50, MAX_SLOTS = 50, MAX_WORDS = 1000;
 const ID = /^[a-z][a-z0-9-]{0,40}$/, HOUR = /^([01]\d|2[0-3]):[0-5]\d$/, DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -186,6 +199,13 @@ export function nextBrief(a: Alerts, ms: number, tz?: string): string | undefine
   const t = briefsBetween(a, ms, ms + LOOK_DAYS * DAY_MS, tz)[0];
   return t === undefined ? undefined : new Date(t).toISOString();
 }
+
+/**
+ * Does what has waited since `oldest` go to the owner now: an hour of brief has passed, or the mode of now lets everything
+ * alert (the owner is there again: nothing waits any longer).
+ */
+export const briefDue = (a: Alerts, oldest: number, now: number, tz?: string): boolean =>
+  modeAt(a, now, tz).interrupt === "all" || briefsBetween(a, oldest, now, tz).length > 0;
 
 // ---------------------------------------------------------------- a message
 

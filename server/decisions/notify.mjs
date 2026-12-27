@@ -14,7 +14,7 @@ import { readJson, sentPath, writePrivate } from "./store.mjs";
 const N = await core("decisions/notify.ts");
 export { N };
 
-const KEYS = { per_day: "perDay", quiet: "quiet", gap: "gap" };
+const KEYS = { per_day: "perDay", gap: "gap" };
 const TOML_KEY = Object.fromEntries(Object.entries(KEYS).map(([k, v]) => [v, k]));
 
 /** The lines of the `[notify]` table of a system.toml text: [start, end) (start -1: no table). */
