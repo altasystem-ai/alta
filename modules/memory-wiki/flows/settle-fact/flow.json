@@ -1,15 +1,15 @@
 {
-  "$comment": "The owner settles one fact seen on a page of the brain: keep it as true, leave it out, or say it in their own words. A script reads the row in the brain, finds the claim that gave that fact and writes the owner's word on it; the step that follows writes the brain. Started from a page that shows the facts, with the page and the row.",
+  "$comment": "The owner settles one fact seen on a page of the brain: keep it as true, leave it out, or say it in their own words. A script reads the row in the brain, finds the claim that gave that fact and writes the owner's word on it; the steps that follow write the brain: the pages, then the facts. Started from a page that shows the facts, with the page and the row.",
   "schema": "alta.flow/0.1",
   "id": "settle-fact",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "title": {
     "en": "Keep, leave out or correct a fact of the memory",
     "fr": "Garder, écarter ou corriger un fait de la mémoire"
   },
   "summary": {
-    "en": "Takes one fact of a page of the memory, by its row. Kept, it becomes the owner's confirmed word. Left out, it is forgotten. Corrected, the words given replace it, as the owner's own.",
-    "fr": "Prend un fait d'une page de la mémoire, par sa ligne. Gardé, il devient la parole confirmée du propriétaire. Écarté, il est oublié. Corrigé, les mots donnés le remplacent, comme ceux du propriétaire."
+    "en": "Takes one fact of a page of the memory, by its row. Kept, it becomes the owner's confirmed word. Left out, it becomes the owner's word that it is false, on the page and on its source. Corrected, the words given replace it, as the owner's own.",
+    "fr": "Prend un fait d'une page de la mémoire, par sa ligne. Gardé, il devient la parole confirmée du propriétaire. Écarté, il devient la parole du propriétaire qui le dit faux, sur la page et sur sa source. Corrigé, les mots donnés le remplacent, comme ceux du propriétaire."
   },
   "chart": "memory-wiki",
   "inputs": {
@@ -97,6 +97,27 @@
       "timeout": "10m"
     },
     {
+      "id": "brain",
+      "title": {
+        "en": "Write it in the brain of the machine",
+        "fr": "Écrire dans le cerveau de la machine"
+      },
+      "by": "script",
+      "run": "scripts/brain.mjs",
+      "after": [
+        "settle"
+      ],
+      "writes": [
+        "inbrain"
+      ],
+      "spends": "none",
+      "timeout": "5h",
+      "retry": {
+        "times": 1,
+        "wait": "5m"
+      }
+    },
+    {
       "id": "facts",
       "title": {
         "en": "Write what the readings keep in the brain",
@@ -105,7 +126,7 @@
       "by": "script",
       "run": "scripts/facts.mjs",
       "after": [
-        "settle"
+        "brain"
       ],
       "writes": [
         "facts"

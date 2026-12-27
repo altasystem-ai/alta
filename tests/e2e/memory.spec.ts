@@ -125,6 +125,8 @@ test("what waits on a page: kept, dropped or corrected, the chart's flow started
   await expect(known.filter({ hasText: "Elio wants to run the second shop" }).locator("button")).toHaveCount(0);
   await expect(fiche.locator('li[data-row="1"]').getByRole("button", { name: "Keep" })).toHaveCount(0);
   await open.first().getByRole("button", { name: "Correct" }).click();
+  // What is corrected is the claim: the words that say who speaks are not in the field.
+  await expect(open.first().locator('[data-part="fix"] input')).toHaveValue("Elio is leaving in the spring");
   await open.first().locator('[data-part="fix"] input').fill("Elio is leaving in the summer");
   await open.first().getByRole("button", { name: "Save" }).click();
   await expect(open).toHaveCount(0);
