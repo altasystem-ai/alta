@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/quests/sources/common.ts"><code>core/quests/sources/common.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Shared by the quest sources (lot Q2): texts given by the caller, slugs that the save accepts, the window an incident stays visible after it was solved. Pure: no DOM, no clock of its own, no file.
+Shared by the quest sources: texts given by the caller, slugs that the save accepts, the window an incident stays visible after it was solved. Pure: no DOM, no clock of its own, no file.
 
 **Standards that cite this file**: No standard page cites this file yet.
 

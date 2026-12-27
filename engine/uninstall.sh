@@ -84,7 +84,10 @@ for app in /Applications/Alta.app "$HOME/Applications/Alta.app"; do
   to_trash "$app"
 done
 if grep -qF "# >>> alta-system >>>" "$HOME/.zprofile" 2>/dev/null; then
-  if [ "$DRY" = 1 ]; then echo "  would remove the alta-system block from ~/.zprofile"
+  # The end mark is looked for after the start one: without it, all that follows would go with the block.
+  if ! /usr/bin/awk '/# >>> alta-system >>>/{b=1} b && /# <<< alta-system <<</{b=0} END{exit b}' "$HOME/.zprofile"; then
+    echo "  ~/.zprofile: the alta-system block has no end mark; left as it is, to remove by hand"
+  elif [ "$DRY" = 1 ]; then echo "  would remove the alta-system block from ~/.zprofile"
   else cp "$HOME/.zprofile" "$HOME/.zprofile.before-alta-uninstall"
     /usr/bin/sed -i '' '/# >>> alta-system >>>/,/# <<< alta-system <<</d' "$HOME/.zprofile"
     ok "PATH block removed from ~/.zprofile (copy: ~/.zprofile.before-alta-uninstall)"; fi

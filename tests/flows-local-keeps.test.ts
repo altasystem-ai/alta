@@ -2,7 +2,7 @@
 // answer is kept, one of two files given with the same name, and the server when one run of the disk cannot be read.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -68,6 +68,25 @@ describe("the local engine keeps", () => {
     failing.cancel(again.id);
     await failing.idle(again.id);
     expect(failing.get(again.id).state).toBe("cancelled");
+  });
+
+  it("a cancel written by another process (`alta-flow cancel`): the step that runs is stopped", async () => {
+    let stopped = false;
+    const agents = (_id: string, _t: string, c: any) => new Promise(res => c.signal.addEventListener("abort", () => { stopped = true; res({ ok: false, error: "cancelled" }); }));
+    const engine = createLocalEngine({ agents });
+    const run = engine.start({ folder: folderOf("cancelled-elsewhere", [agentStep]) });
+    await vi.waitFor(() => expect(engine.get(run.id).steps.work.state).toBe("running"));
+    createLocalEngine({ agents }).cancel(run.id); // what `alta-flow cancel` does, from a process of its own
+    await engine.idle(run.id);
+    expect(stopped).toBe(true);
+    expect(engine.get(run.id).state).toBe("cancelled");
+  }, 15_000);
+
+  it("a symbolic link of the flow's folder stays out of the run's copy", () => {
+    const folder = folderOf("with-a-link", [{ id: "say", title: { en: "Say" }, by: "human", ask: "text", writes: ["out"] }]);
+    symlinkSync("/etc/hosts", join(folder, "briefs/link.md"));
+    const run = createLocalEngine({ agents: async () => ({ ok: true }) }).start({ folder });
+    expect(readdirSync(join(runDir(run.id), "flow/briefs"))).toEqual(["a.md"]);
   });
 
   it("what a try cut short by its account's limit wrote: the step waits, begins again told of it, and nothing done runs again", async () => {

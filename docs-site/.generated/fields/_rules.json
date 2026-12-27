@@ -2744,6 +2744,13 @@
   "anchor": "quests-schema"
  },
  {
+  "id": "game.v2-field",
+  "standard": "quests",
+  "space": "world",
+  "summary": "A step's `host` or `resources`, and a choice's `host`, `off` or `resources`, need version 0.2 of the standard.",
+  "anchor": "game-v2-field"
+ },
+ {
   "id": "game.v3-field",
   "standard": "quests",
   "space": "world",
@@ -3017,6 +3024,20 @@
   "anchor": "onboarding-v3-field"
  },
  {
+  "id": "onboarding.variant-name",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "A variant of the guide is named after a host mode.",
+  "anchor": "onboarding-variant-name"
+ },
+ {
+  "id": "onboarding.host-empty",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "On one of the hosts, no beat of the guide is played.",
+  "anchor": "onboarding-host-empty"
+ },
+ {
   "id": "onboarding.cutscene-quest",
   "standard": "onboarding",
   "space": "world",
@@ -3080,10 +3101,59 @@
   "anchor": "beat-tour-stops"
  },
  {
+  "id": "stop.host",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "A stop's `host` is not one the game knows.",
+  "anchor": "stop-host"
+ },
+ {
+  "id": "beat.host",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The beat's `host` is not one the game knows, or it contradicts the beat's `auto`.",
+  "anchor": "beat-host"
+ },
+ {
+  "id": "beat.quest-twice",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "Two beats play the same quest on the same host.",
+  "anchor": "beat-quest-twice"
+ },
+ {
+  "id": "beat.quest-host",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The beat's quest cannot be played on a host where the beat is.",
+  "anchor": "beat-quest-host"
+ },
+ {
+  "id": "beat.track-host",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The beat tracks a quest that cannot be played on a host where the beat is.",
+  "anchor": "beat-track-host"
+ },
+ {
+  "id": "beat.step",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "The beat gives words to a step its quest does not have.",
+  "anchor": "beat-step"
+ },
+ {
+  "id": "beat.tick",
+  "standard": "onboarding",
+  "space": "world",
+  "summary": "A stop ticks a step its quest does not have.",
+  "anchor": "beat-tick"
+ },
+ {
   "id": "beat.wait",
   "standard": "onboarding",
   "space": "world",
-  "summary": "The beat's `wait` is malformed.",
+  "summary": "The beat's `wait` is neither `done` nor `started`.",
   "anchor": "beat-wait"
  },
  {

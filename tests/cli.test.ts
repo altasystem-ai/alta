@@ -270,6 +270,13 @@ describe("alta pack", () => {
 });
 
 describe("alta world dev", () => {
+  it("stages what a chart carries for the game: the quests of its World extension", async () => {
+    const stage = await prepare(join(ROOT, "examples", "chart-data", "evening-pack"));
+    temps.push(stage.dir);
+    expect(stage.placed).toEqual(["content/branches.json (+ the chart's branch)"]);
+    const branches = (dir: string) => JSON.parse(readFileSync(join(dir, "content", "branches.json"), "utf8")).branches;
+    expect(branches(stage.dir).length).toBe(branches(ROOT).length + 1);
+  });
   it("stages the game with the content, builds it and serves it in demo, sandboxed", async () => {
     const d = tmp();
     await alta(["world", "new", "quest-pack", join(d, "content", "night-owls")]);

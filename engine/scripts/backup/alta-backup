@@ -433,8 +433,8 @@ def cmd_verb(verb):
          worst([c for _, c in results]))
 
 
-def status(cs, names):
-    max_age = float(ARGS[ARGS.index("--max-age-hours") + 1]) if "--max-age-hours" in ARGS else 26.0
+def freshness(cs, names, max_age):
+    """Each target's status: when it was last written and tried, and what is wrong with its last backup."""
     rows, codes = [], []
     for n in names:
         res, code = run_connector(cs[n], "status", state=False)
@@ -442,12 +442,21 @@ def status(cs, names):
         d = res.setdefault("details", {})
         d["last_verify"] = (st.get("verify") or {}).get("ended"), (st.get("verify") or {}).get("ok")
         d["last_restore_test"] = (st.get("restore-test") or {}).get("ended"), (st.get("restore-test") or {}).get("ok")
-        d["last_backup_summary"] = ((st.get("backup") or {}).get("details") or {}).get("summary")
+        last = (st.get("backup") or {}).get("details") or {}
+        d["last_backup_summary"] = last.get("summary")
+        if last.get("warning"):
+            d["warn"] = f"last backup {last['warning']}"
         age = d.get("last_snapshot_age_h")
         if code == 0 and (age is None or age > max_age):
             d["warn"] = f"no snapshot younger than {max_age:g} h"
             code = 2
         rows.append(res); codes.append(code)
+    return rows, codes
+
+
+def status(cs, names):
+    max_age = float(ARGS[ARGS.index("--max-age-hours") + 1]) if "--max-age-hours" in ARGS else 26.0
+    rows, codes = freshness(cs, names, max_age)
     out = rows[0] if len(rows) == 1 else {"ok": worst(codes) == 0, "connector": "--all", "verb": "status",
                                           "ended": NOW(), "details": {"results": rows}}
     write_state(os.path.join(STATE, "last-status.json"), out)
@@ -536,14 +545,9 @@ def cmd_tick():
     if at.hour >= 17 and st.get("status") != today:
         cs = connectors()
         names = [n for n, c in cs.items() if ready(c)]
-        rows = []
-        for n in names:
-            res, code = run_connector(cs[n], "status", state=False)
-            age = (res.get("details") or {}).get("last_snapshot_age_h")
-            if code == 0 and (age is None or age > 26):
-                code = 2; res.setdefault("details", {})["warn"] = "no snapshot younger than 26 h"
-            rows.append(res); codes.append(code)
-        out = {"ok": worst(codes) == 0, "connector": "--all", "verb": "status", "ended": NOW(), "details": {"results": rows}}
+        rows, seen = freshness(cs, names, 26.0)
+        codes += seen
+        out = {"ok": worst(seen) == 0, "connector": "--all", "verb": "status", "ended": NOW(), "details": {"results": rows}}
         write_state(os.path.join(STATE, "last-status.json"), out)
         ran.append(out); _mark("status")
     if not ran:

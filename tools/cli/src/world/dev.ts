@@ -11,9 +11,10 @@
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { createServer } from "node:net";
 import { pathToFileURL } from "node:url";
+import { readChart } from "../../../../packages/sdk/src/node";
 import { worldOf, type UniversePack } from "../../../../packages/sdk/src/world/index";
 import { check, formatCheck, type CheckReport } from "../check";
 import { readJson, repoRoot } from "../repo";
@@ -72,7 +73,7 @@ export async function prepare(dir: string, opts: { cwd?: string; root?: string }
     const at = resolve(cwd, f.path);
     // A folder is a universe: hand-written (copied as is) or a pack folder (assembled).
     const isDir = statSync(at).isDirectory();
-    const doc = (f.kind === "universe-folder" ? undefined : isDir ? universeFolder(join(at, "universe.json"))?.doc : readJson(at)) as any;
+    const doc = (f.kind === "universe-folder" ? undefined : f.kind === "chart" ? readChart(isDir ? at : dirname(at)) : isDir ? universeFolder(join(at, "universe.json"))?.doc : readJson(at)) as any;
     const name = basename(f.path).replace(/\.json$/, "");
     if (f.kind === "quests") { writeFileSync(join(stage, "content", "quests", `dev-${name}.json`), json(doc)); placed.push(`content/quests/dev-${name}.json`); }
     else if (f.kind === "game") { writeFileSync(join(stage, "content", "branches.json"), json(doc)); placed.push("content/branches.json"); }
