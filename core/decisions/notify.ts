@@ -5,12 +5,12 @@
 // sending is the server's, through the owner's alert channel. Pure: the settings, the times of the messages sent, the
 // queue, the time and the owner's time zone are parameters. No disk, no clock, no network.
 
-import { GAP, MAX_PER_DAY, MAX_REMINDED, QUIET, type Decision, type DecisionAsk, type Decisions, type Notify } from "./queue";
+import { GAP, MAX_PER_DAY, MAX_REMINDED, type Decision, type DecisionAsk, type Decisions, type Notify } from "./queue";
 
 /** `[notify]` of `~/.config/alta/system.toml`, each key optional. */
-export interface NotifySettings { perDay?: number; quiet?: string; gap?: string }
+export interface NotifySettings { perDay?: number; gap?: string }
 /** What applies when `[notify]` says nothing. */
-export const NOTIFY_DEFAULTS: Required<NotifySettings> = { perDay: 4, quiet: "21:00-08:00", gap: "2h" };
+export const NOTIFY_DEFAULTS: Required<NotifySettings> = { perDay: 4, gap: "2h" };
 /** An open item is named again after one day, then after three (`reminded` 1, then 2). */
 export const REMIND_AFTER_DAYS = [1, 3] as const;
 const MIN = 60_000, DAY = 86_400_000;
@@ -18,11 +18,10 @@ const MIN = 60_000, DAY = 86_400_000;
 /** Why these settings cannot be written (empty: they can). */
 export function notifyProblems(s: unknown): string[] {
   const p: string[] = [];
-  if (!s || typeof s !== "object" || Array.isArray(s)) return ["notify: an object { perDay?, quiet?, gap? }"];
+  if (!s || typeof s !== "object" || Array.isArray(s)) return ["notify: an object { perDay?, gap? }"];
   const o = s as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (!["perDay", "quiet", "gap"].includes(k)) p.push(`${k}: unknown key`);
+  for (const k of Object.keys(o)) if (!["perDay", "gap"].includes(k)) p.push(`${k}: unknown key`);
   if (o.perDay !== undefined && (!Number.isInteger(o.perDay) || (o.perDay as number) < 0 || (o.perDay as number) > MAX_PER_DAY)) p.push(`perDay: 0 to ${MAX_PER_DAY}`);
-  if (o.quiet !== undefined && (typeof o.quiet !== "string" || !QUIET.test(o.quiet))) p.push("quiet: HH:MM-HH:MM, the owner's time");
   if (o.gap !== undefined && (typeof o.gap !== "string" || !GAP.test(o.gap) || gapMs(o.gap) > DAY)) p.push("gap: 1m to 24h, in minutes or hours: 30m, 2h");
   return p;
 }
@@ -41,19 +40,10 @@ export function localTime(iso: string, tz = "UTC"): { day: string; minute: numbe
   return { day: `${get("year")}-${get("month")}-${get("day")}`, minute: Number(get("hour")) * 60 + Number(get("minute")) };
 }
 
-/** The quiet hours as minutes of the day: [start, end); equal ends mean none. */
-const quietOf = (q: string): [number, number] => { const m = QUIET.exec(q); return m ? [Number(m[1]) * 60 + Number(m[2]), Number(m[3]) * 60 + Number(m[4])] : [0, 0]; };
-/** Is this minute of the day in the quiet hours? */
-export function inQuiet(minute: number, quiet: string): boolean {
-  const [a, b] = quietOf(quiet);
-  if (a === b) return false;
-  return a < b ? minute >= a && minute < b : minute >= a || minute < b;
-}
-
 /** The messages sent on the owner's day of `now`. */
 export const usedOn = (sent: readonly string[], now: string, tz?: string) => { const day = localTime(now, tz).day; return sent.filter(s => localTime(s, tz).day === day).length; };
 
-/** The first time at or after `from` when a message may leave: out of the quiet hours, gap after the last, under the day's count. */
+/** The first time at or after `from` when a message may leave: the gap after the last, under the day's count. */
 function firstFree(s: Required<NotifySettings>, sent: readonly string[], from: number, tz?: string): number | null {
   if (s.perDay <= 0) return null;
   const last = sent.map(x => Date.parse(x)).filter(Number.isFinite).sort((a, b) => b - a)[0];
@@ -61,20 +51,10 @@ function firstFree(s: Required<NotifySettings>, sent: readonly string[], from: n
   for (let n = 0; n < 16; n++) {
     const iso = new Date(t).toISOString();
     const { minute } = localTime(iso, tz);
-    if (inQuiet(minute, s.quiet)) { const end = quietOf(s.quiet)[1]; t += (((end - minute) % 1440) + 1440) % 1440 * MIN || MIN; continue; }
     if (usedOn(sent, iso, tz) >= s.perDay) { t += (1440 - minute) * MIN; continue; }
     return t;
   }
   return null;
-}
-
-/** When the quiet hours last ended, at or before `now` (null: none in the last two days, or no quiet hours). */
-function lastQuietEnd(quiet: string, now: number, tz?: string): number | null {
-  const [a, b] = quietOf(quiet);
-  if (a === b) return null;
-  const { minute } = localTime(new Date(now).toISOString(), tz);
-  if (inQuiet(minute, quiet)) return lastQuietEnd(quiet, now - ((minute - a + 1440) % 1440) * MIN - MIN, tz);
-  return now - ((minute - b + 1440) % 1440) * MIN;
 }
 
 /** Is a reminder due for this item now: named again after one day, then after three, never before its `later`. */
@@ -98,9 +78,8 @@ export interface MessageContext {
 
 /**
  * May a message leave now, and when may the next one? A message is due when something waits and there is something
- * to say: an item opened since the last message, a reminder due, or no message yet since the quiet hours ended (the
- * day's digest). It leaves when the gap has passed, outside the quiet hours, under the day's count; over the budget, it
- * waits for the next free time (`at`). With `perDay` 0, nothing ever leaves (the apps only).
+ * to say: an item opened since the last message, or a reminder due. It leaves when the gap has passed, under the day's count; over the budget, it waits for
+ * the next free time (`at`). Whether it rings is the owner's mode (alta-alerts-0.1), not this. With `perDay` 0, nothing ever leaves (the apps only).
  */
 export function nextMessage(settings: NotifySettings, q: Pick<Decisions, "open">, ctx: MessageContext): { now: boolean; at?: string; used: number; due: boolean } {
   const s = notifySettings(settings);
@@ -108,8 +87,7 @@ export function nextMessage(settings: NotifySettings, q: Pick<Decisions, "open">
   const used = usedOn(ctx.sent, ctx.now, ctx.tz);
   const items = waiting(q, ctx.now);
   const last = ctx.sent.map(x => Date.parse(x)).filter(Number.isFinite).sort((a, b) => b - a)[0] ?? -Infinity;
-  const quietEnd = lastQuietEnd(s.quiet, n, ctx.tz);
-  const fresh = items.some(d => Date.parse(d.since) > last) || items.some(d => reminderDue(d, ctx.now)) || (quietEnd !== null && last < quietEnd);
+  const fresh = items.some(d => Date.parse(d.since) > last) || items.some(d => reminderDue(d, ctx.now));
   const due = items.length > 0 && fresh;
   if (!due) return { now: false, used, due };
   const t = firstFree(s, ctx.sent, n, ctx.tz);
@@ -121,7 +99,7 @@ export function nextMessage(settings: NotifySettings, q: Pick<Decisions, "open">
 export function notifyState(settings: NotifySettings, q: Pick<Decisions, "open">, ctx: MessageContext): Notify {
   const s = notifySettings(settings);
   const m = nextMessage(s, q, ctx);
-  return { perDay: s.perDay, quiet: s.quiet, gap: s.gap, used: m.used, ...(m.due && (m.at || m.now) ? { next: m.at ?? new Date(Date.parse(ctx.now)).toISOString() } : {}) };
+  return { perDay: s.perDay, gap: s.gap, used: m.used, ...(m.due && (m.at || m.now) ? { next: m.at ?? new Date(Date.parse(ctx.now)).toISOString() } : {}) };
 }
 
 /** What one message holds: counts, the spaces' titles, the chart's words of the oldest item. Never a run's title, an

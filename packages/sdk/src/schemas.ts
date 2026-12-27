@@ -30,7 +30,7 @@ import { MAX_PICK as FLOW_MAX_PICK } from "../../../core/flows/flow";
 import { OWNER_VOICE_STATES } from "../../../core/system/owner-voice";
 import { ANDROID_PACKAGE, ITEM_KEY, MAX_PHONE_ACTS, MAX_PHONE_APPS, PHONE_NODE } from "../../../core/phones/phone";
 import { ACTIVITY_SCHEMA, MAX_CAP as ACTIVITY_MAX_CAP, MAX_RECENT as ACTIVITY_MAX_RECENT } from "../../../core/activity/activity";
-import { DECISIONS_FORMAT, DECISION_KINDS, DECISION_ASKS, DECISION_OUTCOMES, DECISION_BY, AGREEMENT_ID, QUIET as DECISIONS_QUIET, GAP as DECISIONS_GAP, MAX_PER_DAY as DECISIONS_MAX_PER_DAY, MAX_CLOSED as DECISIONS_MAX_CLOSED, MAX_SUBJECT as DECISIONS_MAX_SUBJECT } from "../../../core/decisions/queue";
+import { DECISIONS_FORMAT, DECISION_KINDS, DECISION_ASKS, DECISION_OUTCOMES, DECISION_BY, AGREEMENT_ID, GAP as DECISIONS_GAP, MAX_PER_DAY as DECISIONS_MAX_PER_DAY, MAX_CLOSED as DECISIONS_MAX_CLOSED, MAX_SUBJECT as DECISIONS_MAX_SUBJECT } from "../../../core/decisions/queue";
 import { AGREEMENTS_SCHEMA, AGREEMENT_WINDOWS, MAX_AGREEMENT_USES, APPROVAL_DIGEST } from "../../../core/decisions/agreements";
 import { SPACE_ID } from "../../../core/spaces/space-id";
 import { CHART_EVENT, CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHEMA, EVENT_SOURCE, MAX_EVENT_KEYS, MAX_EVENT_TEXT } from "../../../core/events/events";
@@ -548,9 +548,9 @@ const DECISIONS: Schema = obj({
     spaces: { type: "object", propertyNames: { pattern: SPACE_ID.source }, additionalProperties: { type: "integer", minimum: 1 } },
   }, ["total", "spaces"], { additionalProperties: false }),
   notify: obj({
-    perDay: { type: "integer", minimum: 0, maximum: DECISIONS_MAX_PER_DAY }, quiet: str({ pattern: DECISIONS_QUIET.source }), gap: str({ pattern: DECISIONS_GAP.source }),
+    perDay: { type: "integer", minimum: 0, maximum: DECISIONS_MAX_PER_DAY }, gap: str({ pattern: DECISIONS_GAP.source }),
     used: { type: "integer", minimum: 0 }, next: str({ pattern: DEC_DATE }),
-  }, ["perDay", "quiet", "gap", "used"], { additionalProperties: false }),
+  }, ["perDay", "gap", "used"], { additionalProperties: false }),
 }, ["format", "at", "target", "open", "closed", "waiting", "notify"], { additionalProperties: false });
 
 // The owner's standing agreements (alta.agreements/0.1, docs/standards/alta-decisions-0.1.md); `checkAgreements` is the

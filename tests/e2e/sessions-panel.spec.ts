@@ -189,7 +189,7 @@ test.describe("Home and the menu", () => {
     await expect(page.locator("#space h1")).toHaveText("Corner Bakery");
     await demo(page, "home");
     await expect(page.locator("#home h1")).toHaveText("Par quoi commencer ?");
-    await expect(page.locator("#home .home-group h2")).toHaveText(["Attend une réponse 2", "Décisions 3", "En cours 1", "Activité récente"]);
+    await expect(page.locator("#home .home-group h2")).toHaveText(["Attend une réponse 2", "Décisions 3", "Au brief de 12:00 4", "En cours 1", "Activité récente"]);
     const nav = page.locator("aside.sidebar nav");
     await expect(nav.locator(".nav-new-name")).toHaveText("Nouvelle session");
     await expect(nav.locator("a.nav-item")).toHaveText(["Accueil", "Tableaux de bord", "Automatisations", "Mémoire", "Équipe", "Réglages"]);
@@ -200,7 +200,7 @@ test.describe("Home and the menu", () => {
     const fits = () => page.evaluate(() => [".sidebar", ".sidebar > nav", ".nav-recent"].every(s => { const e = document.querySelector(s)!; return e.scrollHeight <= e.clientHeight; }));
     const rows = nav.locator(".nav-row");
     await page.setViewportSize({ width: 1180, height: 700 });
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(2);
     expect(await fits()).toBe(true);
     await page.setViewportSize({ width: 1560, height: 960 });
     await expect.poll(() => rows.count()).toBeGreaterThan(5);
@@ -229,7 +229,7 @@ test.describe("Home and the menu", () => {
     await nav.locator('a.nav-item[href="#home"]').click();
     await expect(page.locator(".part-head")).toHaveCount(0);
     // The workspace shown stays at the foot.
-    await expect(page.locator("aside.sidebar .ws-button")).toContainText("Corner Bakery");
+    await expect(page.locator('aside.sidebar [data-part="workspace"] .ws-button')).toContainText("Corner Bakery");
     expect(errors).toEqual([]);
   });
 });

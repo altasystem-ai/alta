@@ -22,7 +22,7 @@ test("an app that is not there leads to the apps", async ({ page }) => {
 
 test("the form of an automation of a workspace that is not the one shown keeps its agent and its project", async ({ page }) => {
   await page.goto(at("automations/id/YWx0YS1saW5rcw/change"));
-  await expect(page.locator(".ws-button")).toContainText("This machine");
+  await expect(page.locator('[data-part="workspace"] .ws-button')).toContainText("This machine");
   await expect(page.locator('select[name="agent"] option:checked')).toHaveText("Ada");
   await expect(page.locator('select[name="project"] option:checked')).toHaveText("Site");
 });

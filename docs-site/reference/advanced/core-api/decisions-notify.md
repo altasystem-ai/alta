@@ -19,7 +19,7 @@ The budget of messages to the owner about decisions (docs/standards/alta-decisio
 `[notify]` of `~/.config/alta/system.toml`, each key optional.
 
 ```ts
-interface NotifySettings { perDay?: number; quiet?: string; gap?: string }
+interface NotifySettings { perDay?: number; gap?: string }
 ```
 
 ### `NOTIFY_DEFAULTS` <Badge type="info" text="const" />
@@ -68,14 +68,6 @@ The owner's local date and minute of the day at a time, in a time zone (an IANA 
 function localTime(iso: string, tz = "UTC"): { day: string; minute: number }
 ```
 
-### `inQuiet` <Badge type="info" text="function" />
-
-Is this minute of the day in the quiet hours?
-
-```ts
-function inQuiet(minute: number, quiet: string): boolean
-```
-
 ### `usedOn` <Badge type="info" text="const" />
 
 The messages sent on the owner's day of `now`.
@@ -115,9 +107,8 @@ interface MessageContext {
 ### `nextMessage` <Badge type="info" text="function" />
 
 May a message leave now, and when may the next one? A message is due when something waits and there is something
-to say: an item opened since the last message, a reminder due, or no message yet since the quiet hours ended (the
-day's digest). It leaves when the gap has passed, outside the quiet hours, under the day's count; over the budget, it
-waits for the next free time (`at`). With `perDay` 0, nothing ever leaves (the apps only).
+to say: an item opened since the last message, or a reminder due. It leaves when the gap has passed, under the day's count; over the budget, it waits for
+the next free time (`at`). Whether it rings is the owner's mode (alta-alerts-0.1), not this. With `perDay` 0, nothing ever leaves (the apps only).
 
 ```ts
 function nextMessage(settings: NotifySettings, q: Pick<Decisions, "open">, ctx: MessageContext): { now: boolean; at?: string; used: number; due: boolean }

@@ -22,7 +22,7 @@ What waits for the owner, every space together (a person's step of a flow, a ste
 <div class="alta-usage">
 
 ```text
-alta decisions [--space <id>] [--json] | later <id> <1d…7d> | notify [--per-day n] [--quiet HH:MM-HH:MM] [--interval 2h] [--server <url>]
+alta decisions [--space <id>] [--json] | later <id> <1d…7d> | notify [--per-day n] [--interval 2h] [--server <url>]
 ```
 
 </div>
@@ -46,7 +46,6 @@ alta decisions [--space <id>] [--json] | later <id> <1d…7d> | notify [--per-da
 |---|---|---|---|
 | `--space` | *string* |  | Only the items of one space. |
 | `--per-day` | *string* |  | notify: messages a day about decisions, 0 to 12 (0: the apps only). |
-| `--quiet` | *string* |  | notify: the quiet hours, HH:MM-HH:MM in the owner's time zone: nothing leaves then. |
 | `--interval` | *string* |  | notify: at least this long between two messages, 1m to 24h (30m, 2h). |
 | `--json` | *flag* |  | Print the queue (alta.decisions/0.1) as JSON. |
 | `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |

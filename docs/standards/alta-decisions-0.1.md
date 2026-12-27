@@ -234,14 +234,14 @@ defaults `NOTIFY_DEFAULTS`):
 ```toml
 [notify]
 per_day = 4               # messages a day about decisions, 0 to 12 (0: the apps only)
-quiet = "21:00-08:00"     # owner's time zone: nothing leaves then (equal ends: no quiet hours)
 gap = "2h"                # at least this long between two messages (1m to 24h)
 ```
 
 - **One message is a digest, never an item.** `nextMessage(settings, queue, { sent, now, tz })`: a message is due when
-  something waits (an open item not put aside) and there is something to say: an item opened since the last message,
-  a reminder due, or no message yet since the quiet hours ended (the day's digest). It leaves once `gap` has passed,
-  outside `quiet`, under `per_day` (the owner's day, in their time zone); else `at` says when it may.
+  something waits (an open item not put aside) and there is something to say: an item opened since the last message, or
+  a reminder due. It leaves once `gap` has passed, under `per_day` (the owner's day, in their time zone); else `at` says when
+  it may. Whether it alerts then, or waits for the next brief, is the owner's mode ([alta-alerts-0.1](alta-alerts-0.1.md),
+  source `decisions`).
 - **What a message holds** (`digestOf`): how many items wait, per space with the spaces' titles, the reminders, and the
   chart's words of the oldest item. Never a run's title, an agent's words, an item a run wrote or a comment.
   `digestText(digest, "en" | "fr")` says it, addressing nobody: "3 decisions are waiting: 2 for Acme, 1 for Studio."
@@ -249,7 +249,7 @@ gap = "2h"                # at least this long between two messages (1m to 24h)
   « En attente depuis 3 jours : Relire (Acme). »
 - **Bounded reminders** (`reminderDue`): an open item is named again at most twice, after one day, then after three;
   never before its `later`. `digestOf` returns the queue with `reminded` counted.
-- **`Notify { perDay, quiet, gap, used, next? }`** in the queue (`notifyState`) says the budget, so a page shows "Next
+- **`Notify { perDay, gap, used, next? }`** in the queue (`notifyState`) says the budget, so a page shows "Next
   message at 08:00" without computing it.
 - **Agents.** An agent asks the owner through a flow's human step, so its question is counted here. What an agent
   writes on a channel itself does not pass through the engine: in a chart that gives roles, an agent that does not
@@ -301,7 +301,7 @@ All behind the server's token and exact Host and Origin checks (`server/routes/d
 GET  /api/decisions[?space=<id>]                    the queue as last written; 404 { reason: "NoQueue" } before the first build;
                                                     503 { reason: "QueueInvalid", problems } when no valid queue can be served
 POST /api/decisions/later { id, until }             puts an open item aside, 7 days at most; 404 for an item not open
-POST /api/decisions/notify { perDay?, quiet?, gap? } writes [notify] of system.toml, nothing else of the file
+POST /api/decisions/notify { perDay?, gap? } writes [notify] of system.toml, nothing else of the file
 GET  /api/agreements                                { paused, agreements: [{ …Agreement, used, void?, ended? }], problems? }
 GET  /api/agreements/offer?chart=&flow=&step=[&space=]   { digest?, problems }: the digest a give sends back, and why
                                                     an agreement may not be given on this step (agreementProblems)
@@ -322,7 +322,7 @@ pick offers is read from `GET /api/flows/runs/<run>/pick?key=`, [alta-flow-0.1](
 `content/demo/decisions.demo.json` and every action answers 403 `turned off`.
 
 `alta decisions [--space <id>] [--json]`, `alta decisions later <id> <1d…7d>`, `alta decisions notify [--per-day n]
-[--quiet HH:MM-HH:MM] [--interval 2h]`, `alta agreements list | give <space>/<chart> <flow> <step> --uses n --per 7d
+[--interval 2h]`, `alta agreements list | give <space>/<chart> <flow> <step> --uses n --per 7d
 --until <date> | revoke <id> | pause | resume` (`machine/<chart>` for the machine scope). `give` reads the digest from
 `/api/agreements/offer` first.
 

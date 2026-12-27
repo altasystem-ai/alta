@@ -182,7 +182,6 @@ The budget of messages outside the apps (alta-decisions-0.1 §5), as the queue s
 ```ts
 interface Notify {
   perDay: number;
-  quiet: string;
   gap: string;
   /** Messages sent today (the owner's day). */
   used: number;
@@ -229,12 +228,6 @@ An agreement's id (alta.agreements/0.1).
 
 ```ts
 const AGREEMENT_ID = /^a_[a-z0-9]{6,16}$/
-```
-
-### `QUIET` <Badge type="info" text="const" />
-
-```ts
-const QUIET = /^([01][0-9]|2[0-3]):([0-5][0-9])-([01][0-9]|2[0-3]):([0-5][0-9])$/
 ```
 
 ### `GAP` <Badge type="info" text="const" />

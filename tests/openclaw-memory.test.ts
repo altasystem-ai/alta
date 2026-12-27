@@ -50,7 +50,7 @@ describe("the memory of an agent on OpenClaw", () => {
 
   it("is one optional tool, declared in the plugin's manifest, that works in the agent's own folder", async () => {
     const got: any[] = [], state = folder(), ws = folder();
-    plugin.register({ registrationMode: "full", on: () => {}, registerGatewayMethod: () => {}, registerTool: (f: any, o: any) => { if (o.name === "alta_memory") got.push([f, o]); },
+    plugin.register({ registrationMode: "full", on: () => {}, registerGatewayMethod: () => {}, registerInteractiveHandler: () => {}, registerTool: (f: any, o: any) => { if (o.name === "alta_memory") got.push([f, o]); },
       runtime: { config: { current: () => ({}) }, state: { resolveStateDir: () => state }, events: { onAgentEvent: () => () => {} } } });
     expect(got).toHaveLength(1);
     const [factory, opts] = got[0], declared = json("runtimes/openclaw/plugin/openclaw.plugin.json");

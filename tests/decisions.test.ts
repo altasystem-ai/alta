@@ -7,7 +7,7 @@ import {
   DECISIONS_RULES, buildDecisions, checkDecisions, decisionQueue, decisionsProblems, parseDecisionId, putAside, queueOfSpace,
   stepDecisionId, todoDecisionId, blockDecisionId, type DecisionSources, type Decisions, type Notify,
 } from "../core/decisions/queue";
-import { digestOf, digestText, inQuiet, localTime, nextMessage, notifyProblems, notifySettings, notifyState, reminderDue, NOTIFY_DEFAULTS } from "../core/decisions/notify";
+import { digestOf, digestText, localTime, nextMessage, notifyProblems, notifySettings, notifyState, reminderDue, NOTIFY_DEFAULTS } from "../core/decisions/notify";
 import { checkEventData, saidByEngine } from "../core/events/events";
 import { ownerChannelWarnings } from "../core/charts/owner-channel";
 import { chartWarnings } from "../core/charts/chart";
@@ -54,7 +54,6 @@ describe("the queue in alta lint", () => {
     expect(lint(edit(d => { d.closed[0].outcome = "no"; }))).toEqual(["decisions.status closed[0].outcome"]);
     expect(lint(edit(d => { delete d.closed[0].agreement; }))).toEqual(["decisions.format closed[0].agreement"]);
     expect(lint(edit(d => { d.notify.perDay = 13; }))).toEqual(["decisions.format notify.perDay"]);
-    expect(lint(edit(d => { d.notify.quiet = "9pm-8am"; }))).toEqual(["decisions.format notify.quiet"]);
     expect(lint(edit(d => { d.waiting.total = 3; }))).toEqual(["decisions.format waiting"]);
     expect(lint(edit(d => { d.waiting.spaces = { studio: 1 }; }))).toEqual(["decisions.format waiting"]);
     expect(lint(edit(d => { d.waiting.spaces = { acme: 0 }; }))).toEqual(["decisions.format waiting"]);
@@ -94,7 +93,7 @@ describe("the queue in alta lint", () => {
 
 // ---------------------------------------------------------------- the builder
 
-const NOTIFY: Notify = { perDay: 4, quiet: "21:00-08:00", gap: "2h", used: 0 };
+const NOTIFY: Notify = { perDay: 4, gap: "2h", used: 0 };
 const T = (h: number, m = 0, d = 14) => new Date(Date.UTC(2026, 11, d, h, m)).toISOString();
 const sources = (over: Partial<DecisionSources> = {}): DecisionSources => ({
   target: "mac-mini",
@@ -225,33 +224,24 @@ describe("the budget of messages", () => {
 
   it("settings: defaults, bounds", () => {
     expect(notifySettings({ perDay: 2 })).toEqual({ ...NOTIFY_DEFAULTS, perDay: 2 });
-    expect(notifyProblems({ perDay: 13, quiet: "9-8", gap: "2d", x: 1 })).toEqual(["x: unknown key", "perDay: 0 to 12", "quiet: HH:MM-HH:MM, the owner's time", "gap: 1m to 24h, in minutes or hours: 30m, 2h"]);
+    expect(notifyProblems({ perDay: 13, gap: "2d", x: 1 })).toEqual(["x: unknown key", "perDay: 0 to 12", "gap: 1m to 24h, in minutes or hours: 30m, 2h"]);
     expect(notifyProblems({ gap: "25h" })).toHaveLength(1);
     expect(notifyProblems({})).toEqual([]);
   });
 
-  it("quiet hours, in the owner's time zone", () => {
-    expect(inQuiet(22 * 60, "21:00-08:00")).toBe(true);
-    expect(inQuiet(7 * 60 + 59, "21:00-08:00")).toBe(true);
-    expect(inQuiet(8 * 60, "21:00-08:00")).toBe(false);
-    expect(inQuiet(13 * 60, "12:00-14:00")).toBe(true);
-    expect(inQuiet(13 * 60, "00:00-00:00")).toBe(false);
+  it("the owner's day and minute, in their time zone", () => {
     expect(localTime(T(23), "Europe/Paris")).toEqual({ day: "2026-12-15", minute: 0 });
     expect(localTime(T(23), "Not/AZone")).toEqual({ day: "2026-12-14", minute: 23 * 60 });
   });
 
-  it("a message leaves when something new waits, after the gap, outside quiet hours, under the day's count", () => {
+  it("a message leaves when something new waits, after the gap, under the day's count", () => {
     expect(nextMessage({}, q(), { sent: [], now: T(10) })).toEqual({ now: true, used: 0, due: true });
     // the gap
     expect(nextMessage({}, q([{ since: T(9, 30) }]), { sent: [T(9)], now: T(10) })).toEqual({ now: false, at: T(11), used: 1, due: true });
     // nothing new since the last message: nothing due
     expect(nextMessage({}, q([{ since: T(9) }]), { sent: [T(9, 30)], now: T(12) }).due).toBe(false);
-    // the quiet hours: the next morning
-    expect(nextMessage({}, q([{ since: T(22) }]), { sent: [T(12)], now: T(22, 30) })).toMatchObject({ now: false, at: T(8, 0, 15) });
-    // in Paris, 22:30 UTC is 23:30: quiet until 08:00 Paris, 07:00 UTC
-    expect(nextMessage({}, q([{ since: T(22) }]), { sent: [T(12)], now: T(22, 30), tz: "Europe/Paris" }).at).toBe(T(7, 0, 15));
     // the day's count
-    expect(nextMessage({ perDay: 2 }, q([{ since: T(15) }]), { sent: [T(9), T(12)], now: T(16) })).toMatchObject({ now: false, at: T(8, 0, 15), used: 2 });
+    expect(nextMessage({ perDay: 2 }, q([{ since: T(15) }]), { sent: [T(9), T(12)], now: T(16) })).toMatchObject({ now: false, at: T(0, 0, 15), used: 2 });
     // 0: the apps only
     expect(nextMessage({ perDay: 0 }, q(), { sent: [], now: T(10) })).toEqual({ now: false, used: 0, due: true });
     // nothing waits; an item put aside does not wait
@@ -259,14 +249,9 @@ describe("the budget of messages", () => {
     expect(nextMessage({}, q([{ later: T(12, 0, 15) }]), { sent: [], now: T(10) }).due).toBe(false);
   });
 
-  it("the first message after the quiet hours is the day's digest", () => {
-    expect(nextMessage({}, q([{ since: T(9, 0, 13) }]), { sent: [T(20, 0, 13)], now: T(8, 5) })).toEqual({ now: true, used: 0, due: true });
-    expect(nextMessage({}, q([{ since: T(9, 0, 13), reminded: 1 }]), { sent: [T(8, 1)], now: T(11) }).due).toBe(false);
-  });
-
   it("notifyState says it to a page", () => {
-    expect(notifyState({}, q([{ since: T(9, 30) }]), { sent: [T(9)], now: T(10) })).toEqual({ perDay: 4, quiet: "21:00-08:00", gap: "2h", used: 1, next: T(11) });
-    expect(notifyState({}, q([]), { sent: [], now: T(10) })).toEqual({ perDay: 4, quiet: "21:00-08:00", gap: "2h", used: 0 });
+    expect(notifyState({}, q([{ since: T(9, 30) }]), { sent: [T(9)], now: T(10) })).toEqual({ perDay: 4, gap: "2h", used: 1, next: T(11) });
+    expect(notifyState({}, q([]), { sent: [], now: T(10) })).toEqual({ perDay: 4, gap: "2h", used: 0 });
   });
 
   it("reminders: after one day, then three, never before later, twice at most", () => {

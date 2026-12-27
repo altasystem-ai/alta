@@ -4,7 +4,7 @@
 //
 //   alta decisions [--space <id>] [--json]          what waits for the owner, every space together, then what closed
 //   alta decisions later <id> <1d…7d>               put an open item aside: no reminder before then
-//   alta decisions notify [--per-day n] [--quiet HH:MM-HH:MM] [--interval 2h]   the budget of messages outside the apps
+//   alta decisions notify [--per-day n] [--interval 2h]   the budget of messages outside the apps
 //   alta agreements list [--json]                   each agreement: its space, limits, uses in the window, its end
 //   alta agreements give <space>/<chart> <flow> <step> --uses n --per 1d|7d|30d --until <date>
 //   alta agreements revoke <id> | pause | resume
@@ -20,14 +20,14 @@ const en = (t: unknown) => (t && typeof t === "object" ? String((t as Json).en ?
 const day = (s: unknown) => (typeof s === "string" ? s.slice(0, 16).replace("T", " ") : "");
 const ASK: Record<string, string> = { review: "review", pick: "choose", files: "files", text: "write", card: "agree", confirm: "confirm" };
 
-export interface DecisionsOptions { json?: boolean; server?: string; space?: string; perDay?: string; quiet?: string; interval?: string }
+export interface DecisionsOptions { json?: boolean; server?: string; space?: string; perDay?: string; interval?: string }
 
 export async function decisions(words: string[], o: DecisionsOptions, io: ChartIO): Promise<number> {
-  const usage = () => { io.err("usage: alta decisions [--space <id>] [--json] | later <id> <1d…7d> | notify [--per-day n] [--quiet HH:MM-HH:MM] [--interval 2h]"); return 2; };
+  const usage = () => { io.err("usage: alta decisions [--space <id>] [--json] | later <id> <1d…7d> | notify [--per-day n] [--interval 2h]"); return 2; };
   const [sub, ...rest] = words;
   if (sub !== undefined && sub !== "later" && sub !== "notify") return usage();
   if ((sub === "later" && rest.length !== 2) || (sub === "notify" && rest.length) || (sub === undefined && rest.length)) return usage();
-  if (sub !== "notify" && (o.perDay !== undefined || o.quiet !== undefined || o.interval !== undefined)) return usage();
+  if (sub !== "notify" && (o.perDay !== undefined || o.interval !== undefined)) return usage();
   if (sub !== undefined && o.space !== undefined) return usage();
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
@@ -44,7 +44,6 @@ export async function decisions(words: string[], o: DecisionsOptions, io: ChartI
     if (sub === "notify") {
       const body: Json = {};
       if (o.perDay !== undefined) { if (!/^\d{1,2}$/.test(o.perDay)) { io.err("--per-day: 0 to 12"); return 2; } body.perDay = Number(o.perDay); }
-      if (o.quiet !== undefined) body.quiet = o.quiet;
       if (o.interval !== undefined) body.gap = o.interval;
       if (!Object.keys(body).length) {
         const q = await s.get("/api/decisions");
@@ -67,7 +66,7 @@ export async function decisions(words: string[], o: DecisionsOptions, io: ChartI
   } catch { io.err(`no server answers at ${s.base}: start it, or pass --server`); return 1; }
 }
 
-const budgetLine = (n: Json) => `messages outside the apps: ${n.perDay} a day at most${n.perDay ? `, none between ${String(n.quiet).replace("-", " and ")}, ${n.gap} apart at least (${n.used} sent today)` : " (the apps only)"}${n.next ? `; next message at ${day(n.next)}` : ""}`;
+const budgetLine = (n: Json) => `messages outside the apps: ${n.perDay} a day at most${n.perDay ? `, ${n.gap} apart at least (${n.used} sent today)` : " (the apps only)"}${n.next ? `; next message at ${day(n.next)}` : ""}`;
 
 /** The queue as lines: grouped by space when there is more than one, oldest first. */
 export function queueText(q: Json): string {

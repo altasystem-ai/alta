@@ -30,7 +30,7 @@ export interface PartTab { id: string; key: Key; href: string; on?: "page" | "tr
 
 /** The pages of Settings that are System's, in the order of the tabs. */
 const SYSTEM_TABS: { view: Exclude<SystemView, "objects">; key: Key }[] = [
-  { view: "overview", key: "nav.system.overview" }, { view: "channels", key: "nav.system.channels" }, { view: "sources", key: "nav.system.sources" },
+  { view: "overview", key: "nav.system.overview" }, { view: "channels", key: "nav.system.channels" }, { view: "notifications", key: "nav.system.notifications" }, { view: "sources", key: "nav.system.sources" },
   { view: "accounts", key: "nav.system.accounts" }, { view: "machine", key: "nav.system.machine" },
 ];
 
@@ -55,7 +55,7 @@ export function tabsOf(place: Place, space: string): PartTab[] {
     case "settings": return page === "app" ? [] : [
       ...SYSTEM_TABS.map(({ view, key }) => ({
         id: view, key, href: systemHash({ view }),
-        on: at(page === "system" && (system?.view === view || (view === "overview" && system?.view === "objects")), !system?.connection && system?.view !== "objects"),
+        on: at(page === "system" && (system?.view === view || (view === "overview" && system?.view === "objects")), !system?.connection && !system?.tail && system?.view !== "objects"),
       })),
       { id: "apps", key: "nav.apps" as const, href: "#apps", on: at(page === "apps") },
     ];

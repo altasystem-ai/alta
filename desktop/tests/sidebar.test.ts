@@ -6,6 +6,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { liveAlerts } from "../src/alerts/source";
 import { MENU_ROWS, Sidebar, menuRows } from "../src/chrome/Sidebar";
 import { DEMO_SYSTEM } from "@altasystem/ui-core/testing";
 import type { SystemDoc } from "../src/system/source";
@@ -14,7 +15,7 @@ import { restNow, type Rest } from "../src/setup/rest";
 import type { ChartsRoute, Page, SessionsRoute, SpacesRoute, SystemRoute } from "../src/chrome/pages";
 import { partOf, tabsOf, type Place } from "../src/chrome/parts";
 
-const bar = (system: SystemDoc, o: { page?: Page; systemRoute?: SystemRoute; spacesRoute?: SpacesRoute; chartsRoute?: ChartsRoute; sessionsRoute?: SessionsRoute; sessions?: SessionRow[]; demo?: boolean; lang?: "en" | "fr"; automationsLook?: number; rest?: Rest } = {}) => renderToStaticMarkup(createElement(Sidebar, {setUp: false, rest: o.rest, 
+const bar = (system: SystemDoc, o: { page?: Page; systemRoute?: SystemRoute; spacesRoute?: SpacesRoute; chartsRoute?: ChartsRoute; sessionsRoute?: SessionsRoute; sessions?: SessionRow[]; demo?: boolean; lang?: "en" | "fr"; automationsLook?: number; rest?: Rest } = {}) => renderToStaticMarkup(createElement(Sidebar, {setUp: false, rest: o.rest, alerts: liveAlerts(() => undefined),
   lang: o.lang ?? "en", setLang: () => {}, demo: o.demo ?? false, place: { page: o.page ?? "spaces", spaces: o.spacesRoute, charts: o.chartsRoute, system: o.systemRoute }, system, sessionsRoute: o.sessionsRoute, sessions: o.sessions, automationsLook: o.automationsLook,
   spaceWaiting: (space: string) => (space === "default" ? 2 : 0),
 }));
@@ -174,10 +175,10 @@ describe("the parts of the menu and their tabs", () => {
     expect(tabs(at({ view: "instance", space: "bakery", chart: "team-lead" }))[0]).toBe("#spaces/bakery true");
     expect(tabs({ page: "charts", charts: {} })[2]).toBe("#charts page");
     expect(tabs({ page: "charts", charts: { chart: "briefs" } })[2]).toBe("#charts true");
-    expect(tabs({ page: "system", system: { view: "overview" } })).toEqual(["#system page", "#system/channels", "#system/sources", "#system/accounts", "#system/machine", "#apps"]);
+    expect(tabs({ page: "system", system: { view: "overview" } })).toEqual(["#system page", "#system/channels", "#system/notifications", "#system/sources", "#system/accounts", "#system/machine", "#apps"]);
     expect(tabs({ page: "system", system: { view: "channels", connection: "provider/telegram" } })[1]).toBe("#system/channels true");
     expect(tabs({ page: "system", system: { view: "objects" } })[0]).toBe("#system true");
-    expect(tabs({ page: "apps" })[5]).toBe("#apps page");
+    expect(tabs({ page: "apps" })[6]).toBe("#apps page");
   });
   it("a guide that fills the page has no tabs; a page of no part has none either", () => {
     for (const p of [{ page: "charts", charts: { chart: "briefs", act: "add" } }, at({ view: "create", space: "bakery" }), { page: "home" }, { page: "dashboards" }, { page: "sessions" }, { page: "decisions" }, { page: "setup" },

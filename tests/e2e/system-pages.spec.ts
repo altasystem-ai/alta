@@ -41,7 +41,7 @@ test("the menu of a machine set up, the home, and Setup alone going to System", 
   await page.evaluate(() => { location.hash = "#setup"; });
   await expect(page).toHaveURL(/#system$/);
   await expect(page.locator("#system h1")).toHaveText("This Mac's settings");
-  await expect(page.locator(".part-tabs a")).toHaveText(["To do1", "Channels", "Sources", "Accounts", "This Mac", "Apps"]);
+  await expect(page.locator(".part-tabs a")).toHaveText(["To do1", "Channels", "Notifications", "Sources", "Accounts", "This Mac", "Apps"]);
   await expect(page.locator('.part-tabs a[href="#system"]')).toHaveAttribute("aria-current", "page");
   expect(errors).toEqual([]);
 });
@@ -154,7 +154,7 @@ test("machine: the system chart, the language switch, the guard, what the server
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Show the pages in French" }).click();
   await expect(page.locator("#system h1")).toHaveText("Ce Mac");
-  await expect(page.locator(".part-tabs a")).toHaveText(["À faire1", "Canaux", "Sources", "Comptes", "Ce Mac", "Apps"]);
+  await expect(page.locator(".part-tabs a")).toHaveText(["À faire1", "Canaux", "Notifications", "Sources", "Comptes", "Ce Mac", "Apps"]);
   expect(errors).toEqual([]);
 });
 

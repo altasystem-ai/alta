@@ -19,6 +19,7 @@
 //   alta attest <dir> --key …  signs a statement about a chart (for publishers; the key is read from a file)
 //   alta repairs policy|list…  the machine's repair policy and the repairs you allow in advance (through its server)
 //   alta flow list|start|status|answer…   the flows of this machine and their runs: start, follow, answer (through its server)
+//   alta alerts [mode|brief]     the owner's alert modes: which one holds, and why each message alerted or not
 //   alta decisions [later|notify]  the owner's queue of decisions, every space together, and the budget of messages
 //   alta agreements list|give…  standing agreements: a yes with limits to one review of one flow (through its server)
 //   alta runtime list|new|test the runtimes agents run on: the registry's adapters, a skeleton adapter, the conformance charts
@@ -53,6 +54,7 @@ import { attest, repoSign } from "./attest";
 import { verify } from "./verify";
 import { search } from "./search";
 import { repairs } from "./repairs";
+import { alerts } from "./alerts";
 import { agreements, decisions } from "./decisions";
 import { space as spaceCommand } from "./spaces";
 import { systemCommand } from "./system";
@@ -71,7 +73,7 @@ export const EXIT = { ok: 0, problems: 1, usage: 2, notYet: 3 } as const;
 export const REPO_CONTENT = ["content", "universes", "examples", "modules", "agents", "engine/chart.json", "announced", "apps"];
 
 /** The verbs of `alta`; ALIASES name the same command. */
-export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "space", "system", "project", "knowledge", "decisions", "agreements", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
+export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "space", "system", "project", "knowledge", "decisions", "alerts", "agreements", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
 export const ALIASES: Readonly<Record<string, string>> = { check: "lint", pack: "package" };
 /** Verbs kept for later, each with what is missing. Disjoint from VERBS. */
 export const RESERVED_VERBS: Readonly<Record<string, string>> = {
@@ -476,7 +478,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Rebuild the index", command: "alta knowledge reindex default", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/knowledge` },
-  { verb: "decisions", usage: "alta decisions [--space <id>] [--json] | later <id> <1d…7d> | notify [--per-day n] [--quiet HH:MM-HH:MM] [--interval 2h] [--server <url>]",
+  { verb: "decisions", usage: "alta decisions [--space <id>] [--json] | later <id> <1d…7d> | notify [--per-day n] [--interval 2h] [--server <url>]",
     summary: "what waits for the owner, every space together (a person's step of a flow, a step of an install to do again, a profile block to confirm), as the machine's server wrote it; put an item aside; the budget of messages outside the apps",
     args: [
       { name: "later|notify", required: false, description: "Absent: the open items, oldest first, grouped by space, then what closed in the last 7 days and the budget. later: put one item aside (its id from the list) for 1d to 7d: no reminder before. notify: the budget of messages outside the apps, or set it with its options (only [notify] of ~/.config/alta/system.toml changes)." },
@@ -485,7 +487,6 @@ export const COMMANDS: readonly CommandSpec[] = [
     options: [
       { name: "space", type: "string", description: "Only the items of one space." },
       { name: "per-day", type: "string", description: "notify: messages a day about decisions, 0 to 12 (0: the apps only)." },
-      { name: "quiet", type: "string", description: "notify: the quiet hours, HH:MM-HH:MM in the owner's time zone: nothing leaves then." },
       { name: "interval", type: "string", description: "notify: at least this long between two messages, 1m to 24h (30m, 2h)." },
       JSON_OPT("the queue (alta.decisions/0.1)"), SERVER_OPTS[0],
     ],
@@ -495,6 +496,23 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "At most two messages a day", command: "alta decisions notify --per-day 2", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/decisions` },
+  { verb: "alerts", usage: "alta alerts [--json] | mode <id> [--until <date>] | mode week | brief [--server <url>]",
+    summary: "the owner's alert modes: agents always write in their channels; the mode of now says what alerts at once, what waits for the next brief, and what is there to be read",
+    args: [
+      { name: "mode|brief", required: false, description: "Absent: the mode of now, the next brief, and each message that left without a sound since the last one, with why. mode: choose a mode by hand. brief: receive now, in one message, what waits." },
+      { name: "id", required: false, description: "mode: the mode's id, as `alta alerts` lists them (normal, deep-focus, holidays, offline, and those of ~/.config/alta/alerts.json); week: back to what the week says." },
+    ],
+    options: [
+      { name: "until", type: "string", description: "mode: when it ends, a date and time to come (2027-01-10T08:00). Absent: until another one is chosen." },
+      JSON_OPT("what the server says (alta-alerts-0.1 §6)"), SERVER_OPTS[0],
+    ],
+    examples: [
+      { title: "The mode of now, and what waits", command: "alta alerts", server: true },
+      { title: "Deep focus, until changed", command: "alta alerts mode deep-focus", server: true },
+      { title: "Back to the week", command: "alta alerts mode week", server: true },
+      { title: "The brief now", command: "alta alerts brief", server: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/alerts` },
   { verb: "agreements", usage: "alta agreements list | give <space>/<chart> <flow> <step> --uses n --per 1d|7d|30d --until <date> | revoke <id> | pause | resume [--json] [--server <url>]",
     summary: "standing agreements: the owner's yes, given once, to one review of one flow of one instance, at most so many times per window and until a date; never past a payment, a sign-in or a new destination of data",
     args: [
@@ -821,8 +839,9 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
     return projectCommand(pos, { json: !!opt.json, server: str(opt.server), space: str(opt.space), title: str(opt.title), path: str(opt.path), yes: !!opt.yes, file: str(opt.file), tool: str(opt.tool), ask }, io);
   }
 
+  if (verb === "alerts") return alerts(pos, { json: !!opt.json, server: str(opt.server), until: str(opt.until) }, io);
   if (verb === "decisions") {
-    return decisions(pos, { json: !!opt.json, server: str(opt.server), space: str(opt.space), perDay: str(opt["per-day"]), quiet: str(opt.quiet), interval: str(opt.interval) }, io);
+    return decisions(pos, { json: !!opt.json, server: str(opt.server), space: str(opt.space), perDay: str(opt["per-day"]), interval: str(opt.interval) }, io);
   }
 
   if (verb === "agreements") {

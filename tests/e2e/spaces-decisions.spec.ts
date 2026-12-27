@@ -56,7 +56,7 @@ test.describe("on the demo machine", () => {
     await expect(closed.nth(0).locator('[data-part="outcome"]')).toContainText("Closed: Chosen, by the owner, from a page");
     await expect(closed.nth(1).locator('[data-part="outcome"]')).toContainText("Closed: Chosen, by the owner, from a page");
     // The budget of messages outside the apps.
-    await expect(page.locator('[data-part="notify-line"]')).toContainText("4 a day at most, none between 21:00 and 08:00, 2 h apart at least (sent today: 1).");
+    await expect(page.locator('[data-part="notify-line"]')).toContainText("4 a day at most, 2 h apart at least (sent today: 1).");
     await expect(page.locator('[data-part="agreements"]')).toContainText("No standing agreement.");
     // In French.
     await speak(page, "fr");

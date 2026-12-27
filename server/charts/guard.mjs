@@ -491,6 +491,6 @@ async function round({ caps = {}, now = Date.now(), run: repairNow = runRepair, 
   } catch (e) { console.error(`guard: the system document was not written: ${e.message}`); }
   writePrivate(statePath(), st);
   // Telling (RFC 0004 §5h, server/charts/tell.mjs): the round's lines to the owner; a failure never stops the round.
-  try { await (await import("./tell.mjs")).tellRound({ now, guard: st, ...(send !== undefined ? { send } : {}) }); } catch (e) { console.error(`guard: the round was not told: ${e.message}`); }
+  try { await (await import("./tell.mjs")).tellRound({ now, guard: st, send: send !== undefined ? send : (await import("../alerts/alerts.mjs")).alertSender("guard") }); } catch (e) { console.error(`guard: the round was not told: ${e.message}`); }
   return out;
 }

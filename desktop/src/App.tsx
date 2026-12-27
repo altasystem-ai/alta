@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { configure } from "@altasystem/ui";
 import { DEFAULT_SPACE, waitingCount } from "@altasystem/ui-core";
 import { useCurrentSpace } from "./chrome/workspace";
+import { alertsSourceOf } from "./alerts/source";
 import { Sidebar } from "./chrome/Sidebar";
 import { PartHead } from "./chrome/PartHead";
 import type { Place } from "./chrome/parts";
@@ -161,7 +162,7 @@ export function App({ session }: { session: Session }) {
     <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
       <div className="shell">
         <Sidebar setUp={setUp} rest={rest} lang={lang} setLang={setLang} demo={session.demo} place={place} token={session.token} system={system}
-          sessionsRoute={page === "sessions" ? sessionsRoute : undefined} sessions={sessionRows} automationsLook={automationsLook}
+          sessionsRoute={page === "sessions" ? sessionsRoute : undefined} sessions={sessionRows} automationsLook={automationsLook} alerts={alertsSourceOf(session)}
           spaceWaiting={queue ? (space: string) => waitingCount(queue, space) : undefined} />
         <div className="shell-page">
         {!first && !waits && <PartHead lang={lang} place={place} space={spaceId} todo={system.state === "ready" ? system.doc.todo.length : 0} app={app} nav={current?.nav}
@@ -173,7 +174,7 @@ export function App({ session }: { session: Session }) {
           : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} reload={reloadSystem} />
           : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} space={spaceId} spaces={system.state === "ready" ? Object.fromEntries((system.doc.spaces ?? []).map(x => [x.id, x.title])) : undefined} />
           : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} system={system} reload={reloadSystem} />
-          : page === "home" && (setUp || !decided) ? <HomePage lang={lang} sessions={sessionsSource} spaces={spacesSource} system={system} space={space} rows={sessionRows} queue={queue} />
+          : page === "home" && (setUp || !decided) ? <HomePage lang={lang} sessions={sessionsSource} spaces={spacesSource} system={system} space={space} rows={sessionRows} queue={queue} alerts={alertsSourceOf(session)} />
           : page === "sessions" ? <SessionsPage lang={lang} source={sessionsSource} route={sessionsRoute} system={system} space={space} />
           : page === "dashboards" ? <DashboardsPage session={session} lang={lang} route={dashboardsRouteOf(hash) ?? {}} space={space} />
           : page === "automations" ? <AutomationsPage session={session} lang={lang} route={automationsRouteOf(hash) ?? { view: "list" }} system={system} space={space} />

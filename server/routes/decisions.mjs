@@ -7,7 +7,7 @@
 //                                              damaged) is never served: the queue is built again now and that build
 //                                              served; 503 { reason: "QueueInvalid", problems } when no build makes one
 //   POST /api/decisions/later { id, until }    puts an open item aside, 7 days at most; 404 for an item not open
-//   POST /api/decisions/notify { perDay?, quiet?, gap? }   writes [notify] of system.toml, nothing else of the file
+//   POST /api/decisions/notify { perDay?, gap? }   writes [notify] of system.toml, nothing else of the file
 //   GET  /api/agreements                       { paused, agreements: [{ …Agreement, used, void?, ended? }], problems? }
 //   GET  /api/agreements/offer?chart=&flow=&step=[&space=]   { digest?, problems }: what a give sends back, and why not
 //   POST /api/agreements/give { space?, chart, flow, step, limits, until, digest }   capability flows

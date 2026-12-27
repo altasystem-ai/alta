@@ -37,7 +37,8 @@ import { routes } from "./routes/index.mjs";
 import { answerStep, resumeFlows } from "./routes/flows.mjs";
 import { queueSoon, startDecisions } from "./decisions/build.mjs";
 import { noteBlockAnswer } from "./decisions/store.mjs";
-import { channelSender, ownerLang, ownerZone } from "./charts/tell.mjs";
+import { ownerLang, ownerZone } from "./charts/tell.mjs";
+import { alertSender } from "./alerts/alerts.mjs";
 import { setDocumentWriter, threads } from "./threads/index.mjs";
 import { findControlUi, warm } from "./game.mjs";
 import { ensureAltaOs, linkCommands, repointToCopy } from "./lib/alta-os.mjs";
@@ -110,11 +111,14 @@ if (main) {
     const { guardOnce } = await import("./charts/guard.mjs");
     // What the runtime said since the last round, and today's caps for it (alta-runtime §3.7).
     await (await import("./runtimes/listen.mjs")).machineListener().then(l => l.listen());
+    const alerts = await (await import("./alerts/alerts.mjs")).machineAlerts();
     const began = Date.now(), times = /** @type {[string, number][]} */ ([]);
     const rows = await guardOnce({ caps: CAPS, timed: (what, ms) => times.push([what, ms]) });
     const s = ms => `${Math.round(ms / 1000)} s`, slow = times.filter(([, ms]) => ms >= 1000).sort((a, b) => b[1] - a[1]).slice(0, 3);
     for (const r of /** @type {Array<{ status: string, chart: string, proof: string, decision?: string, result?: string }>} */ (rows)) if (r.status !== "not-due") console.log(`${r.status === "pass" ? "ok  " : "fail"} ${r.chart} ${r.proof}${r.decision ? ` → ${r.decision}${r.result ? ` (${r.result})` : ""}` : ""}`);
     console.log(`guard: ${rows.length} proof(s), automatic repairs ${CAPS.repair ? "on" : "off (--allow-repair)"}; ${new Date(began).toISOString()}, ${s(Date.now() - began)}${slow.length ? `, the longest: ${slow.map(([what, ms]) => `${what} ${s(ms)}`).join(", ")}` : ""}`);
+    // The owner's modes hold when no server runs too: what alerts, and the brief (alta-alerts-0.1).
+    await alerts.settled({ alone: true });
     // A model it downloads again is a job of this process: it goes on to its end (the next round waits for it).
     await (await import("./lib/jobs.mjs")).allJobsEnded();
     process.exit(0);
@@ -177,7 +181,7 @@ function listening() {
   // gesture on a block, through the profile's route or `alta knowledge confirm`, closes its item at the next build.
   if (!DEMO) {
     onBlockChange(e => { noteBlockAnswer(e); queueSoon(); });
-    startDecisions({ answer: answerStep, send: channelSender(), blocks: () => waitingBlockSources(), tz: () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone, lang: ownerLang });
+    startDecisions({ answer: answerStep, send: alertSender("decisions"), blocks: () => waitingBlockSources(), tz: () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone, lang: ownerLang });
   }
   // What the runtime does on its own becomes events, and it holds the owner's caps between agents (alta-runtime §3.7).
   if (!DEMO) void import("./runtimes/listen.mjs").then(async m => {
@@ -185,6 +189,12 @@ function listening() {
     await l.listen();
     setInterval(() => void l.listen(), m.EVERY_MS).unref();
   }).catch(e => console.error(`the runtime is not listened to: ${e.message}`));
+  // What the owner's mode does of the agents' messages (alta-alerts-0.1): what must alert rings, the rest waits for the brief.
+  if (!DEMO) void import("./alerts/alerts.mjs").then(async m => {
+    const a = await m.machineAlerts();
+    await a.round();
+    setInterval(() => void a.round(), m.EVERY_MS).unref();
+  }).catch(e => console.error(`the owner's alert modes are not held: ${e.message}`));
   // A chart that became Ready opens the conversation that personalises it (with --allow-ask).
   if (!DEMO && CAPS.ask) void import("./charts/personalize.mjs").then(p => p.startPersonalize()).catch(e => console.error(`the charts are not personalised: ${e.message}`));
   // The threads between agents that were waiting go on (with --allow-ask); a closed one older than 90 days is archived.

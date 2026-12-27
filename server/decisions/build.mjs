@@ -128,7 +128,7 @@ async function buildWith(taken, deps, now, home) {
   let blocks = [];
   try { blocks = ((await deps.blocks?.()) ?? []).filter(onMachine); } catch { /* the blocks cannot be read: none listed this time */ }
   const { settings } = readNotify(home);
-  const blank = { perDay: settings.perDay, quiet: settings.quiet, gap: settings.gap, used: 0 };
+  const blank = { perDay: settings.perDay, gap: settings.gap, used: 0 };
 
   // First the queue as the sources say it, then without the steps an agreement answered: an item an agreement answered
   // at first sight still opens and closes, so its events and its closed line are said.

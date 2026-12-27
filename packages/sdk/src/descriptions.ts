@@ -895,7 +895,6 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "decisions.waiting.spaces": "The same, by space: each space that has one, with its count.",
   "decisions.notify": "The budget of messages to the owner outside the apps, as it stands.",
   "decisions.notify.perDay": "Messages a day about decisions, 0 to 12 (0: the apps only).",
-  "decisions.notify.quiet": "The quiet hours, `HH:MM-HH:MM` in the owner's time: nothing leaves then.",
   "decisions.notify.gap": "The least time between two messages (`30m`, `2h`).",
   "decisions.notify.used": "Messages sent today.",
   "decisions.notify.next": "When the next message may leave, when something waits for one.",
