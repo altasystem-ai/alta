@@ -1,7 +1,7 @@
 // The steps of a channel that has none of its own (./own-steps): how to make the bot or the link in the
 // service, then the channel's own card, then, for one that pairs, the code the bot answered with.
 import { useEffect, useState } from "react";
-import { connectedNow, ConnectCard, PAIR } from "./ConnectCard";
+import { connectedNow, ConnectCard, PAIR, pairedNow } from "./ConnectCard";
 import { CHANNEL_PAGES, CODE } from "./channels";
 import type { OwnStepsProps } from "./own-steps";
 import { t, type Key } from "./strings";
@@ -14,6 +14,13 @@ export function ChannelSteps({ channel: id, client, lang, again, onDone }: OwnSt
   const named = { name: ch.name };
   const [step, setStep] = useState<Step>("how");
   const [ready, setReady] = useState(false);
+  // "Already paired" is checked: with nobody paired, the bot answers no one and an install would stop at its next step.
+  const [before, setBefore] = useState<"asked" | "nobody">();
+  const pairedBefore = () => {
+    if (before === "asked") return;
+    setBefore("asked");
+    void pairedNow(client, id).then(yes => { if (yes) onDone(); else setBefore("nobody"); });
+  };
   const order: Step[] = ch.pairs ? ["how", "card", "pair"] : ["how", "card"];
   const at = order.indexOf(step);
   const stateOf = (s: Step) => (s === step ? "now" : order.indexOf(s) < at ? "done" : "later");
@@ -71,7 +78,8 @@ export function ChannelSteps({ channel: id, client, lang, again, onDone }: OwnSt
               <>
                 <ol className="channels-howto">{ch.steps.slice(ch.before).map(how)}</ol>
                 <ConnectCard client={client} lang={lang} executor={PAIR} args={{ channel: id }} inputs={CODE} onReady={r => { if (r) onDone(); }} />
-                <p><button type="button" className="channels-back" data-act="paired-before" onClick={() => onDone()}>{t(lang, "ch.pair.before")}</button></p>
+                <p><button type="button" className="channels-back" data-act="paired-before" aria-disabled={before === "asked" || undefined} onClick={pairedBefore}>{t(lang, "ch.pair.before")}</button></p>
+                {before === "nobody" && <p className="notice" role="alert" data-part="nobody-paired">{t(lang, "ch.pair.nobody", named)}</p>}
               </>
             )}
           </section>

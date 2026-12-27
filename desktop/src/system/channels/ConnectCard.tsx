@@ -36,6 +36,14 @@ export async function connectedNow(client: AltaClient, args: Record<string, unkn
 }
 
 /**
+ * Whether somebody is paired on the channel, as Alta kept it (RFC 0041): the messages no conversation asked for can then
+ * be sent there, so that destination can be planned. Nothing is run. A refusal or an error reads as nobody.
+ */
+export async function pairedNow(client: AltaClient, channel: string): Promise<boolean> {
+  try { return !!(await client.plan({ executor: "runtime.bind", args: { kind: "channel", provider: channel, primary: true } })).planId; } catch { return false; }
+}
+
+/**
  * The run's state that lets the page go on: connected before (`already`) or by this run (`done`). `again` (the page
  * opened by "Connect again"): by this run only, so the card stays for the new tokens of a channel already connected.
  */

@@ -96,6 +96,14 @@ test.describe("on the demo machine", () => {
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels/provider/telegram`);
     await expect(page.locator(".channels-steps > li[data-step='pair'][data-state='now']")).toBeVisible();
     await expect(page.getByText("Write to the bot in Telegram")).toBeVisible();
+    // Said paired with nobody paired (the machine cannot plan where to send its own messages): the code is still asked.
+    let paired = false;
+    await page.route("**/api/runs/plan", route => (!paired && route.request().postDataJSON()?.executor === "runtime.bind"
+      ? route.fulfill({ status: 400, json: { error: "nobody is paired on Telegram yet: pair first, then this step can run" } }) : route.fallback()));
+    await page.getByRole("button", { name: "Already paired on this machine" }).click();
+    await expect(page.locator('[data-part="nobody-paired"]')).toContainText("No phone is paired with Telegram");
+    await expect(page.locator(".channels-steps > li[data-step='pair'][data-state='now']")).toBeVisible();
+    paired = true;
     // Paired before: the page ends on what is connected, with the default channel.
     await page.getByRole("button", { name: "Already paired on this machine" }).click();
     await expect(page.locator('[data-part="done"]')).toContainText("Telegram is connected: every agent answers there.");
