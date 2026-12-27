@@ -294,7 +294,7 @@ export function hostInput(name, without) {
   const at = hostAgents().find(a => a.name === name);
   if (!at) return { error: `there is no agent ${name} here` };
   const h = renderInput({ chart: at.chart, agent: at.agent, space: at.scope, without });
-  return h.error ? h : { owner: h.owner, ...(h.tools ? { tools: h.tools } : {}), ...(h.alta ? { alta: h.alta } : {}), instanceAgents: h.instanceAgents ?? [] };
+  return h.error ? h : { owner: h.owner, ...(at.title ? { name: at.title } : {}), ...(h.tools ? { tools: h.tools } : {}), ...(h.alta ? { alta: h.alta } : {}), instanceAgents: h.instanceAgents ?? [] };
 }
 
 /**

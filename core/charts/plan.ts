@@ -108,9 +108,11 @@ const INVERSE: Record<string, string> = { "workflow.install": "workflow.remove",
  * A step title for a part, from its own title or from what its executor does. An automation is named by the title the
  * chart declares for it (`automations[].title`, found by the part's own `args.key`; `c`: the chart), its key otherwise.
  */
-export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations"> & { id?: string; title?: unknown }): T2 {
-  if (typeof args.host === "string" && (p.do === "agent.create" || p.do === "agent.archive"))
-    return (undo ? INVERSE[p.do] : p.do) === "agent.create" ? t(`Give it to the agent ${args.host}`, `Le donner à l'agent ${args.host}`) : t(`Take it back from the agent ${args.host}`, `Le reprendre à l'agent ${args.host}`);
+export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations"> & { id?: string; title?: unknown }, names: Readonly<Record<string, T2>> = {}): T2 {
+  if (typeof args.host === "string" && (p.do === "agent.create" || p.do === "agent.archive")) {
+    const who = names[args.host] ?? t(args.host, args.host);
+    return (undo ? INVERSE[p.do] : p.do) === "agent.create" ? t(`Give it to the agent ${who.en}`, `Le donner à l'agent ${who.fr}`) : t(`Take it back from the agent ${who.en}`, `Le reprendre à l'agent ${who.fr}`);
+  }
   if (p.title && !undo) return p.title as T2;
   const x = String(args.agent ?? args.flow ?? args.server ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
   const auto = (c?.automations ?? []).find(a => a?.key === (p.args as Record<string, unknown> | undefined)?.key)?.title as T2 | undefined;
@@ -400,6 +402,8 @@ export interface PlanOptions {
   /** The shared servers of its space this chart uses that no other instance declares or uses any more (RFC 0020 §9,
    *  core/charts/owners.ts `usedLast`): its removal takes each away (a step `undo-uses-<server>`, `mcp.remove`). */
   usedLast?: readonly string[];
+  /** The names for people of the machine's agents, by their name in the runtime: a step that gives one a plugin says it. */
+  agentNames?: Readonly<Record<string, T2>>;
   /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
    *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
   talk?: Readonly<Record<string, string>>;
@@ -801,7 +805,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     // With no host known, a part that exists only on some hosts or systems says so on its step.
     const exOs = EXECUTORS.find(e => e.id === p.do)?.os ?? [];
     const narrower = !o.host && platforms.length > 0 && platforms.some(x => !exOs.includes(x));
-    return { id: `part-${p.id}`, kind: "action", title: partTitle(p, args, false, c), ...(p.host && !o.host ? { host: p.host } : {}), ...(narrower ? { os: platforms.filter(x => exOs.includes(x)) } : {}),
+    return { id: `part-${p.id}`, kind: "action", title: partTitle(p, args, false, c, o.agentNames), ...(p.host && !o.host ? { host: p.host } : {}), ...(narrower ? { os: platforms.filter(x => exOs.includes(x)) } : {}),
       ...(inputs.length ? { inputs } : {}),
       run: { do: p.do, args }, ...(checkOf(p) ? { check: checkOf(p) } : {}) } as Step;
   };
@@ -963,7 +967,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     mainArg(o.onMain, inv, args, chosen);
     spacedKey(o, c, inv, args);
-    push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args } } as Step);
+    push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true, c, o.agentNames), run: { do: inv, args } } as Step);
   }
 
   // 5. Ready: one check per proof; a chart with none is ready once installed.
@@ -999,7 +1003,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     mainArg(o.onMain, inv, args, chosen);
     spacedKey(o, c, inv, args);
-    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
+    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true, c, o.agentNames), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
   }
   // The last instance that uses a server of the space takes it away (RFC 0020 §9): its declarer was removed before it.
   for (const server of o.usedLast ?? []) {

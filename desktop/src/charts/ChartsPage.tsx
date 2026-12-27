@@ -223,7 +223,8 @@ export function ChartAdd({ session, lang, source, chart, into }: P & { chart: st
         setWritesOff(!session.demo && s.journey?.get().game?.caps?.setup === false);
       });
       // Adding a chart from the catalog is the agreement to it and to the charts it requires: one Add button.
-      to.current = into?.title ?? mainOf(game).name;
+      // A question of its own says which agent gets it: the button names none.
+      to.current = c.ask?.length ? undefined : into?.title ?? mainOf(game).name;
       (s as unknown as { strings: unknown }).strings = addWords(to.current);
       s.shipped = ids;
       s.adding = true;

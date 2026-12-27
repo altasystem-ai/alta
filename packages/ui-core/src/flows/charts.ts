@@ -418,7 +418,7 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
     const x = filled[id];
     const ch = v.choices?.find(o => o.id === String(x));
     const value: Text = x === undefined || x === null || x === "" ? { en: "Not set", fr: "Non défini" }
-      : ch?.label ?? (typeof x === "boolean" ? { en: x ? "On" : "Off", fr: x ? "Oui" : "Non" } : String(x));
+      : ch?.label ?? c.valueNames?.[id] ?? (typeof x === "boolean" ? { en: x ? "On" : "Off", fr: x ? "Oui" : "Non" } : String(x));
     const g = c.groups?.find(g => g.values.includes(id));
     settings.push({ id, label: v.label, value, ...(own ? { valueId: id } : {}), ...(g ? { group: { id: g.id, title: g.title, ...(g.advanced ? { advanced: true as const } : {}) } } : {}) });
   }

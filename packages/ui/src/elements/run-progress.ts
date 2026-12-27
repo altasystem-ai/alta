@@ -89,7 +89,7 @@ export class AltaRunProgress extends AltaElement {
       : state === "proving" && (s?.proof === "late" || s?.proof === "unverifiable") && windowGone(s) ? this.t("run.windowClosed")
       : (state === "waiting" || state === "proving") && s?.wait === "window" ? this.t("run.waiting.window")
       : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
-      : (state === "running" && activity(r)) || this.t(sayOf(state, s));
+      : (state === "running" && activity(r, this.langOf)) || this.t(sayOf(state, s));
     this.text(line, said);
     this.attr(bar, "aria-valuetext", said);
     this.attr(bar, "aria-label", this.getAttribute("what") ?? said);

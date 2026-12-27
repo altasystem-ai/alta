@@ -428,9 +428,13 @@ export function activityPhrase(r: RunView | undefined): { key: StringKey; vars?:
   return a.pct !== undefined ? { key: `run.doing.${a.key}.pct` as StringKey, vars: { n: a.pct } } : { key: `run.doing.${a.key}` as StringKey };
 }
 
-/** The last line of a run's log in words (codes stripped): the fallback sentence of a run going without a phase. */
-export function activity(r: RunView | undefined): string {
-  const last = r?.log?.at(-1)?.msg;
+/**
+ * The last line of a run's log in words (codes stripped): the fallback sentence of a run going without a phase. Those
+ * lines are in English, as programs print them: a reader of another language gets none (the state says its own words),
+ * and finds them in the run's details.
+ */
+export function activity(r: RunView | undefined, lang = "en"): string {
+  const last = lang === "en" ? r?.log?.at(-1)?.msg : undefined;
   return last ? reportLine(last).text : "";
 }
 /** The FAIL lines of a run that stopped, in the program's own words (English). */

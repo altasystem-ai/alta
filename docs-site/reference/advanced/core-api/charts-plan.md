@@ -75,7 +75,7 @@ A step title for a part, from its own title or from what its executor does. An a
 chart declares for it (`automations[].title`, found by the part's own `args.key`; `c`: the chart), its key otherwise.
 
 ```ts
-function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations"> & { id?: string; title?: unknown }): T2
+function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations"> & { id?: string; title?: unknown }, names: Readonly<Record<string, T2>> = {}): T2
 ```
 
 ### `signinTitle` <Badge type="info" text="function" />
@@ -192,6 +192,8 @@ interface PlanOptions {
   /** The shared servers of its space this chart uses that no other instance declares or uses any more (RFC 0020 §9,
    *  core/charts/owners.ts `usedLast`): its removal takes each away (a step `undo-uses-<server>`, `mcp.remove`). */
   usedLast?: readonly string[];
+  /** The names for people of the machine's agents, by their name in the runtime: a step that gives one a plugin says it. */
+  agentNames?: Readonly<Record<string, T2>>;
   /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
    *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
   talk?: Readonly<Record<string, string>>;
