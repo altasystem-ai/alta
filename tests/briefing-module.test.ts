@@ -13,9 +13,9 @@ const program = (path: string, text: string) => { writeFileSync(path, text); chm
 const READING = /^mcp__claude_ai_(Gmail|Google_Calendar)__(get|list|search)_\*$/;
 
 describe("mails and events are read through Claude's connectors with their reading tools only", () => {
-  it.each(["briefing-collect.sh", "bedtime-collect.sh"])("%s", name => {
+  it.each([["briefing-collect.sh", 6], ["bedtime-collect.sh", 6], ["away-collect.sh", 3]] as const)("%s", (name, tools) => {
     const names = readFileSync(join(MODULE, name), "utf8").match(/"mcp__[^"]+"/g)!.map(t => t.slice(1, -1));
-    expect(names).toHaveLength(6);
+    expect(names).toHaveLength(tools);
     for (const t of names) expect(t).toMatch(READING);
   });
 });
