@@ -29,3 +29,8 @@ ShaderCache
 *.mlpackage
 ~/.ollama
 ~/.cache/huggingface
+# what the app downloads or builds again (models, the flows engine, tools, its runtime)
+~/.local/share/alta/models
+~/.local/share/alta/flows-inngest
+~/.local/share/alta/tools
+~/.local/state/alta/runtime
