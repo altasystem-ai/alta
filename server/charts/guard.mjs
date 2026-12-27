@@ -200,12 +200,16 @@ const KEEP_READING_MS = 3600 * 1000;
  */
 async function readProofs(p, record, scope, read) {
   const checks = [];
+  let detail;
   for (const c of p.proof) {
     let r;
     try { r = await read(instanceCheck(scope, SP.onMainCheck(record.main, c, record.values)), record.chart, scope); } catch { r = { status: "unverifiable" }; }
-    checks.push(r?.status === "pass" || (r?.status === "fail" && r.reason === "outdated") ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
+    const st = r?.status === "pass" || (r?.status === "fail" && r.reason === "outdated") ? "pass" : r?.status === "fail" ? "fail" : "unverifiable";
+    checks.push(st);
+    // What the first failing check said (a check never returns a secret): kept, so a drift says why.
+    if (st === "fail" && detail === undefined && typeof r.detail === "string" && r.detail) detail = r.detail.slice(0, 300);
   }
-  return checks;
+  return { checks, detail };
 }
 /** A part's check, run as the guard's round runs it. */
 const partCheck = env => (c, chart, scope) => runCheck(c, { ...env, chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) });
@@ -228,7 +232,7 @@ export async function readPartsNow(id, scope, { check } = {}) {
   const wrote = await Promise.all(B.withMainPart(chart).map(async p => {
     const step = `part-${p.id}`;
     if (record.conditions?.[step] || !C.partHere(p, chosen, host) || !Array.isArray(p.proof) || !p.proof.length) return false;
-    const checks = await readProofs(p, record, scope, check ? c => check(c) : partCheck(env));
+    const { checks } = await readProofs(p, record, scope, check ? c => check(c) : partCheck(env));
     // The run engine may have started the part meanwhile: its condition stands.
     if (!checks.every(x => x === "pass") || installedChart(id, scope)?.release?.conditions?.[step]) return false;
     return !!setPartCondition(id, step, { state: "Ready" }, { revision, ...(record.space ? { space: scopeOfRecord(record) } : {}) });
@@ -264,7 +268,7 @@ async function readParts(st, now, read) {
       const settling = !cond?.state || SETTLING.includes(cond.state);
       const old = st.parts?.[key];
       if (!settling && old?.lastAt && old.status !== "unknown" && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
-      const checks = await readProofs(p, record, scope, read);
+      const { checks, detail: why } = await readProofs(p, record, scope, read);
       // A run may have written this part while its proofs were read: they say nothing of what it did.
       if (JSON.stringify(installedChart(record.chart, scope)?.release?.conditions?.[step]) !== JSON.stringify(cond)) { if (old) kept[key] = old; continue; }
       const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
@@ -275,7 +279,7 @@ async function readParts(st, now, read) {
       // reading is kept whatever it says, so that the document shows a check that fails as a drift with its todo, never
       // as a part nothing could read. Its condition is written only when it passes.
       if (!settling && status === "unknown" && old && old.status !== "unknown" && now - old.lastAt < KEEP_READING_MS) { kept[key] = old; continue; }
-      kept[key] = { status, lastAt: now, checks };
+      kept[key] = { status, lastAt: now, checks, ...(status === "drift" && why ? { detail: why } : {}) };
       if (!settling || (!cond?.state && status !== "ok")) continue;
       const revision = { revision: record.revision ?? 1, now: at };
       const where = { ...revision, ...(record.space ? { space: scopeOfRecord(record) } : {}) };

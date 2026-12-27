@@ -9,3 +9,18 @@ describe("the check of a module", () => {
     expect((await read(state)).status).toBe(status);
   });
 });
+
+describe("why a module does not run", () => {
+  const row = (r: any) => moduleCheck({ type: "module", id: "a-module" }, { map: { installs: [{ module: "a-module", ...r }] } }, "");
+  it("not on the map: says so", async () => {
+    expect(await moduleCheck({ type: "module", id: "a-module" }, { map: { installs: [] } }, "")).toEqual({ status: "fail", detail: "module a-module not on the system map" });
+  });
+  it("degraded: the map's check answer and when it was measured", async () => {
+    expect(await row({ state: "degraded", check: { check: "fail", detail: "exit 1", measured_at: "2026-12-21T15:20:00Z" } }))
+      .toEqual({ status: "fail", detail: "module a-module is degraded: its check: fail (exit 1); measured 2026-12-21T15:20:00Z" });
+  });
+  it("incomplete: what it still misses", async () => {
+    const r = await row({ state: "incomplete", check: { check: "ok", measured_at: "t" }, missing: [{ kind: "bins", name: "whisper-cli", ok: false }, { kind: "paths", name: "x", ok: null }] });
+    expect(r.detail).toBe("module a-module is incomplete: missing: bins whisper-cli; measured t");
+  });
+});
