@@ -11,7 +11,7 @@
 //            tick a step of a quest.
 // The last played beat may name a quest to `track` once the guide ends. `cutscenes` (by quest uid) play when a quest
 // completes, inside the guide or later (0.1; in 0.2 scenes live in alta.cinematics, see core/cinematics).
-// 0.2 adds (PLAN-V2 §2.2): a step can show a setup plan card (`setup`) and play a scene (`cutscene`); a beat can move
+// 0.2 adds: a step can show a setup plan card (`setup`) and play a scene (`cutscene`); a beat can move
 // on once its run has started (`wait: "started"`); the proof "hosted".
 // 0.2 also adds (ONBOARDING-V2 §4.4) a `host` condition on a beat and on a tour stop: where it is played (local,
 // hosted, hosted-free, hosted-paid). An `auto` beat implies its host (app-open = local, hosted = hosted). The marketing
@@ -322,7 +322,7 @@ export function inGuideWords<S extends { choices?: readonly unknown[] | null; in
 export const variantOk = (v: string | null | undefined): v is string => !!v && /^[a-z][a-z0-9-]{0,31}$/.test(v) && !HOST_VARIANT_NAMES.includes(v);
 
 /**
- * The file to play: the first that exists, in this order (GAPS G01, PLAN-V4 §3). Pure.
+ * The file to play: the first that exists, in this order. Pure.
  *   universes/<u>/onboarding.<v>.json → universes/<u>/onboarding.json → content/onboarding.<v>.json → content/onboarding.json
  * A variant named after a host mode is ignored.
  */

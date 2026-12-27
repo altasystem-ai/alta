@@ -683,6 +683,14 @@ const formatSystemProblem = (p: SystemProblem) => …
 const MESSAGE_MAX = 200
 ```
 
+### `OUTSIDE_ID_MAX` <Badge type="info" text="const" />
+
+The longest name of an object outside any chart.
+
+```ts
+const OUTSIDE_ID_MAX = 128
+```
+
 ### `systemProblems` <Badge type="info" text="function" />
 
 Every problem of a document (empty = valid). The server never serves a document that has one.

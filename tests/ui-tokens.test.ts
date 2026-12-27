@@ -53,6 +53,8 @@ describe("UI tokens", () => {
     expect(await gen.generate({ check: true })).toEqual([]);
     const v4 = readFileSync(join(ROOT, "packages/ui/styles/tailwind.css"), "utf8");
     expect(v4).toContain("--color-aui-accent: var(--aui-color-accent);");
+    // Tailwind v4 reads a duration under --transition-duration-* only: `duration-aui-base` gives no CSS from another name.
+    expect(v4).toContain("--transition-duration-aui-base: var(--aui-dur-base);");
     expect(v4).toContain('@custom-variant aui-condition-ready (&[data-condition="ready"], [data-condition="ready"] &);');
     expect(v4.startsWith("/* Generated")).toBe(true);
   });

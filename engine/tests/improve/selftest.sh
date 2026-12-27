@@ -42,6 +42,7 @@ L0SHA=$(git -C $R rev-parse HEAD)
 GIT_AUTHOR_DATE="${D2}T09:00:00" GIT_COMMITTER_DATE="${D2}T09:00:00" git -C $R revert --no-edit $L0SHA > /dev/null
 export ALTA_IMPROVE_REPOS=$R
 print '{"ts_s": '$(epoch ${D1}T12:00:00)', "anomalies": ["automation-failing(Nightly sync)"], "warnings": ["build-slots(22>2, R-037)"]}
+{"ts_s": '$(epoch ${D1}T23:10:00)', "anomalies": ["automation-failing(Late job)"], "warnings": []}
 {"ts_s": '$(epoch ${D2}T12:00:00)', "anomalies": ["automation-failing(Nightly sync)"], "warnings": ["build-slots(23>2, R-037)"]}' > $T/pulse.jsonl
 export ALTA_IMPROVE_PULSE=$T/pulse.jsonl
 MS=$(( $(epoch ${D2}T08:00:00) * 1000 ))
@@ -79,6 +80,7 @@ expect "missing pulse -> WARN, still exit 0" "$(cat $T/out2-missing)" 'source mi
 out=$($AI collect --date $D2 --json)
 line=$(grep build-slots $T/state/$D2/signals.jsonl)
 expect "fingerprint stable across days (same id)" "$line" "\"id\": \"$FP1\""
+expect "what came after the collect of the day before is read the next day" "$(cat $T/state/$D2/signals.jsonl)" 'Late job.*"first_seen": "2026-03-03"|"first_seen": "2026-03-03".*Late job'
 expect "count_7d rises to 2" "$line" '"count_7d": 2'
 expect "sendback on day 2 (review -> todo)" "$(cat $T/state/$D2/signals.jsonl)" '"kind": "sendback"'
 expect "revert signal on day 2" "$(cat $T/state/$D2/signals.jsonl)" '"kind": "revert".*Revert'

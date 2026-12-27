@@ -66,6 +66,12 @@ A quest file must say `alta.quests/0.3` (0.2 is still read).
 
 **Réparer :** Write `"schema": "alta.quests/0.3"` at the top of the file.
 
+### `game.v2-field` {#game-v2-field}
+
+A step's `host` or `resources`, and a choice's `host`, `off` or `resources`, need version 0.2 of the standard.
+
+**Réparer :** Set `"schema": "alta.game/0.3"`.
+
 ### `game.v3-field` {#game-v3-field}
 
 `inputs`, `human`, `provenBy`, a quest's `from` and references in `run.args` need version 0.3 of the standard.
@@ -294,6 +300,18 @@ This field needs version 0.3 of the standard.
 
 **Réparer :** Set `"schema": "alta.onboarding/0.3"`.
 
+### `onboarding.variant-name` {#onboarding-variant-name}
+
+A variant of the guide is named after a host mode.
+
+**Réparer :** Name the variant after its axis, and put `"host": "local"` (or `hosted`, `hosted-free`, `hosted-paid`) on the beats that need it.
+
+### `onboarding.host-empty` {#onboarding-host-empty}
+
+On one of the hosts, no beat of the guide is played.
+
+**Réparer :** Leave out the `host` of at least one beat, or add a beat for that host.
+
 ### `onboarding.cutscene-quest` {#onboarding-cutscene-quest}
 
 A cutscene is attached to a quest that does not exist.
@@ -348,11 +366,53 @@ A tour beat needs stops.
 
 **Réparer :** Add `stops` with the entities to visit.
 
+### `stop.host` {#stop-host}
+
+A stop's `host` is not one the game knows.
+
+**Réparer :** Use `local`, `hosted`, `hosted-free` or `hosted-paid`, or leave `host` out.
+
+### `beat.host` {#beat-host}
+
+The beat's `host` is not one the game knows, or it contradicts the beat's `auto`.
+
+**Réparer :** Use `local`, `hosted`, `hosted-free` or `hosted-paid`; `"auto": "app-open"` goes with `local`, `"auto": "hosted"` with a hosted one.
+
+### `beat.quest-twice` {#beat-quest-twice}
+
+Two beats play the same quest on the same host.
+
+**Réparer :** Keep one of them, or give each a `host` that never meets the other's.
+
+### `beat.quest-host` {#beat-quest-host}
+
+The beat's quest cannot be played on a host where the beat is.
+
+**Réparer :** Put a `host` on the beat that leaves this host out, or give the quest a step that works there.
+
+### `beat.track-host` {#beat-track-host}
+
+The beat tracks a quest that cannot be played on a host where the beat is.
+
+**Réparer :** Track a quest of that host, or put a `host` on the beat.
+
+### `beat.step` {#beat-step}
+
+The beat gives words to a step its quest does not have.
+
+**Réparer :** Use the id of a step of the quest as the key in `steps`.
+
+### `beat.tick` {#beat-tick}
+
+A stop ticks a step its quest does not have.
+
+**Réparer :** Use the id of a step of the beat's quest in `tick`.
+
 ### `beat.wait` {#beat-wait}
 
-The beat's `wait` is malformed.
+The beat's `wait` is neither `done` nor `started`.
 
-**Réparer :** Write a number of seconds.
+**Réparer :** Write `"wait": "done"` (the quest is over) or `"wait": "started"` (it has begun), or remove `wait`.
 
 ### `beat.setup-id` {#beat-setup-id}
 

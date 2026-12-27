@@ -96,7 +96,7 @@ cto                      0.3.1      agent       local           modules        T
 external-drive-ingest    0.2.9      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
 flows-inngest            0.5.4      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
 local-transcription      0.2.0      module      local           modules        Voice notes and videos turned into text on this machine (whisper, local): nothing said leaves it.
-local-tts                0.2.7      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
+local-tts                0.2.8      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
 local-voice              0.1.18     module      local           modules        A voice made and spoken on this Mac (Qwen3-TTS): one of its own, one described in words, or the owner's.
 memory-upkeep            0.1.3      module      local           modules        The background service that sorts and links what the memory holds, with a model on this machine (5.2 GB) when the memory works locally.
 owner-voice              0.1.0      module      local           modules        Knows the owner's voice on this machine and says, in a recording, which passages are theirs. Nothing said leaves it.
@@ -183,14 +183,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "spirit-guide",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "kind": "agent",
       "summary": "A guide to talk with about meditation, yoga, qigong and Joe Dispenza's work, which helps keep a daily practice and follows the cycles of the moon.",
       "title": "Spirit guide",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.7"
+      "installableVersion": "0.1.8"
     },
     {
       "repo": "modules",

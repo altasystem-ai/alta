@@ -99,7 +99,7 @@ La première quête doit produire un **premier résultat métier**, prouvé par 
 }
 ```
 
-La mission part vers l'opérateur : seuls les cinq agents de base reçoivent des missions pour l'instant (GAPS G09).
+La mission part vers l'opérateur : seuls les cinq agents de base reçoivent des missions pour l'instant.
 
 ### 6. Le catalogue
 
