@@ -8,7 +8,7 @@
 // which fact is which claim. Constant arguments; new facts go by 20; a run writes 400 facts at most and says what
 // waits. Nothing else is touched: a fact of these pages that no claim gave (an agent's, the owner's) stays.
 import { join } from "node:path";
-import { brainSlug, brainSource, done, entities, factOf, folder, languageOf, locked, memoryHome, nameIndex, norm, readJsonOr, run, sourceSlug, sources, spaceOf, step, tool, writeJson } from "./lib.mjs";
+import { brainSlug, brainSource, done, enders, entities, factOf, folder, languageOf, locked, memoryHome, nameIndex, norm, readJsonOr, run, sourceSlug, sources, spaceOf, step, tool, writeJson } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.facts);
@@ -65,6 +65,8 @@ const kept = id => /^[0-9]+$/.test(id);
 let added = 0, replaced = 0, forgotten = 0, same = 0, none = 0, unheld = 0, absent = 0, pageless = 0, waiting = 0, writes = 0;
 const failed = [];
 const records = new Map(sources(home).map(s => [s.id, s]));
+// The claims that end another one: an ended claim is told as what was said before, while the one that ended it holds.
+const ending = enders(home);
 const forget = had => {
   const r = call("forget_fact", { id: Number(had.id) });
   // A fact already gone is gone: the claim keeps none.
@@ -85,7 +87,7 @@ for (const id of [...records.keys()].sort()) {
     if (k?.schema !== "memory-wiki.claims/1" || !Array.isArray(k.claims)) return;
     const fresh = [];
     const claims = k.claims.map((c, i) => {
-      const f = factOf(c, page, personSlug, lang), since = c.date ?? record.created, had = c.fact;
+      const f = factOf(c, page, personSlug, lang, c.ended ? ending.get(c.ended.by) : undefined), since = c.date ?? record.created, had = c.fact;
       // On the page the claim is about when the memory has one, on the page of its source otherwise.
       const want = f ? { page: (c.about ? pageOf(c.about)?.slug : undefined) ?? page, ...f } : undefined;
       // Said word for word by a voice nobody named: nobody holds it, by no guess.
