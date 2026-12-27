@@ -134,12 +134,24 @@ if (argv[0] === "call" && (argv[1] === "remember" || argv[1] === "forget_fact"))
   };
   if (Array.isArray(a.items)) {
     if (a.items.length > 20) say({ error: "invalid_params", message: "items takes 20 facts at most." });
-    const items = a.items.map((x, index) => ({ index, ...one(x) }));
+    // Each write has its request, whose receipt `call get_write_request` gives (as gbrain 0.60.889.0 was seen to
+    // answer). With $HOME/.gbrain-fake-slow the first answer is not final (`accepted`, with `retry_after_ms`), as
+    // gbrain's contract describes a write still on its way: that answer was not seen on a real machine.
+    const slow = existsSync(join(process.env.HOME ?? "/nonexistent", ".gbrain-fake-slow"));
+    const items = a.items.map((x, index) => { const r = one(x), request_id = `req-${ids.next}-${index}`; if (r.status !== "error") (ids.requests ??= {})[request_id] = r; return slow && r.status !== "error" ? { index, request_id, status: "accepted", retry_after_ms: 500 } : { index, request_id, ...r }; });
     done({ protocol_version: 1, items, saved: items.filter(x => x.status !== "error").length, failed: items.filter(x => x.status === "error").length });
   }
   const r = one(a);
   if (r.status === "error") say({ error: r.error, message: r.message });
   done({ ...r, write_request: r });
+}
+if (argv[0] === "call" && argv[1] === "get_write_request") {
+  const a = JSON.parse(argv[2] ?? "{}");
+  let ids = {};
+  try { ids = JSON.parse(readFileSync(join(process.env.HOME ?? "/nonexistent", ".gbrain-fake-facts.json"), "utf8")); } catch { /* none yet */ }
+  const outcome = ids.requests?.[a.request_id];
+  if (!outcome) say({ error: "write_request_not_found", message: `No write request ${a.request_id}.` });
+  say({ request_id: a.request_id, state: "committed", retry_after_ms: null, outcome, operation: "remember", source_id: a.source_id ?? "default" });
 }
 if (argv[0] === "call" && argv[1] === "delete_page") {
   const a = JSON.parse(argv[2] ?? "{}"), all = pagesOf(), there = all[a.source_id ?? "default"]?.[a.slug];
@@ -150,7 +162,7 @@ if (argv[0] === "call" && argv[1] === "delete_page") {
   rmSync(join(sources()[a.source_id]?.path ?? "/nonexistent", `${a.slug}.md`), { force: true });
   say({ slug: a.slug, status: "deleted" });
 }
-if (argv[0] !== "import" || !argv[1]) { process.stderr.write("fake gbrain: only import <dir>, put|get <slug>, call remember|forget_fact|delete_page, sources add|list|current|default, config get|unset\n"); process.exit(2); }
+if (argv[0] !== "import" || !argv[1]) { process.stderr.write("fake gbrain: only import <dir>, put|get <slug>, call remember|forget_fact|get_write_request|delete_page, sources add|list|current|default, config get|unset\n"); process.exit(2); }
 const into = argv.includes("--source") ? argv[argv.indexOf("--source") + 1] : undefined;
 if (into !== undefined && !sources()[into]) { process.stderr.write(`source ${into} does not exist (see gbrain sources list)\n`); process.exit(1); }
 // A brain set up to search by words only ($HOME/.gbrain-fake-keyword-only) refuses an import without --no-embed, as gbrain does.
