@@ -1488,7 +1488,7 @@ Rules:
 - The message of an automation holds 16000 characters at most (`chart.automation`); a longer work is a skill of the
   agent, which the message names.
 - An automation is always created **off**. Only a part that runs `automation.enable` turns it on, with a plan card
-  (`chart.automation-enabled`). In a project chart nothing makes it before that part (section 3b).
+  (`chart.automation-enabled`). One the owner turned off stays off after an update (section 14, `paused`). In a project chart nothing makes it before that part (section 3b).
 - **An automation of the main agent** (`agent: "main"`) is made by the part that turns it on: no part of the chart
   creates that agent. At least one part `automation.enable` names it by its `key`, else it is refused
   (`chart.automation`). That step makes it, on, with the chart's owner label; a new version that changes its entry, its
@@ -2561,7 +2561,7 @@ The release's condition is the worst of its parts and proofs, in the order `Fail
 `~/.local/state/alta/charts/<id>/release.json` for a chart of the machine scope, and
 `~/.local/state/alta/spaces/<space>/charts/<id>/release.json` for an instance of a chart of space scope (section 3b,
 [alta-spaces-0.1](alta-spaces-0.1) §7): `{ chart, space, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, repo?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating?, retiring?, undone?, left? }`, mode 600, never a secret.
+conditions, reason, replaced?, from?, repo?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating?, retiring?, undone?, paused?, left? }`, mode 600, never a secret.
 `repo` is the repository its files were pulled from (absent for a carried chart and a folder of the owner's): its
 updates are read from that one only (section 16).
 `space` is the instance's scope: a space id, or `machine`. `talk` maps each channel need that goes to a channel group
@@ -2576,7 +2576,10 @@ except an agent whose files it writes again; a provider change carries them all.
 takes that label as the release's own: an upgrade that changes nothing in an agent leaves it synced at the new
 revision. `retiring` lists the parts of earlier revisions this one has to take away (`{ id, revision }`, the last
 revision that had the part): a step `retire-<id>` that ends well is noted in `undone`, and the next revision, whatever
-its reason, carries those that are not. It is the current
+its reason, carries those that are not. `paused`
+lists the automations of the chart (their `key`) that were turned off: by the owner in the app, or by any other means since their
+part turned them on. They stay off: a new revision keeps the list and writes their text and their schedule, their part turns nothing on, and an
+`automation` check that asks for `enabled` or `ranWithinHours` passes while they are off. Turned on again, an automation leaves the list. It is the current
 revision; `revision` starts at 1 and grows with each upgrade, rollback or provider change; the previous record goes to
 the archive.
 

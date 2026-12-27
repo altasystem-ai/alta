@@ -54,10 +54,10 @@ export function projectText(project, text) {
  *     call: (id: string, verb: string, input: object) => Promise<any> },
  *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null, mainName?: () => { en: string, fr: string } | null,
  *     projectsOf: (space: string) => { id: string, title: string, path: string, context?: object }[] },
- *   ownerOf?: (key: string) => object, declared?: (owner: object, key: string) => object, zone?: () => string, now?: () => Date, stateFile?: string,
+ *   ownerOf?: (key: string) => object, turned?: (key: string, state: string) => any, declared?: (owner: object, key: string) => object, zone?: () => string, now?: () => Date, stateFile?: string,
  * }} deps
  */
-export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}), declared = () => ({ error: "unknown" }), zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone, now = () => new Date(), stateFile = join(home, ".local/state/alta/automations.json") }) {
+export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}), turned = async () => {}, declared = () => ({ error: "unknown" }), zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone, now = () => new Date(), stateFile = join(home, ".local/state/alta/automations.json") }) {
   let listed = null;   // { at, runtime, rows }
   let changes = 0;     // how many times what the runtime holds was changed from here
   /** The automations this server started now, by key, until their run ends. */
@@ -259,6 +259,7 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
     const r = await runtime.call(rt, "automation.set", { ...ownerOf(key), key, state }).catch(e => ({ ok: false, error: e?.message }));
     forget();
     if (r?.ok !== true) throw refuse(502, S.oneLine(r?.error, 300) || "the runtime did not answer", { reason: "Runtime" });
+    await turned(key, state);
     return { automation: (await found(id, { fresh: true })).row };
   }
 

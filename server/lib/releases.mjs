@@ -41,6 +41,7 @@ import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
 import { catalogFolders, catalogFrom, catalogPlaces, refusedBy, replaceable } from "./catalog.mjs";
 import { digest, tree } from "./chart-tree.mjs";
 import { noteRevision, unlayRemoved } from "./module-files.mjs";
+import { notePaused } from "../automations/paused.mjs";
 import { agentTexts as renderAgentTexts, RENDER, withAnswers } from "./agent-texts.mjs";
 import { pathProblems, resolvePath } from "../exec/args.mjs";
 import { renderValues } from "./render-values.mjs";
@@ -843,11 +844,13 @@ function record(id, scope, before, fields) {
   const kept = existsSync(dir) ? readdirSync(dir).filter(f => /^\d+\.json$/.test(f)).map(f => Number(f.slice(0, -5))) : [];
   const last = Math.max(before?.revision ?? 0, ...kept);
   const now = new Date().toISOString();
-  const { retiring: _r, undone: _u, ...own } = fields;
-  const retiring = retiringAfter(before, releaseChart(fields));
+  const { retiring: _r, undone: _u, paused: _p, left: _l, ...own } = fields;
+  const chart = releaseChart(fields), retiring = retiringAfter(before, chart);
+  // What was turned off stays off (server/automations/paused.mjs), as long as the chart has it.
+  const paused = (before?.paused ?? []).filter(k => (chart?.automations ?? []).some(a => a.key === k));
   const left = K.leftVersion(before, fields.version, fields.reason);
   const rec = { chart: id, ...scopeFields(scope), revision: last + 1, installedAt: now, conditions: {}, render: renderValues(scope), valuesDigest: valuesDigest(fields.values), ...own,
-    ...(retiring.length ? { retiring } : {}), ...(left ? { left } : {}), ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
+    ...(retiring.length ? { retiring } : {}), ...(paused.length ? { paused } : {}), ...(left ? { left } : {}), ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
   const file = join(historyDir(id, scope), `${rec.revision}.json`);
   if (existsSync(file)) archivePath(file, `${archSub(id, scope)}/releases`);   // a record is never overwritten
   writePrivate(file, { chart: id, revision: rec.revision, version: rec.version, digest: rec.digest, valuesDigest: rec.valuesDigest, values: rec.values,
@@ -856,6 +859,14 @@ function record(id, scope, before, fields) {
   rmSync(addingPath(id, scope), { force: true });   // added now: its answers are the release's
   noteRevision(rec, before);
   return rec;
+}
+
+/** The automations of an instance that were turned off and stay so (server/automations/paused.mjs), written in place. */
+export function setPaused(id, scope, keys) {
+  const r = release(id, scope);
+  if (!r || r.removing || K.canonicalJson(r.paused ?? []) === K.canonicalJson(keys)) return;
+  const { paused: _, ...rest } = r;
+  writePrivate(releasePath(id, scope), { ...rest, ...(keys.length ? { paused: keys } : {}) });
 }
 
 /** Refuses an upgrade or a rollback whose chart says another scope than the installed one (409 ScopeChanged). */
@@ -1091,6 +1102,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   }
   refuseOwned(c, scope);
   refuseBlockConflict(c, scope);
+  await notePaused(id, scope);
   const before = release(id, scope);
   if (before) { refuseScopeChange(before, c); refuseMainChange(before, c, scope, values); }
   else refuseInSpace(c, scope);
@@ -1573,6 +1585,7 @@ export async function changePlan({ id, need, provider, space }, host, { kept = f
  * the new provider's word. `revision`: the current revision the plan was made for (409 `Stale` when it moved).
  */
 export async function change({ id, need, provider, revision, space }, host) {
+  await notePaused(id, scopeOfInstalled(id, space));
   const { r, scope, c, n, p, kind, changed, ready } = await changeOf({ id, need, provider, space }, host);
   if (!ready) throw err(409, `${id} is not ready yet: its need step changes the current revision (POST /api/charts/answer)`, { reason: "NotReady" });
   if (!Number.isInteger(revision)) throw err(400, "revision: the current revision the plan was made for");
