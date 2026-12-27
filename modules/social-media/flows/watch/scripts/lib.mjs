@@ -11,15 +11,18 @@ export function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(v
 export function folder(path) { mkdirSync(path, { recursive: true }); return path; }
 export const tryJson = file => { try { return readJson(file); } catch { return null; } };
 
-/** Ends the step with a failure, its reason on the last line. */
-export function fail(why) {
-  process.stdout.write(`${why}\n`);
+/** Words in the two languages; one text is the same in both (a name, what a program answered). 300 characters each. */
+const both = (en, fr = en) => (typeof en === "object" ? both(en.en, en.fr) : { en: String(en).slice(0, 300), fr: String(fr).slice(0, 300) });
+
+/** Ends the step with a failure, its reason on the last line, in English and in French. */
+export function fail(en, fr) {
+  process.stdout.write(`${JSON.stringify({ error: both(en, fr) })}\n`);
   process.exit(1);
 }
 
-/** Ends the step with a short note shown to people. */
-export function done(note) {
-  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\n`);
+/** Ends the step with a short note shown to people, in English and in French. */
+export function done(en, fr) {
+  process.stdout.write(`${JSON.stringify({ note: both(en, fr) })}\n`);
   process.exit(0);
 }
 
@@ -32,20 +35,24 @@ export function fileIn(dir, name) {
 /** The secret of the step's service, from its environment; the step fails when it is missing. Never printed. */
 export function secret(name) {
   const v = process.env[name];
-  if (!v) fail(`The secret ${name} is not set: add it where the flows' secrets are kept.`);
+  if (!v) fail(`The secret ${name} is not set: add it where the flows' secrets are kept.`, `Le secret ${name} manque : l'ajouter là où sont gardés les secrets des flows.`);
   return v;
 }
+
+/** A call that failed: `error` for the files of the run, `said` for the people, in the two languages. */
+const refusal = (status, en, fr) => ({ ok: false, status, error: en, said: { en, fr } });
 
 /** One call to an online service: JSON in, JSON out, 60 s at most. A secret never appears in what is printed. */
 export async function call(url, { method = "GET", headers = {} } = {}) {
   const init = { method, headers: { accept: "application/json", ...headers }, signal: AbortSignal.timeout(60_000) };
   let res;
-  try { res = await fetch(url, init); } catch (e) { return { ok: false, status: 0, error: `no answer from ${new URL(url).host} (${e.name})` }; }
+  try { res = await fetch(url, init); } catch (e) { return refusal(0, `no answer from ${new URL(url).host} (${e.name})`, `pas de réponse de ${new URL(url).host} (${e.name})`); }
   let data;
   try { data = await res.json(); } catch { data = undefined; }
   if (!res.ok) {
     const msg = data?.error?.message ?? data?.error?.error_user_msg ?? data?.message ?? res.statusText;
-    return { ok: false, status: res.status, error: `${new URL(url).host} answered ${res.status}: ${String(msg).slice(0, 200)}`, data };
+    const answer = `${res.status}: ${String(msg).slice(0, 200)}`;
+    return { ...refusal(res.status, `${new URL(url).host} answered ${answer}`, `${new URL(url).host} a répondu ${answer}`), data };
   }
   return { ok: true, status: res.status, data };
 }

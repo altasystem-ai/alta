@@ -30,15 +30,18 @@ export function folder(path) { mkdirSync(path, { recursive: true }); return path
 export const sha = s => createHash("sha256").update(s).digest("hex");
 export const extOf = p => extname(p).slice(1).toLowerCase();
 
-/** Ends the step with a failure, its reason on the last line. */
-export function fail(why) {
-  process.stdout.write(`${why}\n`);
+/** Words in the two languages; one text is the same in both (a name, what a program answered). 300 characters each. */
+const both = (en, fr = en) => (typeof en === "object" ? both(en.en, en.fr) : { en: String(en).slice(0, 300), fr: String(fr).slice(0, 300) });
+
+/** Ends the step with a failure, its reason on the last line, in English and in French. */
+export function fail(en, fr) {
+  process.stdout.write(`${JSON.stringify({ error: both(en, fr) })}\n`);
   process.exit(1);
 }
 
-/** Ends the step with a short note shown to people. */
-export function done(note) {
-  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\n`);
+/** Ends the step with a short note shown to people, in English and in French. */
+export function done(en, fr) {
+  process.stdout.write(`${JSON.stringify({ note: both(en, fr) })}\n`);
   process.exit(0);
 }
 
@@ -73,7 +76,7 @@ export function run(bin, args, { timeout = 30 * 60_000, cwd, maxBuffer = 64 * 10
 /** The run's space: the step's `space`, else ALTA_SPACE, else default. */
 export function spaceOf(input) {
   const s = input?.space ?? process.env.ALTA_SPACE ?? "default";
-  if (typeof s !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(s)) fail(`Not a space id: ${s}`);
+  if (typeof s !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(s)) fail(`Not a space id: ${s}`, `Pas un identifiant d'espace : ${s}`);
   return s;
 }
 
@@ -84,7 +87,7 @@ export function spaceOf(input) {
  */
 export function memoryHome(input) {
   const given = process.env.FLOW_MEMORY_HOME;
-  if (given) { if (!isAbsolute(given)) fail(`FLOW_MEMORY_HOME must be an absolute path: ${given}`); return given; }
+  if (given) { if (!isAbsolute(given)) fail(`FLOW_MEMORY_HOME must be an absolute path: ${given}`, `FLOW_MEMORY_HOME doit être un chemin absolu : ${given}`); return given; }
   const space = spaceOf(input);
   return space === "default" ? join(homedir(), "Alta Memory") : join(homedir(), `Alta Memory (${space})`);
 }
@@ -94,21 +97,22 @@ export function memoryHome(input) {
  * folder of it, or on an external drive. Its real path, or a reason.
  */
 export function ownerFolder(raw, what) {
-  if (typeof raw !== "string" || !raw.trim()) return { why: `No ${what} was named.` };
+  const no = (en, fr) => ({ why: { en, fr } });
+  if (typeof raw !== "string" || !raw.trim()) return no(`No ${what.en} was named.`, `Aucun ${what.fr} n'est nommé.`);
   const given = raw.trim().replace(/^~(?=\/|$)/, homedir());
-  if (!isAbsolute(given)) return { why: `The ${what} must be an absolute path: ${given}` };
+  if (!isAbsolute(given)) return no(`The ${what.en} must be an absolute path: ${given}`, `Le ${what.fr} doit être un chemin absolu : ${given}`);
   let real;
-  try { real = realpathSync(given); } catch { return { why: `The ${what} does not exist (an external drive not plugged in?): ${given}` }; }
-  if (!statSync(real).isDirectory()) return { why: `The ${what} is not a folder: ${given}` };
+  try { real = realpathSync(given); } catch { return no(`The ${what.en} does not exist (an external drive not plugged in?): ${given}`, `Le ${what.fr} n'existe pas (un disque externe non branché ?) : ${given}`); }
+  if (!statSync(real).isDirectory()) return no(`The ${what.en} is not a folder: ${given}`, `Le ${what.fr} n'est pas un dossier : ${given}`);
   const home = realpathSync(homedir());
   const rel = relative(home, real);
   const inHome = rel && !rel.startsWith("..") && !isAbsolute(rel);
   if (inHome) {
-    if (rel.split(sep)[0].startsWith(".")) return { why: `The ${what} is in a hidden folder of the home: ${given}` };
+    if (rel.split(sep)[0].startsWith(".")) return no(`The ${what.en} is in a hidden folder of the home: ${given}`, `Le ${what.fr} est dans un dossier caché du dossier personnel : ${given}`);
     return { path: real };
   }
   if (/^\/(Volumes|media|mnt|run\/media)\/[^/]+/.test(real) || process.env.FLOW_MEMORY_HOME) return { path: real };
-  return { why: `The ${what} must be inside the home folder or on an external drive: ${given}` };
+  return no(`The ${what.en} must be inside the home folder or on an external drive: ${given}`, `Le ${what.fr} doit être dans le dossier personnel ou sur un disque externe : ${given}`);
 }
 
 /**
@@ -120,7 +124,7 @@ export async function locked(home, fn) {
   for (let i = 0; ; i++) {
     try { closeSync(openSync(file, "wx")); break; } catch {
       try { if (Date.now() - statSync(file).mtimeMs > 2 * 60 * 60_000) rmSync(file, { force: true }); } catch { /* gone: try again */ }
-      if (i > 1800) fail("The memory is held by another run for more than an hour.");
+      if (i > 1800) fail("The memory is held by another run for more than an hour.", "La mémoire est tenue par une autre exécution depuis plus d'une heure.");
       await new Promise(r => setTimeout(r, 2000));
     }
   }
@@ -684,9 +688,9 @@ export function partOfClaim(parts) {
  * something else than the readings), or the words are missing. To run under the lock of the memory.
  */
 export function settleFact(home, { page, text, decision, said }, at) {
-  if (!["keep", "drop", "correct"].includes(decision)) return { problem: "the decision is not keep, drop or correct" };
+  if (!["keep", "drop", "correct"].includes(decision)) return { problem: { en: "the decision is not keep, drop or correct", fr: "la décision n'est pas keep, drop ou correct" } };
   const words = line(said ?? "", 400);
-  if (decision === "correct" && !words) return { problem: "the words to keep in its place are missing" };
+  if (decision === "correct" && !words) return { problem: { en: "the words to keep in its place are missing", fr: "les mots à garder à sa place manquent" } };
   for (const f of claimFiles(home)) {
     const i = f.claims.findIndex(c => c.fact?.page === page && norm(c.fact.text) === norm(text));
     if (i < 0) continue;
@@ -696,7 +700,7 @@ export function settleFact(home, { page, text, decision, said }, at) {
     writeJson(join(home, "state/claims", `${f.id}.json`), { ...f.file, claims: f.claims.map((x, j) => j === i ? next : x) });
     return { source: f.id, id: c.id, review: next.review };
   }
-  return { problem: "no claim of the memory gave this fact" };
+  return { problem: { en: "no claim of the memory gave this fact", fr: "aucune affirmation de la mémoire n'a donné ce fait" } };
 }
 
 /** A claim kept as the owner's own decision, commitment or preference. */
@@ -1130,7 +1134,7 @@ function server() {
  */
 export async function emit(name, data, { id, space } = {}) {
   const s = server();
-  if (!s) return { ok: false, error: "no server of this machine is running" };
+  if (!s) return { ok: false, error: { en: "no server of this machine is running", fr: "aucun serveur de cette machine ne tourne" } };
   try {
     const r = await fetch(`${s.url}/api/events`, {
       method: "POST", signal: AbortSignal.timeout(30_000),
@@ -1140,9 +1144,10 @@ export async function emit(name, data, { id, space } = {}) {
     let body = {};
     try { body = await r.json(); } catch { /* none */ }
     if (r.status === 201) return { ok: true, id: body.event?.id };
-    return { ok: false, error: `the server answered ${r.status}${body.error ? `: ${String(body.error).slice(0, 160)}` : ""}` };
+    const answer = `${r.status}${body.error ? `: ${String(body.error).slice(0, 160)}` : ""}`;
+    return { ok: false, error: { en: `the server answered ${answer}`, fr: `le serveur a répondu ${answer}` } };
   } catch (e) {
-    return { ok: false, error: `the server of this machine does not answer (${e.name})` };
+    return { ok: false, error: { en: `the server of this machine does not answer (${e.name})`, fr: `le serveur de cette machine ne répond pas (${e.name})` } };
   }
 }
 
@@ -1158,9 +1163,9 @@ const clock = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math
 
 /** Why the words cannot be transcribed on this machine, or undefined. */
 export function localMissing() {
-  if (!tool("ffmpeg")) return "ffmpeg is not installed (Homebrew: brew install ffmpeg)";
-  if (!tool("whisper-cli")) return "whisper-cli is not installed (the machine part of Alta OS installs it)";
-  try { if (!statSync(WHISPER_MODEL()).isFile()) throw new Error(); } catch { return "the voice model is not there (install the chart local-transcription)"; }
+  if (!tool("ffmpeg")) return { en: "ffmpeg is not installed (Homebrew: brew install ffmpeg)", fr: "ffmpeg n'est pas installé (Homebrew : brew install ffmpeg)" };
+  if (!tool("whisper-cli")) return { en: "whisper-cli is not installed (the machine part of Alta OS installs it)", fr: "whisper-cli n'est pas installé (la partie machine d'Alta OS l'installe)" };
+  try { if (!statSync(WHISPER_MODEL()).isFile()) throw new Error(); } catch { return { en: "the voice model is not there (install the chart local-transcription)", fr: "le modèle de voix n'est pas là (installer le chart local-transcription)" }; }
   return undefined;
 }
 
@@ -1168,7 +1173,7 @@ export function localMissing() {
 export function wavOf(file, dir, name) {
   const wav = join(dir, `${name}.wav`);
   const r = run(tool("ffmpeg") ?? "ffmpeg", ["-hide_banner", "-nostats", "-y", "-i", file, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav], { timeout: 60 * 60_000 });
-  return r.code === 0 ? { wav } : { why: "its sound could not be read" };
+  return r.code === 0 ? { wav } : { why: { en: "its sound could not be read", fr: "son contenu sonore n'a pas pu être lu" } };
 }
 
 /**
@@ -1183,7 +1188,10 @@ export function transcribeLocal(file, dir, name) {
   const base = join(dir, name);
   try {
     const w = run(tool("whisper-cli"), ["-m", WHISPER_MODEL(), "-f", a.wav, "-l", "auto", "-oj", "-of", base, "-np"], { timeout: 6 * 60 * 60_000 });
-    if (w.code !== 0) return { why: `whisper-cli failed (${w.err.trim().split("\n").pop()?.slice(0, 120) ?? w.code})` };
+    if (w.code !== 0) {
+      const last = w.err.trim().split("\n").pop()?.slice(0, 120) ?? w.code;
+      return { why: { en: `whisper-cli failed (${last})`, fr: `whisper-cli a échoué (${last})` } };
+    }
     const j = readJson(`${base}.json`);
     const lines = [];
     for (const seg of j.transcription ?? []) {
@@ -1193,7 +1201,7 @@ export function transcribeLocal(file, dir, name) {
     }
     return { text: lines.join("\n"), speakers: 1, engine: "local", ...(typeof j.result?.language === "string" ? { language: j.result.language } : {}) };
   } catch (e) {
-    return { why: `the transcription could not be read (${e.name})` };
+    return { why: { en: `the transcription could not be read (${e.name})`, fr: `la transcription n'a pas pu être lue (${e.name})` } };
   } finally {
     rmSync(a.wav, { force: true });
     rmSync(`${base}.json`, { force: true });
@@ -1223,11 +1231,11 @@ export function scribeText(answer) {
  */
 export async function transcribeElevenLabs(file, dir, name) {
   const key = process.env.ELEVENLABS_API_KEY;
-  if (!key) return { why: "the secret ELEVENLABS_API_KEY is not set" };
+  if (!key) return { why: { en: "the secret ELEVENLABS_API_KEY is not set", fr: "le secret ELEVENLABS_API_KEY manque" } };
   // The sound alone is sent, as a small file: a video's picture never leaves the machine.
   const small = join(dir, `${name}.m4a`);
   const r = run(tool("ffmpeg") ?? "ffmpeg", ["-hide_banner", "-nostats", "-y", "-i", file, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "aac", "-b:a", "48k", small], { timeout: 60 * 60_000 });
-  if (r.code !== 0) return { why: "its sound could not be read" };
+  if (r.code !== 0) return { why: { en: "its sound could not be read", fr: "son contenu sonore n'a pas pu être lu" } };
   try {
     const form = new FormData();
     form.append("model_id", process.env.FLOW_SCRIBE_MODEL ?? "scribe_v2");
@@ -1236,11 +1244,11 @@ export async function transcribeElevenLabs(file, dir, name) {
     form.append("timestamps_granularity", "word");
     form.append("file", new Blob([readFileSync(small)]), `${name}.m4a`);
     const res = await fetch(`${process.env.FLOW_ELEVENLABS_URL ?? "https://api.elevenlabs.io"}/v1/speech-to-text`, { method: "POST", headers: { "xi-api-key": key }, body: form, signal: AbortSignal.timeout(2 * 60 * 60_000) });
-    if (!res.ok) return { why: `ElevenLabs answered ${res.status}` };
+    if (!res.ok) return { why: { en: `ElevenLabs answered ${res.status}`, fr: `ElevenLabs a répondu ${res.status}` } };
     const j = await res.json();
     return { ...scribeText(j), engine: "elevenlabs", ...(typeof j.language_code === "string" ? { language: j.language_code } : {}) };
   } catch (e) {
-    return { why: `ElevenLabs did not answer (${e.name})` };
+    return { why: { en: `ElevenLabs did not answer (${e.name})`, fr: `ElevenLabs n'a pas répondu (${e.name})` } };
   } finally {
     rmSync(small, { force: true });
   }
@@ -1258,7 +1266,7 @@ export async function transcribeElevenLabs(file, dir, name) {
 // shortest wait (the tests shorten it). `{ json }` or `{ why }`.
 export const plaud = (args, timeout = 120_000) => {
   const bin = tool("plaud");
-  if (!bin) return { why: "Plaud's program (plaud) is not installed" };
+  if (!bin) return { why: { en: "Plaud's program (plaud) is not installed", fr: "le programme de Plaud (plaud) n'est pas installé" } };
   const least = Number(process.env.FLOW_PLAUD_WAIT_MS ?? 2000) || 0;
   let r;
   for (let turn = 0; turn < 5; turn++) {
@@ -1271,9 +1279,12 @@ export const plaud = (args, timeout = 120_000) => {
   if (r.code !== 0) {
     // What Plaud says of the failure is its line with a code in brackets (a mark may stand before it), not the id of the request that ends its answer.
     const lines = (r.err || r.out).trim().split("\n"), said = (lines.find(l => /^[^\[\w]*\[[A-Z_]+\]/.test(l)) ?? lines.pop()).replace(/^[^\[\w]+/, "");
-    return { why: /\[AUTH\]/.test(r.err + r.out) || (!/\[[A-Z_]+\]/.test(r.err + r.out) && /login|logged|auth|token|session/i.test(r.err + r.out)) ? "Plaud is not connected (plaud login)" : `plaud ${args.slice(0, 2).join(" ")} failed: ${line(said, 160)}` };
+    const signedOut = /\[AUTH\]/.test(r.err + r.out) || (!/\[[A-Z_]+\]/.test(r.err + r.out) && /login|logged|auth|token|session/i.test(r.err + r.out));
+    if (signedOut) return { why: { en: "Plaud is not connected (plaud login)", fr: "Plaud n'est pas connecté (plaud login)" } };
+    const command = `plaud ${args.slice(0, 2).join(" ")}`;
+    return { why: { en: `${command} failed: ${line(said, 160)}`, fr: `${command} a échoué : ${line(said, 160)}` } };
   }
-  try { return { json: JSON.parse(r.out) }; } catch { return { why: `plaud ${args.slice(0, 2).join(" ")} did not answer JSON` }; }
+  try { return { json: JSON.parse(r.out) }; } catch { return { why: { en: `plaud ${args.slice(0, 2).join(" ")} did not answer JSON`, fr: `plaud ${args.slice(0, 2).join(" ")} n'a pas répondu en JSON` } }; }
 };
 
 /** The recordings of the account whose transcript is ready: `{ recordings: [{ id, key, ms }] }` or `{ why }`. 5000 at most. Plaud gives a state to few recordings (1: done, another number: at work or failed) and none to most, which have their transcript: only another number is not ready. */
@@ -1334,7 +1345,7 @@ export function plaudSegments(id) {
   if (got.why) return { why: got.why };
   const contents = Array.isArray(got.json.contents) ? got.json.contents : [];
   const part = contents.find(c => c?.content_type === "TRANSCRIPT" && typeof c.content_id === "string");
-  if (!part) return { why: "Plaud has no transcript of this recording" };
+  if (!part) return { why: { en: "Plaud has no transcript of this recording", fr: "Plaud n'a pas de transcription de cet enregistrement" } };
   const items = [];
   let cursor;
   for (let page = 0; page < 200; page++) {
@@ -1350,11 +1361,11 @@ export function plaudSegments(id) {
 
 /** The transcript Plaud made of one recording of the account: `{ text, speakers, engine: "plaud" }` or `{ why }`. */
 export function transcribePlaud(recording) {
-  if (!recording.ready) return { why: "Plaud has not finished its transcript" };
+  if (!recording.ready) return { why: { en: "Plaud has not finished its transcript", fr: "Plaud n'a pas fini sa transcription" } };
   const got = plaudSegments(recording.id);
   if (got.why) return got;
   const t = plaudText(got.items);
-  return t.text ? { ...t, engine: "plaud" } : { why: "Plaud heard no word" };
+  return t.text ? { ...t, engine: "plaud" } : { why: { en: "Plaud heard no word", fr: "Plaud n'a entendu aucune parole" } };
 }
 
 // ---- Who speaks: the sound of a recording, listened to on this machine (the module owner-voice) ----

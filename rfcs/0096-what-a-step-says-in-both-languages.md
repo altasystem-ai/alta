@@ -54,4 +54,5 @@ the terminal; `alta flow` speaks English.
 ## Implementation and examples
 
 `core/flows/said.ts` (`readSaid`, `saidIn`, `mapSaid`, `cutSaid`), `core/flows/run.ts`, `server/flows/doers.mjs`
-(`whyFailed`), the flow elements of `packages/ui`. The flows of `examples/` say both languages. Tests: `tests/flows-said.test.ts`.
+(`whyFailed`), the flow elements of `packages/ui`. The flows of `examples/` and of `modules/` say both languages. The state of a memory (`alta.memory/0.2`) says the same way why a look
+at a source failed (`problem`). Tests: `tests/flows-said.test.ts`, `tests/modules-said.test.ts`.

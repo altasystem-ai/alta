@@ -5,9 +5,9 @@ import { call, done, fail, fileIn, folder, readJson, secret, step, writeJson } f
 
 const input = step();
 const out = folder(input.writes.youtube);
-const query = readJson(fileIn(input.reads.query, "query.json") ?? fail("query.json is missing."));
+const query = readJson(fileIn(input.reads.query, "query.json") ?? fail("query.json is missing.", "query.json manque."));
 const words = (query.keywords ?? []).filter(k => typeof k === "string" && k.trim() && k.length <= 80).slice(0, 5);
-if (!words.length) { writeJson(join(out, "youtube.json"), { error: "no keyword in the block niche", videos: [] }); done("no keyword"); }
+if (!words.length) { writeJson(join(out, "youtube.json"), { error: "no keyword in the block niche", videos: [] }); done("no keyword", "aucun mot-clé"); }
 const key = secret("YOUTUBE_API_KEY");
 const headers = { "x-goog-api-key": key };
 const lang = /^[a-z]{2}$/.test(String(query.language ?? "")) ? query.language : undefined;
@@ -15,7 +15,7 @@ const after = new Date(Date.now() - 7 * 864e5).toISOString();
 const found = new Map();
 for (const q of words) {
   const r = await call(`https://www.googleapis.com/youtube/v3/search?${new URLSearchParams({ part: "snippet", q, type: "video", videoDuration: "short", order: "viewCount", publishedAfter: after, maxResults: "15", ...(lang ? { relevanceLanguage: lang } : {}) })}`, { headers });
-  if (!r.ok) { if (!found.size && q === words.at(-1)) fail(r.error); continue; }
+  if (!r.ok) { if (!found.size && q === words.at(-1)) fail(r.said); continue; }
   for (const it of r.data?.items ?? []) if (it.id?.videoId) found.set(it.id.videoId, { id: it.id.videoId, keyword: q, title: String(it.snippet?.title ?? "").slice(0, 200), channel: String(it.snippet?.channelTitle ?? "").slice(0, 100), publishedAt: it.snippet?.publishedAt });
 }
 const ids = [...found.keys()].slice(0, 50);
@@ -25,4 +25,4 @@ if (ids.length) {
 }
 const videos = [...found.values()].map(x => ({ ...x, link: `https://youtube.com/shorts/${x.id}` })).sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).slice(0, 30);
 writeJson(join(out, "youtube.json"), { at: new Date().toISOString(), since: after, videos });
-done(`${videos.length} public YouTube Shorts read`);
+done(`${videos.length} public YouTube Shorts read`, `${videos.length} Shorts YouTube publics lus`);

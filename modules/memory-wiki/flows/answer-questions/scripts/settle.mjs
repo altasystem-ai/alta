@@ -33,4 +33,4 @@ const r = await locked(home, () => {
 });
 const plan = planPages(home, out, r.changed);
 writeJson(join(out, "settled.json"), { answered: r.said, yes: r.yes, entities: [...r.changed], pages: plan });
-done(`${r.said} answers kept (${r.yes} yes), ${plan.items} pages to write`);
+done(`${r.said} answers kept (${r.yes} yes), ${plan.items} pages to write`, `${r.said} réponses gardées (${r.yes} oui), ${plan.items} pages à écrire`);

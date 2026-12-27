@@ -50,8 +50,8 @@ function shots(file, duration) {
 
 /** Why the words cannot be transcribed on this machine, or undefined. */
 function transcriptionMissing() {
-  if (!tool("whisper-cli")) return "whisper-cli is not installed (the machine part of Alta OS installs it)";
-  try { if (!statSync(MODEL).isFile()) throw new Error(); } catch { return "the voice model is not there (install the chart local-transcription)"; }
+  if (!tool("whisper-cli")) return { en: "whisper-cli is not installed (the machine part of Alta OS installs it)", fr: "whisper-cli n'est pas installé (la partie machine d'Alta OS l'installe)" };
+  try { if (!statSync(MODEL).isFile()) throw new Error(); } catch { return { en: "the voice model is not there (install the chart local-transcription)", fr: "le modèle de voix n'est pas là (installer le chart local-transcription)" }; }
   return undefined;
 }
 
@@ -148,7 +148,7 @@ for (const { p, st, id, again } of todo) {
     shots: shots(p, info.duration), transcribed: false, words: [],
   };
   if (!info.audio) { rec.transcribed = true; }
-  else if (missing) { rec.why = missing; rec.noTranscription = true; }
+  else if (missing) { rec.why = missing.en; rec.noTranscription = true; }
   else {
     const w = words(p, id);
     if (w.why) rec.why = w.why;
@@ -160,12 +160,14 @@ for (const { p, st, id, again } of todo) {
 }
 writeJson(join(out, "index.json"), {
   folder: settings.rushes, indexed, unreadable, waiting, known: all.length - todo.length,
-  transcription: missing ? { available: false, why: missing } : { available: true },
+  transcription: missing ? { available: false, why: missing.en } : { available: true },
 });
 const redone = indexed.filter(r => r.again).length;
-const parts = [`${indexed.length - redone} new rushes indexed`];
-if (redone) parts.push(`${redone} read again for their words`);
-if (waiting) parts.push(`${waiting} wait for the next run`);
-if (unreadable.length) parts.push(`${unreadable.length} not readable`);
-if (missing && indexed.length) parts.push(`no words: ${missing}`);
-done(parts.join(", "));
+const fresh = indexed.length - redone, parts = [];
+const say = (en, fr) => parts.push({ en, fr });
+say(`${fresh} new rushes indexed`, `${fresh} nouveaux rushes indexés`);
+if (redone) say(`${redone} read again for their words`, `${redone} relus pour leurs paroles`);
+if (waiting) say(`${waiting} wait for the next run`, `${waiting} attendent la prochaine exécution`);
+if (unreadable.length) say(`${unreadable.length} not readable`, `${unreadable.length} illisibles`);
+if (missing && indexed.length) say(`no words: ${missing.en}`, `pas de paroles : ${missing.fr}`);
+done(parts.map(p => p.en).join(", "), parts.map(p => p.fr).join(", "));

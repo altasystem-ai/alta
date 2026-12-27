@@ -25,7 +25,7 @@ const W = {
 
 const open = [];
 for (const f of claimFiles(home)) for (const c of f.claims) if (c.review !== "confirmed" && c.review !== "refuted") open.push(c);
-if (!open.length) fail("No claim waits for the owner's word.");
+if (!open.length) fail("No claim waits for the owner's word.", "Aucune affirmation n'attend l'avis du propriétaire.");
 // First the owner's own decisions, then what the readings did not settle cleanly (disputed, rejected, or kept by a
 // third reading that proposed other words), then the rest.
 const rank = c => (ownerDecision(c) ? 0 : c.review === "disputed" || c.review === "rejected" || (c.proposed && (c.reviews ?? []).at(-1)?.as === "third") ? 1 : 2);
@@ -53,4 +53,4 @@ for (const c of open.slice(0, count)) {
 writeJson(join(out, "items.json"), { items });
 // An item to choose holds its id, its title and its file, nothing else (alta.flow, `ask: "pick"`): which claim it is stays beside.
 writeJson(join(out, "claims.json"), claims);
-done(`${items.length} claims shown${open.length > items.length ? `, ${open.length - items.length} more wait` : ""}`);
+done(`${items.length} claims shown${open.length > items.length ? `, ${open.length - items.length} more wait` : ""}`, `${items.length} affirmations montrées${open.length > items.length ? `, ${open.length - items.length} de plus attendent` : ""}`);

@@ -2,7 +2,7 @@
   "$comment": "Each morning: the niche's public sources only (YouTube Data API search with an API key, Instagram's business discovery and hashtag search through the company's own account, TikTok Creative Center's public pages). The agent writes the watch (5 references, 4 to 5 hook ideas, 3 subjects) and offers the ideas; the owner keeps some; a script writes one request per idea kept, and the agent opens a thread to the video editor for each, with the task video (from the rushes) or motion (motion design).",
   "schema": "alta.flow/0.1",
   "id": "watch",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": {
     "en": "Watch the niche",
     "fr": "Faire la veille de la niche"
